@@ -59,7 +59,7 @@ onFlowComplete:
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # The retries are running: neither the red note nor the failed message shows yet.
 - assertNotVisible:

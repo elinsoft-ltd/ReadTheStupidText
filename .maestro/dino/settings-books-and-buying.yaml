@@ -115,7 +115,7 @@ onFlowComplete:
     id: SettingsSubscriptionRow
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # Restore purchases from Settings: the Store tab shows and runs the Slice 396 restore; the account owns nothing, so it says so.
 - launchApp:

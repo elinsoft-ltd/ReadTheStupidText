@@ -49,7 +49,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Verhaal exporteren</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Rollen</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Winkel</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Uitgezocht en ingesproken voor Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Ophalen</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>Op de plank</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Nieuw</value></data>

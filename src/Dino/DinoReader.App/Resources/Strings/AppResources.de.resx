@@ -50,7 +50,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Geschichte exportieren</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Besetzung</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Laden</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Für Dino ausgesucht und besetzt</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Holen</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>Im Regal</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Neu</value></data>

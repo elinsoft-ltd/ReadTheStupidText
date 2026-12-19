@@ -58,7 +58,7 @@ onFlowComplete:
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # Slice 648c: the strips moved from the card to the book page (the card keeps only its pill), so open the book first.
 - runFlow:

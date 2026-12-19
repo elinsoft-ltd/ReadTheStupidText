@@ -58,7 +58,7 @@ onFlowComplete:
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # RR1: Restore purchases is the link at the end of the home (Slice 648d: under the All books button, no longer on the list's first line); Redeem a code is not on it, and the old card is gone.
 - scrollUntilVisible:

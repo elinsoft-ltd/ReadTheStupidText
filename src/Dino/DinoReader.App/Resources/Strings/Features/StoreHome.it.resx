@@ -5,12 +5,12 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Libri gratuiti</value></data>
-  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Inizia a leggere subito</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Leggili gratis</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>IN EVIDENZA</value></data>
-  <data name="StoreHome_NewLine" xml:space="preserve"><value>Appena arrivati sullo scaffale</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Novità di questo mese</value></data>
   <data name="StoreHome_KidsRow" xml:space="preserve"><value>I preferiti dei bambini</value></data>
-  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Da rileggere ancora e ancora</value></data>
-  <data name="StoreHome_PopularLine" xml:space="preserve"><value>La scelta di molte famiglie</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Riletti ancora e ancora dai bambini di Dino</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>I più acquistati dai genitori</value></data>
   <data name="StoreHome_ByTheme" xml:space="preserve"><value>SFOGLIA PER TEMA</value></data>
   <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Della buonanotte</value></data>
   <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Animali</value></data>

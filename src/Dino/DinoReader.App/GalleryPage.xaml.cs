@@ -2628,7 +2628,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		CornerSizes sizes = CornerLayout.SizesOf(_chrome, _windowSize.Width, FoldState.Screen);
 		bool subPage = (_mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true }) || (_mode.Tab == CornerTab.Playlists && _playlists is { SubPageOpen: true });
 		double top = subPage && _chrome.IsRail ? sizes.Content.Top : 0;
-		Thickness margin = new(sizes.Content.Left, top, sizes.Content.Right, 0);
+		Thickness margin = new(CornerLayout.TabHostSide(_chrome, _mode.Tab, sizes.Content.Left), top, CornerLayout.TabHostSide(_chrome, _mode.Tab, sizes.Content.Right), 0); // Slice 648 D: the Store keeps its own 18 under a bar, not the host's margin on top of it
 		if (TabHost.Margin != margin)
 		{
 			TabHost.Margin = margin; // a set of the same value still lays the host out again

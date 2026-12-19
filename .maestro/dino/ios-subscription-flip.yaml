@@ -7,7 +7,7 @@
 # `[Main] worst stall ms=<n> since=<label>`. The layout tally's `[Layout] slow` lines count layout events and the age of a burst, not main-thread time, so they are information only.
 # The evidence is layout-trace.log in the app's data folder (dinoreader-ios-sim.yml's "Layout trace lines" step prints it for this flow, its "Subscription flip verdict" step judges it): `[Subscription] flip step=...`, `[Subscription] shelf rebuild ms=<n>` and the [Main] lines.
 # The step fails the job on a stall 500 ms or more above the no-flip baseline measured in this same run (or an own span of 500 ms), a rebuild of 500 ms or more after the first flip, or when no rebuild ran: the verdict is baseline-relative. The flow asserts only that each screen shows (a frozen or killed app fails the waits).
-# iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). The Android twin is the last section of subscription.yaml, which carries the same flips on the same big shelf. dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). The Android twin is subscription-big-shelf.yaml (split out of subscription.yaml, Slice 648d), which carries the same flips on the same big shelf. dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
 # Fresh install: this flow starts from the app's first run, and one dinoreader-ios-sim.yml run installs the app once for its whole flow list, so it needs its own run (a flow list of one).
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=0 owned=0

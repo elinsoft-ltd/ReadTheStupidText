@@ -90,7 +90,7 @@ onFlowComplete:
           text: Open
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 60000
 # The red note never shows on this page (the retries or the one message replace it). There is no "message not shown yet" check here: on the iOS simulator the optional "Open in" waits above can take 20 s or more,
 # so by the time this step runs the schedule (2, 5 and 15 s) may already be used up and the message already up (run 50492699756: store opened 13:41:51, message shown 13:42:16, check ran 13:42:18). "Not shown while retrying" is covered by the Android twin store-prices-retry.yaml.

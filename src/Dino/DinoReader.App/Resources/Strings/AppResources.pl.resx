@@ -50,7 +50,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Eksportuj bajkę</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Obsada</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Sklep</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Wybrane i obsadzone dla Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Pobierz</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>Na półce</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Nowość</value></data>

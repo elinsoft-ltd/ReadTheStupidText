@@ -95,7 +95,7 @@ onFlowComplete:
           text: Open
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 60000
 # Slice 648c: the card only opens the book page now (a card is an accessibility element named by the title); the Get button is the page's main button, still labelled "Get <title>".
 - runFlow:

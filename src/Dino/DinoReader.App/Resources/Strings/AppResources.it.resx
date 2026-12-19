@@ -50,7 +50,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Esporta la storia</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Personaggi</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Negozio</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Scelti e interpretati per Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Ottieni</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>Sullo scaffale</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Novità</value></data>

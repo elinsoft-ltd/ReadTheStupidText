@@ -205,7 +205,6 @@ public static partial class AppResources
 	public static string Gallery_ExportStory => Get();
 	public static string Gallery_CastButton => Get();
 	public static string Store_Title => Get();
-	public static string Store_Subtitle => Get();
 	public static string Store_Get => Get();
 	public static string Store_OnShelf => Get();
 	public static string Store_Tag_New => Get();

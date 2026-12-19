@@ -55,7 +55,7 @@ onFlowComplete:
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # Sold books show the store's own price on a Buy pill. Single-quoted regex with the dollar sign escaped (a bare $ is an end anchor); the pill may be read by its hint "Buy <title> for $0.99" too.
 # Both sold books have a pill, so a second match (index 1) exists.

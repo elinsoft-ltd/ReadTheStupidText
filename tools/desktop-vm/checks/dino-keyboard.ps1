@@ -132,6 +132,12 @@ function Wait-VisibleId {
     return Wait-Until { Invoke-UiaRetry { Find-UiaVisibleById (Get-DinoWindow) $Id } "element $Id" } $TimeoutSec $Failure
 }
 
+# Slice 648d: the first id of $Ids that is on screen. The Store tab shows one of four states (home, loading, offline, empty) depending on the network, and this check has no test store, so it waits on any of them.
+function Wait-VisibleAnyId {
+    param([string[]] $Ids, [int] $TimeoutSec, [string] $Failure)
+    return Wait-Until { foreach ($id in $Ids) { $found = Invoke-UiaRetry { Find-UiaVisibleById (Get-DinoWindow) $id } "element $id"; if ($found) { return $found } } } $TimeoutSec $Failure
+}
+
 function Open-GateFromShelf {
     Enter-KidsShelf   # a tap on the lock locks an unlocked shelf (Slice 418: the gate opens from the lock)
     $back = Find-UiaById (Get-DinoWindow) 'ReadingBack'
@@ -250,12 +256,12 @@ function Test-CornerKeys {
     param($Package)
     Ensure-Unlocked $Package
     Wait-VisibleId 'CornerTabBooks' 5 'FAIL no Books tab on the shelf' | Out-Null
-    foreach ($tab in @(@('CornerPlaylists', 0x32, 'PlaylistsMusicList'), @('CornerStore', 0x33, 'GalleryStoreSub'), @('CornerSettings', 0x34, 'SettingsTitle'), @('CornerBooks', 0x31, 'StoryTile'))) {
+    foreach ($tab in @(@('CornerPlaylists', 0x32, 'PlaylistsMusicList'), @('CornerStore', 0x33, @('StoreHome', 'StoreLoading', 'StoreOfflineTitle', 'StoreEmpty')), @('CornerSettings', 0x34, 'SettingsTitle'), @('CornerBooks', 0x31, 'StoryTile'))) {
         Focus-DinoWindow
         $before = Count-Trace $Package ("corner tab " + $tab[0])
         Press-Ctrl ([byte]$tab[1])
         Wait-Until { (Count-Trace $Package ("corner tab " + $tab[0])) -gt $before } 10 "FAIL Ctrl+digit did not pick $($tab[0])" | Out-Null
-        Wait-VisibleId $tab[2] 10 "FAIL $($tab[0]) did not show its content ($($tab[2]))" | Out-Null
+        Wait-VisibleAnyId @($tab[2]) 10 "FAIL $($tab[0]) did not show its content ($($tab[2]))" | Out-Null
         if ($tab[0] -eq 'CornerStore') { Start-Sleep -Seconds 4; Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path (Split-Path $ResultFile) 'keyboard-store-tab.png') }   # fixed-wait: lets the price read finish so the picture shows its outcome
         Wait-VisibleId 'GalleryLock' 5 "FAIL the lock left the rail on $($tab[0])" | Out-Null
         if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw "FAIL the shelf locked while Ctrl+digit picked $($tab[0]) (a key is a grown-up tap)" }

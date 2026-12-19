@@ -114,7 +114,7 @@
                         <TapGestureRecognizer Tapped="OnTitleTapped" />
                     </Label.GestureRecognizers>
                 </Label>
-                <!-- Slice 396 (mock RR1): the Store tab's sub-line "Picked and cast for Dino" lives in StorePage's first line, beside Restore purchases. -->
+                <!-- Slice 396 (mock RR1): the Store tab's sub-line was removed in Slice 648 part D (no board draws it); StorePage's first line holds only the member badge. -->
             </Grid>
             <!-- Slice 398 (mock SB6, SB7): the Books tab's two banners, the parents' only (the Slice 461 next-book highlight, built in code, also shows in child mode). The locked books' "why" (a tinted card with two links) and the calm sand "can't check your subscription" notice. Filled by ApplyShelfBanners. -->
             <VerticalStackLayout x:Name="ShelfBanners" Grid.Row="1" Spacing="8" IsVisible="False">

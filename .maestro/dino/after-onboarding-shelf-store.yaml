@@ -96,7 +96,7 @@ onFlowComplete:
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # Slice 648d: Restore purchases is the link at the end of the home, so scroll to it.
 - scrollUntilVisible:

@@ -36,7 +36,7 @@ onFlowComplete:
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: "StoreHome|StoreLoading|StoreOfflineTitle|StoreEmpty"
     timeout: 15000
 - assertNotVisible:
     id: GrownUpBack
@@ -46,12 +46,12 @@ onFlowComplete:
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: "StoreHome|StoreLoading|StoreOfflineTitle|StoreEmpty"
     timeout: 15000
 - setOrientation: PORTRAIT
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: "StoreHome|StoreLoading|StoreOfflineTitle|StoreEmpty"
     timeout: 15000
 - assertVisible:
     id: LockChip

@@ -53,7 +53,7 @@ onFlowComplete:
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # Slice 396: the Restore purchases line above the list pushes the Get row below the fold on the emulator, so scroll to it.
 # Slice 648c: the card only opens the book page now; the Get button is the page's main button, so open the card first.

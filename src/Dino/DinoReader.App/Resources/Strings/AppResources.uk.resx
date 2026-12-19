@@ -50,7 +50,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Експортувати історію</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Персонажі</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Крамниця</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Дібрано й озвучено для Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Отримати</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>На полиці</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Новинка</value></data>

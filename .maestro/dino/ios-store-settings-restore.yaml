@@ -58,7 +58,7 @@ name: iOS Store tab, Settings page with a back arrow, and the Restore link
     timeout: 30000
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 - assertNotVisible:
     id: StoryTile
@@ -96,7 +96,7 @@ name: iOS Store tab, Settings page with a back arrow, and the Restore link
       id: SettingsReadingSpeedRow
     timeout: 10000
 - assertNotVisible:
-    id: GalleryStoreSub
+    id: StoreHome
 - tapOn:
     id: SettingsReadingSpeedRow
     waitToSettleTimeoutMs: 300

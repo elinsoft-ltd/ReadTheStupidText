@@ -5,12 +5,12 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Ilmaiset kirjat</value></data>
-  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Aloita lukeminen heti</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Lue nämä ilmaiseksi</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>NOSTOT</value></data>
-  <data name="StoreHome_NewLine" xml:space="preserve"><value>Uutta hyllyssä</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Uutta tässä kuussa</value></data>
   <data name="StoreHome_KidsRow" xml:space="preserve"><value>Lasten suosikit</value></data>
-  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Luettavaksi yhä uudestaan</value></data>
-  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Useimpien perheiden valinta</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Dino-lapset lukevat yhä uudestaan</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Vanhempien eniten ostamat</value></data>
   <data name="StoreHome_ByTheme" xml:space="preserve"><value>SELAA AIHEEN MUKAAN</value></data>
   <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Nukkumaanmeno</value></data>
   <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Eläimet</value></data>

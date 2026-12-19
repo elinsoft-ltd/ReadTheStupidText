@@ -5,12 +5,12 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Free books</value></data>
-  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Start reading right now</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Read these for free</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>HIGHLIGHTS</value></data>
-  <data name="StoreHome_NewLine" xml:space="preserve"><value>Fresh on the shelf</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>New this month</value></data>
   <data name="StoreHome_KidsRow" xml:space="preserve"><value>Kids' favourites</value></data>
-  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Read again and again</value></data>
-  <data name="StoreHome_PopularLine" xml:space="preserve"><value>What most families pick</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Read again and again by Dino kids</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Bought most by parents</value></data>
   <data name="StoreHome_ByTheme" xml:space="preserve"><value>BROWSE BY THEME</value></data>
   <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Bedtime</value></data>
   <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Animals</value></data>

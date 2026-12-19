@@ -77,7 +77,7 @@ onFlowComplete:
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # The sold book is the last row (Slice 578): scroll fast and long to its card.
 # Slice 648c: the card only opens the book page now; the Get button is the page's main button.

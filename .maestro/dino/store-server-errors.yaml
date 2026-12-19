@@ -59,7 +59,7 @@ onFlowComplete:
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # Slice 527: the subscription card (Slice 384) and the Restore line head the list and push the Get row below the fold (the list does not draw it), so scroll to it (as store-payment-required does).
 # Slice 648c: the card only opens the book page now; the Get button is the page's main button, so open the card first.

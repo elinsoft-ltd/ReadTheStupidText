@@ -5,12 +5,12 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>無料の本</value></data>
-  <data name="StoreHome_FreeLine" xml:space="preserve"><value>今すぐ読みはじめよう</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>無料で読めます</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>注目</value></data>
-  <data name="StoreHome_NewLine" xml:space="preserve"><value>本棚に新しく登場</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>今月の新着</value></data>
   <data name="StoreHome_KidsRow" xml:space="preserve"><value>子どもたちのお気に入り</value></data>
-  <data name="StoreHome_KidsLine" xml:space="preserve"><value>何度でも読みたくなる本</value></data>
-  <data name="StoreHome_PopularLine" xml:space="preserve"><value>多くの家族が選んでいます</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Dinoの子どもたちが何度も読んでいます</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>保護者に一番人気</value></data>
   <data name="StoreHome_ByTheme" xml:space="preserve"><value>テーマから探す</value></data>
   <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>おやすみ前に</value></data>
   <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>どうぶつ</value></data>

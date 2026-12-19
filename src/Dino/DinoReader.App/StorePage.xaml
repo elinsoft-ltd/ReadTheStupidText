@@ -8,7 +8,7 @@
     xmlns:res="clr-namespace:DinoReader.Resources.Strings">
 
     <!-- The Store tab of the grown-ups' corner (Slice 325 part B, grown-up mock frame T2; was the pushed Free stories page of Slice 92, mock screens 21-23). The corner's own title row above it says
-         "Store" and "Picked and cast for Dino"; this view has no header, no back arrow and no Done. One of four states shows at a time: loading, the list, offline (22) or empty (23).
+         "Store"; this view has no header, no back arrow and no Done. One of four states shows at a time: loading, the list, offline (22) or empty (23).
          Cards are frame T2's: a 76 wide 3:4 cover, the title, the credits, the length, and at the end the 44 high Get pill or "On the shelf". -->
     <ContentView.Resources>
         <Color x:Key="StoreGreen">#2E7D32</Color>
@@ -145,7 +145,7 @@
     </ContentView.Resources>
 
     <Grid x:Name="StoreRoot" RowDefinitions="Auto,*">
-        <ActivityIndicator x:Name="LoadingView" Grid.Row="1" IsRunning="True" Color="{StaticResource Brand}" HorizontalOptions="Center"
+        <ActivityIndicator x:Name="LoadingView" AutomationId="StoreLoading" Grid.Row="1" IsRunning="True" Color="{StaticResource Brand}" HorizontalOptions="Center"
                            VerticalOptions="Center" />
 
         <!-- Slice 648 D1 (boards Main, MemberMain, phone layout): the store home. The Free books row, the HIGHLIGHTS label and its rows and BROWSE BY THEME tiles are built by the page from StoreHome (Store/StorePage.Home.cs) into HomeRows;
@@ -222,8 +222,8 @@
             </ScrollView>
         </Grid>
 
-        <!-- Slice 648 D1: the store's first line. The corner's own title row says "Store" above it; this line keeps "Picked and cast for Dino" and, for a member, the gold Dino Plus badge (board MemberMain) at the right. -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="18,4,14,2">
+        <!-- Slice 648 D1: the store's first line holds only the member's gold Dino Plus badge (board MemberMain) at the right; the boards draw no subtitle. With no badge the row is hidden and takes no height. -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="18,4,18,2" IsVisible="{Binding Source={x:Reference MemberBadge}, Path=IsVisible}">
         <!-- Slice 648 part B (mock board 6): the member badge, right of the header while the subscription entitles (Trial, Active, Grace); it opens the member sheet. -->
         <Grid x:Name="MemberBadge" Grid.Column="2" IsVisible="False" VerticalOptions="Center">
             <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="36" Padding="12,0" BackgroundColor="#FFF0C2" Stroke="#F2C94C" StrokeThickness="1.5">
@@ -237,11 +237,10 @@
             </Border>
             <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button AutomationId="StoreMemberBadge" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnMemberBadgeClicked" SemanticProperties.Description="{x:Static res:AppResources.Sub_Title}" />
         </Grid>
-        <Label AutomationId="GalleryStoreSub" Text="{x:Static res:AppResources.Store_Subtitle}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource Body}" VerticalOptions="Center" />
         </Grid>
 
         <!-- Screen 22: offline, or the server cannot be reached. -->
-        <VerticalStackLayout x:Name="OfflineView" Grid.Row="1" IsVisible="False" Spacing="14" Padding="30,0,30,60" VerticalOptions="Center">
+        <VerticalStackLayout x:Name="OfflineView" Grid.Row="1" IsVisible="False" Spacing="14" Padding="18,0,18,60" VerticalOptions="Center">
             <Border WidthRequest="96" HeightRequest="96" BackgroundColor="White" StrokeThickness="0" HorizontalOptions="Center">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="48" />
@@ -260,7 +259,7 @@
         </VerticalStackLayout>
 
         <!-- Screen 23: nothing new (an empty list, or every entry too new for this app). A normal state, not an error. The way back to the shelf is the corner's coral pill, so there is no button here. -->
-        <VerticalStackLayout x:Name="EmptyView" Grid.Row="1" IsVisible="False" Spacing="14" Padding="30,0,30,60" VerticalOptions="Center">
+        <VerticalStackLayout x:Name="EmptyView" AutomationId="StoreEmpty" Grid.Row="1" IsVisible="False" Spacing="14" Padding="18,0,18,60" VerticalOptions="Center">
             <Border WidthRequest="96" HeightRequest="96" StrokeThickness="0" Opacity="0.9" HorizontalOptions="Center">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="26" />
@@ -497,7 +496,7 @@
              Redeem a code, the renewal line and the Terms and Privacy links. It sits before RestoreResultView so the wait overlay and the restore message lie above it. -->
         <Grid x:Name="PlusPage" AutomationId="StorePlusPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#FFF6E6">
             <ScrollView>
-                <VerticalStackLayout Padding="20,12,20,28" Spacing="16" MaximumWidthRequest="520">
+                <VerticalStackLayout Padding="22,12,22,28" Spacing="16" MaximumWidthRequest="520">
                     <Grid HeightRequest="44" HorizontalOptions="Start" WidthRequest="44">
                         <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" StrokeThickness="0">
                             <Border.StrokeShape>

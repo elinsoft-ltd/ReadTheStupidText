@@ -5,12 +5,12 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>كتب مجانية</value></data>
-  <data name="StoreHome_FreeLine" xml:space="preserve"><value>ابدأ القراءة الآن</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>اقرأ هذه مجانًا</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>أبرز الكتب</value></data>
-  <data name="StoreHome_NewLine" xml:space="preserve"><value>جديد على الرف</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>جديد هذا الشهر</value></data>
   <data name="StoreHome_KidsRow" xml:space="preserve"><value>المفضّلة عند الأطفال</value></data>
-  <data name="StoreHome_KidsLine" xml:space="preserve"><value>لتُقرأ مرة بعد مرة</value></data>
-  <data name="StoreHome_PopularLine" xml:space="preserve"><value>ما تختاره معظم العائلات</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>يقرؤها أطفال دينو مرة بعد مرة</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>الأكثر شراءً بين الأهل</value></data>
   <data name="StoreHome_ByTheme" xml:space="preserve"><value>تصفّح حسب الموضوع</value></data>
   <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>قبل النوم</value></data>
   <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>حيوانات</value></data>

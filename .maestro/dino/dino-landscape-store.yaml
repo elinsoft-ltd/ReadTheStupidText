@@ -37,7 +37,7 @@ onFlowComplete:
 # The tab's title and its sub-line show beside the rail; the rail's way back stays; there is no Done and no back arrow.
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: "StoreHome|StoreLoading|StoreOfflineTitle|StoreEmpty"
     timeout: 15000
 - assertVisible:
     id: LockChip
@@ -54,7 +54,7 @@ onFlowComplete:
       id: CornerTabBooks
     timeout: 15000
 - assertVisible:
-    id: GalleryStoreSub
+    id: "StoreHome|StoreLoading|StoreOfflineTitle|StoreEmpty"
 - assertVisible:
     id: LockChip
 # The coral pill leaves the corner (the store has no way back of its own).

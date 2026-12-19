@@ -5,12 +5,12 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Gratis bøger</value></data>
-  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Begynd at læse med det samme</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Læs disse gratis</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>HØJDEPUNKTER</value></data>
-  <data name="StoreHome_NewLine" xml:space="preserve"><value>Nyt på hylden</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Nyt denne måned</value></data>
   <data name="StoreHome_KidsRow" xml:space="preserve"><value>Børnenes favoritter</value></data>
-  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Til at læse igen og igen</value></data>
-  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Det, de fleste familier vælger</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Læst igen og igen af Dino-børn</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Mest købt af forældre</value></data>
   <data name="StoreHome_ByTheme" xml:space="preserve"><value>BLÆNDR EFTER TEMA</value></data>
   <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Sengetid</value></data>
   <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Dyr</value></data>

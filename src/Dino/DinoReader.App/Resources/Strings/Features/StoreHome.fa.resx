@@ -5,12 +5,12 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>کتاب‌های رایگان</value></data>
-  <data name="StoreHome_FreeLine" xml:space="preserve"><value>همین حالا شروع به خواندن کن</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>اینها را رایگان بخوان</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>برگزیده‌ها</value></data>
-  <data name="StoreHome_NewLine" xml:space="preserve"><value>تازه روی قفسه</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>تازه‌های این ماه</value></data>
   <data name="StoreHome_KidsRow" xml:space="preserve"><value>محبوب بچه‌ها</value></data>
-  <data name="StoreHome_KidsLine" xml:space="preserve"><value>برای بارها خواندن</value></data>
-  <data name="StoreHome_PopularLine" xml:space="preserve"><value>انتخاب بیشتر خانواده‌ها</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>بچه‌های دینو بارها و بارها می‌خوانند</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>بیشترین خرید والدین</value></data>
   <data name="StoreHome_ByTheme" xml:space="preserve"><value>مرور بر اساس موضوع</value></data>
   <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>وقت خواب</value></data>
   <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>حیوانات</value></data>

@@ -5,12 +5,12 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Gratis boeken</value></data>
-  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Begin meteen met lezen</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Lees deze gratis</value></data>
   <data name="StoreHome_Highlights" xml:space="preserve"><value>UITGELICHT</value></data>
-  <data name="StoreHome_NewLine" xml:space="preserve"><value>Vers in de kast</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Nieuw deze maand</value></data>
   <data name="StoreHome_KidsRow" xml:space="preserve"><value>Favorieten van kinderen</value></data>
-  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Om steeds weer te lezen</value></data>
-  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Wat de meeste gezinnen kiezen</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Steeds weer gelezen door Dino-kinderen</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Het meest gekocht door ouders</value></data>
   <data name="StoreHome_ByTheme" xml:space="preserve"><value>BLADER OP THEMA</value></data>
   <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Bedtijd</value></data>
   <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Dieren</value></data>

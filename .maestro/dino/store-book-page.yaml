@@ -88,7 +88,7 @@ onFlowComplete:
             URL: "dino-test://enter-grown-up?tab=store"
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # The card of a sold book: the Store is the home now (Slice 648 part D), so the shared helper opens All books, scrolls to the title and opens the card.
 - runFlow:
@@ -141,8 +141,9 @@ onFlowComplete:
     notVisible:
       id: StoreBookPage
     timeout: 20000
+# All books lies over the home (the home is hidden from the accessibility tree while it is open), so the page on top is the one asserted.
 - assertVisible:
-    id: GalleryStoreSub
+    id: StoreAllBooksPage
 - takeScreenshot: shot-book-list
 # The rich list: reopen Three Little Pigs and see the info line, the blurb and both book rows.
 # Back from the book page shows All books again, with the home under it: the tap looks only inside StoreAllBooksPage.

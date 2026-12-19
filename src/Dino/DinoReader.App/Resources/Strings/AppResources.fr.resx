@@ -48,7 +48,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Exporter l'histoire</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Distribution</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Boutique</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Choisies et distribuées pour Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Obtenir</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>Dans la bibliothèque</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Nouveau</value></data>

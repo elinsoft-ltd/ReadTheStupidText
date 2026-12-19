@@ -69,7 +69,7 @@ name: A walk to Settings, then a kill, reports an unclean exit with its last pag
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: "StoreHome|StoreLoading|StoreOfflineTitle|StoreEmpty"
     timeout: 30000
 - launchApp:
     stopApp: false
