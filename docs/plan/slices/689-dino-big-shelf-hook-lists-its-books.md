@@ -1,0 +1,28 @@
+### Slice 689 — Dino: the big-shelf test hook lists its pretend books, so the iPhone subscription-end check can pass
+**Product:** Dino
+
+*Planned.*
+
+**Touches:** `src/Dino/DinoReader.App/Testing/DinoTestCommands.BigShelf.cs`, `.maestro/dino/ios-subscription-flip.yaml`, `.maestro/dino/ios-reorder-big-shelf.yaml`, `.maestro/dino/ios-store-prices-retry.yaml`, `tools/phone/checks/reorder-frames.ps1`
+
+**Source.** Found while building Slice 647 (2026-12-19). Simulator run 50496997473 on commit 4371d60eb failed at "scroll until LapsedSubscribe" after 474 s with no crash; its trace says `total=20 lapsed=0`.
+
+**Why.** A check of what a reader sees when the subscription ends cannot pass on iPhone, so it protects nothing. The app's rule itself is not known to be wrong: the Android `subscription` flow passed on the emulator the same day.
+
+**Likely cause (read from code, not yet shown by a run).** Since Slice 666 (commit 358c5aa38) `BookSales.ShelfAccessOf` never locks a book with no store listing, and once the live listing is read `StoreClient.ListedItem` returns only listed books. `DinoTestCommands.BigShelf.cs` adds its 16 copies without listing them, so none locks and `ShelfPurchaseRefresh.Decide` keeps the shelf as it was.
+
+**Decisions (decided by the building session, not the owner).**
+- Only the Debug test hook and the flows change. The rule that an unlisted book is never locked stays.
+- The copies are kept in a dictionary and `sales.Listing` looks there first, then asks the listing function that was there before.
+
+**Work**
+- [ ] 1. `DinoTestCommands.BigShelf.cs`: the copies count as listed, through the `Listing` setter, in Debug builds only.
+- [ ] 2. `ios-subscription-flip.yaml`: the comment at line 31 contradicts lines 54-55; correct it, and make the wait at line 57 not depend on three hand-typed titles.
+- [ ] 3. `ios-reorder-big-shelf.yaml` line 49 waits for "Good Enough", which the live listing may lock or hide in the same way: check it and fix it if so. Check `reorder-frames.ps1`, which uses the same hook.
+- [ ] 4. `ios-store-prices-retry.yaml`: line 96 repeats line 101's check, and the name at line 20 says prices recover "by themselves" while the flow proves recovery only after one tap on Try again. Remove the repeat and correct the name.
+
+**Verification**
+- `lint-flows` reports 0 findings and the Dino tests pass.
+- `dinoreader-ios-sim.yml` passes with `.maestro/dino/ios-subscription-flip.yaml`, `.maestro/dino/ios-reorder-big-shelf.yaml` and `.maestro/dino/ios-store-prices-retry.yaml`, one run per flow.
+- The Android twins that use the hook still pass on the emulator.
+- If the flip flow still shows `lapsed=0` with listed copies, the cause above is wrong: stop and diagnose the app before changing anything else.
