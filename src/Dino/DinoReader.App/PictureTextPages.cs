@@ -12,8 +12,10 @@ namespace DinoReader;
 /// </summary>
 public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> storyPages, IReadOnlyList<SentenceSpan> sentences,
 	Func<string?, string?> resolveImage, string font, ReadingTheme theme, bool rightToLeft, Action<int> onSentence,
-	Action<SwipedEventArgs> onSwipe, bool wordsOver, bool textInPictures, bool sideways, ControlsPlacement controls, double cardTop, bool stacked = false, bool previewWords = false) : IPageRenderer
+	Action<SwipedEventArgs> onSwipe, bool wordsOver, bool textInPictures, bool sideways, ControlsPlacement controls, double cardTop, bool stacked = false, bool previewWords = false, bool previewSplit = false) : IPageRenderer
 {
+	private const double SplitPanelCorner = 18; // Slice 648 F1 (WinPreview): the split preview's words panel: radius 18, padding 24, 24 px words
+	private static readonly Thickness SplitPanelPadding = new(24, 24);
 	private const double StackedFontSize = ReadingLayoutRules.StackedTextSize; // Slice 234, mock Batch 45 frame 134
 	private const double StackedPanelCorner = 28;
 	private const double StackedCardCorner = 24;
@@ -436,17 +438,17 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		var grid = new Grid();
 		if (slot.Image is not null)
 		{
-			// The same function ReadingPage uses to place the tablet controls row under the text card, so the two cannot disagree.
-			double pane = LandscapeLayout.TextCardLeft(_card.Width, _card.Height, slot.Aspect, false) - SidewaysGap;
+			// The same function ReadingPage uses to place the tablet controls row under the text card, so the two cannot disagree. The split preview (Windows) takes 3 parts of 5 for the picture instead.
+			double pane = previewSplit ? StoreLayout.PreviewPictureWidth(_card.Width) : LandscapeLayout.TextCardLeft(_card.Width, _card.Height, slot.Aspect, false) - SidewaysGap;
 			grid.ColumnDefinitions = [new ColumnDefinition(new GridLength(pane)), new ColumnDefinition(GridLength.Star)];
-			grid.Add(PictureCard(slot.Image, default), 0);
+			grid.Add(previewSplit ? PreviewCoverPicture(slot.Image, slot.Aspect) : PictureCard(slot.Image, default), 0);
 		}
 
 		if (HasText(slot))
 		{
-			Border card = TextPanel(SidewaysPanelCorner, new Thickness(18, 14), 1f, fade: false);
+			Border card = TextPanel(previewSplit ? SplitPanelCorner : SidewaysPanelCorner, previewSplit ? SplitPanelPadding : new Thickness(18, 14), 1f, fade: false);
 			// Frame 127: when ReadingPage shows the book title above the card (ReadingPage.SideTitle) it hands down the one lowering to use (cardTop, 0 when hidden); nothing is decided again here.
-			card.Margin = new Thickness(slot.Image is null ? 0 : SidewaysGap, cardTop, 0, 0);
+			card.Margin = new Thickness(slot.Image is null ? 0 : previewSplit ? StoreLayout.PreviewSplitGap : SidewaysGap, cardTop, 0, 0);
 			grid.Add(card, slot.Image is null ? 0 : 1);
 		}
 
@@ -485,6 +487,29 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		Content = new Image { Source = ImageSource.FromFile(file), Aspect = Aspect.AspectFit, InputTransparent = true },
 	};
 
+	// Slice 648 F1 (WinPreview): the split preview's picture fills its box (radius 18), cropped to fill and held 38% down what overflows, as the board's object-fit cover / 50% 38%.
+	private static Border PreviewCoverPicture(string file, double aspect)
+	{
+		var image = new Image { Source = ImageSource.FromFile(file), Aspect = Aspect.AspectFill, InputTransparent = true };
+		AbsoluteLayout.SetLayoutFlags(image, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
+		AbsoluteLayout.SetLayoutBounds(image, new Rect(0, 0, 1, 1));
+		var host = new AbsoluteLayout { InputTransparent = true, Children = { image } };
+		host.SizeChanged += (_, _) =>
+		{
+			AbsoluteLayout.SetLayoutFlags(image, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.None);
+			var frame = StoreLayout.PreviewCoverFrame(host.Width, host.Height, aspect);
+			AbsoluteLayout.SetLayoutBounds(image, new Rect(frame.X, frame.Y, frame.Width, frame.Height));
+			image.Aspect = aspect > 0 ? Aspect.Fill : Aspect.AspectFill;
+		};
+		return new Border
+		{
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = StoreLayout.PreviewPictureRadius },
+			InputTransparent = true,
+			Content = host,
+		};
+	}
+
 	// The picture covers its area and is cropped from the bottom (Slice 174): the image is sized to the cover frame and clipped by the rounded border. Unknown shape: filled as it is.
 	private static Border CoverPicture(string file, double aspect, Thickness margin)
 	{
@@ -513,9 +538,11 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	// Slice 648 F2: the free preview on a tablet has 24 px words at line height 1.55 in the phone's box (PadPreview).
 	private double UprightFontSize => previewWords ? ReadingLayoutRules.PreviewWordsSize : PanelFontSize;
 
-	private double LineHeight => previewWords ? ReadingLayoutRules.PreviewWordsLineHeight : PanelLineHeight;
+	private double LineHeight => previewWords || SplitWords ? ReadingLayoutRules.PreviewWordsLineHeight : PanelLineHeight;
 
-	private double FontSize => Stacked ? StackedFontSize : !Sideways ? UprightFontSize : controls == ControlsPlacement.Row ? SidewaysTabletFontSize : SidewaysFontSize;
+	private bool SplitWords => previewSplit && Sideways && !Stacked;
+
+	private double FontSize => SplitWords ? ReadingLayoutRules.PreviewWordsSize : Stacked ? StackedFontSize : !Sideways ? UprightFontSize : controls == ControlsPlacement.Row ? SidewaysTabletFontSize : SidewaysFontSize;
 
 	private string PitchKey => $"{font}:{FontSize}";
 

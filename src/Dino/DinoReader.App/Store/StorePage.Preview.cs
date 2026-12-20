@@ -113,9 +113,29 @@ public partial class StorePage
 		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
 		string? cover = story.CoverImageFile is { } file ? _previewStore.Library.TryResolveFile(story.Id, file) : null;
 		var end = new PreviewEndInfo(row.Title, cover, plan.BuyPrice, BookPageText.PlusButton(plan.PlusMonthlyPrice));
-		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice)));
+		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), PreviewRailChosenAsync));
 		page.Load(story);
 		return page;
+	}
+
+	// Slice 648 F1 (W3): a tab or the lock pressed in the Windows preview's rail. The reading page has already closed the preview (voice stopped, the page left); the corner now does what the same press does from the store.
+	private Task PreviewRailChosenAsync(CornerTab? tab)
+	{
+		if (!_mode.IsGrownUp)
+		{
+			return Task.CompletedTask; // the corner locked while the preview was open: the gallery has closed the store already
+		}
+
+		if (tab is { } open)
+		{
+			_mode.SelectTab(open);
+		}
+		else
+		{
+			_mode.Lock(LockReason.ByHand);
+		}
+
+		return Task.CompletedTask;
 	}
 
 	// The reading screen closed on the grown-up's choice (rule 6): Buy runs the book page's main button, Dino Plus opens its page over the book page, Back closes the book page too.

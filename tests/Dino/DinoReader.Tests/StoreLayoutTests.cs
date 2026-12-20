@@ -30,16 +30,128 @@ public class StoreLayoutTests
         Assert.Equal(expected, StoreLayout.ShapeOf(w, h, windows: false, FoldScreen.None));
     }
 
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(1100, 760)]
-    [InlineData(834, 1194)]
-    public void Windows_keeps_the_phones_numbers_until_its_own_part(double w, double h)
+    [Fact]
+    public void Windows_has_the_win_boards_numbers_at_1280()
     {
-        StoreSizes sizes = StoreLayout.SizesOf(w, h, windows: true, FoldScreen.None);
+        StoreSizes s = StoreLayout.SizesOf(1280, 800, windows: true, FoldScreen.None);
 
-        Assert.Equal(StoreShape.Windows, sizes.Shape);
-        Assert.Equal(PhoneNumbers(StoreShape.Windows), sizes);
+        Assert.Equal(StoreShape.Windows, s.Shape);
+        Assert.Equal(36, s.SidePad); // W4
+        Assert.Equal(150, s.CardWidth);
+        Assert.Equal(14, s.CardGap);
+        Assert.Equal(20, s.RowTitle);
+        Assert.Equal(3, s.ThemeColumns);
+        Assert.Equal(5, s.AllBooksColumns); // W5: 5 columns at 1280
+        Assert.True(s.FilterPanel);
+        Assert.Equal(345, s.FilterPanelWidth); // the board's 300 + 2 x 22 padding + the 1 px line
+        Assert.Equal(250, s.BookCover); // W7
+        Assert.Equal(18, s.BookCoverRadius);
+        Assert.Equal(32, s.BookTitle);
+        Assert.Equal(16, s.BookBlurb);
+        Assert.Equal(150, s.InsideTileWidth);
+        Assert.Equal(200, s.InsideTileHeight);
+        Assert.Equal(140, s.BookRowCard);
+        Assert.Equal(17, s.BookRowTitle);
+        Assert.Equal(36, s.BookHeaderGap);
+        Assert.Equal(520, s.DetailsMaxWidth);
+        Assert.Equal(420, s.ButtonsMaxWidth);
+        Assert.True(s.BlurbBesideCover);
+        Assert.True(s.PlusTwoColumns); // W10
+        Assert.Equal(56, s.PlusSide);
+        Assert.Equal(400, s.PlusPlansColumn);
+        Assert.Equal(48, s.PlusColumnGap);
+        Assert.True(s.PopupSheets); // W9
+        Assert.Equal(440, s.EndPopupWidth);
+        Assert.Equal(520, s.FilterPopupWidth);
+        Assert.Equal(520, s.MemberPopupWidth);
+    }
+
+    [Theory]
+    [InlineData(1920, 1080, 7)] // a cover would grow past 1.5 times the board's: a column is added until it does not
+    [InlineData(1600, 900, 6)]
+    [InlineData(1280, 800, 5)]
+    [InlineData(1100, 760, 4)]
+    [InlineData(1024, 768, 3)] // a cover would be narrower than 105: a column goes
+    [InlineData(900, 700, 2)]
+    public void All_books_on_Windows_follows_the_covers_limits(double w, double h, int columns)
+    {
+        StoreSizes s = StoreLayout.SizesOf(w, h, windows: true, FoldScreen.None);
+
+        Assert.Equal(columns, s.AllBooksColumns);
+        double room = w - CornerLayout.WindowsCornerRail - StoreLayout.WindowsPanel - (2 * StoreLayout.WindowsSide);
+        double cover = StoreLayout.WindowsCoverWidth(room, s.AllBooksColumns);
+        Assert.True(cover >= StoreLayout.WindowsMinCover || s.AllBooksColumns == 2);
+        Assert.True(cover <= 190.5 || s.AllBooksColumns == 8); // 1.5 times the board's 126.8
+    }
+
+    [Theory]
+    [InlineData(853, true)] // the rail 210 and a content column of 643: the 345 panel, the sides and two covers of 105 with their gap just fit
+    [InlineData(852, false)] // one dp less: the chips row with "Add filter" and the pop-up
+    [InlineData(700, false)]
+    public void The_filter_panel_gives_way_under_a_643_content_column(double w, bool panel)
+    {
+        StoreSizes s = StoreLayout.SizesOf(w, 700, windows: true, FoldScreen.None);
+
+        Assert.Equal(panel, s.FilterPanel);
+        Assert.True(s.PopupSheets); // the pop-up is the filter when the panel is not
+        Assert.True(StoreLayout.FilterIsPopup(s, w - CornerLayout.WindowsCornerRail));
+        Assert.Equal(w - CornerLayout.WindowsCornerRail >= 600 ? 250 : 180, s.BookCover); // W7: the cover is 180 in a column under 600
+    }
+
+    [Theory]
+    [InlineData(970, true)] // content 760
+    [InlineData(969, false)] // under 760: the tablet's one centred 500 column
+    public void The_plans_take_two_columns_from_a_760_content_column(double w, bool two)
+    {
+        StoreSizes s = StoreLayout.SizesOf(w, 800, windows: true, FoldScreen.None);
+
+        Assert.Equal(two, s.PlusTwoColumns);
+        Assert.Equal(two ? 56 : 22, s.PlusSide);
+        Assert.Equal(500, s.PlusColumn);
+    }
+
+    [Theory]
+    [InlineData(1280, true)]
+    [InlineData(810, true)]
+    [InlineData(809, false)] // a content column under 600: the phone's preview
+    public void The_preview_is_split_on_Windows_from_a_600_content_column(double w, bool split)
+    {
+        Assert.Equal(split, StoreLayout.PreviewIsSplit(w, windows: true));
+        Assert.False(StoreLayout.PreviewIsSplit(w, windows: false));
+    }
+
+    [Fact]
+    public void The_split_previews_picture_takes_three_of_five_parts_with_a_20_gap()
+    {
+        double room = 1070 - (2 * StoreLayout.PreviewSplitSide);
+
+        Assert.Equal((room - 20) * 3 / 5, StoreLayout.PreviewPictureWidth(room), 3);
+        Assert.Equal(0, StoreLayout.PreviewPictureWidth(10));
+    }
+
+    [Fact]
+    public void The_split_previews_picture_is_cropped_to_fill_and_held_38_percent_down()
+    {
+        // A square picture in a tall box: height bound, 38% of the sideways overflow is not used (centred), the box is covered.
+        var tall = StoreLayout.PreviewCoverFrame(300, 600, 1);
+        Assert.Equal((-150.0, 0.0, 600.0, 600.0), tall);
+
+        // A square picture in a wide box: width bound, the overflow is vertical and 38% of it is above the box.
+        var wide = StoreLayout.PreviewCoverFrame(600, 300, 1);
+        Assert.Equal(0, wide.X);
+        Assert.Equal(-300 * 0.38, wide.Y, 6);
+        Assert.Equal(600, wide.Height);
+
+        Assert.Equal((0.0, 0.0, 300.0, 200.0), StoreLayout.PreviewCoverFrame(300, 200, 0)); // unknown shape: fills
+    }
+
+    [Fact]
+    public void The_phone_tablet_and_fold_out_numbers_do_not_move_for_Windows()
+    {
+        Assert.Equal(PhoneNumbers(StoreShape.Phone), StoreLayout.SizesOf(393, 852, windows: false, FoldScreen.None));
+        Assert.False(StoreLayout.SizesOf(834, 1194, windows: false, FoldScreen.None).FilterPanel);
+        Assert.False(StoreLayout.SizesOf(834, 1194, windows: false, FoldScreen.None).PlusTwoColumns);
+        Assert.Equal(460, StoreLayout.SizesOf(834, 1194, windows: false, FoldScreen.None).EndPopupWidth);
     }
 
     [Theory]
@@ -152,7 +264,7 @@ public class StoreLayoutTests
     [InlineData(StoreShape.Phone, 393, false, 600, true)] // the old rule: a content column of 600 or more
     [InlineData(StoreShape.Phone, 393, false, 599, false)]
     [InlineData(StoreShape.Phone, 852, false, 602, true)] // a phone held sideways keeps the pop-up it has had from a 600 wide content column
-    [InlineData(StoreShape.Windows, 1280, false, 1010, true)]
+    [InlineData(StoreShape.Windows, 1280, true, 1010, true)] // Windows: the pop-up is the filter in a window too narrow for the panel (F1, W6)
     [InlineData(StoreShape.TwoPane, 867, false, 637, true)]
     [InlineData(StoreShape.Tablet, 834, true, 834, true)]
     [InlineData(StoreShape.Tablet, 600, true, 600, true)]
@@ -234,13 +346,56 @@ public class StoreLayoutTests
     [InlineData(1280, 800)]
     [InlineData(1100, 760)]
     [InlineData(834, 1194)]
-    public void Windows_keeps_its_270_rail(double w, double h)
+    public void The_Windows_corner_has_the_boards_210_rail_and_the_kids_shelf_keeps_270(double w, double h)
     {
         ChromeShape corner = CornerLayout.CornerChromeOf(w, h, windows: true, FoldScreen.None);
 
         Assert.Equal(ChromeKind.Rail, corner.Kind);
         Assert.Equal(ChromeFamily.Windows, corner.Family);
-        Assert.Equal(270, corner.RailWidth);
+        Assert.Equal(210, corner.RailWidth);
+        Assert.True(corner.IsWindowsCorner);
+        Assert.Equal(270, CornerLayout.ChromeOf(w, h, windows: true, FoldScreen.None).RailWidth); // ShelfTitleRules and the kids' rail
+        Assert.False(CornerLayout.ChromeOf(w, h, windows: true, FoldScreen.None).IsWindowsCorner);
+    }
+
+    [Fact]
+    public void The_Windows_corner_rail_has_the_boards_rows_and_the_shelf_keeps_its_own()
+    {
+        ChromeShape corner = CornerLayout.CornerChromeOf(1280, 800, windows: true, FoldScreen.None);
+        CornerSizes tabs = CornerLayout.SizesOf(corner);
+        ShelfSizes name = ShelfTitleRules.SizesOf(corner);
+        ShelfSizes kids = ShelfTitleRules.SizesOf(CornerLayout.ChromeOf(1280, 800, windows: true, FoldScreen.None));
+
+        Assert.Equal(210, tabs.RailWidth);
+        Assert.Equal(new Edges(12, 16, 12, 16), tabs.RailPadding); // W2: padding 16 and 12
+        Assert.Equal(4, tabs.RailGap);
+        Assert.Equal(48, tabs.TabHeight);
+        Assert.Equal(14, tabs.TabRadius);
+        Assert.Equal(16, tabs.TabLabelSize);
+        Assert.Equal(22, tabs.TabIcon);
+        Assert.Equal(52, tabs.RailLockHeight);
+        Assert.Equal(28, tabs.RailLockGlyph);
+        Assert.False(tabs.TabHints); // no "Ctrl+1" words: the shortcuts are in the tooltips
+        Assert.Equal(36, name.Icon);
+        Assert.Equal(18, name.Title);
+        Assert.Equal(210, name.RailWidth);
+        Assert.Equal(270, kids.RailWidth); // the kids' shelf keeps its rail
+        Assert.Equal(40, kids.Icon);
+        Assert.Equal(21, kids.Title);
+    }
+
+    [Theory]
+    [InlineData(1330, 5, 4)] // the freed 60 dp can give the corner's Books grid a column the kids' shelf does not have
+    [InlineData(1280, 4, 4)]
+    [InlineData(1100, 4, 4)]
+    public void The_corners_books_use_the_freed_width(double w, int cornerColumns, int shelfColumns)
+    {
+        ChromeShape corner = CornerLayout.CornerChromeOf(w, 800, windows: true, FoldScreen.None);
+        ChromeShape shelf = CornerLayout.ChromeOf(w, 800, windows: true, FoldScreen.None);
+
+        Assert.Equal(cornerColumns, CornerLayout.BookColumns(corner, w));
+        Assert.Equal(shelfColumns, ShelfTitleRules.Columns(shelf, w));
+        Assert.Equal(60, CornerLayout.ContentWidth(corner, w) - CornerLayout.ContentWidth(shelf, w));
     }
 
     [Fact]
@@ -297,6 +452,13 @@ public class StoreLayoutTests
         Assert.True(sideways < upright);
         Assert.True(sideways <= 834);
     }
+
+    [Theory]
+    [InlineData(13, 1.0, 61)]   // "On your shelf": two title lines of 16.8, the gap, a one-line pill
+    [InlineData(18, 1.0, 77)]   // a long translation wraps: a two-line pill
+    [InlineData(13, 2.0, 149)]  // the system's largest common text size
+    public void Every_card_of_the_Windows_grid_keeps_room_for_two_title_lines_and_its_pill(int longestPill, double scale, double expected) =>
+        Assert.Equal(expected, StoreLayout.GridWordsHeight(14, longestPill, scale));
 
     private static StoreSizes PhoneNumbers(StoreShape shape) => StoreLayout.SizesOf(StoreShape.Phone, 393) with { Shape = shape };
 }

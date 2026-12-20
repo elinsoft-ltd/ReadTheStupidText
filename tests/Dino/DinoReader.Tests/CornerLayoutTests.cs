@@ -21,6 +21,26 @@ public class CornerLayoutTests
     }
 
     [Theory]
+    [InlineData(CornerTab.Store, 0, 0)]
+    [InlineData(CornerTab.Settings, 32, 20)]
+    [InlineData(CornerTab.Playlists, 32, 20)]
+    public void The_tab_host_adds_no_margin_to_the_Store_in_the_Windows_corner(CornerTab tab, double side, double subPageTop)
+    {
+        ChromeShape corner = CornerLayout.CornerChromeOf(1280, 800, windows: true, foldable: false);
+
+        Assert.Equal(side, CornerLayout.TabHostSide(corner, tab, 32));
+        Assert.Equal(subPageTop, CornerLayout.TabHostTop(corner, tab, subPage: true, 20));
+        Assert.Equal(0, CornerLayout.TabHostTop(corner, tab, subPage: false, 20));
+    }
+
+    [Fact]
+    public void A_sub_page_takes_the_hosts_top_beside_another_rail_and_none_under_a_bar()
+    {
+        Assert.Equal(20, CornerLayout.TabHostTop(CornerLayout.ChromeOf(1180, 820, windows: false), CornerTab.Store, subPage: true, 20));
+        Assert.Equal(0, CornerLayout.TabHostTop(CornerLayout.ChromeOf(393, 852, windows: false), CornerTab.Store, subPage: true, 20));
+    }
+
+    [Theory]
     [InlineData(375, 667, ChromeKind.Bar, ChromeFamily.Phone, PhoneWidth.Compact, 0)] // P1 iPhone 8
     [InlineData(393, 852, ChromeKind.Bar, ChromeFamily.Phone, PhoneWidth.Regular, 0)] // P2 iPhone 15 Pro
     [InlineData(440, 956, ChromeKind.Bar, ChromeFamily.Phone, PhoneWidth.Large, 0)] // P3 iPhone 17 Pro Max

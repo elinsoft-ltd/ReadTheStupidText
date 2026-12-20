@@ -49,6 +49,62 @@ public class PreviewTabletWordsTests
         Assert.Equal(0.95f, ReadingLayoutRules.PreviewWordsAlpha);
     }
 
+    // Slice 648 F1 review 1 item 3: the split look only where picture and words are drawn side by side (content = window less the 210 rail).
+    [Theory]
+    [InlineData(900, 600, true, true)] // a wide Windows content column
+    [InlineData(690, 900, true, false)] // 900x900 window: taller than wide, the phone's preview
+    [InlineData(690, 1200, true, false)] // 900x1200
+    [InlineData(500, 400, true, false)] // under 600: the phone's preview
+    [InlineData(900, 600, false, false)] // not Windows
+    public void The_split_preview_needs_the_sideways_picture_layout(double width, double height, bool windows, bool expected) =>
+        Assert.Equal(expected, ReadingLayoutRules.PreviewSplitFor(width, height, windows, isPictureTextBook: true));
+
+    [Fact]
+    public void A_book_whose_pages_do_not_change_with_the_words_is_never_split()
+    {
+        Assert.False(ReadingLayoutRules.PreviewSplitFor(900, 600, windows: true, isPictureTextBook: false));
+    }
+
+    [Fact]
+    public void The_split_preview_takes_no_saved_reading_mode()
+    {
+        // The rule has no mode argument: a saved Text mode still splits, and the layout it draws is the picture-over-words one.
+        Assert.True(ReadingLayoutRules.PreviewSplitFor(900, 600, windows: true, isPictureTextBook: true));
+        Assert.Equal(ReadingLayout.PictureOverlay, ReadingLayoutRules.ForPreview(900, 600, ReadingMode.PictureAndText, true, tabletWords: false));
+        Assert.Equal(ReadingLayout.TextRow, ReadingLayoutRules.ForPreview(900, 600, ReadingMode.Text, true, tabletWords: false)); // what the saved mode alone would give, so the page must pass PictureAndText
+    }
+
+    // Slice 648 F1 review 1 item 7: the buttons take the details column up to the 420 cap, from its left edge.
+    [Theory]
+    [InlineData(1000, 40, 250, 16, 420)] // 694 of room, capped
+    [InlineData(600, 40, 250, 16, 294)] // narrow: the column itself
+    [InlineData(200, 40, 250, 16, 0)] // no room
+    public void The_book_buttons_fill_the_details_column_up_to_the_cap(double grid, double sides, double cover, double gap, double expected) =>
+        Assert.Equal(expected, StoreLayout.ButtonsColumnWidth(grid, sides, cover, gap, 420));
+
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    public void The_preview_rail_shows_only_while_the_corner_is_unlocked(bool built, bool unlocked, bool expected) =>
+        Assert.Equal(expected, DinoKeyMap.PreviewRailShown(built, unlocked));
+
+    [Theory]
+    [InlineData(false, false, DinoScreen.Reading)]
+    [InlineData(false, true, DinoScreen.ReadingBackCover)]
+    [InlineData(true, false, DinoScreen.ReadingPreview)]
+    [InlineData(true, true, DinoScreen.ReadingPreviewBackCover)]
+    public void The_reading_screen_names_the_preview_on_its_back_cover_too(bool rail, bool backCover, DinoScreen expected) =>
+        Assert.Equal(expected, DinoKeyMap.ReadingScreenOf(rail, backCover));
+
+    [Fact]
+    public void The_preview_back_cover_keeps_Space_and_the_rails_shortcuts()
+    {
+        Assert.Equal(DinoKeyMap.Resolve(DinoKey.Space, DinoScreen.ReadingBackCover, false, keyDown: true), DinoKeyMap.Resolve(DinoKey.Space, DinoScreen.ReadingPreviewBackCover, false, keyDown: true));
+        Assert.Equal(DinoKeyAction.CornerStore, DinoKeyMap.ResolveShortcut(DinoKey.Digit3, DinoScreen.ReadingPreviewBackCover));
+        Assert.Equal(DinoKeyAction.None, DinoKeyMap.ResolveShortcut(DinoKey.Digit3, DinoScreen.ReadingBackCover)); // a normal book's back cover has none
+    }
+
     [Theory]
     [InlineData(false, false, CornerTab.Store, true)]
     [InlineData(false, true, CornerTab.Store, false)]

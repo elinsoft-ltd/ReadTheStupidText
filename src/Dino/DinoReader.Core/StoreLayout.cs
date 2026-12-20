@@ -72,6 +72,21 @@ public sealed record StoreSizes
     public double FilterPopupWidth { get; init; }
     public double EndPopupWidth { get; init; }
     public double MemberPopupWidth { get; init; }
+
+    // Windows (Slice 648 F1, the Win boards): the filters as an always-open panel at the right of All books, the book page's blurb and buttons in the details column, the plans in two columns.
+    /// <summary>All books shows the filters as a docked panel (no "Add filter", no sheet); false in a content column too narrow for it.</summary>
+    public bool FilterPanel { get; init; }
+    public double FilterPanelWidth { get; init; }
+
+    /// <summary>The blurb sits in the details column beside the cover (Windows), not under the header at full width.</summary>
+    public bool BlurbBesideCover { get; init; }
+    public double DetailsMaxWidth { get; init; }
+    public double ButtonsMaxWidth { get; init; }
+
+    /// <summary>The Dino Plus page draws covers, headline and benefits on the left and the plans column on the right.</summary>
+    public bool PlusTwoColumns { get; init; }
+    public double PlusPlansColumn { get; init; }
+    public double PlusColumnGap { get; init; }
 }
 
 /// <summary>
@@ -120,7 +135,118 @@ public static class StoreLayout
     public static StoreSizes SizesOf(double width, double height, bool windows, FoldScreen fold) => SizesOf(ShapeOf(width, height, windows, fold), width);
 
     /// <summary>The numbers of <paramref name="shape"/> in a window <paramref name="width"/> wide (only the tablet's All books columns follow the width).</summary>
-    public static StoreSizes SizesOf(StoreShape shape, double width) => shape == StoreShape.Tablet ? Tablet(width) : Phone(shape);
+    public static StoreSizes SizesOf(StoreShape shape, double width) => shape switch
+    {
+        StoreShape.Tablet => Tablet(width),
+        StoreShape.Windows => Windows(Math.Max(0, width - CornerLayout.WindowsCornerRail)),
+        _ => Phone(shape),
+    };
+
+    // The Win boards (1280 wide, the rail 210): side padding 36, covers 150 apart 14, row titles 20, themes in 3 columns; All books beside the 300 filter panel (covers 14 radius, 16 and 18 apart); the book page's cover 250 beside badges,
+    // title 32, info 14, blurb 16 and the buttons (at most 420 wide, the column at most 520), the inside tiles 150 x 200, the rows' 140 cards under 17 px titles; the Dino Plus page in two columns (sides 56, plans column 400, 48 between).
+    // <paramref name="content"/> is the window less the rail. Under 600 the panel gives way to the chips row and pop-up, under 760 the plans are the tablet's one 500 column, and the book page's cover is 180 (W6, W7, W10).
+    private static StoreSizes Windows(double content)
+    {
+        bool panel = content >= WindowsPanelFromContent;
+        return new StoreSizes
+        {
+            Shape = StoreShape.Windows,
+            SidePad = WindowsSide, CardWidth = 150, CardGap = 14, RowTitle = 20, RowLine = 13, ThemeColumns = 3,
+            AllBooksSide = WindowsSide, AllBooksMaxWidth = double.PositiveInfinity, AllBooksGapX = TabletGapX, AllBooksGapY = TabletGapY, AllBooksColumns = WindowsColumns(content, panel), AllBooksBackLeft = 26, GridCoverRadius = 14, GridTitle = 14,
+            BookMaxWidth = double.PositiveInfinity, BookSide = WindowsSide, BookCover = content >= WindowsPreviewSplitFromContent ? 250 : WindowsNarrowCover, BookCoverRadius = 18, BookTitle = 32, BookInfo = 14, BookBlurb = 16,
+            InsideTileWidth = 150, InsideTileHeight = 200, BookRowCard = 140, BookRowTitle = 17, ButtonsBesideCover = true, BlurbBesideCover = true, DetailsMaxWidth = 520, ButtonsMaxWidth = 420,
+            PageBackLeft = 24, BookHeaderGap = 36, BookBlurbTop = 4, BookInsideTop = 24, BookRowTop = 22, InsideGap = 12,
+            PlusColumn = 500, PlusSide = content >= WindowsPlusTwoColumnsFromContent ? 56 : 22, PlusTop = content >= WindowsPlusTwoColumnsFromContent ? 8 : 30,
+            PlusTwoColumns = content >= WindowsPlusTwoColumnsFromContent, PlusPlansColumn = 400, PlusColumnGap = 48,
+            PopupSheets = true, FilterPopupWidth = FilterPopup, EndPopupWidth = WindowsEndPopup, MemberPopupWidth = MemberPopup,
+            FilterPanel = panel, FilterPanelWidth = WindowsPanel,
+        };
+    }
+
+    public const double WindowsSide = 36;
+    /// <summary>The filter panel as drawn (WinAllBooks.dc.html): <c>width:300px</c> with 22 padding each side and a 1 px line, content-box (only the board's root sets border-box), so 345 in all.</summary>
+    public const double WindowsPanel = 345;
+    public const double WindowsEndPopup = 440;
+    public const double WindowsNarrowCover = 180;
+
+    /// <summary>The least content column (the window less the rail) that holds the 345 panel, the two sides and two covers of <see cref="WindowsMinCover"/> with their gap (W6): 643.</summary>
+    public const double WindowsPanelFromContent = WindowsPanel + (2 * WindowsSide) + (2 * WindowsMinCover) + TabletGapX;
+
+    /// <summary>The preview is split (picture and words side by side) from this content column (W8).</summary>
+    public const double WindowsPreviewSplitFromContent = 600;
+
+    /// <summary>The Dino Plus page keeps two columns from this content width (W10); narrower, it is the tablet's one centred column.</summary>
+    public const double WindowsPlusTwoColumnsFromContent = 760;
+
+    public const double WindowsMinCover = 105;
+    private const int WindowsBoardColumns = 5;
+    private const double WindowsBoardContent = 1070; // the boards' 1280 window less the 210 rail
+
+    /// <summary>
+    /// All books' columns on Windows (W5): 5 at the boards' 1280, one fewer for every time a cover would be narrower than 105 (never under 2), one more while a cover would grow past 1.5 times the board's.
+    /// <paramref name="content"/> is the window less the rail; the panel (when docked) takes its width off the list.
+    /// </summary>
+    public static int WindowsColumns(double content, bool panel)
+    {
+        double boardCover = WindowsCoverWidth(ListRoom(WindowsBoardContent, true), WindowsBoardColumns);
+        double limit = boardCover * CoverGrowthLimit;
+        double room = ListRoom(content, panel);
+        int columns = WindowsBoardColumns;
+        while (columns > 2 && WindowsCoverWidth(room, columns) < WindowsMinCover)
+        {
+            columns--;
+        }
+
+        while (columns < TabletMaxColumns && WindowsCoverWidth(room, columns) > limit)
+        {
+            columns++;
+        }
+
+        return columns;
+    }
+
+    private static double ListRoom(double content, bool panel) => Math.Max(0, content - (panel ? WindowsPanel : 0) - (2 * WindowsSide));
+
+    /// <summary>The width of one cover in a Windows grid of <paramref name="columns"/> in <paramref name="room"/> (the sides and the panel already off).</summary>
+    public static double WindowsCoverWidth(double room, int columns) => (room - ((columns - 1) * TabletGapX)) / columns;
+
+    /// <summary>The free preview's picture (3 parts) and words (2 parts) stand side by side on Windows from a content column (the window less the rail) of 600; narrower, the phone's preview (W8).</summary>
+    public static bool PreviewIsSplit(double windowWidth, bool windows) =>
+        windows && windowWidth - CornerLayout.WindowsCornerRail >= WindowsPreviewSplitFromContent;
+
+    /// <summary>
+    /// Slice 648 F1 (WinBook): the width of the book buttons in the details column beside the cover, 0 when the column has no room: the column (the grid less its two sides, the cover and the gap) capped at <paramref name="max"/>.
+    /// A Fill view with a finite maximum is centred in MAUI, so the page gives the buttons this width at the column's left edge instead.
+    /// </summary>
+    public static double ButtonsColumnWidth(double gridWidth, double sides, double cover, double gap, double max) =>
+        Math.Min(max, Math.Max(0, gridWidth - sides - cover - gap));
+
+    public const double PreviewSplitGap = 20;
+    public const double PreviewSplitSide = 24;
+    public const int PreviewPicturePart = 3;
+    public const int PreviewWordsPart = 2;
+
+    /// <summary>The picture's width in the split preview: 3 of the 5 parts of the room that is left after the gap between the two.</summary>
+    public static double PreviewPictureWidth(double room) =>
+        Math.Max(0, (room - PreviewSplitGap) * PreviewPicturePart / (PreviewPicturePart + PreviewWordsPart));
+
+    /// <summary>The split preview's picture radius (WinPreview) and where the cropped picture is held: object-fit cover, centred sideways, 38% down the overflow.</summary>
+    public const double PreviewPictureRadius = 18;
+    public const double PreviewPictureFocusY = 0.38;
+
+    /// <summary>The frame a picture of <paramref name="aspect"/> (width over height) is drawn in so it covers an area, cropped to fill, centred sideways and held <see cref="PreviewPictureFocusY"/> of the way down what overflows (CSS object-position 50% 38%). An unknown shape fills the area.</summary>
+    public static (double X, double Y, double Width, double Height) PreviewCoverFrame(double areaWidth, double areaHeight, double aspect)
+    {
+        if (areaWidth <= 0 || areaHeight <= 0 || aspect <= 0)
+        {
+            return (0, 0, Math.Max(0, areaWidth), Math.Max(0, areaHeight));
+        }
+
+        bool widthBound = areaWidth / areaHeight >= aspect;
+        double width = widthBound ? areaWidth : areaHeight * aspect;
+        double height = widthBound ? areaWidth / aspect : areaHeight;
+        return ((areaWidth - width) / 2, (areaHeight - height) * PreviewPictureFocusY, width, height);
+    }
 
     // The phone's numbers, as the store had them (Slice 648 B to E). Windows and a fold-out phone keep them until F1 and F3.
     private static StoreSizes Phone(StoreShape shape) => new()
@@ -168,6 +294,19 @@ public static class StoreLayout
 
     /// <summary>The width of one cover in a grid of <paramref name="columns"/> in <paramref name="room"/> (the sides already off).</summary>
     public static double CoverWidth(double room, int columns) => (room - ((columns - 1) * TabletGapX)) / columns;
+
+    /// <summary>The room under a cover of the Windows grid: two title lines, the 5 gap and the tallest pill (one line 22; two lines when the longest pill words do not fit beside the star in the narrowest cover), at the system's text scale.</summary>
+    public static double GridWordsHeight(double titleSize, int longestPill, double textScale)
+    {
+        double pill = (longestPill * textScale) > PillOneLineLetters ? PillTwoLines : PillOneLine;
+        return Math.Ceiling(((2 * TitleLineHeight * titleSize) + pill) * textScale) + PillGap;
+    }
+
+    private const double TitleLineHeight = 1.2;
+    private const double PillOneLine = 22;
+    private const double PillTwoLines = 38;
+    private const double PillGap = 5;
+    private const int PillOneLineLetters = 13;
 
     /// <summary>Whether the filter sheet is a centred pop-up: always on a tablet, and (as before part F) on any other window whose content column is 600 wide or more.</summary>
     public static bool FilterIsPopup(StoreSizes sizes, double contentWidth) => sizes.PopupSheets || contentWidth >= LegacyPopupFromContentWidth;

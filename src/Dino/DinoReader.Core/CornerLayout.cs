@@ -39,8 +39,11 @@ public enum PhoneWidth
 public readonly record struct Edges(double Left, double Top, double Right, double Bottom);
 
 /// <summary>What chrome a window gets: the kind, the family, the phone width class (bars) and the rail width in dp (0 for a bar).</summary>
-public readonly record struct ChromeShape(ChromeKind Kind, ChromeFamily Family, PhoneWidth Width, double RailWidth)
+public readonly record struct ChromeShape(ChromeKind Kind, ChromeFamily Family, PhoneWidth Width, double RailWidth, bool Corner = false)
 {
+    /// <summary>The grown-ups' corner on Windows (Slice 648 F1, boards Win*): its rail is the boards' white 210 wide rail, not the kids' shelf's 270 one. False for every other chrome.</summary>
+    public bool IsWindowsCorner => Corner && Family == ChromeFamily.Windows;
+
     public bool IsRail => Kind == ChromeKind.Rail;
 
     /// <summary>The rail's coral button says "Back to my child's shelf" (full words fit) on tablets and Windows, "Child's shelf" on a phone held sideways.</summary>
@@ -68,7 +71,10 @@ public static class CornerLayout
     public const double PhoneLandscapeRail = 250;
     public const double TabletPortraitRail = 260;
     public const double TabletLandscapeRail = 290;
-    public const double WindowsRail = 270; // mock WL1/WL2 (One Shelf with a Lock) draws the rail 270 wide
+    public const double WindowsRail = 270; // mock WL1/WL2 (One Shelf with a Lock) draws the rail 270 wide; the kids' shelf keeps it
+
+    /// <summary>Slice 648 F1 (boards WinMain, WinAllBooks, WinBook, WinPreview, WinPlans; newer than WL1/WL2): the grown-ups' corner's rail on Windows is 210 wide, on Books, Playlists, Store and Settings alike.</summary>
+    public const double WindowsCornerRail = 210;
 
     private const double CompactBelow = 380;
     private const double RegularBelow = 400;
@@ -123,6 +129,11 @@ public static class CornerLayout
     public static ChromeShape CornerChromeOf(double width, double height, bool windows, bool foldable)
     {
         ChromeShape shape = ChromeOf(width, height, windows);
+        if (windows)
+        {
+            return shape with { RailWidth = WindowsCornerRail, Corner = true }; // Slice 648 F1: the corner's own rail; the kids' shelf keeps 270
+        }
+
         return !foldable && shape.IsTablet ? shape with { Kind = ChromeKind.Bar, RailWidth = 0 } : shape;
     }
 
@@ -183,8 +194,13 @@ public static class CornerLayout
         };
     }
 
-    /// <summary>Slice 648 D: the side margin of the host that shows a tab's view. The Store draws its own 18 dp sides (its boards), so under a bar the host adds none for it; every other tab, and the Store beside a rail (part F), keeps <paramref name="hostSide"/>.</summary>
-    public static double TabHostSide(ChromeShape shape, CornerTab tab, double hostSide) => tab == CornerTab.Store && !shape.IsRail ? 0 : hostSide;
+    /// <summary>Slice 648 D: the side margin of the host that shows a tab's view. The Store draws its own 18 dp sides (its boards), so under a bar the host adds none for it, nor beside the Windows corner's rail (F1: the store's own 36); every other tab keeps <paramref name="hostSide"/>.</summary>
+    public static double TabHostSide(ChromeShape shape, CornerTab tab, double hostSide) => StoreFillsHost(shape, tab) ? 0 : hostSide;
+
+    /// <summary>The top margin of the same host. A sub page beside a rail takes <paramref name="hostTop"/>, for the title row that stepped aside; the Windows corner's Store pages draw their own (Slice 648 F1, boards WinAllBooks and WinBook: 14).</summary>
+    public static double TabHostTop(ChromeShape shape, CornerTab tab, bool subPage, double hostTop) => subPage && shape.IsRail && !StoreFillsHost(shape, tab) ? hostTop : 0;
+
+    private static bool StoreFillsHost(ChromeShape shape, CornerTab tab) => tab == CornerTab.Store && (!shape.IsRail || shape.IsWindowsCorner);
 
     /// <summary>The width of the content column (everything right of the rail, less its own sides).</summary>
     public static double ContentWidth(ChromeShape shape, double width)
@@ -212,6 +228,7 @@ public static class CornerLayout
         ChromeFamily.TabletLandscape when !shape.IsRail => TabletBarSizes(),
         ChromeFamily.TabletPortrait => TabletSizes(TabletPortraitRail, new Edges(26, 40, 18, 32), new Edges(28, 40, 32, 0), 16, 22),
         ChromeFamily.TabletLandscape => TabletSizes(TabletLandscapeRail, new Edges(32, 36, 20, 32), new Edges(32, 36, 40, 0), 16, 22),
+        ChromeFamily.Windows when shape.Corner => WindowsCornerSizes(),
         _ => WindowsSizes(),
     };
 
@@ -261,6 +278,14 @@ public static class CornerLayout
         PillHeight = 56, PillLabel = 16, PillIcon = 16, PillGap = 8, DividerMargin = new Edges(0, 8, 0, 4), NoteInRail = true, NoteSize = 14, NotePadding = new Edges(4, 2, 4, 0),
         TabHeight = 56, TabRadius = 16, TabPadding = 16, TabLabelSize = 17, TabIcon = 22, TabIconGap = 12,
         Content = content, ContentTitle = 28, ContentGap = 20, GapX = gapX, GapY = gapY, CoverRadius = 14, TileTitle = 15, TileGap = 7, DotSize = 36, DotInset = 6,
+    };
+
+    // Slice 648 F1 (boards Win*): the corner's rail is 210 wide, padding 16 and 12, rows 48 high with radius 14, 16 px words and 22 px icons, 4 apart; the lock row 52 high with a 28 px glyph. The boards draw no shortcut words
+    // (the keys show in each row's tooltip), so TabHints is off. The Books grid keeps the Windows covers and gaps, so it follows the freed width.
+    private static CornerSizes WindowsCornerSizes() => WindowsSizes() with
+    {
+        RailWidth = WindowsCornerRail, RailPadding = new Edges(12, 16, 12, 16), RailGap = 4, NameIcon = 36, NameSize = 18, NamePadding = new Edges(6, 0, 6, 14),
+        TabHeight = 48, TabRadius = 14, TabPadding = 14, TabLabelSize = 16, TabIcon = 22, TabIconGap = 12, TabHints = false, RailLockHeight = 52, RailLockGlyph = 28,
     };
 
     // Frame W1 (WL1): the 270 rail with the shortcut hints, 26 pt title.
@@ -313,6 +338,10 @@ public sealed record CornerSizes
     public double TabLabelSize { get; init; }
     public double TabIconGap { get; init; }
     public bool TabHints { get; init; }
+
+    /// <summary>The lock row's height and glyph in a rail (0: the tabs' own row height and the glyph the rail always had).</summary>
+    public double RailLockHeight { get; init; }
+    public double RailLockGlyph { get; init; }
 
     // Content: the column right of the rail (or the whole width under a bar), its title row, and the Books grid
     public Edges Content { get; init; }

@@ -24,8 +24,9 @@ public sealed class StoreCardView : ContentView
 
 	/// <summary>Slice 648 F2: the title's size (13.5, 14 on the wide grids).</summary>
 	public static readonly BindableProperty TitleSizeProperty = BindableProperty.Create(nameof(TitleSize), typeof(double), typeof(StoreCardView), DefaultTitleSize,
-		propertyChanged: (bindable, _, now) => ((StoreCardView)bindable)._title.FontSize = (double)now);
+		propertyChanged: (bindable, _, now) => ((StoreCardView)bindable).ApplyTitleSize((double)now));
 
+	private const double WordsGap = 5;
 	private const double CoverAspect = 4.0 / 3.0; // 3:4 covers
 	private const double DefaultCoverRadius = 12;
 	private const double DefaultTitleSize = 13.5;
@@ -42,6 +43,7 @@ public sealed class StoreCardView : ContentView
 	private readonly Border _coverBox;
 	private readonly Image _cover = new() { Aspect = Aspect.AspectFill };
 	private readonly Label _title;
+	private readonly VerticalStackLayout _words = new() { Spacing = WordsGap }; // the title and the pill under the cover
 	private readonly ContentView _pillHost = new() { HorizontalOptions = LayoutOptions.Start };
 	private StoreRow? _attached;
 
@@ -58,7 +60,9 @@ public sealed class StoreCardView : ContentView
 		_title = new Label { FontSize = DefaultTitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.2, TextColor = Ink, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation };
 		// The height comes from the width in the measure pass, never from SizeChanged: Android's grid hands a cell widths one pixel apart (164.19, 164.57 dp), and a HeightRequest written for each of them laid the page out without end.
 		var cover = new AspectRatioView { HeightPerWidth = CoverAspect, Content = _coverBox };
-		Content = new VerticalStackLayout { Spacing = 5, Children = { cover, _title, _pillHost } };
+		_words.Children.Add(_title);
+		_words.Children.Add(_pillHost);
+		Content = new VerticalStackLayout { Spacing = WordsGap, Children = { cover, _words } };
 		AutomationId = "StoreCard";
 		AutomationProperties.SetIsInAccessibleTree(this, true);
 		var tap = new TapGestureRecognizer();
@@ -98,13 +102,32 @@ public sealed class StoreCardView : ContentView
 
 	private void ApplyRadius(double radius) => _coverBox.StrokeShape = new RoundRectangle { CornerRadius = radius };
 
+	private void ApplyTitleSize(double size)
+	{
+		_title.FontSize = size;
+		ReserveWords();
+	}
+
 	private void ApplyWidth()
 	{
 		if (CardWidth > 0)
 		{
 			WidthRequest = CardWidth;
 		}
+
+		ReserveWords();
 	}
+
+	// Windows gives every cell of a grid the first card's height, so a card whose title takes one line more lost its pill (Slice 648 F1, VM picture 02): there each grid card keeps room for two title lines and the tallest pill. A sideways row needs none.
+	private void ReserveWords()
+	{
+		if (DesktopTips.IsWindows)
+		{
+			_words.MinimumHeightRequest = CardWidth > 0 ? -1 : StoreLayout.GridWordsHeight(_title.FontSize, LongestPill(), DesktopTips.TextScale);
+		}
+	}
+
+	private static int LongestPill() => new[] { AppResources.Store_Free, AppResources.Store_Included, AppResources.BookPage_OnYourShelf }.Max(words => words.Length);
 
 	private void Rebind(StoreRow? old, StoreRow? now)
 	{
@@ -160,6 +183,7 @@ public sealed class StoreCardView : ContentView
 		DinoFonts.ApplyBold(_title);
 		_coverBox.Stroke = row.EdgeBrush; // the warm gold edge of a just-arrived book (Slice 470)
 		_coverBox.StrokeThickness = row.EdgeThickness;
+		ReserveWords();
 		_pillHost.Content = row.IsDownloading ? NewProgress(row) : NewPill(row);
 		SemanticProperties.SetDescription(this, row.CardDescription);
 	}

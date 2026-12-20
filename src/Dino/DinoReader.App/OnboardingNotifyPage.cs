@@ -17,7 +17,7 @@ namespace DinoReader;
 internal sealed class OnboardingNotifyPage : ContentPage
 {
 	private const string AppName = "Dino"; // the product's name, the same in every language
-	private const string AppIcon = "dino_icon";
+	private const string AppIcon = "dino_icon.png";
 	private const string Ink = "#2b2540";
 	private const string Soft = "#5a5470";
 	private const string CircleFill = "#ECE7FF";

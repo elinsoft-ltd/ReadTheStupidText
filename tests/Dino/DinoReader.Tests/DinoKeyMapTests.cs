@@ -89,6 +89,17 @@ public class DinoKeyMapTests
 
     // Slice 420: the Menu key and Shift+F10 open the focused book's sheet on the shelf (Enter reads since Slice 418); only the corner asks for it, and a text field keeps its keys.
     [Fact]
+    public void The_preview_with_the_rail_has_the_reading_keys_and_the_corners_Ctrl_digits()
+    {
+        Assert.Equal(DinoKeyAction.PlayPause, Down(DinoKey.Space, DinoScreen.ReadingPreview));
+        Assert.Equal(DinoKeyAction.NextPage, Down(DinoKey.Right, DinoScreen.ReadingPreview));
+        Assert.Equal(DinoKeyAction.Back, Down(DinoKey.Escape, DinoScreen.ReadingPreview));
+        Assert.Equal(DinoKeyAction.CornerBooks, DinoKeyMap.ResolveShortcut(DinoKey.Digit1, DinoScreen.ReadingPreview));
+        Assert.Equal(DinoKeyAction.CornerSettings, DinoKeyMap.ResolveShortcut(DinoKey.Digit4, DinoScreen.ReadingPreview));
+        Assert.Equal(DinoKeyAction.None, DinoKeyMap.ResolveShortcut(DinoKey.Digit1, DinoScreen.Reading));
+    }
+
+    [Fact]
     public void The_context_key_opens_a_books_sheet_on_the_corner_only()
     {
         Assert.Equal(DinoKeyAction.OpenBookMenu, Down(DinoKey.ContextMenu, DinoScreen.Corner));

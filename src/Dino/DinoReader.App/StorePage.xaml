@@ -267,7 +267,7 @@
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="26" />
                 </Border.StrokeShape>
-                <Image Source="dino_icon" Aspect="AspectFill" />
+                <Image Source="dino_icon.png" Aspect="AspectFill" />
             </Border>
             <Label Text="{x:Static res:AppResources.Store_EmptyTitle}" FontSize="21" FontAttributes="Bold" HorizontalTextAlignment="Center"
                    SemanticProperties.HeadingLevel="Level2" />
@@ -278,7 +278,23 @@
         <!-- Slice 648 D2 (boards AllBooksNone, AllBooks, phone layout): All books, a full page over the home (cream, back at the left): one grid of every book in 2 columns, no groups, under a header of the back button, the title,
              the applied filter chips with "Add filter", the count line and the prices strips. A CollectionView with a header, so the grid scrolls and virtualises (a CollectionView inside a ScrollView does neither). It sits before the
              filter sheet and the book page, which open over it, so a book opened here closes back to this grid with its filters and its scroll position. The page fills it from the selection (Store/StorePage.AllBooks.cs). -->
-        <Grid x:Name="AllBooksPage" AutomationId="StoreAllBooksPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
+        <Grid x:Name="AllBooksPage" AutomationId="StoreAllBooksPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" ColumnDefinitions="*,0" BackgroundColor="#FFF6E6">
+            <!-- Slice 648 F1 (boards WinAllBooks, WinAllBooksNone): on Windows the filters are an always-open panel in the second column (no "Add filter", no sheet); it is hidden everywhere else and in a window too narrow for it. -->
+            <Grid x:Name="FilterPanelView" AutomationId="StoreFilterPanel" Grid.Column="1" Grid.RowSpan="2" IsVisible="False" ColumnDefinitions="Auto,*" BackgroundColor="White" ZIndex="1">
+                <BoxView WidthRequest="1" Color="#ece4d4" InputTransparent="True" />
+                <ScrollView Grid.Column="1" VerticalOptions="Fill">
+                    <VerticalStackLayout Padding="22" Spacing="18">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Label x:Name="FilterPanelTitle" FontSize="20" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                            <Grid x:Name="FilterPanelClearHost" Grid.Column="1" HeightRequest="44" Margin="0,-10" VerticalOptions="Center" IsVisible="False">
+                                <Label x:Name="FilterPanelClearLabel" FontSize="14" FontAttributes="Bold" TextColor="#5B57E8" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                                <!-- no-tap-count: a filter is not a counted control --><Button x:Name="FilterPanelClearPress" AutomationId="FilterPanelClearAll" Style="{StaticResource CardPressButton}" CornerRadius="12" Clicked="OnFilterPanelClearClicked" />
+                            </Grid>
+                        </Grid>
+                        <VerticalStackLayout x:Name="FilterPanelGroups" Spacing="18" />
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Grid>
             <!-- Slice 648 D item 7 (board AllBooks): Back and the title are a fixed row above the list, never part of the scrolling header, so Back is always on screen (padding 14 8 18 0, Back 44 wide, 6 to the title). -->
             <Grid x:Name="AllBooksHeader" ColumnDefinitions="Auto,*" ColumnSpacing="6" Padding="8,14,18,0">
                 <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
@@ -287,12 +303,12 @@
                 </Grid>
                 <Label x:Name="AllBooksTitle" Grid.Column="1" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
             </Grid>
-            <CollectionView x:Name="AllBooksList" Grid.Row="1" SelectionMode="None" ItemTemplate="{StaticResource StoreGridCardTemplate}" Margin="18,0" MaximumWidthRequest="720" HorizontalOptions="Fill">
+            <CollectionView x:Name="AllBooksList" AutomationId="AllBooksGrid" Grid.Row="1" SelectionMode="None" ItemTemplate="{StaticResource StoreGridCardTemplate}" Margin="18,0" MaximumWidthRequest="720" HorizontalOptions="Fill">
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="16" HorizontalItemSpacing="14" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.Header>
-                    <VerticalStackLayout Spacing="0">
+                    <VerticalStackLayout x:Name="AllBooksListHeader" Spacing="0">
                         <!-- Board AllBooks: the chips wrap onto more rows (gap 8: 8 across, and each 44 high touch row holds a 36 high chip, so the rows are 8 apart), 10 under Back; the count line has 10 above and 8 below. -->
                         <FlexLayout x:Name="AllBooksChips" Wrap="Wrap" Direction="Row" AlignItems="Start" JustifyContent="Start" Margin="0,6,0,0" />
                         <Label x:Name="AllBooksCountLabel" AutomationId="AllBooksCount" FontSize="13" TextColor="#5a5470" Margin="0,6,0,8" />
@@ -366,7 +382,7 @@
             <ScrollView x:Name="BookScroll" Grid.Row="1">
                 <VerticalStackLayout x:Name="BookColumn" Padding="0,0,0,28" Spacing="0" MaximumWidthRequest="560" HorizontalOptions="Center">
                     <!-- Slice 648 F2: on a tablet the buttons move into this grid's second row, under the title and info (the iPad board); the cover then spans both rows. -->
-                    <Grid x:Name="BookHeaderGrid" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="0" Padding="20,4,20,0">
+                    <Grid x:Name="BookHeaderGrid" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="0" Padding="20,4,20,0">
                         <Border x:Name="BookCoverBox" Grid.RowSpan="1" WidthRequest="138" HeightRequest="184" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0" VerticalOptions="Start">
                             <Border.StrokeShape>
                                 <RoundRectangle x:Name="BookCoverShape" CornerRadius="16" />
@@ -380,7 +396,7 @@
                                                    SemanticProperties.Description="{x:Static res:AppResources.BookPage_LoadingPicture}" />
                             </Grid>
                         </Border>
-                        <VerticalStackLayout Grid.Column="1" Spacing="7" Padding="0,4,0,0">
+                        <VerticalStackLayout x:Name="BookDetails" Grid.Column="1" Spacing="7" Padding="0,4,0,0">
                             <local:StoreTagRow x:Name="BookBadges" />
                             <Label x:Name="BookTitle" AutomationId="StoreBookTitle" FontSize="24" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
                             <Label x:Name="BookInfo" AutomationId="StoreBookInfo" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" />
@@ -524,7 +540,9 @@
                 <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button AutomationId="StorePlusBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnPlusBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
             </Grid>
             <ScrollView Grid.Row="1">
-                <VerticalStackLayout x:Name="PlusColumnStack" Padding="22,0,22,28" Spacing="14" MaximumWidthRequest="520">
+                <!-- Slice 648 F1 (board WinPlans): one column (the phone's and the tablet's) or, on Windows from a content column of 760, two: PlusLeft (covers, headline, benefits) and PlusRight (the plans column, 400 wide); StorePage.Shape.cs places the second. -->
+                <Grid x:Name="PlusColumnStack" Padding="22,0,22,28" RowDefinitions="Auto,Auto" ColumnDefinitions="*,0" RowSpacing="14" ColumnSpacing="0" MaximumWidthRequest="520">
+                <VerticalStackLayout x:Name="PlusLeft" Spacing="14">
                     <!-- Slice 648 D: four covers of 76 x 101 with a 10 gap (334 x 101 in all), starting at the left and shrinking together on a narrower phone. The row is one AspectRatioView,
                          which caps the width while it measures: MAUI's own Grid measures at the full width, is only cut afterwards, and a Fill view with a maximum width is centred. -->
                     <local:AspectRatioView HeightPerWidth="0.3024" MaximumWidthRequest="334" HorizontalOptions="Start">
@@ -543,6 +561,8 @@
                     </VerticalStackLayout>
 
                     <!-- Prices that did not load: the line and Try again (Slice 647's wording). Prices still loading show a spinner after 500 ms. -->
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="PlusRight" Grid.Row="1" Spacing="14">
                     <VerticalStackLayout x:Name="PlusFailedBlock" AutomationId="StorePlusFailed" IsVisible="False" Spacing="8" HorizontalOptions="Center">
                         <Label Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="14.5" TextColor="#5a5470" HorizontalTextAlignment="Center" />
                         <Grid HorizontalOptions="Center">
@@ -612,7 +632,8 @@
                             <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnSubscriptionPrivacyTapped" /></Label.GestureRecognizers>
                         </Label>
                     </HorizontalStackLayout>
-                </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Grid>
             </ScrollView>
         </Grid>
 

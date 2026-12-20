@@ -95,6 +95,7 @@ public static class ShelfTitleRules
         ChromeFamily.TabletLandscape when !shape.IsRail => TabletBarSizes(),
         ChromeFamily.TabletPortrait => TabletSizes(CornerLayout.TabletPortraitRail, new Edges(26, 40, 18, 32), new Edges(28, 40, 32, 0)),
         ChromeFamily.TabletLandscape => TabletSizes(CornerLayout.TabletLandscapeRail, new Edges(32, 36, 20, 32), new Edges(32, 36, 40, 0)),
+        ChromeFamily.Windows when shape.Corner => WindowsCornerSizes(),
         _ => WindowsSizes(),
     };
 
@@ -137,6 +138,12 @@ public static class ShelfTitleRules
         RailWidth = rail, RailPadding = padding, RailGap = 12, Icon = 40, IconRadius = 12, Title = 20, FlagButton = 48, Flag = 30,
         PillHeight = 56, PillLabel = 16, PillIcon = 22, PillGap = 8, PillRadius = 28,
         Content = content, GapX = 18, GapY = 28, CoverRadius = 18, ShadowOffset = 5, TileTitle = 17, TileGap = 7,
+    };
+
+    // Slice 648 F1 (boards Win*): the grown-ups' corner's rail on Windows: 210 wide, padding 16 and 12, the Dino icon 36 (radius 10) and "Dino" 18 over the rows; the covers and gaps are the shelf's, so the grid follows the freed width.
+    private static ShelfSizes WindowsCornerSizes() => WindowsSizes() with
+    {
+        RailWidth = CornerLayout.WindowsCornerRail, RailPadding = new Edges(12, 16, 12, 16), RailGap = 4, Icon = 36, IconRadius = 10, Title = 18,
     };
 
     // Frame KW1: the rail 280, covers 16 at 4 columns.

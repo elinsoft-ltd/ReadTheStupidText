@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls.Shapes;
 using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
@@ -11,7 +12,7 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 namespace DinoReader;
 
 /// <summary>What the reading screen needs to be a free preview (Slice 648 E3, E4): the store book, the language and page count of the opened file, the end sheet's words and what to do after the page closed on a choice.</summary>
-public sealed record PreviewReading(StoreItem Item, string ReadingLanguage, int PageCount, PreviewEndInfo End, Func<PreviewEndChoice, Task> Chosen);
+public sealed record PreviewReading(StoreItem Item, string ReadingLanguage, int PageCount, PreviewEndInfo End, Func<PreviewEndChoice, Task> Chosen, Func<CornerTab?, Task>? RailChosen = null);
 
 // Slice 648 E3, E4 (mock boards 3 and 4): the normal reading screen as a free preview. It runs on the preview's own library and voices (PreviewStore), counts nothing of a read (MarkDemoRead is the model: no book opened, finished or left,
 // no listening, no missing-sound repair), shows the chip "Free preview · N of M" beside the back button, hides what changes the shelf or the book (the story-language switch, the lock-screen card, the audio status) and ends with the end sheet.
@@ -25,6 +26,13 @@ public partial class ReadingPage
 
 	private PreviewReading? _preview;
 	private PreviewEndSheet? _endSheet;
+	private PreviewRail? _previewRail; // Slice 648 F1: the Windows preview's rail (null elsewhere), and the frame that holds it beside the reading screen
+	private Grid? _previewFrame;
+	private GrownUpMode? _previewGrownUp; // watched while the rail shows: the corner locking takes the rail away (review 1 item 2)
+	private bool _previewRailGone; // the corner locked during the preview: the menu went and stays gone, the preview goes on over the whole width
+
+	// The rail (the corner's menu) and its shortcuts exist while it was built and the corner has not locked.
+	private bool PreviewRailShown => DinoKeyMap.PreviewRailShown(_previewRail is not null, !_previewRailGone);
 	private Border? _previewChip;
 	private Label? _previewChipLabel;
 	private bool _endOpenedThisRead; // once per read; a new start (Play, a tapped sentence) lets the next end open it again
@@ -65,9 +73,118 @@ public partial class ReadingPage
 		_endSheet = new PreviewEndSheet(preview.End);
 		_endSheet.Chosen += OnPreviewChosen;
 		_endSheet.Dismissed += CloseEndSheet;
-		Grid.SetRowSpan(_endSheet, Root.RowDefinitions.Count);
-		Root.Children.Add(_endSheet);
+		if (DesktopTips.IsWindows && preview.RailChosen is not null)
+		{
+			AttachPreviewRail(); // Slice 648 F1 (W3): the Windows preview shows the corner's rail; the end pop-up's scrim covers the window, rail included
+			Grid.SetColumnSpan(_endSheet, _previewFrame!.ColumnDefinitions.Count);
+			_previewFrame.Children.Add(_endSheet);
+		}
+		else
+		{
+			Grid.SetRowSpan(_endSheet, Root.RowDefinitions.Count);
+			Root.Children.Add(_endSheet);
+		}
+
 		RenderPreviewChip();
+	}
+
+	// The page's content moves into a frame of two columns: the rail (210) and the reading screen as it was. A view has one parent, so the old content is taken out first.
+	private void AttachPreviewRail()
+	{
+		_previewRail = new PreviewRail();
+		_previewRail.TabChosen += tab => OnPreviewRailPressed(tab);
+		_previewRail.LockChosen += () => OnPreviewRailPressed(null);
+		View reading = Content;
+		Content = null;
+		_previewFrame = new Grid { ColumnDefinitions = [new ColumnDefinition(new GridLength(CornerLayout.WindowsCornerRail)), new ColumnDefinition(GridLength.Star)] };
+		_previewFrame.Add(_previewRail, 0, 0);
+		_previewFrame.Add(reading, 1, 0);
+		Content = _previewFrame;
+		_previewGrownUp = _services.GetRequiredService<GrownUpMode>();
+		_previewGrownUp.PropertyChanged += OnPreviewGrownUpChanged;
+	}
+
+	// Raised from the lock timer's thread: the screen changes on the main thread.
+	private void OnPreviewGrownUpChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Dispatcher.Dispatch(DropPreviewRailWhenLocked);
+
+	private void UnsubscribePreviewLock()
+	{
+		if (_previewGrownUp is not null)
+		{
+			_previewGrownUp.PropertyChanged -= OnPreviewGrownUpChanged;
+			_previewGrownUp = null;
+		}
+	}
+
+	// The corner locked while the preview shows: the menu goes away at once and the preview takes the whole width, as an ordinary reading screen with its shortcuts stopped; the preview is not closed.
+	// A tab or lock press already leaving (or the end sheet's choice) is let finish.
+	private void DropPreviewRailWhenLocked()
+	{
+		if (_previewGrownUp is not { IsGrownUp: false } || !PreviewRailShown || _endChosen || _previewRail is null || _previewFrame is null)
+		{
+			return;
+		}
+
+		_previewRailGone = true;
+		_previewRail.IsVisible = false;
+		_previewFrame.ColumnDefinitions[0].Width = new GridLength(0);
+		if (Width > 0 && Height > 0)
+		{
+			ApplyReadingSize(Width, Height);
+		}
+	}
+
+	private static CornerTab PreviewRailTabOf(DinoKeyAction action) => action switch
+	{
+		DinoKeyAction.CornerBooks => CornerTab.Books,
+		DinoKeyAction.CornerPlaylists => CornerTab.Playlists,
+		DinoKeyAction.CornerStore => CornerTab.Store,
+		_ => CornerTab.Settings,
+	};
+
+	// Ctrl+L on the preview with its rail is a press on the rail's lock row (the playlist screen's own Ctrl+L is in PlaylistScreen.cs).
+	private bool TryPreviewLockFromKeyboard()
+	{
+		if (!PreviewRailShown || !_onStack || !_visible)
+		{
+			return false;
+		}
+
+		OnPreviewRailPressed(null);
+		return true;
+	}
+
+	private void OnPreviewRailPressed(CornerTab? tab) =>
+		BackgroundWork.Run(FallbackArea.Ui, () => LeaveThenRailAsync(tab), FallbackReason.TapFailed);
+
+	// A tab (or the lock) pressed in the rail closes the preview first, as an end choice does: the voice stops in LeavePage and the preview's state is cleared (the store forgets the page); only when the page really left does the tab open or the corner lock.
+	private async Task LeaveThenRailAsync(CornerTab? tab)
+	{
+		if (_preview is not { RailChosen: { } chosen } || _endChosen)
+		{
+			return; // one way out per opening: a second press while the page is leaving does nothing
+		}
+
+		_endChosen = true;
+		try
+		{
+			await LeaveBookAsync();
+			if (_onStack)
+			{
+				return; // the pop did not happen: the preview stays as it was
+			}
+
+			PreviewStore.Mark($"rail press {(tab is { } t ? t.ToString().ToLowerInvariant() : "lock")}");
+		}
+		finally
+		{
+			if (_onStack)
+			{
+				_endChosen = false;
+			}
+		}
+
+		await chosen(tab);
 	}
 
 	private void RenderPreviewChip()

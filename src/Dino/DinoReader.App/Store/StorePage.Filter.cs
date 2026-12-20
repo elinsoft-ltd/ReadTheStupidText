@@ -12,15 +12,82 @@ public partial class StorePage
 	private const double SheetChipHeight = 40;
 	private const double SheetChipRadius = 20;
 	private const double SheetChipGap = 8;
-	private const double SheetTickSize = 16;
 	private const double SheetCornerRadius = 28;
 	private const double SheetScrollShare = 0.55; // of the page's height
 	private const double SheetScrollFloor = 160;
 	private static readonly Color SheetChipEdge = Color.FromArgb("#e6dcc8");
-	private const string TickGlyph = "M4 12.5l5 5L20 6.5";
+	private const string TickGlyph = "M5 12l5 5 9-10";
 
 	private bool _filterOpen;
-	private readonly Dictionary<StoreChoice, (Border Chip, Label Label, View Tick)> _sheetChips = [];
+	private int _panelRows;
+	private bool _panelFilled; // Slice 648 F1: the Windows panel's chips are built (they are the same chips as the sheet's, in place, and never both are on screen)
+	private readonly Dictionary<StoreChoice, (Border Chip, Label Label, View Tick, View Described)> _sheetChips = [];
+
+	/// <summary>The Windows panel is docked at the right of All books: no sheet, no "Add filter" (Slice 648 F1, W5).</summary>
+	private bool PanelDocked => _allBooksOpen && _sizes.FilterPanel;
+
+	private void OnFilterPanelClearClicked(object? sender, EventArgs e) // no-tap-count: a filter is not a counted control
+	{
+		ChangeSelection(_selection.Cleared());
+	}
+
+	// The panel shows while All books is open and the window is wide enough; its chips are built once and then follow the selection in place, so the chip pressed (and the keyboard focus on it) is never rebuilt.
+	private void SyncFilterPanel()
+	{
+		bool docked = PanelDocked;
+		if (FilterPanelView.IsVisible != docked)
+		{
+			FilterPanelView.IsVisible = docked;
+			AllBooksPage.ColumnDefinitions[1].Width = new GridLength(docked ? _sizes.FilterPanelWidth : 0); // a fixed width, never Auto: the column must not wait for the panel to be measured
+		}
+
+		if (!docked)
+		{
+			if (_panelFilled)
+			{
+				_panelFilled = false;
+				_sheetChips.Clear();
+				FilterPanelGroups.Children.Clear();
+			}
+
+			return;
+		}
+
+		if (!_panelFilled || _panelRows != _allRows.Count)
+		{
+			FillFilterGroups(FilterPanelGroups, panel: true); // built again only when the list of books itself changed, never for a filter tap
+			_panelFilled = true;
+			_panelRows = _allRows.Count;
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Filter] panel shown groups={_sheetChips.Keys.Select(c => c.Group).Distinct().Count()} chips={_sheetChips.Count}");
+#endif
+		}
+	}
+
+	// The window crossed the panel's width (W6): a panel that is no longer wanted goes, a pop-up that is open when the panel arrives closes; the chosen filters stay. The list and chips draw again after this layout pass.
+	private void ApplyFilterPanelMode(StoreSizes before)
+	{
+		if (FilterPanelView.WidthRequest != _sizes.FilterPanelWidth && _sizes.FilterPanelWidth > 0)
+		{
+			FilterPanelView.WidthRequest = _sizes.FilterPanelWidth;
+		}
+
+		if (before.FilterPanel == _sizes.FilterPanel)
+		{
+			return;
+		}
+
+		if (_sizes.FilterPanel)
+		{
+			CloseFilterSheet();
+		}
+
+		_chipsKey = string.Empty;
+		if (_allBooksOpen)
+		{
+			Dispatcher.Dispatch(RenderAllBooks);
+		}
+	}
 
 	private void OnFilterCloseTapped(object? sender, TappedEventArgs e) // no-tap-count: closing the filter sheet is navigation
 	{
@@ -39,12 +106,12 @@ public partial class StorePage
 
 	private void OpenFilterSheet()
 	{
-		if (!_allBooksOpen || _filterOpen)
+		if (!_allBooksOpen || _filterOpen || PanelDocked)
 		{
 			return;
 		}
 
-		FillFilterGroups();
+		FillFilterGroups(FilterGroups, panel: false);
 		ShapeFilterSheet();
 		_filterOpen = true;
 		FilterSheetView.IsVisible = true;
@@ -93,10 +160,10 @@ public partial class StorePage
 		return new CornerRadius(topLeft, topRight, bottomRight, bottomLeft);
 	}
 
-	private void FillFilterGroups()
+	private void FillFilterGroups(Layout host, bool panel)
 	{
 		_sheetChips.Clear();
-		FilterGroups.Children.Clear();
+		host.Children.Clear();
 		StoreOffer offer = StoreFilter.Offered(_allRows, r => r.Item, r => r.IsOnShelf, _selection);
 		foreach (StoreFilterGroup group in Enum.GetValues<StoreFilterGroup>().Where(g => offer.In(g).Count > 0))
 		{
@@ -104,14 +171,14 @@ public partial class StorePage
 			var heading = new Label { Text = GroupTitle(group), FontSize = 13, FontAttributes = FontAttributes.Bold, CharacterSpacing = 0.6, TextColor = Color.FromArgb("#5a5470") };
 			SemanticProperties.SetHeadingLevel(heading, SemanticHeadingLevel.Level2);
 			section.Children.Add(heading);
-			var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Direction = Microsoft.Maui.Layouts.FlexDirection.Row, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start };
+			var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Direction = Microsoft.Maui.Layouts.FlexDirection.Row, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start, Margin = new Thickness(0, 0, 0, -SheetChipGap) }; // a chip's gap is padding under and after it (a FlexLayout counts an item's margin twice); the last row's is taken back here
 			foreach (StoreChoice choice in offer.In(group))
 			{
-				chips.Children.Add(NewSheetChip(choice));
+				chips.Children.Add(NewSheetChip(choice, panel));
 			}
 
 			section.Children.Add(chips);
-			FilterGroups.Children.Add(section);
+			host.Children.Add(section);
 		}
 	}
 
@@ -124,12 +191,11 @@ public partial class StorePage
 	};
 
 	// A chip of the sheet: 40 high, radius 20, off white with a 2 px edge, on dark with a tick before the name. Its look follows the selection in place (RefreshFilterSheet), so the tapped chip is never rebuilt.
-	private View NewSheetChip(StoreChoice choice)
+	// In the Windows panel the chip is drawn input-transparent with a real transparent Button over it (the way the book page's buttons are made), so Tab reaches it and Enter or Space press it (W11).
+	private View NewSheetChip(StoreChoice choice, bool panel)
 	{
 		var label = new Label { Text = StoreHomeText.Name(choice), FontSize = 15, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
-		Microsoft.Maui.Controls.Shapes.Path tick = NewChipIcon(TickGlyph, Colors.White);
-		tick.WidthRequest = SheetTickSize;
-		tick.HeightRequest = SheetTickSize;
+		Microsoft.Maui.Controls.Shapes.Path tick = NewChipIcon(TickGlyph, Colors.White, 14, 3);
 		var chip = new Border
 		{
 			HeightRequest = SheetChipHeight,
@@ -137,36 +203,59 @@ public partial class StorePage
 			StrokeThickness = 2,
 			StrokeShape = new RoundRectangle { CornerRadius = SheetChipRadius },
 			Content = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, Children = { tick, label } },
-			AutomationId = "FilterSheet" + StoreHomeText.ChoiceId(choice),
+			AutomationId = panel ? null : "FilterSheet" + StoreHomeText.ChoiceId(choice),
 		};
-		AutomationProperties.SetIsInAccessibleTree(chip, true);
-		var tap = new TapGestureRecognizer();
-		tap.Tapped += (_, _) =>
+		void Toggle()
 		{
 			UiUsage.Tap(UiControls.Filter); // Slice 352: a filter chip (which filter is never counted)
 			ChangeSelection(_selection.Toggle(choice));
-		};
+		}
+
+		if (panel)
+		{
+			return NewPanelChip(choice, chip, label, tick, Toggle);
+		}
+
+		AutomationProperties.SetIsInAccessibleTree(chip, true);
+		var tap = new TapGestureRecognizer(); // no-tap-count: counted as UiControls.Filter inside Toggle
+		tap.Tapped += (_, _) => Toggle();
 		chip.GestureRecognizers.Add(tap);
-		_sheetChips[choice] = (chip, label, tick);
-		return new ContentView { Content = chip, Margin = new Thickness(0, 0, SheetChipGap, SheetChipGap) };
+		_sheetChips[choice] = (chip, label, tick, chip);
+		return new ContentView { Content = chip, Padding = new Thickness(0, 0, SheetChipGap, SheetChipGap) };
+	}
+
+	private View NewPanelChip(StoreChoice choice, Border chip, Label label, View tick, Action toggle)
+	{
+		chip.InputTransparent = true;
+		AutomationProperties.SetIsInAccessibleTree(chip, false);
+		var press = new Button { AutomationId = "FilterPanel" + StoreHomeText.ChoiceId(choice), BackgroundColor = Colors.Transparent, TextColor = Colors.Transparent, BorderWidth = 0, Padding = 0, MinimumHeightRequest = 0, CornerRadius = (int)SheetChipRadius };
+		press.Clicked += (_, _) => toggle(); // no-tap-count: counted as UiControls.Filter inside the toggle
+		_sheetChips[choice] = (chip, label, tick, press);
+		return new ContentView { Content = new Grid { Children = { chip, press } }, Padding = new Thickness(0, 0, SheetChipGap, SheetChipGap) };
 	}
 
 	// The sheet follows the selection: each chip on or off (and spoken so), the live count on the button, "Clear all" only while a filter is on.
 	private void RefreshFilterSheet()
 	{
-		if (!_filterOpen)
+		if (!_filterOpen && !_panelFilled)
 		{
 			return;
 		}
 
-		foreach ((StoreChoice choice, (Border chip, Label label, View tick)) in _sheetChips)
+		foreach ((StoreChoice choice, (Border chip, Label label, View tick, View described)) in _sheetChips)
 		{
 			bool on = _selection.IsOn(choice);
 			chip.BackgroundColor = on ? AppliedChipFill : Colors.White;
 			chip.Stroke = on ? AppliedChipFill : SheetChipEdge;
 			label.TextColor = on ? Colors.White : AppliedChipFill;
 			tick.IsVisible = on;
-			SemanticProperties.SetDescription(chip, AppResources.Format(on ? AppResources.StoreHome_ChipOn : AppResources.StoreHome_ChipOff, label.Text));
+			SemanticProperties.SetDescription(described, AppResources.Format(on ? AppResources.StoreHome_ChipOn : AppResources.StoreHome_ChipOff, label.Text));
+		}
+
+		if (_panelFilled)
+		{
+			RefreshFilterPanelTexts();
+			return;
 		}
 
 		int count = StoreFilter.Count(_allRows, r => r.Item, r => r.IsOnShelf, _selection);
@@ -176,5 +265,15 @@ public partial class StorePage
 		FilterShowLabel.Text = StoreHomeText.Show(count);
 		SemanticProperties.SetDescription(FilterShowPress, FilterShowLabel.Text);
 		DinoFonts.ApplyBoldTree(FilterSheetCard); // Slice 648 D item 3: the title, "Clear all", the group headings, the chips and the coral button take the SemiBold face
+	}
+
+	// The panel's title and "Clear all" (only while a filter is on, board WinAllBooks; none on WinAllBooksNone); there is no "Show N books": the list changes at once.
+	private void RefreshFilterPanelTexts()
+	{
+		FilterPanelTitle.Text = AppResources.StoreHome_FilterPanelTitle; // "Filters" as the board draws the panel; the pop-ups keep "Filter books"
+		FilterPanelClearLabel.Text = AppResources.StoreHome_ClearAll;
+		SemanticProperties.SetDescription(FilterPanelClearPress, AppResources.StoreHome_ClearAll);
+		FilterPanelClearHost.IsVisible = !_selection.IsEmpty;
+		DinoFonts.ApplyBoldTree(FilterPanelView);
 	}
 }

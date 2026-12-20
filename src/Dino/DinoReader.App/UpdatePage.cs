@@ -114,7 +114,7 @@ public sealed class UpdatePage : ContentPage
 		{
 			StrokeThickness = 0,
 			StrokeShape = new RoundRectangle { CornerRadius = IconRadius },
-			Content = new Image { Source = "dino_icon", Aspect = Aspect.AspectFill },
+			Content = new Image { Source = "dino_icon.png", Aspect = Aspect.AspectFill },
 		};
 		var badge = new Border
 		{

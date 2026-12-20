@@ -20,7 +20,7 @@
   <data name="StoreHome_SeeAll" xml:space="preserve"><value>عرض الكل</value></data>
   <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>عرض الكل: {0}</value></data>
   <data name="StoreHome_AddFilter" xml:space="preserve"><value>أضف عامل تصفية</value></data>
-  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>تصفية الكتب</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>تصفية الكتب</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>عوامل التصفية</value></data>
   <data name="StoreHome_ClearAll" xml:space="preserve"><value>مسح الكل</value></data>
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>المواضيع</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>العمر</value></data>

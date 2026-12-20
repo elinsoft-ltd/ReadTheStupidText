@@ -42,6 +42,7 @@ public partial class StorePage
 	{
 		ApplyHomeSizes(before);
 		ApplyAllBooksSizes();
+		ApplyFilterPanelMode(before);
 		ApplyBookPageSizes();
 		ApplyPlusSizes();
 	}
@@ -103,7 +104,12 @@ public partial class StorePage
 	private void ApplyAllBooksSizes()
 	{
 		AllBooksHeader.Padding = new Thickness(_sizes.AllBooksBackLeft, BookBackTop, _sizes.AllBooksSide, 0);
-		AllBooksList.Margin = new Thickness(_sizes.AllBooksSide, 0);
+		// Windows puts half of each gap around every grid cell, outside ones too: the list starts that much further out and its header (chips, count line) comes back in, so both line up at the board's side.
+		double cellSide = DesktopTips.IsWindows ? _sizes.AllBooksGapX / 2 : 0;
+		double cellTop = DesktopTips.IsWindows ? _sizes.AllBooksGapY / 2 : 0;
+		AllBooksList.Margin = new Thickness(_sizes.AllBooksSide - cellSide, 0);
+		AllBooksListHeader.Padding = new Thickness(cellSide, 0);
+		AllBooksCountLabel.Margin = new Thickness(0, 6, 0, Math.Max(0, CountLineGap - cellTop));
 		AllBooksList.MaximumWidthRequest = _sizes.AllBooksMaxWidth;
 		if (AllBooksList.ItemsLayout is GridItemsLayout grid)
 		{
@@ -116,6 +122,7 @@ public partial class StorePage
 		Resources[GridTitleSizeKey] = _sizes.GridTitle;
 	}
 
+	private const double CountLineGap = 8; // the count line to the first row of covers
 	private const string GridCoverRadiusKey = "StoreGridCoverRadius";
 	private const string GridTitleSizeKey = "StoreGridTitleSize";
 
@@ -130,13 +137,13 @@ public partial class StorePage
 		BookCoverBox.WidthRequest = s.BookCover;
 		BookCoverBox.HeightRequest = s.BookCover * 4 / 3;
 		BookCoverShape.CornerRadius = new CornerRadius(s.BookCoverRadius);
-		Grid.SetRowSpan(BookCoverBox, s.ButtonsBesideCover ? 2 : 1);
+		Grid.SetRowSpan(BookCoverBox, s.BlurbBesideCover ? 3 : s.ButtonsBesideCover ? 2 : 1);
 		BookTitle.FontSize = s.BookTitle;
 		BookInfo.FontSize = s.BookInfo;
 		BookLanguages.FontSize = s.BookInfo;
 		PlaceBookButtons(s);
+		PlaceBookBlurb(s);
 		BookBlurb.FontSize = s.BookBlurb;
-		BookBlurb.Margin = new Thickness(s.BookSide, s.BookBlurbTop, s.BookSide, 0);
 		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);
 		ApplyBookSection(BookAuthorSection, BookAuthorTitle, BookAuthorRow, s.BookRowTop, 12);
 		ApplyBookSection(BookLikeSection, BookLikeTitle, BookLikeRow, s.BookRowTop, 12);
@@ -178,7 +185,61 @@ public partial class StorePage
 			}
 		}
 
-		BookButtons.Padding = s.ButtonsBesideCover ? new Thickness(0, 8, 0, 0) : new Thickness(s.BookSide, 18, s.BookSide, 0);
+		BookButtons.Padding = s.BlurbBesideCover ? new Thickness(0, WindowsButtonsTop, 0, 0) : s.ButtonsBesideCover ? new Thickness(0, 8, 0, 0) : new Thickness(s.BookSide, 18, s.BookSide, 0);
+		Grid.SetRow(BookButtons, s.BlurbBesideCover ? 2 : 1);
+		// Beside the cover the column is capped by giving the buttons the column's width up to the cap, from its left edge (a Fill view with a finite maximum is centred, a Start one sizes to its widest label).
+		BookButtons.MaximumWidthRequest = double.PositiveInfinity;
+		BookButtons.HorizontalOptions = s.BlurbBesideCover ? LayoutOptions.Start : LayoutOptions.Fill;
+		FitBookButtonsColumn();
+	}
+
+	private void OnBookHeaderSizeChanged(object? sender, EventArgs e) => FitBookButtonsColumn();
+
+	// The grid's width does not depend on its children, so setting a child's width here cannot start a layout loop.
+	private void FitBookButtonsColumn()
+	{
+		double width = _sizes.BlurbBesideCover
+			? StoreLayout.ButtonsColumnWidth(BookHeaderGrid.Width, BookHeaderGrid.Padding.HorizontalThickness, BookCoverBox.WidthRequest, BookHeaderGrid.ColumnSpacing, _sizes.ButtonsMaxWidth)
+			: -1; // unset: the phone's and tablet's buttons fill their place
+		if (_sizes.BlurbBesideCover && BookHeaderGrid.Width <= 0)
+		{
+			width = -1; // not measured yet: the size change will come
+		}
+
+		if (Math.Abs(BookButtons.WidthRequest - width) > 0.5)
+		{
+			BookButtons.WidthRequest = width;
+		}
+	}
+
+	private const double WindowsButtonsTop = 16; // the board: 6 above the buttons on top of the column's 10 gap
+	private const double WindowsBlurbTop = 14; // the board: 4 above the blurb on top of the column's 10 gap
+	private const double WindowsDetailsSpacing = 10;
+	private const double PhoneDetailsSpacing = 7;
+
+	// Windows (board WinBook): the blurb is the details column's third piece (badges, title and info; blurb; buttons), at most 520 wide beside the cover; elsewhere it is the page's, at full width under the header. One view, one parent.
+	private void PlaceBookBlurb(StoreSizes s)
+	{
+		bool inHeader = ReferenceEquals(BookBlurb.Parent, BookHeaderGrid);
+		if (s.BlurbBesideCover != inHeader)
+		{
+			((Layout)BookBlurb.Parent).Remove(BookBlurb);
+			if (s.BlurbBesideCover)
+			{
+				BookHeaderGrid.Add(BookBlurb, 1, 1);
+			}
+			else
+			{
+				BookColumn.Insert(BookColumn.IndexOf(BookInsideSection), BookBlurb);
+			}
+		}
+
+		BookDetails.MaximumWidthRequest = s.BlurbBesideCover ? s.DetailsMaxWidth : double.PositiveInfinity;
+		BookDetails.HorizontalOptions = s.BlurbBesideCover ? LayoutOptions.Start : LayoutOptions.Fill;
+		BookDetails.Spacing = s.BlurbBesideCover ? WindowsDetailsSpacing : PhoneDetailsSpacing;
+		BookBlurb.MaximumWidthRequest = s.BlurbBesideCover ? s.DetailsMaxWidth : double.PositiveInfinity;
+		BookBlurb.HorizontalOptions = s.BlurbBesideCover ? LayoutOptions.Start : LayoutOptions.Fill;
+		BookBlurb.Margin = s.BlurbBesideCover ? new Thickness(0, WindowsBlurbTop, 0, 0) : new Thickness(s.BookSide, s.BookBlurbTop, s.BookSide, 0);
 	}
 
 	// The Dino Plus page: one column, 476 inside the phone's 22 sides, 500 on a tablet, centred under the back button.
@@ -186,7 +247,25 @@ public partial class StorePage
 	{
 		PlusBackHost.Margin = new Thickness(_sizes.PageBackLeft, BookBackTop, 0, 0);
 		PlusColumnStack.Padding = new Thickness(_sizes.PlusSide, _sizes.PlusTop, _sizes.PlusSide, 28);
-		PlusColumnStack.MaximumWidthRequest = _sizes.PlusColumn + (2 * _sizes.PlusSide);
+		PlusColumnStack.MaximumWidthRequest = _sizes.PlusTwoColumns ? double.PositiveInfinity : _sizes.PlusColumn + (2 * _sizes.PlusSide);
+		PlacePlusPlans(_sizes);
+	}
+
+	private const double WindowsPlusLeftSpacing = 16;
+	private const double WindowsPlansTop = 12;
+	private const double PlusColumnSpacing = 14;
+
+	// Windows (board WinPlans): covers, headline and benefits at the left, the plans column (400) at the right with 48 between; one column otherwise. The same two stacks, placed in the grid, so nothing is rebuilt or reparented.
+	private void PlacePlusPlans(StoreSizes s)
+	{
+		bool two = s.PlusTwoColumns;
+		PlusColumnStack.ColumnDefinitions[1].Width = two ? new GridLength(s.PlusPlansColumn) : new GridLength(0);
+		PlusColumnStack.ColumnSpacing = two ? s.PlusColumnGap : 0;
+		PlusColumnStack.RowSpacing = two ? 0 : PlusColumnSpacing;
+		Grid.SetRow(PlusRight, two ? 0 : 1);
+		Grid.SetColumn(PlusRight, two ? 1 : 0);
+		PlusRight.Padding = new Thickness(0, two ? WindowsPlansTop : 0, 0, 0);
+		PlusLeft.Spacing = two ? WindowsPlusLeftSpacing : PlusColumnSpacing;
 	}
 
 	// The member sheet: a bottom sheet on the phone, a centred pop-up with all corners round on a tablet; its content scrolls when the window is shorter than it.

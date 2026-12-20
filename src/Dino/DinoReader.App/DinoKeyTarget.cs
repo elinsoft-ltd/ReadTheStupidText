@@ -104,6 +104,19 @@ internal static class DesktopTips
 	/// <summary>True on the Windows head, the only place with a mouse pointer and a keyboard reaching the pages.</summary>
 	public static bool IsWindows => DeviceInfo.Platform == DevicePlatform.WinUI;
 
+	/// <summary>The text size set in Windows (Settings, Accessibility, Text size): 1 to 2.25, and 1 on every other head. For room kept by hand around words.</summary>
+	public static double TextScale
+	{
+		get
+		{
+#if WINDOWS
+			return new Windows.UI.ViewManagement.UISettings().TextScaleFactor;
+#else
+			return 1;
+#endif
+		}
+	}
+
 	/// <summary>Sets the tooltip of an icon-only control to <paramref name="text"/>, followed by <paramref name="key"/> in brackets when there is one.</summary>
 	public static void Set(BindableObject element, string text, DinoKey? key = null)
 	{

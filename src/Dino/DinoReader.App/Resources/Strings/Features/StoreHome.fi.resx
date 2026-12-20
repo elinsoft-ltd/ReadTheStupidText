@@ -20,7 +20,7 @@
   <data name="StoreHome_SeeAll" xml:space="preserve"><value>Näytä kaikki</value></data>
   <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Näytä kaikki: {0}</value></data>
   <data name="StoreHome_AddFilter" xml:space="preserve"><value>Lisää suodatin</value></data>
-  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Suodata kirjoja</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Suodata kirjoja</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>Suodattimet</value></data>
   <data name="StoreHome_ClearAll" xml:space="preserve"><value>Tyhjennä kaikki</value></data>
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>AIHEET</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>IKÄ</value></data>

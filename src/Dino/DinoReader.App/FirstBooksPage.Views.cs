@@ -31,7 +31,7 @@ public partial class FirstBooksPage
 	private readonly Label _body = new() { LineHeight = 1.4, TextColor = DinoTokens.Get(DinoTokens.Body) };
 	private readonly Label _count = new() { FontSize = CountSize, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, AutomationId = "FirstBooksCount" };
 	private readonly CoralButton _continue = new() { AutomationId = "FirstBooksContinue", Text = AppResources.FirstBooks_GetThese }; // Slice 362 (mock N3): "Get these books"
-	private readonly Border _headerIcon = new() { WidthRequest = HeaderIconSize, HeightRequest = HeaderIconSize, StrokeThickness = 0, HorizontalOptions = LayoutOptions.Start, IsVisible = false, StrokeShape = new RoundRectangle { CornerRadius = HeaderIconRadius }, Content = new Image { Source = "dino_icon", Aspect = Aspect.AspectFill } };
+	private readonly Border _headerIcon = new() { WidthRequest = HeaderIconSize, HeightRequest = HeaderIconSize, StrokeThickness = 0, HorizontalOptions = LayoutOptions.Start, IsVisible = false, StrokeShape = new RoundRectangle { CornerRadius = HeaderIconRadius }, Content = new Image { Source = "dino_icon.png", Aspect = Aspect.AspectFill } };
 	private readonly VerticalStackLayout _titleBlock = new() { Spacing = 4, VerticalOptions = LayoutOptions.Center };
 	private Grid _header = null!;
 	private Border _headerBack = null!;
@@ -102,7 +102,7 @@ public partial class FirstBooksPage
 		var circle = new Border
 		{
 			WidthRequest = OfflineIconSize, HeightRequest = OfflineIconSize, StrokeThickness = 0, BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint), StrokeShape = new Ellipse(),
-			Content = new Image { Source = "dino_icon", WidthRequest = OfflineIconInner, HeightRequest = OfflineIconInner, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
+			Content = new Image { Source = "dino_icon.png", WidthRequest = OfflineIconInner, HeightRequest = OfflineIconInner, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
 		};
 		var badge = _offlineBadge = new Border
 		{
