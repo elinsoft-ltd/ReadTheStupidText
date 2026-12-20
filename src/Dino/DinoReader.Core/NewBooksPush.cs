@@ -20,6 +20,9 @@ public interface INewBooksPushPrefs
 
     /// <summary>True from a "no" until the topic was left and the token deleted at the push service (Slice 470 review 1 #4).</summary>
     bool CleanupPending { get; set; }
+
+    /// <summary>Slice 692: the old play-time pop-up's "asked" mark. Only read by the app; never set in production code (the Debug hook sets and clears it).</summary>
+    bool OldPlayAsked { get; set; }
 }
 
 /// <summary>The push part's saved values held in memory, for tests.</summary>
@@ -30,6 +33,8 @@ public sealed class InMemoryNewBooksPushPrefs : INewBooksPushPrefs
     public string? Topic { get; set; }
 
     public bool CleanupPending { get; set; }
+
+    public bool OldPlayAsked { get; set; }
 }
 
 /// <summary>What to do with the topic subscription: leave <see cref="Unsubscribe"/> (when set) and join <see cref="Subscribe"/> (when set).</summary>
@@ -64,12 +69,15 @@ public static class NewBooksPushRules
         return string.Create(CultureInfo.InvariantCulture, $"{TopicPrefix}-{language.ToLowerInvariant()}-{sign}{abs / 60:00}{abs % 60:00}");
     }
 
-    /// <summary>The one-time ask page shows only where the push service is available and only to an install that never answered (Slice 629).</summary>
-    public static bool OfferDue(bool available, PushChoice choice) => available && choice == PushChoice.Unasked;
+    /// <summary>
+    /// The one-time ask page shows only where the push service is available and only to an install that never answered (Slice 629). Slice 692: <paramref name="oldPlayAsked"/> is the old play-time
+    /// pop-up's saved "asked" mark; an install that answered that is final and never sees the page.
+    /// </summary>
+    public static bool OfferDue(bool available, PushChoice choice, bool oldPlayAsked) => available && choice == PushChoice.Unasked && !oldPlayAsked;
 
     /// <summary>What a grown-up's first unlock shows, in order: the ask page when it is due, then the ⋮ tip after it closed (Slice 629).</summary>
-    public static IReadOnlyList<UnlockStep> UnlockSteps(bool available, PushChoice choice) =>
-        OfferDue(available, choice) ? [UnlockStep.NotifyAsk, UnlockStep.MenuTip] : [UnlockStep.MenuTip];
+    public static IReadOnlyList<UnlockStep> UnlockSteps(bool available, PushChoice choice, bool oldPlayAsked) =>
+        OfferDue(available, choice, oldPlayAsked) ? [UnlockStep.NotifyAsk, UnlockStep.MenuTip] : [UnlockStep.MenuTip];
 
     /// <summary>
     /// What a start does: with push on, a topic that is not the wanted one is left and the wanted one joined; with push off, any topic still held is left.

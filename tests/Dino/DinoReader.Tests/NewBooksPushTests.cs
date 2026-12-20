@@ -34,18 +34,77 @@ public class NewBooksPushTests
     [Fact]
     public void The_offer_is_due_only_until_the_grown_up_answered()
     {
-        Assert.True(NewBooksPushRules.OfferDue(available: true, PushChoice.Unasked)); // a new install and a finished one that never answered
-        Assert.False(NewBooksPushRules.OfferDue(available: true, PushChoice.Yes));
-        Assert.False(NewBooksPushRules.OfferDue(available: true, PushChoice.No));
-        Assert.False(NewBooksPushRules.OfferDue(available: false, PushChoice.Unasked));
+        Assert.True(NewBooksPushRules.OfferDue(available: true, PushChoice.Unasked, oldPlayAsked: false)); // a new install and a finished one that never answered
+        Assert.False(NewBooksPushRules.OfferDue(available: true, PushChoice.Yes, oldPlayAsked: false));
+        Assert.False(NewBooksPushRules.OfferDue(available: true, PushChoice.No, oldPlayAsked: false));
+        Assert.False(NewBooksPushRules.OfferDue(available: false, PushChoice.Unasked, oldPlayAsked: false));
+    }
+
+    [Fact]
+    public void An_answer_to_the_old_play_time_pop_up_is_final_and_the_page_is_never_due()
+    {
+        Assert.False(NewBooksPushRules.OfferDue(available: true, PushChoice.Unasked, oldPlayAsked: true));
+        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked, oldPlayAsked: true));
+    }
+
+    [Fact]
+    public void Notify_ask_details_name_where_and_what_and_the_Worker_takes_exactly_those()
+    {
+        Assert.Equal("onboarding:not_now", UsageDetail.NotifyAsk(onboarding: true, UsageDetail.NotifyNotNow));
+        Assert.Equal("unlock:yes_blocked", UsageDetail.NotifyAsk(onboarding: false, UsageDetail.NotifyYesAnswer(PushSwitchState.BlockedByPhone)));
+        Assert.Equal("onboarding:yes_allowed", UsageDetail.NotifyAsk(onboarding: true, UsageDetail.NotifyYesAnswer(PushSwitchState.On)));
+        Assert.Equal("notify_ask", UsageEventName.NotifyAsk);
+
+        string source = WorkerEventsSource.Read(RepoRoot());
+        Assert.Contains($"NOTIFY_ASK_WHERE = [\"{UsageDetail.NotifyWhereOnboarding}\", \"{UsageDetail.NotifyWhereUnlock}\"]", source);
+        Assert.Contains($"NOTIFY_ASK_ANSWERS = [\"{UsageDetail.NotifyYesAllowed}\", \"{UsageDetail.NotifyYesBlocked}\", \"{UsageDetail.NotifyNotNow}\"]", source);
+        Assert.Contains($"  {UsageEventName.NotifyAsk}: {{", source);
+    }
+
+    [Fact]
+    public void Only_the_new_books_push_platform_code_requests_the_notification_permission()
+    {
+        string root = RepoRoot();
+        string allowed = Path.Combine(root, "src", "Dino", "DinoReader.App", "Platforms", "Android", "NewBooksPushPlatform.android.cs");
+        string[] markers = ["Permissions.PostNotifications", "Manifest.Permission.PostNotifications", "POST_NOTIFICATIONS", "dino.readaloud.notification.asked"];
+        string[] offenders = Directory.EnumerateFiles(Path.Combine(root, "src", "Dino"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(file => !string.Equals(file, allowed, StringComparison.OrdinalIgnoreCase))
+            .Where(file => File.ReadAllText(file) is { } text && markers.Any(text.Contains))
+            .Select(file => Path.GetRelativePath(root, file))
+            .Where(file => !file.EndsWith("NewBooksPushController.cs", StringComparison.Ordinal)) // the old key is read there (and only there), never written
+            .ToArray();
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void The_old_asked_key_is_never_written_in_production_code()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPushController.cs"));
+        string[] writes = source.Split('\n').Where(line => line.Contains("Preferences.Default.Set(OldPlayAskedKey")).ToArray();
+
+        Assert.Single(writes); // only the setter the Debug hook calls
+        Assert.DoesNotContain(".OldPlayAsked = true", File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "OnboardingNotifyPage.cs")));
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ReadTheStupidText.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new DirectoryNotFoundException("Repo root not found.");
     }
 
     [Fact]
     public void The_first_unlock_shows_the_ask_page_before_the_menu_tip_only_when_it_is_due()
     {
-        Assert.Equal([UnlockStep.NotifyAsk, UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked));
-        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.No));
-        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: false, PushChoice.Unasked));
+        Assert.Equal([UnlockStep.NotifyAsk, UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked, oldPlayAsked: false));
+        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.No, oldPlayAsked: false));
+        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: false, PushChoice.Unasked, oldPlayAsked: false));
     }
 
     [Fact]

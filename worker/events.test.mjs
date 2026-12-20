@@ -344,6 +344,17 @@ test("Dino takes the intro counts about no book, with a closed detail (Slice 155
   assert.equal(parseEvent({ ...intro, name: "intro_ended", detail: "finished", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the notify_ask count about no book, with a closed where:answer detail (Slice 692)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "en", name: "notify_ask" };
+  for (const detail of ["onboarding:yes_allowed", "onboarding:yes_blocked", "onboarding:not_now", "unlock:yes_allowed", "unlock:yes_blocked", "unlock:not_now"]) {
+    assert.notEqual(parseEvent({ ...noBook, detail }), null, detail);
+  }
+  for (const detail of ["", "unlock", "unlock:yes", "settings:not_now", "unlock:not_now:x", ":not_now", "yes_allowed:unlock"]) {
+    assert.equal(parseEvent({ ...noBook, detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...noBook, detail: "unlock:not_now", book: BOOK, source: "shelf" }), null);
+});
+
 test("Dino takes the story-language counts with closed details (Slice 173)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "fa" };
   assert.notEqual(parseEvent({ ...noBook, name: "story_languages_set", detail: "2:settings" }), null);

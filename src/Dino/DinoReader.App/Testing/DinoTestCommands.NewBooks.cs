@@ -25,6 +25,7 @@ internal static partial class DinoTestCommands
 	private const string NewBooksShownKey = "shown";
 	private const string NewBooksStoreKey = "store";
 	private const string NewBooksTestStorePref = "newbooks.test.store";
+	private const string NewBooksValueKey = "value";
 	private const string NewBooksNone = "none";
 
 	// Called once from MauiProgram.cs (inside #if DEBUG), after TestHooks.Install(): chains onto the app's commands, as ChainUserReportHooks does.
@@ -32,7 +33,7 @@ internal static partial class DinoTestCommands
 	{
 		Func<TestHookCommand, string?>? previous = TestHookDispatcher.AppCommands;
 		TestHookDispatcher.AppCommands = command => NewBooksCommand(command) ?? previous?.Invoke(command);
-		TestHookDispatcher.AppLaunchKeys = TestHookDispatcher.AppLaunchKeys.Concat([ModeKey, NewBooksCountKey, NewBooksDaysKey, NewBooksVisitKey, NewBooksShownKey, NewBooksStoreKey]).Distinct().ToList();
+		TestHookDispatcher.AppLaunchKeys = TestHookDispatcher.AppLaunchKeys.Concat([ModeKey, NewBooksCountKey, NewBooksDaysKey, NewBooksVisitKey, NewBooksShownKey, NewBooksStoreKey, NewBooksValueKey]).Distinct().ToList();
 		if (Preferences.Default.Get(NewBooksTestStorePref, false))
 		{
 			TestStore.Mode = TestStoreMode.Ok; // a setup with store=ok keeps the Debug test store on for the cold starts after it (the hook only runs on a launch that carries it)
@@ -60,8 +61,9 @@ internal static partial class DinoTestCommands
 				"push-allow" => NewBooksPushStandIn(NewBooksPushFake.Allow),
 				"push-deny" => NewBooksPushStandIn(NewBooksPushFake.Deny),
 				"push-off" => NewBooksPushStandIn(null),
+				"old-asked" => NewBooksOldAsked(command),
 #endif
-				_ => $"{TestHookDispatcher.Failed} bad mode '{mode}' (use reset, setup, state, since, push-tap, push-allow, push-deny or push-off)",
+				_ => $"{TestHookDispatcher.Failed} bad mode '{mode}' (use reset, setup, state, since, push-tap, push-allow, push-deny, push-off or old-asked)",
 			};
 		}
 		catch (Exception ex)
@@ -85,7 +87,16 @@ internal static partial class DinoTestCommands
 		}
 
 		NewBooksPushController.Prefs.Choice = PushChoice.Unasked;
+		NewBooksPushController.Prefs.OldPlayAsked = false; // Slice 692: the old play-time answer is forgotten too, so the question stays due
 		return $"{TestHookDispatcher.Ok} push stand-in {answer ?? NewBooksNone}";
+	}
+
+	// Slice 692: <c>new-books mode=old-asked [value=true|false]</c> sets or clears the old play-time pop-up's saved mark (an updater who answered it).
+	private static string NewBooksOldAsked(TestHookCommand command)
+	{
+		bool value = command.Get(NewBooksValueKey, "true") != "false";
+		NewBooksPushController.Prefs.OldPlayAsked = value;
+		return $"{TestHookDispatcher.Ok} old-asked {value}";
 	}
 
 #endif
@@ -93,6 +104,7 @@ internal static partial class DinoTestCommands
 	{
 #if DEBUG
 		NewBooksPushFake.Off();
+		NewBooksPushController.Prefs.OldPlayAsked = false; // Slice 692
 #endif
 		NewBooksFlow.Times.Clear();
 		NewBooksTestCatalogue.Clear();
