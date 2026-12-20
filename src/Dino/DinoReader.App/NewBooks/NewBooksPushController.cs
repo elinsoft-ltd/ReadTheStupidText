@@ -13,6 +13,24 @@ internal sealed class PreferencesNewBooksPushPrefs : INewBooksPushPrefs
 	private const string TopicKey = "dino.newbooks.push.topic";
 	private const string CleanupKey = "dino.newbooks.push.cleanup";
 
+	// Slice 692: the old play-time pop-up's mark (Slice 477). Read only; the Debug hook is the one writer.
+	internal const string OldPlayAskedKey = "dino.readaloud.notification.asked";
+
+	public bool OldPlayAsked
+	{
+		get => Preferences.Default.Get(OldPlayAskedKey, false);
+		set
+		{
+			if (value)
+			{
+				Preferences.Default.Set(OldPlayAskedKey, true);
+				return;
+			}
+
+			Preferences.Default.Remove(OldPlayAskedKey);
+		}
+	}
+
 	public PushChoice Choice
 	{
 		get => (PushChoice)Preferences.Default.Get(ChoiceKey, (int)PushChoice.Unasked);
@@ -86,7 +104,7 @@ internal static class NewBooksPushController
 			&& NewBooksPushPlatform.Available());
 
 	/// <summary>Slice 629: whether the ask page is still to be shown (push works here and nothing has been answered).</summary>
-	public static bool AskDue => NewBooksPushRules.OfferDue(Available, Prefs.Choice);
+	public static bool AskDue => NewBooksPushRules.OfferDue(Available, Prefs.Choice, Prefs.OldPlayAsked);
 
 	private static Task<bool> PhoneAllowsAsync() =>
 		Testing.NewBooksPushFake.On ? Task.FromResult(Testing.NewBooksPushFake.Allows) : NewBooksPushPlatform.PhoneAllowsAsync();

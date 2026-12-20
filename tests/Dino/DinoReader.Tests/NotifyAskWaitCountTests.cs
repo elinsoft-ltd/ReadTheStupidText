@@ -1,7 +1,7 @@
 namespace DinoReader.Tests;
 
 /// <summary>
-/// Slice 629: only a Yes on the notification ask page waits, so a counted wait there would tell a Yes from "Not now" (<c>site/dino/privacy.html</c> says the answer is counted the same).
+/// Slice 629: only a Yes on the notification ask page waits, so a counted wait there would be a second count for the same answer, on top of <c>notify_ask</c> (Slice 692), and would tell a Yes from "Not now" a second way.
 /// The wait controller is MAUI code no test can load, so the sources are read.
 /// </summary>
 public class NotifyAskWaitCountTests

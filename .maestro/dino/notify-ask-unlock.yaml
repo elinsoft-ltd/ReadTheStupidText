@@ -48,3 +48,49 @@ name: First unlock asks about new book notifications before the menu tip
     timeout: 30000
 - assertNotVisible:
     id: NotifyAskPage
+# The second half ends by closing its tip: the tip floats over a tile on purpose, and the layout check reads the screen the flow ends on.
+# Slice 692: an updater who answered the old play-time pop-up has a final answer: no page at the first unlock, the menu tip comes straight away.
+- launchApp:
+    # launchApp-restart: a fresh install for the updater case.
+    # clearState: wipes the dev app's data (settings, the saved push answer, the shown menu tip); the flow goes on with the starter shelf only.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-allow
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: old-asked
+      value: "true"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: shelf-tip
+      mode: "on"
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: ShelfMenuTipGotIt
+    timeout: 30000
+- assertNotVisible:
+    id: NotifyAskPage
+- tapOn:
+    id: ShelfMenuTipGotIt
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: ShelfMenuTipGotIt
+    timeout: 10000

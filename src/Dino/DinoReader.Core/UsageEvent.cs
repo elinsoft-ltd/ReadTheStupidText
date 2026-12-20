@@ -26,6 +26,9 @@ public static class UsageEventName
     public const string IntroStarted = "intro_started";
     public const string IntroStep = "intro_step";
     public const string IntroEnded = "intro_ended";
+
+    /// <summary>Slice 692: a grown-up's answer to the new-book news page, detail <see cref="UsageDetail.NotifyAsk"/>.</summary>
+    public const string NotifyAsk = "notify_ask";
     public const string StoryLanguagesSet = "story_languages_set";
     public const string StoryLanguageAdded = "story_language_added";
     public const string StoryLanguageSwitched = "story_language_switched";
@@ -245,6 +248,21 @@ public static class UsageDetail
 
     /// <summary>The detail of an intro step count (Slice 155): the step (an <see cref="IntroSteps"/> name) and the action (<c>tried</c> or <c>skipped</c>), like <c>store:tried</c>.</summary>
     public static string IntroStepAction(string step, bool tried) => string.Concat(step, WaitSeparator, tried ? IntroTried : IntroSkipped);
+
+    /// <summary>Slice 692: where the new-book news page was answered (<c>notify_ask</c> detail, first half).</summary>
+    public const string NotifyWhereOnboarding = "onboarding";
+    public const string NotifyWhereUnlock = "unlock";
+
+    /// <summary>Slice 692: the answer (second half): a yes the phone allowed, a yes the phone blocks, or "Not now".</summary>
+    public const string NotifyYesAllowed = "yes_allowed";
+    public const string NotifyYesBlocked = "yes_blocked";
+    public const string NotifyNotNow = "not_now";
+
+    /// <summary>The detail of a <c>notify_ask</c> count (Slice 692): <c>&lt;where&gt;:&lt;answer&gt;</c>, like <c>unlock:yes_blocked</c>.</summary>
+    public static string NotifyAsk(bool onboarding, string answer) => string.Concat(onboarding ? NotifyWhereOnboarding : NotifyWhereUnlock, WaitSeparator, answer);
+
+    /// <summary>The answer a Yes counts as, from what the switch shows afterwards.</summary>
+    public static string NotifyYesAnswer(PushSwitchState state) => state == PushSwitchState.BlockedByPhone ? NotifyYesBlocked : NotifyYesAllowed;
 
     /// <summary>The detail of a story-languages count (Slice 173): how many story languages there are now (1 to 3) and where the parent set them (<see cref="LanguagesFromIntro"/> or <see cref="LanguagesFromSettings"/>), like <c>2:settings</c>.</summary>
     public static string StoryLanguages(int count, string where) => string.Concat(count.ToString(CultureInfo.InvariantCulture), WaitSeparator, where);
