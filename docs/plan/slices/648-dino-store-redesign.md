@@ -396,14 +396,48 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 **E. Free preview**
 
 **Touches, part E:** `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (new), `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `worker/stories.ts`, `worker/stories-contract.test.mjs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Touches, part E, added by E1:** `tools/dino/DinoReader.BookBuilder/BookCommands.cs`, `tools/dino/DinoReader.BookBuilder/AudioPacks.cs`, `tools/dino/DinoReader.BookBuilder/Program.cs`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/dino-store.yml`, `worker/events/dino.ts`, `worker/events/lists.ts`, `worker/events.test.mjs`, `worker/events-ui.test.mjs`, `worker/CLAUDE.md`, `src/Dino/DinoReader.Core/BookPagePlan.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/StoryActions.cs`, `src/Dino/DinoReader.App/Reading/`, `src/Dino/DinoReader.App/Testing/`
 **Waits for:** A, C
 
-- [ ] **E1.** Before any code: read how a store book's pictures and ready-made voices reach the reading screen, and write here exactly which files the 2-page preview needs and its size for one book. Load `reader-schema-bump` and write here whether the preview changes how a book is read.
+- [x] **E1.** Before any code: read how a store book's pictures and ready-made voices reach the reading screen, and write here exactly which files the 2-page preview needs and its size for one book. Load `reader-schema-bump` and write here whether the preview changes how a book is read. (2026-12-20, see *E1 result*.)
 - [ ] **E2.** The builder makes a preview package per paid book (its first 2 pages: text, pictures, the ready-made voices for those pages). The Worker serves it without a purchase proof and still refuses the full package. Tests for both.
 - [ ] **E3.** "Listen to 2 pages free" on the book page of a paid book for a non-member (boards 2, 3): it downloads the preview (loading state with Cancel) and opens the normal reading screen with the "Free preview · N of 2" chip. The preview is never added to the shelf and can be played again.
 - [ ] **E4.** After page 2 the end sheet (board 4): "What happens next?", "Buy the whole book · <price>", the Dino Plus button with the decision-11 wording, "Back to the store". Buying from the sheet starts the normal purchase and download.
 - [ ] **E5.** The usage events listed in *Decisions*, for parts B to E, sent only by production builds; tests in the existing events suites.
 - [ ] **E6.** Tests: the preview never reaches the shelf, the chip's count, the end sheet's choices, no preview button for members, free books or books on the shelf. One scripted flow on Android and on iOS: preview a paid book to the end sheet and go back to the store.
+
+#### E1 result and build design (2026-12-20, planning session)
+
+**Two pull requests, one after the other.** *Server half* (E2, plus the Worker's rules for E5's events): it goes live first. *App half* (E3, E4, the app side of E5, E6): built when the server half is merged.
+
+**How a book reaches the reading screen today.** `story-v<n>.dino` holds the text, every translation and the pictures, and no sound. The ready-made voices are a separate zip per language (`audio-<lang>-v<n>.zip`: a manifest and the clips). A clip is found by its position among the spoken pieces of the whole book plus the hash of the piece's text, so the first 2 pages of a shortened book keep the same keys.
+
+**Files of one preview:**
+
+- `preview-v<story version>.dino`: the story cut to its first 2 pages (text, every translation, the cover and the 2 standard page pictures, no back cover).
+- `preview-audio-<lang>-v<pack version>.zip`, one per language the book has a pack in: that pack's manifest cut to the title clip and the clips of pages 1 and 2, with the same `index`, hash and schema fields as the full pack. No ending clip.
+- Size, measured on the files of `ali-cogia`: pictures 0.43 MB, cover about 0.2 MB, sound about 0.32 MB a language. A child's phone downloads the package and one language: about 1 MB. (All 18 languages in one file would be about 6 MB, so the languages stay separate.)
+
+**Reader schema: no bump.** The preview is built from the same pieces, positions and hashes, and no file of the `READER_SET` is edited. If the build does need one of those files, follow the `reader-schema-bump` skill.
+
+**Server half, rules:**
+
+1. The builder cuts the story after it is built whole. Nothing of page 3 or later may be in the file, in any language: text, translations, speak tables and the "how to read" tables included. The cast keeps only speakers of pages 1 and 2 (the narrator stays).
+2. The builder proves the cut per language: the spoken pieces of the shortened story equal the first pieces of the whole story (position and text hash). A difference fails that book's preview with a named error, and never holds back the book itself.
+3. Nothing about the preview goes into `meta.json`. The Worker offers it from the files in the folder: `previewUrl` in the list when `preview-v<listed version>.dino` is there and the book is paid, and `previewAudio` (language to `{version, url}`) for each `preview-audio-<lang>-v<listed pack version>.zip` that is there. Raise `SHARED_SCHEMA_VERSION`.
+4. Routes `/api/stories/<id>/preview?v=<n>` and `/api/stories/<id>/preview-audio/<lang>?v=<n>` answer 200 with no proof; `download`, `audio` and `listen` of a paid book still answer 402. A free book has no preview (404). Same cache headers as the inside pictures.
+5. `dino-store.yml` builds and uploads the previews the live list lacks (the way `--audio-behind` works), fetching only the clips those previews need. They go up after every book upload and `meta.json`, so a failure there never holds back a book; the job then fails at the end and names the preview. At most 6 books' previews per run, so the job stays inside its 60 minutes; the daily run or a hand start does the rest. A new or re-versioned book gets its preview in the same run.
+6. The pull request also adds the Worker's event rules for: `book_page_opened`, `preview_started`, `preview_finished`, `preview_end_choice` (buy, dino_plus, back), `dino_plus_opened` (where from: book_page, preview_end, member_badge, and any other place the app opens it from), `filter_applied` (the closed filter ids). Closed lists only, production rows only, as every Dino event. Names follow the existing naming of the file.
+
+**App half, rules:**
+
+1. The preview leaves no trace: its own story library and its own sound-pack store in the cache folder, never the shelf's. No catalogue mark, no "reading" notes, no book-opened or book-finished count (the demo read's route, `MarkDemoRead`, is the model), no missing-sound repair.
+2. Language: the language the reading screen would open the book in. No preview sound in that language: the phone's own voices read it, as for any book.
+3. A preview of the same version that is already in the cache opens with no download. The cache holds one preview; a new one replaces it.
+4. The preview always starts at page 1 with the title, and never says the ending line.
+5. The end sheet opens when page 2 has been read out, or when the child taps next on page 2. Closing it (scrim, Android back) stays on page 2, where play starts the preview again.
+6. "Buy the whole book" closes the preview and starts the book page's normal main button there, so the price, the ring, Cancel and every error are the ones that exist. The Dino Plus button opens the Dino Plus page; closing that returns to the book page. "Back to the store" closes the preview and the book page and shows the store as it was left.
+7. The button shows only when `BookPagePlan` shows the Dino Plus button's case (paid, not a member, not on the shelf) and the list has a `previewUrl`; hidden with no network and nothing in the cache. A failed download says so on the book page with Try again.
 
 **F. Wide layouts: Windows, tablets and fold-out phones**
 
