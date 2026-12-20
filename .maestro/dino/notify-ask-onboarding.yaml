@@ -4,6 +4,7 @@
 # layout-check
 # expect-log: [NotifyAsk] shown onboarding=True
 # expect-log: [NotifyAsk] not now
+# expect-log: HOOK open-book opened page=1
 appId: uk.sirous.dinoreader.dbg
 name: First run, the notification question is the last step and Not now is kept
 ---
@@ -97,3 +98,51 @@ name: First run, the notification question is the last step and Not now is kept
 - assertNotVisible:
     id: NotifyAskPage
 - takeScreenshot: shot-notify-switch-off
+# Slice 692: after Not now, listening never raises the phone's notification pop-up (the old play-time ask is gone): open a book, play, assert no system dialog, then again after a restart.
+- launchApp:
+    # launchApp-restart: the notification permission is denied (data kept, no clearState) so a returned play-time ask would really show the phone's dialog; changing it kills the app, so this launch restarts it.
+    stopApp: true
+    permissions:
+      all: allow
+      notifications: deny
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+# Give a dialog time to appear after the read started, so the checks below do not pass only because they ran too early.
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "com\\.(google\\.)?android\\.permissioncontroller:id/permission_allow_button"
+- assertNotVisible:
+    id: "com\\.(google\\.)?android\\.permissioncontroller:id/permission_deny_button"
+- launchApp:
+    # launchApp-restart: the app is stopped and started again with its data kept, to prove the read after a restart raises no dialog either. Still denied: a launch without permissions would allow everything again.
+    stopApp: true
+    permissions:
+      all: allow
+      notifications: deny
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 60000
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "com\\.(google\\.)?android\\.permissioncontroller:id/permission_allow_button"
+- assertNotVisible:
+    id: "com\\.(google\\.)?android\\.permissioncontroller:id/permission_deny_button"

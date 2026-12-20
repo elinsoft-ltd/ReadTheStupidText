@@ -1,0 +1,134 @@
+# Slice 692 (Verification, iOS line): an updater who never answered about new book notifications gets the new-books page at the first unlock, "Not now" closes it and it does not come back at a second unlock, and starting a story afterwards shows no system notification dialog (the old play-time pop-up is gone). Mirror: notify-ask-unlock.yaml (its first-unlock half) and ios-lock-gate-card.yaml (the iOS hook style).
+# The unlock hook (openLink on dino-test://unlock) sets the grown-up mode, the same change GalleryPage reacts to for the real gate (GalleryPage.xaml.cs mode handler -> AfterFirstUnlock -> GalleryPage.NotifyAsk.cs), so the page logic is the real one; the 3 s hold and the sum are not driven.
+# LIMIT: the gate itself is not driven (unlock hook). The push stand-in (new-books mode=push-allow) makes push "available" and reaches nothing, so the page answers are the app's own, never a real iOS permission grant. "No dialog" is read only from the screen after the story plays: a dialog the app never raises and one the simulator suppresses look the same. The iOS job reads no log line, so the expect-log markers are not proven. No clearState on iOS.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog. Notifications are left UNSET at launch (Maestro grants every permission by default and would hide a system dialog), so a system prompt would show.
+# expect-log: HOOK skip-first-run ok
+# expect-log: [NotifyAsk] shown onboarding=False
+appId: uk.sirous.dinoreader.dbg
+name: iOS first unlock asks once, Not now sticks, a story starts with no system dialog
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    permissions:
+      notifications: unset
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# Never answered: the push stand-in forgets any saved answer and the old play-time mark.
+- openLink: "dino-test://new-books?mode=push-allow"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# (a) the first unlock shows the page.
+- openLink: "dino-test://unlock"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskPage
+    timeout: 30000
+# (b) Not now closes it.
+- tapOn:
+    id: NotifyAskNotNow
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    notVisible:
+      id: NotifyAskPage
+    timeout: 15000
+# The menu tip may follow; close it so the lock is reachable.
+- extendedWaitUntil:
+    visible:
+      id: ShelfMenuTipGotIt
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: ShelfMenuTipGotIt
+    commands:
+      - tapOn:
+          id: ShelfMenuTipGotIt
+          waitToSettleTimeoutMs: 500
+# Lock (a tap on the lock while unlocked locks at once), then unlock a second time.
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockToast
+    timeout: 10000
+- assertNotVisible:
+    id: LockChip
+- openLink: "dino-test://unlock"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+# The page's retry loop gives up after about 5 s: hold 8 s, then it must not be there.
+- extendedWaitUntil:
+    visible: "no-such-text-sleep"
+    timeout: 8000
+    optional: true
+- assertNotVisible:
+    id: NotifyAskPage
+# (c) start a story: no system notification dialog.
+- openLink: "dino-test://open-book?id=three-little-pigs&play=1"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+- extendedWaitUntil:
+    visible: "no-such-text-sleep"
+    timeout: 6000
+    optional: true
+- assertNotVisible: ".*Would Like to Send You Notifications.*"
+- assertNotVisible: "Allow"
+- assertNotVisible: "Don.t Allow"
+- assertNotVisible:
+    id: NotifyAskPage

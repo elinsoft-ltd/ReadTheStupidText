@@ -27,7 +27,7 @@ public static class NewBooksPushCard
 		View blocked = BlockedNote(external);
 		bool settingFromCode = false;
 		void SetFromCode(bool value) => settingFromCode = value;
-		toggle.Toggled += (_, _) => // no-tap-count: the alert choice stays on the device and is never counted (a kids' app sends no usage count about push)
+		toggle.Toggled += (_, _) => // no-tap-count: flipping this Settings switch is never counted (only the answer on the new-books question page is, notify_ask, Slice 692)
 		{
 			if (!settingFromCode)
 			{

@@ -162,7 +162,7 @@ internal static class OnboardingRoute
 
 	private static void ShowNotifications(IServiceProvider services)
 	{
-		var page = new OnboardingNotifyPage(services.GetRequiredService<StoreClient>(), services.GetRequiredService<ExternalActivityGuard>(), onboarding: true, _ =>
+		var page = new OnboardingNotifyPage(services.GetRequiredService<StoreClient>(), services.GetRequiredService<ExternalActivityGuard>(), services.GetRequiredService<UsageCounter>(), onboarding: true, _ =>
 		{
 			OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Notifications);
 			FinishOnShelf(services);

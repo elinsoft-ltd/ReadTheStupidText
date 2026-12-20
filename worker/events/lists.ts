@@ -46,6 +46,9 @@ export const INTRO_STEPS = ["places", "read", "store", "record", "add", "languag
 export const INTRO_ACTIONS = ["tried", "skipped"] as const;
 export const INTRO_STARTS = ["first_run", "replay"] as const;
 export const INTRO_ENDS = ["finished", "skipped_all"] as const;
+// Slice 692: `notify_ask`, "<where>:<answer>": where the new-book news page was answered and what the grown-up chose (the app's UsageDetail Notify* constants; a test keeps the lists the same).
+export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
+export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
 export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
 export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;
