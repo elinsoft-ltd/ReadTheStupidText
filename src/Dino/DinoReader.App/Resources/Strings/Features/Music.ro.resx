@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Romanian, machine draft, for native review -->
+  <data name="Music_Title" xml:space="preserve"><value>Muzică de fundal</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>O singură listă pentru toate playlisturile. Fiecare playlist o pornește sau o oprește.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Încet</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Mediu</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Tare</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Previzualizare · {0} din {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Pune pauză la {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Piesa anterioară</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Piesa următoare</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>Înapoi 10 secunde</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>Înainte 10 secunde</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Folosește {0}</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>Volum</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>Nivelul lui Dino este semnul din mijloc. Vocea rămâne mereu deasupra.</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>Când se termină o piesă</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>Redă următoarea</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>Repetă aceeași</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>Piesa de repetat</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>Playlist</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>Revino la lista lui Dino</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>Tot playlistul · piese: {0}</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>Credite muzicale</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>Mută {0}</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>Redă {0}</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>Repetă {0}</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>Așteaptă descărcarea</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Se descarcă {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Nu s-a descărcat încă, se încearcă din nou</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>Se descarcă lista de muzică…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Lista de muzică nu a putut fi descărcată. Se încearcă din nou când se deschide aplicația sau revine internetul.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Ce muzică</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>A lui Dino și a mea</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>Doar a mea</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Adaugă muzica ta</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} din {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>Cel mult {0} fișiere audio din telefon. Elimină unul ca să adaugi altul.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>A ta</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>Elimină {0}</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Elimini această muzică?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Elimină</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Fișierul este prea mare (peste {0} MB). Folosește un fișier MP3 sau M4A.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Alege un fișier MP3, M4A sau WAV.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino nu poate reda acest fișier.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Ai deja {0} fișiere ale tale. Elimină unul ca să adaugi altul.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Se adaugă muzica ta…</value></data>
+</root>

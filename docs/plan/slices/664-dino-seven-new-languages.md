@@ -242,3 +242,5 @@ resume: (part C) PR #2212 is built, reviewed, checked and pushed (head 48bca2a1e
 - tests/Dino/DinoReader.Tests/AnimalGuessWordsUkrainianTests.cs:9 test checks one word per list only (reviews/664c-check.md #2)
 - tools/emulator/store-captions.ps1:110 comment says Russian only (reviews/664c-check.md #3)
 - src/Dino/DinoReader.Core/AnimalGuessWords.cs:14 uk/ru fall back to Latin plural endings (reviews/664c-check.md #4)
+
+resume: 2026-12-20T14:41:31.970Z work saved after a usage limit: 116 uncommitted file(s) committed and pushed to feat/s664f; read the diff against origin/main and continue from the ledger stage.

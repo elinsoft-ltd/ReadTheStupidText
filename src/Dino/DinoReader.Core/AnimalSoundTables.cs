@@ -27,6 +27,7 @@ internal static class AnimalSoundTables
         AppLanguage.Italian => Italian,
         AppLanguage.Polish => Polish,
         AppLanguage.Ukrainian => Ukrainian,
+        AppLanguage.Romanian => Romanian,
         _ => English,
     };
 
@@ -402,6 +403,28 @@ internal static class AnimalSoundTables
         Bird|птах, пташка, горобець, пташеня, снігур|Чик-чирик!|чирик
         Rabbit|кролик, крільчиха, кроленя, зайчик, заєць|
         Bear|ведмідь, ведмедиця, ведмежа, ведмедик, мишко|Р-р!|рр, ррр, ричить
+        """;
+
+    private const string Romanian = """
+        Owl|bufniță, bufnița, cucuvea, buha, huhurez|Uhu-hu!|uhu, hu
+        Rooster|cocoș, cocoșul, cocoșel|Cucurigu!|cucurigu
+        Goat|capră, capra, ied, iedul, țap, iezișor|Mee!|me, meee
+        Sheep|oaie, oaia, miel, mielul, mielușel, berbec, oița|Bee!|be, beee
+        Cow|vacă, vaca, vițel, vițelul, taur, bou, văcuța|Muu!|mu, muuu
+        Cat|pisică, pisica, pisoi, motan, motanul, pisicuța, mâță|Miau!|miau, miaună
+        Dog|câine, câinele, cățel, cățelul, cuțu, dulău|Ham ham!|ham, lătrat
+        Duck|rață, rața, rățușcă, rățușca, boboc, rățoi|Mac mac!|mac, măcăne
+        Pig|porc, porcul, purcel, purcelul, purceluș, scroafă, porcușor|Guiț!|guiț, groh
+        Hen|găină, găina, găinușă, găinușa, pui, puișor, cloșcă|Cot cot!|cot, cotcodac
+        Horse|cal, calul, căluț, mânz, iapă, ponei|Ni ha ha!|niha, nechează
+        Frog|broască, broasca, broscuță, mormoloc, brotac|Oac oac!|oac
+        Mouse|șoarece, șoarecele, șoricel, șoricelul, șoricuț|Chiț chiț!|chiț, chițăie
+        Lion|leu, leul, leoaică, leoaica, pui de leu|Rrr!|raaa, grr, rage
+        Bee|albină, albina, albinuță, bondar|Bzzz!|bzz, bâzâie
+        Wolf|lup, lupul, lupoaică, lupișor|Auuu!|auu, urlă
+        Bird|pasăre, pasărea, păsărică, vrabie, vrăbiuță, gaiță|Cip cirip!|cip, cirip
+        Rabbit|iepure, iepurele, iepuraș, iepurașul, iepuroaică|
+        Bear|urs, ursul, ursuleț, ursulețul, ursoaică, moș martin|Mor mor!|mor, mormăie
         """;
 
     private const string German = """

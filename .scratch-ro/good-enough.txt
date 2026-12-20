@@ -1,0 +1,41 @@
+1|Morcovel și Alunița sunt cei mai buni prieteni.
+2|Azi e o zi foarte specială, pentru că merg împreună la un meci mare de fotbal!
+3|Ura! Ador fotbalul!
+4|spune Morcovel.
+5|Și eu! Și eu!
+6|spune Alunița.
+7|Își găsesc locurile, dar sunt tocmai în spate și nu prea văd mingea.
+8|Unde e mingea?
+9|Cineva dă gol și toată lumea sare în picioare!
+10|Gooool!
+11|strigă Mulțimea.
+12|Ha? Unde?
+13|Oof! N-am văzut!
+14|Vreau să văd!
+15|Hai să mergem acolo, jos!
+16|Se strecoară printre picioarele înalte și coboară câteva rânduri.
+17|Scuzați-mă! Scuzați-mă!
+18|Acum văd bine.
+19|Mai aproape! Mai aproape!
+20|Dar eu văd mingea!
+21|Pentru că nimeni nu-i oprește, se tot furișează mai aproape și mai aproape.
+22|Șșș! Pe furiș, pe furiș!
+23|Ajung chiar în primul rând, de unde se vede grozav, dar Morcovel merge mai departe.
+24|Morcovel, stai! E destul de bine!
+25|Zvâc, zvâc, zvâc!
+26|Morcovel trece în fugă pe lângă primul rând, tocmai pe iarbă!
+27|Iuhuu! Ce aproape!
+28|Of!
+29|Acum sunt chiar în mijlocul terenului!
+30|Toți jucătorii se opresc și se uită la ei.
+31|Ooooo!
+32|Ups!
+33|Prea aproape!
+34|Arbitrul îi conduce înapoi în primul rând.
+35|Iarba e pentru jucători, micuților,
+36|spune Arbitrul.
+37|Îmi pare rău!
+38|Nu-i nimic. Bucurați-vă de meci!
+39|Cel mai bun loc,
+40|spune Alunița,
+41|e lângă tine!

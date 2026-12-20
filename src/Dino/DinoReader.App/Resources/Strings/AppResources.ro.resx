@@ -1,0 +1,491 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Romanian, machine draft, for native review -->
+  <data name="App_Name" xml:space="preserve"><value>Dino: Kids Books &amp; Stories</value></data>
+  <data name="Add_FileSub" xml:space="preserve"><value>.pdf · .docx · .txt</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Anulează</value></data>
+  <data name="ShelfAudio_Getting" xml:space="preserve"><value>Se descarcă sunetul în {0} pentru cărțile tale</value></data>
+  <data name="ShelfAudio_NoneOne" xml:space="preserve"><value>{0} nu are încă sunet în {1}. Va fi citită cu sunet după ce acesta se descarcă.</value></data>
+  <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>{0} și încă {2} nu au încă sunet în {1}. Vor fi citite cu sunet după ce acesta se descarcă.</value></data>
+  <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>Se așteaptă internetul…</value></data>
+  <data name="ShelfAudio_Preparing" xml:space="preserve"><value>Se pregătește…</value></data>
+  <data name="ShelfAudio_Failed" xml:space="preserve"><value>O parte din sunetul în {0} nu a putut fi descărcată încă. Dino va încerca din nou mai târziu.</value></data>
+  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>undefined</value></data>
+  <data name="Reading_NoSound" xml:space="preserve"><value>Această parte nu are sunet</value></data>
+  <data name="Reading_GettingSound" xml:space="preserve"><value>Se descarcă sunetul în {0} pentru cărțile tale</value></data>
+  <data name="StoryLanguages_Retry" xml:space="preserve"><value>Reîncearcă</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>Înapoi</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Salvează</value></data>
+  <data name="Common_Done" xml:space="preserve"><value>Gata</value></data>
+  <data name="Common_Continue" xml:space="preserve"><value>Continuă</value></data>
+  <data name="Close_Question" xml:space="preserve"><value>Închizi Dino: Kids Books &amp; Stories?</value></data>
+  <data name="Common_Stay" xml:space="preserve"><value>Rămâi</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Închide</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Șterge</value></data>
+  <data name="Common_Keep" xml:space="preserve"><value>Păstrează</value></data>
+  <data name="Common_Edit" xml:space="preserve"><value>Editează</value></data>
+  <data name="Gallery_Title" xml:space="preserve"><value>Poveștile mele</value></data>
+  <data name="Gallery_ForGrownUps" xml:space="preserve"><value>Pentru adulți</value></data>
+  <data name="Gallery_AddBook" xml:space="preserve"><value>Adaugă o carte (adulți)</value></data>
+  <data name="Gallery_OpensGateHint" xml:space="preserve"><value>Deschide verificarea pentru adulți</value></data>
+  <data name="Gallery_Characters_One" xml:space="preserve"><value>{0} personaj</value></data>
+  <data name="Gallery_Characters_Other" xml:space="preserve"><value>Personaje: {0}</value></data>
+  <data name="Gallery_PagesSummary" xml:space="preserve"><value>{0} · reordonează, adaugă, elimină</value></data>
+  <data name="Gallery_DeleteTitle" xml:space="preserve"><value>Ștergi „{0}”?</value></data>
+  <data name="Gallery_PagesRead_One" xml:space="preserve"><value>{0} pagină citită</value></data>
+  <data name="Gallery_PagesRead_Other" xml:space="preserve"><value>Pagini citite: {0}</value></data>
+  <data name="Gallery_CharactersFound_One" xml:space="preserve"><value>{0} personaj găsit</value></data>
+  <data name="Gallery_CharactersFound_Other" xml:space="preserve"><value>Personaje găsite: {0}</value></data>
+  <data name="Delete_Body" xml:space="preserve"><value>Paginile, imaginile și vocile ei sunt eliminate de pe acest telefon.</value></data>
+  <data name="Delete_FailedTitle" xml:space="preserve"><value>Povestea nu a putut fi ștearsă</value></data>
+  <data name="Delete_FailedBody" xml:space="preserve"><value>Ceva încă îi folosește fișierele. Încearcă din nou peste puțin timp.</value></data>
+  <data name="Gallery_EditStory" xml:space="preserve"><value>Editează {0}</value></data>
+  <data name="Gallery_CastStory" xml:space="preserve"><value>Distribuția din {0}</value></data>
+  <data name="Gallery_DeleteStoryLabel" xml:space="preserve"><value>Șterge {0}</value></data>
+  <data name="Gallery_ExportStory" xml:space="preserve"><value>Exportă povestea</value></data>
+  <data name="Gallery_CastButton" xml:space="preserve"><value>Distribuție</value></data>
+  <data name="Store_Title" xml:space="preserve"><value>Magazin</value></data>
+  <data name="Store_Get" xml:space="preserve"><value>Ia</value></data>
+  <data name="Store_OnShelf" xml:space="preserve"><value>Pe raft</value></data>
+  <data name="Store_Tag_New" xml:space="preserve"><value>Nou</value></data>
+  <data name="Store_Tag_KidsFavourite" xml:space="preserve"><value>Preferata copiilor</value></data>
+  <data name="Store_Tag_Popular" xml:space="preserve"><value>Populară</value></data>
+  <data name="Store_LengthMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Store_Footer" xml:space="preserve"><value>Gratuit, fără cont. Nu se trimite nimic despre tine sau copilul tău.</value></data>
+  <data name="Store_OfflineTitle" xml:space="preserve"><value>Ești offline</value></data>
+  <data name="Store_OfflineBody" xml:space="preserve"><value>Magazinul are nevoie de internet. Poveștile de pe raft se citesc și fără el.</value></data>
+  <data name="Store_TryAgain" xml:space="preserve"><value>Încearcă din nou</value></data>
+  <data name="Store_EmptyTitle" xml:space="preserve"><value>Încă nu sunt povești noi</value></data>
+  <data name="Store_EmptyBody" xml:space="preserve"><value>Din când în când se adaugă altele noi. Revino în curând.</value></data>
+  <data name="Store_GetStory" xml:space="preserve"><value>Ia {0}</value></data>
+  <!-- Slice 112: store age and author filters -->
+  <data name="Store_Ages" xml:space="preserve"><value>Vârsta {0}–{1}</value></data>
+  <data name="Store_AgeSingle" xml:space="preserve"><value>Vârsta {0}</value></data>
+  <data name="Store_ChipSelected" xml:space="preserve"><value>{0}, selectat</value></data>
+  <data name="Backup_Title" xml:space="preserve"><value>Copie de rezervă</value></data>
+  <data name="Backup_SaveTitle" xml:space="preserve"><value>Salvează o copie de rezervă</value></data>
+  <data name="Backup_SaveBody_One" xml:space="preserve"><value>Povestea ta într-un singur fișier, cu paginile, imaginile și distribuția corectată. Salveaz-o în Drive sau Fișiere ori trimite-ți-o ție.</value></data>
+  <data name="Backup_SaveBody_Other" xml:space="preserve"><value>Toate poveștile ({0}) într-un singur fișier, cu paginile, imaginile și distribuțiile corectate. Salvează-l în Drive sau Fișiere ori trimite-ți-l ție.</value></data>
+  <data name="Backup_SaveButton" xml:space="preserve"><value>Salvează o copie de rezervă</value></data>
+  <data name="Backup_RestoreTitle" xml:space="preserve"><value>Restaurează dintr-o copie de rezervă</value></data>
+  <data name="Backup_RestoreBody" xml:space="preserve"><value>Aduce înapoi cărțile și înregistrările dintr-un fișier. Cărțile care există deja își păstrează paginile și primesc înapoi înregistrările.</value></data>
+  <data name="Backup_SaveIncludes" xml:space="preserve"><value>Include și înregistrările tale.</value></data>
+  <data name="Backup_Merged" xml:space="preserve"><value>Și-au primit înapoi înregistrările</value></data>
+  <data name="Recordings_StayHere_Phone" xml:space="preserve"><value>Înregistrările tale rămân pe acest telefon, doar pentru familia ta. Dino nu le încarcă niciodată, așa că păstrează singur o copie: Setări → Copie de rezervă.</value></data>
+  <data name="Recordings_StayHere_Tablet" xml:space="preserve"><value>Înregistrările tale rămân pe această tabletă, doar pentru familia ta. Dino nu le încarcă niciodată, așa că păstrează singur o copie: Setări → Copie de rezervă.</value></data>
+  <data name="Recordings_StayHere_Device" xml:space="preserve"><value>Înregistrările tale rămân pe acest computer, doar pentru familia ta. Dino nu le încarcă niciodată, așa că păstrează singur o copie: Setări → Copie de rezervă.</value></data>
+  <data name="Backup_RestoreButton" xml:space="preserve"><value>Alege un fișier de rezervă</value></data>
+  <data name="Backup_Footer" xml:space="preserve"><value>Fișierul ajunge doar unde îl trimiți tu. Dino nu păstrează nicio copie online.</value></data>
+  <data name="Backup_Restored_One" xml:space="preserve"><value>{0} poveste restaurată</value></data>
+  <data name="Backup_Restored_Other" xml:space="preserve"><value>Povești restaurate: {0}</value></data>
+  <data name="Backup_Added" xml:space="preserve"><value>Adăugate pe raft</value></data>
+  <data name="Backup_Skipped" xml:space="preserve"><value>Există deja, omise</value></data>
+  <data name="Backup_Damaged" xml:space="preserve"><value>Nu au putut fi citite</value></data>
+  <data name="Backup_SeeStories" xml:space="preserve"><value>Vezi poveștile mele</value></data>
+  <data name="Backup_Newer" xml:space="preserve"><value>Această copie de rezervă este de la o versiune Dino: Kids Books &amp; Stories mai nouă. Actualizează aplicația, apoi încearcă din nou.</value></data>
+  <data name="Backup_NotABackup" xml:space="preserve"><value>Fișierul nu este o copie de rezervă Dino: Kids Books &amp; Stories.</value></data>
+  <data name="Backup_Failed" xml:space="preserve"><value>Copia de rezervă nu a reușit. Încearcă din nou.</value></data>
+  <data name="Backup_TooLarge" xml:space="preserve"><value>Prea mare pentru restaurare</value></data>
+  <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} nu a putut fi adăugată în copia de rezervă.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Bună! Ce limbă să folosească Dino?</value></data>
+  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Pentru butoanele și cuvintele aplicației. O poți schimba mai târziu în Setări.</value></data>
+  <data name="FirstRun_Continue" xml:space="preserve"><value>Continuă</value></data>
+  <data name="FirstBooks_Title" xml:space="preserve"><value>Alege primele tale cărți</value></data>
+  <data name="FirstBooks_Body" xml:space="preserve"><value>Alege cel puțin două. Poți lua oricând altele din Magazin.</value></data>
+  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Alege cel puțin două. Mai multe în Magazin oricând.</value></data>
+  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Alege 2 cărți pentru început</value></data>
+  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Mai alege 1</value></data>
+  <data name="FirstBooks_Picked" xml:space="preserve"><value>Alese: {0} · {1}</value></data>
+  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>Alese: {0}</value></data>
+  <data name="FirstBooks_Getting" xml:space="preserve"><value>Se descarcă cărțile tale…</value></data>
+  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Cartea {0} din {1}</value></data>
+  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Conectează-te la internet ca să alegi primele cărți</value></data>
+  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino are nevoie de două cărți înainte să începi. Pornește Wi-Fi sau datele mobile, apoi încearcă din nou.</value></data>
+  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Cărțile nu au terminat de încărcat</value></data>
+  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Ai oprit lista înainte să fie gata. Atinge Încearcă din nou ca să alegi primele cărți.</value></data>
+  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Nu am putut încărca cărțile</value></data>
+  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Ceva nu a mers la noi, nu la conexiunea ta. Așteaptă puțin, apoi încearcă din nou.</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Pasul {0} din {1} · {2}</value></data>
+  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Limbă</value></data>
+  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Cărți</value></data>
+  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Ascultă</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>În ce limbi citește familia ta?</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} este mereu activă. Adaugă și alte limbi pe care le aude copilul.</value></data>
+  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} este mereu activă.</value></data>
+  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>De ce mai multe limbi?</value></data>
+  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Mulți copii aud o limbă acasă și alta la școală sau la bunici. Fiecare carte este citită în fiecare limbă aleasă, iar copilul poate schimba limba pe orice pagină. Alege până la trei.</value></data>
+  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Limba aplicației · mereu activă</value></data>
+  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Ia aceste cărți</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Ascultă-l pe Dino citind</value></data>
+  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Fiecare personaj are vocea lui, iar Dino citește cu suflet.</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Sari peste acest pas</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Fii vocea unui personaj</value></data>
+  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Înregistrează replicile lui {0} de pe această pagină, apoi ascultă pagina cu **tine** în rolul lui {0}. Poți sări peste.</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Vocea ta rămâne pe acest telefon</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Vocea ta rămâne pe această tabletă</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Vocea ta rămâne pe acest computer</value></data>
+  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Nu este încărcată niciodată, nici la noi, nici în cloud. Această probă este ștearsă când se termină configurarea.</value></data>
+  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino va cere acces la microfon.</value></data>
+  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Înregistrează replicile lui {0}</value></data>
+  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino are nevoie de microfon ca să înregistreze. Îl poți permite în Setări.</value></data>
+  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Deschide setările</value></data>
+  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Continuă fără înregistrare</value></data>
+  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Replicile lui {0}</value></data>
+  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Ești tu!</value></data>
+  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Acesta e {0} cu vocea ta. A fost doar o probă, așa că se șterge când se termină configurarea. Poți înregistra orice personaj mai târziu din meniul ••• al unei cărți.</value></data>
+  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · vocea ta</value></data>
+  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Redă din nou</value></data>
+  <data name="Tour_StartReading" xml:space="preserve"><value>Începe să citești</value></data>
+  <data name="Intro_Counter" xml:space="preserve"><value>{0} din {1}</value></data>
+  <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Mod adult</value></data>
+  <data name="Language_Title" xml:space="preserve"><value>Limbă</value></data>
+  <data name="Language_Subtitle" xml:space="preserve"><value>Dino citește și traduce în această limbă</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Setări</value></data>
+  <data name="Settings_GroupReading" xml:space="preserve"><value>Citire</value></data>
+  <data name="Settings_GroupPhone" xml:space="preserve"><value>Acest telefon</value></data>
+  <data name="Settings_NewVersion" xml:space="preserve"><value>Versiune nouă</value></data>
+  <data name="Settings_GroupComputer" xml:space="preserve"><value>Acest computer</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>Despre și actualizări</value></data>
+  <data name="Settings_On" xml:space="preserve"><value>Activat</value></data>
+  <data name="Settings_Off" xml:space="preserve"><value>Dezactivat</value></data>
+  <data name="Settings_BooksAndBuying" xml:space="preserve"><value>Cărți și cumpărături</value></data>
+  <data name="Settings_Subscription" xml:space="preserve"><value>Abonament</value></data>
+  <data name="Settings_SubYearly" xml:space="preserve"><value>Anual · se reînnoiește la {0}</value></data>
+  <data name="Settings_SubMonthly" xml:space="preserve"><value>Lunar · se reînnoiește la {0}</value></data>
+  <data name="Settings_SubTrial" xml:space="preserve"><value>Probă gratuită până la {0}</value></data>
+  <data name="Settings_SubNone" xml:space="preserve"><value>Fără abonament</value></data>
+  <data name="Settings_SubGrace" xml:space="preserve"><value>Problemă cu plata</value></data>
+  <data name="Settings_RestoreLine_Google" xml:space="preserve"><value>Cărțile și abonamentul cumpărate cu acest cont Google</value></data>
+  <data name="Settings_RestoreLine_Apple" xml:space="preserve"><value>Cărțile și abonamentul cumpărate cu acest Apple ID</value></data>
+  <data name="Settings_RestoreLine_Microsoft" xml:space="preserve"><value>Cărțile și abonamentul cumpărate cu acest cont Microsoft</value></data>
+  <data name="Settings_RedeemLine_Google" xml:space="preserve"><value>Un cod cadou sau promoțional din Google Play</value></data>
+  <data name="Settings_RedeemLine_Apple" xml:space="preserve"><value>Un cod cadou sau promoțional din App Store</value></data>
+  <data name="Settings_RedeemLine_Microsoft" xml:space="preserve"><value>Un cod cadou sau promoțional din Microsoft Store</value></data>
+  <data name="Language_PageSub" xml:space="preserve"><value>Setările, magazinul și raftul</value></data>
+  <data name="Gallery_GrownUpsTitle" xml:space="preserve"><value>Adulți</value></data>
+  <data name="Gallery_GrownUpsSub" xml:space="preserve"><value>Adaugă și editează cărți</value></data>
+  <!-- Slice 325 part A: the grown-ups' corner's tabs and rail -->
+  <data name="Corner_TabBooks" xml:space="preserve"><value>Cărți</value></data>
+  <!-- Slice 325 part C: the kids' shelf's short title -->
+  <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Povești</value></data>
+  <data name="Gallery_Reorder" xml:space="preserve"><value>Reordonează</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Trage o carte într-un loc nou pe raft.</value></data>
+  <data name="Cover_Waiting" xml:space="preserve"><value>Se așteaptă imaginea copertei</value></data>
+  <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Noua ordine nu a putut fi salvată</value></data>
+  <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Ceva încă folosește fișierul. Atinge Gata ca să încerci din nou sau Anulează ca să păstrezi ordinea veche.</value></data>
+  <data name="Book_ReadNow" xml:space="preserve"><value>Citește acum</value></data>
+  <data name="Gallery_BookOptions" xml:space="preserve"><value>Opțiuni pentru {0}</value></data>
+  <data name="Book_FromStore" xml:space="preserve"><value>Din Magazin</value></data>
+  <data name="Book_Starter" xml:space="preserve"><value>Carte de început</value></data>
+  <data name="Book_Own" xml:space="preserve"><value>Cartea ta</value></data>
+  <data name="Book_EditPages" xml:space="preserve"><value>Editează paginile</value></data>
+  <data name="Book_Remove" xml:space="preserve"><value>Elimină de pe raft</value></data>
+  <data name="Book_RemoveTitle" xml:space="preserve"><value>Elimini „{0}” de pe raft?</value></data>
+  <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Paginile, imaginile și vocile ei sunt eliminate de pe acest telefon. O poți adăuga din nou gratuit din Magazin.</value></data>
+  <data name="Book_RemoveConfirm" xml:space="preserve"><value>Elimină</value></data>
+  <data name="Language_Footer" xml:space="preserve"><value>O poveste în altă limbă este citită tot în limba ei, dacă nu este activată opțiunea Tradu în limba mea pentru acea poveste.</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Ține apăsat 3 secunde.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Ține apăsat 3 secunde</value></data>
+  <data name="Gallery_CornerTitle" xml:space="preserve"><value>Colțul adulților</value></data>
+  <data name="Lock_Locked" xml:space="preserve"><value>Blocat</value></data>
+  <data name="Lock_Unlocked" xml:space="preserve"><value>Deblocat</value></data>
+  <data name="Lock_LockedA11y" xml:space="preserve"><value>Blocat. Atinge pentru a debloca.</value></data>
+  <data name="Lock_UnlockedA11y" xml:space="preserve"><value>Deblocat. Atinge pentru a bloca.</value></data>
+  <data name="Lock_Countdown" xml:space="preserve"><value>Deblocat · {0}s</value></data>
+  <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Magazinul și Setările sunt pentru adulți. Atinge lacătul ca să deblochezi.</value></data>
+  <data name="Lock_LockedAgain" xml:space="preserve"><value>Blocat din nou: nicio atingere de adult timp de 30 de secunde.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Blocat din nou: nicio atingere de adult timp de 2 minute.</value></data>
+  <data name="Lock_LockedByHand" xml:space="preserve"><value>Blocat.</value></data>
+  <data name="Lock_TapToLock" xml:space="preserve"><value>Atinge pentru a bloca. Se blochează singur în {0}s fără o atingere de adult.</value></data>
+  <data name="Gate_KeepHolding" xml:space="preserve"><value>Mai ține apăsat…</value></data>
+  <data name="Gate_Continue" xml:space="preserve"><value>Continuă la întrebare</value></data>
+  <data name="Gate_WhatIs" xml:space="preserve"><value>Cât face</value></data>
+  <data name="Gate_Backspace" xml:space="preserve"><value>Șterge</value></data>
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Cu mouse-ul sau ține apăsată bara de spațiu.</value></data>
+  <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Scrie, apoi Enter</value></data>
+  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Scrie, apoi Enter, sau dă clic pe răspuns</value></data>
+  <data name="Key_Space" xml:space="preserve"><value>Bara de spațiu</value></data>
+  <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
+  <data name="Key_Left" xml:space="preserve"><value>Săgeata stânga</value></data>
+  <data name="Key_Right" xml:space="preserve"><value>Săgeata dreapta</value></data>
+  <data name="Key_Esc" xml:space="preserve"><value>Esc</value></data>
+  <!-- Slice 235 part C: the reading speed card's hint on a desktop window (arrow keys change the slider). -->
+  <data name="Speed_SubWindows" xml:space="preserve"><value>Mai lent e mai ușor pentru cei mici - săgețile stânga și dreapta schimbă viteza</value></data>
+  <data name="Reading_ReadAgain" xml:space="preserve"><value>Citește din nou</value></data>
+  <data name="Reading_TheEnd" xml:space="preserve"><value>Sfârșit</value></data>
+  <data name="Gate_SumQuestion" xml:space="preserve"><value>Cât face {0} plus {1}?</value></data>
+  <data name="Story_Language" xml:space="preserve"><value>Limba poveștii</value></data>
+  <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · detectată</value></data>
+  <data name="Story_Translate" xml:space="preserve"><value>Tradu în limba mea</value></data>
+  <!-- Slice 107 -->
+  <data name="Story_TranslateReadsIn" xml:space="preserve"><value>O citește și o afișează în {0}</value></data>
+  <data name="Story_TranslateAndroidOnly" xml:space="preserve"><value>Traducerea funcționează deocamdată pe Android</value></data>
+  <data name="Story_TranslateUnsupportedPair" xml:space="preserve"><value>Încă nu se poate traduce din {0}</value></data>
+  <!-- /Slice 107 -->
+  <!-- Slice 108 -->
+  <!-- /Slice 108 -->
+  <!-- Slice 109 -->
+  <!-- /Slice 109 -->
+  <!-- Slice 110 -->
+  <data name="Book_Title" xml:space="preserve"><value>Această carte</value></data>
+  <data name="Book_Back" xml:space="preserve"><value>Înapoi la poveste</value></data>
+  <!-- /Slice 110 -->
+  <!-- Slice 111 -->
+  <data name="Rec_Title" xml:space="preserve"><value>Înregistrare</value></data>
+  <data name="Rec_Stop" xml:space="preserve"><value>Oprește</value></data>
+  <data name="Rec_Start" xml:space="preserve"><value>Înregistrează</value></data>
+  <data name="Rec_Redo" xml:space="preserve"><value>Înregistrează din nou</value></data>
+  <data name="Rec_UseVoice" xml:space="preserve"><value>Citește cu vocea mea</value></data>
+  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>Pagini înregistrate: {0} din {1}. Celelalte folosesc vocile lui Dino.</value></data>
+  <data name="Rec_NoMicTitle" xml:space="preserve"><value>Microfonul este oprit</value></data>
+  <data name="Rec_NoMic" xml:space="preserve"><value>Permite microfonul pentru Dino: Kids Books &amp; Stories în setările dispozitivului, apoi încearcă din nou.</value></data>
+  <data name="Rec_Failed" xml:space="preserve"><value>Înregistrarea nu a reușit. Încearcă din nou.</value></data>
+  <!-- /Slice 111 -->
+  <!-- Slice 279 -->
+  <data name="Record_Title" xml:space="preserve"><value>Înregistrează-ți vocea</value></data>
+  <data name="Record_YourVoice" xml:space="preserve"><value>Vocea ta</value></data>
+  <data name="Record_NoteRead" xml:space="preserve"><value>Citește cu voce tare cuvintele de pe fiecare ecran.</value></data>
+  <data name="Record_NoteSkip" xml:space="preserve"><value>Sari peste ce preferi să citească Dino.</value></data>
+  <data name="Record_NoteStays" xml:space="preserve"><value>Vocea ta rămâne pe acest telefon. Nu este încărcată niciodată.</value></data>
+  <data name="Record_NoteStaysDevice" xml:space="preserve"><value>Vocea ta rămâne pe acest dispozitiv. Nu este încărcată niciodată.</value></data>
+  <data name="Record_ModeCharacter" xml:space="preserve"><value>Câte un personaj</value></data>
+  <data name="Record_ModePage" xml:space="preserve"><value>Pagini întregi</value></data>
+  <data name="Record_Who" xml:space="preserve"><value>Pe cine vei înregistra?</value></data>
+  <data name="Record_Storyteller" xml:space="preserve"><value>Povestitorul</value></data>
+  <data name="Record_Lines" xml:space="preserve"><value>Replici: {0}</value></data>
+  <data name="Record_OfCount" xml:space="preserve"><value>{0} din {1}</value></data>
+  <data name="Record_Language" xml:space="preserve"><value>Înregistrează în</value></data>
+  <data name="Record_LanguagePages" xml:space="preserve"><value>{0} din {1}</value></data>
+  <data name="Record_LanguageNone" xml:space="preserve"><value>Încă nimic</value></data>
+  <data name="Record_LanguageRetry" xml:space="preserve"><value>Atinge pentru a încerca din nou</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:Engleză,fa:Persană,fr:Franceză,es:Spaniolă,pt:Portugheză,zh:Chineză,ar:Arabă,ru:Rusă,ja:Japoneză,da:Daneză,fi:Finlandeză,sv:Suedeză,nb:Norvegiană,nl:Neerlandeză,de:Germană,it:Italiană,pl:Poloneză,uk:Ucraineană,ro:Română</value></data>
+  <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: cuvintele nu au putut fi obținute.</value></data>
+  <data name="Record_Start" xml:space="preserve"><value>Începe înregistrarea</value></data>
+  <data name="Record_LongPages" xml:space="preserve"><value>Paginile lungi vin pe bucăți, ca textul să încapă mereu pe ecran.</value></data>
+  <data name="Record_Says" xml:space="preserve"><value>{0} spune:</value></data>
+  <data name="Record_LineOf" xml:space="preserve"><value>Replica {0} din {1}</value></data>
+  <data name="Record_PageOf" xml:space="preserve"><value>Pagina {0} din {1}</value></data>
+  <data name="Record_PagePart" xml:space="preserve"><value>Pagina {0} din {1} · partea {2} din {3}</value></data>
+  <data name="Record_Skip" xml:space="preserve"><value>Sari</value></data>
+  <data name="Record_Next" xml:space="preserve"><value>Înainte</value></data>
+  <data name="Record_Finish" xml:space="preserve"><value>Termină</value></data>
+  <data name="Record_Play" xml:space="preserve"><value>Redă</value></data>
+  <data name="Record_Playing" xml:space="preserve"><value>Se redă</value></data>
+  <data name="Record_Recorded" xml:space="preserve"><value>Înregistrat</value></data>
+  <data name="Record_NewTake" xml:space="preserve"><value>Dubla nouă</value></data>
+  <data name="Record_OldTake" xml:space="preserve"><value>Dubla veche</value></data>
+  <data name="Record_ReplacesRest" xml:space="preserve"><value>Înregistrarea ta pentru restul acestei pagini va fi înlocuită.</value></data>
+  <data name="Record_WiderClipPlays" xml:space="preserve"><value>Aici se redă înregistrarea ta cu toată propoziția. Elimin-o ca să auzi această parte.</value></data>
+  <data name="Record_KeepOld" xml:space="preserve"><value>Păstrează-o pe cea veche</value></data>
+  <data name="Record_UseDino" xml:space="preserve"><value>Folosește vocea lui Dino</value></data>
+  <data name="Record_Undo" xml:space="preserve"><value>Anulează</value></data>
+  <data name="Record_Change" xml:space="preserve"><value>Schimbă modul de înregistrare</value></data>
+  <data name="Record_Listen" xml:space="preserve"><value>Ascultă și schimbă</value></data>
+  <data name="Record_Rest" xml:space="preserve"><value>Înregistrează restul</value></data>
+  <data name="Record_Again" xml:space="preserve"><value>Înregistrează din nou de la început</value></data>
+  <data name="Record_YourRecordings" xml:space="preserve"><value>Înregistrările tale · {0} din {1}</value></data>
+  <data name="Record_LinesRecorded" xml:space="preserve"><value>Replici înregistrate: {0} din {1}</value></data>
+  <data name="Record_PagesRecorded" xml:space="preserve"><value>Pagini înregistrate: {0} din {1}</value></data>
+  <data name="Record_RestByDino" xml:space="preserve"><value>Restul îl citește Dino. Vocea ta rămâne pe acest telefon.</value></data>
+  <data name="Record_RestByDinoDevice" xml:space="preserve"><value>Restul îl citește Dino. Vocea ta rămâne pe acest dispozitiv.</value></data>
+  <data name="Record_You" xml:space="preserve"><value>Tu</value></data>
+  <data name="Record_RemoveWarn" xml:space="preserve"><value>Se vor șterge și înregistrările tale pentru această carte.</value></data>
+  <data name="Record_SkipKey" xml:space="preserve"><value>Sari · S</value></data>
+  <data name="Record_RecordKey" xml:space="preserve"><value>Înregistrează · R</value></data>
+  <data name="Record_NextKey" xml:space="preserve"><value>Înainte · →</value></data>
+  <!-- /Slice 279 -->
+  <!-- Slice 113 -->
+  <data name="Cast_Pair" xml:space="preserve"><value>{0}: {1}</value></data>
+  <!-- /Slice 113 -->
+  <!-- Slice 115 -->
+  <data name="Update_Title" xml:space="preserve"><value>Dino are nevoie de o actualizare</value></data>
+  <data name="Update_Body" xml:space="preserve"><value>Roagă un adult să ia versiunea nouă. Cărțile și înregistrările tale rămân exact cum sunt.</value></data>
+  <data name="Update_Button" xml:space="preserve"><value>Actualizează Dino</value></data>
+  <data name="Update_OpenTestFlight" xml:space="preserve"><value>Deschide TestFlight</value></data>
+  <data name="Update_OpenAppStore" xml:space="preserve"><value>Deschide App Store</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>O versiune nouă este gata</value></data>
+  <data name="Version_Title" xml:space="preserve"><value>Versiune</value></data>
+  <data name="Usage_Title" xml:space="preserve"><value>Ajută-ne să facem Dino mai bun</value></data>
+  <data name="Usage_Helper" xml:space="preserve"><value>Trimite numărători de tipul „o carte din magazin a fost terminată”. Fără nume, fără identificatori, nimic din ce ai scris. Adaugă și țara ta și un tip aproximativ de dispozitiv (telefon sau tabletă, intervalul de memorie). Dacă aplicația se blochează, poate trimite și un raport: eroarea și un scurt jurnal tehnic, niciodată ceva din ce ai citit sau scris.</value></data>
+  <!-- Slice 249: Report a problem -->
+  <data name="ReportProblem_Title" xml:space="preserve"><value>Raportează o problemă</value></data>
+  <data name="ReportProblem_Explain" xml:space="preserve"><value>Trimite-ne jurnalul tehnic recent al aplicației ca să vedem ce nu a mers. Conține ecranele deschise, butoanele apăsate și ce a făcut citirea, plus versiunea aplicației, un tip aproximativ de dispozitiv și țara ta. Fără nume, fără titluri de cărți, nimic scris de cineva. Se trimite doar când apeși Trimite.</value></data>
+  <data name="ReportProblem_Send" xml:space="preserve"><value>Trimite</value></data>
+  <data name="ReportProblem_Sending" xml:space="preserve"><value>Se trimite raportul…</value></data>
+  <data name="ReportProblem_Sent" xml:space="preserve"><value>Trimis.</value></data>
+  <data name="ReportProblem_QuoteCode" xml:space="preserve"><value>Dacă ne scrii, menționează acest cod:</value></data>
+  <data name="ReportProblem_Copy" xml:space="preserve"><value>Copiază</value></data>
+  <data name="ReportProblem_Copied" xml:space="preserve"><value>Copiat</value></data>
+  <data name="ReportProblem_Failed" xml:space="preserve"><value>Raportul nu a putut fi trimis acum. Este păstrat pe acest telefon și va fi trimis mai târziu sau poți încerca din nou.</value></data>
+  <data name="ReportProblem_FailedNotKept" xml:space="preserve"><value>Raportul nu a putut fi trimis acum. Poți încerca din nou.</value></data>
+  <data name="ReportProblem_TryAgain" xml:space="preserve"><value>Încearcă din nou</value></data>
+  <data name="Speed_Title" xml:space="preserve"><value>Viteza de citire</value></data>
+  <data name="Speed_Sub" xml:space="preserve"><value>Mai lent e mai ușor pentru cei mici</value></data>
+  <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · lent</value></data>
+  <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
+  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
+  <!-- /Slice 115 -->
+  <!-- Slice 78: the page-review wizard -->
+  <data name="Wizard_Next" xml:space="preserve"><value>Înainte</value></data>
+  <data name="Wait_Translating" xml:space="preserve"><value>Se traduce…</value></data>
+  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Se așteaptă internetul</value></data>
+  <data name="Wait_Saving" xml:space="preserve"><value>Se salvează…</value></data>
+  <data name="Wait_GettingBook" xml:space="preserve"><value>Se descarcă cartea…</value></data>
+  <data name="Wait_BackingUp" xml:space="preserve"><value>Se salvează copia cărților…</value></data>
+  <data name="Wait_Restoring" xml:space="preserve"><value>Se pun cărțile la loc…</value></data>
+  <data name="Reading_Mode_PictureOnly" xml:space="preserve"><value>Doar imaginea</value></data>
+  <data name="Reading_Mode_PictureAndText" xml:space="preserve"><value>Imagine + text</value></data>
+  <data name="Reading_Mode_TextOnly" xml:space="preserve"><value>Doar textul</value></data>
+  <data name="Reading_Mode_Selected" xml:space="preserve"><value>Selectat</value></data>
+  <data name="Reading_Play" xml:space="preserve"><value>Redă</value></data>
+  <data name="Reading_Pause" xml:space="preserve"><value>Pauză</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Propoziția anterioară</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Propoziția următoare</value></data>
+  <data name="Reading_Loading" xml:space="preserve"><value>Se încarcă…</value></data>
+  <data name="Reading_CouldntRead" xml:space="preserve"><value>Textul nu a putut fi citit</value></data>
+  <data name="Reading_ReadFailed" xml:space="preserve"><value>Ceva nu a mers în timpul citirii.</value></data>
+  <data name="Reading_LayoutFailed" xml:space="preserve"><value>Povestea nu a putut fi aranjată pe ecran. Întoarce ecranul sau schimbă modul ca să încerci din nou.</value></data>
+  <data name="Reading_PageN" xml:space="preserve"><value>Se citește pagina {0}</value></data>
+  <data name="Settings_AnimalSounds_Title" xml:space="preserve"><value>Sunete de animale</value></data>
+  <data name="Settings_AnimalSounds_Sub" xml:space="preserve"><value>Animalele zic „Groh!” sau „Behehe!” din când în când, în fiecare carte</value></data>
+  <data name="Wait_DownloadingPack" xml:space="preserve"><value>Se descarcă pachetul de traducere pentru {0}…</value></data>
+  <data name="StoryLanguages_AppLanguage" xml:space="preserve"><value>Limba aplicației</value></data>
+  <data name="StoryLanguages_Full" xml:space="preserve"><value>Ai ales trei. Debifează una ca să alegi alta.</value></data>
+  <data name="StoryLanguages_SettingsTitle" xml:space="preserve"><value>Limbile poveștilor</value></data>
+  <data name="StoryLanguages_SettingsLine" xml:space="preserve"><value>Copilul poate schimba între ele în timp ce citește. Cel mult trei.</value></data>
+  <data name="StoryLanguages_DropTitle" xml:space="preserve"><value>{0} este acum limba aplicației</value></data>
+  <data name="StoryLanguages_DropBody" xml:space="preserve"><value>Poveștile pot fi în cel mult trei limbi. Pe care o scoți?</value></data>
+  <data name="StoryLanguages_Remove" xml:space="preserve"><value>Elimină {0}</value></data>
+  <data name="StoryLanguages_WasApp" xml:space="preserve"><value>Era limba aplicației</value></data>
+  <data name="StoryLanguages_ButtonLabel" xml:space="preserve"><value>Limba poveștii: {0}</value></data>
+  <data name="StoryLanguages_Failed" xml:space="preserve"><value>Vocea nu a putut fi descărcată. Atinge pentru a încerca din nou.</value></data>
+  <data name="Reading_GettingBookSound" xml:space="preserve"><value>Se descarcă sunetul în {0} pentru această carte · {1}%</value></data>
+  <data name="Reading_NoInternetSound" xml:space="preserve"><value>Fără internet, sunetul în {0} al acestei cărți nu se poate descărca încă.</value></data>
+  <data name="Reading_ReadIn" xml:space="preserve"><value>Citește în {0}</value></data>
+  <data name="Reading_SoundFailed" xml:space="preserve"><value>Sunetul în {0} nu a putut fi descărcat. Dino va încerca din nou în curând.</value></data>
+  <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Fără internet. Cuvintele se văd în continuare, iar sunetul vine când ești din nou online.</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ro:RO</value></data>
+  <!-- Slice 181: staged book update wait (source text) -->
+  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Se actualizează cărțile tale…</value></data>
+  <!-- /Slice 181 -->
+  <!-- Slice 183: machine draft, other languages for native review -->
+  <!-- Slice 208 -->
+  <data name="BackCover_StoryBy" xml:space="preserve"><value>Poveste de {0}</value></data>
+  <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>Povestea originală de {0}</value></data>
+  <data name="BackCover_Traditional" xml:space="preserve"><value>O poveste populară</value></data>
+  <data name="BackCover_RetoldBy" xml:space="preserve"><value>Repovestită pentru cei mici de {0}</value></data>
+  <data name="BackCover_Illustration" xml:space="preserve"><value>Ilustrații: {0}</value></data>
+  <data name="BackCover_Date" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="BackCover_Months" xml:space="preserve"><value>ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie</value></data>
+  <data name="BackCover_Digits" xml:space="preserve"><value>0123456789</value></data>
+  <data name="BackCover_And" xml:space="preserve"><value>{0} și {1}</value></data>
+  <data name="BackCover_AndWord" xml:space="preserve"><value>și</value></data>
+  <data name="BackCover_List" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Store_BuyFor" xml:space="preserve"><value>Cumpără {0}</value></data>
+  <data name="Store_BuyStory" xml:space="preserve"><value>Cumpără {0} cu {1}</value></data>
+  <data name="Store_ConnectToBuy" xml:space="preserve"><value>Conectează-te la internet ca să cumperi</value></data>
+  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Cartea nu poate fi cumpărată acum. Încearcă mai târziu.</value></data>
+  <data name="Store_Waiting" xml:space="preserve"><value>Se așteaptă aprobarea</value></data>
+  <data name="Error_PaymentRequired" xml:space="preserve"><value>Trebuie mai întâi să cumperi această carte.</value></data>
+  <data name="Error_Server" xml:space="preserve"><value>Ceva nu a mers pe server. Încearcă din nou mai târziu.</value></data>
+  <data name="Error_TooManyTries" xml:space="preserve"><value>Prea multe încercări. Așteaptă un minut, apoi încearcă din nou.</value></data>
+  <data name="Error_BookGone" xml:space="preserve"><value>Cartea nu mai este în Magazin.</value></data>
+  <data name="Store_Free" xml:space="preserve"><value>Gratuit</value></data>
+  <data name="Store_Restoring" xml:space="preserve"><value>Se restaurează…</value></data>
+  <data name="Store_NothingBought_Google" xml:space="preserve"><value>Nimic cumpărat încă cu acest cont Google.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Cărțile tale gratuite te așteaptă pe raft.</value></data>
+  <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Nimic cumpărat încă cu acest Apple ID.</value></data>
+  <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Nimic cumpărat încă cu acest cont Microsoft.</value></data>
+  <data name="Store_BoughtItAlready" xml:space="preserve"><value>Ai cumpărat-o deja? Restaurează achizițiile</value></data>
+  <data name="Store_Restored_One" xml:space="preserve"><value>1 carte restaurată. Este pe raft.</value></data>
+  <data name="Store_Restored_Other" xml:space="preserve"><value>Cărți restaurate: {0}. Sunt pe raft.</value></data>
+  <data name="Store_ServerErrorTitle" xml:space="preserve"><value>Magazinul are o problemă</value></data>
+  <data name="Store_RestorePurchases" xml:space="preserve"><value>Restaurează achizițiile</value></data>
+  <data name="Store_RedeemCode" xml:space="preserve"><value>Folosește un cod</value></data>
+  <data name="Store_BuyFailed" xml:space="preserve"><value>Achiziția nu a reușit. Încearcă din nou.</value></data>
+  <data name="Store_Unreachable" xml:space="preserve"><value>Magazinul nu poate fi contactat. Încearcă din nou.</value></data>
+  <data name="Store_ManageFailed" xml:space="preserve"><value>Setările abonamentului nu au putut fi deschise. Încearcă din nou.</value></data>
+  <data name="Store_FooterPaid" xml:space="preserve"><value>Unele cărți costă puțin. Se cumpără prin contul tău din magazin și nu ni se trimite nimic despre tine sau copilul tău.</value></data>
+  <data name="Wait_BuyingBook" xml:space="preserve"><value>Se așteaptă magazinul…</value></data>
+  <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Se verifică achizițiile tale…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Se verifică prețurile…</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="Sub_Line" xml:space="preserve"><value>Toate cărțile sunt deschise cât timp ai abonament. Cărțile cumpărate rămân ale tale pentru totdeauna.</value></data>
+  <data name="Sub_Monthly" xml:space="preserve"><value>Încearcă gratuit, apoi {0} pe lună</value></data>
+  <data name="Sub_Yearly" xml:space="preserve"><value>Încearcă gratuit, apoi {0} pe an</value></data>
+  <data name="Sub_Terms" xml:space="preserve"><value>7 zile gratuite pentru abonații noi. Apoi se reînnoiește automat în fiecare lună sau în fiecare an la prețul afișat, până când anulezi din contul tău din magazin. Poți anula oricând.</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Termeni de utilizare</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Politica de confidențialitate</value></data>
+  <data name="Sub_Manage" xml:space="preserve"><value>Gestionează abonamentul</value></data>
+  <data name="Sub_Active" xml:space="preserve"><value>Ai abonament. Toate cărțile sunt deschise.</value></data>
+  <data name="Sub_Again" xml:space="preserve"><value>Abonează-te din nou</value></data>
+  <data name="Sub_BuyThis" xml:space="preserve"><value>Cumpără această carte</value></data>
+  <data name="Sub_Locked" xml:space="preserve"><value>Blocată: abonamentul s-a încheiat</value></data>
+  <data name="Sub_Save" xml:space="preserve"><value>Economisești {0}%</value></data>
+  <data name="Sub_YearlyPlain" xml:space="preserve"><value>{0} pe an</value></data>
+  <data name="Sub_MonthlyPlain" xml:space="preserve"><value>{0} pe lună</value></data>
+  <data name="Sub_TermsNoTrial" xml:space="preserve"><value>Se reînnoiește automat în fiecare lună sau în fiecare an la prețul afișat, până când anulezi din contul tău din magazin. Poți anula oricând.</value></data>
+  <data name="Sub_StateTrialYearly" xml:space="preserve"><value>Probă gratuită până la {0}. Apoi {1} pe an, dacă nu anulezi înainte.</value></data>
+  <data name="Sub_StateTrialMonthly" xml:space="preserve"><value>Probă gratuită până la {0}. Apoi {1} pe lună, dacă nu anulezi înainte.</value></data>
+  <data name="Sub_StateRenewsYearly" xml:space="preserve"><value>Plan anual · se reînnoiește la {0}.</value></data>
+  <data name="Sub_StateRenewsMonthly" xml:space="preserve"><value>Plan lunar · se reînnoiește la {0}.</value></data>
+  <data name="Store_Included" xml:space="preserve"><value>Inclusă</value></data>
+  <data name="Sub_GraceTitle" xml:space="preserve"><value>Plata nu a reușit</value></data>
+  <data name="Sub_GraceBody_Google" xml:space="preserve"><value>Toate cărțile rămân deschise până la {0}, cât timp Google Play încearcă din nou. Verifică metoda de plată ca să le păstrezi.</value></data>
+  <data name="Sub_GraceBody_Apple" xml:space="preserve"><value>Toate cărțile rămân deschise până la {0}, cât timp App Store încearcă din nou. Verifică metoda de plată ca să le păstrezi.</value></data>
+  <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Toate cărțile rămân deschise până la {0}, cât timp Microsoft Store încearcă din nou. Verifică metoda de plată ca să le păstrezi.</value></data>
+  <data name="Sub_FixPayment" xml:space="preserve"><value>Rezolvă plata</value></data>
+  <data name="Sub_EndedTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 carte de pe raft este blocată și ascunsă de copil. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Cărți de pe raft blocate și ascunse de copil: {0}. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
+  <data name="Sub_BannerTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
+  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>Mai vine 1 carte</value></data>
+  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>Cărți care mai vin: {0}</value></data>
+  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Se descarcă sunetul pentru cărțile tale</value></data>
+  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Unele cărți nu au putut fi descărcate</value></data>
+  <data name="Sub_BannerPlans" xml:space="preserve"><value>Vezi planurile în Magazin</value></data>
+  <data name="Sub_BuyPrice" xml:space="preserve"><value>Cumpără · {0}</value></data>
+  <data name="Sub_OfflineTitle" xml:space="preserve"><value>Abonamentul nu poate fi verificat</value></data>
+  <data name="Sub_OfflineBody" xml:space="preserve"><value>Fără internet. Cărțile din abonament rămân deschise până la {0}, la 3 zile după ultima dată dată de magazin. Conectează-te ca să rămână deschise.</value></data>
+  <data name="Backup_Missing" xml:space="preserve"><value>Cărți de recuperat din magazin</value></data>
+  <data name="Backup_MissingNote" xml:space="preserve"><value>Cărțile gratuite revin singure. Pentru o carte cumpărată, apasă Restaurează achizițiile în Magazin, apoi restaurează din nou această copie.</value></data>
+  <data name="Backup_MissingNoteStore" xml:space="preserve"><value>Cărțile gratuite care sunt încă în magazin revin singure. O carte pe care magazinul nu o mai are nu revine, dar înregistrările ei rămân în fișierul de rezervă. Pentru o carte cumpărată, apasă Restaurează achizițiile în Magazin, apoi restaurează din nou această copie.</value></data>
+  <data name="Backup_SaveBodyState_One" xml:space="preserve"><value>Înregistrările și setările poveștii tale într-un singur fișier. Cartea însăși revine din magazin. Salvează-l în Drive sau Fișiere ori trimite-ți-l ție.</value></data>
+  <data name="Backup_SaveBodyState_Other" xml:space="preserve"><value>Înregistrările și setările pentru toate poveștile ({0}) într-un singur fișier. Cărțile însele revin din magazin. Salvează-l în Drive sau Fișiere ori trimite-ți-l ție.</value></data>
+  <data name="Backup_RestoreBodyState" xml:space="preserve"><value>Aduce înapoi înregistrările și setările dintr-un fișier și descarcă din nou cărțile din magazin. Pentru cărțile cumpărate, mai întâi Restaurează achizițiile.</value></data>
+  <!-- Slice 438: the Link screen Sonos opens (SonosLinkPage). Machine drafts in the other languages, for native review. -->
+  <data name="SonosLink_Opened" xml:space="preserve"><value>Aplicația Dino · deschisă de Sonos</value></data>
+  <data name="SonosLink_Title" xml:space="preserve"><value>Ascultă poveștile Dino pe Sonos</value></data>
+  <data name="SonosLink_Body" xml:space="preserve"><value>Sonos cere să se conecteze la Dino. Alege limba în care se redau poveștile. O poți schimba mai târziu în Sonos sau aici.</value></data>
+  <data name="SonosLink_Note" xml:space="preserve"><value>Dino păstrează două lucruri pentru casa ta Sonos: această limbă a poveștilor și abonamentul tău. Nimic despre copil.</value></data>
+  <data name="SonosLink_Connect" xml:space="preserve"><value>Conectează la Sonos</value></data>
+  <data name="SonosLink_Connecting" xml:space="preserve"><value>Se conectează la Sonos…</value></data>
+  <data name="SonosLink_Failed" xml:space="preserve"><value>Dino nu a putut ajunge la server. Verifică internetul și încearcă din nou.</value></data>
+  <data name="SonosLink_Expired" xml:space="preserve"><value>Acest link a expirat. Începe din nou din aplicația Sonos.</value></data>
+  <data name="SonosLink_Busy" xml:space="preserve"><value>Magazinul Dino este ocupat acum. Încearcă din nou peste puțin timp.</value></data>
+  <data name="SonosLink_TryAgain" xml:space="preserve"><value>Încearcă din nou</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Conectat, dar pe Sonos se vor reda doar cărțile gratuite. Dino nu a putut confirma abonamentul. Deschide Dino din nou când apare ca activ, iar cărțile plătite vor urma.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NOU</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>A sosit o carte nouă!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Au sosit cărți noi: {0}!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Proaspete în Magazinul Dino.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Vezi-o în Magazin</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Vezi-le în Magazin</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Înapoi la cărți</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>în plus</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>În Magazin</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Nou: {0}. Deschide lacătul pentru adulți, apoi Magazinul.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>Alte cărți noi: {0}. Deschide lacătul pentru adulți, apoi Magazinul.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Cărți noi</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Tocmai sosite</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Toate cărțile</value></data>
+</root>

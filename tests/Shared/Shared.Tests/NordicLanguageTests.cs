@@ -59,6 +59,7 @@ public class NordicLanguageTests
         Assert.Equal(shipped, readable);
         Assert.DoesNotContain("it", readable);
         Assert.DoesNotContain("pl", readable);
+        Assert.DoesNotContain("ro", readable);
         Assert.DoesNotContain("uk", readable);
         Assert.Contains($"entry \"$NORWEGIAN_ID\" nb ", workflow);
     }

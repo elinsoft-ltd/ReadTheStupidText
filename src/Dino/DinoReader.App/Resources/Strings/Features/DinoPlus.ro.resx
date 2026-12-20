@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Romanian, machine draft, for native review -->
+  <data name="DinoPlus_Button" xml:space="preserve"><value>Toate cărțile cu Dino Plus</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Toate cărțile din magazin, cu Dino Plus</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>Citește și ascultă toate cărțile</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>Cărți noi imediat ce apar</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>Anulezi oricând</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>Cel mai avantajos</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>Anual</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>Facturat o dată pe an</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>Lunar</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>Facturat în fiecare lună</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>Continuă</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>Restaurează</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>Prețurile nu s-au putut încărca. Verifică internetul și încearcă din nou.</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>Încearcă din nou</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>Se încarcă prețurile</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>Înapoi</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Ești membru Dino Plus</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Toate cărțile din magazin sunt incluse.</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Plan</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Se reînnoiește la</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Cărți incluse</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Toate, inclusiv cele noi</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Gestionează în App Store</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Gestionează în Google Play</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Gestionează în Microsoft Store</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>Închide</value></data>
+</root>
