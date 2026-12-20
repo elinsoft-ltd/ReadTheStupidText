@@ -1,7 +1,7 @@
 ### Slice 693 — Dino: every new book gets its inside pictures, and the free preview works for members and in the child's language
 **Product:** Dino
 
-*In progress, 2026-12-20: part A built and merged (A1 to A4 done, proven live); part B (B1 to B4) is built in PR #2299 and waits for a passing iPhone run before B1 to B4 are ticked.*
+*Built, 2026-12-20: part A built and merged (A1 to A4 done, proven live); part B (B1 to B4) built in PR #2299, passed on the S21 and in iPhone simulator run 50678197314.*
 
 **Touches:** `docs/plan/slices/693-dino-preview-for-everyone.md`
 
@@ -57,10 +57,10 @@ Owner, 2026-12-20: "I just noticed that the new stories have no preview images. 
 
 **Waits for:** none
 
-- [ ] **B1.** A Dino Plus member sees "Listen to 2 pages free" below "Get for free" on a paid book that is not on their shelf, when the preview is listed and reachable. Owned and free books still show none. Android and iOS.
-- [ ] **B2.** The preview opens in the language the reading screen would open the book in: the child's remembered pick when the preview has that language's sound, else the app's language. Android and iOS.
-- [ ] **B3.** The preview shows the reading screen's language button when at least two of the user's story languages have preview sound. Choosing one fetches only that language's sound, with a loading state and Cancel (nothing under 500 ms), then reads on from the same sentence. Cancelled, offline or failed: the preview stays in the language it was in and says so the way the reading screen already does. The choice is not remembered and adds nothing to the shelf or the reading counts. Android and iOS.
-- [ ] **B4.** For a member the end sheet and the side buttons offer "Get for free" and "Back to the store" in place of Buy and Dino Plus. Existing strings are reused; no new text unless none fits. Android and iOS.
+- [x] **B1.** A Dino Plus member sees "Listen to 2 pages free" below "Get for free" on a paid book that is not on their shelf, when the preview is listed and reachable. Owned and free books still show none. Android and iOS.
+- [x] **B2.** The preview opens in the language the reading screen would open the book in: the child's remembered pick when the preview has that language's sound, else the app's language. Android and iOS.
+- [x] **B3.** The preview shows the reading screen's language button when at least two of the user's story languages have preview sound. Choosing one fetches only that language's sound, with a loading state and Cancel (nothing under 500 ms), then reads on from the same sentence. Cancelled, offline or failed: the preview stays in the language it was in and says so the way the reading screen already does. The choice is not remembered and adds nothing to the shelf or the reading counts. Android and iOS.
+- [x] **B4.** For a member the end sheet and the side buttons offer "Get for free" and "Back to the store" in place of Buy and Dino Plus. Existing strings are reused; no new text unless none fits. Android and iOS.
 
 **Changed while building (part B)** (PR #2299; read from the diff against `origin/main`):
 
@@ -72,6 +72,8 @@ Owner, 2026-12-20: "I just noticed that the new stories have no preview images. 
 - iPhone run 50653381327 failed at the switch back to Swedish. Passed before that: the Swedish pick, the preview opening in Swedish, the switch to English, still a preview. Likely cause: the test book's two pages are over in about 7 seconds, the end sheet opened (the run's log check found `[Preview] end sheet opened`), and the script's next tap closed that sheet instead of opening the language menu (the last picture shows the last sentence, "Play", no sheet and no menu). The script has to pause the reading after each switch; a rerun shows whether that was it.
 - iPhone run 50662859377 (with the pause) failed on the script's own "This part has no sound" check. The switch to English and the pause worked. The test store's one-clip packs match no sentence of the book, so the app says that rightly; the script now checks that the failed-switch message is absent instead.
 - iPhone run 50664921990 failed on the script's timing: the switch to English worked (the last picture shows the English book and flag), but the two short test pages were read to the end before the script looked for page 1, so the end sheet was open. The script now pauses before the first switch, so both switches are made while paused.
+- iPhone run 50674205294 failed before the preview, on the first store visit: the store home was short (one row), All books was on screen, and the helper's centred scroll gave up after 60 s. The flow now taps All books when it is already on screen (both steps optional, so a miss falls back to the helper's scroll).
+- **iPhone run 50678197314 passed** (head 4179d8a66): the preview opens in Swedish with the app in English, switches to English and back to Swedish, and a member sees the preview button below "Get for free" and the end sheet with "Get for free" and "Back to the store".
 
 **S21 results (part B), package `uk.sirous.dinoreader.dbg`:**
 
@@ -95,7 +97,7 @@ Part A. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693-medium.md`,
 - First review: no important finding. Finding 2 (one sequential download per picture) fixed by one parallel live check; finding 3 (a picture failure skipping the meta refresh) fixed by catching it per book and failing the run at the end; finding 4 (test coverage of failure and order) fixed with more tests. Findings 1 and 5 are small and left (below).
 - Check pass on those fixes: no important finding; its 5 small findings are all left (below). No finding was left out of the fixes except the small ones listed below.
 
-Part B. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693b-high.md`, `s693b-medium.md`, `s693b-medium-2.md` (same folder), and for the content PR `reviews/dino-content-6-high.md`.
+Part B. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693b-high.md`, `s693b-medium.md`, `s693b-medium-2.md` to `s693b-medium-8.md` (same folder), and for the content PR `reviews/dino-content-6-high.md`.
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s693b-high.md findings 8/8 "a language switch can restart the read under an open end sheet"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium.md findings 3/3 "finding 1 is only fixed during the fetch, not during the page change after it"
@@ -104,6 +106,13 @@ Part B. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693b-high.md`, 
 - First review (high): two important findings, both fixed (its Outcome: 1, 2, 3 Fixed). 1: a switch could restart the read under an open end sheet; 2: a second language tap during the fetch started a second switch; 3 (small): leaving the page did not cancel the download. Fixed with `PreviewSwitchGate` in `FreePreview.cs`. Findings 4 to 8 are small and left (below).
 - Check pass (medium): one important finding (the fix covered only the download, not the page change after it) and two small; fixed by holding the gate until the whole switch ends and checking `MayStartPreviewRead` before the restart, with gate tests added. Second check pass (medium-2): no important finding; its 4 small findings are left (below).
 - Content review (dino-content PR 6, high): no important finding; its one small finding is about a workflow in this repo and is left (below). The merge gate of elinsoft-ltd/dino-content needs a high review even for a small content change.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-3.md findings 3/3 "the second \"Pause\" wait can never be met, the flow fails"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-4.md findings 1/1 "`assertVisible \"Play\"` after the second switch proves \"no read started\""
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-5.md findings 3/3 "the \"No internet\" assertNotVisible is almost redundant"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-6.md findings 4/4 "The comment \"A paused preview stays paused through a switch\" is not what the code does"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-7.md findings 4/4 "On a long home the guard may be true for an off-screen All books button"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-8.md findings 2/2 "the optional wait for StoreAllBooksPage dropped from 30 s to 10 s"
+- iPhone flow check passes (medium-3 to medium-8, each on the flow change before it): medium-3 one important (a "Pause" wait that could never be met), fixed; medium-4, -5 and -6 no important; medium-7 one important (on a long store home the direct All books tap could miss and stop the flow), fixed by making the tap and its wait optional; medium-8 no important. Their small findings are left (below).
 - No finding was skipped for a reason: every important finding was fixed, and only the small ones below are left.
 
 #### For CLAUDE.md
@@ -121,7 +130,7 @@ Part B. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693b-high.md`, 
 - [phone] A paid book already on the shelf shows no preview button (not reached in the device time limit; unit-covered by `FreePreviewTests.cs:112`).
 - [phone] A second quick language tap while the first switch is still loading (not reached in the device time limit; the gate is unit-tested only).
 - [phone] Opening the end sheet during a language switch (the page wiring has no unit test, only the gate: reviews/s693b-medium-2.md #4).
-- [phone] The iPhone flow `.maestro/dino/ios-preview-language.yaml` passes (runs 50650432635, 50653381327, 50662859377 and 50664921990 failed): the switch back to the first language, and a member's preview button and end sheet. B1 to B4 are ticked only after it does.
+- [phone] On iPhone, a playing preview reads on in the new language after a switch (the iPhone flow switches while paused; heard only on the S21).
 
 #### Small review findings (not fixed)
 
@@ -144,3 +153,18 @@ Part B. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693b-high.md`, 
 - Part B: tests/Dino/DinoReader.Tests/FreePreviewTests.cs:347 the page wiring has no unit test, only the gate's state machine (reviews/s693b-medium-2.md #4)
 - .github/workflows/tools-selftests.yml:91 `inside/` is missing from the picture-only exemption, so a pin that moves only inside pictures starts the audio checks (reviews/dino-content-6-high.md #1)
 - tests/Dino/DinoReader.Tests StoreClientQuickSwitchWiringTests.TheGrownUpsOwnCancel_IsNotASwitch is a 5 ms timing test that fails under load (seen 2026-12-19 and 2026-12-20; no findings file)
+- Part B: .maestro/dino/ios-preview-language.yaml:131 the first language tap still races the 7 s read (reviews/s693b-medium-3.md #2)
+- Part B: .maestro/dino/ios-preview-language.yaml:159 a comment says the switch starts the read again (reviews/s693b-medium-3.md #3)
+- Part B: .maestro/dino/ios-preview-language.yaml:160 "Play" after the second switch proves no read started, not "still paused" (reviews/s693b-medium-4.md #1)
+- Part B: .maestro/dino/ios-preview-language.yaml:146 the "No internet" check is almost redundant (reviews/s693b-medium-5.md #1)
+- Part B: .maestro/dino/ios-preview-language.yaml:8 the LIMIT comment overstates what the failed-switch check adds (reviews/s693b-medium-5.md #2)
+- Part B: .maestro/dino/ios-preview-language.yaml:157 the switch back has no matching "No internet" check (reviews/s693b-medium-5.md #3)
+- Part B: .maestro/dino/ios-preview-language.yaml:141 the comment "stays paused" is wrong: the switch stops the read (reviews/s693b-medium-6.md #1)
+- Part B: .maestro/dino/ios-preview-language.yaml:141 no step checks the sentence is the same after a switch (reviews/s693b-medium-6.md #2)
+- Part B: .maestro/dino/ios-preview-language.yaml:112 the Pause tap can still race the end sheet on a slow simulator (reviews/s693b-medium-6.md #3)
+- Part B: .maestro/dino/ios-preview-language.yaml:8 no iPhone step covers a switch while playing (reviews/s693b-medium-6.md #4)
+- Part B: .maestro/dino/ios-preview-language.yaml:103 the direct All books tap first had no settle wait (reviews/s693b-medium-7.md #2; 300 ms added with the fix)
+- Part B: .maestro/dino/ios-preview-language.yaml:98 the short-home fix sits in one flow, not in `helpers/open-store-book.yaml` (reviews/s693b-medium-7.md #3)
+- Part B: .maestro/dino/ios-preview-language.yaml:98 the All books guard is checked once with no wait (reviews/s693b-medium-7.md #4)
+- Part B: .maestro/dino/ios-preview-language.yaml:112 the optional wait for All books is 10 s, was 30 s (reviews/s693b-medium-8.md #1)
+- Part B: .maestro/dino/ios-preview-language.yaml:95 the two comments over the All books tap contradict each other (reviews/s693b-medium-8.md #2)
