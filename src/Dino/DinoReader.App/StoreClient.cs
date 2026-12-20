@@ -191,6 +191,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private const long MaxListBytes = 1024 * 1024;
 	private const long MaxCoverBytes = 5 * 1024 * 1024;
 	private const long MaxPackBytes = 400L * 1024 * 1024;
+	private const long MaxPreviewBytes = 50L * 1024 * 1024; // Slice 648 E3: a preview is about 1 MB; a larger answer is not one
 	private static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(45); // Slice 474 item 2: a slow link (emulator umts) needs more than 20 s for the first try
 	private static readonly TimeSpan PurchaseReadBudget = TimeSpan.FromMilliseconds(400);
 	private static readonly TimeSpan PurchaseSettleBudget = TimeSpan.FromSeconds(25);
@@ -994,6 +995,19 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		catch (StoreStorageException ex)
 		{
 			throw new IOException(ex.Message, ex); // the pack store treats a disk failure like any other failed install
+		}
+	}
+
+	/// <summary>Slice 648 E3: the free preview's package to a file, with the same stall guard and redirect rule as a book download and a small size cap. A 404 stays an HttpRequestException with its status (the caller says the preview is gone).</summary>
+	internal static async Task FetchPreviewAsync(string url, string toPath, IProgress<double> progress, CancellationToken cancel)
+	{
+		try
+		{
+			await FetchPackageAsync(url, toPath, progress, cancel, null, MaxPreviewBytes);
+		}
+		catch (StoreStorageException ex)
+		{
+			throw new IOException(ex.Message, ex); // the preview store treats a disk failure like any other failed download
 		}
 	}
 

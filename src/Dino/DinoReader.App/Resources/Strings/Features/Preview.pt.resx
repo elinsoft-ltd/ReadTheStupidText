@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Preview_Button" xml:space="preserve"><value>Ouça 2 páginas grátis</value></data>
+  <data name="Preview_Chip" xml:space="preserve"><value>Prévia grátis · {0} de {1}</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>O que acontece agora?</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>Essa foi a parte grátis de {0}.</value></data>
+  <data name="Preview_Buy" xml:space="preserve"><value>Comprar o livro inteiro · {0}</value></data>
+  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Comprar o livro inteiro</value></data>
+  <data name="Preview_Back" xml:space="preserve"><value>Voltar à loja</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>Fechar</value></data>
+  <data name="Preview_Waiting" xml:space="preserve"><value>Baixando a prévia grátis</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>Não foi possível carregar a prévia grátis. Verifique a internet e tente de novo.</value></data>
+</root>

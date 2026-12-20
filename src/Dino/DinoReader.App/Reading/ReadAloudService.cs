@@ -73,7 +73,7 @@ public partial class ReadingPage
 	private void ApplyReadAloud()
 	{
 		SessionState state = _session.State;
-		bool live = _onStack && _onboarding is null && _story is not null;
+		bool live = _onStack && _onboarding is null && _story is not null && _preview is null; // Slice 648 E3: a free preview shows no lock-screen card
 		ReadAloudCard card = live ? ReadAloudRules.CardFor(state == SessionState.Loading, state == SessionState.Playing, state == SessionState.Paused) : ReadAloudCard.Off;
 		ReadAloudDetails details = BuildReadAloudDetails(ReadAloudCoverFile());
 		ReadAloudHost.Show(card, _story?.Title ?? string.Empty, details, _readAloudGeneration, immediate: !_onStack); // only leaving the page is a real stop; an overlay or a story switch gets the grace

@@ -23,7 +23,7 @@ public partial class StorePage
 		_plansRequested = false;
 		Dispatcher.Dispatch(() =>
 		{
-			OpenPlusPage(); // Slice 648 part B: the plans are on the Dino Plus page now, no scrolling to the card
+			OpenPlusPage(DinoReader.Core.StoreUsage.FromPlansLink); // Slice 648 part B: the plans are on the Dino Plus page now, no scrolling to the card
 #if DEBUG
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Subscription] store opened plus page ok={_plusOpen || MemberSheetView.IsVisible}");
 #endif

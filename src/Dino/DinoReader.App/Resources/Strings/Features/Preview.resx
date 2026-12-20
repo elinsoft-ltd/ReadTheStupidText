@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Preview_Button" xml:space="preserve"><value>Listen to 2 pages free</value></data>
+  <data name="Preview_Chip" xml:space="preserve"><value>Free preview · {0} of {1}</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>What happens next?</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>That was the free part of {0}.</value></data>
+  <data name="Preview_Buy" xml:space="preserve"><value>Buy the whole book · {0}</value></data>
+  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Buy the whole book</value></data>
+  <data name="Preview_Back" xml:space="preserve"><value>Back to the store</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Preview_Waiting" xml:space="preserve"><value>Getting the free preview</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>The free preview didn't load. Check your internet and try again.</value></data>
+</root>

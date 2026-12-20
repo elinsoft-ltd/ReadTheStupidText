@@ -1,0 +1,234 @@
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Reading;
+using Sirous.Reading.Application.Usage;
+using Sirous.Reading.Mobile.Shared.Waiting;
+using UsageEvent = DinoReader.Core.UsageEvent;
+using UsageEventName = DinoReader.Core.UsageEventName;
+
+namespace DinoReader;
+
+// Slice 648 part E (E3, E4, E5b; mock boards 2, 3 and 4): "Listen to 2 pages free" on the book page, the preview's download under the wait overlay with Cancel, the reading screen of the preview and what its end sheet does.
+// The rules are in DinoReader.Core (BookPagePlan.PreviewButton, PreviewCache, PreviewEnd); the cache and the download are PreviewStore; the reading screen is ReadingPage.Preview.cs.
+public partial class StorePage
+{
+	private readonly PreviewStore _previewStore;
+	private readonly IServiceProvider _services;
+	private bool _previewBusy; // one open at a time: a second press while the first waits does nothing
+	private ReadingPage? _previewPage; // the preview's reading page while it is on the navigation stack over the gallery
+	private bool _previewNetworkWatched; // the book page listens to the network (rule 7) from its opening to its closing
+	private bool _previewFailed; // the last open did not work: the strip with Try again shows on the book page
+
+	// event-handler: the preview button and the failure strip's Try again; the work runs through BackgroundWork.Run
+	private async void OnPreviewClicked(object? sender, EventArgs e)
+	{
+		StoreRow? row = _bookRow;
+		await BackgroundWork.Run(FallbackArea.Store, () => OpenPreviewAsync(row), FallbackReason.StoreFailed);
+	}
+
+	private async Task OpenPreviewAsync(StoreRow? row)
+	{
+		if (row is null || _previewBusy || !_mode.IsGrownUp || !row.Item.HasPreview)
+		{
+			return;
+		}
+
+		_previewBusy = true;
+		SetPreviewFailed(false);
+		try
+		{
+			PreviewOpened opened = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: true, async cancel =>
+			{
+				using CancellationTokenSource link = CancellationTokenSource.CreateLinkedTokenSource(cancel, _lifetime.Token); // Cancel on the wait, or leaving the page, stops the download
+				return await _previewStore.OpenAsync(row.Item, StoryLanguages.Current().Main, link.Token);
+			});
+			await ShowPreviewAsync(row, opened);
+		}
+		finally
+		{
+			_previewBusy = false;
+		}
+	}
+
+	private async Task ShowPreviewAsync(StoreRow row, PreviewOpened opened)
+	{
+		if (opened.Outcome == PreviewOutcome.Cancelled || !_bookOpen || !ReferenceEquals(_bookRow, row))
+		{
+			return; // Cancel, or the book page was left while it loaded: nothing opens
+		}
+
+		if (opened.Outcome != PreviewOutcome.Ready || opened.Story is null || HostNavigation() is not { } navigation)
+		{
+			SetPreviewFailed(true);
+			return;
+		}
+
+		ReadingPage page = NewPreviewPage(row, opened);
+		_previewPage = page; // set before the push: the gallery disappears during it and must find the store keeping its book page
+		page.PreviewLeft += OnPreviewPageLeft;
+		bool pushed = false;
+		try
+		{
+			await navigation.PushAsync(page);
+			pushed = true;
+		}
+		finally
+		{
+			if (!pushed)
+			{
+				ForgetPreviewPage(page);
+			}
+		}
+	}
+
+	/// <summary>True while a free preview's reading page is on top of the gallery: the Store tab then keeps its book page, All books, filters, scroll place and lifetime, however the gallery is told it went off screen (Slice 648 E4, rule 6).</summary>
+	internal bool PreviewOnTop => _previewPage is not null;
+
+	private void OnPreviewPageLeft()
+	{
+		if (_previewPage is { } page)
+		{
+			ForgetPreviewPage(page);
+		}
+	}
+
+	// The preview page is gone for any reason (Back, an end choice, a failed push): the store is an ordinary tab again. The gallery's next appearing settles whether the tab is still wanted (a grown-up mode that ended, another tab) and closes it as before.
+	private void ForgetPreviewPage(ReadingPage page)
+	{
+		page.PreviewLeft -= OnPreviewPageLeft;
+		if (ReferenceEquals(_previewPage, page))
+		{
+			_previewPage = null;
+		}
+	}
+
+	// The reading screen of a preview: the normal ReadingPage on the preview's own library and voices (never the shelf's), marked as a preview before it loads.
+	private ReadingPage NewPreviewPage(StoreRow row, PreviewOpened opened)
+	{
+		Story story = opened.Story!;
+		var session = new ReadingSession(_previewStore.Voicing, _services.GetRequiredService<IRecordingPlayer>(), _previewStore.Library);
+		var page = new ReadingPage(session, _previewStore.Library, new PreviewServices(_services, _previewStore.Voicing), _usage);
+		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
+		string? cover = story.CoverImageFile is { } file ? _previewStore.Library.TryResolveFile(story.Id, file) : null;
+		var end = new PreviewEndInfo(row.Title, cover, plan.BuyPrice, BookPageText.PlusButton(plan.PlusMonthlyPrice));
+		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice)));
+		page.Load(story);
+		return page;
+	}
+
+	// The reading screen closed on the grown-up's choice (rule 6): Buy runs the book page's main button, Dino Plus opens its page over the book page, Back closes the book page too.
+	private async Task PreviewChosenAsync(StoreRow row, PreviewEndChoice choice)
+	{
+		if (!_bookOpen || !ReferenceEquals(_bookRow, row) || !_mode.IsGrownUp || _mode.Tab != CornerTab.Store)
+		{
+			return; // the book page is gone, or the grown-up mode ended or the tab changed while the preview was open (the gallery closes the store as it does today): nothing to act on
+		}
+
+		switch (choice)
+		{
+			case PreviewEndChoice.Buy:
+				await BookMainTappedAsync(row);
+				break;
+			case PreviewEndChoice.DinoPlus:
+				OpenPlusPage(StoreUsage.FromPreviewEnd);
+				break;
+			default:
+				CloseBookPage();
+				break;
+		}
+	}
+
+	private INavigation? HostNavigation()
+	{
+		Element? element = this;
+		while (element is not null and not Page)
+		{
+			element = element.Parent;
+		}
+
+		return (element as Page)?.Navigation;
+	}
+
+	private void SetPreviewFailed(bool failed)
+	{
+		_previewFailed = failed;
+		BookPreviewFailed.IsVisible = failed;
+	}
+
+	/// <summary>Rule 7: the button needs the network or a kept copy of the listed version. A test-store preview is a local asset and always reachable.</summary>
+	private bool PreviewReachable(StoreItem item)
+	{
+#if DINO_TEST_BOOKS
+		if (item.PreviewUrl is { } url && Testing.TestStore.Serves(url))
+		{
+			return true;
+		}
+#endif
+		return !NetworkProbe.IsOffline() || _previewStore.Holds(item); // the app's own rule (None and Local are offline), so the Debug fake-offline hook reaches it
+	}
+
+	// Rule 7 follows the network while the book page is open: the button appears when it comes back and goes when it leaves. Watched from the page's opening to its closing, on the main thread.
+	private void WatchNetworkForPreview()
+	{
+		if (_previewNetworkWatched)
+		{
+			return;
+		}
+
+		_previewNetworkWatched = true;
+		Connectivity.Current.ConnectivityChanged += OnPreviewNetworkChanged;
+#if DEBUG
+		NetworkProbe.OverrideChanged += OnPreviewNetworkOverrideChanged;
+#endif
+	}
+
+	private void UnwatchNetworkForPreview()
+	{
+		if (!_previewNetworkWatched)
+		{
+			return;
+		}
+
+		_previewNetworkWatched = false;
+		Connectivity.Current.ConnectivityChanged -= OnPreviewNetworkChanged;
+#if DEBUG
+		NetworkProbe.OverrideChanged -= OnPreviewNetworkOverrideChanged;
+#endif
+	}
+
+	private void OnPreviewNetworkChanged(object? sender, ConnectivityChangedEventArgs e) => MainThread.BeginInvokeOnMainThread(RefreshBookPageForNetwork);
+
+#if DEBUG
+	private void OnPreviewNetworkOverrideChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(RefreshBookPageForNetwork);
+#endif
+
+	private void RefreshBookPageForNetwork()
+	{
+		if (_bookOpen)
+		{
+			RefreshBookPage();
+		}
+	}
+
+	private void RecordBookPageOpened(StoreItem item) =>
+		_usage.RecordShelfBook(UsageEventName.BookPageOpened, item.Id, item.Language, string.Empty); // Slice 648 E5b
+
+	private void RecordPlusOpened(string from) =>
+		_usage.RecordGeneral(UsageEventName.DinoPlusOpened, UsageEvent.NoLanguage, from); // Slice 648 E5b: where from is one of StoreUsage.PlusOpenedFrom
+
+	private void RecordFiltersApplied(IEnumerable<StoreChoice> choices)
+	{
+		foreach (StoreChoice choice in choices)
+		{
+			_usage.RecordGeneral(UsageEventName.FilterApplied, UsageEvent.NoLanguage, StoreUsage.FilterIdOf(choice)); // Slice 648 E5b: a filter switched on, never one switched off
+		}
+	}
+}
+
+/// <summary>A service provider for the reading screen of a free preview: it hands out the preview's own <see cref="StoryVoicing"/> (its sound packs) and the app's services for everything else.</summary>
+internal sealed class PreviewServices(IServiceProvider inner, StoryVoicing voicing) : IServiceProvider
+{
+	public object? GetService(Type serviceType) => serviceType == typeof(StoryVoicing) ? voicing : inner.GetService(serviceType);
+}

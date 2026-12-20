@@ -28,7 +28,7 @@ public partial class StorePage
 	// no-tap-count (the Plus page's presses): the closed UiControls list has no subscription control yet; the store's own sheet is the fact that matters and the store holds it
 	private void OnPlusButtonClicked(object? sender, EventArgs e) // no-tap-count: see above
 	{
-		OpenPlusPage();
+		OpenPlusPage(StoreUsage.FromBookPage);
 	}
 
 	private void OnPlusBackClicked(object? sender, EventArgs e) // no-tap-count: see above
@@ -73,6 +73,7 @@ public partial class StorePage
 
 	private void OnMemberBadgeClicked(object? sender, EventArgs e) // no-tap-count: see above
 	{
+		RecordPlusOpened(StoreUsage.FromMemberBadge); // Slice 648 E5b
 		OpenMemberSheet();
 	}
 
@@ -81,8 +82,8 @@ public partial class StorePage
 		CloseMemberSheet();
 	}
 
-	/// <summary>Opens the Plus page (the card's button, and "See plans" through <see cref="RequestPlans"/>). A member has no plans to pick: the member sheet opens instead.</summary>
-	private void OpenPlusPage()
+	/// <summary>Opens the Plus page (the book page's button, the end of a preview, and "See plans" through <see cref="RequestPlans"/>); <paramref name="from"/> is the count's place (one of <see cref="StoreUsage.PlusOpenedFrom"/>). A member has no plans to pick: the member sheet opens instead.</summary>
+	private void OpenPlusPage(string from)
 	{
 		if (_cardPlan is null)
 		{
@@ -97,6 +98,7 @@ public partial class StorePage
 			return; // "See plans" never gets here with the switch unknown: ShowPlansIfRequested keeps its request until it is read
 		}
 
+		RecordPlusOpened(from); // Slice 648 E5b: a Plus page (or the member sheet in its place) opens from here
 		if (_cardPlan is { ShowManage: true })
 		{
 			OpenMemberSheet();

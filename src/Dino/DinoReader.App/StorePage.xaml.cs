@@ -438,8 +438,10 @@ public partial class StorePage : ContentView, ICornerTabView
 	}
 #endif
 
-	public StorePage(StoreClient client, GrownUpMode mode, UsageCounter usage, ExternalActivityGuard external)
+	public StorePage(StoreClient client, GrownUpMode mode, UsageCounter usage, ExternalActivityGuard external, PreviewStore previewStore, IServiceProvider services)
 	{
+		_previewStore = previewStore; // Slice 648 E3
+		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
 		DinoFonts.ApplyBoldTree(this); // Slice 648 D item 3: the XAML's bold Fredoka words take the SemiBold face; the dynamic ones are covered where they are set

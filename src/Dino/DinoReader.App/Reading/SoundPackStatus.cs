@@ -49,6 +49,12 @@ public partial class ReadingPage
 			return;
 		}
 
+		if (_preview is not null)
+		{
+			ShowPreviewNoSound(book); // Slice 648 E3: a preview has no shelf pack to repair or wait for (and counts nothing); a language with no listed sound says "no sound" as a shelf book without any does
+			return;
+		}
+
 		string language = ReadIn(book);
 		string nativeName = LanguageNames.NativeName(language);
 		PackSoundView view = PackView(book, language);
@@ -73,6 +79,14 @@ public partial class ReadingPage
 				StatusPill.IsVisible = true;
 				break;
 		}
+	}
+
+	private void ShowPreviewNoSound(Story book)
+	{
+		_soundCard.IsVisible = false;
+		string nativeName = LanguageNames.NativeName(ReadIn(book));
+		StatusPill.Show(new SoundStatusPillState(SoundStatusKind.NoSound), AppResources.Reading_NoSound, nativeName);
+		StatusPill.IsVisible = true;
 	}
 
 	private const int PercentTotal = 100;

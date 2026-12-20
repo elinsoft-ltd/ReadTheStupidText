@@ -77,6 +77,9 @@ public partial class StorePage
 		_bookOpen = true;
 		int visit = ++_bookVisit;
 		row.PropertyChanged += OnBookRowChanged;
+		WatchNetworkForPreview(); // Slice 648 E3 rule 7: the preview button follows the network while this page is open
+		SetPreviewFailed(false); // a failure of an earlier book's preview says nothing here
+		RecordBookPageOpened(row.Item); // Slice 648 E5b
 		BookPage.IsVisible = true;
 		SyncCoveredPages();
 		BackgroundWork.Run(FallbackArea.Store, () => BookScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
@@ -95,6 +98,7 @@ public partial class StorePage
 		}
 
 		_bookOpen = false;
+		UnwatchNetworkForPreview();
 		_bookCancel?.Cancel();
 		if (_bookRow is not null)
 		{
@@ -154,7 +158,8 @@ public partial class StorePage
 		bool bought = BookAccess.BoughtProduct(row.Item, snapshot.Owned) is not null;
 		bool gone = row.Error?.Kind == HttpErrorKind.NotFound;
 		PriceNotice notice = PriceNoticeNow();
-		return new BookPageInput(card, row.IsFree, _client.Sales.IsIncluded(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice);
+		return new BookPageInput(card, row.IsFree, _client.Sales.IsIncluded(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice,
+			PreviewListed: row.Item.HasPreview, PreviewReachable: PreviewReachable(row.Item)); // Slice 648 E3 (rule 7)
 	}
 
 	// Slice 647's page-wide price notice, read the same way for the list's message and the book page (None while books are not sold).
@@ -179,12 +184,13 @@ public partial class StorePage
 
 		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
 		DrawBookMain(row, plan);
+		BookPreviewButton.IsVisible = plan.PreviewButton;
 		BookPlusButton.IsVisible = plan.DinoPlusButton;
 		BookPlusLabel.Text = BookPageText.PlusButton(plan.PlusMonthlyPrice);
 		SemanticProperties.SetDescription(BookPlusPress, BookPlusLabel.Text); // the focusable element is the inner button (the wrapper and the drawn border are hidden from the tree)
 		DinoFonts.ApplyBoldTree(BookPage); // Slice 648 D item 3: title, buttons, headings and pills take the SemiBold face after their words are set
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} preview={plan.PreviewButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine}");
 #endif
 	}
 

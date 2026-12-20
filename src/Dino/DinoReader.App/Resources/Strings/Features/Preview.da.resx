@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Preview_Button" xml:space="preserve"><value>Lyt til 2 sider gratis</value></data>
+  <data name="Preview_Chip" xml:space="preserve"><value>Gratis smagsprøve · {0} af {1}</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>Hvad sker der nu?</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>Det var den gratis del af {0}.</value></data>
+  <data name="Preview_Buy" xml:space="preserve"><value>Køb hele bogen · {0}</value></data>
+  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Køb hele bogen</value></data>
+  <data name="Preview_Back" xml:space="preserve"><value>Tilbage til butikken</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>Luk</value></data>
+  <data name="Preview_Waiting" xml:space="preserve"><value>Henter den gratis smagsprøve</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>Den gratis smagsprøve kunne ikke indlæses. Tjek dit internet og prøv igen.</value></data>
+</root>

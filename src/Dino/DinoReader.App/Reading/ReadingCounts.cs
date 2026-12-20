@@ -95,7 +95,7 @@ public partial class ReadingPage
 	private void SubscribePlayback()
 	{
 		UnsubscribePlayback();
-		if (_story is not { } book)
+		if (_story is not { } book || _preview is not null) // Slice 648 E3: a free preview is no listening of the book: no read, voice or listening-time count
 		{
 			return;
 		}

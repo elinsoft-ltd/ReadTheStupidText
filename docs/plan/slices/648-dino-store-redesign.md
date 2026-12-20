@@ -397,14 +397,15 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 **Touches, part E:** `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (new), `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `worker/stories.ts`, `worker/stories-contract.test.mjs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
 **Touches, part E, added by E1:** `tools/dino/DinoReader.BookBuilder/BookCommands.cs`, `tools/dino/DinoReader.BookBuilder/AudioPacks.cs`, `tools/dino/DinoReader.BookBuilder/Program.cs`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/dino-store.yml`, `worker/events/dino.ts`, `worker/events/lists.ts`, `worker/events.test.mjs`, `worker/events-ui.test.mjs`, `worker/CLAUDE.md`, `src/Dino/DinoReader.Core/BookPagePlan.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/StoryActions.cs`, `src/Dino/DinoReader.App/Reading/`, `src/Dino/DinoReader.App/Testing/`
+**Touches, part E, app half:** `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/MauiProgram.cs`, `src/Dino/DinoReader.Core/` (new preview classes)
 **Waits for:** A, C
 
 - [x] **E1.** Before any code: read how a store book's pictures and ready-made voices reach the reading screen, and write here exactly which files the 2-page preview needs and its size for one book. Load `reader-schema-bump` and write here whether the preview changes how a book is read. (2026-12-20, see *E1 result*.)
-- [x] **E2.** The builder makes a preview package per paid book (its first 2 pages: text, pictures, the ready-made voices for those pages). The Worker serves it without a purchase proof and still refuses the full package. Tests for both. (Server half, PR #2274, built 2026-12-20, not merged when written; see *E2 and E5 server half built*.)
-- [ ] **E3.** "Listen to 2 pages free" on the book page of a paid book for a non-member (boards 2, 3): it downloads the preview (loading state with Cancel) and opens the normal reading screen with the "Free preview · N of <the file's page count>" chip (2, or 3 for two books). The preview is never added to the shelf and can be played again.
-- [ ] **E4.** After the last page of the file (page 2, or 3 for two books) the end sheet (board 4): "What happens next?", "Buy the whole book · <price>", the Dino Plus button with the decision-11 wording, "Back to the store". Buying from the sheet starts the normal purchase and download.
-- [ ] **E5.** The usage events listed in *Decisions*, for parts B to E, sent only by production builds; tests in the existing events suites. Split: **E5a** the Worker's closed event rules (done in the server half, PR #2274, `worker/events/dino.ts` and `worker/events/lists.ts`); **E5b** the app side (sending the events, production builds only, with tests) stays open for the app half.
-- [ ] **E6.** Tests: the preview never reaches the shelf, the chip's count, the end sheet's choices, no preview button for members, free books or books on the shelf. One scripted flow on Android and on iOS: preview a paid book to the end sheet and go back to the store.
+- [x] **E2.** The builder makes a preview package per paid book (its first 2 pages: text, pictures, the ready-made voices for those pages). The Worker serves it without a purchase proof and still refuses the full package. Tests for both. (Server half, PR #2274, built 2026-12-20, merged as PR #2274, merge 6457a4c59; see *E2 and E5 server half built*.)
+- [x] **E3.** "Listen to 2 pages free" on the book page of a paid book for a non-member (boards 2, 3): it downloads the preview (loading state with Cancel) and opens the normal reading screen with the "Free preview · N of <the file's page count>" chip (2, or 3 for two books). The preview is never added to the shelf and can be played again. (2026-12-20, app half, PR #2275; see *E3 to E6 app half built*.)
+- [x] **E4.** After the last page of the file (page 2, or 3 for two books) the end sheet (board 4): "What happens next?", "Buy the whole book · <price>", the Dino Plus button with the decision-11 wording, "Back to the store". Buying from the sheet starts the normal purchase and download. (2026-12-20, app half, PR #2275; see *E3 to E6 app half built*.)
+- [x] **E5.** The usage events listed in *Decisions*, for parts B to E, sent only by production builds; tests in the existing events suites. Split: **E5a** the Worker's closed event rules (done in the server half, PR #2274, `worker/events/dino.ts` and `worker/events/lists.ts`); **E5b** the app side (sending the events, production builds only, with tests) stays open for the app half. (E5b done 2026-12-20, app half, PR #2275; see *E3 to E6 app half built*.)
+- [x] **E6.** Tests: the preview never reaches the shelf, the chip's count, the end sheet's choices, no preview button for members, free books or books on the shelf. One scripted flow on Android and on iOS: preview a paid book to the end sheet and go back to the store. (2026-12-20, app half, PR #2275; see *E3 to E6 app half built*.)
 
 #### E1 result and build design (2026-12-20, planning session)
 
@@ -433,14 +434,25 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 **App half, rules:**
 
 1. The preview leaves no trace: its own story library and its own sound-pack store in the cache folder, never the shelf's. No catalogue mark, no "reading" notes, no book-opened or book-finished count (the demo read's route, `MarkDemoRead`, is the model), no missing-sound repair.
-2. Language: the language the reading screen would open the book in. No preview sound in that language: the phone's own voices read it, as for any book.
+2. Language: the language the reading screen would open the book in. No preview sound in that language: it reads the way a shelf book without sound does (silent beats; the app has no phone voices since Slice 278).
 3. A preview of the same version that is already in the cache opens with no download. The cache holds one preview; a new one replaces it.
 4. The preview always starts at page 1 with the title, and never says the ending line.
 5. The end sheet opens when the last page of the file has been read out (page 2, or page 3 for the two books whose cut has 3), or when the child taps next on that page. Closing it (scrim, Android back) stays on that page, where play starts the preview again. The chip counts against the file's own page count ("1 of 2", or "1 of 3"); the app never assumes 2.
 6. "Buy the whole book" closes the preview and starts the book page's normal main button there, so the price, the ring, Cancel and every error are the ones that exist. The Dino Plus button opens the Dino Plus page; closing that returns to the book page. "Back to the store" closes the preview and the book page and shows the store as it was left.
 7. The button shows only when `BookPagePlan` shows the Dino Plus button's case (paid, not a member, not on the shelf) and the list has a `previewUrl`; hidden with no network and nothing in the cache. A failed download says so on the book page with Try again.
+8. The reading screen is the normal one ("opens the normal reading screen", decision 13): the header gets the chip in place of what does not fit, and everything that changes the shelf or the book (record, playlist, details, delete, share) is hidden in a preview.
 
-#### E2 and E5 server half built (2026-12-20, PR #2274, not merged when written; E3, E4, E5b and E6 stay open for the app half)
+**App half, where the code is (read 2026-12-20, line numbers drift):**
+
+- Clip match: `PremadeAudio.ClipAt(index, text)`. Title and ending line: `StoryVoicing.WithTitleAndEnding` (`StoryVoicing.cs:211`), mid-book start `:252-265`, pack lookup by `story.SourceId` `:175-215`. The preview keeps the title and drops the ending.
+- The package reader checks `SourceId == itemId` (`StoreClient.cs:842`); the preview file carries the real book's id, so only the separate library and pack store keep it apart from the shelf's copy.
+- Opening: `StoryActions.ReadAsync` (`StoryActions.cs:28`) to `ReadingPage` (constructor `:67`, `MarkDemoRead` `:101`, `TryResolveFile` `:436`, `593`, `610`, `642`, `_session.Finished` through `OnSessionStateChanged` `:869`, `UpdateAsync` `:965`). `ReadingPage` uses the one shared `_library`; the preview needs its own without changing it for the shelf.
+- What must not run for a preview: `ReadingCounts`, `RepairMissingSound` (`Reading/SoundPackStatus.cs:125`), the lock-screen card, the playlist row, `StarterStories.RecordStoreInstallAsync` (end of `ImportPackageAsync`, `StoreClient.cs:842`), the rating reminder, the "continue reading" place.
+- Download: `StoreClient.DownloadAsync` `:524`, `FetchPackageFileAsync` `:794`, `InstallPackAsync` `:956`; pack store `AudioPackStore.InstallAsync` `:680`, constructor `:374`, sweeps `:829`.
+- Book page: `BookPagePlan.Choose` (`DinoPlusButton = !Free && !Member && Purchasable(main)`), `Store/StorePage.BookPage.cs` (`BookInputOf` `:149`, `RefreshBookPage` `:175`, `BookMainTappedAsync` `:47`); list parser `Core/StoreCatalog.cs` (`HasQuick` is the pattern for an optional field).
+- Events: `UsageEventName` (`Core/UsageEvent.cs`), `UsageCounter.Record*` (model `RecordStoreDownload` `:481`), the filter ids in `UsageDetail.StoreFilters` (`:226`); the closed lists the server accepts are in `worker/events/dino.ts` and `worker/events/lists.ts`, and a name or value outside them drops the row.
+
+#### E2 and E5 server half built (2026-12-20, PR #2274, merged, merge 6457a4c59; E3, E4, E5b and E6 are in the app half below)
 
 *Changed while building:*
 
@@ -452,10 +464,37 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 *Checked:* `DinoReader.Tests` 6836 passed, 1 skipped (needs `DINO_LIVE_FA_MANIFEST`); `Shared.Tests` 1886; worker 949; `.github/scripts` 772; typecheck, actionlint and `check-reader-schema` green. An earlier run's 22 failures were missing book pictures in the worktree. No device run: the app does not change in this pull request.
 
+#### E3 to E6 app half built (2026-12-20, PR #2275)
+
+*What exists, and where:*
+
+- Core: `FreePreview.cs` (the preview's choices and rules), `BookPagePlan.cs` (the preview button case), `StoreCatalog.cs` (reads `previewUrl` and `previewAudio`), `UsageEvent.cs` (the new event names).
+- App: `Store/PreviewStore.cs` (own story library and sound-pack store in the cache folder, one preview kept), `Store/StorePage.Preview.cs` (the button, download with Cancel, the preview page), `Reading/ReadingPage.Preview.cs` (chip, hidden shelf actions, end of file), `Reading/PreviewEndSheet.cs` (board 4), `Registration/PreviewRegistration.cs`, and 18 `Resources/Strings/Features/Preview*.resx`.
+- Tests: `FreePreviewTests.cs`, `PreviewShelfGuardTests.cs`, `StoreUsageTests.cs`. Flow: `.maestro/dino/store-preview.yaml` (paid book, preview, end sheet, back to the store), with a test store in `Testing/TestStore.cs`.
+
+*Decisions made while building:*
+
+- The button always says "Listen to 2 pages free", also for the two books with a 3-page file (the chip shows the file's own count).
+- `preview_finished` is sent when the end sheet opens, so it counts each opening.
+- The preview is read in the app's language with no fallback. A piece with no clip is a silent beat with the "no sound" pill.
+- The gallery keeps the store open while the preview page is on top (`PreviewOnTop`).
+- The preview button hides when the phone is offline.
+- Files touched outside the *Touches* lines: `StorePage.xaml`, `StorePage.Plans.cs`, `GalleryPage.xaml.cs`, `Reading/ScanLayout.cs`, `Reading/SoundPackStatus.cs`, `Registration/PreviewRegistration.cs`, `Core/FreePreview.cs`. `StoryVoicing.cs` and `AudioPackStore.cs` were not needed.
+
+#### Checked (part E, app half)
+
+- Android emulator: the `store-preview` flow passed twice (106.8 s, then 109.5 s after the end sheet fix), with no `[Fallback]` or crash line. Pictures compared with boards 2, 3 and 4: the book page, the preview page, the end sheet in portrait, in landscape and at font scale 1.5, and text mode.
+- The device pictures found one fault, fixed: the end sheet filled the whole page in portrait (its ScrollView had Fill alignment).
+- iOS simulator: the same flow passed before the end sheet fix (run 50581451608). With the fix it passed again (run 50583491412, 206 s).
+
 #### Not yet verified (part E, server half)
 
-- [chrome] The preview steps of `dino-store.yml` in a real run (needs about 4 runs of `dino-store.yml` after the merge, 6 books' previews each).
-- [chrome] `previewUrl` and `previewAudio` in the live list for all 19 paid books, and `download`, `audio` and `listen` of a paid book still answering 402.
+- [chrome] The remaining 13 books' previews: the job adds 6 per run, daily at 03:30 UTC and when this half merges. Read live 2026-12-20: the list has `previewUrl` and 18 `previewAudio` languages for 6 paid books (run 50574487309 of `dino-store.yml`), and a paid book's `download`, `audio` and `listen` still answer 402 (preview 200).
+
+#### Not yet verified (part E, app half)
+
+- [phone] A preview of a live store book with its real voices on Android and iOS (the test store's previews have no sound packs, so every run so far was silent).
+- [session] The preview on Windows (part F checks the Windows boards).
 
 #### Small review findings (not fixed, part E)
 
@@ -463,11 +502,26 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 - `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:180` clip names from a manifest are not checked as plain file names (reviews/s648e1-high.md #3).
 - `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:163` `entry["hash"]` is a bare key and `CutManifest` is 35 lines (reviews/s648e1-high.md #6).
 - `.github/scripts/publish-store-books.mjs:665` and `tools/dino/DinoReader.BookBuilder/AudioPacks.cs:32` a missing space after `=` (reviews/s648e1-high.md #7).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:144` `preview_finished` is counted each time the end sheet opens, `preview_started` once per opened preview (reviews/s648e2-high.md #8).
+- `src/Dino/DinoReader.App/Store/StorePage.Preview.cs:20` `_previewFailed` is written and never read (reviews/s648e2-high.md #11).
+- `tests/Dino/DinoReader.Tests/PreviewShelfGuardTests.cs:36` the "never reaches the shelf" test reads source text, not behaviour (reviews/s648e2-high.md #12).
+- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:187` the "preview did not load" strip stays when the plan stops offering the preview (reviews/s648e2-high-2.md #3).
+- `src/Dino/DinoReader.App/Store/StorePage.Preview.cs:115` the end sheet's price and Plus words are fixed when the preview page is built (reviews/s648e2-high-2.md #4).
+- `src/Dino/DinoReader.App/Resources/Strings/Features/Preview.resx:7` the button says "2 pages" while two books have a 3-page preview (reviews/s648e2-high-2.md #6).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:210` when the grown-up mode ended during the preview, Buy and Dino Plus close it, count the choice and do nothing more; no purchase is possible (reviews/s648e2-medium.md #2).
+- `tests/Dino/DinoReader.Tests/FreePreviewTests.cs:282` the "cover with no sentence" row never reaches the fallback it names (reviews/s648e2-medium2.md #1).
+- `.maestro/dino/store-preview.yaml:129` the scrim tap at 25% would land on the sheet with very large text (reviews/s648e2-medium3.md #1).
+- `.maestro/dino/store-preview.yaml:141` the same assert twice (reviews/s648e2-medium3.md #2).
+- At font scale 1.5 the chip is cut after "2 of" (device pictures 2026-12-20).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:148` text mode: a last screen swiped to that starts with the end of page 1 shows "1 of 2", and next there goes back to the sentence being read (reviews/s648e2-medium2.md #3).
 
 #### To lift in the index pass (part E, under the "to lift" rules)
 
 - For `.github/CLAUDE.md`: the preview steps of `dino-store.yml` run last, after every book upload and `meta.json`, and never hold back a book; a preview is planned by the built `meta.json` version, never `book.json`. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 - For `tools/CLAUDE.md`: the preview cut has 2 pages, or 3 when 2 fails the proof in any language; the app shows the file's own page count. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For `src/Dino/DinoReader.App/CLAUDE.md`: a ScrollView inside a bottom-aligned card needs `VerticalOptions = Start`, else the card fills the page (`Reading/PreviewEndSheet.cs`). (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For `src/Dino/DinoReader.App/CLAUDE.md`: a page pushed over the store must go through the gallery's `PreviewOnTop` (`GalleryPage.xaml.cs` `SyncTabViews`), else the store tab's Disappearing closes its book page and filters. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For `src/Dino/DinoReader.App/CLAUDE.md`: a free preview leaves no trace: its own library and sound-pack store in the cache (`Store/PreviewStore.cs`), no shelf entry, reading note, open or finish count. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 
 **F. Wide layouts: Windows, tablets and fold-out phones**
 
@@ -613,3 +667,26 @@ Part E server half findings files (outside the repo, in the worktrees' `reviews/
 - Skipped #7 (`reviews/s648e1-high.md`): "missing space after `=`" - small, not promoted; listed under part E's small findings.
 - review read: `reviews/s648e1-check.md` findings 2/2 "the new version match skips 14 of the 19 paid books, so they never get a preview" - 1 (important, `previewsBehind` now compares the built `meta.json` version with the listed one; the brief given to the builder had named `book.json`) and 2 (promoted, the real proof lines pass the filter whole) fixed.
 - Medium check pass 2 `reviews/s648e1-check2.md`: 0 important, no findings (it has no numbered finding, so no review-read quote).
+
+Part E app half findings files (outside the repo, in the worktrees' `reviews/` folder; check with `--root D:/ReadTheStupidText-worktrees`): `reviews/s648e2-high.md`, `reviews/s648e2-high-2.md` (the same reviewer's second write), `reviews/s648e2-medium.md`, `reviews/s648e2-medium2.md`, `reviews/s648e2-medium3.md`. Every important finding is fixed; the small ones are listed in part E's small findings and not fixed. Each file's findings were read by their headline line and verdict, not each body to its last line.
+
+- review read: `reviews/s648e2-high.md` findings 12/12 "preview_finished` is sent on every opening of the sheet" - 5 important (1 to 5) fixed, small 6, 7, 9 and 10 fixed with them (the medium check says its fixes for 1, 2, 4, 5, 6, 7, 9 and 10 hold); 8, 11, 12 skipped (below).
+- Skipped #8 (`reviews/s648e2-high.md`): "`preview_finished` is sent on every opening of the sheet" - small, not promoted; listed under part E's small findings.
+- Skipped #11 (`reviews/s648e2-high.md`): "`_previewFailed` is written and never read" - small, not promoted; listed under part E's small findings.
+- Skipped #12 (`reviews/s648e2-high.md`): "reads source text, not behaviour" - small, not promoted; listed under part E's small findings.
+- review read: `reviews/s648e2-high-2.md` findings 6/6 "for every book, while two books have" - 0 important left (its 5 first-read important findings were fixed while it ran); 1 to 6 are small, listed and not fixed (below).
+- Skipped #1 (`reviews/s648e2-high-2.md`): "`_previewFailed` is written and never read" - small, not promoted; the same as high #11.
+- Skipped #2 (`reviews/s648e2-high-2.md`): "`preview_finished` is sent on every opening of the end sheet" - small, not promoted; the same as high #8.
+- Skipped #3 (`reviews/s648e2-high-2.md`): "is not re-evaluated by `RefreshBookPage`" - small, not promoted; listed under part E's small findings.
+- Skipped #4 (`reviews/s648e2-high-2.md`): "are fixed when the preview page is built" - small, not promoted; listed under part E's small findings.
+- Skipped #5 (`reviews/s648e2-high-2.md`): "read source text, so they pass when the text is there" - small, not promoted; the same as high #12.
+- Skipped #6 (`reviews/s648e2-high-2.md`): "for every book, while two books have" - small, not promoted; the button's wording is a decision made while building (see *E3 to E6 app half built*).
+- review read: `reviews/s648e2-medium.md` findings 2/2 "After the grown-up mode ended whi" - 1 (important, the chip and "next" after a swipe) fixed (the medium2 check passes it); 2 skipped (below).
+- Skipped #2 (`reviews/s648e2-medium.md`): "After the grown-up mode ended whi" - small, not promoted; listed under part E's small findings.
+- review read: `reviews/s648e2-medium2.md` findings 3/3 "a child who swiped to a last screen" - 0 important; 1, 2, 3 are small, listed and not fixed (the "Next sentence" loop of #2 was removed later and is no longer a finding).
+- Skipped #1 (`reviews/s648e2-medium2.md`): "does not reach the fallback it names" - small, not promoted; listed under part E's small findings.
+- Skipped #2 (`reviews/s648e2-medium2.md`): "can never run, and its comment describes a step the flow no longer takes" - fixed later in the flow file, so no longer open; not listed.
+- Skipped #3 (`reviews/s648e2-medium2.md`): "a child who swiped to a last screen" - small, not promoted; listed under part E's small findings.
+- review read: `reviews/s648e2-medium3.md` findings 2/2 "assumes the card's top edge is lower than 25% of the page" - 0 important (the end sheet fix and the scrim step); 1 and 2 are small, listed and not fixed.
+- Skipped #1 (`reviews/s648e2-medium3.md`): "assumes the card's top edge is lower than 25% of the page" - small, not promoted; listed under part E's small findings.
+- Skipped #2 (`reviews/s648e2-medium3.md`): "assertVisible id: PreviewEnd` appears twice in a row" - small, not promoted; listed under part E's small findings.

@@ -188,6 +188,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 
 		_autoPlay = new AutoPlayRules(); // Slice 482: one auto-start per open, never per OnAppearing
+		StartPreviewWhenShown(); // Slice 648 E3: a free preview starts at page 1 by itself (nothing for a shelf book)
 #if DEBUG
 		if (SuppressAutoPlay)
 		{
@@ -245,6 +246,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async Task StartReadAtAsync(int sentence)
 	{
 		_readRequests++;
+		_previewRestartsAtTop = false; // any start uses up the restart a free preview's "next" asked for
 		await _languageReady;
 		RetryFailedTranslation();
 #if DEBUG
@@ -645,7 +647,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 	// Back closes the language list first; only then does it leave the book. In the onboarding's listen step it does nothing (Slice 362: the step has no way back, as on Windows and iOS).
 	// Slice 598 item 10: a locked playlist screen holds the Android back button too.
-	protected override bool OnBackButtonPressed() => StoryLanguageMenu.DismissOpen(Root) || _onboarding is not null || PlaylistLocked || base.OnBackButtonPressed();
+	protected override bool OnBackButtonPressed() => StoryLanguageMenu.DismissOpen(Root) || DismissPreviewEnd() || _onboarding is not null || PlaylistLocked || base.OnBackButtonPressed();
 
 	protected override void OnAppearing()
 	{
@@ -733,6 +735,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[Reading] left the page, read stopped");
 #endif
+		RaisePreviewLeft(); // Slice 648 E4: the store behind a free preview stops keeping its book page for it
 	}
 
 	private void Unsubscribe()
@@ -864,6 +867,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			Surface.ShowPage(_follower.ShownPage);
 			FitOverlayTransport();
 		}
+
+		RenderPreviewChip(); // Slice 648 E3: the chip's page number follows the page shown
 	}
 
 	private void OnSessionStateChanged(object? sender, EventArgs e)
@@ -871,6 +876,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		DemoStateChanged();
 		CountFinish();
 		LeaveWhenIntroReadEnds();
+		OpenPreviewEndWhenFinished(); // Slice 648 E4
 		RenderChrome();
 		ApplyScreenAwake();
 		ApplyReadAloud();
@@ -939,6 +945,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		PillLabel.Text = ReadingText.ReadingPage(_book is null ? _follower.ReadingPage + 1 : FoldLayout.PageNumberShown(_follower.ReadingPage, _mode, Surface.PageCount - (_hasBackCover ? 1 : 0))); // Slice 542 item 2: a spread of the text-only open book is two pages
 		RefreshOpenBook();
 		RefreshReadAloudDetails(); // Slice 598 item 11: the lock screen's position in the book follows the page
+		RenderPreviewChip();
 	}
 
 	private void OnModeChanged(object? sender, ReadingMode mode)
@@ -1044,7 +1051,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// else from the sentence the highlight is on.
 	private async Task StartFromPlayAsync()
 	{
-		int sentence = _session.Finished ? 0
+		int sentence = _session.Finished | TakePreviewRestart() ? 0
 			: _follower.IsWandering ? SentenceToPlayFromShownPage()
 			: Math.Max(0, _session.CurrentSentence);
 		_follower.ResumeAt(Math.Max(0, Surface.PageOfSentence(sentence)));
@@ -1082,6 +1089,11 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async Task SkipAsync(int delta)
 	{
 		CancelIntroRead();
+		if (PreviewNextOpensEnd(delta))
+		{
+			return; // Slice 648 E4: next on the last page of a free preview opens its end sheet
+		}
+
 		SessionState state = _session.State;
 		bool playing = state is SessionState.Playing or SessionState.Loading;
 		SkipPlan plan = SkipPlanner.Plan(SkipFrom(delta), delta, _sentences.Count, playing);
