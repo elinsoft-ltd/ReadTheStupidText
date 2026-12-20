@@ -265,11 +265,7 @@ public partial class ReadingPage
 		bool noTitle = FloatingHeader;
 		Header.Padding = PreviewSplit ? PreviewHeaderPadding : duo ? DuoHeaderPadding : DefaultHeaderPadding;
 		HeaderControls.IsVisible = !split;
-		if (_previewChip is not null)
-		{
-			Grid.SetColumn(_previewChip, split ? 2 : 1);
-			_previewChip.HorizontalOptions = split ? LayoutOptions.End : LayoutOptions.Start;
-		}
+		PlacePreviewTrailing(split);
 
 		Grid.SetRow(TitleLabel, compact ? 0 : 2);
 		Grid.SetColumn(TitleLabel, compact ? 1 : 0);
@@ -291,6 +287,62 @@ public partial class ReadingPage
 		Header.Margin = HeaderMargin();
 		ApplyHeading();
 		ApplyBackChip();
+	}
+
+	private const double PreviewTrailingSpacing = 8; // the same gap as HeaderControls
+
+	private HorizontalStackLayout? _previewTrailing;
+
+	// Slice 648 F1/F3 + 693 B3: the split and two-pane previews hide the other header controls but keep the story-language button, left of the "Free preview" chip at the right of the single header row. Leaving split puts both back (button first in HeaderControls, chip in column 1).
+	private void PlacePreviewTrailing(bool split)
+	{
+		if (_previewChip is null)
+		{
+			return;
+		}
+
+		if (!split)
+		{
+			RestorePreviewTrailing();
+			return;
+		}
+
+		_previewTrailing ??= new HorizontalStackLayout { Spacing = PreviewTrailingSpacing, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.End };
+		if (_previewTrailing.Parent is null)
+		{
+			Grid.SetColumn(_previewTrailing, 2);
+			Header.Children.Add(_previewTrailing);
+		}
+
+		MoveInto(_previewTrailing, _languageButton, 0);
+		MoveInto(_previewTrailing, _previewChip, 1);
+		_previewChip.HorizontalOptions = LayoutOptions.End;
+	}
+
+	private void RestorePreviewTrailing()
+	{
+		if (_previewTrailing?.Parent is null || _previewChip is null)
+		{
+			return;
+		}
+
+		MoveInto(HeaderControls, _languageButton, 0);
+		_previewTrailing.Remove(_previewChip);
+		Grid.SetColumn(_previewChip, 1);
+		_previewChip.HorizontalOptions = LayoutOptions.Start;
+		Header.Children.Add(_previewChip);
+		Header.Children.Remove(_previewTrailing);
+	}
+
+	private static void MoveInto(Layout target, View view, int index)
+	{
+		if (view.Parent == target)
+		{
+			return;
+		}
+
+		(view.Parent as Layout)?.Children.Remove(view);
+		target.Children.Insert(index, view);
 	}
 
 	private bool _titleSemiBold;

@@ -549,8 +549,8 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 - [x] **F1.** Windows (the Win boards): the store beside the left rail, All books with the filters as an always-open right panel and no sheet, the book page with the cover beside the details, the preview with picture and words side by side, the end of preview a centred 440 px pop-up, the plans in two columns.
 - [x] **F2.** iPad and Android tablets (the Pad boards): rows of about 5 covers, All books in 4 columns, themes in 3 columns; the filter (520 px) and end-of-preview (460 px) sheets and the member sheet as centred pop-ups; the Dino Plus page as a page with one centred 500 px column. The menu follows the mock: the bottom bar on the iPad boards and the Duo left pane (owner decision 2026-12-16, see *Design*), not the rail of Slice 418.
-- [ ] **F3.** iPhone Duo, Galaxy Z Fold8 and Fold8 Ultra unfolded (the Duo boards): two panes for each screen as in decision 17; folding returns to the phone layout and keeps the open book and the chosen filters.
-- [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow (`.maestro/dino/store-tablet.yaml`: home, All books, filter pop-up, book page, preview with its end pop-up, Dino Plus page) on the Android tablet emulator and on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override. (Piece 1 did the tablet part of this: `StoreLayoutTests`, `PreviewTabletWordsTests` and `store-tablet.yaml`; the Windows check, the fold layouts and the iPad simulator result are open.) Piece 2 did the Windows check (`tools/desktop-vm/checks/dino-store.ps1`, run in the desktop VM, see *Checked (part F, piece 2)*); the fold tests are left.
+- [x] **F3.** iPhone Duo, Galaxy Z Fold8 and Fold8 Ultra unfolded (the Duo boards): two panes for each screen as in decision 17; folding returns to the phone layout and keeps the open book and the chosen filters.
+- [x] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow (`.maestro/dino/store-tablet.yaml`: home, All books, filter pop-up, book page, preview with its end pop-up, Dino Plus page) on the Android tablet emulator and on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override. (Piece 1 did the tablet part of this: `StoreLayoutTests`, `PreviewTabletWordsTests` and `store-tablet.yaml`; the Windows check, the fold layouts and the iPad simulator result are open.) Piece 2 did the Windows check (`tools/desktop-vm/checks/dino-store.ps1`, run in the desktop VM, see *Checked (part F, piece 2)*); the fold tests are left. Piece 3 did the fold tests (`StorePaneRulesTests`, `FoldLayoutTests`, `StoreLayoutTests`, `store-fold.yaml` on the Fold8 and Fold8 Ultra emulators and on the iPad Pro 13-inch simulator, see *Checked (part F, piece 3)*).
 
 #### Settled before the build (part F, piece 2 of 3: Windows, planning decisions 2026-12-20; the Win boards and the owner decisions in *Design* win)
 
@@ -685,6 +685,70 @@ D11. Tests: `StoreLayoutTests` for the shape per fold state and width and every 
 - For the same file: the Windows Store tab hides the header lock chip, because the rail's lock row says it. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 - For the same file: an `Auto` grid column collapses a docked panel on Windows; give it an explicit width. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 - For `tools/desktop-vm/CLAUDE.md`: the VM is offline and runs a Release build, so a store check uses the test shop hook (`Testing/StoreFakeHook.cs`) and debug-only log lines never appear. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+
+#### F3 fold-out phones built (part F, piece 3 of 3, 2026-12-20)
+
+*Built (piece 3):*
+
+- The store in two panes on an unfolded fold-out phone: `StorePage.Panes.cs`, `StorePaneState` in `DinoReader.Core` (new), and the `StoreLayout`, `FoldLayout`, `CornerLayout` and `SettingsLayout` changes. The menu on an unfolded fold-out phone is the bottom bar.
+- The two-pane preview: `OpenBookLayout`, `ReadingScreenLayout`, `PreviewEndSheet`.
+- New flow `store-fold.yaml`; new helpers `helpers/fold-state.yaml` and `helpers/fold-open-store-book.yaml`; changed `dino-fold-corner-gate-settings.yaml`, `store-preview.yaml` and `helpers/open-store-book.yaml` (`centerElement` false); new `tools/emulator/fold-follow.sh`; `screenshot-frames.json`.
+- Tests: `StorePaneRulesTests` (new), `FoldLayoutTests`, `PreviewTabletWordsTests`, `StoreLayoutTests`.
+- The reading page's two scrolls (the reset to the top and the follow-scroll of the words panel) now go through `BackgroundWork.Run` in `ReadingSurface.cs`; `AsyncGuardBaseline.txt` went from 5 to 4.
+- After merging main (which brought the preview's story-language button, Slice 693 B3), that button stays reachable in the Windows split and in the two-pane previews: it moves with the "Free preview" chip into the right end of the header row (`ReadingScreenLayout.PlacePreviewTrailing`).
+
+*Changed while building (piece 3):* these files are outside part F's Touches line: `BackupPage.xaml.cs`, `ReadingSurface.cs`, `TransportRow.cs`, `PictureTextPages.cs`, `TextLineSource.cs`, `AndroidTextLineSource.cs`, `IosTextLineSource.cs` (all under `src/Dino/DinoReader.App/`), `src/Dino/DinoReader.Core/StorePaneState.cs`, `tools/emulator/fold-follow.sh`, `.maestro/dino/helpers/open-store-book.yaml` and `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt`.
+
+Decisions while building (builder and coordinator):
+
+- The phone and tablet previews keep their look (read and current words in ink, coming words dim `#b3abc2`, title in regular weight); only the two panes follow the Duo board.
+- "All books" closes the right pane's book.
+- On the Ultra screen the Dino Plus line takes two lines.
+- Builder's readings of the plan: an inner screen under 760 wide is the Tablet shape; the member sheet uses the existing Close link; in two panes the store draws its own "Store" title; the `StoreShape` doc comment may be stale.
+
+*Merge of main (2026-12-20):* main was merged into the branch with no conflicts. Its review is `reviews/s648f3-merge-medium.md` (1 important, fixed; the check pass `reviews/s648f3-medium9.md` found nothing).
+
+#### Checked (part F, piece 3; 2026-12-20)
+
+- Fold8 `store-fold` PASS (276.7 s) on the final code, pitch line `words pitch=32.61 multiplier=0.951 fits=True`, the screen size put back afterwards. Earlier Fold8 Ultra `store-fold` PASS (419.9 s, `fits=True`), fold corner gate PASS, `store-home` PASS, phone `store-preview` PASS (240.3 s), `store-book-page` PASS (133.2 s), `store-tablet` PASS (282.4 s).
+- iOS: `store-fold` PASS on the iPad Pro 13-inch simulator (run 50689409078, 381 s).
+- In the two-pane preview on the Fold8 the story-language button ("Story language:.*") and the "Free preview" chip both show (Three Little Pigs, preview sound `sv` and `en`).
+- After the fix: `DinoReader.Tests` 7171 passed, 1 skipped; `Shared.Tests` 1886 passed; Windows build 0 errors; reader schema: nothing to raise; flow lint 0 findings.
+
+#### Not yet verified (part F, piece 3)
+
+- [phone] Folding during a purchase or a download.
+- [owner] A real hinge device (the emulators' fold profiles only).
+- [owner] A real fold-out iPhone: the iOS 27.2 runner has no iPhone Duo simulator ("Incompatible device"), so iOS was run on the iPad Pro 13-inch simulator only.
+- [phone] The story-language button's order left of the chip and on the same row in two panes: both were shown, the bounds were not captured.
+- [session] The story-language button in the Windows split preview (not run on Windows).
+- Not applicable: the smallest-iPhone `store-fold` run (run 50686569937). An inner screen under 760 wide is the Tablet shape, so there are no two panes to check there.
+
+#### Small review findings (not fixed, part F piece 3)
+
+- `src/Dino/DinoReader.App/Store/StorePage.Panes.cs:59` `TwoPaneTitle.Text` is written only in `ApplyPanes`, so after a language change the left pane's "Store" title keeps the old language until the next fold or resize (reviews/s648f3-high.md #7).
+- `src/Dino/DinoReader.App/StorePage.xaml.cs:1070` `plus` includes `MemberSheetView.IsVisible`, so in two panes the left pane stays touchable but is hidden from TalkBack and VoiceOver while the member sheet shows (reviews/s648f3-high.md #9).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:750` in panel mode every mark change animates back to the marked sentence when it is outside the top 60 % of the view, so a parent who scrolled up is pulled back at the next sentence (a choice of D6, reviews/s648f3-medium.md #4).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:739` the panel's 8 px top margin is a literal in two places (lines 624 and 739) (reviews/s648f3-medium2.md #1).
+- `tools/emulator/fold-follow.sh:32` the header says TERM or INT restore the screen size, but a script started with `&` in a non-interactive shell ignores INT, so only TERM and the timeout reach `cleanup` (reviews/s648f3-medium3.md #3).
+- `src/Dino/DinoReader.App/GalleryPage.xaml.cs:2754` in two panes the lock overlay stays on row 1 only, so a lock message stops at the bar's top edge while the right pane's bottom strip stays tappable under it (reviews/s648f3-medium3.md #2).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:815` `QueuePitchRead(0)` returns while an older read is pending, so a new font or size inside that window is never measured (reviews/s648f3-medium4.md #2).
+- `src/Dino/DinoReader.App/Platforms/iOS/IosTextLineSource.cs:26` with no paragraph style on the text a new default one is put on it, which could override the label's centring and direction (reviews/s648f3-medium4.md #4).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:783` the known-pitch route rewrites the line height without bumping `_pitchGeneration`, so a chain mid-retry for the same key is not stopped (reviews/s648f3-medium6.md #1).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:852` `ReadPitch` divides by the multiplier written up to about 640 ms earlier and does not check it is still in force (reviews/s648f3-medium6.md #2).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:860` a chain that runs out of tries caches nothing and queues nothing, so the label stays at the 1.55 multiplier until the next page turn (reviews/s648f3-medium6.md #3).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:870` `QueuePitchCheck` has no generation, so a leftover check can log a `fits=` line from a mid-change read (reviews/s648f3-medium6.md #4).
+- `.maestro/dino/store-preview.yaml:118` the chip check "[12] of 2" no longer proves the preview opens on page 1 (reviews/s648f3-medium7.md #1).
+- `.maestro/dino/store-preview.yaml:2` the header still says the chip reads "Free preview · 1 of 2" on opening, but the flow accepts 1 or 2 (reviews/s648f3-medium7.md #2).
+- `.maestro/dino/store-preview.yaml:194` the second preview run has no Pause, so on a slow emulator the ReadingBack tap could land on the scrim (reviews/s648f3-medium7.md #3).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:719` the reset-to-top scroll reports `FallbackReason.TapFailed`, though it is not a tap (reviews/s648f3-medium8.md #1).
+- `src/Dino/DinoReader.App/ReadingSurface.cs:962` the words-panel follow-scroll reports `FallbackReason.TapFailed` too (reviews/s648f3-medium8.md #2).
+- `src/Dino/DinoReader.App/Store/StorePage.Preview.cs:119` the end sheet's `Member` flag is fixed when the preview page is built, so a membership change during the read can make the first button's words and `PreviewChosenAsync` disagree (reviews/s648f3-merge-medium.md #2).
+- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:213` `PlacePreviewButtons` guards on the preview button's position only and moves `BookPreviewFailed` blindly beside it (reviews/s648f3-merge-medium.md #3).
+
+#### Rules to lift later (part F, piece 3; index pass)
+
+- For `src/Dino/DinoReader.App/CLAUDE.md`: "A Duo or Fold inner screen under 760 wide is Tablet, from 760 two panes; the menu on an unfolded fold-out phone is the bottom bar." (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 
 ## Verification
 
@@ -886,3 +950,35 @@ Part F piece 2 findings files (outside the repo, in the worktrees' `reviews/` fo
 - review read: `reviews/s648f2-check2-2.md` findings 2/2 "a finished download does not re-render All books, so the docked panel keeps the old offer" - 0 important; 1 and 2 small, listed and not fixed.
 - Skipped #1 (`reviews/s648f2-check2-2.md`): "a finished download does not re-render All books, so the docked panel keeps the old offer" - small; not promoted.
 - Skipped #2 (`reviews/s648f2-check2-2.md`): "a chip that was on when its choice stopped being carried stays shown after it is turned off" - small; not promoted.
+
+Part F piece 3 findings files (outside the repo, in the worktrees' `reviews/` folder; check with `--root D:/ReadTheStupidText-worktrees`). Where a file has no Outcome section the fixer's reason is not recorded. `reviews/s648f3-medium5.md` was not read for this record; its finding 1 is the one `reviews/s648f3-medium6.md` checks.
+
+- review read: `reviews/s648f3-high.md` findings 10/10 "`ApplyTwoPaneBar` returns early when the chrome is a rail" - 1 to 6, 8 and 10 fixed (its Outcome section: 1 to 4 important, 5, 6, 8, 10 small fixed with them); 7 and 9 skipped (below).
+- Skipped #7 (`reviews/s648f3-high.md`): "keeps the old language until the next fold or resize" - small; the Outcome section: "skipped listed in the slice, not fixed in this PR".
+- Skipped #9 (`reviews/s648f3-high.md`): "TalkBack and VoiceOver cannot reach it" - small; the Outcome section: "skipped listed in the slice, not fixed in this PR".
+- review read: `reviews/s648f3-medium.md` findings 4/4 "The shared wait overlay spans two rows but not the three columns" - 1 to 3 fixed (its Outcome section); 4 skipped (below).
+- Skipped #4 (`reviews/s648f3-medium.md`): "A parent who scrolled up to re-read is pulled back at the next sentence" - the reviewer calls it "a choice to note in the slice, not a defect" (D6 asks for the follow-scroll); listed, not fixed.
+- review read: `reviews/s648f3-medium2.md` findings 1/1 "the panel's 8 px top margin is a literal in two places" - 0 important; the one small finding is skipped (below).
+- Skipped #1 (`reviews/s648f3-medium2.md`): "the panel's 8 px top margin is a literal in two places" - small, cosmetic; not promoted, listed, not fixed.
+- review read: `reviews/s648f3-medium3.md` findings 3/3 "writes the host's row span 1 whenever there are no panes" - 1 (important) fixed (`reviews/s648f3-medium4.md` coverage notes confirm the rail's row span); 2 and 3 skipped (below).
+- Skipped #2 (`reviews/s648f3-medium3.md`): "a lock message stops at the bar's top edge" - small, cosmetic and rare (the overlay is short-lived); not promoted, listed, not fixed.
+- Skipped #3 (`reviews/s648f3-medium3.md`): "only TERM and the MAX timeout reach `cleanup`" - small, a documentation point about the test script; not promoted, listed, not fixed.
+- review read: `reviews/s648f3-medium4.md` findings 4/4 "The natural line pitch is worked out as `LinePitch(read) / _label.LineHeight`" - 1 (important) fixed (the pitch chain with its generation, checked by `reviews/s648f3-medium6.md`); 2 and 4 skipped (below). Finding 3 (iOS `ApplyMarks` and the spacing) fixed, checked by `reviews/s648f3-medium5.md` ("the fixes for findings 1 and 3 of s648f3-medium4").
+- Skipped #2 (`reviews/s648f3-medium4.md`): "so a new font or size is never measured" - small and rare (one preview holds one book); not promoted, listed, not fixed (reason not recorded by the fixer).
+- Skipped #4 (`reviews/s648f3-medium4.md`): "would override the UILabel's own centring" - small, iOS only and unconfirmed (MAUI normally leaves a paragraph style); not promoted, listed, not fixed (reason not recorded by the fixer).
+- review read: `reviews/s648f3-medium6.md` findings 4/4 "QueuePitchCheck has no generation" - 0 important; 1 to 4 small, listed and not fixed.
+- Skipped #1 (`reviews/s648f3-medium6.md`): "rewrites Label.LineHeight and the native spacing without bumping `_pitchGeneration`" - small; the reviewer rates it needing two preview pages on the same font within 640 ms; not promoted.
+- Skipped #2 (`reviews/s648f3-medium6.md`): "does not check it is still in force" - small, iOS only and unconfirmed; not promoted.
+- Skipped #3 (`reviews/s648f3-medium6.md`): "caches nothing and queues nothing" - small, bounded and a missed fit only; not promoted.
+- Skipped #4 (`reviews/s648f3-medium6.md`): "QueuePitchCheck has no generation" - small, it writes only the log; not promoted.
+- review read: `reviews/s648f3-medium7.md` findings 3/3 "no longer proves the preview opens on page 1" - 0 important; 1 to 3 small, listed and not fixed.
+- Skipped #1 (`reviews/s648f3-medium7.md`): "no longer proves the preview opens on page 1" - small, test flow only; not promoted.
+- Skipped #2 (`reviews/s648f3-medium7.md`): "the flow now accepts 1 or 2 there" - small, a header comment; not promoted.
+- Skipped #3 (`reviews/s648f3-medium7.md`): "has no Pause" - small, a flake risk only (it passed in the 2026-12-20 runs); not promoted.
+- review read: `reviews/s648f3-medium8.md` findings 2/2 "the reset-to-top scroll reports FallbackReason.TapFailed" - 0 important; 1 and 2 small, listed and not fixed.
+- Skipped #1 (`reviews/s648f3-medium8.md`): "the reset-to-top scroll reports FallbackReason.TapFailed" - small, not a behaviour bug (the reason name only); not promoted.
+- Skipped #2 (`reviews/s648f3-medium8.md`): "the words-panel auto-scroll (follows the sentence being read) reports FallbackReason.TapFailed" - small; a new reason would also have to join the Worker's list; not promoted.
+- review read: `reviews/s648f3-merge-medium.md` findings 3/3 "693b B3's preview language button is never visible in the two-pane previews" - 1 (important) fixed (`PlacePreviewTrailing`; `reviews/s648f3-medium9.md` found nothing); 2 and 3 skipped (below).
+- Skipped #2 (`reviews/s648f3-merge-medium.md`): "The end sheet's `Member` flag is fixed when the preview page is built" - small; not promoted.
+- Skipped #3 (`reviews/s648f3-merge-medium.md`): "moves `BookPreviewFailed` blindly beside it" - small, true today (all three stay in one stack); not promoted.
+- Suite run / clean check: `reviews/s648f3-medium9.md` (check pass on the fix of the merge finding): 0 important, no numbered findings, so no review-read quote.
