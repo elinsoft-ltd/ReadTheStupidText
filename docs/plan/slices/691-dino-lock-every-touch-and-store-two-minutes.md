@@ -68,6 +68,7 @@ Findings file: `D:\ReadTheStupidText-worktrees\reviews\s691-high.md` (findings 1
 - #6 small: the text-change mapper counts every `Text` mapping, not only typing (fix: count only when the field is focused).
 - #7 small: the iOS touch watcher fails on the first finger lifted and is attached once to the window found at WillConnect.
 - #8 small: `GrownUpTouch.Log` builds its string in Release before the `#if DEBUG` inside it drops it.
+
 Check pass on the fixes: `D:\ReadTheStupidText-worktrees\reviews\s691-medium-2.md` (0 important; 5 small, listed and not fixed).
 
 - #1 small: `GrownUpMode.cs:107`, a reading page shown before the old preview leaves would keep the Store's time on a story; no flow reaches it.
