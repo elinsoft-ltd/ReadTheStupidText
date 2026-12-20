@@ -24,7 +24,7 @@
 #       or one comma-separated page per picture, in the same order as -Bytes) each saved picture also gets a `saved` picture-log line.
 #   pwsh gemini-step.ps1 refused -Stem <stem> -Page <p> -Reason "<Gemini's reply>" [the picture-log fields below]
 #       logs a `refused` try (Gemini said it can't edit images, a policy refusal, 1095, "something went wrong"); touches nothing else.
-# Picture log (Slice 495): save and refused also append one line to docs/books/<stem>/picture-log.jsonl through tools/dino/picture-log.ps1, when
+# Picture log (Slice 495): save and refused also append one line to content/dino/<stem>/picture-log.jsonl through tools/dino/picture-log.ps1, when
 # -Stem and -Page are given: -Stem <stem> -Page <p> [-Group r8] [-Account <email>] [-Model Hydrogen|ChatGPT] [-Chat new|same]  (Slice 535: a ChatGPT picture is saved the same way: -Model ChatGPT -Account <the account name the ChatGPT profile button shows>; its .png download is converted to <page>.jpg at quality 92 by chatgpt-png-to-jpg.ps1, and the original .png is kept in <out folder>/chatgpt-png/)
 # (Slice 614: [-LogFolder <work folder>] logs to <work folder>/picture-log.jsonl for a run with no worktree of its own; a log path inside the primary checkout is refused, so the save still succeeds but prints `LOG WARNING: ... REFUSED ...`.)
 # [-Attachments a.jpg,b.jpg] [-PromptFile <file with the exact text sent> | -Prompt <text>] [-Reason <text>]. A logging error never stops a save:
@@ -40,7 +40,7 @@ param(
   [string]$BackupFolder = '',   # save/collect only: where a replaced picture is copied, normally <working folder>/previous
   [string]$Stem = '', [string]$Page = '', [string]$Group = '', [string]$Account = '', [string]$Model = '',   # picture log (Slice 495), save/refused
   [string]$Chat = '', [string]$Attachments = '', [string]$Prompt = '', [string]$PromptFile = '', [string]$Reason = '',
-  [string]$LogFolder = ''   # Slice 614: log to <LogFolder>/picture-log.jsonl (a work folder) instead of docs/books/<stem>/; a log inside the primary checkout is refused by picture-log.ps1
+  [string]$LogFolder = ''   # Slice 614: log to <LogFolder>/picture-log.jsonl (a work folder) instead of content/dino/<stem>/; a log inside the primary checkout is refused by picture-log.ps1
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot

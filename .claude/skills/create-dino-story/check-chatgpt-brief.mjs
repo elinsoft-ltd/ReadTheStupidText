@@ -168,7 +168,7 @@ function buildContext(fields, root, stem) {
     covers: hashIndex(coverFiles),
     cands: hashIndex(cands),
     characters: hashIndex(listFiles(path.join(book, 'characters'))),
-    logFile: path.join(root, 'docs', 'books', stem, 'picture-log.jsonl'),
+    logFile: path.join(root, 'content', 'dino', stem, 'picture-log.jsonl'),
   };
 }
 

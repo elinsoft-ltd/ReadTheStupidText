@@ -14,8 +14,6 @@ on:
     # Slice 239: a change that is only Dino book content (a store story) starts no check; nothing here reads the books.
     paths-ignore:
       - 'content.lock' # Slice 675: the pin of the private book store is a book change
-      # Owner, 2026-12-07: the picture logs of a book picture change run no check either.
-      - 'docs/books/**'
       # Slice 540: the Claude skills cannot affect the website or the Worker. (Slice 694: flyers and ad packs now live in the private dino-marketing repo.)
       - '.claude/**'
   workflow_dispatch:

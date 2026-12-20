@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 
-import { trackedBookFiles, trackedMarketingFiles, reportLines } from './check-no-tracked-books.mjs';
+import { trackedBookFiles, trackedBookNoteFiles, trackedMarketingFiles, reportLines } from './check-no-tracked-books.mjs';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'check-no-tracked-books.mjs');
 const root = mkdtempSync(join(tmpdir(), 'no-books-'));
@@ -65,4 +65,17 @@ test('Slice 694: a pull request that adds a moved marketing path fails; the thre
 
     const otherLinkedin = repoWith('moved-linkedin', [...icons, 'tools/dino/promo/linkedin/b-bedtime/index.html']);
     assert.deepEqual(trackedMarketingFiles(otherLinkedin), ['tools/dino/promo/linkedin/b-bedtime/index.html']);
+});
+
+test('Slice 694 part C: a pull request that adds a file under docs/books fails with the store message; other docs pass', () => {
+    const bad = repoWith('notes-bad', ['docs/books/x/picture-log.jsonl', 'docs/books/fa-glossary.md', 'README.md']);
+    assert.deepEqual(trackedBookNoteFiles(bad).sort(), ['docs/books/fa-glossary.md', 'docs/books/x/picture-log.jsonl']);
+    const refused = spawnSync(process.execPath, [script, bad], { encoding: 'utf8' });
+    assert.equal(refused.status, 1);
+    assert.match(refused.stdout, /private content store/);
+    assert.match(refused.stdout, /docs\/books\/x\/picture-log\.jsonl/);
+
+    const good = repoWith('notes-good', ['docs/plan/slices/1-x.md', 'docs/store-listings/dino/en.md']);
+    assert.deepEqual(trackedBookNoteFiles(good), []);
+    assert.equal(spawnSync(process.execPath, [script, good], { encoding: 'utf8' }).status, 0);
 });

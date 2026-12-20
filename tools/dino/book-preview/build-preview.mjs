@@ -149,7 +149,7 @@ function main() {
   if (args['mark-published']) return runMarkPublished(args['mark-published'], args.pictures);
   if (!args.stem || !args.out) { console.error('usage: build-preview.mjs --stem <stem> --out <folder> [--work <folder>] [--book <folder>] [--log <file>] [--title <text>]'); process.exit(1); }
   const bookDir = path.resolve(args.book || path.join(REPO, 'content', 'dino', args.stem));
-  const logFile = path.resolve(args.log || path.join(REPO, 'docs', 'books', args.stem, 'picture-log.jsonl'));
+  const logFile = path.resolve(args.log || path.join(REPO, 'content', 'dino', args.stem, 'picture-log.jsonl'));
   try {
     const result = buildPreview({ stem: args.stem, bookDir, workDir: args.work ? path.resolve(args.work) : '', logFile, outDir: path.resolve(args.out), title: args.title });
     console.log(JSON.stringify(result));

@@ -14,7 +14,7 @@ const PWSH = spawnSync('pwsh', ['-NoProfile', '-Command', '$PSVersionTable.PSVer
 const skip = !PWSH && 'pwsh not installed';
 
 const newRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), 'picture-log-'));
-const logPath = root => path.join(root, 'docs', 'books', 'demo', 'picture-log.jsonl');
+const logPath = root => path.join(root, 'content', 'dino', 'demo', 'picture-log.jsonl');
 const argsFor = (root, verb, extra) => ['-NoProfile', '-File', SCRIPT, verb, '-Stem', 'demo', '-Root', root, ...extra];
 const run = (root, verb, extra) => spawnSync('pwsh', argsFor(root, verb, extra), { encoding: 'utf8' });
 const add = (root, page, event) => run(root, 'add', ['-Page', page, '-Event', event]);
@@ -197,7 +197,7 @@ test('a relative -LogFolder is judged against the PowerShell location, not the p
   assert.match(result.stdout + result.stderr, /REFUSED/);
 });
 
-test('-LogFolder logs into the work folder, not docs/books; inside a primary checkout it is refused (Slice 614)', { skip }, () => {
+test('-LogFolder logs into the work folder, not content/dino; inside a primary checkout it is refused (Slice 614)', { skip }, () => {
   const root = newRoot();
   const work = path.join(newRoot(), 'work');
   const result = run(root, 'add', ['-Page', 'cover', '-Event', 'saved', '-LogFolder', work]);

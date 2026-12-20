@@ -43,12 +43,23 @@ export function trackedMarketingFiles(cwd = process.cwd()) {
     return out.split('\0').filter((file) => file && !MOVED_MARKETING_ALLOWED.test(file));
 }
 
+// Slice 694 part C: a book's picture log, source text and notes live in its folder of the private content store (content/dino/<stem>/).
+export const MOVED_BOOK_NOTES_FOLDER = 'docs/books';
+export const MOVED_BOOK_NOTES_MESSAGE = 'Book notes and picture logs live in the private content store (content/dino/<stem>/, pushed with `node tools/dino/content/content.mjs push --dir content/dino`), not in docs/books of this repository; the Farsi rule files are in .claude/skills/create-dino-story/.';
+
+/** The tracked paths under docs/books of the repository in `cwd`. */
+export function trackedBookNoteFiles(cwd = process.cwd()) {
+    const out = execFileSync('git', ['ls-files', '-z', '--', MOVED_BOOK_NOTES_FOLDER], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    return out.split('\0').filter(Boolean);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
         const dir = process.argv[2] ?? process.cwd();
         const lines = [
             ...reportLines(trackedBookFiles(dir)),
             ...reportLines(trackedMarketingFiles(dir), 'a moved marketing folder', MOVED_MARKETING_MESSAGE),
+            ...reportLines(trackedBookNoteFiles(dir), MOVED_BOOK_NOTES_FOLDER, MOVED_BOOK_NOTES_MESSAGE),
         ];
         if (lines.length > 0) process.stdout.write(`${lines.map((line) => (line.startsWith('  ') ? line : `::error::${line}`)).join('\n')}\n`);
         process.exit(lines.length > 0 ? 1 : 0);

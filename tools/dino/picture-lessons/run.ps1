@@ -88,6 +88,7 @@ $command = Get-RunCommand $worktree $log
 
 if ($DryRun) {
   Write-Host "DRY RUN: would fetch origin, clean finished picture-lessons worktrees, create $worktree on $branchPrefix$Date from origin/main,"
+  Write-Host "         pull the picture logs into its content/dino (content.mjs pull),"
   Write-Host "         then start detached through $StartDetached :"
   Write-Host "         $command"
   exit 0
@@ -100,6 +101,14 @@ Remove-FinishedWorktrees $parent
 if (Test-Path -LiteralPath $worktree) { Stop-Run "$worktree already exists (a run for $Date was already made)" }
 Invoke-Git @('worktree', 'add', '-b', "$branchPrefix$Date", $worktree, 'origin/main') | Out-Null
 New-Item -ItemType Directory -Force -Path $logFolder | Out-Null
+# Slice 694 part C: the picture logs live in the private content store, and content/dino is gitignored, so a fresh worktree has none: pull them
+# (all text comes with any pull; the --include keeps every listed binary, pictures and audio, from coming down) before the agent starts; collect.mjs fails when they are missing.
+$pull = & node (Join-Path $worktree 'tools/dino/content/content.mjs') pull --dir (Join-Path $worktree 'content/dino') --include '*/picture-log.jsonl' 2>&1 | ForEach-Object { "$_" }
+if ($LASTEXITCODE -ne 0) {
+  Invoke-GitCapture $script:repoRoot @('worktree', 'remove', '--force', $worktree) | Out-Null
+  Invoke-GitCapture $script:repoRoot @('branch', '-D', "$branchPrefix$Date") | Out-Null
+  Stop-Run "content.mjs pull failed, the new worktree and branch were removed: $(@($pull) -join ' ')"
+}
 try {
   $global:LASTEXITCODE = 0
   $started = & $StartDetached -Repo $script:repoRoot -Command $command
