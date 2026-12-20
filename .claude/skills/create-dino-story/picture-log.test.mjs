@@ -188,6 +188,21 @@ test('a worktree root (.git is a file) and a root under no repository are allowe
   assert.match(checked.stdout, /^LOG OK .*picture-log\.jsonl/);
 });
 
+test('the book-store clone content/dino/.git is skipped: the checkout holding it decides (Slice 694 part C)', { skip }, () => {
+  const worktree = newRoot();
+  fs.writeFileSync(path.join(worktree, '.git'), 'gitdir: D:/elsewhere/.git/worktrees/x');
+  fs.mkdirSync(path.join(worktree, 'content', 'dino', '.git'), { recursive: true });
+  assert.equal(add(worktree, '9', 'saved').status, 0);
+  assert.equal(run(worktree, 'check', []).status, 0);
+  const primary = newRoot();
+  fs.mkdirSync(path.join(primary, '.git'));
+  fs.mkdirSync(path.join(primary, 'content', 'dino', '.git'), { recursive: true });
+  const refused = add(primary, '9', 'saved');
+  assert.equal(refused.status, 1);
+  assert.match(refused.stdout, /REFUSED/);
+  assert.equal(fs.existsSync(logPath(primary)), false);
+});
+
 test('a relative -LogFolder is judged against the PowerShell location, not the process folder (review #4)', { skip }, () => {
   const primary = newRoot();
   fs.mkdirSync(path.join(primary, '.git'));

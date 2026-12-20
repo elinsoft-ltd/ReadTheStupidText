@@ -63,7 +63,9 @@ function Test-InPrimaryCheckout([string]$path) {
   while ($at -and -not (Test-Path -LiteralPath $at)) { $at = [System.IO.Path]::GetDirectoryName($at) }
   while ($at) {
     $git = Join-Path $at '.git'
-    if (Test-Path -LiteralPath $git) { return (Test-Path -LiteralPath $git -PathType Container) }
+    # Slice 694 part C: <checkout>/content/dino is the pulled book-store clone with its own .git folder; it is not the checkout, so the walk goes on to the checkout that holds it.
+    $isBookStoreClone = ($at -replace '\\', '/').TrimEnd('/') -match '/content/dino$'
+    if (-not $isBookStoreClone -and (Test-Path -LiteralPath $git)) { return (Test-Path -LiteralPath $git -PathType Container) }
     $at = [System.IO.Path]::GetDirectoryName($at)
   }
   return $false

@@ -100,6 +100,9 @@
 - review read: `D:/ReadTheStupidText-worktrees/reviews/694c-review-1.md` findings 4/4 "the scheduled run reads logs from a folder its worktree never has". Finding 1 (important) applied: `run.ps1` pulls first, `collect.mjs` fails loudly. Finding 4 (small, promoted by the orchestrator) applied: the docs say the content push carries the log. Finding 3 (small) applied: `picture-log-and-preview.md` no longer says the log is committed with the book's PR. Finding 2 (small) not fixed, listed below.
 - review read: `D:/ReadTheStupidText-worktrees/reviews/694c-review-2.md` findings 3/3 "the pull has no `--include`, so it downloads every binary of every book". Finding 1 (important) applied: the pull uses `--include "*/picture-log.jsonl"`. Findings 2 and 3 (small) not fixed, listed below.
 - review read: `D:/ReadTheStupidText-worktrees/reviews/694c-review-3.md` findings 1/1 "without the include; following them by hand pulls every binary". Clean apart from that one small finding, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-high.md` findings 5/5 "the log writer refuses every write once content/dino is pulled". The high review the merge gate needs (part C moves over 100 lines). Finding 1 (important) applied: `Test-InPrimaryCheckout` in `picture-log.ps1` skips the pulled `content/dino/.git`, a primary checkout is still refused, and `picture-log.test.mjs` covers both. Findings 2-4 (small) not fixed, listed below; finding 5 goes to the `create-dino-story` coordinator (below).
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-content-high.md` findings 5/5 "Three private-repo PRs are open together". The high review of dino-content PR #8; 0 important. Findings 3 and 4 are acted on at the merge: `content.mjs verify --deep` before merging #8, and the private PRs merge one at a time with `content.lock` taken from the last merged commit. Findings 1 and 2 (small) not fixed, listed below; finding 5 is the same book-plan lines as above.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check.md` check pass on the fix for `694c-high.md` finding 1: 0 important findings.
 - Suite run: `694c-suite.md`. Known failure, not caused here: `tools/dino/book-preview/build-preview.test.mjs` "$-patterns" fails the same on `origin/main` (CRLF template under autocrlf).
 - Every important finding was applied; none skipped.
 
@@ -140,4 +143,9 @@
 - Part C: tools/dino/picture-lessons/run.ps1:106 `$LASTEXITCODE` not reset before the pull and the pull is outside try, so a `node` launch failure skips the cleanup (reviews/694c-review-2.md #2)
 - Part C: tools/dino/picture-lessons/collect.mjs:235 error text only says "pull the logs first" even when the pull already ran (reviews/694c-review-2.md #3)
 - Part C: tools/dino/picture-lessons/collect.mjs:228 and :235 error messages name the pull without the `--include` (reviews/694c-review-3.md #1)
+- Part C: tools/dino/picture-lessons/run.ps1:106 the pull's `2>&1` runs under `$ErrorActionPreference = 'Stop'` (reviews/694c-high.md #2)
+- Part C: .claude/skills/create-dino-story/SKILL.md:40 puts series voices in `content/dino/series/`, which is not a book folder (reviews/694c-high.md #3)
+- Part C: tools/dino/content/layout.mjs:22 `.jsonl` as a text extension makes each picture-log push a new `content.lock` pin (reviews/694c-high.md #4)
+- Part C: .github/workflows/tools-selftests.yml:91 does not exclude the moved logs and notes, so a picture approval starts the audio-alignment job (reviews/694c-content-high.md #1)
+- Part C: an old picture log in dino-content carries a Gmail address and user-folder paths that were already public (reviews/694c-content-high.md #2)
 - .github/scripts/site-checks-needed.test.mjs:16 the test encodes "the folder moved" as a behaviour contract (reviews/694a-high.md #6)
