@@ -100,9 +100,18 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 **E. Turkish (`tr`)**
 **Touches, part E:** as the slice Touches, for `tr`
 **Waits for:** A
-- [ ] **E1.** App: the template for `tr` (watch the dotted/dotless i in any upper/lower-case code: culture-invariant casing).
+- [x] **E1.** App: the template for `tr` (watch the dotted/dotless i in any upper/lower-case code: culture-invariant casing).
 - [ ] **E2.** Books: every book's `tr` translation and Gemini audio.
-- [ ] **E3.** Store listing `tr.md` (Play `tr-TR`, App Store `tr`, Microsoft `tr-tr`), worker allow-lists.
+- [x] **E3.** Store listing `tr.md` (Play `tr-TR`, App Store `tr`, Microsoft `tr-tr`), worker allow-lists.
+
+*Built, part E (2026-12-20):*
+- App: the template for `tr` including `TurkishRules.cs` (new, adds the `İ`/`I` capitals of words starting `i`/`ı` with the `tr-TR` casing); `tr` resx files; store-caption font Andika; worker, site and Sonos allow-lists; Maestro flows `.maestro/dino/tr-language-onboarding-read.yaml` and `.maestro/dino/tr-read-book.yaml`.
+- Books (E2): all 23 books have `tr.json` and Gemini audio for `tr`, `book.json` versions raised, `check` and `check-audio` pass, the 4 bundled test books rebuilt. E2 stays open until the content is pushed to the private store and `content.lock` moves.
+
+*Changed while building (part E):*
+- `ReaderSchema.Version` is NOT bumped: the reader files only add Turkish. Each commit touching them carries `reader-schema-ok: adds Turkish only, no existing language's reading changes`.
+- `PackConstants.NaturallyReadable` excludes `tr` until a voice pack exists.
+- `tr.md` says 22 languages: it must not go to a store before part H and the owner's ask that turn.
 
 **F. Romanian (`ro`)**
 **Touches, part F:** as the slice Touches, for `ro`
@@ -242,3 +251,8 @@ resume: (part C) PR #2212 is built, reviewed, checked and pushed (head 48bca2a1e
 - tests/Dino/DinoReader.Tests/AnimalGuessWordsUkrainianTests.cs:9 test checks one word per list only (reviews/664c-check.md #2)
 - tools/emulator/store-captions.ps1:110 comment says Russian only (reviews/664c-check.md #3)
 - src/Dino/DinoReader.Core/AnimalGuessWords.cs:14 uk/ru fall back to Latin plural endings (reviews/664c-check.md #4)
+
+resume: (part E, 2026-12-20 evening) All part E work is UNCOMMITTED in the worktree `D:\ReadTheStupidText-worktrees\s664e` on this PC (an earlier note saying it was committed and pushed was wrong); never discard it. `content/dino` there holds the Turkish text and audio, not yet pushed to the private store. Built, reviewed (`reviews/664e-high.md`, `664e-medium.md`, `664e-check.md`), Dino tests 7140 green, Windows Release build passed. Left, in order:
+1. The S21 Settings heading still reads "KITAPLAR VE SATIN ALMA" (dotless I) after two fixes (CurrentUICulture, then AppResources.Culture in `HeadingText.cs`; both pass desktop tests). Redesign, do not try a third culture source: first log on the device what `ToUpper(new CultureInfo("tr-TR"))` returns for "i". Likely fix: map i to İ and ı to I explicitly before upper-casing when the app language is `tr` (also the `GatePage.xaml.cs` caption), with a unit test; check too that the built app is not running invariant casing elsewhere (`TurkishRules`, matching).
+2. Important finding in `reviews/664e-check.md`: `TurkishRules.cs:50`, a listener in "dedi Ali amcaya" / "Ayşe teyzeye dedi" still speaks. The name guard has been patched twice: cover the dative form of the whole name phrase (name plus amca, teyze and the like), not one more special case.
+3. One medium check pass on those two fixes, the S21 heading screenshot (evidence in `reviews/664e-device/`), then `content.mjs push` (after rebasing content onto origin/main's `content.lock`), checks, docs, ship. The commit message needs `reader-schema-ok: adds Turkish only, no existing language's reading changes`; stage `content/`'s four rebuilt `testbooks/*.dino` too.
