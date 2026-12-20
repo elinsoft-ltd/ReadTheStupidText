@@ -48,6 +48,7 @@ name: First unlock asks about new book notifications before the menu tip
     timeout: 30000
 - assertNotVisible:
     id: NotifyAskPage
+# The second half ends by closing its tip: the tip floats over a tile on purpose, and the layout check reads the screen the flow ends on.
 # Slice 692: an updater who answered the old play-time pop-up has a final answer: no page at the first unlock, the menu tip comes straight away.
 - launchApp:
     # launchApp-restart: a fresh install for the updater case.
@@ -86,3 +87,10 @@ name: First unlock asks about new book notifications before the menu tip
     timeout: 30000
 - assertNotVisible:
     id: NotifyAskPage
+- tapOn:
+    id: ShelfMenuTipGotIt
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: ShelfMenuTipGotIt
+    timeout: 10000
