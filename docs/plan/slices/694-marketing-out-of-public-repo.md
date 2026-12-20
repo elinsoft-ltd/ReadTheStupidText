@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*In progress (wave 2026-12-20), draft PR.* Part A is being built.
+*In progress (wave 2026-12-20), draft PR.* Part A built 2026-12-20, reviewed, not merged; parts B, C and D not started.
 
 **Touches:** see each part.
 
@@ -54,11 +54,23 @@
   - `tools/dino/promo/youtube/**` stays for now. Draft PRs #2291, #2292 and #2293 (Slice 664 parts D-F) edit `youtube/lib/strings.mjs`, and `tools-selftests.yml:403` runs it. It moves in B5.
   - `tools/dino/promo/store-landscape/**` stays for now. It is store art, so it moves with the store pictures in part B (B5).
 - Touches gained from the premise check: `site-checks-needed.mjs` and its test (they skip `docs/marketing/`), `.claude/merge-gate.json` (its `docs/marketing/**` and `ad-builder` globs), `.gitignore` (`linkedin` lines), the comment in `record-reel.ps1`, and prose lines in `worker/CLAUDE.md`, `docs/DEPLOYING.md` and `docs/analytics/ninjalog-queries.md`.
-- [ ] **A1.** Create the private repo `elinsoft-ltd/dino-marketing` with `main` as trunk and its ruleset. Clone it to `D:\DinoMarketing`. Give it a `CLAUDE.md` that says what it holds and where the app repo is.
-- [ ] **A2.** Copy `docs/marketing/**`, `docs/design/marketing/**` and `unused/**` into it. Copy the parts of `tools/dino/promo/**` that only marketing uses (reels kit, music, recordings, YouTube helper). Commit and push there. Leave in this repo any `tools/dino/promo` file the icon tools or the store listing skill still read; list each such file in this slice with its reader.
-- [ ] **A3.** Move the `ad-builder`, `dino-reel` and `summary-of-the-day` skills and their tests to the new repo's `.claude/skills/`. Fix their paths. The reel maker calls `D:\ReadTheStupidText\tools\emulator\record-reel.ps1` (decision 4). The ad maker reads the listing text from `D:\ReadTheStupidText\docs\store-listings\dino`.
-- [ ] **A4.** Delete the moved files here. Fix `site-checks.yml`, the icon tools and the `CLAUDE.md` lines that name the moved skills.
-- [ ] **A5.** Extend `check-no-tracked-books.mjs` (and its test) with the moved paths, so re-adding one fails a pull request.
+- [x] **A1.** Create the private repo `elinsoft-ltd/dino-marketing` with `main` as trunk and its ruleset. Clone it to `D:\DinoMarketing`. Give it a `CLAUDE.md` that says what it holds and where the app repo is. *Built: repo https://github.com/elinsoft-ltd/dino-marketing (private, `main`) at `D:/DinoMarketing`, commit 5654b2b. The `main` ruleset was NOT made: GitHub refused rulesets and branch protection with 403 (organisation plan free, private repo); `dino-content` has the same limit. Decided by the run-wave session 2026-12-20: leave it without protection, like `dino-content` (not an owner decision).*
+- [x] **A2.** Copy `docs/marketing/**`, `docs/design/marketing/**` and `unused/**` into it. Copy the parts of `tools/dino/promo/**` that only marketing uses (reels kit, music, recordings, YouTube helper). Commit and push there. Leave in this repo any `tools/dino/promo` file the icon tools or the store listing skill still read; list each such file in this slice with its reader.
+- [x] **A3.** Move the `ad-builder`, `dino-reel` and `summary-of-the-day` skills and their tests to the new repo's `.claude/skills/`. Fix their paths. The reel maker calls `D:\ReadTheStupidText\tools\emulator\record-reel.ps1` (decision 4). The ad maker reads the listing text from `D:\ReadTheStupidText\docs\store-listings\dino`.
+- [x] **A4.** Delete the moved files here. Fix `site-checks.yml`, the icon tools and the `CLAUDE.md` lines that name the moved skills.
+- [x] **A5.** Extend `check-no-tracked-books.mjs` (and its test) with the moved paths, so re-adding one fails a pull request.
+
+*Changed while building (part A):*
+- 363 files deleted here: `docs/marketing` 95, `docs/design/marketing` 1, `unused` 10, `tools/dino/promo/reels` 117, `tools/dino/promo/recordings` 9, `tools/dino/promo/linkedin` 121 less the 3 `dino-icon.png` files that stay, `ad-builder` 8, `dino-reel` 1, `summary-of-the-day` 1.
+- `tools/dino/promo/youtube/` was copied to the new repo and is also kept here until B5: the ad and reel scripts import its `lib/pages.mjs` and `qrcode`.
+- The stays-here list with each reader is in the scope note above.
+- Fixes in the new repo: `make-video.mjs` reads book audio via `DINO_APP_REPO` (default `D:/ReadTheStupidText`); `recordings.test.mjs` reads `record-reel.ps1` from the app repo; each moved `SKILL.md` has a "where paths live" note.
+- The root `CLAUDE.md` lines for `ad-builder`, `dino-reel` and `summary-of-the-day` now point at the dino-marketing repo (edited on this branch; the index pass lifts nothing more).
+
+*From review (part A):*
+- review read: D:/ReadTheStupidText-worktrees/reviews/694a-high.md findings 6/6 "stale pointer to the moved recordings"
+- 0 important findings; the 6 small ones are listed under *Small review findings (not fixed)* below. No finding skipped.
+- Suite (`D:/ReadTheStupidText-worktrees/reviews/694a-suite.md`): suite run; `.github/scripts` tests 789 pass, tools-selftests legs and `DinoIconFiles` tests pass. The guard exits 1 on the unstaged tree only (deletions not yet in the index); the review saw exit 0 on the staged tree.
 
 **B. Store screenshots and header art**
 **Touches, part B:** `docs/store-listings/screenshots/**`, `docs/store-listings/creative/**`, `.github/workflows/store-submit.yml`, `.github/workflows/store-screenshots.yml`, `tools/emulator/store-screenshots.ps1`, `tools/emulator/store-captions.ps1`, `tools/emulator/store-size-check.ps1`, `tools/test-test-targets.ps1`, `.claude/skills/store-listing/**`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/promo/store-landscape/**`, `tools/dino/promo/youtube/**`, `.github/workflows/tools-selftests.yml`
@@ -90,3 +102,19 @@
 - The summed blob size of `git ls-tree -r -l origin/main` drops by about 380 MB after all parts.
 
 **Watch:** draft PR #2293 (Slice 664 part F) adds Romanian screenshots under `docs/store-listings/screenshots/`. If it is still open when part B starts, part B copies its screenshots too once it merges, or it rebases onto part B and writes to the marketing repo.
+
+#### For CLAUDE.md
+- Part A: the root `CLAUDE.md` lines for `ad-builder`, `dino-reel` and `summary-of-the-day` point at the `elinsoft-ltd/dino-marketing` repo (`D:\DinoMarketing`); already edited on this branch, nothing more to lift. (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
+
+#### Not yet verified
+- [session] A test flyer pack made in `D:\DinoMarketing` with `ad-builder` (needs ChatGPT in Chrome).
+- [session] A short reel rendered with `dino-reel` from a fresh emulator recording.
+- [session] The guard failing a sample PR that adds `docs/marketing/x.png`, run in CI.
+
+#### Small review findings (not fixed)
+- .claude/skills/store-listing/SKILL.md:152 stale pointer to the moved recordings (same in tools/dino/promo/store/README.md:5 and store-landscape/README.md:10) (reviews/694a-high.md #1)
+- .claude/skills/chatgpt-picture/SKILL.md:51 still names `ad-builder` as a caller in this repo; part D may own the file (reviews/694a-high.md #2)
+- .github/scripts/check-no-tracked-books.test.mjs:54 the new test names only 3 of the 9 moved marketing paths (reviews/694a-high.md #3)
+- .github/scripts/check-no-tracked-books.mjs:1 header comment and step names in pr-gate.yml:39 and dino-store.yml:55 still say content/dino only (reviews/694a-high.md #4)
+- tests/Dino/DinoReader.Tests/DinoIconFilesTests.cs:152 `unused` in PictureFolders is dead, and the old-icon scan no longer covers the moved pictures (reviews/694a-high.md #5)
+- .github/scripts/site-checks-needed.test.mjs:16 the test encodes "the folder moved" as a behaviour contract (reviews/694a-high.md #6)

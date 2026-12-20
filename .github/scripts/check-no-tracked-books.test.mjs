@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 
-import { trackedBookFiles, reportLines } from './check-no-tracked-books.mjs';
+import { trackedBookFiles, trackedMarketingFiles, reportLines } from './check-no-tracked-books.mjs';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'check-no-tracked-books.mjs');
 const root = mkdtempSync(join(tmpdir(), 'no-books-'));
@@ -48,4 +48,21 @@ test('an untracked (ignored) content/dino folder is fine, and a long list is cut
     assert.equal(lines.length, 7);
     assert.match(lines[6], /3 more/);
     assert.deepEqual(reportLines([]), []);
+});
+
+test('Slice 694: a pull request that adds a moved marketing path fails; the three icon files and other paths pass', () => {
+    const bad = repoWith('moved-bad', ['docs/marketing/x.png', 'tools/dino/promo/reels/a.mjs', '.claude/skills/ad-builder/SKILL.md', 'README.md']);
+    assert.deepEqual(trackedMarketingFiles(bad).sort(), ['.claude/skills/ad-builder/SKILL.md', 'docs/marketing/x.png', 'tools/dino/promo/reels/a.mjs']);
+    const refused = spawnSync(process.execPath, [script, bad], { encoding: 'utf8' });
+    assert.equal(refused.status, 1);
+    assert.match(refused.stdout, /dino-marketing/);
+    assert.match(refused.stdout, /docs\/marketing\/x\.png/);
+
+    const icons = ['a-deleted-feature', 'b-bedtime', 'c-five-weeks'].map((film) => `tools/dino/promo/linkedin/${film}/assets/images/dino-icon.png`);
+    const good = repoWith('moved-good', [...icons, 'tools/dino/promo/store/index.html', 'tools/dino/promo/youtube/lib/pages.mjs', 'docs/store-listings/dino/en.md', 'docs/design/dino-reader/a.html']);
+    assert.deepEqual(trackedMarketingFiles(good), []);
+    assert.equal(spawnSync(process.execPath, [script, good], { encoding: 'utf8' }).status, 0);
+
+    const otherLinkedin = repoWith('moved-linkedin', [...icons, 'tools/dino/promo/linkedin/b-bedtime/index.html']);
+    assert.deepEqual(trackedMarketingFiles(otherLinkedin), ['tools/dino/promo/linkedin/b-bedtime/index.html']);
 });
