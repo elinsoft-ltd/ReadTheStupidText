@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*In progress (wave 2026-12-20), draft PR.* Part A built 2026-12-20, reviewed, not merged; parts B, C and D not started.
+*In progress (wave 2026-12-20), draft PR.* Part A built 2026-12-20, reviewed, not merged; part B built, not merged (B5 open: its youtube half waits for PRs #2291-#2293); parts C and D not started.
 
 **Touches:** see each part.
 
@@ -73,13 +73,28 @@
 - Suite (`D:/ReadTheStupidText-worktrees/reviews/694a-suite.md`): suite run; `.github/scripts` tests 789 pass, tools-selftests legs and `DinoIconFiles` tests pass. The guard exits 1 on the unstaged tree only (deletions not yet in the index); the review saw exit 0 on the staged tree.
 
 **B. Store screenshots and header art**
-**Touches, part B:** `docs/store-listings/screenshots/**`, `docs/store-listings/creative/**`, `.github/workflows/store-submit.yml`, `.github/workflows/store-screenshots.yml`, `tools/emulator/store-screenshots.ps1`, `tools/emulator/store-captions.ps1`, `tools/emulator/store-size-check.ps1`, `tools/test-test-targets.ps1`, `.claude/skills/store-listing/**`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/promo/store-landscape/**`, `tools/dino/promo/youtube/**`, `.github/workflows/tools-selftests.yml`
+**Touches, part B:** `docs/store-listings/screenshots/**`, `docs/store-listings/creative/**` (removed), `.github/workflows/store-submit.yml`, `.github/workflows/store-screenshots.yml`, `tools/emulator/store-screenshots.ps1`, `tools/emulator/store-captions.ps1`, `tools/emulator/store-size-check.ps1`, `tools/test-test-targets.ps1`, `.claude/skills/store-listing/**`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/promo/store-landscape/**` (removed), `tools/dino/promo/store/flatten-still.ps1`
 **Waits for:** A
-- [ ] **B1.** Copy the picture files of `docs/store-listings/screenshots/**` and `docs/store-listings/creative/**` into the marketing repo. `captions.json` and other text stay here.
-- [ ] **B2.** The screenshot and caption tools write into `D:\DinoMarketing` (or a path set in the environment in CI). The store listing skill points there.
-- [ ] **B3.** `store-submit.yml` (and any other workflow that reads the pictures) checks out the marketing repo with a read-only deploy key, stored as an Actions secret and in `D:\secrets`.
-- [ ] **B4.** Delete the moved pictures here and add the paths to the guard.
-- [ ] **B5.** Move `tools/dino/promo/store-landscape/**` and, once draft PRs #2291-#2293 have merged or closed, `tools/dino/promo/youtube/**` into the marketing repo. Drop or repoint the `tools-selftests.yml` youtube job (`tools-selftests.yml` and `tools/dino/promo/youtube/**` join part B's Touches). Then add both paths to the guard.
+
+**Premise check, 2026-12-20 (decided by the run-wave session, not owner decisions):**
+- Three files stay here: `docs/store-listings/screenshots/dino/play-feature-graphic.png` (the release pipeline reads it: `.github/scripts/ship-targets.mjs`, `dinoreader.yml`, `release-dino.yml`; `DinoIconFilesTests` and `old-icon-hashes.txt` check it), and the text files `captions.json` and both `frame-info.json`. Every other picture under `screenshots/**` and `creative/**` moves.
+- No workflow reads a moved picture: `store-submit.yml` checks out only listing text, and `store-screenshots.yml` hands its PNGs over as draft releases. So B3 needs no deploy key; it becomes a check that nothing in CI reads the moved paths.
+- `tools/dino/promo/store/flatten-still.ps1` writes into `screenshots/`, so it joins the Touches and writes into `D:\DinoMarketing` too.
+- The youtube half of B5 is not built in this part: draft PR #2293 still edits `tools/dino/promo/youtube/**`. It stays an open item and moves once #2291-#2293 have merged or closed; `tools-selftests.yml` and `tools/CLAUDE.md` join the Touches then.
+- [x] **B1.** Copy the picture files of `docs/store-listings/screenshots/**` and `docs/store-listings/creative/**` into the marketing repo. `captions.json` and other text stay here. *Built: 94 files (pictures, `creative/`, and the whole `store-landscape` project) under `store-listings/screenshots/`, `store-listings/creative/`, `tools/dino/promo/store-landscape/` in https://github.com/elinsoft-ltd/dino-marketing/pull/1 (open: its merge gate asks for a `## Review` section).*
+- [x] **B2.** The screenshot and caption tools write into `D:\DinoMarketing` (or a path set in the environment in CI). The store listing skill points there. *Built: env `DINO_MARKETING_REPO`, default `D:\DinoMarketing`, in `store-screenshots.ps1` and `store-captions.ps1`; `captions.json` is still read from this repo; `flatten-still.ps1` example and the skill updated.*
+- [x] **B3.** *(checked: `store-submit.yml`, `store-screenshots.yml`, `dinoreader.yml` and `release-dino.yml` read no moved path, so no deploy key.)* `store-submit.yml` (and any other workflow that reads the pictures) checks out the marketing repo with a read-only deploy key, stored as an Actions secret and in `D:\secrets`.
+- [x] **B4.** Delete the moved pictures here and add the paths to the guard. *Built: 94 files deleted; guard learns `screenshots`, `creative`, `store-landscape`, keeps the feature graphic, `captions.json` and both `frame-info.json`; test case added.*
+- [ ] **B5.** *(part B built the `store-landscape` half only; the `youtube` half waits for PRs #2291-#2293, and `youtube` is not yet in the guard.)* Move `tools/dino/promo/store-landscape/**` and, once draft PRs #2291-#2293 have merged or closed, `tools/dino/promo/youtube/**` into the marketing repo. Drop or repoint the `tools-selftests.yml` youtube job (`tools-selftests.yml` and `tools/dino/promo/youtube/**` join part B's Touches). Then add both paths to the guard.
+
+*From review (part B):*
+- review read: D:/ReadTheStupidText-worktrees/reviews/694b-review-1-2.md findings 4/4 "frame-info.json is read from the marketing repo, which does not hold it"
+- review read: D:/ReadTheStupidText-worktrees/reviews/694b-review-2.md findings 3/3 "a custom -OutRoot run still overwrites the tracked repo frame-info.json."
+- Finding 1 of the first review (important): `store-captions.ps1` read `frame-info.json` from the marketing repo, which does not hold it. Fixed by reading it from `docs/store-listings/screenshots/<app>/<form>` in this repo (the two files stay here and the guard allows them); the check pass confirmed it. Every important finding was applied; none skipped.
+- The check pass (`694b-review-2.md`) found 0 important and 3 small; all small ones are listed below.
+- review read: D:/ReadTheStupidText-worktrees/reviews/694b-high.md findings 7/7 "merge order: dino-marketing PR #1 is still open"
+- The high review (`694b-high.md`, run because the merge gate counts the 250 deleted lines of the moved store-landscape project) found 0 important; its small findings 1-5 repeat the ones listed below, 6 (CLAUDE.md still says store-landscape stays) goes to the index pass, 7 is the merge order.
+- Suite (`D:/ReadTheStupidText-worktrees/reviews/694b-suite.md`): suite run, pass; the `test-no-build.ps1` timing check flaked once under PowerShell 5.1 and passed on rerun.
 
 **C. Book picture logs into the private book repo**
 **Touches, part C:** `docs/books/**`, `tools/dino/picture-log.ps1`, `tools/dino/picture-lessons/**`, `tools/dino/book-preview/model.mjs`, `.claude/skills/create-dino-story/**`, `.claude/skills/picture-lessons/**`, `.claude/skills/dino-storytelling/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/agents/dino-story-writer.md`, `.claude/agents/dino-story-reviewer.md`, `.claude/agents/picture-lessons.md`, `.claude/merge-gate.json`, `tools/CLAUDE.md`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`
@@ -105,6 +120,7 @@
 
 #### For CLAUDE.md
 - Part A: the root `CLAUDE.md` lines for `ad-builder`, `dino-reel` and `summary-of-the-day` point at the `elinsoft-ltd/dino-marketing` repo (`D:\DinoMarketing`); already edited on this branch, nothing more to lift. (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
+- Part B (index pass): the repo `CLAUDE.md` line about the marketing repo says `store-landscape/` stays until part B; it has moved now, so only `youtube/` and `store/` remain (youtube moves in B5). (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
 
 #### Not yet verified
 - [session] A test flyer pack made in `D:\DinoMarketing` with `ad-builder` (needs ChatGPT in Chrome).
@@ -118,3 +134,8 @@
 - .github/scripts/check-no-tracked-books.mjs:1 header comment and step names in pr-gate.yml:39 and dino-store.yml:55 still say content/dino only (reviews/694a-high.md #4)
 - tests/Dino/DinoReader.Tests/DinoIconFilesTests.cs:152 `unused` in PictureFolders is dead, and the old-icon scan no longer covers the moved pictures (reviews/694a-high.md #5)
 - .github/scripts/site-checks-needed.test.mjs:16 the test encodes "the folder moved" as a behaviour contract (reviews/694a-high.md #6)
+- Part B: tools/emulator/store-captions.ps1:15 header still names docs/store-listings/screenshots/<app>/<form>/ as the raw shots path (reviews/694b-review-1-2.md #2)
+- Part B: tools/emulator/store-screenshots.ps1:33 (and store-captions.ps1:30) no existence check for the default marketing root D:\DinoMarketing (reviews/694b-review-1-2.md #4)
+- Part B: tools/emulator/store-screenshots.ps1:341 a custom -OutRoot run overwrites the tracked repo frame-info.json (reviews/694b-review-2.md #1)
+- Part B: tools/emulator/store-captions.ps1:317 -ShotsRoot is ignored for frame-info.json (reviews/694b-review-2.md #2)
+- Part B: tools/emulator/store-screenshots.ps1:341 Set-Content throws for an app/form with no repo folder (reviews/694b-review-2.md #3)
