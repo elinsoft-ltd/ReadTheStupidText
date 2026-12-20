@@ -1,0 +1,220 @@
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+using Microsoft.Maui.Controls.Shapes;
+
+namespace DinoReader;
+
+// Slice 648 D1 (boards Main, MemberMain, phone layout): the store home. The rules (which rows and tiles show, their books and order) are DinoReader.Core's StoreHome; this file only draws them.
+// The rows are built again only when what they hold changed (the plan's key), never for a price read: each card follows its StoreRow itself (StoreCardView).
+public partial class StorePage
+{
+	private const double HomeSidePad = 18;
+	private const double HomeCardWidth = 118;
+	private const double HomeCardGap = 12;
+	private const double HomeRowTitleSize = 19;
+	private const double HomeLineSize = 12.5;
+	private const double SeeAllSize = 14;
+	private const double TouchTarget = 44;
+	private const double TileHeight = 60;
+	private const double TileRadius = 16;
+	private const double TileIconSize = 24;
+	private const int TileColumns = 2;
+	private const double LabelSize = 13;
+	private const double GroupGap = 14;
+	private const string StoreSeeAllFreeId = "StoreSeeAllFree";
+	private const string JustArrivedId = "StoreJustArrived";
+	private static readonly Color Ink = Color.FromArgb("#2b2540");
+	private static readonly Color Quiet = Color.FromArgb("#5a5470");
+	private static readonly Color Link = Color.FromArgb("#5B57E8");
+
+	private string _homeKey = string.Empty;
+
+	// Draws the home from the rows. Nothing is rebuilt when the plan, the app language and the just-arrived books are what they were.
+	private void RenderHome()
+	{
+		StoreHomePlan<StoreRow> plan = StoreHome.Plan(_allRows, r => r.Item, _justArrivedIds);
+		HomeAllBooksLabel.Text = AppResources.Store_AllBooks;
+		SemanticProperties.SetDescription(HomeAllBooksPress, AppResources.Store_AllBooks);
+		string key = HomeKeyOf(plan);
+		if (key == _homeKey)
+		{
+			return;
+		}
+
+		_homeKey = key;
+		ReleaseHomeCards();
+		HomeRows.Children.Clear();
+		if (plan.ShowFree)
+		{
+			HomeRows.Children.Add(NewHomeRow(AppResources.StoreHome_FreeBooks, AppResources.StoreHome_FreeLine, StoreSeeAllFreeId, null, plan.Free, StoreHome.FreeFilter));
+		}
+
+		if (plan.Highlights.Count > 0)
+		{
+			HomeRows.Children.Add(NewHighlights(plan));
+		}
+
+		FillTiles(plan.Tiles);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreHome] shown free={plan.Free.Count} highlights={string.Join('+', plan.Highlights.Select(r => r.Kind))} tiles={plan.Tiles.Count}");
+#endif
+	}
+
+	private string HomeKeyOf(StoreHomePlan<StoreRow> plan) =>
+		string.Join('|', LanguageChoice.Current(), string.Join(',', plan.Free.Select(r => r.Item.Id)), string.Join(';', plan.Highlights.Select(h => h.Kind + ":" + string.Join(',', h.Books.Select(r => r.Item.Id)))), string.Join(',', plan.Tiles), _justArrivedIds.Count);
+
+	private VerticalStackLayout NewHighlights(StoreHomePlan<StoreRow> plan)
+	{
+		var stack = new VerticalStackLayout { Spacing = HomeRowGap };
+		stack.Children.Add(NewGroupLabel(AppResources.StoreHome_Highlights, HomeSidePad));
+		foreach (StoreHomeRow<StoreRow> row in plan.Highlights)
+		{
+			string? sectionId = row.Kind == StoreHighlightRow.JustArrived && _justArrivedIds.Count > 0 ? JustArrivedId : null; // the notification's books lead this row: a flow finds it by this id
+			stack.Children.Add(NewHomeRow(StoreHomeText.RowTitle(row.Kind), StoreHomeText.RowLine(row.Kind), StoreHomeText.SeeAllId(row.Kind), sectionId, row.Books, StoreHome.FilterOf(row.Kind)));
+		}
+
+		return stack;
+	}
+
+	// The board's gap between sections is 22 from a row's last card to the next title's top; the app's title row is 44 high with the title centred, 10.5 lower than the board's 24 high row, so 22 - 10.5 lies between the rows of the Highlights group.
+	private const double HomeRowGap = 11.5;
+	private const double HomeLineOverlap = 9; // the line label's top lies this far inside the 44 high title row: its centre is 21 under the title's centre
+	private const double GroupLabelOverlap = 10; // the board's HIGHLIGHTS heading has margin-bottom -10
+
+	private static Label NewGroupLabel(string text, double sidePad) => new()
+	{
+		Text = text,
+		FontSize = LabelSize,
+		FontAttributes = FontAttributes.Bold,
+		CharacterSpacing = 0.6,
+		TextColor = Quiet,
+		Margin = new Thickness(sidePad, 0, sidePad, -GroupLabelOverlap),
+	};
+
+	// One row: the title with "See all" at the end (Auto, * columns would cut a long title; a star title column and an Auto link measure right), its line, then the covers that scroll sideways.
+	private VerticalStackLayout NewHomeRow(string title, string line, string seeAllId, string? sectionId, IReadOnlyList<StoreRow> books, StoreChoice seeAll)
+	{
+		var header = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)], ColumnSpacing = HomeCardGap, Margin = new Thickness(HomeSidePad, 0) };
+		header.Add(new Label { Text = title, FontSize = HomeRowTitleSize, FontAttributes = FontAttributes.Bold, TextColor = Ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 }, 0);
+		header.Add(NewSeeAll(title, seeAllId, seeAll), 1);
+		var cards = new HorizontalStackLayout { Spacing = HomeCardGap, Padding = new Thickness(HomeSidePad, 0) };
+		foreach (StoreRow book in books)
+		{
+			StoreCardView card = NewRowCard(book, HomeCardWidth);
+			_homeCards.Add(card);
+			cards.Children.Add(card);
+		}
+
+		var scroll = new ScrollView { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = cards };
+		// Slice 648 D item 5 (board Main): the title row is 44 high for "See all"'s touch area, but the board's title row is about 24 high with the line 2 under it; the line is pulled up over the row's empty lower part (it takes no touch), so the title centre and the line centre are 21 apart as on the board, never 33.
+		var lineLabel = new Label { Text = line, FontSize = HomeLineSize, TextColor = Quiet, InputTransparent = true, Margin = new Thickness(HomeSidePad, -HomeLineOverlap, HomeSidePad, 8) };
+		var section = new VerticalStackLayout { Spacing = 0, Children = { header, lineLabel, scroll } };
+		if (sectionId is not null)
+		{
+			section.AutomationId = sectionId;
+		}
+
+		return section;
+	}
+
+	private Label NewSeeAll(string rowTitle, string id, StoreChoice filter)
+	{
+		var seeAll = new Label { Text = AppResources.StoreHome_SeeAll, AutomationId = id, FontSize = SeeAllSize, FontAttributes = FontAttributes.Bold, TextColor = Link, HeightRequest = TouchTarget, MinimumWidthRequest = TouchTarget, VerticalTextAlignment = TextAlignment.Center, HorizontalTextAlignment = TextAlignment.End };
+		SemanticProperties.SetDescription(seeAll, AppResources.Format(AppResources.StoreHome_SeeAllOf, rowTitle)); // a screen reader says which row it opens
+		AutomationProperties.SetIsInAccessibleTree(seeAll, true);
+		var tap = new TapGestureRecognizer();
+		tap.Tapped += (_, _) => OpenAllBooks(filter); // no-tap-count: opening All books is navigation
+		seeAll.GestureRecognizers.Add(tap);
+		return seeAll;
+	}
+
+	// The cards of the rows that were drawn are let go of (their watch on the row ends) before the rows are drawn again.
+	private readonly List<StoreCardView> _homeCards = [];
+
+	private void ReleaseHomeCards()
+	{
+		foreach (StoreCardView card in _homeCards)
+		{
+			card.Row = null;
+		}
+
+		_homeCards.Clear();
+	}
+
+	// BROWSE BY THEME: the tiles that qualify, two to a row; the label and the grid are hidden when none does.
+	private void FillTiles(IReadOnlyList<StoreTile> tiles)
+	{
+		HomeThemes.IsVisible = tiles.Count > 0;
+		HomeThemesLabel.Text = AppResources.StoreHome_ByTheme;
+		HomeTiles.Children.Clear();
+		HomeTiles.RowDefinitions.Clear();
+		for (int i = 0; i < tiles.Count; i++)
+		{
+			if (i % TileColumns == 0)
+			{
+				HomeTiles.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+			}
+
+			HomeTiles.Add(NewTile(tiles[i]), i % TileColumns, i / TileColumns);
+		}
+	}
+
+	// A tile: 60 high, radius 16, a 24 px line icon and the name (a Grid with Auto, * columns, so the name wraps instead of being cut).
+	private View NewTile(StoreTile tile)
+	{
+		string name = StoreHomeText.TileName(tile);
+		var inside = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 10, VerticalOptions = LayoutOptions.Center };
+		inside.Add(NewTileIcon(tile), 0);
+		inside.Add(new Label { Text = name, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Ink, VerticalOptions = LayoutOptions.Center }, 1);
+		var border = new Border
+		{
+			MinimumHeightRequest = TileHeight, // review s648d 9: the tile grows with a long name (de, ru, fi, a large system font), the name is never cut
+			Padding = new Thickness(14, 8),
+			BackgroundColor = TileFill(tile),
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = TileRadius },
+			Content = inside,
+			AutomationId = "StoreTheme" + tile,
+		};
+		SemanticProperties.SetDescription(border, name);
+		AutomationProperties.SetIsInAccessibleTree(border, true);
+		var tap = new TapGestureRecognizer();
+		tap.Tapped += (_, _) => OpenAllBooks(StoreHome.FilterOf(tile)); // no-tap-count: opening All books is navigation
+		border.GestureRecognizers.Add(tap);
+		return border;
+	}
+
+	private static Microsoft.Maui.Controls.Shapes.Path NewTileIcon(StoreTile tile) => new()
+	{
+		Data = (Geometry)new PathGeometryConverter().ConvertFromInvariantString(TileGlyph(tile))!,
+		Stroke = new SolidColorBrush(Ink),
+		StrokeThickness = 2,
+		StrokeLineCap = PenLineCap.Round,
+		StrokeLineJoin = PenLineJoin.Round,
+		Aspect = Stretch.Uniform,
+		WidthRequest = TileIconSize,
+		HeightRequest = TileIconSize,
+		VerticalOptions = LayoutOptions.Center,
+	};
+
+	private static Color TileFill(StoreTile tile) => Color.FromArgb(tile switch
+	{
+		StoreTile.Bedtime => "#E3E0FF",
+		StoreTile.Animals => "#DFF0DA",
+		StoreTile.Funny => "#FFF0C2",
+		StoreTile.FairyTales => "#FFE3D6",
+		StoreTile.ShortReads => "#D9EEF5",
+		_ => "#F3E6F7",
+	});
+
+	// The tiles' line icons on the 24-unit grid: a moon, a paw, a smile, a sparkle, a clock and a gift.
+	private static string TileGlyph(StoreTile tile) => tile switch
+	{
+		StoreTile.Bedtime => "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+		StoreTile.Animals => "M12 11.5c-3 0-5.5 2-5.5 4.2 0 1.6 1.4 2.6 3 2.6.9 0 1.5-.4 2.5-.4s1.6.4 2.5.4c1.6 0 3-1 3-2.6 0-2.2-2.5-4.2-5.5-4.2zM4.6 10a1.4 1.9 0 1 0 2.8 0a1.4 1.9 0 1 0-2.8 0M8.6 6.5a1.4 1.9 0 1 0 2.8 0a1.4 1.9 0 1 0-2.8 0M12.6 6.5a1.4 1.9 0 1 0 2.8 0a1.4 1.9 0 1 0-2.8 0M16.6 10a1.4 1.9 0 1 0 2.8 0a1.4 1.9 0 1 0-2.8 0",
+		StoreTile.Funny => "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8.5 14.5c.9 1.5 2.1 2.2 3.5 2.2s2.6-.7 3.5-2.2M9 9.5v.01M15 9.5v.01",
+		StoreTile.FairyTales => "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z",
+		StoreTile.ShortReads => "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2",
+		_ => "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-4-2-5 1",
+	};
+}

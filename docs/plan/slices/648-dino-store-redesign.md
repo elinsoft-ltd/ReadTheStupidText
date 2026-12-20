@@ -329,14 +329,69 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 **D. Store home, All books and filters**
 
-**Touches, part D:** `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.Core/StoreHome.cs` (new), `src/Dino/DinoReader.Core/StoreFilter.cs`, `src/Dino/DinoReader.Core/StoreFilterSelection.cs`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
-**Waits for:** A, B, C
+**Touches, part D:** `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.Core/StoreHome.cs` (new), `src/Dino/DinoReader.Core/StoreFilter.cs`, `src/Dino/DinoReader.Core/StoreFilterSelection.cs`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `src/Dino/DinoReader.App/Testing/`, `src/Dino/DinoReader.App/ShelfHeader.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `tools/emulator/screenshot-frames.json`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Waits for:** A, B, C (all merged)
 
-- [ ] **D1.** Store home (boards 1, 6), phone layout: the Free books row with every free book (with its line and "See all"), the HIGHLIGHTS label and the three rows with subtitle and "See all", BROWSE BY THEME tiles, the "All books" button. Cards show the price pill, the green "Free" pill, or for a member the gold "Included" pill. The subscription card, the age chips and the author picker are removed. Rows and tiles follow the hide rules in *Decisions*, worked out in a pure, unit-tested `StoreHome`. Loading, offline and empty states stay.
-- [ ] **D2.** All books (boards 1a, 1b): one grid of every book, the filter chips with ×, "Add filter", the count line. "See all" and a theme tile open it with that filter set.
-- [ ] **D3.** The filter sheet (board 1c): Highlights, Themes, Age, Price, "Clear all", "Show N books" with the live count (a sheet on the phone, a pop-up on iPad; Windows and Duo show it as an always-open panel without the button, "Clear all" only while a filter is on). A theme with fewer than 3 books is not offered.
-- [ ] **D4.** The new-books notification still lands on its books: they come first in the Just arrived row with the gold edge, and the row is cleared when the corner locks.
-- [ ] **D5.** Tests: `StoreHome` (free row, each highlight row, the 3-book minimum, hidden rows), the filter rules (inside a group, across groups, Not on my shelf, the count line's text), the member pills. One scripted flow on Android and on iOS: home, See all, add a filter, remove it, open a book.
+*Claimed 2026-12-19, draft PR.* Settled before building (part D, planning session, not the owner):
+
+- The mock draws no "Restore purchases" link and no footer note on the store home. Both stay, at the bottom of the home under the "All books" button: a parent who bought single books needs Restore on a new phone, and the stores require it. Its result messages and the 402 strip's link keep working.
+- Everything the old list page did is kept on the home, or on All books where it is about the list: the loading state, the list error with Try again, the offline list, the empty state, the one "Checking prices..." strip, pull or refresh on return, the member badge, the scroll position when a book page closes, and the phone's Back (filter sheet, then book page, then All books, then home).
+- All books opens over the home inside the Store tab, as the book page does (part C). A book opened from All books returns to All books with its filters and scroll position; from the home, to the home.
+- The download event's "age filter set" and "author filter set" values (Slice 134) stay in the event: the first is true when an Age filter is on in All books, the second is always false now. New usage events belong to part E (E5).
+- "Short reads" is a theme filter worked out from the minutes (5 or less); a book with no minutes is not a short read. The Free tile opens All books with the Price filter Free.
+- A filter that no book in the list carries is not offered, except that a filter already on stays shown until it is removed. With no match the grid says so in one line and the chips stay.
+- Phone layout only. A wide screen keeps working with the phone layout until part F; Windows must build and open.
+
+
+- [x] **D1.** Store home (boards 1, 6), phone layout: the Free books row with every free book (with its line and "See all"), the HIGHLIGHTS label and the three rows with subtitle and "See all", BROWSE BY THEME tiles, the "All books" button. Cards show the price pill, the green "Free" pill, or for a member the gold "Included" pill. The subscription card, the age chips and the author picker are removed. Rows and tiles follow the hide rules in *Decisions*, worked out in a pure, unit-tested `StoreHome`. Loading, offline and empty states stay.
+- [x] **D2.** All books (boards 1a, 1b): one grid of every book, the filter chips with ×, "Add filter", the count line. "See all" and a theme tile open it with that filter set.
+- [x] **D3.** The filter sheet (board 1c): Highlights, Themes, Age, Price, "Clear all", "Show N books" with the live count (a sheet on the phone, a pop-up on iPad; Windows and Duo show it as an always-open panel without the button, "Clear all" only while a filter is on). A theme with fewer than 3 books is not offered.
+- [x] **D4.** The new-books notification still lands on its books: they come first in the Just arrived row with the gold edge, and the row is cleared when the corner locks.
+- [x] **D5.** Tests: `StoreHome` (free row, each highlight row, the 3-book minimum, hidden rows), the filter rules (inside a group, across groups, Not on my shelf, the count line's text), the member pills. One scripted flow on Android and on iOS: home, See all, add a filter, remove it, open a book.
+  *Built (part D, run on the Android emulator and the iPhone simulator, see "Checked (part D)"):* the unit tests (`StoreHomeTests`, `StoreFilterTests`, `StoreFilterSelectionTests`, updated `StoreListChangeGuardTests`) and the new flow `store-home.yaml` with the helper `helpers/open-store-book.yaml` are written; `store-age-chips.yaml` and `store-age-chips-all-taps.yaml` are removed; `store-book-page.yaml` uses the helper. Moved to the new Store (follow-up): every flow that tapped a card, age chip, author row or the subscription card now reaches its book through the helper (it opens All books only when not already there, so it works from the home, with the default test list and for a book in no home row): `store-not-for-sale`, `store-get-gate`, `store-prices-retry`, `store-payment-required`, `store-server-errors`, `ios-store-payment-required`, `ios-store-prices-retry`, `ios-store-server-errors`, `paid-books`, `store-restore`, `after-onboarding-shelf-store`, `ios-store-settings-restore`, `store-tags`, `store-tags-unknown`, `dino-landscape-store`, `dino-landscape-store-tablet`, `dino-redesign-store-settings` (log marker now `[Redesign] store content=`), `dino-plus-page` (Plus opens from a paid book's Dino Plus button), `ios-subscription-flip`, `subscription`. Subscription-card facts are checked on the member sheet or Plus page; dropped on purpose: the ended-state card title and its "locked and hidden" line (the Books-tab banner already asserts the locked-book fact), the list's second `$0.99` Buy pill and "Included" tag (the book page asserts them), the `StoreSubscriptionTitle` scroll anchors, the `store-tag-*` badge ids (highlight rows `StoreSeeAllFavourites`/`StoreSeeAllPopular` replace them) and the tablet two-column check (part F).
+
+*Built (part D):* the pure `StoreHome` and the new filter rules (`DinoReader.Core/StoreHome.cs`, `StoreFilter.cs`, `StoreFilterSelection.cs`; the age bands and the author picker are gone), the store home, All books and the filter sheet (`Store/StorePage.Home.cs`, `StorePage.AllBooks.cs`, `StorePage.Filter.cs`, `StoreCardView.cs`, `StoreHomeText.cs`), the strings in every language (`Resources/Strings/Features/StoreHome.<lang>.resx`, `AppResources.StoreHome.cs`), the just-arrived books leading the Just arrived row (`NewBooks/StorePage.JustArrived.cs`). Removed as unused: the strings `Store_AllAges`, `Store_AgeUpTo5`, `Store_Age6To9`, `Store_Author`, `Store_Anyone` and `Store_NoMatch` (property and key in all 18 resx files), and the old list's `shot-book-list` frame now points at board 1a. The Dino icon (34 dp, radius 10) shows before "Store" in the phone header (`ShelfHeader.cs`, outside part D's Touches, asked by the coordinator; the same title row, not a second title). RTL does not mirror rows or chevrons (Decision 100: layout never mirrors), a deviation from the mock's mirrored boards.
+
+*Added after the first build (part D):*
+- Under the phone's bottom bar the header row is hidden while All books, a book page or the Plus page is open; those pages have their own fixed Back row (chevron 9x15.4). Beside a rail only the content title row goes.
+- Bold text: `Fredoka-SemiBold.ttf` (Android drew the variable Fredoka's Bold as regular). `DinoFonts.ApplyBold` / `ApplyBoldTree` and `UiBoldRules` (`DinoReader.Core`) choose the face, and the rule follows text changes. `ShelfHeader`'s title uses it, so the Books, Playlists and Settings titles changed too.
+- Home spacing, wrapping chips, a bold book title, the Plus page left-aligned with a capped covers row and wrapping benefits, dividers in the member sheet.
+- `AspectRatioView` counts a maximum width while measuring.
+- The payment-problem title fix and the grace handling of the member sheet (commits c6816afd6 and de5130a9f).
+- A page that laid itself out endlessly on All books was fixed; `LayoutPassTrace.NoteWhenSettled` (Debug) writes `[AllBooks] settled`, which a flow waits for.
+- The `subscription` flow was split in two (`subscription`, `subscription-big-shelf`). `DinoTestCommands.BigShelf.cs` now lists its copies (Debug only).
+
+#### Checked (part D)
+
+- `DinoReader.Tests` 6822 passed, 0 failed, 1 skipped on de5130a9f; `Shared.Tests` 1886 passed and an iOS Debug build with 0 errors on an earlier part D build.
+- Android emulator (Debug, de5130a9f) PASS: `dino-plus-page`, `store-book-page`, `store-restore`, `store-tags`, `store-home`, `paid-books`, `store-prices-retry`, `store-payment-required`, `store-server-errors`, `new-books-banner`, `store-not-for-sale` (with the uncommitted flow edit: it now scrolls up to the message, because the home keeps its scroll position), `after-onboarding-shelf-store`, `first-run-to-settings`, `dino-landscape-store`, `dino-landscape-store-tablet`. On 6b59e8b31 PASS: `subscription`, `subscription-big-shelf`. On older part D builds PASS: `store-tags-unknown`, `store-get-gate`.
+- iPhone simulator on de5130a9f PASS: `dino-plus-page` (run 50561784080), `store-book-page` (50561792744), `store-home` (50563713741). On 6b59e8b31: `subscription-big-shelf` (50556606596). On older part D builds: `ios-store-prices-retry` (50545113409), `ios-store-payment-required` (50545126305), `ios-store-server-errors` (50545139259), `ios-store-settings-restore` (50547593756).
+
+#### Known and accepted (part D)
+
+- The member badge sits on its own line, so the content moves about 42 dp when it appears.
+- "Every book with Dino Plus · from ..." wraps to two lines on Android.
+- Rows and chevrons are not mirrored right to left (Decision 100).
+- The "Listen to 2 pages free" button belongs to part E.
+
+#### Not yet verified (part D)
+
+- TalkBack hiding of the covered home (the home stays out of the accessibility tree under All books, the filter sheet and a book page).
+- Windows only compiled (Debug), not opened; `tools/desktop-vm/checks/dino-keyboard.ps1` not run in the VM.
+- The header's fit with the member badge in other languages; long text in uk, de, ru, fi and fa; Persian, Arabic and Turkish bold.
+- The Best value badge's margin right to left; the look of the payment-problem sheet.
+- The member sheet has no ScrollView and may clip Manage and Close on a short or sideways phone (candidate for part F).
+- Status bar colour and top inset under the sub pages; Back keeps the home's scroll position; Back stays on top in a long All books list.
+- The Plus page covers on a 360 dp phone.
+- Not run: `dino-redesign-store-settings` (fails on main, Slice 690) and `ios-subscription-flip` (known failure on main, Slice 689). The iPhone part of `subscription.yaml` cannot run on the simulator.
+
+#### To lift in the index pass (part D)
+
+- For `src/Dino/DinoReader.App/CLAUDE.md`: `Fredoka-SemiBold.ttf` is a static wght=600 instance made with fontTools from `Fredoka.ttf`; regenerate it if that changes. Bold Fredoka text goes through `DinoFonts.ApplyBold`, never only a Bold attribute. Never set a child's HeightRequest from SizeChanged inside a CollectionView cell: use `AspectRatioView`. A Grid's MaximumWidthRequest only clamps the result, star columns resolve from the unclamped width, and a Fill view with a finite maximum width is centred. HorizontalStackLayout and Auto columns give children unlimited width: use `Auto,*`. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For the test rules: after a device run read `[Layout] slow page=` in the log; a count that keeps climbing is an app bug even when the flow passes. On the iPhone simulator the real store list is read before the pretend store, so a flow leaves at least one book unsold.
+- Finding for Slice 690: the endless layout while the phone is sideways also happens on the Books tab, before the Store is opened (`dino-landscape-store`, 2026-12-20: 1280 passes in 11.6 s), so the Store and Settings tabs are not the cause on their own; the two landscape store flows pass while it happens. main without part D (6e3510886) does the same on the Books tab: 1280 passes in 11.6 s before the Store is opened (same flow, 2026-12-20), so part D did not cause it.
+- Slice 689: its work item 1 is done by part D (`DinoTestCommands.BigShelf.cs` now lists the copies, Debug only; `subscription-big-shelf` passed on Android on 6b59e8b31 and on the iPhone simulator, run 50556606596) and item 5 is done (`dino-plus-page.yaml` no longer mentions "Good Enough"; it passed on both platforms on de5130a9f). Items 2, 3, 4 and 6 are not touched by part D.
+- Finding, not confirmed: ordinary Fredoka text looks thinner than the board on Android; the variable font probably draws at its light default.
 
 **E. Free preview**
 
@@ -422,3 +477,65 @@ Part A findings files (outside the repo): `reviews/s648a-high.md`, `reviews/s648
 - review read: `reviews/s648c-check4.md` findings 3/3 "rewrites the cached cover on every list call" - 1 fixed; 2 and 3 skipped (below).
 - Skipped #2 (`reviews/s648c-check4.md`): "rewrites the cached cover on every list call" - small, Debug test hook only; reason not recorded by the fixer.
 - Skipped #3 (`reviews/s648c-check4.md`): "fixed TestCoverExtension" - small; it affects only the Debug test hook, and the four test packages share one format (reconstructed).
+
+Part D findings files (outside the repo, in the worktrees' `reviews/` folder; check with `--root D:/ReadTheStupidText-worktrees`). Every important finding was fixed. Where a file has no Outcome section the fixer's reason is not recorded.
+
+- review read: `reviews/s648d-high.md` findings 12/12 "Opening All books calls `AllBooksList.ScrollTo(0, position: Start)`" - 1 to 5 (important) and 9 fixed (its Outcome section); 6, 7, 8, 10, 11, 12 skipped (below).
+- Skipped #6 (`reviews/s648d-high.md`): "ChangeSelection posts RenderAllBooks, which does not check `_allBooksOpen`." - small; reason not recorded.
+- Skipped #7 (`reviews/s648d-high.md`): "SetProgress raises CardDescription on every percent" - small; reason not recorded.
+- Skipped #8 (`reviews/s648d-high.md`): "Every home row builds all its cards at once" - small; reason not recorded.
+- Skipped #10 (`reviews/s648d-high.md`): "The cover height is set from `Width` only after the first layout" - small; reason not recorded (the later `AspectRatioView` change touches the same cell).
+- Skipped #11 (`reviews/s648d-high.md`): "The Just arrived row leads with the notification's books" - small; reason not recorded.
+- Skipped #12 (`reviews/s648d-high.md`): "The home's rebuild key holds book ids, not row objects." - small; reason not recorded (the reviewer found no reachable failure today).
+- review read: `reviews/s648d-check.md` findings 4/4 "The Included pill (the only pill with a star)" - 0 important; 1 to 4 small, listed and not fixed.
+- Skipped #1 (`reviews/s648d-check.md`): "The Included pill (the only pill with a star)" - small; reason not recorded.
+- Skipped #2 (`reviews/s648d-check.md`): "Unconfirmed assumption behind the flow edits of fix 3 and 4" - small; reason not recorded.
+- Skipped #3 (`reviews/s648d-check.md`): "lies under every overlay (they span rows 0 and 1)" - small; reason not recorded.
+- Skipped #4 (`reviews/s648d-check.md`): "The flow scrolls down to StoreSeeAllPopular" - small; reason not recorded.
+- review read: `reviews/s648d-devicefix.md` findings 2/2 "a quick close and reopen leaves two chains alive" - 0 important; 2 small, listed and not fixed.
+- Skipped #1 (`reviews/s648d-devicefix.md`): "a quick close and reopen leaves two chains alive" - small, Debug only; reason not recorded.
+- Skipped #2 (`reviews/s648d-devicefix.md`): "`childOf` on the AutomationId of a layout container" - small; reason not recorded (the flows passed on both platforms).
+- review read: `reviews/s648d-gracefix.md` findings 4/4 "StorePage.xaml no longer parses and the MAUI XAML compile" - 1 (important, the missing space between attributes) and 2 (the missing space in `StateLine`) fixed; 3 and 4 skipped (below).
+- Skipped #3 (`reviews/s648d-gracefix.md`): "has no ScrollView; the grace state now adds" - small; reason not recorded (listed under Not yet verified as a candidate for part F).
+- Skipped #4 (`reviews/s648d-gracefix.md`): "still say the Store's subscription card has the one Dino Plus button" - small; reason not recorded.
+- review read: `reviews/s648d-gracefix2.md` findings 4/4 "header comment (lines 2-4) still describes the removed Store subscription card" - 0 important; 1 to 4 small, listed and not fixed.
+- Skipped #1 (`reviews/s648d-gracefix2.md`): "still describes the removed Store subscription card" - small; reason not recorded.
+- Skipped #2 (`reviews/s648d-gracefix2.md`): "the new test has no case for Grace with no end date" - small; reason not recorded.
+- Skipped #3 (`reviews/s648d-gracefix2.md`): "the Active member sheet in this flow never asserts" - small; reason not recorded.
+- Skipped #4 (`reviews/s648d-gracefix2.md`): "the member sheet has no ScrollView and the grace state is now about 34 pt taller" - small; reason not recorded (Not yet verified lists it).
+- review read: `reviews/s648d-mockfix.md` findings 5/5 "six `# expect-log: [Subscription] card visible=...` markers" - 1 to 3 (important) fixed; 4 and 5 skipped (below).
+- Skipped #4 (`reviews/s648d-mockfix.md`): "row 0 hidden by a binding to MemberBadge.IsVisible" - small, not promoted (the boards draw other gaps there); the 42 dp move is listed under Known and accepted.
+- Skipped #5 (`reviews/s648d-mockfix.md`): "side gaps still differ from the 18 rule once the host margin is 0" - small, not promoted (the boards draw other gaps there).
+- review read: `reviews/s648d-flowfix.md` findings 7/7 "After the 4 s sleep only a screenshot records the Store's outcome" - 0 important; 1 to 7 small, listed and not fixed.
+- Skipped #1 (`reviews/s648d-flowfix.md`): "StoreHome (a Grid) and StoreEmpty (a VerticalStackLayout) are layouts" - small; reason not recorded.
+- Skipped #2 (`reviews/s648d-flowfix.md`): "The iOS branch still sells gingerbread-man and three-little-pigs" - small; reason not recorded.
+- Skipped #3 (`reviews/s648d-flowfix.md`): "the shelf title can be hidden on narrow screens" - small; reason not recorded.
+- Skipped #4 (`reviews/s648d-flowfix.md`): "runs right after enter-grown-up with no wait for the store to be drawn" - small; reason not recorded.
+- Skipped #5 (`reviews/s648d-flowfix.md`): "The four-state id regex means a Store stuck on loading" - small; reason not recorded.
+- Skipped #6 (`reviews/s648d-flowfix.md`): "After the 4 s sleep only a screenshot records the Store's outcome" - small; reason not recorded.
+- Skipped #7 (`reviews/s648d-flowfix.md`): "is stale: the column count is gone" - small; reason not recorded.
+- review read: `reviews/s648d-boardfix.md` findings 7/7 "Bold labels whose text is set after the face walk keep a face chosen" - 1 and 2 (important) fixed (its Outcome section); 3 to 7 skipped (below).
+- Skipped #3 (`reviews/s648d-boardfix.md`): "Only letters above U+00FF choose the fallback face" - small; reason not recorded.
+- Skipped #4 (`reviews/s648d-boardfix.md`): "walks the whole home on every `RenderStore`" - small; reason not recorded.
+- Skipped #5 (`reviews/s648d-boardfix.md`): "`ApplyBarHeaderRow` reads `ShownTab` while `ApplyTabShape` reads" - small; reason not recorded.
+- Skipped #6 (`reviews/s648d-boardfix.md`): "The title change (item 4) reaches the Books, Playlists and Settings tabs" - small; reason not recorded (the change is listed under "Added after the first build").
+- Skipped #7 (`reviews/s648d-boardfix.md`): "The 8 px chip gap is a physical right margin." - small, unconfirmed; reason not recorded (right to left stays under Not yet verified).
+- review read: `reviews/s648d-boardfix2.md` findings 5/5 "`IsBold` takes the SemiBold family as the bold marker" - 0 important; 1 to 5 small, listed and not fixed.
+- Skipped #1 (`reviews/s648d-boardfix2.md`): "do not check the element was bold" - small; reason not recorded.
+- Skipped #2 (`reviews/s648d-boardfix2.md`): "`IsBold` takes the SemiBold family as the bold marker" - small; reason not recorded.
+- Skipped #3 (`reviews/s648d-boardfix2.md`): "A bold span with other-script text inside a bold formatted label" - small, unconfirmed (no such label today); reason not recorded.
+- Skipped #4 (`reviews/s648d-boardfix2.md`): "sends the whole word to Fredoka plus Bold." - small, unconfirmed (needs a device); reason not recorded.
+- Skipped #5 (`reviews/s648d-boardfix2.md`): "`before` is read after `title.Text` is assigned" - small; reason not recorded.
+- review read: `reviews/s648d-boardfix3.md` findings 6/6 "The four Dino Plus covers are wider than a 360 dp phone's content" - 1 and 2 (important) fixed (its Outcome section); 3 to 6 skipped (below).
+- Skipped #3 (`reviews/s648d-boardfix3.md`): "Best value badge uses a physical right margin of 14" - small; reason not recorded (right to left stays under Not yet verified).
+- Skipped #4 (`reviews/s648d-boardfix3.md`): "is repeated by the `ApplyBoldTree(BookPage)` walk" - small, harmless as the reviewer wrote; reason not recorded.
+- Skipped #5 (`reviews/s648d-boardfix3.md`): "overhang leaves only 2 dp to whatever is above the Yearly card" - small; reason not recorded.
+- Skipped #6 (`reviews/s648d-boardfix3.md`): "The dividers depend on a -12 top margin" - small; reason not recorded.
+- review read: `reviews/s648d-boardfix4.md` findings 2/2 "The covers Grid is measured at the unclamped width" - 1 (important) fixed (its Outcome section); 2 skipped (below).
+- Skipped #2 (`reviews/s648d-boardfix4.md`): "but it does not mention that the measure still uses the unclamped" - small, a comment wording point; reason not recorded.
+- review read: `reviews/s648d-boardfix5.md` findings 2/2 "puts the covers row on the right in a right-to-left language" - 0 important; 1 and 2 small, listed and not fixed.
+- Skipped #1 (`reviews/s648d-boardfix5.md`): "The new guard only checks that the word MaximumWidthRequest appears" - small; reason not recorded.
+- Skipped #2 (`reviews/s648d-boardfix5.md`): "puts the covers row on the right in a right-to-left language" - small, unconfirmed; reason not recorded.
+- review read: `reviews/s648d-boardfix6.md` findings 2/2 "look at ids that live only in the book page" - 0 important; 1 and 2 small, listed and not fixed.
+- Skipped #1 (`reviews/s648d-boardfix6.md`): "The three assertNotVisible steps" - small and older than this part; the checks inside the book page later in the flow are the real ones.
+- Skipped #2 (`reviews/s648d-boardfix6.md`): "at the scroll position it was left" - small, a comment only; the flow works from either scroll position.

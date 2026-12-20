@@ -187,6 +187,14 @@ public class DinoPlusPageTests
     }
 
     [Fact]
+    public void ThePaymentProblem_HasItsOwnTitleInTheSheet_AndNoOtherStateHasOne()
+    {
+        Assert.Equal(AppResources.Sub_GraceTitle, SubscriptionCardText.MemberProblemTitle(Card(Record(SubscriptionState.InGrace, endsInDays: 3))));
+        Assert.Equal(string.Empty, SubscriptionCardText.MemberProblemTitle(Card(Record(SubscriptionState.Active))));
+        Assert.Equal(string.Empty, SubscriptionCardText.MemberProblemTitle(Card(Record(SubscriptionState.Trial, endsInDays: 5))));
+    }
+
+    [Fact]
     public void TheBrandName_ReplacesTheOldSubscriptionTitle()
     {
         Assert.Equal("Dino Plus", AppResources.Sub_Title);

@@ -90,7 +90,7 @@ onFlowComplete:
           text: Open
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 60000
 # The red note never shows on this page (the retries or the one message replace it). There is no "message not shown yet" check here: on the iOS simulator the optional "Open in" waits above can take 20 s or more,
 # so by the time this step runs the schedule (2, 5 and 15 s) may already be used up and the message already up (run 50492699756: store opened 13:41:51, message shown 13:42:16, check ran 13:42:18). "Not shown while retrying" is covered by the Android twin store-prices-retry.yaml.
@@ -104,31 +104,37 @@ onFlowComplete:
 - assertNotVisible: "This book can.t be bought right now.*"
 - assertNotVisible: "Buy .*Gingerbread.*"
 # Slice 648c: the buy button is on the book page. Open the book: it says the same message with its own Try again (no red note, no Buy button, no empty place).
-- scrollUntilVisible:
-    element: ".*Gingerbread.*"
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Gingerbread.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
 - extendedWaitUntil:
     visible:
       id: StoreBookPricesFailed
     timeout: 30000
-- assertNotVisible: "Buy .*Gingerbread.*"
+# The pages under the book page stay laid out and a covered card can match the same text (seen on Android: Maestro reads views marked not important for accessibility): from here the text lookups are scoped to StoreBookPage.
+- assertNotVisible:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
 # Try again once (on the book page): the remaining failures are answered by the schedule's own quiet retries, then a read answers and the Buy button appears on the page with no further tap.
 - tapOn:
     id: StoreBookPricesTryAgain
 - scrollUntilVisible:
-    element: "Buy .*Gingerbread.*"
+    element:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
     speed: 90
     timeout: 60000
-- assertNotVisible: "Prices couldn.t load.*"
-- assertNotVisible: "This book can.t be bought right now.*"
+- assertNotVisible:
+    text: "Prices couldn.t load.*"
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    text: "This book can.t be bought right now.*"
+    childOf:
+      id: StoreBookPage
 # Half 3: the prices are on screen, then the pretend store goes offline (the session's prices stay). The Buy pill stays; pressing it answers like a platform with no network
 # (IosPurchases.BuyAsync: the Buy-time product ask fails, StoreUnreachable) and the app shows its own dialog "Couldn't reach the store. Try again." with Try again and Cancel.
 - openLink: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&offline=1"
@@ -143,18 +149,29 @@ onFlowComplete:
       - tapOn:
           text: Open
 - scrollUntilVisible:
-    element: "Buy .*Gingerbread.*"
+    element:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
     speed: 90
     timeout: 30000
 - tapOn:
     text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible: "Couldn.t reach the store\\. Try again\\."
     timeout: 30000
 - tapOn: "Cancel"
 - scrollUntilVisible:
-    element: "Buy .*Gingerbread.*"
+    element:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
     speed: 90
     timeout: 30000
-- assertNotVisible: "This book can.t be bought right now.*"
+- assertNotVisible:
+    text: "This book can.t be bought right now.*"
+    childOf:
+      id: StoreBookPage

@@ -8,19 +8,13 @@
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
 # expect-log: HOOK skip-first-run ok
-# expect-log: [Subscription] card visible=True active=False monthly=True yearly=True
-# expect-log: [Subscription] card visible=True active=False monthly=True yearly=True kind=TrialUsed save=37 trial=False
-# expect-log: [Subscription] card visible=True active=False monthly=True yearly=True kind=Offer save=37 trial=True
 # expect-log: [Purchases] subscribe product=uk.sirous.dinoreader.sub.monthly withTrial=True
 # expect-log: [Purchases] subscription state=Trial grants=True
-# expect-log: [Subscription] card visible=True active=True
 # expect-log: HOOK fake-subscription ok expired
 # expect-log: [Purchases] subscription state=Expired grants=False
-# expect-log: [Subscription] card visible=True active=False monthly=True yearly=True kind=Ended save=37 trial=False locked=1
 # expect-log: [Purchases] subscribe product=uk.sirous.dinoreader.sub.yearly withTrial=False
 # expect-log: HOOK fake-subscription ok trial
 # expect-log: HOOK fake-subscription ok grace
-# expect-log: [Subscription] card visible=True active=True monthly=True yearly=True kind=Grace
 # expect-log: [Subscription] shelf total=4 shown=4 lapsed=1 grownUp=True
 # expect-log: [Subscription] shelf total=4 shown=3 lapsed=1 grownUp=False
 # expect-log: HOOK fake-subscription ok active
@@ -40,9 +34,7 @@
 # expect-log: HOOK fake-offline ok on
 # expect-log: [Subscription] banners locked=0 offline=shown
 # expect-log: HOOK fake-offline ok off
-# Slice 601 item 7: the big shelf and the stall meter's reports (the S21 run reads the worst stall of each: under 500 ms).
-# expect-log: HOOK big-shelf ok 16 sold=8
-# expect-log: [Main] worst stall ms=
+# Slice 648d: the 16-tile big shelf and the stall meter's reports (Slice 601 item 7) moved to subscription-big-shelf.yaml, so each flow stays under the 9-minute cap on the emulator.
 appId: uk.sirous.dinoreader.dbg
 name: A subscription opens every paid book; when it ends a subscription book greys out for parents and leaves the child's shelf, and renewing brings it back
 onFlowComplete:
@@ -121,30 +113,49 @@ onFlowComplete:
     file: helpers/ios-hook.yaml
     env:
       URL: "dino-test://enter-grown-up?tab=store"
+# The subscription card is gone from the Store (Slice 648d); the Store tab opens on its home.
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
-# The subscription card heads the list with both plans, the store's own price and the trial, then the terms and the links Apple and Google require.
-- extendedWaitUntil:
-    visible:
-      id: StoreSubscriptionCard
-    timeout: 30000
-# Slice 648 part B (mock board 5): the card's two plan pills are one Dino Plus button; it opens the Dino Plus page with Yearly (Best value) and Monthly at the store's own prices, the renewal line and the links.
-- assertVisible: "Dino Plus"
+# Slice 648 part B (mock board 5), moved by Slice 648d: the subscription card is gone from the Store, so the Dino Plus button of a paid book's page opens the Dino Plus page with Yearly (Best value) and Monthly at the store's own prices, the renewal line and the links.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: '.*Three Little Pigs.*'
+# The pages under the open one (All books, the home) stay in the view tree (Maestro on Android also reads views marked not important for accessibility): every text, and every id that can exist on two pages, is looked up only inside the top page (StoreBookPage, StorePlusPage, StoreMemberSheet or StoreAllBooksPage).
 - assertVisible:
-    id: StoreSubscriptionPlus
+    text: ".*Dino Plus.*"
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    id: StoreBookPlus
 - tapOn:
-    id: StoreSubscriptionPlus
+    id: StoreBookPlus
 - extendedWaitUntil:
     visible:
       id: StorePlusPage
     timeout: 30000
-- assertVisible: "Best value"
-- assertVisible: "Billed once a year"
-- assertVisible: "Billed every month"
-- assertVisible: '.*14\.99.*'
-- assertVisible: '.*1\.99.*'
+- assertVisible:
+    text: "Best value"
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: "Billed once a year"
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: "Billed every month"
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: '.*14\.99.*'
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: '.*1\.99.*'
+    childOf:
+      id: StorePlusPage
 - assertVisible:
     id: StorePlusContinue
 # The renewal line and the links sit below Continue, Restore and Redeem, off screen on a phone: scroll the page to them.
@@ -177,10 +188,19 @@ onFlowComplete:
     env:
       URL: "dino-test://fake-subscription?state=none&trial=used"
 - extendedWaitUntil:
-    visible: 'Renews by itself every month or every year.*'
+    visible:
+      text: 'Renews by itself every month or every year.*'
+      childOf:
+        id: StorePlusPage
     timeout: 30000
-- assertNotVisible: '7 days free for new subscribers.*'
-- assertVisible: '.*14\.99.*'
+- assertNotVisible:
+    text: '7 days free for new subscribers.*'
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: '.*14\.99.*'
+    childOf:
+      id: StorePlusPage
 # Back to a new subscriber: the trial shows again.
 - runFlow:
     when:
@@ -194,7 +214,10 @@ onFlowComplete:
     env:
       URL: "dino-test://fake-subscription?state=none&trial=ok"
 - extendedWaitUntil:
-    visible: '7 days free for new subscribers.*'
+    visible:
+      text: '7 days free for new subscribers.*'
+      childOf:
+        id: StorePlusPage
     timeout: 30000
 # Close the page: the earlier steps scrolled it down to the links and the back button sits at the top of its ScrollView, so scroll up to it first.
 - scrollUntilVisible:
@@ -206,30 +229,18 @@ onFlowComplete:
     id: StorePlusBack
 - assertNotVisible:
     id: StorePlusPage
-# Buy one book on its own first: a bought book must never be affected by the subscription later.
-# The subscription card heads the list and pushes the second Buy pill below the fold, so scroll to it.
-# Slice 648c: a card shows only its price pill; the Buy button is on the book page, so open the book by its title first.
-- scrollUntilVisible:
-    element:
-      text: '\$0\.99'
-      index: 1
-    timeout: 30000
-- scrollUntilVisible:
-    element:
-      text: '.*Three Little Pigs.*'
-    direction: UP
-    timeout: 20000
-- tapOn:
-    text: '.*Three Little Pigs.*'
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+# Buy one book on its own first: a bought book must never be affected by the subscription later. The Plus page returns to the book page of Three Little Pigs, where the Buy button is.
+- assertVisible:
+    id: StoreBookPage
 - tapOn:
     id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
 - extendedWaitUntil:
     notVisible:
       id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
     timeout: 60000
 - tapOn:
     id: StoreBookBack
@@ -238,34 +249,13 @@ onFlowComplete:
       id: StoreBookPage
     timeout: 20000
 # Subscribe monthly: the pretend sheet starts the trial; the card then says the subscription runs and its plan buttons are gone.
-# Slice 647 (emulator run, scrollUntilVisible centerElement FAILED after 29.3 s): Maestro's centerElement keeps scrolling until the element is off the viewport edge and, when the card is already at the top of the list and cannot move nearer the centre, spends the whole timeout on scrolls that move nothing. So the centring is not used on Android, where the button's frame is its visible part: the plain scroll stops at once when the button is fully visible.
-# Slice 621 item 19 (run 49921262461): the tap below completed, yet no `[Purchases] subscribe` marker came and the card kept its offer for 60 s. iOS reports a row's full frame even where the list clips it (see the Get pill below), so only iOS keeps the centring (as in the iOS runs that passed), after the card's title is brought into view with a plain scroll that returns at once when it is already visible.
+# Slice 648d: the subscription card is gone, so the plans open from the Dino Plus button of the other sold book's page (the old card scroll steps and their iOS centring workarounds are not needed on a page).
 - runFlow:
-    when:
-      platform: Android
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: StoreSubscriptionPlus
-          direction: UP
-          timeout: 20000
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: StoreSubscriptionTitle
-          direction: UP
-          timeout: 20000
-      - scrollUntilVisible:
-          element:
-            id: StoreSubscriptionPlus
-          direction: UP
-          timeout: 20000
-          centerElement: true
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: '.*Gingerbread.*'
 - tapOn:
-    id: StoreSubscriptionPlus
+    id: StoreBookPlus
     waitToSettleTimeoutMs: 500
 # Slice 648 part B: the Dino Plus page; Monthly then Continue is the old monthly button.
 - extendedWaitUntil:
@@ -277,49 +267,62 @@ onFlowComplete:
 - tapOn:
     id: StorePlusContinue
     waitToSettleTimeoutMs: 500
-- extendedWaitUntil:
-    visible: "You are subscribed. Every book is open."
-    timeout: 60000
+# Slice 648d: the card's "You are subscribed" line is now the member badge in the Store header (it shows on the home, so the page and All books are closed first).
 - assertNotVisible:
     id: StorePlusPage
-- assertNotVisible:
-    id: StoreSubscriptionPlus
-# Slice 397 (mock SB3): the state line names the trial's end and the price after it; Manage subscription is the card's button; the paid book carries the Included tag with its Get.
-- assertVisible: 'Free trial until .*Then .*1\.99 a month.*'
-- assertVisible:
-    id: StoreSubscriptionManage
-# Slice 648 part B: the Plus card is taller, so the row tags sit below the fold
-- scrollUntilVisible:
-    element:
-      text: "Included"
-    direction: DOWN
+- tapOn:
+    id: StoreBookBack
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreMemberBadge
+    timeout: 60000
+# Slice 397 (mock SB3), moved to the member sheet: the state line names the trial's end and the price after it; Manage subscription is the sheet's button.
+- tapOn:
+    id: StoreMemberBadge
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StoreMemberSheet
     timeout: 30000
-- assertVisible: "Included"
+- assertVisible:
+    text: 'Free trial until .*Then .*1\.99 a month.*'
+    childOf:
+      id: StoreMemberSheet
+- assertVisible:
+    id: StoreMemberManage
+- tapOn:
+    id: StoreMemberClose
+- assertNotVisible:
+    id: StoreMemberSheet
 # The other sold book is now one to Get (the subscription opens it); downloading it records that the subscription alone opened it.
 # The subscription card heads the list, so the fourth row (its Get pill) lies below the fold: scroll to it first. The pill's text is "Get" and its accessible name "Get <title>" (StorePage.xaml:107-111, StorePage.xaml.cs:110,337), so 'Get( .*)?' matches it as either.
 # Slice 621 item 19: iOS reports the full frame of a row the list clips, so without centring the pill counts as visible while it lies under the list's edge, and the tap lands on what is below the list.
 # Slice 648c: the card only opens the book page; a member's paid book shows "Get for free" there (the page's main button, id StoreRowGet).
-- scrollUntilVisible:
-    element:
-      text: '.*Gingerbread.*'
-    direction: DOWN
-    timeout: 30000
-    centerElement: true
-- tapOn:
-    text: '.*Gingerbread.*'
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: '.*Gingerbread.*'
+- assertVisible:
+    text: "Get for free"
+    childOf:
       id: StoreBookPage
-    timeout: 30000
-- assertVisible: "Get for free"
-- assertVisible: "Included with your Dino Plus"
+- assertVisible:
+    text: "Included with your Dino Plus"
+    childOf:
+      id: StoreBookPage
 - tapOn:
     id: StoreRowGet
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     notVisible:
       id: StoreRowGet
+      childOf:
+        id: StoreBookPage
     timeout: 60000
 - tapOn:
     id: StoreBookBack
@@ -426,11 +429,6 @@ onFlowComplete:
     id: StorePlusBack
 - assertNotVisible:
     id: StorePlusPage
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionCard
-    direction: UP
-    timeout: 30000
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
@@ -473,61 +471,61 @@ onFlowComplete:
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
-# Same list position as before; scroll up until the card's title itself is on screen (the card id counts as visible while only its lower part is, with the title cut off above), so the next lines never depend on where it was left.
-- scrollUntilVisible:
-    element: "Your subscription ended"
-    direction: UP
-    timeout: 30000
+# Slice 648d: the Ended card ("Your subscription ended", "1 book on your shelf is locked and hidden from your child") is gone with the subscription card; the locked-book fact is the Books tab banner asserted above ("1 book is locked"), and the plans open from a paid book's page.
 - extendedWaitUntil:
-    visible: "Your subscription ended"
+    visible:
+      id: StoreHome
     timeout: 30000
-- assertVisible: '1 book on your shelf is locked and hidden from your child.*'
-- assertVisible:
-    id: StoreSubscriptionPlus
-# Slice 397 item 7: the Ended card promised no trial, so the buy must start none (the pretend sheet logs withTrial=False and goes straight to Active, with the yearly renewal line).
-# Slice 647 and Slice 621 item 19: same as the monthly button above (plain scroll on Android, title then centred button on iOS).
+# Slice 397 item 7: the plans promised no trial, so the buy must start none (the pretend sheet logs withTrial=False and goes straight to Active, with the yearly renewal line).
 - runFlow:
-    when:
-      platform: Android
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: StoreSubscriptionPlus
-          direction: UP
-          timeout: 20000
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: StoreSubscriptionTitle
-          direction: UP
-          timeout: 20000
-      - scrollUntilVisible:
-          element:
-            id: StoreSubscriptionPlus
-          direction: UP
-          timeout: 20000
-          centerElement: true
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: '.*Gingerbread.*'
 - tapOn:
-    id: StoreSubscriptionPlus
+    id: StoreBookPlus
     waitToSettleTimeoutMs: 1500
 - extendedWaitUntil:
     visible:
       id: StorePlusPage
     timeout: 30000
-- assertNotVisible: '7 days free for new subscribers.*'
+- assertNotVisible:
+    text: '7 days free for new subscribers.*'
+    childOf:
+      id: StorePlusPage
 - tapOn:
     id: StorePlusYearly
 - tapOn:
     id: StorePlusContinue
     waitToSettleTimeoutMs: 1500
+# Slice 648d: the member badge and sheet say what the card's lines said (title, the plan, the renewal date, no trial line).
+- tapOn:
+    id: StoreBookBack
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "You are subscribed. Every book is open."
+    visible:
+      id: StoreMemberBadge
     timeout: 60000
-- assertVisible: 'Yearly plan . renews on .*'
-- assertNotVisible: 'Free trial until .*'
+- tapOn:
+    id: StoreMemberBadge
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StoreMemberSheet
+    timeout: 30000
+- assertVisible:
+    id: StoreMemberTitle
+- assertVisible:
+    id: StoreMemberPlan
+- assertVisible:
+    id: StoreMemberRenews
+- assertNotVisible:
+    text: 'Free trial until .*'
+    childOf:
+      id: StoreMemberSheet
+- tapOn:
+    id: StoreMemberClose
 # SB3 on the yearly plan, in the trial: the state line names the trial's end and the yearly price after it.
 - runFlow:
     when:
@@ -540,10 +538,19 @@ onFlowComplete:
     file: helpers/ios-hook.yaml
     env:
       URL: "dino-test://fake-subscription?state=trial&plan=yearly&days=7"
+- tapOn:
+    id: StoreMemberBadge
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: 'Free trial until .*Then .*14\.99 a year, unless you cancel before.*'
+    visible:
+      text: 'Free trial until .*Then .*14\.99 a year, unless you cancel before.*'
+      childOf:
+        id: StoreMemberSheet
     timeout: 30000
-- assertVisible: "You are subscribed. Every book is open."
+- assertVisible:
+    id: StoreMemberTitle
+- tapOn:
+    id: StoreMemberClose
 # Slice 397 (mock SB4): a payment problem: the books stay open until the date, Fix payment opens the store page, the books are Included again.
 - runFlow:
     when:
@@ -556,20 +563,51 @@ onFlowComplete:
     file: helpers/ios-hook.yaml
     env:
       URL: "dino-test://fake-subscription?state=grace&plan=monthly&days=3"
+# Slice 648d: the grace card's lines are the member sheet's (the badge stays while the books are open, with Fix payment inside the sheet).
 - extendedWaitUntil:
-    visible: 'Your payment didn.t go through'
+    visible:
+      id: StoreMemberBadge
     timeout: 30000
-- assertVisible: 'Every book stays open until .* while (Google Play|the App Store) tries again.*'
+- tapOn:
+    id: StoreMemberBadge
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      text: 'Your payment didn.t go through'
+      childOf:
+        id: StoreMemberSheet
+    timeout: 30000
 - assertVisible:
-    id: StoreSubscriptionFixPayment
-# The grace card is taller (more text and the Fix payment button), so the cards sit below the fold: scroll down to the subscription book.
-# Slice 648c: both sold books are on the shelf by now (one bought, one downloaded as a member), so their pill says "On your shelf" (it wins over "Included") and no card says "Included" any more.
+    text: 'Every book stays open until .* while (Google Play|the App Store) tries again.*'
+    childOf:
+      id: StoreMemberSheet
+- assertVisible:
+    id: StoreMemberFixPayment
+- tapOn:
+    id: StoreMemberClose
+# Slice 648c: both sold books are on the shelf by now (one bought, one downloaded as a member), so the book's page says it is on the shelf (the card's "The Gingerbread Man, On your shelf" pill name is checked in All books).
+- scrollUntilVisible:
+    element:
+      id: StoreAllBooks
+    speed: 90
+    timeout: 30000
+- tapOn:
+    id: StoreAllBooks
+    waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
     element:
       text: "The Gingerbread Man, On your shelf"
+      childOf:
+        id: StoreAllBooksPage
     direction: DOWN
     timeout: 30000
-- assertVisible: "The Gingerbread Man, On your shelf"
+- assertVisible:
+    text: "The Gingerbread Man, On your shelf"
+    childOf:
+      id: StoreAllBooksPage
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
 # Back to the shelf-lapsed state for the renewal below.
 - runFlow:
     when:
@@ -671,274 +709,4 @@ onFlowComplete:
     timeout: 10000
 - assertNotVisible:
     id: LapsedBuy
-# Slice 601 item 7: the freeze flips again on a 16-tile shelf (the same big shelf and the same flips as ios-subscription-flip.yaml). The subscription is made active first (a sold book downloaded while it runs is recorded as opened by it),
-# the hook big-shelf puts 16 copies of the four local test books on the shelf with no network (8 of them sold, so a lapse locks 8 tiles), and the hook main-stall writes the worst main-thread stall after each flip, tab-switch group and background return.
-# This section does not depend on a Get pill: nothing is downloaded through the Store tab.
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365"}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: big-shelf, tiles: "16"}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://big-shelf?tiles=16"
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://enter-grown-up?tab=books"
-- tapOn:
-    id: CornerTabBooks
-    waitToSettleTimeoutMs: 300
-# The last tile carries a title of its own and the newest import shows first: when it is on the shelf, all 16 are. The Books tab may be scrolled from the sections above, so scroll up to the top row.
-- scrollUntilVisible:
-    element: "Big shelf ready"
-    direction: UP
-    timeout: 180000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: setup}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://main-stall?label=setup"
-- tapOn:
-    id: GalleryStore
-    waitToSettleTimeoutMs: 300
-# The Store list keeps its scroll position (an earlier section left it down at the book cards): scroll up to the card at its top.
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionCard
-    direction: UP
-    timeout: 30000
-# 1. Lapse with the Store tab on top: 8 tiles lock, no rebuild behind the Store tab; then the Books tab and its deferred rebuild.
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, plan: yearly, days: "-1", events: real}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
-- waitForAnimationToEnd:
-    timeout: 8000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: lapse-store-on-top}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://main-stall?label=lapse-store-on-top"
-- tapOn:
-    id: CornerTabBooks
-    waitToSettleTimeoutMs: 300
-- scrollUntilVisible:
-    element:
-      id: LapsedSubscribe
-    timeout: 60000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: books-tab-after-lapse}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://main-stall?label=books-tab-after-lapse"
-# 2. Fast tab switches right after.
-- repeat:
-    times: 3
-    commands:
-      - tapOn:
-          id: GalleryStore
-          waitToSettleTimeoutMs: 200
-      - tapOn:
-          id: CornerTabBooks
-          waitToSettleTimeoutMs: 200
-- scrollUntilVisible:
-    element: "Good Enough"
-    timeout: 30000
-- assertVisible: "Good Enough"
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: tab-switches-while-locked}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://main-stall?label=tab-switches-while-locked"
-# 3. A purchase on the Store tab with the locked tiles waiting behind it.
-- tapOn:
-    id: GalleryStore
-    waitToSettleTimeoutMs: 300
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionCard
-    direction: UP
-    timeout: 30000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365", events: real}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://fake-subscription?state=active&plan=yearly&days=365&events=real"
-- extendedWaitUntil:
-    visible: "You are subscribed. Every book is open."
-    timeout: 60000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: purchase-store-on-top}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://main-stall?label=purchase-store-on-top"
-- tapOn:
-    id: CornerTabBooks
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    notVisible:
-      id: LapsedSubscribe
-    timeout: 60000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: books-tab-after-purchase}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://main-stall?label=books-tab-after-purchase"
-# 4. The cancel stand-in: auto-renew off keeps the plan active until its end date (the same state and end date arrive again); the app goes to the background and returns, then the tabs switch.
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365", events: real}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://fake-subscription?state=active&plan=yearly&days=365&events=real"
-- pressKey: Home
-- waitForAnimationToEnd:
-    timeout: 3000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: state}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://state"
-- repeat:
-    times: 3
-    commands:
-      - tapOn:
-          id: GalleryStore
-          waitToSettleTimeoutMs: 200
-      - tapOn:
-          id: CornerTabBooks
-          waitToSettleTimeoutMs: 200
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: cancel-stand-in-background-return-tab-switches}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://main-stall?label=cancel-stand-in-background-return-tab-switches"
-# 5. Lapsing once more with the app sent to the background right after.
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, plan: yearly, days: "-1", events: real}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
-- pressKey: Home
-- waitForAnimationToEnd:
-    timeout: 12000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: state}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://state"
-- extendedWaitUntil:
-    visible:
-      id: GalleryTitle
-    timeout: 30000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: lapse-then-background-return}}
-- runFlow:
-    when:
-      platform: iOS
-    file: helpers/ios-hook.yaml
-    env:
-      URL: "dino-test://main-stall?label=lapse-then-background-return"
+# Slice 648d: the freeze flips on a 16-tile shelf (Slice 601 item 7) moved to subscription-big-shelf.yaml, which starts from a clean launch: this flow ran over 9 minutes, over the device-run cap.

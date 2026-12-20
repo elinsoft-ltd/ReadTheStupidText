@@ -88,29 +88,30 @@ onFlowComplete:
             URL: "dino-test://enter-grown-up?tab=store"
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
-# The card of a sold book: scroll to it by its title and open it.
-- scrollUntilVisible:
-    element: ".*Three Little Pigs.*"
-    speed: 90
-    centerElement: true
-    timeout: 60000
-- tapOn:
-    text: ".*Three Little Pigs.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+# The card of a sold book: the Store is the home now (Slice 648 part D), so the shared helper opens All books, scrolls to the title and opens the card.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
 # Not subscribed and paid: the Buy button with the store's price, and the Dino Plus button.
+# The pages under the book page (All books, the home) stay in the view tree, so every selector that a card or row could match too is scoped to StoreBookPage.
 - assertVisible:
     id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
 # Android reads the button's text ("Buy · $0.99"); on iOS the element can be the button's spoken name ("Buy The Three Little Pigs for 0.99").
-- assertVisible: "Buy .*0\\.99"
+- assertVisible:
+    text: "Buy .*0\\.99"
+    childOf:
+      id: StoreBookPage
 - assertVisible:
     id: StoreBookPlus
-- assertVisible: "Every book with Dino Plus.*"
+- assertVisible:
+    text: "Every book with Dino Plus.*"
+    childOf:
+      id: StoreBookPage
 - assertNotVisible:
     id: StoreMemberBadge
 # The Dino Plus button opens the Dino Plus page over the book page; Back returns to the book page.
@@ -131,6 +132,8 @@ onFlowComplete:
     id: StoreBookPage
 - assertVisible:
     id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
 # The page's own Back closes it and the Store list is there again.
 - tapOn:
     id: StoreBookBack
@@ -138,12 +141,16 @@ onFlowComplete:
     notVisible:
       id: StoreBookPage
     timeout: 20000
+# All books lies over the home (the home is hidden from the accessibility tree while it is open), so the page on top is the one asserted.
 - assertVisible:
-    id: GalleryStoreSub
+    id: StoreAllBooksPage
 - takeScreenshot: shot-book-list
 # The rich list: reopen Three Little Pigs and see the info line, the blurb and both book rows.
+# Back from the book page shows All books again, with the home under it: the tap looks only inside StoreAllBooksPage.
 - tapOn:
     text: ".*Three Little Pigs.*"
+    childOf:
+      id: StoreAllBooksPage
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
@@ -156,14 +163,26 @@ onFlowComplete:
     id: StoreBookBlurb
 - takeScreenshot: shot-book-top
 - scrollUntilVisible:
-    element: "From the same author"
+    element:
+      text: "From the same author"
+      childOf:
+        id: StoreBookPage
     speed: 60
     timeout: 60000
-- assertVisible: "From the same author"
+- assertVisible:
+    text: "From the same author"
+    childOf:
+      id: StoreBookPage
 - scrollUntilVisible:
-    element: "If you like this one"
+    element:
+      text: "If you like this one"
+      childOf:
+        id: StoreBookPage
     speed: 60
     timeout: 60000
-- assertVisible: "If you like this one"
+- assertVisible:
+    text: "If you like this one"
+    childOf:
+      id: StoreBookPage
 - takeScreenshot: shot-book-bottom
 - setOrientation: PORTRAIT

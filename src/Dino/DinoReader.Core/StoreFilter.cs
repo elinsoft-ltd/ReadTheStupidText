@@ -1,81 +1,169 @@
 namespace DinoReader.Core;
 
-/// <summary>The store's age chips (Slice 112, Decision 116): the "1–5" and "6–9" shelves (Slice 504), plus "All ages" for no filter.</summary>
-public enum StoreAgeBand
+/// <summary>The groups of the store's filters (Slice 648 D3, board 1c): Highlights, Themes, Age (owner decision 6, not on the boards) and Price, in the order the sheet and the panel show them.</summary>
+public enum StoreFilterGroup
 {
-    All,
-    UpTo5,
-    From6To9,
+    Highlights,
+    Themes,
+    Age,
+    Price,
 }
 
-/// <summary>The result of <see cref="StoreFilter.Resolve"/>: the band and author in force, the bands that have a story, whether the chips show, and the authors the picker offers.</summary>
-public sealed record StoreFilterState(
-    StoreAgeBand Band,
-    string? Author,
-    IReadOnlyList<StoreAgeBand> VisibleBands,
-    bool ChipsShown,
-    IReadOnlyList<string> AuthorsInBand,
-    bool AuthorRowShown);
+/// <summary>The theme choices of the Themes group: the four themes a book carries, plus "Short reads", which is worked out from the minutes (no tag).</summary>
+public enum StoreThemeChoice
+{
+    Bedtime,
+    Animals,
+    Funny,
+    FairyTales,
+    ShortReads,
+}
 
-/// <summary>Filters the fetched store list on the phone (Slice 112): by age band and by author, so it works on the cached list offline.</summary>
+/// <summary>The choices of the Price group: "Free" comes from the price, "Not on my shelf" from the device (the book is not downloaded).</summary>
+public enum StorePriceChoice
+{
+    Free,
+    NotOnShelf,
+}
+
+/// <summary>One filter the grown-up can switch on: its group and a key worked out from the choice (the tag name, the theme or price name, or "3-5" for an age range).</summary>
+public readonly record struct StoreChoice(StoreFilterGroup Group, string Key)
+{
+    public static StoreChoice Highlight(StoreTag tag) => new(StoreFilterGroup.Highlights, tag.ToString());
+
+    public static StoreChoice Theme(StoreThemeChoice theme) => new(StoreFilterGroup.Themes, theme.ToString());
+
+    public static StoreChoice Age(int min, int max) => new(StoreFilterGroup.Age, $"{min}-{max}");
+
+    public static StoreChoice Price(StorePriceChoice price) => new(StoreFilterGroup.Price, price.ToString());
+
+    /// <summary>The tag of a Highlights choice, else null.</summary>
+    public StoreTag? AsTag => Group == StoreFilterGroup.Highlights ? StoreTags.Parse(Key) : null;
+
+    /// <summary>The theme of a Themes choice, else null.</summary>
+    public StoreThemeChoice? AsTheme => Group == StoreFilterGroup.Themes && Enum.TryParse(Key, out StoreThemeChoice theme) ? theme : null;
+
+    /// <summary>The price choice of a Price choice, else null.</summary>
+    public StorePriceChoice? AsPrice => Group == StoreFilterGroup.Price && Enum.TryParse(Key, out StorePriceChoice price) ? price : null;
+
+    /// <summary>The age range of an Age choice, else null.</summary>
+    public (int Min, int Max)? AsAge
+    {
+        get
+        {
+            string[] parts = Key.Split('-');
+            return Group == StoreFilterGroup.Age && parts.Length == 2 && int.TryParse(parts[0], out int min) && int.TryParse(parts[1], out int max) ? (min, max) : null;
+        }
+    }
+}
+
+/// <summary>What <see cref="StoreFilter.Offered{T}"/> returns for the sheet and the panel: the choices of each group that are shown, in display order; a group with none is left out.</summary>
+public sealed record StoreOffer(IReadOnlyDictionary<StoreFilterGroup, IReadOnlyList<StoreChoice>> Groups)
+{
+    /// <summary>The choices offered in <paramref name="group"/> (empty when the group is hidden).</summary>
+    public IReadOnlyList<StoreChoice> In(StoreFilterGroup group) => Groups.TryGetValue(group, out IReadOnlyList<StoreChoice>? choices) ? choices : [];
+}
+
+/// <summary>
+/// Slice 648 D2, D3: the store's filter rules over the fetched list, so they work on the cached list offline. Choices inside one group widen (New or Popular), groups narrow each other (New and Bedtime).
+/// The old age bands and the author picker are gone (the age ranges the books carry are the Age group; the book page's "From the same author" replaces the picker).
+/// </summary>
 public static class StoreFilter
 {
-    private const int UpTo5Max = 5;
-    private const int From6Min = 6;
-    private const int From6Max = int.MaxValue; // the "6–9" chip is open-ended upward (Slice 504), so a story for older children still shows under it
+    /// <summary>"Short reads" is every book of this many minutes or less; a book with no minutes is not one.</summary>
+    public const int ShortReadMaxMinutes = 5;
 
-    /// <summary>The items in the band and by the author, in list order. <see cref="StoreAgeBand.All"/> and a null author each filter nothing.</summary>
-    public static IReadOnlyList<StoreItem> Apply(IEnumerable<StoreItem> items, StoreAgeBand band, string? author) => Apply(items, i => i, band, author);
-
-    /// <summary>The same filter over any rows that carry a <see cref="StoreItem"/>, so the page and the tests share one rule.</summary>
-    public static IReadOnlyList<T> Apply<T>(IEnumerable<T> rows, Func<T, StoreItem> itemOf, StoreAgeBand band, string? author) =>
-        rows.Where(r => InBand(itemOf(r), band) && (author is null || SameAuthor(itemOf(r).Author, author))).ToList();
+    /// <summary>A theme (and "Short reads") is offered, and gets a home tile, only when at least this many books have it (owner decision 7).</summary>
+    public const int MinBooksPerTheme = 3;
 
     /// <summary>Authors are the same when they differ only in letter case.</summary>
     public static bool SameAuthor(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>True when the item's range overlaps the band ("6–9" is open-ended upward); an item with no range shows under every band.</summary>
-    public static bool InBand(StoreItem item, StoreAgeBand band)
+    /// <summary>Whether the book is a short read (5 minutes or less).</summary>
+    public static bool IsShortRead(StoreItem item) => item.Minutes is { } minutes && minutes <= ShortReadMaxMinutes;
+
+    /// <summary>Whether the book has the theme; "Short reads" comes from the minutes.</summary>
+    public static bool HasTheme(StoreItem item, StoreThemeChoice theme) => theme switch
     {
-        if (band == StoreAgeBand.All || item.AgeMin is not { } min || item.AgeMax is not { } max)
+        StoreThemeChoice.ShortReads => IsShortRead(item),
+        StoreThemeChoice.Bedtime => item.ThemeList.Contains(StoreTheme.Bedtime),
+        StoreThemeChoice.Animals => item.ThemeList.Contains(StoreTheme.Animals),
+        StoreThemeChoice.Funny => item.ThemeList.Contains(StoreTheme.Funny),
+        StoreThemeChoice.FairyTales => item.ThemeList.Contains(StoreTheme.FairyTales),
+        _ => false,
+    };
+
+    /// <summary>Whether one book passes one choice. <paramref name="onShelf"/> is whether the book is downloaded to this device.</summary>
+    public static bool Matches(StoreItem item, StoreChoice choice, bool onShelf)
+    {
+        if (choice.AsTag is { } tag)
         {
-            return true;
+            return item.TagList.Contains(tag);
         }
 
-        (int bandMin, int bandMax) = Range(band);
-        return min <= bandMax && max >= bandMin;
+        if (choice.AsTheme is { } theme)
+        {
+            return HasTheme(item, theme);
+        }
+
+        if (choice.AsAge is { } age)
+        {
+            return item.AgeMin == age.Min && item.AgeMax == age.Max;
+        }
+
+        return choice.AsPrice switch
+        {
+            StorePriceChoice.Free => item.Sale == BookSale.Free,
+            StorePriceChoice.NotOnShelf => !onShelf,
+            _ => false,
+        };
     }
 
-    /// <summary>The bands (never <see cref="StoreAgeBand.All"/>) that hold at least one story with an age range, in chip order. A story with no range shows under every band, so it does not count (Slice 394).</summary>
-    public static IReadOnlyList<StoreAgeBand> BandsWithBooks(IEnumerable<StoreItem> items)
+    /// <summary>The rows that pass the selection, in list order: a group with no choice on filters nothing, a group with some passes a book that matches any of them, and a book must pass every such group.</summary>
+    public static IReadOnlyList<T> Apply<T>(IEnumerable<T> rows, Func<T, StoreItem> itemOf, Func<T, bool> onShelfOf, StoreFilterSelection selection) =>
+        rows.Where(row => selection.Groups.All(group => selection.In(group).Any(choice => Matches(itemOf(row), choice, onShelfOf(row))))).ToList();
+
+    /// <summary>The same over plain items, for a caller that has no row (every book counts as not on the shelf unless <paramref name="onShelf"/> says otherwise).</summary>
+    public static IReadOnlyList<StoreItem> Apply(IEnumerable<StoreItem> items, StoreFilterSelection selection, Func<StoreItem, bool>? onShelf = null) =>
+        Apply(items, i => i, onShelf ?? (_ => false), selection);
+
+    /// <summary>The live count of the "Show N books" button: how many rows pass the selection.</summary>
+    public static int Count<T>(IEnumerable<T> rows, Func<T, StoreItem> itemOf, Func<T, bool> onShelfOf, StoreFilterSelection selection) =>
+        Apply(rows, itemOf, onShelfOf, selection).Count;
+
+    /// <summary>
+    /// The choices the sheet and the panel offer. A choice no book in the list carries is not offered (a theme needs at least <see cref="MinBooksPerTheme"/> books), except one that is already on, which stays shown until it is removed.
+    /// </summary>
+    public static StoreOffer Offered<T>(IReadOnlyCollection<T> rows, Func<T, StoreItem> itemOf, Func<T, bool> onShelfOf, StoreFilterSelection selection)
     {
-        StoreItem[] ranged = items.Where(i => i.AgeMin is not null && i.AgeMax is not null).ToArray();
-        return Enum.GetValues<StoreAgeBand>().Where(b => b != StoreAgeBand.All && ranged.Any(i => InBand(i, b))).ToList();
+        var groups = new Dictionary<StoreFilterGroup, IReadOnlyList<StoreChoice>>();
+        foreach (StoreFilterGroup group in Enum.GetValues<StoreFilterGroup>())
+        {
+            List<StoreChoice> shown = Candidates(group, rows.Select(itemOf))
+                .Union(selection.In(group)) // a choice that is on stays shown so it can be turned off, even when no book carries it any more
+                .Where(choice => selection.IsOn(choice) || Carried(choice, rows, itemOf, onShelfOf))
+                .ToList();
+            if (shown.Count > 0)
+            {
+                groups[group] = shown;
+            }
+        }
+
+        return new StoreOffer(groups);
     }
 
-    /// <summary>The selected band, or <see cref="StoreAgeBand.All"/> when it holds no story any more (Slice 394).</summary>
-    public static StoreAgeBand EffectiveBand(StoreAgeBand selected, IReadOnlyCollection<StoreAgeBand> bandsWithBooks) =>
-        selected == StoreAgeBand.All || bandsWithBooks.Contains(selected) ? selected : StoreAgeBand.All;
-
-    /// <summary>What the store page shows for a requested band and author (Slice 394): the one place that decides it, so chips, author row and list always agree.</summary>
-    public static StoreFilterState Resolve(IReadOnlyList<StoreItem> items, StoreAgeBand requestedBand, string? requestedAuthor)
+    private static bool Carried<T>(StoreChoice choice, IEnumerable<T> rows, Func<T, StoreItem> itemOf, Func<T, bool> onShelfOf)
     {
-        IReadOnlyList<StoreAgeBand> bands = BandsWithBooks(items);
-        StoreAgeBand band = EffectiveBand(requestedBand, bands);
-        IReadOnlyList<string> authors = Authors(Apply(items, band, null));
-        bool authorRowShown = authors.Count >= 2; // one author filters nothing
-        string? author = authorRowShown ? authors.FirstOrDefault(a => SameAuthor(a, requestedAuthor)) : null;
-        return new StoreFilterState(band, author, bands, bands.Count >= 2, authors, authorRowShown);
+        int needed = choice.Group == StoreFilterGroup.Themes ? MinBooksPerTheme : 1;
+        return rows.Count(row => Matches(itemOf(row), choice, onShelfOf(row))) >= needed;
     }
 
-    /// <summary>The distinct authors in the list (letter case ignored), sorted; items without one add none.</summary>
-    public static IReadOnlyList<string> Authors(IEnumerable<StoreItem> items) =>
-        items.Select(i => i.Author).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
-
-    private static (int Min, int Max) Range(StoreAgeBand band) => band switch
+    // Every choice that could be shown, in display order; the age ranges are the ones the books carry, youngest first.
+    private static IEnumerable<StoreChoice> Candidates(StoreFilterGroup group, IEnumerable<StoreItem> items) => group switch
     {
-        StoreAgeBand.UpTo5 => (0, UpTo5Max),
-        StoreAgeBand.From6To9 => (From6Min, From6Max),
-        _ => throw new ArgumentOutOfRangeException(nameof(band)),
+        StoreFilterGroup.Highlights => Enum.GetValues<StoreTag>().Select(StoreChoice.Highlight),
+        StoreFilterGroup.Themes => Enum.GetValues<StoreThemeChoice>().Select(StoreChoice.Theme),
+        StoreFilterGroup.Age => items.Where(i => i.AgeMin is not null && i.AgeMax is not null).Select(i => (Min: i.AgeMin!.Value, Max: i.AgeMax!.Value)).Distinct().Order().Select(a => StoreChoice.Age(a.Min, a.Max)),
+        _ => Enum.GetValues<StorePriceChoice>().Select(StoreChoice.Price),
     };
 }

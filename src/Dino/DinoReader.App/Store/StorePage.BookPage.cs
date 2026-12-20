@@ -15,7 +15,6 @@ public partial class StorePage
 	private static readonly TimeSpan PictureLoadingDelay = TimeSpan.FromMilliseconds(500); // a picture that arrives within 500 ms shows no spinner (the shared loading rule)
 	private const int InsideCount = 3; // owner decision 9: the book's own first 3 page pictures
 	private const double RowCardWidth = 118;
-	private const double RowCoverHeight = 157; // 3:4
 	private const double InsideTileWidth = 96;
 	private const double InsideTileHeight = 128;
 	private static readonly Color InsideTileFill = Color.FromArgb("#F0E8D8");
@@ -25,17 +24,8 @@ public partial class StorePage
 	private int _bookVisit; // bumped per open: a picture or timer from an earlier open is ignored
 	private bool _bookRefreshQueued;
 	private CancellationTokenSource? _bookCancel;
-	private readonly List<(StoreRow Row, PropertyChangedEventHandler Handler)> _rowCardWatchers = [];
 
 	// no-tap-count (the book page's navigation): opening a card and going back are not counted controls; the actions on the page (Get, Buy) count as the card's pill did
-	private void OnCardTapped(object? sender, TappedEventArgs e) // no-tap-count: see above
-	{
-		if ((sender as BindableObject)?.BindingContext is StoreRow row)
-		{
-			OpenBookPage(row);
-		}
-	}
-
 	private void OnBookBackClicked(object? sender, EventArgs e) // no-tap-count: see above
 	{
 		CloseBookPage();
@@ -88,6 +78,7 @@ public partial class StorePage
 		int visit = ++_bookVisit;
 		row.PropertyChanged += OnBookRowChanged;
 		BookPage.IsVisible = true;
+		SyncCoveredPages();
 		BackgroundWork.Run(FallbackArea.Store, () => BookScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
 		FillBookHeader(row);
 		BindableLayout.SetItemsSource(BookStrips, new[] { row });
@@ -111,7 +102,9 @@ public partial class StorePage
 		}
 
 		BookPage.IsVisible = false;
-		DetachRowCardWatchers();
+		SyncCoveredPages();
+		ReleaseRowCards(BookAuthorRow);
+		ReleaseRowCards(BookLikeRow);
 		BookCoverSpinner.IsVisible = false; // a late picture finds a new visit number and no longer touches it
 		_bookVisit++; // a picture still loading finds a new visit number and does nothing
 		BindableLayout.SetItemsSource(BookStrips, null);
@@ -141,6 +134,7 @@ public partial class StorePage
 		StoreItem item = row.Item;
 		BookTitle.Text = row.Title;
 		BookTitle.FontFamily = row.TitleFont;
+		DinoFonts.ApplyBold(BookTitle); // the family write above drops the SemiBold face an earlier walk gave, so the bold rule runs again here (board: 600)
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
@@ -188,6 +182,7 @@ public partial class StorePage
 		BookPlusButton.IsVisible = plan.DinoPlusButton;
 		BookPlusLabel.Text = BookPageText.PlusButton(plan.PlusMonthlyPrice);
 		SemanticProperties.SetDescription(BookPlusPress, BookPlusLabel.Text); // the focusable element is the inner button (the wrapper and the drawn border are hidden from the tree)
+		DinoFonts.ApplyBoldTree(BookPage); // Slice 648 D item 3: title, buttons, headings and pills take the SemiBold face after their words are set
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine}");
 #endif
@@ -322,7 +317,6 @@ public partial class StorePage
 
 	private void FillBookRows(StoreRow row)
 	{
-		DetachRowCardWatchers(); // the cards of the book shown before are gone
 		IReadOnlyList<StoreItem> listed = [.. _allRows.Select(r => r.Item)];
 		IReadOnlyList<StoreItem> sameAuthor = BookPageRows.SameAuthor(row.Item, listed);
 		IReadOnlyList<StoreItem> like = BookPageRows.IfYouLike(row.Item, listed, sameAuthor);
@@ -335,119 +329,43 @@ public partial class StorePage
 
 	private void FillBookRow(View section, HorizontalStackLayout host, IReadOnlyList<StoreItem> items)
 	{
-		host.Children.Clear();
+		ReleaseRowCards(host);
 		Dictionary<string, StoreRow> rows = _allRows.ToDictionary(r => r.Item.Id);
 		foreach (StoreItem item in items)
 		{
 			if (rows.TryGetValue(item.Id, out StoreRow? other))
 			{
-				host.Children.Add(NewRowCard(other));
+				host.Children.Add(NewRowCard(other, RowCardWidth));
 			}
 		}
 
 		section.IsVisible = host.Children.Count > 0; // a row with no books is hidden
 	}
 
-	private View NewRowCard(StoreRow row)
+	// A card of a sideways row (this page's two rows and the home's rows): the one StoreCardView, following the one StoreRow, so the pill and the ring change here as everywhere. A tap opens that book's page.
+	private StoreCardView NewRowCard(StoreRow row, double width)
 	{
-		var cover = new Image { Aspect = Aspect.AspectFill, Source = row.Cover };
-		if (row.Cover is null)
-		{
-			LoadRowCover(row, cover, _bookVisit);
-		}
-
-		var coverBox = new Border
-		{
-			WidthRequest = RowCardWidth,
-			HeightRequest = RowCoverHeight,
-			BackgroundColor = Color.FromArgb("#efe6d2"),
-			StrokeThickness = 0,
-			StrokeShape = new RoundRectangle { CornerRadius = 12 },
-			Shadow = new Shadow { Brush = Color.FromArgb("#2b2540"), Offset = new Point(0, 3), Radius = 8, Opacity = 0.15f },
-			Content = cover,
-		};
-		var title = new Label { Text = row.Title, FontFamily = row.TitleFont, FontSize = 13.5, FontAttributes = FontAttributes.Bold, LineHeight = 1.2, TextColor = Color.FromArgb("#2b2540"), MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation };
-		var card = new VerticalStackLayout { WidthRequest = RowCardWidth, Spacing = 5, Children = { coverBox, title } };
-		var pillHost = new ContentView(); // the pill and the card's spoken name follow the row's live state (Slice 648c review #1 and #6)
-		card.Children.Add(pillHost);
-		void Redraw()
-		{
-			pillHost.Content = NewRowPill(row);
-			SemanticProperties.SetDescription(card, row.CardDescription);
-		}
-
-		Redraw();
-		WatchRowCard(row, Redraw);
-		card.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => OpenBookPage(row)) }); // no-tap-count: opening a book is navigation
-		AutomationProperties.SetIsInAccessibleTree(card, true);
+		var card = new StoreCardView { CardWidth = width, Row = row };
+		card.Opened += OnCardOpened;
 		return card;
 	}
 
-	// A row card redraws when its row's CardDescription changes (raised with every pill and progress change); the handlers are removed when the page closes or opens another book, so none outlives the cards.
-	private void WatchRowCard(StoreRow row, Action redraw)
+	private void OnCardOpened(object? sender, EventArgs e) // no-tap-count: opening a book is navigation, see above
 	{
-		PropertyChangedEventHandler handler = (_, e) =>
+		if ((sender as StoreCardView)?.Row is { } row)
 		{
-			if (e.PropertyName == nameof(StoreRow.CardDescription))
-			{
-				Dispatcher.Dispatch(redraw);
-			}
-		};
-		row.PropertyChanged += handler;
-		_rowCardWatchers.Add((row, handler));
+			OpenBookPage(row);
+		}
 	}
 
-	private void DetachRowCardWatchers()
+	// The cards of a row are let go of (their watch on the row ends), so none outlives the page that drew it.
+	private static void ReleaseRowCards(HorizontalStackLayout host)
 	{
-		foreach ((StoreRow row, PropertyChangedEventHandler handler) in _rowCardWatchers)
+		foreach (StoreCardView card in host.Children.OfType<StoreCardView>())
 		{
-			row.PropertyChanged -= handler;
+			card.Row = null;
 		}
 
-		_rowCardWatchers.Clear();
-	}
-
-	private void LoadRowCover(StoreRow row, Image cover, int visit)
-	{
-		BackgroundWork.Run(FallbackArea.Store, async () =>
-		{
-			string? path = await _client.CoverPathAsync(row.Item, _bookCancel?.Token ?? CancellationToken.None);
-			Dispatcher.Dispatch(() =>
-			{
-				if (visit == _bookVisit && path is not null)
-				{
-					cover.Source = ImageSource.FromFile(path);
-				}
-			});
-		}, FallbackReason.StoreFailed);
-	}
-
-	// The pill under a row card (boards Book, MemberBook): the same rule as the card (StorePills); a book that is none of Free, Included, on the shelf or priced has none.
-	private static Border? NewRowPill(StoreRow row)
-	{
-		(string Text, Color Fill, Color Ink, Color? Edge) look = row.Pill switch
-		{
-			StorePill.Free => (AppResources.Store_Free, Color.FromArgb("#DFF0DA"), Color.FromArgb("#2E7D32"), null),
-			StorePill.Included => (AppResources.Store_Included, Color.FromArgb("#FFF0C2"), Color.FromArgb("#6b4a00"), null),
-			StorePill.OnYourShelf => (AppResources.BookPage_OnYourShelf, Color.FromArgb("#ECE7FF"), Color.FromArgb("#3f3bc4"), null),
-			StorePill.Price => (row.Price, Colors.White, Color.FromArgb("#2b2540"), Color.FromArgb("#e6dcc8")),
-			_ => (string.Empty, Colors.White, Colors.White, null),
-		};
-		if (row.Pill == StorePill.None)
-		{
-			return null;
-		}
-
-		return new Border
-		{
-			HeightRequest = 22,
-			Padding = new Thickness(9, 0),
-			BackgroundColor = look.Fill,
-			Stroke = look.Edge ?? Colors.Transparent,
-			StrokeThickness = look.Edge is null ? 0 : 1.5,
-			StrokeShape = new RoundRectangle { CornerRadius = 11 },
-			HorizontalOptions = LayoutOptions.Start,
-			Content = new Label { Text = look.Text, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = look.Ink, VerticalOptions = LayoutOptions.Center },
-		};
+		host.Children.Clear();
 	}
 }

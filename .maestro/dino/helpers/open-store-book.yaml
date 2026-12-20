@@ -1,0 +1,44 @@
+# Slice 648 part D (D5): opens one book's page from the Store tab, the one way every flow reaches a book now that the Store list is the home (rows, theme tiles) with All books behind it. A helper, run only through
+# `runFlow: file: helpers/open-store-book.yaml` with `env: TITLE: ".*Three Little Pigs.*"` (a regex the title matches); run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
+# The caller has the Store tab open (StoreHome shown). It scrolls the home to the All books button, opens it, scrolls the grid to the title and taps the card; the book page (StoreBookPage) is then open.
+# Back from the book page returns to All books (its filters and scroll kept); AllBooksBack then returns to the home.
+appId: uk.sirous.dinoreader.dbg
+name: Open a book's page from the Store (helper)
+---
+# From the home (default or rich test list): open All books. When All books is already open (a flow came back to it with Back) the book is searched there.
+- runFlow:
+    when:
+      notVisible:
+        id: StoreAllBooksPage
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: StoreAllBooks
+          speed: 90
+          centerElement: true
+          timeout: 60000
+      - tapOn:
+          id: StoreAllBooks
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: StoreAllBooksPage
+          timeout: 30000
+# The home lies under All books and stays in the view tree (Maestro on Android also reads views marked not important for accessibility), so its card for the same title would match: both steps look only inside StoreAllBooksPage.
+- scrollUntilVisible:
+    element:
+      text: ${TITLE}
+      childOf:
+        id: StoreAllBooksPage
+    speed: 90
+    centerElement: true
+    timeout: 60000
+- tapOn:
+    text: ${TITLE}
+    childOf:
+      id: StoreAllBooksPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000

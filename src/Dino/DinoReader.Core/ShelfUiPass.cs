@@ -87,6 +87,24 @@ public static class ShelfPageRules
     public static bool FreeForSwap(bool busy, bool sheetVisible, bool reorderVisible, int modalCount, bool topPageIsShelf, bool listVisible, bool sheetActionRunning) =>
         !busy && !sheetVisible && !reorderVisible && modalCount == 0 && topPageIsShelf && listVisible && !sheetActionRunning;
 
+    /// <summary>
+    /// Slice 648 D (the Store boards' sub pages start at the top with their own Back): under a bar the header row (icon, title, chip, flag) steps aside while the Store tab shows All books, a book page or the Dino Plus page
+    /// (<paramref name="storeSubPageOpen"/>; the filter sheet and the member sheet are not sub pages). Beside a rail the name row is the rail's and stays. Settings and Playlists keep their header under a bar.
+    /// </summary>
+    public static bool BarHeaderShown(bool rail, CornerTab shownTab, bool storeSubPageOpen) =>
+        rail || shownTab != CornerTab.Store || !storeSubPageOpen;
+
+    /// <summary>Slice 648 D: the content's own top edge keeps clear of the status bar and the notch beside a rail, and under a bar once the header row (which carried that inset) is gone.</summary>
+    public static bool ContentKeepsTopInset(bool rail, bool barHeaderShown) => rail || !barHeaderShown;
+
+    /// <summary>Slice 648 D: the colour behind the system bars and the content host. Books is cream; Store and Settings are sand, except while a Store sub page (cream itself) fills the top, so no sand band shows above it.</summary>
+    public static bool ContentIsCream(CornerTab shownTab, bool storeSubPageOpen) =>
+        shownTab == CornerTab.Books || (shownTab == CornerTab.Store && storeSubPageOpen);
+
+    /// <summary>Slice 648 D: a sub page of any tab hides the content title row beside a rail (the page has its own header).</summary>
+    public static bool RailTitleRowShown(bool rail, bool settingsSubPage, bool playlistsSubPage, bool storeSubPage) =>
+        rail && !settingsSubPage && !playlistsSubPage && !storeSubPage;
+
     /// <summary>Slice 313: a text staged since the last apply is swapped in whenever the shelf shows and nothing is open over it.</summary>
     public static bool ShouldApplyPendingStaged(bool hasPending, bool freeForSwap) => hasPending && freeForSwap;
 }

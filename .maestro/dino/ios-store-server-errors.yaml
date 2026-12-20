@@ -94,22 +94,14 @@ onFlowComplete:
           text: Open
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 60000
 # The sold book is the last row: scroll fast and long.
 # Slice 648c: the card only opens the book page now (a card is an accessibility element named by the title); the Get button is the page's main button, still labelled "Get <title>".
-- scrollUntilVisible:
-    element: ".*Gingerbread.*"
-    centerElement: true
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Gingerbread.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
 # Only now does the test store start refusing: the book page is already open.
 - openLink: "dino-test://test-store?mode=status429"
 - extendedWaitUntil:
@@ -122,21 +114,33 @@ onFlowComplete:
     commands:
       - tapOn:
           text: Open
+# The pages under the book page stay laid out and a covered card can match the same text or id (seen on Android: Maestro reads views marked not important for accessibility): every lookup below is scoped to StoreBookPage.
 - runFlow:
     when:
-      notVisible: "Get .*Gingerbread.*"
+      notVisible:
+        text: "Get .*Gingerbread.*"
+        childOf:
+          id: StoreBookPage
     commands:
       - scrollUntilVisible:
-          element: "Get .*Gingerbread.*"
+          element:
+            text: "Get .*Gingerbread.*"
+            childOf:
+              id: StoreBookPage
           centerElement: true
           speed: 90
           timeout: 60000
 - tapOn:
     text: "Get .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 # 429: the strip says so inside the card (drawn below the row: scroll to it).
 - scrollUntilVisible:
-    element: "Too many tries.*"
+    element:
+      text: "Too many tries.*"
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
@@ -158,10 +162,14 @@ onFlowComplete:
     when:
       notVisible:
         id: StoreRowTryAgain
+        childOf:
+          id: StoreBookPage
     commands:
       - scrollUntilVisible:
           element:
             id: StoreRowTryAgain
+            childOf:
+              id: StoreBookPage
           direction: UP
           centerElement: true
           timeout: 10000
@@ -169,14 +177,21 @@ onFlowComplete:
 - scrollUntilVisible:
     element:
       id: StoreRowTryAgain
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
 - tapOn:
     id: StoreRowTryAgain
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
-    element: "Something went wrong on the server.*"
+    element:
+      text: "Something went wrong on the server.*"
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
@@ -196,10 +211,14 @@ onFlowComplete:
     when:
       notVisible:
         id: StoreRowTryAgain
+        childOf:
+          id: StoreBookPage
     commands:
       - scrollUntilVisible:
           element:
             id: StoreRowTryAgain
+            childOf:
+              id: StoreBookPage
           direction: UP
           centerElement: true
           timeout: 10000
@@ -207,17 +226,30 @@ onFlowComplete:
 - scrollUntilVisible:
     element:
       id: StoreRowTryAgain
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
 - tapOn:
     id: StoreRowTryAgain
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 # The tap centred the card, so the strip is on screen right now: it must go while it is where it was drawn.
 - extendedWaitUntil:
-    notVisible: "Something went wrong on the server.*"
+    notVisible:
+      text: "Something went wrong on the server.*"
+      childOf:
+        id: StoreBookPage
     timeout: 60000
 - scrollUntilVisible:
-    element: "On the shelf"
+    element:
+      text: "On the shelf"
+      childOf:
+        id: StoreBookPage
     timeout: 60000
-- assertNotVisible: "Something went wrong on the server.*"
+- assertNotVisible:
+    text: "Something went wrong on the server.*"
+    childOf:
+      id: StoreBookPage

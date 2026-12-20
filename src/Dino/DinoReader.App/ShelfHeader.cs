@@ -95,9 +95,25 @@ internal sealed class ShelfHeader : Grid
 		}
 
 		_tab = tab;
-		_iconFrame.IsVisible = _isRail || tab == CornerTab.Books;
+		ApplyIcon();
 		Fit();
 	}
+
+	// Slice 648 D (the Store boards' header): the Dino icon (34 dp, radius 10) goes before "Store" on the phone bar, as on Books; it is not a second title. Settings keeps no icon (mock L6).
+	private bool ShowsIcon => _isRail || _tab is CornerTab.Books or CornerTab.Store;
+
+	private void ApplyIcon()
+	{
+		bool storeBar = !_isRail && _tab == CornerTab.Store;
+		double size = storeBar ? StoreIconSize : _sizes.Icon;
+		_iconFrame.WidthRequest = size;
+		_iconFrame.HeightRequest = size;
+		_iconFrame.StrokeShape = new RoundRectangle { CornerRadius = storeBar ? StoreIconRadius : _sizes.IconRadius };
+		_iconFrame.IsVisible = ShowsIcon;
+	}
+
+	private const double StoreIconSize = 34;
+	private const double StoreIconRadius = 10;
 
 	/// <summary>Takes the flag and the chip out of the header row (a rail keeps them in the page's title row); a bar's <see cref="Apply"/> adds them back.</summary>
 	public void ReleaseFlagAndChip()
@@ -116,14 +132,11 @@ internal sealed class ShelfHeader : Grid
 		_sizes = sizes;
 		_flagShown = flagShown;
 		BackgroundColor = _isRail ? RailWash : DinoTokens.Get(DinoTokens.Cream);
-		_iconFrame.WidthRequest = sizes.Icon;
-		_iconFrame.HeightRequest = sizes.Icon;
-		_iconFrame.StrokeShape = new RoundRectangle { CornerRadius = sizes.IconRadius };
+		ApplyIcon();
 		SetTitleFont(sizes.Title);
 		_raisePending = true; // the chrome changed: the log line carries it even when the title state is the same
 		_flag.SetRound(sizes.FlagButton, sizes.Flag);
 		_flag.IsVisible = flagShown;
-		_iconFrame.IsVisible = _isRail || _tab == CornerTab.Books;
 		if (_isRail)
 		{
 			ApplyRail();
@@ -257,8 +270,8 @@ internal sealed class ShelfHeader : Grid
 		double shortWidth = _titleShort.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
 		double flag = _isRail ? 0 : _flagShown ? _sizes.FlagButton : 0;
 		_lastChip = ChipRoom();
-		bool icon = _isRail || _tab == CornerTab.Books;
-		double available = _isRail ? RailRoom(0) : ShelfTitleRules.AvailableForTitle(Width, _sizes.Header.Left + _sizes.Header.Right, icon ? _sizes.Icon : 0, flag, _lastChip, _sizes.HeaderGap);
+		double iconWidth = ShowsIcon ? _iconFrame.WidthRequest : 0;
+		double available = _isRail ? RailRoom(0) : ShelfTitleRules.AvailableForTitle(Width, _sizes.Header.Left + _sizes.Header.Right, iconWidth, flag, _lastChip, _sizes.HeaderGap);
 		ShelfTitle previous = TitleState;
 		TitleState = ShelfTitleRules.Fit(available, full, shortWidth);
 #if DEBUG
@@ -330,13 +343,21 @@ internal sealed class ShelfHeader : Grid
 			title.Text = text;
 		}
 
+		string? before = title.FontFamily;
 		OwnScript.InOwnScriptAligned(title);
 		if (title.FlowDirection != FlowDirection.RightToLeft)
 		{
-			title.FontFamily = null; // InOwnScript never resets the Persian family after a switch back
+			// Slice 648 D item 4: InOwnScript never resets the Persian family after a switch back, but a null family also threw away the app style's Fredoka (the title was drawn in the system font on both platforms): give the style back, then the Fredoka SemiBold face.
+			if (title.FontFamily == DinoFonts.Persian)
+			{
+				title.ClearValue(Label.FontFamilyProperty);
+			}
 		}
 
-		return changed;
+		// Both directions: a Persian or Arabic title (Vazirmatn) gets its Bold attribute back after a Latin title replaced it with the SemiBold face.
+		DinoFonts.ApplyBold(title);
+
+		return changed || title.FontFamily != before; // a new face has other widths: the next Fit measures it after a layout pass
 	}
 
 	private void InvalidateTitles()

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>کتاب‌های رایگان</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>اینها را رایگان بخوان</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>برگزیده‌ها</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>تازه‌های این ماه</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>محبوب بچه‌ها</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>بچه‌های دینو بارها و بارها می‌خوانند</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>بیشترین خرید والدین</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>مرور بر اساس موضوع</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>وقت خواب</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>حیوانات</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>خنده‌دار</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>قصه‌های پریان</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>قصه‌های کوتاه</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>دیدن همه</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>دیدن همه: {0}</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>افزودن فیلتر</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>فیلتر کتاب‌ها</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>پاک کردن همه</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>موضوع‌ها</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>سن</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>قیمت</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>نمایش {0} کتاب</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>نمایش ۱ کتاب</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>{0} کتاب</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>۱ کتاب</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>روی قفسه‌ی من نیست</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>هیچ کتابی با این فیلترها نمی‌خواند. یکی را بردار تا بیشتر ببینی.</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>برداشتن فیلتر {0}</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}، روشن</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}، خاموش</value></data>
+</root>

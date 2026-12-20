@@ -5,6 +5,7 @@
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK enter-grown-up ok
+# expect-log: [AllBooks] settled
 appId: uk.sirous.dinoreader.dbg
 name: Store tag badges in the app language
 # Runs after the flow pass or fail, so a failure never leaves the app in another language for the next flow (usage-context asserts uiLang=en).
@@ -42,19 +43,87 @@ onFlowComplete:
     timeout: 30000
 - tapOn:
     id: GalleryStore
-# The second card. The timeout also covers the list's load.
+# Slice 648d: a tag is a highlight row on the Store home (its title is the tag's name in the app language, "See all" opens All books with that tag on). The timeout also covers the list's load.
+# centerElement: the scroll otherwise stops when a 15 px sliver of "See all" shows, and the row's title next to it is still off screen.
 - scrollUntilVisible:
     element:
-      id: store-tag-KidsFavourite
+      id: StoreSeeAllFavourites
+    centerElement: true
     timeout: 30000
-- assertVisible: "Kids. favourite"
-# The fourth card, below the others.
+- assertVisible: "Kids. favourites"
 - scrollUntilVisible:
     element:
-      id: store-tag-Popular
+      id: StoreSeeAllPopular
+    centerElement: true
     timeout: 30000
 - assertVisible:
-    id: store-tag-Popular
+    id: StoreSeeAllPopular
+# Review s648d 4: prove WHICH book carries each tag, not only that a row exists. Popular's See all lists The Tortoise and the Hare alone; Kids' favourites lists Three Little Pigs alone.
+# (The home lies under All books and stays in the view tree: Maestro on Android also reads views marked not important for accessibility. So the home's own cards would match the texts below, and each is looked up only inside StoreAllBooksPage.)
+- tapOn:
+    id: StoreSeeAllPopular
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: AllBooksCount
+    timeout: 30000
+- assertVisible:
+    id: FilterChipPopular
+- assertVisible:
+    text: ".*Tortoise.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*Three Little Pigs.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*Good Enough.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*Gingerbread.*"
+    childOf:
+      id: StoreAllBooksPage
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 20000
+# The home kept its scroll position at the Popular row, and the Kids' favourites row is above it: scroll UP to it.
+- scrollUntilVisible:
+    element:
+      id: StoreSeeAllFavourites
+    direction: UP
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    id: StoreSeeAllFavourites
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: AllBooksCount
+    timeout: 30000
+- assertVisible:
+    id: FilterChipKidsFavourite
+- assertVisible:
+    text: ".*Three Little Pigs.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*Tortoise.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*Good Enough.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*Gingerbread.*"
+    childOf:
+      id: StoreAllBooksPage
 - launchApp:
     # launchApp-restart: a restart is wanted, the open store page must not still be on top when the German hook arrives.
     # clearState: wipes the app's data (settings, packs, own books), as above; fine, a fresh start in German so the shelf, not the open store, receives the next hook.
@@ -84,8 +153,8 @@ onFlowComplete:
 - tapOn:
     id: GalleryStore
 - scrollUntilVisible:
-    element: "Kinderliebling"
+    element: "Lieblinge der Kinder"
     timeout: 30000
 - assertVisible:
-    id: store-tag-KidsFavourite
-- assertNotVisible: "Kids. favourite"
+    id: StoreSeeAllFavourites
+- assertNotVisible: "Kids. favourites"

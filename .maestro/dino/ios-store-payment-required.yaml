@@ -95,20 +95,13 @@ onFlowComplete:
           text: Open
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 60000
 # Slice 648c: the card only opens the book page now (a card is an accessibility element named by the title); the Get button is the page's main button, still labelled "Get <title>".
-- scrollUntilVisible:
-    element: ".*Three Little Pigs.*"
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Three Little Pigs.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
 # Only now does the test store start refusing: the book page is already open.
 - openLink: "dino-test://test-store?mode=status402"
 - extendedWaitUntil:
@@ -121,25 +114,40 @@ onFlowComplete:
     commands:
       - tapOn:
           text: Open
+# The pages under the book page (All books, the home) stay laid out and a cover page's cards can match the same text (seen on Android: Maestro reads views marked not important for accessibility); every text lookup below is scoped to StoreBookPage on both platforms.
 - runFlow:
     when:
-      notVisible: "Get .*Three Little Pigs.*"
+      notVisible:
+        text: "Get .*Three Little Pigs.*"
+        childOf:
+          id: StoreBookPage
     commands:
       - scrollUntilVisible:
-          element: "Get .*Three Little Pigs.*"
+          element:
+            text: "Get .*Three Little Pigs.*"
+            childOf:
+              id: StoreBookPage
           speed: 90
           timeout: 60000
 - tapOn:
     text: "Get .*Three Little Pigs.*"
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 # The strip is drawn below the row: scroll to it first.
 - scrollUntilVisible:
-    element: "You need to buy this book first.*"
+    element:
+      text: "You need to buy this book first.*"
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
 - extendedWaitUntil:
-    visible: "You need to buy this book first\\. Bought it already\\? Restore purchases"
+    visible:
+      text: "You need to buy this book first\\. Bought it already\\? Restore purchases"
+      childOf:
+        id: StoreBookPage
     timeout: 30000
 # 404: the book is not in the Store any more: a red strip and no button.
 - openLink: "dino-test://test-store?mode=status404"
@@ -156,39 +164,65 @@ onFlowComplete:
 # The list keeps its scroll offset, so Try again may sit above the viewport: look up first, then down.
 - runFlow:
     when:
-      notVisible: "Get .*Three Little Pigs.*"
+      notVisible:
+        text: "Get .*Three Little Pigs.*"
+        childOf:
+          id: StoreBookPage
     commands:
       - scrollUntilVisible:
-          element: "Get .*Three Little Pigs.*"
+          element:
+            text: "Get .*Three Little Pigs.*"
+            childOf:
+              id: StoreBookPage
           direction: UP
           centerElement: true
           timeout: 10000
           optional: true
 - scrollUntilVisible:
-    element: "Get .*Three Little Pigs.*"
+    element:
+      text: "Get .*Three Little Pigs.*"
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
 - tapOn:
     text: "Get .*Three Little Pigs.*"
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 - runFlow:
     when:
-      notVisible: "This book isn.t in the Store any more.*"
+      notVisible:
+        text: "This book isn.t in the Store any more.*"
+        childOf:
+          id: StoreBookPage
     commands:
       - scrollUntilVisible:
-          element: "This book isn.t in the Store any more.*"
+          element:
+            text: "This book isn.t in the Store any more.*"
+            childOf:
+              id: StoreBookPage
           direction: UP
           centerElement: true
           timeout: 10000
           optional: true
 - scrollUntilVisible:
-    element: "This book isn.t in the Store any more.*"
+    element:
+      text: "This book isn.t in the Store any more.*"
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
 - extendedWaitUntil:
-    visible: "This book isn.t in the Store any more\\."
+    visible:
+      text: "This book isn.t in the Store any more\\."
+      childOf:
+        id: StoreBookPage
     timeout: 30000
 # 404 has no pill at all (no Try again): the pill's iOS label is "Get <title>".
-- assertNotVisible: "Get .*Three Little Pigs.*"
+- assertNotVisible:
+    text: "Get .*Three Little Pigs.*"
+    childOf:
+      id: StoreBookPage

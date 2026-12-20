@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>無料の本</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>無料で読めます</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>注目</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>今月の新着</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>子どもたちのお気に入り</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Dinoの子どもたちが何度も読んでいます</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>保護者に一番人気</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>テーマから探す</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>おやすみ前に</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>どうぶつ</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>おもしろい</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>おとぎ話</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>短いお話</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>すべて見る</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>{0}をすべて見る</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>フィルターを追加</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>本をしぼりこむ</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>すべてクリア</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>テーマ</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>年齢</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>価格</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>{0}冊を表示</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>1冊を表示</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>{0}冊</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>1冊</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>本棚にない本</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>このフィルターに合う本はありません。ひとつ外すともっと見られます。</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>フィルター「{0}」を外す</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}、オン</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}、オフ</value></data>
+</root>

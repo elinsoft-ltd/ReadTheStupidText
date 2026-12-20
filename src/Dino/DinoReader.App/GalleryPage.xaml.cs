@@ -1041,7 +1041,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return; // no layout pass yet: the first SizeChanged / ApplyShapeOnce paints, with no guessed window size
 		}
 
-		string content = ShownTab == CornerTab.Books ? DinoTokens.Cream : DinoTokens.Sand;
+		string content = ShelfPageRules.ContentIsCream(ShownTab, StoreSubPageOpen) ? DinoTokens.Cream : DinoTokens.Sand;
 		BackgroundColor = DinoTokens.Get(content);
 		ContentHost.BackgroundColor = DinoTokens.Get(content);
 		SystemBarIcons.ForPage(this);
@@ -1225,7 +1225,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		bool rail = chrome.IsRail;
 		GalleryRoot.ColumnDefinitions[0].Width = new GridLength(chrome.RailWidth);
-		_shelfHeader.IsVisible = true;
 		Grid.SetRow(_shelfHeader, 0);
 		Grid.SetColumn(_shelfHeader, 0);
 		Grid.SetRowSpan(_shelfHeader, rail ? GalleryRoot.RowDefinitions.Count : 1);
@@ -1234,7 +1233,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		Grid.SetRowSpan(ContentHost, rail ? GalleryRoot.RowDefinitions.Count : 1);
 		Grid.SetColumn(ContentHost, rail ? 1 : 0);
 		Grid.SetColumnSpan(ContentHost, rail ? 1 : GalleryRoot.ColumnDefinitions.Count);
-		ContentHost.SafeAreaEdges = ContentSafeArea(rail);
+		ApplyBarHeaderRow(rail);
 		PlaceLockOverlay(rail);
 		MoveFlagAndChip(rail);
 		_shelfHeader.Apply(chrome, ShelfTitleRules.SizesOf(chrome), _languageButton.IsVisible);
@@ -1249,6 +1248,34 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		ApplyTab(); // Slice 325 part B: after the chrome, so the hosted view takes this pass's sizes
+	}
+
+	// The Store tab shows All books, a book page or the Dino Plus page (the two bottom sheets are not sub pages).
+	private bool StoreSubPageOpen => ShownTab == CornerTab.Store && _store is { SubPageOpen: true };
+
+	private bool _storeSubPageShown; // what the header row and the bar colours were last set for
+
+	// Slice 648 D item 1 (the boards' sub pages start at the top with their own Back): under a bar the header row steps aside while a Store sub page is open, and the content then keeps clear of the status bar and notch itself
+	// (the header row carried that inset). Settings and Playlists keep their header under a bar. Values are written only when they differ, so a repeat pass lays nothing out again.
+	private void ApplyBarHeaderRow(bool rail)
+	{
+		bool shown = ShelfPageRules.BarHeaderShown(rail, ShownTab, StoreSubPageOpen);
+		if (_shelfHeader.IsVisible != shown)
+		{
+			_shelfHeader.IsVisible = shown;
+		}
+
+		SafeAreaEdges edges = ContentSafeArea(ShelfPageRules.ContentKeepsTopInset(rail, shown));
+		if (!ContentHost.SafeAreaEdges.Equals(edges))
+		{
+			ContentHost.SafeAreaEdges = edges;
+		}
+
+		if (_storeSubPageShown != StoreSubPageOpen)
+		{
+			_storeSubPageShown = StoreSubPageOpen;
+			ApplyBarColours(); // the page behind the status bar is cream while the cream sub page fills the top
+		}
 	}
 
 	// The content keeps clear of the notch on its sides; beside a rail it keeps clear of the top too. A bar's covers run under the menu's own safe area.
@@ -2583,7 +2610,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		if (tab == CornerTab.Store)
 		{
-			return _store ??= _services.GetRequiredService<StorePage>();
+			if (_store is null)
+			{
+				_store = _services.GetRequiredService<StorePage>();
+				_store.SubPageChanged += RequestTab; // Slice 648 D item 1: All books, a book page or the Plus page opened or closed: the bar's header row steps aside or comes back
+			}
+
+			return _store;
 		}
 
 		if (tab == CornerTab.Playlists)
@@ -2626,9 +2659,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		CornerSizes sizes = CornerLayout.SizesOf(_chrome, _windowSize.Width, FoldState.Screen);
-		bool subPage = (_mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true }) || (_mode.Tab == CornerTab.Playlists && _playlists is { SubPageOpen: true });
+		bool settingsSub = _mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true };
+		bool playlistsSub = _mode.Tab == CornerTab.Playlists && _playlists is { SubPageOpen: true };
+		bool storeSub = StoreSubPageOpen; // Slice 648 D item 1: under a bar its header row steps aside (ApplyBarHeaderRow), beside a rail only the content title row does, as for Settings
+		bool subPage = settingsSub || playlistsSub || storeSub;
+		ApplyBarHeaderRow(_chrome.IsRail);
 		double top = subPage && _chrome.IsRail ? sizes.Content.Top : 0;
-		Thickness margin = new(sizes.Content.Left, top, sizes.Content.Right, 0);
+		Thickness margin = new(CornerLayout.TabHostSide(_chrome, _mode.Tab, sizes.Content.Left), top, CornerLayout.TabHostSide(_chrome, _mode.Tab, sizes.Content.Right), 0); // Slice 648 D: the Store keeps its own 18 under a bar, not the host's margin on top of it
 		if (TabHost.Margin != margin)
 		{
 			TabHost.Margin = margin; // a set of the same value still lays the host out again
@@ -2638,7 +2675,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_playlists?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth));
 		_playlists?.ApplyWindow(_windowSize.Width, _windowSize.Height);
 		_settingsTab?.ApplyShape(_windowSize.Width, _windowSize.Height);
-		bool headerVisible = _chrome.IsRail && !subPage;
+		bool headerVisible = ShelfPageRules.RailTitleRowShown(_chrome.IsRail, settingsSub, playlistsSub, storeSub);
 		if (ContentHeader.IsVisible != headerVisible)
 		{
 			ContentHeader.IsVisible = headerVisible; // Slice 418: beside a rail the title row (tab name, chip, flag) shows on every tab; under a bar the header above it does

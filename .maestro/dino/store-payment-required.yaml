@@ -53,23 +53,19 @@ onFlowComplete:
       tab: store
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 # Slice 396: the Restore purchases line above the list pushes the Get row below the fold on the emulator, so scroll to it.
 # Slice 648c: the card only opens the book page now; the Get button is the page's main button, so open the card first.
-- scrollUntilVisible:
-    element: ".*Gingerbread.*"
-    # Slice 578: the sold book is the last row, so scroll fast and long (as Slice 461 does in store-server-errors).
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Gingerbread.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+# The pages under the book page (All books, the home) stay in the view tree (Maestro on Android also reads views marked not important for accessibility), so every text lookup below is scoped to StoreBookPage.
+- assertVisible:
+    text: "Get"
+    childOf:
       id: StoreBookPage
-    timeout: 30000
-- assertVisible: "Get"
 # Only now does the test store start refusing: the row is already on screen.
 - launchApp:
     stopApp: false
@@ -78,16 +74,24 @@ onFlowComplete:
       mode: status402
 - tapOn:
     text: "Get"
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 # Slice 578: the strip is drawn below the row and the footer clips it (the page does not scroll by itself): scroll to it first, as store-server-errors does for its strips.
 - scrollUntilVisible:
-    element: "You need to buy this book first.*"
+    element:
+      text: "You need to buy this book first.*"
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
 - extendedWaitUntil:
     # Slice 396: the 402 strip ends with the inline "Bought it already? Restore purchases" link in the same label.
-    visible: "You need to buy this book first\\. Bought it already\\? Restore purchases"
+    visible:
+      text: "You need to buy this book first\\. Bought it already\\? Restore purchases"
+      childOf:
+        id: StoreBookPage
     timeout: 30000
 # 404: the book is not in the Store any more: a red strip and no button (a retry could only fail the same way).
 - launchApp:
@@ -97,24 +101,41 @@ onFlowComplete:
       mode: status404
 - tapOn:
     text: "Try again"
+    childOf:
+      id: StoreBookPage
     waitToSettleTimeoutMs: 300
 # Slice 578: the 404 strip is drawn below the row too (the log shows [StoreError] row kind=NotFound, so the text is on the page but clipped by the footer): look up if the list sits below it, then scroll to it, as for the 402 strip.
 - runFlow:
     when:
-      notVisible: "This book isn.t in the Store any more.*"
+      notVisible:
+        text: "This book isn.t in the Store any more.*"
+        childOf:
+          id: StoreBookPage
     commands:
       - scrollUntilVisible:
-          element: "This book isn.t in the Store any more.*"
+          element:
+            text: "This book isn.t in the Store any more.*"
+            childOf:
+              id: StoreBookPage
           direction: UP
           centerElement: true
           timeout: 10000
           optional: true
 - scrollUntilVisible:
-    element: "This book isn.t in the Store any more.*"
+    element:
+      text: "This book isn.t in the Store any more.*"
+      childOf:
+        id: StoreBookPage
     centerElement: true
     speed: 90
     timeout: 60000
 - extendedWaitUntil:
-    visible: "This book isn.t in the Store any more\\."
+    visible:
+      text: "This book isn.t in the Store any more\\."
+      childOf:
+        id: StoreBookPage
     timeout: 30000
-- assertNotVisible: "Try again"
+- assertNotVisible:
+    text: "Try again"
+    childOf:
+      id: StoreBookPage

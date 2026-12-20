@@ -162,6 +162,9 @@ public static class CornerLayout
         };
     }
 
+    /// <summary>Slice 648 D: the side margin of the host that shows a tab's view. The Store draws its own 18 dp sides (its boards), so under a bar the host adds none for it; every other tab, and the Store beside a rail (part F), keeps <paramref name="hostSide"/>.</summary>
+    public static double TabHostSide(ChromeShape shape, CornerTab tab, double hostSide) => tab == CornerTab.Store && !shape.IsRail ? 0 : hostSide;
+
     /// <summary>The width of the content column (everything right of the rail, less its own sides).</summary>
     public static double ContentWidth(ChromeShape shape, double width)
     {

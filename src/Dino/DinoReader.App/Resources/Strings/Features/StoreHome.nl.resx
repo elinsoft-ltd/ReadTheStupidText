@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Gratis boeken</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Lees deze gratis</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>UITGELICHT</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Nieuw deze maand</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>Favorieten van kinderen</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Steeds weer gelezen door Dino-kinderen</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Het meest gekocht door ouders</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>BLADER OP THEMA</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Bedtijd</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Dieren</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>Grappig</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>Sprookjes</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>Korte verhalen</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>Alles zien</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Alles zien: {0}</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>Filter toevoegen</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Boeken filteren</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>Alles wissen</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>THEMA'S</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>LEEFTIJD</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>PRIJS</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>{0} boeken tonen</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>1 boek tonen</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>{0} boeken</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>1 boek</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>Niet in mijn kast</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>Geen boek past bij deze filters. Haal er een weg om meer te zien.</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Filter {0} verwijderen</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, aan</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, uit</value></data>
+</root>

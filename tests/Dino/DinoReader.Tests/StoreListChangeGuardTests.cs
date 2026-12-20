@@ -16,32 +16,98 @@ public sealed class StoreListChangeGuardTests
     }
 
     [Fact]
-    public void A_filter_pass_swaps_the_list_once_and_never_adds_row_by_row()
+    public void A_filter_pass_swaps_the_grid_once_and_never_adds_row_by_row()
     {
-        string apply = Between(Source("StorePage.xaml.cs"), "private void ApplyFilter()", "// The four chips");
+        string render = Between(Source(Path.Combine("Store", "StorePage.AllBooks.cs")), "private void RenderAllBooks()", "// The chips are built again");
 
-        Assert.Contains("StoryList.ItemsSource = _rows", apply);
-        Assert.DoesNotContain("_rows.Add(", apply);
-        Assert.DoesNotContain("_rows.Clear(", apply);
+        Assert.Contains("AllBooksList.ItemsSource = _gridRows", render);
+        Assert.Contains("!shown.SequenceEqual(_gridRows)", render); // the source changes only when the books shown changed, so a price read never moves the scroll
+        Assert.DoesNotContain("_gridRows.Add(", render);
+        Assert.DoesNotContain("_gridRows.Clear(", render);
     }
 
     [Fact]
-    public void The_just_arrived_list_is_reset_only_when_its_rows_changed()
+    public void The_home_rows_are_rebuilt_only_when_what_they_hold_changed()
     {
-        string apply = Between(Source(Path.Combine("NewBooks", "StorePage.JustArrived.cs")), "private void ApplyJustArrived()", "AllBooksHeader.IsVisible");
+        string render = Between(Source(Path.Combine("Store", "StorePage.Home.cs")), "private void RenderHome()", "private string HomeKeyOf");
 
-        Assert.Contains("SequenceEqual(group)", apply);
-        Assert.Contains("_shownJustArrivedLanguage != language", apply); // Title and Credits read the language with no change notice: a language switch must rebuild the item views
-        Assert.Contains("SetItemsSource", apply);
+        Assert.Contains("key == _homeKey", render);
+        Assert.Contains("LanguageChoice.Current()", Between(Source(Path.Combine("Store", "StorePage.Home.cs")), "private string HomeKeyOf", "private VerticalStackLayout NewHighlights")); // Title reads the language with no change notice: a language switch must rebuild the cards
     }
 
     [Fact]
-    public void A_card_layout_that_did_not_change_sets_nothing_and_a_same_edge_flag_raises_nothing()
+    public void A_same_edge_flag_raises_nothing()
     {
-        string source = Source("StorePage.xaml.cs");
+        Assert.Contains("_justArrived == value", Between(Source("StorePage.xaml.cs"), "public bool IsJustArrived", "Raise(nameof(EdgeBrush)"));
+    }
 
-        Assert.Contains("_cardLayoutKey == (split, column)", Between(source, "private void ApplyCardLayout()", "SubscriptionGrid.ColumnDefinitions"));
-        Assert.Contains("_justArrived == value", Between(source, "public bool IsJustArrived", "Raise(nameof(EdgeBrush)"));
+    // Review s648d 1: the plans-shown count runs where the Plus page is drawn (on opening and when a price arrives), only for a plan whose price the page shows, and nowhere else.
+    [Fact]
+    public void The_plans_shown_count_follows_the_plus_page_being_drawn()
+    {
+        string refresh = Between(Source(Path.Combine("Store", "StorePage.DinoPlus.cs")), "private void RefreshPlusPage()", "StartPlusLoadingTimer(loading);");
+
+        Assert.Contains("RecordPlansShown(page.Monthly == DinoPlusPrice.Ready", refresh);
+        Assert.Contains("page.Yearly == DinoPlusPrice.Ready", refresh);
+        Assert.DoesNotContain("RecordPlansShown(", Between(Source("StorePage.xaml.cs"), "private void ApplySubscriptionCard()", "// Slice 455: the plans were shown"));
+    }
+
+    // Review s648d 2: no ScrollTo on a CollectionView whose header holds Back, the chips and the count line.
+    [Fact]
+    public void Opening_all_books_does_not_scroll_the_header_away()
+    {
+        string open = Between(Source(Path.Combine("Store", "StorePage.AllBooks.cs")), "private void OpenAllBooks(", "private void CloseAllBooks()");
+
+        Assert.DoesNotContain("ScrollTo(", open);
+    }
+
+    // Review s648d 3: every overlay that opens or closes re-syncs which pages are out of the accessibility tree, and the sync excludes the home with its children.
+    [Theory]
+    [InlineData("StorePage.AllBooks.cs", "AllBooksPage.IsVisible = true;")]
+    [InlineData("StorePage.AllBooks.cs", "AllBooksPage.IsVisible = false;")]
+    [InlineData("StorePage.BookPage.cs", "BookPage.IsVisible = true;")]
+    [InlineData("StorePage.BookPage.cs", "BookPage.IsVisible = false;")]
+    [InlineData("StorePage.DinoPlus.cs", "PlusPage.IsVisible = true;")]
+    [InlineData("StorePage.DinoPlus.cs", "PlusPage.IsVisible = false;")]
+    [InlineData("StorePage.DinoPlus.cs", "MemberSheetView.IsVisible = true;")]
+    [InlineData("StorePage.DinoPlus.cs", "MemberSheetView.IsVisible = false;")]
+    [InlineData("StorePage.Filter.cs", "FilterSheetView.IsVisible = true;")]
+    [InlineData("StorePage.Filter.cs", "FilterSheetView.IsVisible = false;")]
+    public void An_overlay_opening_or_closing_syncs_the_pages_it_covers(string file, string line)
+    {
+        string source = Source(Path.Combine("Store", file));
+
+        Assert.Contains(line + "\n\t\tSyncCoveredPages();", source.Replace("\r\n", "\n"));
+        string sync = Between(Source("StorePage.xaml.cs"), "private void SyncCoveredPages()", "private void PlacePurchaseFooter(");
+        Assert.Contains("SetExcludedWithChildren(ListPanel,", sync); // out of the tree, not hidden: the home keeps its scroll position
+        Assert.DoesNotContain("ListPanel.IsVisible", sync);
+    }
+
+    // Review s648d 5 and 9: a pill and a theme tile grow with their words; a fixed height cut a long translation.
+    [Fact]
+    public void A_pill_and_a_tile_grow_instead_of_cutting_their_words()
+    {
+        string card = Source(Path.Combine("Store", "StoreCardView.cs"));
+        string pill = Between(card, "private static Border? NewPill(", "private static string PillId(");
+        string tile = Between(Source(Path.Combine("Store", "StorePage.Home.cs")), "private View NewTile(", "tap.Tapped");
+
+        Assert.Contains("MinimumHeightRequest = PillHeight", pill);
+        Assert.DoesNotContain("HeightRequest = PillHeight", pill.Replace("MinimumHeightRequest", string.Empty));
+        Assert.DoesNotContain("HorizontalStackLayout", pill); // a stack measures its label unbounded, so the word would not wrap
+        Assert.DoesNotContain("TailTruncation", pill);
+        Assert.Contains("MinimumHeightRequest = TileHeight", tile);
+        Assert.DoesNotContain(" HeightRequest = TileHeight", tile);
+    }
+
+    // Slice 648 D2: a cover height written from SizeChanged laid All books out without end on Android (the grid hands a cell widths one pixel apart); the measure pass sets it.
+    [Fact]
+    public void A_card_sizes_its_cover_in_the_measure_pass()
+    {
+        string card = Source(Path.Combine("Store", "StoreCardView.cs"));
+
+        Assert.Contains("new AspectRatioView { HeightPerWidth = CoverAspect, Content = _coverBox }", card);
+        Assert.DoesNotContain("SizeChanged +=", card);
+        Assert.DoesNotContain("_coverBox.HeightRequest", card);
     }
 
     private static string RepoRoot()

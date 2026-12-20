@@ -49,7 +49,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Export story</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Cast</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Store</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Picked and cast for Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Get</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>On the shelf</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>New</value></data>
@@ -64,15 +63,9 @@
   <data name="Store_EmptyBody" xml:space="preserve"><value>New ones are added from time to time. Check back soon.</value></data>
   <data name="Store_GetStory" xml:space="preserve"><value>Get {0}</value></data>
   <!-- Slice 112: store age and author filters -->
-  <data name="Store_AllAges" xml:space="preserve"><value>All ages</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
-  <data name="Store_Age6To9" xml:space="preserve"><value>6–9</value></data>
-  <data name="Store_Author" xml:space="preserve"><value>Author</value></data>
-  <data name="Store_Anyone" xml:space="preserve"><value>Anyone</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>Ages {0}–{1}</value></data>
   <data name="Store_AgeSingle" xml:space="preserve"><value>Age {0}</value></data>
   <data name="Store_ChipSelected" xml:space="preserve"><value>{0}, selected</value></data>
-  <data name="Store_NoMatch" xml:space="preserve"><value>No stories here yet. Try another age.</value></data>
   <data name="Backup_Title" xml:space="preserve"><value>Backup</value></data>
   <data name="Backup_SaveTitle" xml:space="preserve"><value>Save a backup</value></data>
   <data name="Backup_SaveBody_One" xml:space="preserve"><value>Your story in one file, with its pages, pictures and fixed-up cast. Save it to Drive or Files, or send it to yourself.</value></data>

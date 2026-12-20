@@ -50,7 +50,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Експортувати історію</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Персонажі</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Крамниця</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Дібрано й озвучено для Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Отримати</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>На полиці</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Новинка</value></data>
@@ -65,15 +64,9 @@
   <data name="Store_EmptyBody" xml:space="preserve"><value>Час від часу зʼявляються нові. Зазирни до нас невдовзі.</value></data>
   <data name="Store_GetStory" xml:space="preserve"><value>Отримати «{0}»</value></data>
   <!-- Slice 112: store age and author filters -->
-  <data name="Store_AllAges" xml:space="preserve"><value>Усі віки</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
-  <data name="Store_Age6To9" xml:space="preserve"><value>6–9</value></data>
-  <data name="Store_Author" xml:space="preserve"><value>Автор</value></data>
-  <data name="Store_Anyone" xml:space="preserve"><value>Будь-хто</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>Вік {0}–{1}</value></data>
   <data name="Store_AgeSingle" xml:space="preserve"><value>Вік {0}</value></data>
   <data name="Store_ChipSelected" xml:space="preserve"><value>{0}, вибрано</value></data>
-  <data name="Store_NoMatch" xml:space="preserve"><value>Тут ще немає історій. Спробуй інший вік.</value></data>
   <data name="Backup_Title" xml:space="preserve"><value>Резервна копія</value></data>
   <data name="Backup_SaveTitle" xml:space="preserve"><value>Зберегти резервну копію</value></data>
   <data name="Backup_SaveBody_One" xml:space="preserve"><value>Твоя історія в одному файлі, з її сторінками, малюнками та впорядкованими персонажами. Збережи його на Диску чи у «Файлах» або надішли собі.</value></data>

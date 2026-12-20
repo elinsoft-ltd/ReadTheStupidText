@@ -22,6 +22,8 @@ internal static class LayoutPassTrace
 	private static readonly List<string> Held = []; // lines (StartupMarks, stall lines) written before the first page was attached; the file is created only by Attach, so "file exists" still proves a page was reached
 	private static bool _attached;
 	private static bool _fileStarted;
+	private const int SettledCheckMs = 400; // above the tally's 300 ms quiet gap, so a page that keeps laying out never counts as settled
+	private static long _lastEventMs;
 
 	/// <summary>Starts watching <paramref name="page"/> once; a second call for the same page does nothing.</summary>
 	internal static void Attach(Page page)
@@ -50,8 +52,28 @@ internal static class LayoutPassTrace
 		WriteFile(line);
 	}
 
+	/// <summary>Slice 648 D2: writes <paramref name="line"/> once no page had a layout event for a whole check, or nothing when <paramref name="open"/> turns false first. A flow expects the line, so a page that
+	/// lays itself out without end (All books, 640 passes in 8 s) fails the flow.</summary>
+	internal static void NoteWhenSettled(IDispatcher dispatcher, string line, Func<bool> open) =>
+		dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(SettledCheckMs), () =>
+		{
+			if (!open())
+			{
+				return;
+			}
+
+			if (Clock.ElapsedMilliseconds - _lastEventMs >= SettledCheckMs)
+			{
+				Note(line);
+				return;
+			}
+
+			NoteWhenSettled(dispatcher, line, open);
+		});
+
 	private static void Count(LayoutPassTally tally, string pageName)
 	{
+		_lastEventMs = Clock.ElapsedMilliseconds;
 		if (tally.Record(Clock.ElapsedMilliseconds) is { } report)
 		{
 			string line = LayoutPassTally.Format(pageName, report);

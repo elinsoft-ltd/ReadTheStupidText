@@ -23,7 +23,8 @@ public class AspectRatioView : ContentView
 	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
 	{
 		using var span = MainThreadSpans.Measure("AspectRatioView.Measure");
-		double width = double.IsFinite(widthConstraint) ? widthConstraint : UnconstrainedWidth();
+		// Slice 648: a maximum width counts while measuring (none set is infinity), or the height would belong to the wider offer.
+		double width = Math.Min(double.IsFinite(widthConstraint) ? widthConstraint : UnconstrainedWidth(), MaximumWidthRequest);
 		double height = HeightFor(width);
 		lastMeasuredWidth = width;
 		remeasure.Measured(width); // Slice 601: a measure at another width than the one asked for clears the loop guard

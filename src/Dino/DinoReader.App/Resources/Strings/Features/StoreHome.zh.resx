@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>免费图书</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>免费阅读</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>精选</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>本月新书</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>孩子们的最爱</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Dino小朋友一读再读</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>家长购买最多</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>按主题浏览</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>睡前故事</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>动物</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>搞笑</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>童话</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>短篇故事</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>查看全部</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>查看全部{0}</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>添加筛选</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>筛选图书</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>全部清除</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>主题</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>年龄</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>价格</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>显示 {0} 本书</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>显示 1 本书</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>{0} 本书</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>1 本书</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>不在我的书架上</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>没有符合这些筛选条件的书。去掉一个即可看到更多。</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>移除筛选 {0}</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}，已开启</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}，已关闭</value></data>
+</root>

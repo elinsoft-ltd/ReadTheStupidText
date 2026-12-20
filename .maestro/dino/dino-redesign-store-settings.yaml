@@ -7,7 +7,7 @@
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
 # expect-log: [Redesign] corner tab=store chrome=bar
-# expect-log: [Redesign] store columns=1
+# expect-log: [Redesign] store content=
 # expect-log: [Redesign] corner tab=settings chrome=rail
 # expect-log: [Redesign] settings page=ReadingSpeedPage hosted=true
 # expect-log: [Redesign] settings page=list hosted=false
@@ -42,10 +42,10 @@ onFlowComplete:
     visible:
       id: LockChip
     timeout: 30000
-# The Store tab, upright: the books are gone from the content area, the tab bar and the coral pill stay; no back arrow and no Done; the sub-line "Picked and cast for Dino" is under the title.
+# The Store tab, upright: the books are gone from the content area, the tab bar and the coral pill stay; no back arrow and no Done; the store home (StoreHome) is under the title.
 - extendedWaitUntil:
     visible:
-      id: GalleryStoreSub
+      id: StoreHome
     timeout: 30000
 - assertNotVisible:
     id: StoryTile
@@ -69,7 +69,7 @@ onFlowComplete:
       id: GalleryRailTitle
     timeout: 15000
 - assertVisible:
-    id: GalleryStoreSub
+    id: StoreHome
 - assertVisible:
     id: LockChip
 - takeScreenshot: shot-T2-store
@@ -82,7 +82,7 @@ onFlowComplete:
       id: SettingsReadingSpeedRow
     timeout: 10000
 - assertNotVisible:
-    id: GalleryStoreSub
+    id: StoreHome
 - takeScreenshot: shot-W1-settings
 - tapOn:
     id: SettingsReadingSpeedRow

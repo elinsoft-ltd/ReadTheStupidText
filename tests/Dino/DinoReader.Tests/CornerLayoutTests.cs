@@ -5,6 +5,21 @@ namespace DinoReader.Tests;
 // Slice 325 part A: the corner's chrome, rail widths, columns and sizes at every frame of the 2026-11-08 grown-up mock.
 public class CornerLayoutTests
 {
+    // Slice 648 D: the Store's phone sides are its own 18 (the boards), so the host adds none under a bar; other tabs and the rail layouts keep the host margin.
+    [Theory]
+    [InlineData(393, 852, CornerTab.Store, 0)]
+    [InlineData(375, 667, CornerTab.Store, 0)]
+    [InlineData(393, 852, CornerTab.Settings, 16)]
+    [InlineData(393, 852, CornerTab.Playlists, 16)]
+    [InlineData(1180, 820, CornerTab.Store, 16)]
+    [InlineData(852, 393, CornerTab.Store, 16)]
+    public void The_tab_host_adds_no_side_margin_to_the_Store_under_a_bar(double w, double h, CornerTab tab, double expected)
+    {
+        ChromeShape shape = CornerLayout.ChromeOf(w, h, windows: false);
+
+        Assert.Equal(expected, CornerLayout.TabHostSide(shape, tab, 16));
+    }
+
     [Theory]
     [InlineData(375, 667, ChromeKind.Bar, ChromeFamily.Phone, PhoneWidth.Compact, 0)] // P1 iPhone 8
     [InlineData(393, 852, ChromeKind.Bar, ChromeFamily.Phone, PhoneWidth.Regular, 0)] // P2 iPhone 15 Pro

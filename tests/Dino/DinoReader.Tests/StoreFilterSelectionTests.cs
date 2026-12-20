@@ -2,87 +2,86 @@ using DinoReader.Core;
 
 namespace DinoReader.Tests;
 
-/// <summary>Slice 555: what a chip tap and an author pick leave behind, and which chips show; every branch.</summary>
+// Slice 648 D2, D3: the selection as data (what a chip tap, the × and "Clear all" leave behind) and the count line's text.
 public class StoreFilterSelectionTests
 {
-    private static StoreFilterState State(StoreAgeBand band = StoreAgeBand.All, string? author = null, bool chips = true, params StoreAgeBand[] visible) =>
-        new(band, author, visible, chips, [], false);
+    private static readonly StoreChoice New = StoreChoice.Highlight(StoreTag.New);
+    private static readonly StoreChoice Kids = StoreChoice.Highlight(StoreTag.KidsFavourite);
+    private static readonly StoreChoice Bedtime = StoreChoice.Theme(StoreThemeChoice.Bedtime);
 
-    [Fact]
-    public void TappingTheRequestedBandAgain_ChangesNothing() =>
-        Assert.Null(StoreFilterSelection.SelectBand(StoreAgeBand.UpTo5, StoreAgeBand.UpTo5, State(StoreAgeBand.UpTo5)));
+    private static string Books(int n) => n == 1 ? "1 book" : n + " books";
 
-    [Fact]
-    public void TappingAllAges_WhileAnEmptyBandIsRequested_StillClearsTheRequest()
+    private static string Name(StoreChoice choice) => choice.Key switch
     {
-        // the requested band (6-9) holds no story, so the resolved band is All; the tap on All must not be taken for "already selected"
-        StoreFilterRequest? request = StoreFilterSelection.SelectBand(StoreAgeBand.All, StoreAgeBand.From6To9, State(StoreAgeBand.All));
+        nameof(StoreTag.KidsFavourite) => "Kids' favourite",
+        _ => choice.Key,
+    };
 
-        Assert.Equal(new StoreFilterRequest(StoreAgeBand.All, null), request);
+    [Fact]
+    public void ANewSelection_IsEmpty()
+    {
+        Assert.True(StoreFilterSelection.None.IsEmpty);
+        Assert.Empty(StoreFilterSelection.None.Groups);
     }
 
     [Fact]
-    public void ChangingBand_KeepsTheAuthorTheShownListOffers() =>
-        Assert.Equal(new StoreFilterRequest(StoreAgeBand.From6To9, "Aesop"), StoreFilterSelection.SelectBand(StoreAgeBand.From6To9, StoreAgeBand.All, State(author: "Aesop")));
-
-    [Fact]
-    public void ChangingBand_DropsAnAuthorTheShownListDoesNotOffer() =>
-        Assert.Equal(new StoreFilterRequest(StoreAgeBand.UpTo5, null), StoreFilterSelection.SelectBand(StoreAgeBand.UpTo5, StoreAgeBand.All, State(author: null)));
-
-    [Fact]
-    public void AuthorChoices_StartWithAnyoneThenEachAuthor()
+    public void AddingAChoice_KeepsTheOrderTheyWereSwitchedOn()
     {
-        IReadOnlyList<StoreAuthorChoice> choices = StoreFilterSelection.AuthorChoices("Anyone", ["Aesop", "Potter"], "Cancel");
-
-        Assert.Equal([new StoreAuthorChoice("Anyone", null), new("Aesop", "Aesop"), new("Potter", "Potter")], choices);
+        StoreFilterSelection selection = StoreFilterSelection.None.With(Kids).With(Bedtime).With(New);
+        Assert.Equal([Kids, Bedtime, New], selection.Choices);
+        Assert.Equal([StoreFilterGroup.Highlights, StoreFilterGroup.Themes], selection.Groups);
     }
 
     [Fact]
-    public void AuthorChoices_NumberALabelThatRepeatsAnEarlierOneOrCancel()
+    public void AddingAChoiceThatIsOn_ChangesNothing()
     {
-        IReadOnlyList<StoreAuthorChoice> choices = StoreFilterSelection.AuthorChoices("Anyone", ["Anyone", "Cancel"], "Cancel");
-
-        Assert.Equal(["Anyone", "Anyone (2)", "Cancel (2)"], choices.Select(c => c.Label).ToArray());
-        Assert.Equal(["Anyone", "Cancel"], choices.Skip(1).Select(c => c.Author).ToArray());
+        StoreFilterSelection selection = StoreFilterSelection.None.With(Kids);
+        Assert.Same(selection, selection.With(Kids));
     }
 
     [Fact]
-    public void AuthorChoices_WithNoAuthors_OffersOnlyAnyone() =>
-        Assert.Equal([new StoreAuthorChoice("Anyone", null)], StoreFilterSelection.AuthorChoices("Anyone", [], "Cancel"));
-
-    [Fact]
-    public void PickAuthor_ReturnsTheRequestForTheButton()
+    public void Toggle_SwitchesAChoiceOnThenOff()
     {
-        IReadOnlyList<StoreAuthorChoice> choices = StoreFilterSelection.AuthorChoices("Anyone", ["Aesop"], "Cancel");
-
-        Assert.Equal(new StoreFilterRequest(StoreAgeBand.UpTo5, "Aesop"), StoreFilterSelection.PickAuthor(choices, "Aesop", StoreAgeBand.UpTo5));
-        Assert.Equal(new StoreFilterRequest(StoreAgeBand.UpTo5, null), StoreFilterSelection.PickAuthor(choices, "Anyone", StoreAgeBand.UpTo5));
+        StoreFilterSelection on = StoreFilterSelection.None.Toggle(Kids);
+        Assert.True(on.IsOn(Kids));
+        Assert.True(on.Toggle(Kids).IsEmpty);
     }
 
     [Fact]
-    public void PickAuthor_DismissedOrUnknown_ChangesNothing()
+    public void TheCross_RemovesOnlyThatChoice()
     {
-        IReadOnlyList<StoreAuthorChoice> choices = StoreFilterSelection.AuthorChoices("Anyone", ["Aesop"], "Cancel");
-
-        Assert.Null(StoreFilterSelection.PickAuthor(choices, null, StoreAgeBand.All));
-        Assert.Null(StoreFilterSelection.PickAuthor(choices, "Cancel", StoreAgeBand.All));
+        StoreFilterSelection two = StoreFilterSelection.None.With(Kids).With(Bedtime);
+        Assert.Equal([Bedtime], two.Without(Kids).Choices);
+        Assert.Same(two, two.Without(New));
     }
-
-    [Theory]
-    [InlineData(false, StoreAgeBand.All, false)] // the chips are hidden altogether
-    [InlineData(false, StoreAgeBand.UpTo5, false)]
-    [InlineData(true, StoreAgeBand.All, true)] // "All ages" shows whenever the chips do
-    [InlineData(true, StoreAgeBand.UpTo5, true)] // a band with a story
-    [InlineData(true, StoreAgeBand.From6To9, false)] // a band with none is only hidden
-    public void ChipVisible_FollowsTheChipsAndTheBandsWithStories(bool chipsShown, StoreAgeBand band, bool expected) =>
-        Assert.Equal(expected, StoreFilterSelection.ChipVisible(State(chips: chipsShown, visible: StoreAgeBand.UpTo5), band));
 
     [Fact]
-    public void FilterFlags_CountOnlyAFilterInForce()
+    public void ClearAll_EmptiesTheSelection()
     {
-        Assert.False(StoreFilterSelection.AgeFilterSet(State()));
-        Assert.True(StoreFilterSelection.AgeFilterSet(State(StoreAgeBand.UpTo5)));
-        Assert.False(StoreFilterSelection.AuthorFilterSet(State()));
-        Assert.True(StoreFilterSelection.AuthorFilterSet(State(author: "Aesop")));
+        Assert.True(StoreFilterSelection.None.With(Kids).With(Bedtime).Cleared().IsEmpty);
     }
+
+    [Fact]
+    public void Has_SaysWhichGroupsAreOn()
+    {
+        StoreFilterSelection selection = StoreFilterSelection.None.With(StoreChoice.Age(3, 5));
+        Assert.True(selection.Has(StoreFilterGroup.Age));
+        Assert.False(selection.Has(StoreFilterGroup.Price));
+    }
+
+    [Fact]
+    public void TheCountLine_WithNoFilter_IsJustTheCount() =>
+        Assert.Equal("9 books", StoreFilterSelection.None.CountLine(9, Books, Name));
+
+    [Fact]
+    public void TheCountLine_WithOneFilter_NamesIt() =>
+        Assert.Equal("3 books · Kids' favourite", StoreFilterSelection.None.With(Kids).CountLine(3, Books, Name));
+
+    [Fact]
+    public void TheCountLine_WithTwoFilters_JoinsTheNamesWithAComma() =>
+        Assert.Equal("2 books · Kids' favourite, Bedtime", StoreFilterSelection.None.With(Kids).With(Bedtime).CountLine(2, Books, Name));
+
+    [Fact]
+    public void TheCountLine_OfOneBook_UsesTheSingular() =>
+        Assert.Equal("1 book · Kids' favourite", StoreFilterSelection.None.With(Kids).CountLine(1, Books, Name));
 }

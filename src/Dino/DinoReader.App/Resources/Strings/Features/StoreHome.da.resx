@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Gratis bøger</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Læs disse gratis</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>HØJDEPUNKTER</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Nyt denne måned</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>Børnenes favoritter</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Læst igen og igen af Dino-børn</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Mest købt af forældre</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>BLÆNDR EFTER TEMA</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Sengetid</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Dyr</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>Sjove</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>Eventyr</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>Korte historier</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>Se alle</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Se alle: {0}</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>Tilføj filter</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Filtrer bøger</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>Ryd alle</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>TEMAER</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>ALDER</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>PRIS</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>Vis {0} bøger</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>Vis 1 bog</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>{0} bøger</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>1 bog</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>Ikke på min hylde</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>Ingen bog passer til disse filtre. Fjern et for at se mere.</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Fjern filteret {0}</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, til</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, fra</value></data>
+</root>

@@ -50,7 +50,6 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>Eksportuj bajkę</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>Obsada</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Sklep</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>Wybrane i obsadzone dla Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Pobierz</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>Na półce</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Nowość</value></data>
@@ -65,15 +64,9 @@
   <data name="Store_EmptyBody" xml:space="preserve"><value>Nowe pojawiają się od czasu do czasu. Zajrzyj wkrótce.</value></data>
   <data name="Store_GetStory" xml:space="preserve"><value>Pobierz: {0}</value></data>
   <!-- Slice 112: store age and author filters -->
-  <data name="Store_AllAges" xml:space="preserve"><value>Każdy wiek</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
-  <data name="Store_Age6To9" xml:space="preserve"><value>6–9</value></data>
-  <data name="Store_Author" xml:space="preserve"><value>Autor</value></data>
-  <data name="Store_Anyone" xml:space="preserve"><value>Dowolny</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>Wiek {0}–{1}</value></data>
   <data name="Store_AgeSingle" xml:space="preserve"><value>Wiek {0}</value></data>
   <data name="Store_ChipSelected" xml:space="preserve"><value>{0}, wybrano</value></data>
-  <data name="Store_NoMatch" xml:space="preserve"><value>Na razie nie ma tu bajek. Spróbuj innego wieku.</value></data>
   <data name="Backup_Title" xml:space="preserve"><value>Kopia zapasowa</value></data>
   <data name="Backup_SaveTitle" xml:space="preserve"><value>Zapisz kopię zapasową</value></data>
   <data name="Backup_SaveBody_One" xml:space="preserve"><value>Twoja bajka w jednym pliku, ze stronami, obrazkami i poprawioną obsadą. Zapisz go na Dysku lub w Plikach albo wyślij sobie.</value></data>
