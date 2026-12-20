@@ -82,8 +82,15 @@
 - [ ] **B5.** Move `tools/dino/promo/store-landscape/**` and, once draft PRs #2291-#2293 have merged or closed, `tools/dino/promo/youtube/**` into the marketing repo. Drop or repoint the `tools-selftests.yml` youtube job (`tools-selftests.yml` and `tools/dino/promo/youtube/**` join part B's Touches). Then add both paths to the guard.
 
 **C. Book picture logs into the private book repo**
-**Touches, part C:** `docs/books/**`, `tools/dino/picture-log.ps1`, `tools/dino/picture-lessons/**`, `tools/dino/book-preview/model.mjs`, `.claude/skills/create-dino-story/**`, `.claude/skills/picture-lessons/**`, `.claude/skills/dino-storytelling/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/agents/dino-story-writer.md`, `.claude/agents/dino-story-reviewer.md`, `.claude/agents/picture-lessons.md`, `.claude/merge-gate.json`, `tools/CLAUDE.md`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`
+**Touches, part C:** `docs/books/**` (removed), `tools/dino/picture-log.ps1`, `tools/dino/picture-lessons/**`, `tools/dino/book-preview/model.mjs`, `.claude/skills/create-dino-story/**`, `.claude/skills/picture-lessons/**`, `.claude/skills/dino-storytelling/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/agents/dino-story-writer.md`, `.claude/agents/dino-story-reviewer.md`, `.claude/agents/picture-lessons.md`, `.claude/merge-gate.json`, `tools/CLAUDE.md`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/content/layout.mjs`, `tools/dino/content/push.mjs`, `tools/dino/content/*.test.mjs`, `.github/workflows/site-checks.yml`
 **Waits for:** A
+
+**Premise check, 2026-12-20 (decided by the run-wave session, not owner decisions):**
+- `docs/books/` holds 34 files: 20 `picture-log.jsonl`, 8 `original.md`, `ali-baba/cover-pure.jpg`, `destination-seagull-island/owner-read-notes.md`, `goldilocks/second-review.md`, and the two Farsi rule files `fa-glossary.md` and `fa-squawk-rule.md`. Every stem already has a folder in the private book repo.
+- `content.mjs push` refuses `.jsonl` today (`layout.mjs` text types, `push.mjs` binary types), so C1 first adds `.jsonl` as a text type, with a test.
+- Each book's files (the log, `original.md`, the notes and `cover-pure.jpg`) go into that book's folder under `content/dino/<stem>/`. The two Farsi rule files are not book files: they move to `.claude/skills/create-dino-story/` (the writer, `create-dino-story` and `farsi-review-book` read them), and every line naming them is repointed.
+- `book-plan.md` and `old-books-second-review.md` also name `docs/books/` paths. This part does not edit them (only the `create-dino-story` coordinator edits book files, repo `CLAUDE.md`); their lines are listed for that coordinator in the built notes.
+- `site-checks.yml` has a `docs/books/**` path trigger; it is dropped.
 - [ ] **C1.** Move each book's picture log from `docs/books/<stem>/` into its own book folder under `content/dino/<stem>/` and push it with `content.mjs push`. Text goes to the private repo and any picture goes to the bucket.
 - [ ] **C2.** Point the picture log writer, the picture lessons collector, the book preview and every skill and agent line at the new place. Then delete `docs/books/` here and add it to the guard.
 
