@@ -77,6 +77,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\ForcedUpdateRules.cs" Link="Linked\ForcedUpdateRules.cs" />
     <!-- Slice 405: the back cover's lines in a reading language (names, "and", list), tested on the real file over the real strings files. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\BackCoverText.cs" Link="Linked\BackCoverText.cs" />
+    <!-- Slice 664 part E: the Settings group headings' casing, plain .NET, tested on the real file. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\HeadingText.cs" Link="Linked\HeadingText.cs" />
     <!-- Slice 453: which "could not load" copy the first-books picker shows: plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\FirstBooksLoadCopy.cs" Link="Linked\FirstBooksLoadCopy.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\StoreListError.cs" Link="Linked\StoreListError.cs" />

@@ -3,7 +3,7 @@
 // no "buy", "download now" or price. Written by Claude, not read by a native speaker: the owner's
 // native-speaker read of the first non-English video is a step in the slice's Not yet verified.
 
-export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk', 'zh'];
+export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'tr', 'uk', 'zh'];
 export const RTL_LANGUAGES = ['ar', 'fa'];
 
 /** Keys: name = the language in itself; grownUps = the closing line (spoken and shown); ai = credit line; kids = "read-aloud story for kids" (title suffix and thumbnail tag);
@@ -144,6 +144,14 @@ export const STRINGS = {
     kids: 'Sagoläsning för barn',
     intro: 'Lyssna och läs med: {title}. Varje mening lyser upp medan den läses.',
     playlist: 'Dino Reader-sagor på {name}',
+  },
+  tr: {
+    name: 'Türkçe',
+    grownUps: 'Büyükler için: Dino uygulamasında sizi başka masallar da bekliyor; her karakter için kendi sesinizi kaydedebilirsiniz.',
+    ai: 'Resimler ve sesler yapay zekâ ile oluşturuldu.',
+    kids: 'Çocuklar için sesli masal',
+    intro: 'Dinleyin ve birlikte okuyun: {title}. Okunan her cümle ışıkla işaretlenir.',
+    playlist: '{name} Dino Reader masalları',
   },
   zh: {
     name: '中文',
