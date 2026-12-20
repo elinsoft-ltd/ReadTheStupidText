@@ -71,6 +71,7 @@ Owner, 2026-12-20: "I just noticed that the new stories have no preview images. 
 - `TestStore.cs`: a paid test book in `test-store mode=rich` lists preview sound in the fixture language and `en`. `.maestro/dino/ios-preview-language.yaml` is the iPhone flow; run 50650432635 failed on the test script only (the open menu listed rows as "Story language: Svenska", not "Svenska"), fixed in ca0ee987e.
 - iPhone run 50653381327 failed at the switch back to Swedish. Passed before that: the Swedish pick, the preview opening in Swedish, the switch to English, still a preview. Likely cause: the test book's two pages are over in about 7 seconds, the end sheet opened (the run's log check found `[Preview] end sheet opened`), and the script's next tap closed that sheet instead of opening the language menu (the last picture shows the last sentence, "Play", no sheet and no menu). The script has to pause the reading after each switch; a rerun shows whether that was it.
 - iPhone run 50662859377 (with the pause) failed on the script's own "This part has no sound" check. The switch to English and the pause worked. The test store's one-clip packs match no sentence of the book, so the app says that rightly; the script now checks that the failed-switch message is absent instead.
+- iPhone run 50664921990 failed on the script's timing: the switch to English worked (the last picture shows the English book and flag), but the two short test pages were read to the end before the script looked for page 1, so the end sheet was open. The script now pauses before the first switch, so both switches are made while paused.
 
 **S21 results (part B), package `uk.sirous.dinoreader.dbg`:**
 
@@ -120,7 +121,7 @@ Part B. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693b-high.md`, 
 - [phone] A paid book already on the shelf shows no preview button (not reached in the device time limit; unit-covered by `FreePreviewTests.cs:112`).
 - [phone] A second quick language tap while the first switch is still loading (not reached in the device time limit; the gate is unit-tested only).
 - [phone] Opening the end sheet during a language switch (the page wiring has no unit test, only the gate: reviews/s693b-medium-2.md #4).
-- [phone] The iPhone flow `.maestro/dino/ios-preview-language.yaml` passes (runs 50650432635, 50653381327 and 50662859377 failed): the switch back to the first language, and a member's preview button and end sheet. B1 to B4 are ticked only after it does.
+- [phone] The iPhone flow `.maestro/dino/ios-preview-language.yaml` passes (runs 50650432635, 50653381327, 50662859377 and 50664921990 failed): the switch back to the first language, and a member's preview button and end sheet. B1 to B4 are ticked only after it does.
 
 #### Small review findings (not fixed)
 

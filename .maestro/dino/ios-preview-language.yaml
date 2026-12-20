@@ -5,7 +5,7 @@
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). One store flow per iOS run, and one free live book (The Gingerbread Man) stays unsold, see src/Dino/DinoReader.App/Testing/CLAUDE.md.
 # On iOS each row of the language menu is read as "Story language: <name>" (its spoken label), never the bare name (run 50650432635).
 # LIMIT: the story-language hook (which would set the pick) is not reachable on iOS (it lists only en, es and ja and runs through the Windows head's request file), so the Swedish pick is made through the real language menu of the shelf's Gingerbread Man, whose Swedish pack the test store lists (shelf-audio lang=sv).
-# LIMIT: the iOS job reads no log, so that the sound is really on the phone is not proved here. A green flow shows the text and the language button changed (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that the failed-switch message does not show. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
+# LIMIT: the iOS job reads no log, so that the sound is really on the phone is not proved here, nor that a playing preview reads on after a switch (the switches here are made while paused; the S21 run heard it). A green flow shows the text and the language button changed (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that the failed-switch message does not show. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=1 owned=0
 # expect-log: HOOK shelf-audio started sv
@@ -108,6 +108,16 @@ onFlowComplete:
     visible:
       id: ReadingPreviewChip
     timeout: 60000
+# The test store's two pages are read out in about 7 seconds, then page 1 is gone and the end sheet opens (runs 50653381327 and 50664921990): pause the read before anything else, so both switches happen on page 1.
+- extendedWaitUntil:
+    visible:
+      text: "Pause"
+    timeout: 15000
+- tapOn:
+    text: "Pause"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    text: "Play"
 - extendedWaitUntil:
     visible: ".*Det var en gång.*"
     timeout: 30000
@@ -128,14 +138,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: ".*Once upon a time.*"
     timeout: 60000
-# The test store's two pages are read out in about 7 seconds, then the end sheet opens and takes the next tap (run 50653381327): pause the read here.
-- extendedWaitUntil:
-    visible:
-      text: "Pause"
-    timeout: 15000
-- tapOn:
-    text: "Pause"
-    waitToSettleTimeoutMs: 500
+# A paused preview stays paused through a switch.
 - assertVisible:
     text: "Play"
 - assertNotVisible: ".*Det var en gång.*"
