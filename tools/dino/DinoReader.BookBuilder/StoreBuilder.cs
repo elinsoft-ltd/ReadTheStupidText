@@ -175,7 +175,7 @@ internal static class StoreBuilder
 /// <summary>
 /// Slice 648 A3: the first three page pictures of a store book, small (the cover thumbnail's 288x384), published as <c>inside-1.jpg</c> to <c>inside-3.jpg</c> beside <c>cover.jpg</c>
 /// so the store's detail page can show a peek without the package. The builder has no image library, so the copies are checked in under <c>content/dino/&lt;stem&gt;/inside/1.jpg</c> to <c>3.jpg</c>.
-/// A book with none is published without them (the Worker answers 404); a partial or wrongly sized set is a validation problem.
+/// A book with page pictures but none of them, a partial set or a wrongly sized set is a validation problem (Slice 693 A2: the preview and the store page need all three); a book without page pictures has none and needs none.
 /// </summary>
 internal static class InsidePictures
 {
@@ -215,13 +215,15 @@ internal static class InsidePictures
         }
     }
 
-    /// <summary>The problems of a store book's inside set: some but not all of the three files, or a file that is not a 288x384 JPEG. No file at all is no problem.</summary>
+    /// <summary>The problems of a book's inside set: no file at all (when the book has page pictures), some but not all of the three files, or a file that is not a 288x384 JPEG. A book without page pictures is no problem.</summary>
     public static IReadOnlyList<string> Problems(BookFolder book)
     {
         List<string> present = [.. SourcePaths(book).Where(File.Exists)];
         if (present.Count == 0)
         {
-            return [];
+            return StarterBuilder.PictureFilesIn(book.PicturesPath).Count == 0
+                ? []
+                : [$"{book.Stem}/{FolderName} has none of the {StoreCatalog.InsidePictureCount} small page pictures; make them with: pwsh tools/dino/prepare-story-pictures.ps1 content/dino/{book.Stem}/pictures content/dino/{book.Stem} {StoreCatalog.InsidePictureCount} -Inside"];
         }
 
         List<string> problems = [];

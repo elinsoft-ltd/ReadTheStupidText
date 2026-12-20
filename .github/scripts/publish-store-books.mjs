@@ -270,7 +270,7 @@ export function bucketVersionMatches(liveText, builtVersion) {
  * bucket's. `liveMeta(upload)` returns the bucket's meta.json text, or null when there is none. A failing book is skipped, the
  * run then throws listing them (the error carries `done`). Returns the ids refreshed.
  */
-export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists }) {
+export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists, insideExists = packageExists }) {
     const done = [];
     const failures = [];
     for (const book of plan.filter((item) => item.outcome === Outcome.UpToDate)) {
@@ -278,13 +278,13 @@ export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () =
             putAudioPacks(book, join(root, book.id), { put, packageExists: audioExists }); // Slice 265: a pack built in this run goes up even when the meta is unchanged
             const upload = metaUpload(book, join(root, book.id));
             const live = liveMeta(upload);
-            if (!metaDiffers(readFileSync(upload.path, 'utf8'), live)) continue;
             if (!bucketVersionMatches(live, book.version)) {
-                console.warn(`warning: ${book.id} bucket meta.json is not v${book.version}; not refreshing it`);
+                console.warn(`warning: ${book.id} bucket meta.json is not v${book.version}; not refreshing it or its pictures`);
                 continue;
             }
-            // Slice 648 A3: a changed listing (blurbs, themes) goes up with the inside pictures the folder holds, before meta.json, so a same-version book gains them without a new version.
-            for (const inside of insideUploads(book, join(root, book.id), insideFilesIn(join(root, book.id)))) put(inside);
+            const pictureFailure = tryPutMissingInside(book, join(root, book.id), { put, insideExists }); // Slice 693 A3: a failed picture never skips the meta refresh below; it fails the run at the end
+            if (pictureFailure) failures.push(`${book.id}: inside pictures: ${pictureFailure}`);
+            if (!metaDiffers(readFileSync(upload.path, 'utf8'), live)) continue;
             put(upload);
             done.push(book.id);
         } catch (error) {
@@ -293,6 +293,56 @@ export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () =
     }
     if (failures.length > 0) throw Object.assign(new Error(`${failures.length} store meta.json refresh(es) failed: ${failures.join('; ')}`), { done });
     return done;
+}
+
+/** Slice 693 A3: runs putMissingInside and returns the failure's message, or null when it went through (the caller decides what a failure costs). */
+function tryPutMissingInside(book, folder, options) {
+    try {
+        putMissingInside(book, folder, options);
+        return null;
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
+/** Slice 693 A3: whether an answer to a request for one inside picture means it is in the store: 200 yes, 404 no; any other status is treated as there (never re-upload on a flaky answer) and warned. */
+export function insideStatusExists(status, label, warn = console.warn) {
+    if (status === 200) return true;
+    if (status === 404) return false;
+    warn(`warning: ${label} answered ${status}; treating it as present`);
+    return true;
+}
+
+/** Slice 693 A3: asks the live store (HEAD, the Worker answers it from its list; the query only steps past any cache) whether one inside picture is there. A network error counts as present, with a warning. */
+export async function insidePictureLive(base, id, name, { fetchFn = fetch, warn = console.warn } = {}) {
+    const url = `${base}/${id}/${name.replace(/\.jpg$/, '')}`;
+    try {
+        const response = await fetchFn(`${url}?t=${Date.now()}`, { method: 'HEAD', headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+        return insideStatusExists(response.status, url, warn);
+    } catch (error) {
+        warn(`warning: ${url} could not be asked (${error instanceof Error ? error.message : String(error)}); treating it as present`);
+        return true;
+    }
+}
+
+/** Slice 693 A3: before the uploads, asks the live store (all at once) which inside pictures exist for the up-to-date books whose built folder has them. Returns a synchronous `insideExists(upload)`; a picture it never asked about counts as present. */
+export async function liveInsideChecker(plan, root, base, options = {}) {
+    const asked = plan.filter((item) => item.outcome === Outcome.UpToDate)
+        .flatMap((item) => insideUploads(item, join(root, item.id), insideFilesIn(join(root, item.id))).map((upload) => ({ upload, id: item.id })));
+    const answers = await Promise.all(asked.map(({ upload, id }) => insidePictureLive(base, id, upload.name, options)));
+    const known = new Map(asked.map(({ upload }, index) => [upload.key, answers[index]]));
+    return (upload) => known.get(upload.key) ?? true;
+}
+
+/** Slice 693 A3: sends the inside pictures of one built book that are not in the bucket yet (one that is there is never sent again). Returns the names sent. */
+export function putMissingInside(book, folder, { put, insideExists }) {
+    const sent = [];
+    for (const upload of insideUploads(book, folder, insideFilesIn(folder))) {
+        if (insideExists(upload)) continue;
+        put(upload);
+        sent.push(upload.name);
+    }
+    return sent;
 }
 
 /** The inside pictures (Slice 648 A3): the builder writes inside-1.jpg .. inside-3.jpg beside the cover, all three or none. */
@@ -1061,6 +1111,11 @@ export function stillBehind(built, live) {
     return planStoreUploads(built, live).filter((item) => item.outcome === Outcome.Upload || item.outcome === Outcome.Invalid);
 }
 
+/** The store's base address (the list's address, which the inside pictures sit under). */
+export function storeBaseOf(env) {
+    return (env.STORE_API_URL || STORE_API_URL).replace(/\/+$/, '');
+}
+
 async function fetchLive(args, env) {
     const fileFlag = args.indexOf('--live-file');
     if (fileFlag !== -1) return liveFromApi(JSON.parse(readFileSync(args[fileFlag + 1], 'utf8')));
@@ -1570,9 +1625,10 @@ async function main() {
     let refreshed = [];
     let delisted = [];
     const put = withPublicCopy(putToBucket, { putFree: putToFreeBucket, readMeta: builtMetaOf });
+    const insideExists = await liveInsideChecker(plan, root, storeBaseOf(process.env)); // Slice 693 A3: one parallel ask of the live store, not a wrangler download per picture
     for (const [step, assign] of [
         [() => runUploads(plan, root, { put, packageExists: packageInBucket, audioExists: audioExists, packageSize: packageSizeInBucket }), (done) => { uploaded = done; }],
-        [() => runMetaRefresh(plan, root, { put, liveMeta: metaInBucket, packageExists: packageInBucket, audioExists: audioExists }), (done) => { refreshed = done; }],
+        [() => runMetaRefresh(plan, root, { put, liveMeta: metaInBucket, packageExists: packageInBucket, audioExists: audioExists, insideExists }), (done) => { refreshed = done; }],
         [() => runDeletions(removable, { remove: removeFromBucket }), (done) => { delisted = done; }],
     ]) {
         try {
