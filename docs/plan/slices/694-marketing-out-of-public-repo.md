@@ -73,8 +73,14 @@
 - Suite (`D:/ReadTheStupidText-worktrees/reviews/694a-suite.md`): suite run; `.github/scripts` tests 789 pass, tools-selftests legs and `DinoIconFiles` tests pass. The guard exits 1 on the unstaged tree only (deletions not yet in the index); the review saw exit 0 on the staged tree.
 
 **B. Store screenshots and header art**
-**Touches, part B:** `docs/store-listings/screenshots/**`, `docs/store-listings/creative/**`, `.github/workflows/store-submit.yml`, `.github/workflows/store-screenshots.yml`, `tools/emulator/store-screenshots.ps1`, `tools/emulator/store-captions.ps1`, `tools/emulator/store-size-check.ps1`, `tools/test-test-targets.ps1`, `.claude/skills/store-listing/**`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/promo/store-landscape/**`, `tools/dino/promo/youtube/**`, `.github/workflows/tools-selftests.yml`
+**Touches, part B:** `docs/store-listings/screenshots/**`, `docs/store-listings/creative/**` (removed), `.github/workflows/store-submit.yml`, `.github/workflows/store-screenshots.yml`, `tools/emulator/store-screenshots.ps1`, `tools/emulator/store-captions.ps1`, `tools/emulator/store-size-check.ps1`, `tools/test-test-targets.ps1`, `.claude/skills/store-listing/**`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/promo/store-landscape/**` (removed), `tools/dino/promo/store/flatten-still.ps1`
 **Waits for:** A
+
+**Premise check, 2026-12-20 (decided by the run-wave session, not owner decisions):**
+- Three files stay here: `docs/store-listings/screenshots/dino/play-feature-graphic.png` (the release pipeline reads it: `.github/scripts/ship-targets.mjs`, `dinoreader.yml`, `release-dino.yml`; `DinoIconFilesTests` and `old-icon-hashes.txt` check it), and the text files `captions.json` and both `frame-info.json`. Every other picture under `screenshots/**` and `creative/**` moves.
+- No workflow reads a moved picture: `store-submit.yml` checks out only listing text, and `store-screenshots.yml` hands its PNGs over as draft releases. So B3 needs no deploy key; it becomes a check that nothing in CI reads the moved paths.
+- `tools/dino/promo/store/flatten-still.ps1` writes into `screenshots/`, so it joins the Touches and writes into `D:\DinoMarketing` too.
+- The youtube half of B5 is not built in this part: draft PR #2293 still edits `tools/dino/promo/youtube/**`. It stays an open item and moves once #2291-#2293 have merged or closed; `tools-selftests.yml` and `tools/CLAUDE.md` join the Touches then.
 - [ ] **B1.** Copy the picture files of `docs/store-listings/screenshots/**` and `docs/store-listings/creative/**` into the marketing repo. `captions.json` and other text stay here.
 - [ ] **B2.** The screenshot and caption tools write into `D:\DinoMarketing` (or a path set in the environment in CI). The store listing skill points there.
 - [ ] **B3.** `store-submit.yml` (and any other workflow that reads the pictures) checks out the marketing repo with a read-only deploy key, stored as an Actions secret and in `D:\secrets`.
