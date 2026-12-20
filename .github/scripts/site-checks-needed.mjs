@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Whether release-rtst.yml's `site-checks` job (the downloads Worker's tests) runs for a push to main (Slice 239). A push that changes only
- * Dino book content (content/dino/**, a store story), flyers and ad packs (docs/marketing/**) or Claude config (.claude/**, Slice 540) must start no test, so the job is skipped; anything else, an unknown range and a manual run run it.
+ * Dino book content (content/dino/**, a store story) or Claude config (.claude/**, Slice 540) must start no test, so the job is skipped; anything else, an unknown range and a manual run run it.
  * Measured from the push's own `before` commit: the job is advisory (no other job needs it), so a skipped run's changes need not carry over.
  *
  * Env: EVENT (github.event_name), BEFORE (github.event.before), SHA (github.sha), GITHUB_OUTPUT. Writes `site_checks=true|false`.
@@ -12,7 +12,7 @@ import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // Slice 675 part C3: content.lock (the pin of the private book store) is book content too: the worker checks never read a book.
-const SKIP_PREFIXES = ['content/dino/', 'content.lock', 'docs/marketing/', '.claude/'];
+const SKIP_PREFIXES = ['content/dino/', 'content.lock', '.claude/'];
 const PUSH_EVENT = 'push';
 const NO_COMMIT = /^0+$/;
 /** Node's default 1 MB would fail an 18k-path diff with ENOBUFS (Slice 269). */

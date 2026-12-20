@@ -145,7 +145,7 @@ plus the funnel and where-stopped queries above, and the "Event flow" and "Where
 
 ## Campaign short links (Slice 508)
 
-Index `campaigns` (a `test-` campaign goes to `campaigns_test` instead, so a live check never counts as an ad). One document per real hit, posted by the Worker after the 302 (`worker/campaign-links.ts`); fields `campaign` (the slug, or `other`), `channel`, `audience`, `lang`, `month`, `n`, `target`, `purpose` (`product` or `career`), `medium` (`qr` or `link`), `country`, `device` (`mobile`, `desktop`, `other`). No IP, cookie or user-agent string. Link-preview robots and HEAD requests are never counted. The list of ads is `docs/marketing/campaigns.md`; the dashboard is `docs/analytics/ninjalog-dashboards/campaigns.json` (slug `campaigns`, hand-written, not made by `tools/dino/ninjalog-dashboards.mjs`).
+Index `campaigns` (a `test-` campaign goes to `campaigns_test` instead, so a live check never counts as an ad). One document per real hit, posted by the Worker after the 302 (`worker/campaign-links.ts`); fields `campaign` (the slug, or `other`), `channel`, `audience`, `lang`, `month`, `n`, `target`, `purpose` (`product` or `career`), `medium` (`qr` or `link`), `country`, `device` (`mobile`, `desktop`, `other`). No IP, cookie or user-agent string. Link-preview robots and HEAD requests are never counted. The list of ads is `docs/marketing/campaigns.md` in the private marketing repo (`D:\DinoMarketing`, Slice 694); the dashboard is `docs/analytics/ninjalog-dashboards/campaigns.json` (slug `campaigns`, hand-written, not made by `tools/dino/ninjalog-dashboards.mjs`).
 
 ```
 index=campaigns | timechart count by campaign

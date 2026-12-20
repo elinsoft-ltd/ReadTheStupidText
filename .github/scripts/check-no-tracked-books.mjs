@@ -20,17 +20,37 @@ export function trackedBookFiles(cwd = process.cwd()) {
 }
 
 /** The lines the check prints for a list of tracked paths (empty list: no lines). */
-export function reportLines(files) {
+export function reportLines(files, folder = BOOKS_FOLDER, message = TRACKED_BOOKS_MESSAGE) {
     if (files.length === 0) return [];
     const shown = files.slice(0, MAX_SHOWN).map((file) => `  ${file}`);
     const more = files.length > MAX_SHOWN ? [`  ... and ${files.length - MAX_SHOWN} more`] : [];
-    return [`${files.length} file(s) under ${BOOKS_FOLDER} are tracked by git. ${TRACKED_BOOKS_MESSAGE}`, ...shown, ...more];
+    return [`${files.length} file(s) under ${folder} are tracked by git. ${message}`, ...shown, ...more];
+}
+
+// Slice 694 part A: the marketing material lives in the private repo elinsoft-ltd/dino-marketing (D:\DinoMarketing), not here.
+export const MOVED_MARKETING_PATHS = [
+    'docs/marketing', 'docs/design/marketing', 'unused',
+    'tools/dino/promo/reels', 'tools/dino/promo/recordings', 'tools/dino/promo/linkedin',
+    '.claude/skills/ad-builder', '.claude/skills/dino-reel', '.claude/skills/summary-of-the-day',
+];
+/** The three dino-icon.png files the icon tools write (make-icons.mjs, icon-files.json) stay in the linkedin folder. */
+export const MOVED_MARKETING_ALLOWED = /^tools\/dino\/promo\/linkedin\/(a-deleted-feature|b-bedtime|c-five-weeks)\/assets\/images\/dino-icon\.png$/;
+export const MOVED_MARKETING_MESSAGE = 'Marketing material lives in the private repo elinsoft-ltd/dino-marketing (checked out at D:\\DinoMarketing), not in this repository: add it there and take it out of this change.';
+
+/** The tracked paths under a moved marketing folder, except the allowed icon files. */
+export function trackedMarketingFiles(cwd = process.cwd()) {
+    const out = execFileSync('git', ['ls-files', '-z', '--', ...MOVED_MARKETING_PATHS], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    return out.split('\0').filter((file) => file && !MOVED_MARKETING_ALLOWED.test(file));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
-        const lines = reportLines(trackedBookFiles(process.argv[2] ?? process.cwd()));
-        if (lines.length > 0) process.stdout.write(`::error::${lines[0]}\n${lines.slice(1).join('\n')}\n`);
+        const dir = process.argv[2] ?? process.cwd();
+        const lines = [
+            ...reportLines(trackedBookFiles(dir)),
+            ...reportLines(trackedMarketingFiles(dir), 'a moved marketing folder', MOVED_MARKETING_MESSAGE),
+        ];
+        if (lines.length > 0) process.stdout.write(`${lines.map((line) => (line.startsWith('  ') ? line : `::error::${line}`)).join('\n')}\n`);
         process.exit(lines.length > 0 ? 1 : 0);
     } catch (error) {
         process.stderr.write(`check-no-tracked-books: ${error.message}\n`);

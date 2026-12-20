@@ -2,7 +2,7 @@ param([Parameter(Mandatory)][string]$Flows, [int]$LockWaitMinutes = 4, [int]$Flo
 # Slice 671 part C: one recording run for a reel, alone on the machine (tools/recording-lock.ps1), Debug build only, run-flows -NoBuild.
 # The emulator screen is set to 1080x1920 at 480 dpi (the app keeps its 360 dp width) for the run and ALWAYS put back, also when a flow fails
 # (the reset is in `finally`): a shared emulator left at 9:16 makes every later device test run on the wrong screen.
-# Save what it records with tools/dino/promo/recordings/recordings.mjs (check first, add after): see tools/dino/promo/reels/README.md.
+# Save what it records with tools/dino/promo/recordings/recordings.mjs (check first, add after): see tools/dino/promo/reels/README.md in the private marketing repo (D:\DinoMarketing, Slice 694; the recordings go into its tools/dino/promo/recordings/).
 #   powershell -NoProfile -File tools/emulator/record-reel.ps1 -Flows .maestro/dino/reel-shelf.yaml [-PushFrom <folder of <id>/story-v<n>.dino>] [-Gpu <mode>] [-NoNineSixteen]
 # -PushFrom copies the paid books' packages in as tools/emulator/store-screenshots.ps1 does (pm clear first).
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
