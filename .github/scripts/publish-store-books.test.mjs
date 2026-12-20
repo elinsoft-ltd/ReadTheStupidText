@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
-import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn } from './publish-store-books.mjs';
+import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
 
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
 import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
@@ -430,6 +430,106 @@ test('Slice 648 A3: insideFilesIn lists only the inside pictures the folder hold
         const puts = [];
         runMetaRefresh([{ id: A, version: 3, outcome: Outcome.UpToDate }], root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}' });
         assert.deepEqual(puts, ['inside-1.jpg', 'inside-2.jpg', 'inside-3.jpg', 'meta.json']);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 693 A3: an unchanged-meta same-version book gains the inside pictures the bucket lacks, and never re-sends ones that are there', () => {
+    const root = mkdtempSync(join(tmpdir(), 'inside-'));
+    try {
+        const folder = join(root, A);
+        mkdirSync(folder);
+        writeFileSync(join(folder, 'meta.json'), '{"version":3}');
+        INSIDE_FILES.forEach((name) => writeFileSync(join(folder, name), 'jpg'));
+        const plan = [{ id: A, version: 3, outcome: Outcome.UpToDate }];
+        const puts = [];
+        const there = new Set([`dinoreader/stories/${A}/inside-2.jpg`]);
+        const done = runMetaRefresh(plan, root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}', insideExists: (upload) => there.has(upload.key) });
+        assert.deepEqual(puts, ['inside-1.jpg', 'inside-3.jpg']);
+        assert.deepEqual(done, []);
+        const again = [];
+        runMetaRefresh(plan, root, { put: (upload) => again.push(upload.name), liveMeta: () => '{"version":3}', insideExists: () => true });
+        assert.deepEqual(again, []);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+function insideBook(meta, version = 3) {
+    const root = mkdtempSync(join(tmpdir(), 'inside-'));
+    const folder = join(root, A);
+    mkdirSync(folder);
+    writeFileSync(join(folder, 'meta.json'), meta);
+    INSIDE_FILES.forEach((name) => writeFileSync(join(folder, name), 'jpg'));
+    return { root, plan: [{ id: A, version, outcome: Outcome.UpToDate }] };
+}
+
+test('Slice 693 A3: a failing picture put does not skip the changed meta.json, and still fails the run naming the book and the reason', () => {
+    const { root, plan } = insideBook('{"version":3,"x":2}');
+    try {
+        const puts = [];
+        const put = (upload) => { if (upload.name === 'inside-2.jpg') throw new Error('wrangler broke'); puts.push(upload.name); };
+        assert.throws(() => runMetaRefresh(plan, root, { put, liveMeta: () => '{"version":3,"x":1}', insideExists: () => false }), (error) => {
+            assert.match(error.message, new RegExp(`${A}: inside pictures: wrangler broke`));
+            assert.deepEqual(error.done, [A]);
+            return true;
+        });
+        assert.deepEqual(puts, ['inside-1.jpg', 'meta.json']); // the failed picture stops that book's pictures (the next run retries the rest); meta.json still goes
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 693 A3: a changed-meta book that also lacks pictures sends the pictures first, then meta.json', () => {
+    const { root, plan } = insideBook('{"version":3,"x":2}');
+    try {
+        const puts = [];
+        const done = runMetaRefresh(plan, root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3,"x":1}', insideExists: () => false });
+        assert.deepEqual(puts, ['inside-1.jpg', 'inside-2.jpg', 'inside-3.jpg', 'meta.json']);
+        assert.deepEqual(done, [A]);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 693 A3: version guard: no picture and no meta.json goes up when the bucket holds another version', () => {
+    const { root, plan } = insideBook('{"version":3,"x":2}');
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        const puts = [];
+        const done = runMetaRefresh(plan, root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":4}', insideExists: () => false });
+        assert.deepEqual(puts, []);
+        assert.deepEqual(done, []);
+    } finally {
+        console.warn = warn;
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 693 A3: the live check maps 200 to present, 404 to missing, any other status or a network error to present with a warning', async () => {
+    const warnings = [];
+    const answer = (status) => insidePictureLive('https://s/api/stories', A, 'inside-1.jpg', { fetchFn: async () => ({ status }), warn: (text) => warnings.push(text) });
+    assert.equal(await answer(200), true);
+    assert.equal(await answer(404), false);
+    assert.deepEqual(warnings, []);
+    assert.equal(await answer(503), true);
+    assert.equal(await insidePictureLive('https://s/api/stories', A, 'inside-1.jpg', { fetchFn: async () => { throw new Error('offline'); }, warn: (text) => warnings.push(text) }), true);
+    assert.equal(warnings.length, 2);
+    assert.match(warnings[1], /offline/);
+});
+
+test('Slice 693 A3: liveInsideChecker asks only up-to-date books that hold pictures, at the picture address with HEAD, and unasked pictures count as present', async () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const calls = [];
+        const fetchFn = async (url, init) => { calls.push(`${init.method} ${url.split('?')[0]}`); return { status: url.includes('inside-2') ? 404 : 200 }; };
+        const exists = await liveInsideChecker([...plan, { id: B, version: 1, outcome: Outcome.Upload }], root, 'https://s/api/stories', { fetchFn });
+        assert.deepEqual(calls.sort(), [1, 2, 3].map((n) => `HEAD https://s/api/stories/${A}/inside-${n}`));
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-2.jpg` }), false);
+        assert.equal(exists({ key: `dinoreader/stories/${A}/inside-1.jpg` }), true);
+        assert.equal(exists({ key: `dinoreader/stories/${B}/inside-2.jpg` }), true);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

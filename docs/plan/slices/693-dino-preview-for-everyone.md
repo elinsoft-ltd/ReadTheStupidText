@@ -1,7 +1,7 @@
 ### Slice 693 — Dino: every new book gets its inside pictures, and the free preview works for members and in the child's language
 **Product:** Dino
 
-*In progress, 2026-12-20.*
+*In progress, 2026-12-20: part A built (A1 to A3 done, A4 waits for its live proof after the merge, no device check applies to part A); part B (B1 to B4) is in progress in a separate PR.*
 
 **Touches:** `docs/plan/slices/693-dino-preview-for-everyone.md`
 
@@ -33,10 +33,23 @@ Owner, 2026-12-20: "I just noticed that the new stories have no preview images. 
 
 **Waits for:** none
 
-- [ ] **A1.** A normal run of `prepare-story-pictures.ps1` also writes `inside/1..3.jpg` from pages 1 to 3; a redraw of one of those pages rewrites its small copy. `-Inside` alone keeps working. The header comment, the skill and the illustrator's instructions say so.
-- [ ] **A2.** `InsidePictures.Problems` reports a book that has page pictures but no inside pictures; a book without pictures stays fine. The message names the command that makes them. Unit tests cover none, some, all, and a book without pictures.
-- [ ] **A3.** The same-version refresh uploads inside pictures the bucket lacks even when `meta.json` is unchanged, and never uploads again ones that are there. Script tests cover both.
+- [x] **A1.** A normal run of `prepare-story-pictures.ps1` also writes `inside/1..3.jpg` from pages 1 to 3; a redraw of one of those pages rewrites its small copy. `-Inside` alone keeps working. The header comment, the skill and the illustrator's instructions say so.
+- [x] **A2.** `InsidePictures.Problems` reports a book that has page pictures but no inside pictures; a book without pictures stays fine. The message names the command that makes them. Unit tests cover none, some, all, and a book without pictures.
+- [x] **A3.** The same-version refresh uploads inside pictures the bucket lacks even when `meta.json` is unchanged, and never uploads again ones that are there. Script tests cover both.
 - [ ] **A4.** Make the pictures for `bremen-town-musicians`, `fisherman-and-jinni` and `ali-cogia`, put them in the content store, and see all nine answer 200 in the live store after the normal pipeline run.
+  - Done: the nine pictures of the three books were pushed to the content store on 2026-12-20 (elinsoft-ltd/dino-content PR 6) and `content.lock` names commit `503587199240597bbd9a05c498b5e856068d6cce`.
+  - Remains: after the merge, the normal pipeline run uploads them and the nine addresses (`inside-1..3` of the three books) must answer 200 in the live store. Not ticked until read.
+
+**Changed while building (part A):**
+
+- `tools/dino/prepare-story-pictures.ps1` always writes the three inside pictures; `StoreBuilder.cs` `InsidePictures.Problems` refuses an illustrated book without them; `tests/Dino/DinoReader.Tests/InsidePicturesTests.cs` holds 4 tests.
+- `publish-store-books.mjs` asks the live store once, in parallel, which inside pictures are missing and uploads only those for up-to-date books. A failed picture does not skip that book's meta refresh but fails the run at the end; a version guard keeps the refresh off a bucket holding another version.
+- `.claude/skills/create-dino-story/SKILL.md` and `.claude/agents/dino-story-illustrator.md` say the normal picture run makes the inside pictures.
+
+**Review (part A):**
+
+- `D:/ReadTheStupidText-worktrees/reviews/s693-medium.md`: 0 important, 5 small; 2, 3 and 4 fixed, 1 and 5 left.
+- `D:/ReadTheStupidText-worktrees/reviews/s693-medium-2.md`: 0 important, 5 small, all left.
 
 **B. The preview for members, in the child's language, with a switch**
 
@@ -54,3 +67,33 @@ Owner, 2026-12-20: "I just noticed that the new stories have no preview images. 
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`; `node --test .github/scripts/publish-store-books.test.mjs`.
 - Live: the store list's 23 books all answer 200 for `inside-1..3`.
 - Android (S21) and the iPhone simulator: a real book's preview opens in Farsi with the app in English, is heard, switches to English and back, and a member sees the button and the "Get for free" end sheet.
+
+## Review
+
+Part A. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693-medium.md`, `D:/ReadTheStupidText-worktrees/reviews/s693-medium-2.md`.
+
+*From review:*
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693-medium.md findings 5/5 "putMissingInside never replaces an existing bucket picture"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693-medium-2.md findings 5/5 "A persistent 401/403/429/5xx from the live check counts as"
+- First review: no important finding. Finding 2 (one sequential download per picture) fixed by one parallel live check; finding 3 (a picture failure skipping the meta refresh) fixed by catching it per book and failing the run at the end; finding 4 (test coverage of failure and order) fixed with more tests. Findings 1 and 5 are small and left (below).
+- Check pass on those fixes: no important finding; its 5 small findings are all left (below). No finding was left out of the fixes except the small ones listed below.
+
+#### For CLAUDE.md
+
+- A Dino book with page pictures needs `content/dino/<stem>/inside/1..3.jpg`: `prepare-story-pictures.ps1` makes them on every normal run (`-Inside` alone still works), `InsidePictures.Problems` in `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs` fails the build check without them, and `publish-store-books.mjs` uploads the ones the live store lacks even for an up-to-date book (Slice 693: docs/plan/slices/693-dino-preview-for-everyone.md).
+
+#### Not yet verified
+
+- [chrome] A4: the nine `inside-1..3` addresses of `bremen-town-musicians`, `fisherman-and-jinni` and `ali-cogia` answer 200 in the live store after the first publish run that follows the merge.
+- [chrome] The store list's 23 books all answer 200 for `inside-1..3`.
+
+#### Small review findings (not fixed)
+
+- .github/scripts/publish-store-books.mjs:279 putMissingInside never replaces an existing bucket picture; a same-version book with a redrawn page 1-3 keeps the old one (reviews/s693-medium.md #1)
+- tools/dino/prepare-story-pictures.ps1:75 Save-InsideAvailable's `continue` branch is dead (Get-SourceFiles already throws on a missing page); every normal run re-encodes pages 1-3 (reviews/s693-medium.md #5)
+- .github/scripts/publish-store-books.mjs:311 a persistent 401/403/429/5xx from the live check counts as "present" with a warning only, so the run stays green (reviews/s693-medium-2.md #1)
+- .github/scripts/publish-store-books.mjs:311 a 404 is read as missing, but a Worker with no `heldInside` also answers 404, so every picture would be put again each run (reviews/s693-medium-2.md #2)
+- .github/scripts/publish-store-books.mjs:285 putMissingInside stops at the first failed picture of a book; the failure names only that one (reviews/s693-medium-2.md #3)
+- .github/scripts/publish-store-books.mjs:273 insideExists defaults to packageExists (default `() => false`), so a caller passing none re-puts every picture (reviews/s693-medium-2.md #4)
+- .github/scripts/publish-store-books.test.mjs:438 no test pins main's order (dry run sends no HEAD request or put) (reviews/s693-medium-2.md #5)
