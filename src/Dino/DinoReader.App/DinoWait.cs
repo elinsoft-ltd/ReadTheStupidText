@@ -9,7 +9,7 @@ namespace DinoReader;
 /// </summary>
 public static class DinoWait
 {
-	private const string IconImage = "dino_wait";
+	private const string IconImage = "dino_wait.png";
 	private const string ShadowColour = "#2b2540";
 	private const string LineColour = "#2b2540";
 	private const string DetailColour = "#5a5470";

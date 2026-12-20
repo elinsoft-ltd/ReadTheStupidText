@@ -445,6 +445,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
+		BookHeaderGrid.SizeChanged += OnBookHeaderSizeChanged; // Slice 648 F1 (review 1 item 7): the Windows buttons column is capped at 420 from the details column's left edge
 		DinoFonts.ApplyBoldTree(this); // Slice 648 D item 3: the XAML's bold Fredoka words take the SemiBold face; the dynamic ones are covered where they are set
 		_external = external;
 		_client = client;

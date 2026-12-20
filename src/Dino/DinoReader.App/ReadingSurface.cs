@@ -62,6 +62,7 @@ public sealed class ReadingSurface : Border
 	private bool _sideways;
 	private bool _stacked;
 	private bool _previewWords;
+	private bool _previewSplit;
 	private FoldLayout.SpreadColumns? _spread;
 	private double _cardTop; // dp the text card is lowered under the tablet title (ReadingPage decides it, with the title's visibility)
 	private readonly Label _error = new()
@@ -100,6 +101,9 @@ public sealed class ReadingSurface : Border
 	public event EventHandler? LaidOut;
 
 	public ReadingMode Mode => _mode;
+
+	/// <summary>The mode the pages are drawn in: the saved <see cref="Mode"/>, except in the Windows split preview, which always draws picture and words together (the saved mode is kept as it is).</summary>
+	public ReadingMode DrawnMode => _previewSplit ? ReadingMode.PictureAndText : _mode;
 
 	/// <summary>Text mode held sideways (mock Batch 37 frame 93): a larger type and room above the first line for the back button and view switch floating in the card's corner.
 	/// Changing either lays the pages out again.</summary>
@@ -145,6 +149,19 @@ public sealed class ReadingSurface : Border
 		}
 
 		_previewWords = on;
+		_laidOutFor = default;
+		RestartResizeTimer();
+	}
+
+	/// <summary>Slice 648 F1 (WinPreview): the free preview on Windows draws the picture (3 parts) and the words panel (2 parts) side by side with 24 px words; a change lays the pages out again.</summary>
+	public void SetPreviewSplit(bool on)
+	{
+		if (on == _previewSplit)
+		{
+			return;
+		}
+
+		_previewSplit = on;
 		_laidOutFor = default;
 		RestartResizeTimer();
 	}
@@ -443,14 +460,14 @@ public sealed class ReadingSurface : Border
 
 	private IPageRenderer CreateRenderer(ReadingContent content, ReadingTheme theme)
 	{
-		if (_mode == ReadingMode.Text && _spread is { } columns)
+		if (DrawnMode == ReadingMode.Text && _spread is { } columns)
 		{
 			PlatformTextMeasurer column = MeasurerFor(content.Font, _textFontSize);
 			return new SpreadPages(() => new TextPages(content.Text, content.Sentences, column, content.Font, theme, content.RightToLeft, _textFontSize, _textTopInset),
 				content.Back, content.Font, content.RightToLeft, theme, columns);
 		}
 
-		if (_mode == ReadingMode.Text)
+		if (DrawnMode == ReadingMode.Text)
 		{
 			return new TextPages(content.Text, content.Sentences, MeasurerFor(content.Font, _textFontSize), content.Font, theme, content.RightToLeft, _textFontSize, _textTopInset);
 		}
@@ -460,7 +477,7 @@ public sealed class ReadingSurface : Border
 		if (content.Scans is { } book && PictureTextBook.IsPictureTextBook(book.Pages))
 		{
 			return new PictureTextPages(content.Text, book.Pages, content.Sentences, book.ResolveImage, content.Font, theme,
-				content.RightToLeft, sentence => SentenceTapped?.Invoke(this, sentence), e => OnSwiped(this, e), _mode == ReadingMode.PictureAndText, book.TextInPictures, _sideways, _controls, _cardTop, _stacked, _previewWords);
+				content.RightToLeft, sentence => SentenceTapped?.Invoke(this, sentence), e => OnSwiped(this, e), DrawnMode == ReadingMode.PictureAndText, book.TextInPictures, _sideways, _controls, _cardTop, _stacked, _previewWords, _previewSplit);
 		}
 
 		return content.Scans is { } scans

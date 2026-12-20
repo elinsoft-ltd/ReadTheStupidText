@@ -51,6 +51,12 @@ public enum DinoScreen
 
 	/// <summary>The grown-ups' corner on any tab (Slice 325 part A, frame W1): Ctrl+1/2/3 switch tabs, Esc goes back to the child's shelf.</summary>
 	Corner,
+
+	/// <summary>The free preview on Windows with the corner's rail beside it (Slice 648 F1, W3): the reading keys as on <see cref="Reading"/>, plus Ctrl+1..4 and Ctrl+L as a press on that rail row.</summary>
+	ReadingPreview,
+
+	/// <summary>The same preview on its last page, the back cover (review 1 item 4): the back cover's keys (Space reads again) and the rail's Ctrl+1..4.</summary>
+	ReadingPreviewBackCover,
 }
 
 /// <summary>What a key press asks the screen to do.</summary>
@@ -129,8 +135,8 @@ public static class DinoKeyMap
 
 		return screen switch
 		{
-			DinoScreen.Reading => OnReading(key, backCover: false),
-			DinoScreen.ReadingBackCover => OnReading(key, backCover: true),
+			DinoScreen.Reading or DinoScreen.ReadingPreview => OnReading(key, backCover: false),
+			DinoScreen.ReadingBackCover or DinoScreen.ReadingPreviewBackCover => OnReading(key, backCover: true),
 			DinoScreen.Gate => OnGate(key),
 			DinoScreen.Sheet => key is DinoKey.Enter or DinoKey.Space ? DinoKeyAction.SheetActivate : DinoKeyAction.None,
 			DinoScreen.Settings or DinoScreen.Corner => OnCorner(key, screen), // Slice 325 part B: the Settings tab is part of the corner, so Right opens its focused row there
@@ -180,6 +186,13 @@ public static class DinoKeyMap
 		_ => DinoKeyAction.None,
 	};
 
+	/// <summary>The screen a reading page reports: the preview's rail is the first fact (shown only while the corner is unlocked), the back cover the second.</summary>
+	public static DinoScreen ReadingScreenOf(bool previewRailShown, bool onBackCover) =>
+		previewRailShown ? (onBackCover ? DinoScreen.ReadingPreviewBackCover : DinoScreen.ReadingPreview) : (onBackCover ? DinoScreen.ReadingBackCover : DinoScreen.Reading);
+
+	/// <summary>The preview's rail (the corner's menu) shows only while it was built and the corner is unlocked; when the corner locks the menu goes and its shortcuts stop (review 1 item 2).</summary>
+	public static bool PreviewRailShown(bool built, bool grownUp) => built && grownUp;
+
 	/// <summary>The digit 0 to 9 a key types, or null for any other key.</summary>
 	public static int? DigitOf(DinoKey key) =>
 		key is >= DinoKey.Digit0 and <= DinoKey.Digit9 ? key - DinoKey.Digit0 : null;
@@ -188,7 +201,7 @@ public static class DinoKeyMap
 	/// A Ctrl+digit shortcut (Slice 325 part A, frame W1): Ctrl+1, Ctrl+2 and Ctrl+3 pick the corner's Books, Store and Settings tab. Only the corner has any; the keyboard hook asks this before it
 	/// lets a Ctrl key combination pass to the focused control.
 	/// </summary>
-	public static DinoKeyAction ResolveShortcut(DinoKey key, DinoScreen screen) => screen == DinoScreen.Corner
+	public static DinoKeyAction ResolveShortcut(DinoKey key, DinoScreen screen) => screen is DinoScreen.Corner or DinoScreen.ReadingPreview or DinoScreen.ReadingPreviewBackCover // Slice 648 F1 (W3): the Windows preview's rail answers the same four keys, on its back cover too
 		? key switch
 		{
 			DinoKey.Digit1 => DinoKeyAction.CornerBooks,

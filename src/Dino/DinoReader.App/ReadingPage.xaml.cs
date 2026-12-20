@@ -23,6 +23,9 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private const double LanguageButtonHeight = 46;
 	private const double MenuGap = 6;
 	private const double CompactTitleSize = 17;
+	private const double PreviewHeaderTitleSize = 18; // Slice 648 F1 (WinPreview): the title in the Windows preview's header row
+	private static readonly Thickness PreviewHeaderPadding = new(8, 12, 24, 4);
+	private static readonly Thickness DefaultHeaderPadding = new(8, 8, 12, 4); // ReadingPage.xaml's Header padding
 	private const double FullTitleSize = 20;
 	private const double BackChipSize = 44;
 	private const float ChipAlpha = 0.92f;
@@ -469,8 +472,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	internal string? BookTitle => TitleLabel.Text;
 
 	// Slice 235 part B (mock Batch 46 frame 160): the reading screen answers the Windows window's keyboard. The back cover is the silent last page, where Space reads the book again.
-	DinoScreen IDinoKeyTarget.Screen => _onboarding is not null ? DinoScreen.FirstBooks : _hasBackCover && Surface.PageCount > 0 && Surface.CurrentPage == Surface.PageCount - 1 ? DinoScreen.ReadingBackCover : DinoScreen.Reading;
-
+	DinoScreen IDinoKeyTarget.Screen => _onboarding is not null ? DinoScreen.FirstBooks : DinoKeyMap.ReadingScreenOf(PreviewRailShown, OnBackCoverPage);
 	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
 	{
 		if (!_onStack || !_visible)
@@ -515,6 +517,9 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 				return true;
 			case DinoKeyAction.Back:
 				return BackFromKey();
+			case DinoKeyAction.CornerBooks or DinoKeyAction.CornerPlaylists or DinoKeyAction.CornerStore or DinoKeyAction.CornerSettings when PreviewRailShown:
+				OnPreviewRailPressed(PreviewRailTabOf(action)); // Slice 648 F1 (W3): Ctrl+1..4 act as a press on that rail row
+				return true;
 			default:
 				return false;
 		}
@@ -537,9 +542,9 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// Esc does what the Back button does, except that it first closes an open story-language list, as the phone's back button does.
 	private bool BackFromKey()
 	{
-		if (StoryLanguageMenu.DismissOpen(Root))
+		if (StoryLanguageMenu.DismissOpen(Root) || DismissPreviewEnd())
 		{
-			return true;
+			return true; // the end-of-preview pop-up closes first, as the phone's back button does (W9)
 		}
 
 		_ = LeaveBookAsync();
@@ -579,7 +584,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			MarkSentence(_session.CurrentSentence);
 		}
 
-		UpdateHeaderLayout(Width, Height);
+		UpdateHeaderLayout(ReadingWidthOf(Width), Height);
 		RenderChrome();
 	}
 
@@ -715,6 +720,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private void LeavePage()
 	{
 		_onStack = false;
+		UnsubscribePreviewLock(); // Slice 648 F1: the preview's rail stops watching the corner's lock with the page
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
 		EndOwnedWait();
@@ -932,7 +938,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	{
 		SessionState state = _session.State;
 		bool wandering = _follower.IsWandering && state != SessionState.Idle;
-		bool onBackCover = ((IDinoKeyTarget)this).Screen == DinoScreen.ReadingBackCover;
+		bool onBackCover = ((IDinoKeyTarget)this).Screen is DinoScreen.ReadingBackCover or DinoScreen.ReadingPreviewBackCover;
 		Transport.Apply(state, _theme, onBackCover);
 		Modes.IsVisible = _storyHasPictures && !onBackCover; // Slice 359 item 6: the back cover is one picture page in every view, so the view switch hides
 #if DEBUG
@@ -952,10 +958,10 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	{
 		PlaylistTap();
 		_mode = mode;
-		(double size, double topInset) = TextStyleOf(LayoutFor(Width, Height, mode), mode);
+		(double size, double topInset) = TextStyleOf(LayoutFor(ReadingWidthOf(Width), Height, mode), mode);
 		Surface.SetMode(SurfaceModeOf(mode), size, topInset);
 		_bookArranged = null;
-		UpdateHeaderLayout(Width, Height);
+		UpdateHeaderLayout(ReadingWidthOf(Width), Height);
 		RefreshOpenBook();
 		_ = SaveModeAsync(mode);
 	}

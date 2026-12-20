@@ -26,6 +26,9 @@ internal sealed class FakePurchases : IBookPurchases
 
     public bool Offline { get; set; }
 
+    /// <summary>Slice 648 F1: the pretend store counts as reached whatever the machine's network says. The Windows test machine has no network, and a subscription read is kept only when the store was reached; the <c>store-fake</c> request sets it.</summary>
+    public bool ReachedWithoutNetwork { get; set; }
+
     /// <summary>Slice 647: how many more price reads fail with a store error the shared schedule asks again (a Play service-unavailable); each failed read writes a marker. The <c>failprices=&lt;n&gt;</c> hook sets it; 0 = every read answers.</summary>
     public int FailPriceReads { get; set; }
 

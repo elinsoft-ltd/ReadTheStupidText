@@ -93,7 +93,7 @@ public partial class FirstBooksPage
 	private readonly Label _percent = new() { FontSize = DetailSize, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Body), HorizontalOptions = LayoutOptions.End };
 	private readonly Border _fill = new() { StrokeThickness = 0, HorizontalOptions = LayoutOptions.Start, BackgroundColor = DinoTokens.Get(DinoTokens.Brand), StrokeShape = new RoundRectangle { CornerRadius = TrackHeight / 2 } };
 	private readonly Border _track = new() { StrokeThickness = 0, HeightRequest = TrackHeight, BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint), StrokeShape = new RoundRectangle { CornerRadius = TrackHeight / 2 } };
-	private readonly Image _hopper = new() { Source = "dino_icon", WidthRequest = GettingIconSize, HeightRequest = GettingIconSize, HorizontalOptions = LayoutOptions.Center };
+	private readonly Image _hopper = new() { Source = "dino_icon.png", WidthRequest = GettingIconSize, HeightRequest = GettingIconSize, HorizontalOptions = LayoutOptions.Center };
 	private readonly Border _hopShadow = new() { WidthRequest = ShadowWidth, HeightRequest = ShadowHeight, StrokeThickness = 0, StrokeShape = new Ellipse(), HorizontalOptions = LayoutOptions.Center, BackgroundColor = Color.FromArgb(ShadowColour).WithAlpha((float)ShadowOpacity) };
 	private readonly VerticalStackLayout _coversHost = new() { HorizontalOptions = LayoutOptions.Center };
 	private OnboardingShell _gettingShell = null!;

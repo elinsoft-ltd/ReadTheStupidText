@@ -1004,6 +1004,11 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         {
             return false; // the Debug fake's offline flag stands for a phone with no internet, so the "not reached" rule is the one under test
         }
+
+        if (platform is SwitchablePurchases { Override: Testing.FakePurchases { ReachedWithoutNetwork: true } })
+        {
+            return true; // the Windows test machine has no network: the pretend store answers anyway
+        }
 #endif
         return Connectivity.Current.NetworkAccess == NetworkAccess.Internet;
     }

@@ -17,12 +17,30 @@ public partial class ReadingPage
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		ApplyReadingSize(width, height);
+	}
+
+	// The layout for the page's size; also asked when the preview's rail goes (the reading screen then takes the page's whole width).
+	private void ApplyReadingSize(double width, double height)
+	{
+		width = ReadingWidthOf(width);
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height); // Slice 235 part C: the Windows window picks its shape through the seam, phones and tablets pass through
 		_layoutSize = new Size(width, height);
 		ApplyOpenBook();
 		UpdateHeaderLayout(width, height);
 		FitOverlayTransport();
 	}
+
+	// Slice 648 F1: beside the Windows preview's rail the reading screen is the page less the rail; every layout rule asks that width (the page's own Width is the frame's).
+	private double ReadingWidthOf(double pageWidth) => !PreviewRailShown ? pageWidth : Math.Max(0, pageWidth - CornerLayout.WindowsCornerRail);
+
+	// The free preview's picture and words stand side by side on Windows from a content column of 600 (W8), only where the picture-and-words layout is the sideways one; otherwise, the phone's preview.
+	private bool _splitApplied; // the split preview was last applied on or off (a resize across 600 re-applies the transport layout)
+
+	private bool PreviewSplit => PreviewSplitAt(_layoutSize.Width, _layoutSize.Height);
+
+	private bool PreviewSplitAt(double contentWidth, double contentHeight) =>
+		PreviewRailShown && ReadingLayoutRules.PreviewSplitFor(contentWidth, contentHeight, windows: true, PictureTextBook.IsPictureTextBook(_shownPages));
 
 	private ReadingLayout LayoutFor(double width, double height) => LayoutFor(width, height, Surface.Mode);
 
@@ -35,8 +53,9 @@ public partial class ReadingPage
 		}
 
 		// Slice 648 F2: only the free preview on a tablet; a normal book's reading page keeps ReadingLayoutRules.For.
+		// The Windows split preview always shows picture and words together, whatever the saved mode (the saved mode itself stays as it is).
 		return _preview is not null
-			? ReadingLayoutRules.ForPreview(width, height, mode, PictureTextBook.IsPictureTextBook(_shownPages), PreviewTabletWords(width, height))
+			? ReadingLayoutRules.ForPreview(width, height, PreviewSplitAt(width, height) ? ReadingMode.PictureAndText : mode, PictureTextBook.IsPictureTextBook(_shownPages), PreviewTabletWords(width, height))
 			: ReadingLayoutRules.For(width, height, mode, PictureTextBook.IsPictureTextBook(_shownPages));
 	}
 
@@ -49,11 +68,13 @@ public partial class ReadingPage
 		ReadingLayout kind = LayoutFor(width, height);
 		bool rail = kind is not (ReadingLayout.Upright or ReadingLayout.Stacked) && LandscapeLayout.ReadingControls(height) == ControlsPlacement.Rail;
 		DeviceSize size = LandscapeLayout.SizeOf(width, height); // the surface margins depend on the size class too (a window resized across 600 dp)
-		if (kind != _layoutKind || rail != _railApplied || size != _sizeApplied)
+		bool split = PreviewSplit;
+		if (kind != _layoutKind || rail != _railApplied || size != _sizeApplied || split != _splitApplied)
 		{
 			_layoutKind = kind;
 			_railApplied = rail;
 			_sizeApplied = size;
+			_splitApplied = split;
 			Root.SizeChanged -= OnRootSizeChanged;
 			Root.SizeChanged += OnRootSizeChanged;
 			ApplyHeaderLayout();
@@ -70,7 +91,7 @@ public partial class ReadingPage
 	private bool Sideways => _layoutKind is not (ReadingLayout.Upright or ReadingLayout.Stacked);
 
 	// Slice 232 (mock Batch 44): the back button, view switch and flag are a chip over the picture (or in the card's corner), in every sideways view; Slice 234: and in the stacked view (frames 134, 135).
-	private bool FloatingHeader => Sideways || Stacked;
+	private bool FloatingHeader => (Sideways || Stacked) && !PreviewSplit; // the Windows split preview has the board's single header row, not a chip over the picture
 
 	// Under 480 dp tall (a phone held sideways) the controls stand in a rail at the right; taller (a tablet) they are a row under the text.
 	private bool ControlsInRail => _railApplied;
@@ -80,6 +101,7 @@ public partial class ReadingPage
 	{
 		bool rail = _railApplied;
 		Surface.SetPreviewWords(PreviewTabletWords(_layoutSize.Width, _layoutSize.Height));
+		Surface.SetPreviewSplit(PreviewSplit);
 		Surface.SetControls(Sideways,rail ? ControlsPlacement.Rail : ControlsPlacement.Row, Stacked);
 		Root.ColumnDefinitions = rail ? [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] : [];
 		Grid.SetColumnSpan(Header, 1);
@@ -105,6 +127,11 @@ public partial class ReadingPage
 
 	private Thickness SurfaceHostMargin()
 	{
+		if (PreviewSplit)
+		{
+			return new Thickness(StoreLayout.PreviewSplitSide, SurfaceMargin.Top, StoreLayout.PreviewSplitSide, SurfaceMargin.Bottom);
+		}
+
 		ReadingLayoutRules.SurfaceInsets inset = Stacked ? ReadingLayoutRules.StackedSurface : SideInsets();
 		return !FloatingHeader ? SurfaceMargin : new Thickness(inset.Left, inset.Top, inset.Right, inset.Bottom);
 	}
@@ -140,7 +167,7 @@ public partial class ReadingPage
 			return;
 		}
 
-		bool underText = Sideways && _layoutKind == ReadingLayout.PictureOverlay;
+		bool underText = Sideways && _layoutKind == ReadingLayout.PictureOverlay && !PreviewSplit; // the split preview's controls stand centred under both the picture and the words (WinPreview)
 		Thickness margin = underText ? new Thickness(SideInsets().Left + cardLeft, 0, 0, 0) : default;
 		if (Transport.Margin != margin)
 		{
@@ -187,6 +214,11 @@ public partial class ReadingPage
 	private double HeldTextCardLeft()
 	{
 		int page = Surface.CurrentPage;
+		if (PreviewSplit)
+		{
+			return 0; // the split preview draws its own 3 to 2 panes, not the picture's width
+		}
+
 		if (_story is not { } story || page < 0 || page >= _shownPages.Count || Surface.LaidOutFor.Width <= 0 || Surface.LaidOutFor.Height <= 0)
 		{
 			return 0;
@@ -195,7 +227,7 @@ public partial class ReadingPage
 		StoryPage held = _shownPages[page];
 		string? image = held.ImageFile is null ? null : _library.TryResolveFile(story.Id, held.ImageFile);
 		double? aspect = image is null ? null : AspectOf(image);
-		bool pictureOnly = PictureTextPages.IsPictureOnly(Surface.Mode == ReadingMode.PictureAndText, story.TextInPictures, held);
+		bool pictureOnly = PictureTextPages.IsPictureOnly(Surface.DrawnMode == ReadingMode.PictureAndText, story.TextInPictures, held);
 		return LandscapeLayout.TextCardLeft(Surface.LaidOutFor.Width, Surface.LaidOutFor.Height, aspect, pictureOnly);
 	}
 
@@ -217,13 +249,22 @@ public partial class ReadingPage
 	private void ApplyHeaderLayout()
 	{
 		bool floating = FloatingHeader;
-		bool compact = false;
+		bool split = PreviewSplit;
+		bool compact = split; // the board's preview header: back arrow 44, the title 18 px filling the row, the pill at the right (padding 12/24/4/8)
 		bool noTitle = FloatingHeader;
+		Header.Padding = split ? PreviewHeaderPadding : DefaultHeaderPadding;
+		HeaderControls.IsVisible = !split;
+		if (_previewChip is not null)
+		{
+			Grid.SetColumn(_previewChip, split ? 2 : 1);
+			_previewChip.HorizontalOptions = split ? LayoutOptions.End : LayoutOptions.Start;
+		}
+
 		Grid.SetRow(TitleLabel, compact ? 0 : 2);
 		Grid.SetColumn(TitleLabel, compact ? 1 : 0);
 		Grid.SetColumnSpan(TitleLabel, compact ? 1 : 3);
 		TitleLabel.IsVisible = !noTitle;
-		TitleLabel.FontSize = compact ? CompactTitleSize : FullTitleSize;
+		TitleLabel.FontSize = split ? PreviewHeaderTitleSize : compact ? CompactTitleSize : FullTitleSize;
 		TitleLabel.MaxLines = compact ? 1 : -1;
 		TitleLabel.LineBreakMode = compact ? LineBreakMode.TailTruncation : LineBreakMode.WordWrap;
 		TitleLabel.VerticalOptions = compact ? LayoutOptions.Center : LayoutOptions.Fill;
@@ -243,6 +284,11 @@ public partial class ReadingPage
 	// The chip's place: stacked, 12 dp in from the top left of the picture panel or the text card (frames 134, 135); text held sideways, the card's corner; sideways with a picture, the picture's corner.
 	private Thickness HeaderMargin()
 	{
+		if (PreviewSplit)
+		{
+			return default;
+		}
+
 		if (Stacked)
 		{
 			ReadingLayoutRules.SurfaceInsets chip = ReadingLayoutRules.StackedChip;

@@ -1,0 +1,300 @@
+# after: dino-launch
+# Slice 648 part F1 (W12): every Windows screen of the store, photographed, and the rail, panel and preview rules asserted. Opt-in (not in the default Dino list); written by the builder, run by the device stage.
+#   .\Invoke-DesktopTest.ps1 -App dino -Check dino-store -CopyOut <host folder>
+# The guest is set to 1920 x 1080 (Set-ScreenResolution) and the Dino window to a client area 1280 x 720 (the boards' window, with the 210 rail), so the shots are the window and never the desktop.
+# Store data: the DINO_TEST_BOOKS package lists the four test books; the store-fake request file (Testing/StoreFakeHook.cs, same pattern as full-shelf.request) makes them all paid at a price and, in its second request, makes the
+# account a Dino Plus member, through the same pretend store as the Debug fake-purchases and fake-subscription hooks. No network is used.
+# Screens photographed (store-<nn>-<name>.png in the results folder): 01 home, 02 All books with no filter, 03 All books with two filters, 04 the book page, 05 the Dino Plus page, 06 the free preview with its rail,
+# 07 the end-of-preview pop-up, 08 the member sheet, 09 All books at 1024 wide. Asserted: the rail's Store row is selected on the home and in the preview; the filter panel (345 wide) is docked with no "Add filter" chip, at 1280 and at 1024;
+# two chips pressed change the count line; a book with a free preview shows its button (a card without one is a FAIL, never skipped); Next sentence through the two preview pages shows the end pop-up and Esc closes it;
+# a press on the rail's Books row closes the preview and shows the Books tab. Designed to finish inside 10 minutes (each wait is 10 to 30 s, no fixed sleeps over 1 s).
+param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
+. "$PSScriptRoot\_lib.ps1"
+
+$FullWidth = 1920
+$FullHeight = 1080
+$WindowWidth = 1280
+$WindowHeight = 720
+$NarrowWidth = 1024
+$PanelWidth = 345
+$Tolerance = 14
+$MaxCards = 6
+$MaxNext = 40
+$VkEscape = 0x1B
+$TraceFileName = 'window-trace.log'
+$StoreFakeFileName = 'store-fake.request'   # FullShelfRequest.StoreFakeFileName on the app side
+$ResultsDir = Split-Path $ResultFile
+
+function Get-DinoWindow {
+    $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
+    if (-not $w) { throw 'Dino Reader is not running' }
+    return $w
+}
+
+function Wait-VisibleId {
+    # An element scrolled off the page has empty bounds in UIA: it gets the keyboard focus, which scrolls it into view, and the wait goes on.
+    param([string] $Id, [int] $TimeoutSec, [string] $Failure)
+    return Wait-Until {
+        $element = Find-UiaById (Get-DinoWindow) $Id
+        if (-not $element) { return $null }
+        if (-not $element.Current.BoundingRectangle.IsEmpty) { return $element }
+        try { $element.SetFocus() } catch { Write-Verbose "$Id takes no focus" }
+        return $null
+    } $TimeoutSec $Failure
+}
+
+# A page's or sheet's own id sits on a MAUI Grid, which has no UI Automation element on Windows: each is told by a button of its own that nothing else has.
+$BookPageMark = 'StoreBookBack'
+$PlusPageMark = 'StorePlusBack'
+$PreviewEndMark = 'PreviewEndBack'
+$MemberSheetMark = 'StoreMemberClose'
+
+function Find-Preview {
+    # The free preview's page: the only one with a "Next sentence" button.
+    return Find-UiaByName -Root (Get-DinoWindow) -Name 'Next sentence'
+}
+
+function Wait-StoreHome {
+    # The "All books" button closes the store home, below the fold of a 720 high window: it only has to be there, scrolled or not (the home is not scrolled, so its picture shows the top).
+    param([string] $Failure)
+    return Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 20 $Failure
+}
+
+function Wait-GoneId {
+    param([string] $Id, [int] $TimeoutSec, [string] $Failure)
+    Wait-Until { -not (Find-UiaVisibleById (Get-DinoWindow) $Id) } $TimeoutSec $Failure | Out-Null
+}
+
+function Find-AllById {
+    param($Root, [string] $Id)
+    $cond = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, $Id)
+    return @($Root.FindAll($script:TreeScope::Descendants, $cond) | Where-Object { -not $_.Current.BoundingRectangle.IsEmpty })
+}
+
+function Send-Escape {
+    [NativeKeys]::SetForegroundWindow([IntPtr](Get-DinoWindow).Current.NativeWindowHandle) | Out-Null
+    [NativeKeys]::keybd_event($VkEscape, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 120   # fixed-wait: a real key press lasts about 100 ms
+    [NativeKeys]::keybd_event($VkEscape, 0, [NativeKeys]::KeyUp, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 300   # fixed-wait: the key reaches the page
+}
+
+function Set-ClientSize {
+    # The client area of the Dino window at $Width x $Height (Windows adds the frame); throws when it is not reached.
+    param([int] $Width, [int] $Height)
+    Initialize-NativeWindow
+    $handle = [IntPtr](Get-DinoWindow).Current.NativeWindowHandle
+    [NativeWindow]::Restore($handle)
+    $now = [NativeWindow]::SizeClient($handle, 0, 0, $Width, $Height)
+    if ($now[2] -ne $Width -or $now[3] -ne $Height) { throw "FAIL the window client area is $($now[2])x$($now[3]), not ${Width}x${Height}" }
+    return "$($now[2])x$($now[3])"
+}
+
+function Save-StoreShot {
+    # The client area as a PNG (store-<nn>-<name>.png); returns the file name.
+    param([string] $Name, [int] $Width, [int] $Height)
+    $file = "store-$Name.png"
+    Save-ClientScreenshot -Window (Get-DinoWindow) -Path (Join-Path $ResultsDir $file) -Width $Width -Height $Height | Out-Null
+    return $file
+}
+
+function Send-StoreFake {
+    # Writes the store-fake request and waits for its outcome line in window-trace.log (only lines stamped after the request count).
+    param([string] $Text)
+    $package = Get-InstalledPackage $PackageName
+    $state = Join-Path $env:LOCALAPPDATA "Packages\$($package.PackageFamilyName)\LocalState"
+    $trace = Join-Path $state $TraceFileName
+    $sentAt = (Get-Date).TimeOfDay
+    Set-Content -Path (Join-Path $state $StoreFakeFileName) -Value $Text
+    $line = Wait-Until {
+        if (-not (Test-Path $trace)) { return $null }
+        @(Get-Content $trace) | Where-Object { $_ -match '^(\d\d):(\d\d):(\d\d)\.(\d+) HOOK store-fake (ok|failed)' -and ([TimeSpan]::new(0, [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4].PadRight(3, '0').Substring(0, 3)) -ge $sentAt) } | Select-Object -Last 1
+    } 30 'FAIL the store-fake hook wrote no outcome line (is the package a -p:DinoTestBooks=true build?)'
+    if ($line -notmatch 'HOOK store-fake ok') { throw "FAIL $line" }
+    return ($line -replace '^.*(HOOK store-fake)', '$1')
+}
+
+function Open-StoreTab {
+    # Unlocks through the gate when the shelf is locked (hold, then the sum's right answer key), then presses the corner's Store row.
+    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) {
+        Invoke-Uia (Wait-VisibleId 'GalleryLock' 15 'FAIL the lock is not on the shelf')
+        $sum = Invoke-GateHold -FindRing { Find-UiaExact (Get-DinoWindow) 'Press and hold for 3 seconds' } -PackageName $PackageName
+        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$sum) } 10 "FAIL no answer key $sum")
+        Wait-VisibleId 'LockChip' 15 'FAIL the right answer did not unlock the shelf' | Out-Null
+    }
+    Invoke-Uia (Wait-VisibleId 'GalleryStore' 15 'FAIL no Store row on the rail')
+    Wait-StoreHome 'FAIL the Store tab shows no All books button' | Out-Null
+}
+
+function Assert-RowSelected {
+    # A rail row's accessible name says "selected" for the current tab (CornerTabs).
+    param($Root, [string] $Id, [bool] $Expected, [string] $What)
+    $row = Find-UiaById $Root $Id
+    if (-not $row) { throw "FAIL $What : no rail row $Id" }
+    $selected = $row.Current.Name -match 'selected'
+    if ($selected -ne $Expected) { throw "FAIL $What : row $Id name '$($row.Current.Name)', selected expected $Expected" }
+}
+
+# The panel offers only chips that at least one of the listed books has: with every test book paid there is no Free and no New chip, so the two highlights the test books do have are pressed.
+$FirstChip = 'FilterPanelKidsFavourite'
+$SecondChip = 'FilterPanelPopular'
+$PanelInset = 23   # the panel's own line (1) and padding (22), left of its first chip
+
+function Assert-FilterPanel {
+    param([int] $Width)
+    $chip = (Wait-VisibleId $FirstChip 15 "FAIL no filter panel in All books at $Width wide").Current.BoundingRectangle
+    $client = [NativeWindow]::Client([IntPtr](Get-DinoWindow).Current.NativeWindowHandle)   # x, y, width, height on the screen
+    $w = $client[0] + $client[2] - $chip.Left + $PanelInset
+    if ([math]::Abs($w - $PanelWidth) -gt $Tolerance) { throw "FAIL the filter panel is $([int]$w) wide, not $PanelWidth at $Width wide" }
+    if (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksAddFilter') { throw 'FAIL the "Add filter" chip shows beside the docked panel' }
+    return "panel $([int]$w) at $Width"
+}
+
+function Find-GridCards {
+    # The cards of the All books grid only: the home's cards under it have the same id.
+    $grid = Find-UiaById (Get-DinoWindow) 'AllBooksGrid'
+    if (-not $grid) { return @() }
+    return @(Find-AllById $grid 'StoreCard')
+}
+
+function Wait-GridCards {
+    # The grid draws the number of books its count line says (both test-book filters fit one row).
+    param([int] $Expected)
+    Wait-Until { @(Find-GridCards).Count -eq $Expected } 10 "FAIL the grid does not draw the $Expected books its count line names" | Out-Null
+    Start-Sleep -Milliseconds 600   # fixed-wait: the cards' fade-in ends
+    return "$Expected cards drawn"
+}
+
+function Test-AllBooks {
+    # Home -> All books with no filter, then two chips in the panel change the count line; clears and goes back.
+    $notes = @()
+    Invoke-Uia (Wait-StoreHome 'FAIL no All books button')
+    Wait-VisibleId 'AllBooksBack' 15 'FAIL All books did not open' | Out-Null
+    $notes += Save-StoreShot '02-all-books' $WindowWidth $WindowHeight
+    $notes += Assert-FilterPanel $WindowWidth
+    $before = (Wait-VisibleId 'AllBooksCount' 10 'FAIL no count line').Current.Name
+    Invoke-Uia (Wait-VisibleId $FirstChip 10 'FAIL no first highlight chip in the panel')
+    Wait-Until { (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksCount').Current.Name -ne $before } 10 "FAIL the count line stayed '$before' after the first chip" | Out-Null
+    Invoke-Uia (Wait-VisibleId $SecondChip 10 'FAIL no second highlight chip in the panel')
+    $after = (Wait-Until { $line = Find-UiaVisibleById (Get-DinoWindow) 'AllBooksCount'; if ($line -and $line.Current.Name -match ',') { $line } } 10 'FAIL the count line names no two filters').Current.Name
+    $notes += "count '$before' -> '$after' with two chips"
+    $notes += Wait-GridCards ([int]($after -replace '^\D*(\d+).*$', '$1'))
+    $notes += Save-StoreShot '03-all-books-two-filters' $WindowWidth $WindowHeight
+    Invoke-Uia (Wait-VisibleId 'FilterPanelClearAll' 10 'FAIL no Clear all in the panel with filters on')
+    Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')
+    Wait-GoneId 'AllBooksBack' 15 'FAIL All books did not close'
+    return $notes
+}
+
+function Test-NarrowAllBooks {
+    $notes = @("window $(Set-ClientSize $NarrowWidth $WindowHeight)")
+    Invoke-Uia (Wait-StoreHome 'FAIL no All books button at 1024 wide')
+    Wait-VisibleId 'AllBooksBack' 15 'FAIL All books did not open at 1024 wide' | Out-Null
+    $notes += Save-StoreShot '09-all-books-1024' $NarrowWidth $WindowHeight
+    $notes += Assert-FilterPanel $NarrowWidth
+    Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')
+    Wait-GoneId 'AllBooksBack' 15 'FAIL All books did not close at 1024 wide'
+    $notes += "window $(Set-ClientSize $WindowWidth $WindowHeight)"
+    Wait-StoreHome 'FAIL the store lost its page on a resize' | Out-Null   # resizing never rebuilds the open page
+    return $notes
+}
+
+function Open-BookWithPreview {
+    # The home's own books are on the shelf already (no preview, no buy button), so this goes through All books with "Not on my shelf" on, and opens the cards in turn until one shows its free preview button;
+    # no card with one is a FAIL (the test package's paid books all list a preview). The book page stays open over All books; leaving the Store tab closes both.
+    Invoke-Uia (Wait-StoreHome 'FAIL no All books button')
+    Invoke-Uia (Wait-VisibleId 'FilterPanelNotOnShelf' 15 'FAIL the panel has no "Not on my shelf" chip')
+    Wait-Until { @(Find-GridCards).Count -gt 0 } 10 'FAIL no book that is not on the shelf' | Out-Null
+    for ($i = 0; $i -lt $MaxCards; $i++) {
+        $cards = @(Find-GridCards)
+        if ($i -ge $cards.Count) { break }
+        Invoke-Uia $cards[$i]
+        Wait-VisibleId $BookPageMark 15 'FAIL the book page did not open' | Out-Null
+        if (Find-UiaVisibleById (Get-DinoWindow) 'StoreBookPreview') { return "book card $($i + 1) has the free preview button" }
+        Invoke-Uia (Wait-VisibleId 'StoreBookBack' 10 'FAIL no back button on the book page')
+        Wait-GoneId $BookPageMark 15 'FAIL the store did not come back from the book page'
+    }
+    throw "FAIL none of the first $MaxCards cards shows a free preview button (StoreBookPreview): the paid test books must list a preview"
+}
+
+function Test-PlusPage {
+    Invoke-Uia (Wait-VisibleId 'StoreBookPlus' 10 'FAIL the paid book page has no Dino Plus button')
+    Wait-VisibleId $PlusPageMark 15 'FAIL the Dino Plus page did not open' | Out-Null
+    Wait-VisibleId 'StorePlusYearly' 15 'FAIL the Dino Plus page shows no yearly plan (the pretend store has plans)' | Out-Null
+    $shot = Save-StoreShot '05-dino-plus' $WindowWidth $WindowHeight
+    Invoke-Uia (Wait-VisibleId 'StorePlusBack' 10 'FAIL no back button on the Dino Plus page')
+    Wait-VisibleId $BookPageMark 15 'FAIL the book page did not come back from the Dino Plus page' | Out-Null
+    return $shot
+}
+
+function Test-Preview {
+    $notes = @()
+    Invoke-Uia (Wait-VisibleId 'StoreBookPreview' 10 'FAIL no preview button on the book page')
+    Wait-Until { Find-Preview } 30 'FAIL the free preview did not open' | Out-Null
+    Wait-VisibleId 'GalleryStore' 10 'FAIL the free preview shows no rail' | Out-Null
+    Assert-RowSelected (Get-DinoWindow) 'GalleryStore' $true 'the preview rail'
+    $notes += Save-StoreShot '06-preview' $WindowWidth $WindowHeight
+    $presses = 0
+    while (-not (Find-UiaVisibleById (Get-DinoWindow) $PreviewEndMark)) {
+        if ($presses -ge $MaxNext) { throw "FAIL no end pop-up after $MaxNext presses of Next sentence" }
+        $next = Find-UiaByName -Root (Get-DinoWindow) -Name 'Next sentence'
+        if ($next -and $next.Current.IsEnabled) { Invoke-Uia $next }
+        $presses++
+        Start-Sleep -Milliseconds 400   # fixed-wait: the page turns
+    }
+    $notes += Save-StoreShot '07-preview-end' $WindowWidth $WindowHeight
+    Send-Escape
+    Wait-GoneId $PreviewEndMark 10 'FAIL Esc did not close the end pop-up'
+    if (-not (Find-Preview)) { throw 'FAIL Esc on the end pop-up left the preview' }
+    $notes += "end pop-up after $presses presses, Esc closed it"
+    return $notes
+}
+
+function Test-BooksRow {
+    # A press on the preview rail's Books row closes the preview and shows the Books tab.
+    Invoke-Uia (Wait-VisibleId 'CornerTabBooks' 10 'FAIL the preview rail has no Books row')
+    Wait-Until { -not (Find-Preview) } 20 'FAIL the preview did not close after a press on the Books row' | Out-Null
+    Wait-Until { $row = Find-UiaVisibleById (Get-DinoWindow) 'CornerTabBooks'; $row -and $row.Current.Name -match 'selected' } 15 'FAIL the Books tab is not selected after the Books row press' | Out-Null
+    return 'Books row closed the preview and showed the Books tab'
+}
+
+function Test-Member {
+    # The second request makes the account a Dino Plus member; the home shows the badge and its sheet opens.
+    $notes = @(Send-StoreFake 'paid=all state=active')
+    Open-StoreTab
+    Invoke-Uia (Wait-VisibleId 'StoreMemberBadge' 20 'FAIL a member sees no Dino Plus badge on the store home')
+    Wait-VisibleId $MemberSheetMark 15 'FAIL the member sheet did not open' | Out-Null
+    $notes += Save-StoreShot '08-member-sheet' $WindowWidth $WindowHeight
+    Invoke-Uia (Wait-VisibleId 'StoreMemberClose' 10 'FAIL no close button on the member sheet')
+    Wait-GoneId $MemberSheetMark 10 'FAIL the member sheet did not close'
+    return $notes
+}
+
+Invoke-Check -ResultFile $ResultFile -Body {
+    try {
+        $notes = @()
+        $notes += "display $FullWidth x $FullHeight (ChangeDisplaySettings returned $(Set-ScreenResolution $FullWidth $FullHeight))"
+        $notes += "window $(Set-ClientSize $WindowWidth $WindowHeight)"
+        $notes += Send-StoreFake 'paid=all state=none price=$2.99'
+        Open-StoreTab
+        Assert-RowSelected (Get-DinoWindow) 'GalleryStore' $true 'the corner rail'
+        $notes += Save-StoreShot '01-home' $WindowWidth $WindowHeight
+        $notes += Test-AllBooks
+        $notes += Open-BookWithPreview
+        $notes += Save-StoreShot '04-book-page' $WindowWidth $WindowHeight
+        $notes += Test-PlusPage
+        $notes += Test-Preview
+        $notes += Test-BooksRow
+        $notes += Test-Member
+        $notes += Test-NarrowAllBooks
+        "Windows store: $($notes -join '; ')"
+    } catch {
+        # What the window held when a step failed: its picture (store-failed.png, copied out with the others) and its first names.
+        $failure = $_.Exception.Message
+        try {
+            Save-Screen (Join-Path $ResultsDir 'store-failed.png') | Out-Null
+            $failure += ' | UI: ' + ((Get-VisibleNames (Get-DinoWindow) 60) -join ' / ')
+        } catch { $failure += " | no picture or names of the window: $($_.Exception.Message)" }
+        throw $failure
+    }
+}

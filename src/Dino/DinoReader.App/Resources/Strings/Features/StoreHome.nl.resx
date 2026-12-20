@@ -20,7 +20,7 @@
   <data name="StoreHome_SeeAll" xml:space="preserve"><value>Alles zien</value></data>
   <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Alles zien: {0}</value></data>
   <data name="StoreHome_AddFilter" xml:space="preserve"><value>Filter toevoegen</value></data>
-  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Boeken filteren</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Boeken filteren</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>Filters</value></data>
   <data name="StoreHome_ClearAll" xml:space="preserve"><value>Alles wissen</value></data>
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>THEMA'S</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>LEEFTIJD</value></data>

@@ -35,6 +35,9 @@ internal sealed class CornerTabs : Grid
 	private const double RailTipSize = 13;
 	private const double RailLockSize = 16;
 
+	// Slice 648 F1: the Windows corner's lock glyph is 28 (the boards); every other rail keeps 26.
+	private double RailLockGlyphSize => _sizes.RailLockGlyph > 0 ? _sizes.RailLockGlyph : RailGlyph;
+
 	private readonly Border[] _roots = new Border[LockIndex + 1];
 	private readonly Button[] _hits = new Button[LockIndex + 1];
 	private CornerTab _selected = CornerTab.Books;
@@ -138,6 +141,9 @@ internal sealed class CornerTabs : Grid
 		return text;
 #endif
 	}
+
+	/// <summary>Whether the open lock's rail shows the "Locks itself in {0}s" line. The preview's own rail (Slice 648 F1) has no countdown to show.</summary>
+	public bool ShowsLockTip { get; set; } = true;
 
 	/// <summary>The seconds on the rail's "Locks itself in {0}s" line.</summary>
 	public void SetSeconds(int seconds)
@@ -323,6 +329,16 @@ internal sealed class CornerTabs : Grid
 		if (DesktopTips.IsWindows)
 		{
 			WireHover(root, i);
+			TipShortcut(_hits[i], name, Hints[i]);
+		}
+	}
+
+	// Slice 648 F1: the boards draw no "Ctrl+1" words in the rail; the shortcut shows in the row's tooltip instead (DesktopTips, a no-op off Windows).
+	private void TipShortcut(Button hit, string name, string shortcut)
+	{
+		if (!_sizes.TabHints)
+		{
+			DesktopTips.Set(hit, $"{name} ({shortcut})");
 		}
 	}
 
@@ -349,7 +365,7 @@ internal sealed class CornerTabs : Grid
 		Border root = _roots[LockIndex];
 		root.GestureRecognizers.Clear();
 		_hits[LockIndex].Text = AppResources.Lock_Locked;
-		_lockGlyph = new LockGlyph(open: false, DinoTokens.Get(DinoTokens.Ink), RailGlyph);
+		_lockGlyph = new LockGlyph(open: false, DinoTokens.Get(DinoTokens.Ink), RailLockGlyphSize);
 		_lockLabel = new Label { FontSize = RailLockSize, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
 		var row = new Grid { ColumnSpacing = _sizes.TabIconGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		_lockBox = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = 15 }, VerticalOptions = LayoutOptions.Center, Content = GlyphWithRing(_lockGlyph) };
@@ -371,6 +387,7 @@ internal sealed class CornerTabs : Grid
 		if (DesktopTips.IsWindows)
 		{
 			WireHover(root, LockIndex);
+			TipShortcut(_hits[LockIndex], AppResources.Lock_Locked, DinoKeyHint);
 		}
 	}
 
@@ -455,7 +472,7 @@ internal sealed class CornerTabs : Grid
 
 	private void RestyleLockGlyph(bool open, Color colour)
 	{
-		double size = _rail ? RailGlyph : open ? OpenBarGlyph : LockedBarGlyph;
+		double size = _rail ? RailLockGlyphSize : open ? OpenBarGlyph : LockedBarGlyph;
 		_lockGlyph!.Set(open, colour, size);
 		if (_lockBox is not null && !_rail)
 		{
@@ -480,7 +497,7 @@ internal sealed class CornerTabs : Grid
 		{
 			if (_tip is not null)
 			{
-				_tip.IsVisible = open;
+				_tip.IsVisible = open && ShowsLockTip;
 				_tip.Text = TipText(_seconds);
 			}
 		}

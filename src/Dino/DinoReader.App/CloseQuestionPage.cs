@@ -79,7 +79,7 @@ public sealed class CloseQuestionPage : ContentPage, IDinoKeyTarget
 
 	private static Image Icon() => new()
 	{
-		Source = "dino_icon",
+		Source = "dino_icon.png",
 		WidthRequest = IconSize,
 		HeightRequest = IconSize,
 		Aspect = Aspect.AspectFill,

@@ -20,7 +20,7 @@
   <data name="StoreHome_SeeAll" xml:space="preserve"><value>Усі</value></data>
   <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Показати всі: {0}</value></data>
   <data name="StoreHome_AddFilter" xml:space="preserve"><value>Додати фільтр</value></data>
-  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Фільтр книжок</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Фільтр книжок</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>Фільтри</value></data>
   <data name="StoreHome_ClearAll" xml:space="preserve"><value>Скинути все</value></data>
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>ТЕМИ</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>ВІК</value></data>

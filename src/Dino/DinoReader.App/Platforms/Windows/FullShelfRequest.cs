@@ -27,6 +27,9 @@ internal static class FullShelfRequest
 	/// <summary>The request file of the open-book hook (Slice 434): its text is a story id; the book's reading page opens as after a tile tap.</summary>
 	internal const string OpenBookFileName = "open-book.request";
 
+	/// <summary>The request file of the store-fake hook (Slice 648 F1, W12): <c>paid=all|&lt;stem&gt;,... state=none|trial|active price=&lt;text&gt;</c>, the pretend store's paid books, prices, Dino Plus plans and member state.</summary>
+	internal const string StoreFakeFileName = "store-fake.request";
+
 	private const string FullScreenHookName = "fullscreen";
 
 	private const int PollMilliseconds = 500;
@@ -79,6 +82,12 @@ internal static class FullShelfRequest
 			{
 				string outcome = await MainThread.InvokeOnMainThreadAsync(EnterFullScreen); // the presenter belongs to the UI thread
 				WindowTrace.Write($"HOOK {FullScreenHookName} {outcome}");
+			}
+
+			if (TakeRequest(StoreFakeFileName) is { } fake)
+			{
+				string outcome = await StoreFakeHook.ApplyAsync(fake); // reads the pretend store's list and prices, no UI thread needed
+				WindowTrace.Write($"HOOK {StoreFakeHook.Name} {outcome}");
 			}
 
 			if (TakeRequest(OpenBookFileName) is { } bookId)

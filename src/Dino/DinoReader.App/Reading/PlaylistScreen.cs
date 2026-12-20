@@ -186,6 +186,11 @@ public partial class ReadingPage
 	/// <summary>Windows Ctrl+L: the lock button's tap; false on a book opened from the shelf.</summary>
 	internal bool TryToggleLockFromKeyboard()
 	{
+		if (TryPreviewLockFromKeyboard())
+		{
+			return true;
+		}
+
 		if (PlaylistMode is null || !_onStack || !_visible)
 		{
 			return false;

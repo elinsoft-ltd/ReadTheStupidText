@@ -20,7 +20,7 @@
   <data name="StoreHome_SeeAll" xml:space="preserve"><value>查看全部</value></data>
   <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>查看全部{0}</value></data>
   <data name="StoreHome_AddFilter" xml:space="preserve"><value>添加筛选</value></data>
-  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>筛选图书</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>筛选图书</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>筛选</value></data>
   <data name="StoreHome_ClearAll" xml:space="preserve"><value>全部清除</value></data>
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>主题</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>年龄</value></data>

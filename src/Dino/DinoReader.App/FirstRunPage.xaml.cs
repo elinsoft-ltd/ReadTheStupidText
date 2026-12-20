@@ -133,7 +133,7 @@ public partial class FirstRunPage : ContentPage
 	private readonly Dictionary<string, Border> _buttons = [];
 	private readonly Grid _languageGrid = new() { ColumnSpacing = 8, RowSpacing = 8 };
 	private readonly Grid _welcome = new() { RowSpacing = 12, ColumnSpacing = 14 };
-	private readonly Border _welcomeIcon = new() { StrokeThickness = 0, HorizontalOptions = LayoutOptions.Center, Content = new Image { Source = "dino_icon", Aspect = Aspect.AspectFill } };
+	private readonly Border _welcomeIcon = new() { StrokeThickness = 0, HorizontalOptions = LayoutOptions.Center, Content = new Image { Source = "dino_icon.png", Aspect = Aspect.AspectFill } };
 	private readonly Label _question = new() { Text = AppResources.FirstRun_Hello, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
 	private readonly Label _hello = new() { Text = AppResources.FirstRun_HelloBody, TextColor = DinoTokens.Get(DinoTokens.Body), LineHeight = 1.4 };
 	private readonly CoralButton _continue = new() { Text = AppResources.FirstRun_Continue };

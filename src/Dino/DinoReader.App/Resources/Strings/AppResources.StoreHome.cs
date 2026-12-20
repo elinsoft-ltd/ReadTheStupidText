@@ -24,6 +24,7 @@ public static partial class AppResources
 	public static string StoreHome_SeeAllOf => GetFrom(StoreHomeSet);
 	public static string StoreHome_AddFilter => GetFrom(StoreHomeSet);
 	public static string StoreHome_FilterBooks => GetFrom(StoreHomeSet);
+	public static string StoreHome_FilterPanelTitle => GetFrom(StoreHomeSet);
 	public static string StoreHome_ClearAll => GetFrom(StoreHomeSet);
 	public static string StoreHome_GroupThemes => GetFrom(StoreHomeSet);
 	public static string StoreHome_GroupAge => GetFrom(StoreHomeSet);

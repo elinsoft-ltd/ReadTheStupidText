@@ -20,7 +20,7 @@
   <data name="StoreHome_SeeAll" xml:space="preserve"><value>すべて見る</value></data>
   <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>{0}をすべて見る</value></data>
   <data name="StoreHome_AddFilter" xml:space="preserve"><value>フィルターを追加</value></data>
-  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>本をしぼりこむ</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>本をしぼりこむ</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>フィルター</value></data>
   <data name="StoreHome_ClearAll" xml:space="preserve"><value>すべてクリア</value></data>
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>テーマ</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>年齢</value></data>

@@ -1,7 +1,7 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
-*In progress: parts A to E are merged (E: #2274, #2275, fix #2277, 2026-12-20); part F piece 1 (tablets, F2) is built in PR #2278 (f9b4e9cb3, 2026-12-20, not merged); Windows (F1), then fold-out phones (F3), are left. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
+*In progress: parts A to E are merged (E: #2274, #2275, fix #2277, 2026-12-20); part F piece 1 (tablets, F2) merged 2026-12-20 (#2278); piece 2 (Windows, F1) is built in PR #2280 (not merged yet); fold-out phones (F3) are left. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
 
@@ -547,10 +547,25 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 5. Tablet book page: cover 250 (radius 18) beside title 30 and info 14, blurb 17 at full width, the 3 "Inside the book" tiles at 160x214, rows of 140 cards. Dino Plus page: one centred 500 column. Preview: the phone's, with 24 px words.
 6. Until their own pull request, Windows and the unfolded fold-out phones look as they do today.
 
-- [ ] **F1.** Windows (the Win boards): the store beside the left rail, All books with the filters as an always-open right panel and no sheet, the book page with the cover beside the details, the preview with picture and words side by side, the end of preview a centred 440 px pop-up, the plans in two columns.
+- [x] **F1.** Windows (the Win boards): the store beside the left rail, All books with the filters as an always-open right panel and no sheet, the book page with the cover beside the details, the preview with picture and words side by side, the end of preview a centred 440 px pop-up, the plans in two columns.
 - [x] **F2.** iPad and Android tablets (the Pad boards): rows of about 5 covers, All books in 4 columns, themes in 3 columns; the filter (520 px) and end-of-preview (460 px) sheets and the member sheet as centred pop-ups; the Dino Plus page as a page with one centred 500 px column. The menu follows the mock: the bottom bar on the iPad boards and the Duo left pane (owner decision 2026-12-16, see *Design*), not the rail of Slice 418.
 - [ ] **F3.** iPhone Duo, Galaxy Z Fold8 and Fold8 Ultra unfolded (the Duo boards): two panes for each screen as in decision 17; folding returns to the phone layout and keeps the open book and the chosen filters.
-- [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow (`.maestro/dino/store-tablet.yaml`: home, All books, filter pop-up, book page, preview with its end pop-up, Dino Plus page) on the Android tablet emulator and on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override. (Piece 1 did the tablet part of this: `StoreLayoutTests`, `PreviewTabletWordsTests` and `store-tablet.yaml`; the Windows check, the fold layouts and the iPad simulator result are open.)
+- [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow (`.maestro/dino/store-tablet.yaml`: home, All books, filter pop-up, book page, preview with its end pop-up, Dino Plus page) on the Android tablet emulator and on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override. (Piece 1 did the tablet part of this: `StoreLayoutTests`, `PreviewTabletWordsTests` and `store-tablet.yaml`; the Windows check, the fold layouts and the iPad simulator result are open.) Piece 2 did the Windows check (`tools/desktop-vm/checks/dino-store.ps1`, run in the desktop VM, see *Checked (part F, piece 2)*); the fold tests are left.
+
+#### Settled before the build (part F, piece 2 of 3: Windows, planning decisions 2026-12-20; the Win boards and the owner decisions in *Design* win)
+
+W1. `StoreLayout` gets real numbers for the `Windows` shape; the views still hold no width numbers of their own. Phone, tablet and fold-out numbers do not change.
+W2. The grown-up corner's rail on Windows is the boards' (newer than WL1/WL2): 210 wide, white, a 1 px `#ece4d4` line at its right, padding 16 and 12, the Dino icon 36 and "Dino" 18 px, rows 48 high with radius 14, 16 px words and 22 px icons, 4 apart, the lock row 52 high at the foot with a 28 px icon. It is the same rail on Books, Playlists, Store and Settings, so the menu never changes width between tabs. The boards draw no "Ctrl+1" words: the shortcuts keep working and each shows in that row's tooltip. The kids' shelf keeps its own rail.
+W3. Every Win board draws the rail, the book page, the preview, its end pop-up and the Dino Plus page included (Store selected). So the preview on Windows shows the rail too: a tab pressed there closes the preview and opens that tab, the lock row locks as it does from the store. An ordinary book being read never shows it. The scrim of the end of preview covers the window, rail included.
+W4. Home: "Store" 28 px with no icon beside it, side padding 36, covers 150 wide and 14 apart, row titles 20 px, themes in 3 columns.
+W5. All books: back button and title 24 px, the applied chips, the count line and the grid on the left; on the right the 345 px panel (the board's 300 px of content plus padding 22 each side and the 1 px `#ece4d4` line at its left, content-box as the board draws it; white, groups 18 apart), always open, no "Add filter", no "Show N books", no scrim. A chip pressed in it changes the list, the chips row and the count at once and keeps the keyboard focus on that chip. It scrolls when the window is shorter than it. 5 columns at 1280; a column goes when a cover would be narrower than 105 and one is added when a cover would grow past 1.5 times the board's.
+W6. A Windows window too narrow for rail, panel and 2 covers of 105 (content column under 643: the 345 panel, the two sides of 36 and two covers of 105 with their gap of 16) keeps today's chips row with "Add filter" and the filter pop-up; crossing that width by resizing keeps the chosen filters and closes an open pop-up.
+W7. Book page: cover 250 (radius 18) beside badges, title 32, info 14, blurb 16 and the buttons in one column at most 420 wide (the details column at most 520), 36 between cover and details; the 3 tiles 150x200; rows of 140 cards under 17 px titles. In a content column under 600 the cover is 180 so the buttons keep their words on one line or wrap whole.
+W8. Preview: picture 3 parts and words panel 2 parts side by side, 20 apart, sides 24; the panel white, radius 18, padding 24, 24 px words that scroll with the sentence being read; the three controls below both, 28 apart (64, 84, 64). A window under 600 of content keeps the phone's preview.
+W9. End of preview: centred pop-up 440 wide, radius 28, buttons as the board. Filter pop-up (W6) 520 and member sheet 520 as centred pop-ups, as on a tablet; Esc closes each, as Back does.
+W10. Dino Plus page: sides 56, covers, headline and benefits on the left, the 400 px plans column on the right, 48 between, "Continue" 17 px; in a content column under 760 it is the tablet's one centred 500 column.
+W11. Every new control is reachable by keyboard (Tab, Enter, Space) and has an `AutomationId`.
+W12. Tests: the Windows numbers and each width limit above in `StoreLayoutTests` (1280, 1024, the narrow limits), the rail in the corner layout tests, and a new `tools/desktop-vm/checks/dino-store.ps1` that passes the real gate and checks and photographs home, All books with no filter and with two, the book page, the preview, its end pop-up and the Dino Plus page.
 
 #### F2 tablets built (part F, piece 1 of 3, PR #2278, f9b4e9cb3, 2026-12-20)
 
@@ -598,6 +613,64 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 - For `src/Dino/DinoReader.App/CLAUDE.md:114`: "Cream on Books, Sand on Store and Settings" becomes cream on Books and Store, sand on Playlists and Settings. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 - For `src/Dino/DinoReader.App/CLAUDE.md`: in the grown-up corner a tablet (upright or sideways) has the bottom bar; the kids' shelf keeps the rail; phone sideways, Windows and foldables keep the rail (check what the file says now about tablets). (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+
+#### F1 Windows built (part F, piece 2 of 3, PR #2280, f8b2f25d0, 2026-12-20)
+
+*Built:*
+
+- `StoreLayout` (`DinoReader.Core/StoreLayout.cs`) has real numbers for the `Windows` shape: store side padding 36, home covers 150 wide and 14 apart, row titles 20, themes 3 columns, All books 5 columns at 1280, book page and Dino Plus page sizes, pop-up widths 440, 520 and 520. Phone, tablet and fold-out numbers did not change.
+- The grown-up corner's rail on Windows is 210 wide (`CornerLayout.cs`, `CornerTabs.cs`), the same on Books, Playlists, Store and Settings. The free preview shows it too (`Reading/PreviewRail.cs`, `ReadingPage.Preview.cs`): a rail tab closes the preview and opens that tab, the lock row locks.
+- All books: the filter panel is docked on the right, 345 wide with its line at the left, always open, with no "Add filter", no "Show N books" and no scrim. A window under the narrow limit (content column under 643) keeps the chips row, "Add filter" and the filter pop-up.
+- Book page with the cover beside the details, Dino Plus page in two columns (one centred column in a narrow window), the split preview (picture and words side by side) and the centred pop-ups (end of preview 440, filter 520, member sheet 520).
+- Keyboard: every new control can be reached with Tab, Enter and Space and has an `AutomationId`; Esc closes each pop-up.
+- New check `tools/desktop-vm/checks/dino-store.ps1` with a test-only hook (`Testing/StoreFakeHook.cs`, `StoreFakeRequestPlan.cs`) that sets the test shop's books and member state from a request file.
+- On the Windows Store tab the header lock chip is hidden, because the rail's lock row says it.
+- The chip gaps and icons in All books were corrected on every platform, not only Windows.
+- Covers and pictures use packaged image names with `.png`; without it the icon is blank on Windows.
+- The test shop answers without a network (`FakePurchases.ReachedWithoutNetwork`): the desktop VM is offline and the member badge could not show otherwise.
+- The filter panel refills when the language or what the books offer changes, never on a filter tap.
+
+*Changed while building:* these files are outside part F's Touches line: `CloseQuestionPage.cs`, `DinoKeyTarget.cs`, `DinoWait.cs`, `FirstBooksPage.Covers.cs`, `FirstBooksPage.Views.cs`, `FirstRunPage.xaml.cs`, `OnboardingNotifyPage.cs`, `PictureTextPages.cs`, `UpdatePage.cs`, `ReadingSurface.cs`, `RateReminder/RatePopupPage.cs`, `Platforms/Windows/FullShelfRequest.cs`, `Purchases/BookPurchases.cs`, `Reading/PlaylistScreen.cs`, `Reading/PreviewRail.cs` (new), `Reading/ReadingScreenLayout.cs`, `Resources/Strings/AppResources.StoreHome.cs` and the 18 `StoreHome.<lang>.resx` files (all under `src/Dino/DinoReader.App/`), `src/Dino/DinoReader.Core/DinoKeyMap.cs`, `src/Dino/DinoReader.Core/ReadingLayoutRules.cs` and `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`.
+
+#### Checked (part F, piece 2; code at f8b2f25d0 unless said, 2026-12-20)
+
+- `DinoReader.Tests` 7055 total, 7054 passed, 1 skipped, 0 failed. `Shared.Tests` 1886 passed. Windows and Android Debug builds 0 errors. Desktop check dry run passed. Flow lint 271 flows, 0 findings. Reader schema: nothing to raise.
+- Desktop VM (Release build, offline) run 7: `dino-onboarding-keys`, `dino-onboarding`, `dino-launch` and `dino-store` all PASS. 9 pictures; the panel is 345 at 1280 and at 1024 wide; two filters took the count from 4 books to 2; Esc closed the end pop-up; a rail tab closed the preview. The pictures of run 6 were compared with the Win boards.
+- Emulators at edfd979ec (before the Windows-only panel fix): `store-home` PASS on the phone (66.0 s), `store-tablet` PASS on the tablet (186.8 s), no crash.
+
+#### Not yet verified (part F, piece 2)
+
+- [session] The filter panel refilling after a purchase or a language change on a running Windows app.
+- [session] A window under the narrow limit (chips row and filter pop-up, W6) on a running app.
+- [session] The preview with real voices on Windows.
+- [session] The preview rail following an automatic lock.
+- [session] Windows text scaling above 100%.
+- [session] Right-to-left on Windows.
+
+#### Small review findings (not fixed, part F piece 2)
+
+- `src/Dino/DinoReader.App/CornerTabs.cs:390` the lock row's tooltip is set once and never updated, so the unlocked rail shows "Locked (Ctrl+L)" (reviews/s648f2-high.md #5).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:269` rail presses share `_endChosen` with the end-sheet choices and ignore `_busy`, so a second press could run `chosen(tab)` twice (reviews/s648f2-high.md #6).
+- `src/Dino/DinoReader.Core/CornerLayout.cs:338` `CornerSizes.RailLockHeight` is set to 52 but nothing reads it; `CornerTabs` has its own const (reviews/s648f2-high.md #9).
+- `src/Dino/DinoReader.App/Testing/StoreFakeHook.cs:11` the class comment promises `failed ...`, but `ApplyAsync` has no failure path and can leave the hook half applied (reviews/s648f2-high.md #10).
+- `src/Dino/DinoReader.App/Store/StorePage.Shape.cs:191` `FitBookButtonsColumn` reads `BookHeaderGrid.Width`, which may depend on its children (unconfirmed) (reviews/s648f2-medium.md #1).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:104` the corner-lock subscription is added before the page appears and removed only in `LeavePage`, so a failed push leaves it (reviews/s648f2-medium.md #2).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:123` `DropPreviewRailWhenLocked` returns while `_endChosen` is set and nothing runs it again (reviews/s648f2-medium.md #3).
+- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:43` when the corner locks mid-preview the split turns off and a reader whose saved mode is Text sees the page change (reviews/s648f2-medium.md #4).
+- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:117` the text style uses the saved mode while the pages are drawn in `DrawnMode` (reviews/s648f2-medium.md #5).
+- `src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs:145` the 8 dp chip gap moved into the tap host, so a tap just right of an applied chip removes that filter (reviews/s648f2-check.md #2).
+- `src/Dino/DinoReader.App/Store/StorePage.Filter.cs:88` when the window crosses the panel's narrow limit the panel hides or shows in a later dispatch, so for one layout pass the 345 column stays (reviews/s648f2-check.md #3).
+- `src/Dino/DinoReader.App/DinoKeyTarget.cs:113` `DesktopTips.TextScale` makes a new WinRT `UISettings` on every read, and each card bound reads it (reviews/s648f2-check.md #4).
+- `src/Dino/DinoReader.App/StorePage.xaml.cs:1569` a finished download does not re-render All books, so the docked panel keeps the old offer until the next render (reviews/s648f2-check2-2.md #1).
+- `src/Dino/DinoReader.App/Store/StorePage.Filter.cs:71` a chip that was on when its choice stopped being carried stays shown after it is turned off (reviews/s648f2-check2-2.md #2).
+- Seen by eye, not from a review: on a tablet the shadow under the filter pop-up's "Show N books" button is cut off flat at the bottom (picture PadAllBooksFilter).
+
+#### Rules to lift later (part F, piece 2; index pass)
+
+- For `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` or `src/Dino/DinoReader.App/CLAUDE.md`: the grown-up corner's rail on Windows is 210 wide on every tab (Books, Playlists, Store, Settings) and is also shown on the free preview. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For the same file: the Windows Store tab hides the header lock chip, because the rail's lock row says it. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For the same file: an `Auto` grid column collapses a docked panel on Windows; give it an explicit width. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For `tools/desktop-vm/CLAUDE.md`: the VM is offline and runs a Release build, so a store check uses the test shop hook (`Testing/StoreFakeHook.cs`) and debug-only log lines never appear. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 
 ## Verification
 
@@ -778,3 +851,24 @@ Part F piece 1 findings files (outside the repo, in the worktrees' `reviews/` fo
 - Skipped #5 (`reviews/s648f1-medium2.md`): "still point at the 2026-11-08 grown-up mock frames" - small; reason not recorded.
 - review read: `reviews/s648f1-medium3.md` findings 1/1 "an empty untracked file sits in the worktree root" - 0 important (the pause step in `store-tablet.yaml`); #1 is gone (a temporary log of the tablet run, never committed).
 - Skipped #2 (`reviews/s648e2-medium3.md`): "assertVisible id: PreviewEnd` appears twice in a row" - small, not promoted; listed under part E's small findings.
+
+Part F piece 2 findings files (outside the repo, in the worktrees' `reviews/` folder; check with `--root D:/ReadTheStupidText-worktrees`). `reviews/s648f2-check2.md` is a broken draft, replaced by `reviews/s648f2-check2-2.md`.
+
+- review read: `reviews/s648f2-high.md` findings 10/10 "Esc with the end-of-preview pop-up open leaves the whole preview instead of closing the pop-up" - 1 to 4, 7 and 8 fixed (its Outcome section); 5, 6, 9, 10 skipped (below).
+- Skipped #5 (`reviews/s648f2-high.md`): "The lock row's tooltip is set once at build" - small; not promoted.
+- Skipped #6 (`reviews/s648f2-high.md`): "Rail presses share `_endChosen` with the end-sheet choices" - small; not promoted.
+- Skipped #9 (`reviews/s648f2-high.md`): "`CornerSizes.RailLockHeight` is set to 52 for the Windows corner but nothing reads it" - small; not promoted.
+- Skipped #10 (`reviews/s648f2-high.md`): "The class comment promises `ok ...` or `failed ...`" - small; not promoted.
+- review read: `reviews/s648f2-medium.md` findings 5/5 "`FitBookButtonsColumn` reads `BookHeaderGrid.Width`" - 0 important; 1 to 5 small, listed and not fixed.
+- Skipped #1 (`reviews/s648f2-medium.md`): "says the grid's width does not depend on its children" - small; not promoted.
+- Skipped #2 (`reviews/s648f2-medium.md`): "The corner-lock subscription is added in `MarkPreview`" - small; not promoted.
+- Skipped #3 (`reviews/s648f2-medium.md`): "`DropPreviewRailWhenLocked` returns while `_endChosen` is set" - small; not promoted.
+- Skipped #4 (`reviews/s648f2-medium.md`): "The split depends on `PreviewRailShown`" - small; not promoted.
+- Skipped #5 (`reviews/s648f2-medium.md`): "`TextStyleOf(_layoutKind, Surface.Mode)` and `Surface.SetTextStyle` use the saved mode" - small; not promoted.
+- review read: `reviews/s648f2-check.md` findings 4/4 "the Windows filter panel is built once and rebuilt only when the number of books changes" - 1 (important) fixed (`reviews/s648f2-check2-2.md` confirms it for purchases, a new book list and a language change); 2 to 4 skipped (below).
+- Skipped #2 (`reviews/s648f2-check.md`): "the chip gap moved from Margin to Padding of the host that carries the tap" - small; not promoted.
+- Skipped #3 (`reviews/s648f2-check.md`): "the panel hides or shows in a later dispatch" - small; not promoted.
+- Skipped #4 (`reviews/s648f2-check.md`): "`DesktopTips.TextScale` makes a new WinRT `UISettings` on every read" - small; not promoted.
+- review read: `reviews/s648f2-check2-2.md` findings 2/2 "a finished download does not re-render All books, so the docked panel keeps the old offer" - 0 important; 1 and 2 small, listed and not fixed.
+- Skipped #1 (`reviews/s648f2-check2-2.md`): "a finished download does not re-render All books, so the docked panel keeps the old offer" - small; not promoted.
+- Skipped #2 (`reviews/s648f2-check2-2.md`): "a chip that was on when its choice stopped being carried stays shown after it is turned off" - small; not promoted.

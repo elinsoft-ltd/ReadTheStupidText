@@ -761,7 +761,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		bool unlocked = _mode.IsGrownUp;
 		_tabs.Locked = !unlocked;
-		_chip.IsVisible = unlocked;
+		ShowChip();
 		UpdateCountdown();
 		_shelfHeader.SetChipShown();
 		LockLog(unlocked ? "unlocked" : "locked");
@@ -1345,11 +1345,19 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		ShelfSizes s = ShelfTitleRules.SizesOf(chrome);
 		CornerSizes c = CornerLayout.SizesOf(chrome);
+		bool windowsStore = chrome.IsWindowsCorner && ShownTab == CornerTab.Store; // Slice 648 F1 (WinMain): "Store" 28 px on the store's own 36 side padding
 		ContentHeader.IsVisible = true;
 		ContentTitle.IsVisible = true;
-		ContentTitle.FontSize = c.ContentTitle;
-		ContentHeader.Padding = new Thickness(s.Content.Left, s.Content.Top, s.Content.Right, c.ContentGap + 4);
+		ContentTitle.FontSize = windowsStore ? WindowsStoreTitleSize : c.ContentTitle;
+		ContentHeader.Padding = windowsStore ? WindowsStoreHeader : new Thickness(s.Content.Left, s.Content.Top, s.Content.Right, c.ContentGap + 4);
+		ShowChip();
 	}
+
+	private const double WindowsStoreTitleSize = 28;
+	private static readonly Thickness WindowsStoreHeader = new(StoreLayout.WindowsSide, 22, StoreLayout.WindowsSide, 10);
+
+	// Slice 648 F1 (WinMain): the Windows Store's title row holds the word "Store" alone; its rail's lock row says "Unlocked" and the seconds.
+	private void ShowChip() => _chip.IsVisible = _mode.IsGrownUp && !(_chromeBuilt && _chrome.IsWindowsCorner && ShownTab == CornerTab.Store);
 
 	// The open tab's name is the header's title (under a bar, ShelfHeader.SetTab) and the content's title (beside a rail).
 	private void ApplyContentHeaderTexts()
@@ -1363,6 +1371,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_ => AppResources.Corner_TabBooks,
 		};
 		ContentTitle.Text = title;
+		if (_chromeBuilt && _chrome.IsWindowsCorner)
+		{
+			ApplyContentHeader(_chrome); // the Windows Store tab's title takes the boards' 28 px and 36 sides, the other tabs the shelf's
+		}
+
 		_shelfHeader.SetTab(tab);
 	}
 
@@ -2682,7 +2695,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool storeSub = StoreSubPageOpen; // Slice 648 D item 1: under a bar its header row steps aside (ApplyBarHeaderRow), beside a rail only the content title row does, as for Settings
 		bool subPage = settingsSub || playlistsSub || storeSub;
 		ApplyBarHeaderRow(_chrome.IsRail);
-		double top = subPage && _chrome.IsRail ? sizes.Content.Top : 0;
+		double top = CornerLayout.TabHostTop(_chrome, _mode.Tab, subPage, sizes.Content.Top);
 		Thickness margin = new(CornerLayout.TabHostSide(_chrome, _mode.Tab, sizes.Content.Left), top, CornerLayout.TabHostSide(_chrome, _mode.Tab, sizes.Content.Right), 0); // Slice 648 D: the Store keeps its own 18 under a bar, not the host's margin on top of it
 		if (TabHost.Margin != margin)
 		{

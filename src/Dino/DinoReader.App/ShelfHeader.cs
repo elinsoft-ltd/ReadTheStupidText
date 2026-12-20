@@ -13,6 +13,7 @@ internal sealed class ShelfHeader : Grid
 {
 	private static readonly Color RailWash = Color.FromArgb("#FFE9C7"); // the rail's wash in the 2026-11-19 mock (WL1, WL2)
 	private const double RailNameSpacing = 10;
+	private const string BrandName = "Dino"; // the product's own name beside the icon in the Windows corner's rail (boards Win*); never translated
 
 	private readonly Border _iconFrame = new() { StrokeThickness = 0, VerticalOptions = LayoutOptions.Center };
 	private const string TitleAutomationId = "GalleryTitle";
@@ -30,6 +31,8 @@ internal sealed class ShelfHeader : Grid
 	private readonly Grid _nameRow = new();
 	private ShelfSizes _sizes = ShelfTitleRules.SizesOf(CornerLayout.ChromeOf(393, 852, false));
 	private bool _isRail;
+	private bool _windowsCorner; // Slice 648 F1: the grown-ups' corner's white 210 rail on Windows, with its 1 px line at the right and "Dino" beside the icon
+	private readonly BoxView _edgeLine = new() { Color = Color.FromArgb("#ece4d4"), WidthRequest = 1, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Fill, InputTransparent = true, IsVisible = false };
 	private bool _tabletBar;
 	private bool _flagShown;
 	private double _lastWidth;
@@ -43,7 +46,7 @@ internal sealed class ShelfHeader : Grid
 		_chip = chip;
 		FlowDirection = FlowDirection.LeftToRight; // never mirrored (Slice 96)
 		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
-		_iconFrame.Content = new Image { Source = "dino_icon", Aspect = Aspect.AspectFill };
+		_iconFrame.Content = new Image { Source = "dino_icon.png", Aspect = Aspect.AspectFill }; // with its extension: Windows finds no picture without it
 		foreach (Label title in new[] { _titleFull, _titleShort })
 		{
 			SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level1);
@@ -58,6 +61,7 @@ internal sealed class ShelfHeader : Grid
 		}
 
 		Children.Add(_row);
+		Children.Add(_edgeLine);
 		SizeChanged += (_, _) => FitWhenWidthChanged();
 		_chip.HandlerChanged += (_, _) => FitWhenChipChanged(); // Slice 387: the chip can only be measured once it has a native view
 		_chip.SizeChanged += (_, _) => FitWhenChipChanged(); // and its words grow with the font scale
@@ -135,7 +139,9 @@ internal sealed class ShelfHeader : Grid
 		_tabletBar = shape.IsTablet && !shape.IsRail;
 		_sizes = sizes;
 		_flagShown = flagShown;
-		BackgroundColor = _isRail ? RailWash : DinoTokens.Get(DinoTokens.Cream);
+		_windowsCorner = shape.IsWindowsCorner && shape.IsRail;
+		BackgroundColor = _windowsCorner ? Colors.White : _isRail ? RailWash : DinoTokens.Get(DinoTokens.Cream);
+		_edgeLine.IsVisible = _windowsCorner;
 		ApplyIcon();
 		SetTitleFont(sizes.Title);
 		_raisePending = true; // the chrome changed: the log line carries it even when the title state is the same
@@ -196,6 +202,7 @@ internal sealed class ShelfHeader : Grid
 		_row.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
 		_row.Padding = new Thickness(_sizes.RailPadding.Left, _sizes.RailPadding.Top, _sizes.RailPadding.Right, _sizes.RailPadding.Bottom);
 		_nameRow.ColumnSpacing = RailNameSpacing;
+		_nameRow.Padding = _windowsCorner ? new Thickness(6, 0, 6, 14) : new Thickness(0); // the boards' name row: 6 at the sides, 14 under it
 		_nameRow.ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)];
 		_nameRow.Add(_iconFrame, 0, 0);
 		_nameRow.Add(_titleHost, 1, 0);
@@ -334,8 +341,8 @@ internal sealed class ShelfHeader : Grid
 			CornerTab.Playlists => AppResources.Playlists_Title,
 			_ => AppResources.Settings_Title,
 		};
-		bool changed = SetText(_titleFull, books ? AppResources.Gallery_Title : tabName);
-		changed |= SetText(_titleShort, books ? AppResources.Gallery_ShelfTitleShort : tabName);
+		bool changed = SetText(_titleFull, _windowsCorner ? BrandName : books ? AppResources.Gallery_Title : tabName);
+		changed |= SetText(_titleShort, _windowsCorner ? BrandName : books ? AppResources.Gallery_ShelfTitleShort : tabName);
 		return changed;
 	}
 

@@ -56,6 +56,7 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\SoundPillHookPlan.cs" Link="Linked\SoundPillHookPlan.cs" />
     <!-- Slice 647: the fake-purchases and fake-subscription hooks' launch-argument names, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\PurchasesHookPlan.cs" Link="Linked\PurchasesHookPlan.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\StoreFakeRequestPlan.cs" Link="Linked\StoreFakeRequestPlan.cs" />
     <!-- Slice 538 item 23: the open-link hook's accepted links, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\OpenLinkPlan.cs" Link="Linked\OpenLinkPlan.cs" />
     <!-- Slice 504 item 7b: the lock-countdown hook's mode parsing and the chip's held-back words, plain .NET. -->

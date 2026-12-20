@@ -131,7 +131,7 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 			StrokeThickness = 0,
 			HorizontalOptions = LayoutOptions.Center,
 			StrokeShape = new RoundRectangle { CornerRadius = corner },
-			Content = new Image { Source = "dino_wait", Aspect = Aspect.AspectFill },
+			Content = new Image { Source = "dino_wait.png", Aspect = Aspect.AspectFill },
 		};
 		if (!_night)
 		{

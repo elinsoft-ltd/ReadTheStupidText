@@ -59,6 +59,15 @@ public static class ReadingLayoutRules
     public const double PreviewWordsLineHeight = 1.55;
     public const float PreviewWordsAlpha = 0.95f;
 
+    /// <summary>
+    /// Slice 648 F1 (WinPreview, review 1 item 3): the split preview (picture and words side by side) is drawn only where the picture-and-words layout is the sideways picture-overlay one, in a content column (the window less the rail) of
+    /// <see cref="StoreLayout.WindowsPreviewSplitFromContent"/>; a tall window is the phone's preview. The saved reading mode does not count: the split always shows both (item 8).
+    /// </summary>
+    public static bool PreviewSplitFor(double contentWidth, double contentHeight, bool windows, bool isPictureTextBook) =>
+        windows
+        && StoreLayout.PreviewIsSplit(contentWidth + CornerLayout.WindowsCornerRail, windows)
+        && For(contentWidth, contentHeight, ReadingMode.PictureAndText, isPictureTextBook) == ReadingLayout.PictureOverlay;
+
     /// <summary>The preview takes the tablet's words only on a tablet window (never Windows, a phone or a fold-out phone's inner screen).</summary>
     public static bool PreviewTabletWords(double width, double height, bool windows, FoldScreen fold) =>
         StoreLayout.ShapeOf(width, height, windows, fold) == StoreShape.Tablet; // the store's own shape decision, so Windows and a fold-out phone's inner screen stay as they were

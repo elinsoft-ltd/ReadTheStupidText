@@ -20,7 +20,7 @@
   <data name="StoreHome_SeeAll" xml:space="preserve"><value>دیدن همه</value></data>
   <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>دیدن همه: {0}</value></data>
   <data name="StoreHome_AddFilter" xml:space="preserve"><value>افزودن فیلتر</value></data>
-  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>فیلتر کتاب‌ها</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>فیلتر کتاب‌ها</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>فیلترها</value></data>
   <data name="StoreHome_ClearAll" xml:space="preserve"><value>پاک کردن همه</value></data>
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>موضوع‌ها</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>سن</value></data>

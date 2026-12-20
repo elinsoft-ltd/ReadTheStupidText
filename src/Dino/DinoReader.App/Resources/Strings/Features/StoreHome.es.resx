@@ -20,7 +20,7 @@
   <data name="StoreHome_SeeAll" xml:space="preserve"><value>Ver todo</value></data>
   <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Ver todo: {0}</value></data>
   <data name="StoreHome_AddFilter" xml:space="preserve"><value>Añadir filtro</value></data>
-  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Filtrar libros</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Filtrar libros</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>Filtros</value></data>
   <data name="StoreHome_ClearAll" xml:space="preserve"><value>Borrar todo</value></data>
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>TEMAS</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>EDAD</value></data>

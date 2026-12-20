@@ -14,10 +14,11 @@ public partial class StorePage
 	private const double ChipTouchHeight = 44;
 	private const double ChipGap = 8; // the board's gap between chips; the rows are 8 apart because each 44 high touch row holds a 36 high chip
 	private const double ChipIconSize = 16;
+	private const double ChipIconUnits = 24; // the boards draw each chip icon on a 24 unit canvas shown 16 wide
 	private const double ChipFontSize = 14;
 	private static readonly Color AppliedChipFill = Color.FromArgb("#2b2540");
 	private static readonly Color AddChipEdge = Color.FromArgb("#c9c2ea");
-	private const string CrossGlyph = "M6 6l12 12M18 6L6 18";
+	private const string CrossGlyph = "M7 7l10 10M17 7L7 17";
 	private const string PlusChipGlyph = "M12 5v14M5 12h14";
 
 	private StoreFilterSelection _selection = StoreFilterSelection.None;
@@ -70,6 +71,7 @@ public partial class StorePage
 		_gridRows = [];
 		AllBooksChips.Children.Clear();
 		_chipsKey = string.Empty;
+		SyncFilterPanel(); // the panel goes with the page; the next opening builds it again from the books then
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[AllBooks] closed");
 #endif
@@ -103,13 +105,15 @@ public partial class StorePage
 		AllBooksPricesFailed.IsVisible = PricesFailedBlock.IsVisible;
 		AllBooksPricesLoading.IsVisible = PricesLoadingBlock.IsVisible;
 		FillAppliedChips(language);
+		SyncFilterPanel(); // Slice 648 F1: the Windows panel (always open, no sheet) takes the sheet's place
 		RefreshFilterSheet();
 	}
 
 	// The chips are built again only when the selection (or the language) changed.
 	private void FillAppliedChips(string language)
 	{
-		string key = language + "|" + string.Join(',', _selection.Choices.Select(c => c.Group + ":" + c.Key));
+		bool addFilter = !PanelDocked; // the Windows panel is always open: no "Add filter" (boards WinAllBooks, WinAllBooksNone)
+		string key = language + "|" + addFilter + "|" + string.Join(',', _selection.Choices.Select(c => c.Group + ":" + c.Key));
 		if (key == _chipsKey)
 		{
 			return;
@@ -122,7 +126,10 @@ public partial class StorePage
 			AllBooksChips.Children.Add(NewAppliedChip(choice));
 		}
 
-		AllBooksChips.Children.Add(NewAddFilterChip());
+		if (addFilter)
+		{
+			AllBooksChips.Children.Add(NewAddFilterChip());
+		}
 		DinoFonts.ApplyBoldTree(AllBooksChips); // Slice 648 D item 3: the chips' words take the SemiBold face
 	}
 
@@ -130,11 +137,12 @@ public partial class StorePage
 	private View NewAppliedChip(StoreChoice choice)
 	{
 		string name = StoreHomeText.Name(choice);
-		var inside = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
+		var inside = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
 		inside.Children.Add(new Label { Text = name, FontSize = ChipFontSize, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center });
-		inside.Children.Add(NewChipIcon(CrossGlyph, Colors.White));
-		var chip = new Border { HeightRequest = AppliedChipHeight, Padding = new Thickness(14, 0, 10, 0), BackgroundColor = AppliedChipFill, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = AppliedChipRadius }, VerticalOptions = LayoutOptions.Center, Content = inside, InputTransparent = true };
-		var host = new Grid { HeightRequest = ChipTouchHeight, Margin = new Thickness(0, 0, ChipGap, 0), AutomationId = "FilterChip" + StoreHomeText.ChoiceId(choice), Children = { chip } };
+		inside.Children.Add(NewChipIcon(CrossGlyph, Colors.White, 10, 2.4));
+		var chip = new Border { HeightRequest = AppliedChipHeight, Padding = new Thickness(14, 0, 8, 0), BackgroundColor = AppliedChipFill, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = AppliedChipRadius }, VerticalOptions = LayoutOptions.Center, Content = inside, InputTransparent = true };
+		// The gap is padding, never a margin: a FlexLayout counts an item's margin twice.
+		var host = new Grid { HeightRequest = ChipTouchHeight, Padding = new Thickness(0, 0, ChipGap, 0), AutomationId = "FilterChip" + StoreHomeText.ChoiceId(choice), Children = { chip } };
 		SemanticProperties.SetDescription(host, AppResources.Format(AppResources.StoreHome_RemoveFilter, name));
 		AutomationProperties.SetIsInAccessibleTree(host, true);
 		var tap = new TapGestureRecognizer();
@@ -151,7 +159,7 @@ public partial class StorePage
 	private View NewAddFilterChip()
 	{
 		var inside = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
-		inside.Children.Add(NewChipIcon(PlusChipGlyph, Color.FromArgb("#5B57E8")));
+		inside.Children.Add(NewChipIcon(PlusChipGlyph, Color.FromArgb("#5B57E8"), 14, 2.2));
 		inside.Children.Add(new Label { Text = AppResources.StoreHome_AddFilter, FontSize = ChipFontSize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5B57E8"), VerticalOptions = LayoutOptions.Center });
 		var chip = new Border
 		{
@@ -165,7 +173,7 @@ public partial class StorePage
 			Content = inside,
 			InputTransparent = true,
 		};
-		var host = new Grid { HeightRequest = ChipTouchHeight, Margin = new Thickness(0, 0, ChipGap, 0), AutomationId = "AllBooksAddFilter", Children = { chip } };
+		var host = new Grid { HeightRequest = ChipTouchHeight, Padding = new Thickness(0, 0, ChipGap, 0), AutomationId = "AllBooksAddFilter", Children = { chip } };
 		SemanticProperties.SetDescription(host, AppResources.StoreHome_AddFilter);
 		AutomationProperties.SetIsInAccessibleTree(host, true);
 		var tap = new TapGestureRecognizer();
@@ -174,18 +182,24 @@ public partial class StorePage
 		return host;
 	}
 
-	private static Microsoft.Maui.Controls.Shapes.Path NewChipIcon(string glyph, Color color) => new()
+	// A chip's icon in a 16 wide box: the glyph keeps the size the board draws it at (glyphUnits of the 24), since a Path stretches its glyph over its whole width.
+	private static Microsoft.Maui.Controls.Shapes.Path NewChipIcon(string glyph, Color color, double glyphUnits, double strokeUnits)
 	{
-		Data = (Geometry)new PathGeometryConverter().ConvertFromInvariantString(glyph)!,
-		Stroke = new SolidColorBrush(color),
-		StrokeThickness = 2.6,
-		StrokeLineCap = PenLineCap.Round,
-		StrokeLineJoin = PenLineJoin.Round,
-		Aspect = Stretch.Uniform,
-		WidthRequest = ChipIconSize,
-		HeightRequest = ChipIconSize,
-		VerticalOptions = LayoutOptions.Center,
-	};
+		double size = (glyphUnits + strokeUnits) * ChipIconSize / ChipIconUnits;
+		return new()
+		{
+			Data = (Geometry)new PathGeometryConverter().ConvertFromInvariantString(glyph)!,
+			Stroke = new SolidColorBrush(color),
+			StrokeThickness = strokeUnits * ChipIconSize / ChipIconUnits,
+			StrokeLineCap = PenLineCap.Round,
+			StrokeLineJoin = PenLineJoin.Round,
+			Aspect = Stretch.Uniform,
+			WidthRequest = size,
+			HeightRequest = size,
+			Margin = new Thickness((ChipIconSize - size) / 2, 0),
+			VerticalOptions = LayoutOptions.Center,
+		};
+	}
 
 	// A change of the selection (a ×, a chip in the sheet, Clear all): the list and the chips are drawn again after the tap's own handler ended, so the tapped chip is never torn down inside it.
 	private void ChangeSelection(StoreFilterSelection next)
