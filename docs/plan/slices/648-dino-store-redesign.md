@@ -434,7 +434,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 **App half, rules:**
 
 1. The preview leaves no trace: its own story library and its own sound-pack store in the cache folder, never the shelf's. No catalogue mark, no "reading" notes, no book-opened or book-finished count (the demo read's route, `MarkDemoRead`, is the model), no missing-sound repair.
-2. Language: the language the reading screen would open the book in. No preview sound in that language: the phone's own voices read it, as for any book.
+2. Language: the language the reading screen would open the book in. No preview sound in that language: it reads the way a shelf book without sound does (silent beats; the app has no phone voices since Slice 278).
 3. A preview of the same version that is already in the cache opens with no download. The cache holds one preview; a new one replaces it.
 4. The preview always starts at page 1 with the title, and never says the ending line.
 5. The end sheet opens when the last page of the file has been read out (page 2, or page 3 for the two books whose cut has 3), or when the child taps next on that page. Closing it (scrim, Android back) stays on that page, where play starts the preview again. The chip counts against the file's own page count ("1 of 2", or "1 of 3"); the app never assumes 2.
@@ -475,6 +475,16 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 - `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:180` clip names from a manifest are not checked as plain file names (reviews/s648e1-high.md #3).
 - `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:163` `entry["hash"]` is a bare key and `CutManifest` is 35 lines (reviews/s648e1-high.md #6).
 - `.github/scripts/publish-store-books.mjs:665` and `tools/dino/DinoReader.BookBuilder/AudioPacks.cs:32` a missing space after `=` (reviews/s648e1-high.md #7).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:144` `preview_finished` is counted each time the end sheet opens, `preview_started` once per opened preview (reviews/s648e2-high.md #8).
+- `src/Dino/DinoReader.App/Store/StorePage.Preview.cs:20` `_previewFailed` is written and never read (reviews/s648e2-high.md #11).
+- `tests/Dino/DinoReader.Tests/PreviewShelfGuardTests.cs:36` the "never reaches the shelf" test reads source text, not behaviour (reviews/s648e2-high.md #12).
+- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:187` the "preview did not load" strip stays when the plan stops offering the preview (reviews/s648e2-high-2.md #3).
+- `src/Dino/DinoReader.App/Store/StorePage.Preview.cs:115` the end sheet's price and Plus words are fixed when the preview page is built (reviews/s648e2-high-2.md #4).
+- `src/Dino/DinoReader.App/Resources/Strings/Features/Preview.resx:7` the button says "2 pages" while two books have a 3-page preview (reviews/s648e2-high-2.md #6).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:210` when the grown-up mode ended during the preview, Buy and Dino Plus close it, count the choice and do nothing more; no purchase is possible (reviews/s648e2-medium.md #2).
+- `tests/Dino/DinoReader.Tests/FreePreviewTests.cs:282` the "cover with no sentence" row never reaches the fallback it names (reviews/s648e2-medium2.md #1).
+- `.maestro/dino/store-preview.yaml:127` the "Next sentence" loop after the swipe step never runs and its comment is stale (reviews/s648e2-medium2.md #2).
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:148` text mode: a last screen swiped to that starts with the end of page 1 shows "1 of 2", and next there goes back to the sentence being read (reviews/s648e2-medium2.md #3).
 
 #### To lift in the index pass (part E, under the "to lift" rules)
 

@@ -66,6 +66,7 @@ public static class MauiProgram
 			.AddPlaylists() // Slice 598
 			.AddPurchases()
 			.AddStore()
+			.AddPreview() // Slice 648 E3
 			.AddPages();
 #if IOS
 		AddSonosLinkHandlers(builder);

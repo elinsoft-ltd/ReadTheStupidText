@@ -12,8 +12,27 @@ public sealed record StoreItem(
     string? HdDownloadUrl = null, long? HdBytes = null, string? QuickDownloadUrl = null, long? QuickBytes = null,
     long? ListedBytes = null, DateTimeOffset? AddedAt = null,
     string? PriceGroup = null, string? PriceProductId = null,
-    IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<StoreTheme>? Themes = null)
+    IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<StoreTheme>? Themes = null,
+    string? PreviewUrl = null, IReadOnlyDictionary<string, AudioPackInfo>? PreviewAudio = null)
 {
+    /// <summary>Slice 648 E3: whether the list offers the free preview package of this book (a paid book whose preview is uploaded at the listed version); an older Worker lists none.</summary>
+    public bool HasPreview => !string.IsNullOrWhiteSpace(PreviewUrl);
+
+    /// <summary>
+    /// Slice 648 E3: the sound pack of the free preview in <paramref name="language"/> (the book-translation key), or null. It is offered only where the full pack is one this app can read, and it
+    /// carries that pack's reader fields (the preview's own entry lists none), so a newer reader's pack is never opened by an older app.
+    /// </summary>
+    public AudioPackInfo? PreviewAudioIn(string language)
+    {
+        string key = BundledTranslations.Key(language);
+        if (PreviewAudio is null || !PreviewAudio.TryGetValue(key, out AudioPackInfo? preview) || AudioIn(key) is not { } full)
+        {
+            return null;
+        }
+
+        return preview with { Schema = full.Schema };
+    }
+
     /// <summary>Slice 648 A1: the book's themes (one or two), in list order; none from an older Worker.</summary>
     public IReadOnlyList<StoreTheme> ThemeList => Themes ?? [];
 
@@ -162,9 +181,14 @@ public static class StoreCatalog
                 string.IsNullOrWhiteSpace(dto.HdDownloadUrl) ? null : dto.HdDownloadUrl.Trim(), BytesOf(dto.HdBytes),
                 string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes), AddedAt: AddedAtOf(dto.AddedAt),
                 PriceGroup: ProductIdOf(dto.PriceGroup), PriceProductId: ProductIdOf(dto.PriceProductId),
-                Blurbs: TextMapOf(dto.Blurbs, MaxBlurbLength), Themes: ThemesOf(dto.Themes))
+                Blurbs: TextMapOf(dto.Blurbs, MaxBlurbLength), Themes: ThemesOf(dto.Themes),
+                PreviewUrl: AddressOf(dto.PreviewUrl), PreviewAudio: AudioOf(dto.PreviewAudio))
             : null;
     }
+
+    // Slice 648 E3: an optional address; a wrong-typed or blank one reads as none and never costs the book its place in the list.
+    private static string? AddressOf(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.String } text && !string.IsNullOrWhiteSpace(text.GetString()) ? text.GetString()!.Trim() : null;
 
     // Slice 648 A1: only known themes, each once, at most two (as the Worker); a wrong-typed field or an older Worker's list reads as none.
     private static IReadOnlyList<StoreTheme>? ThemesOf(JsonElement? themes)
@@ -325,6 +349,10 @@ public static class StoreCatalog
         public string? QuickDownloadUrl { get; set; }
 
         public JsonElement? QuickBytes { get; set; }
+
+        public JsonElement? PreviewUrl { get; set; }
+
+        public JsonElement? PreviewAudio { get; set; }
 
         public string? Access { get; set; }
 

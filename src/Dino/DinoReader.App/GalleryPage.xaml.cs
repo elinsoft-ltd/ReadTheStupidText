@@ -2638,6 +2638,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void SyncTabViews()
 	{
 		using var span = MainThreadSpans.Measure(nameof(SyncTabViews));
+		if (!_appeared && _store is { PreviewOnTop: true } && ReferenceEquals(_shownTab, _store))
+		{
+			return; // Slice 648 E4 rule 6: a free preview's page is over the Store tab. The tab keeps its book page, All books, filters, place and lifetime; the appearing after the page left decides whether it is still wanted (the grown-up mode ended, another tab) and closes it as before.
+		}
+
 		ICornerTabView? wanted = _appeared && _mode.IsGrownUp && _mode.Tab != CornerTab.Books ? TabViewOf(_mode.Tab) : null;
 		if (ReferenceEquals(wanted, _shownTab))
 		{

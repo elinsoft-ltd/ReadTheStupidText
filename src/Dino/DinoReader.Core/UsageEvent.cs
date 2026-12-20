@@ -72,6 +72,15 @@ public static class UsageEventName
     public const string ReorderMoved = "reorder_moved";
     public const string ReorderLeft = "reorder_left";
     public const string ReorderSlow = "reorder_slow";
+
+    // Slice 648 E5: the store redesign's counts (the Worker's closed rules: worker/events/dino.ts, worker/events/lists.ts; StoreUsageTests compares them). The first four name a store book (only the last of them has a detail,
+    // StoreUsage.PreviewEndChoices); dino_plus_opened (detail: StoreUsage.PlusOpenedFrom) and filter_applied (detail: StoreUsage.FilterIdOf) are about no book.
+    public const string BookPageOpened = "book_page_opened";
+    public const string PreviewStarted = "preview_started";
+    public const string PreviewFinished = "preview_finished";
+    public const string PreviewEndChoice = "preview_end_choice";
+    public const string DinoPlusOpened = "dino_plus_opened";
+    public const string FilterApplied = "filter_applied";
 }
 
 /// <summary>

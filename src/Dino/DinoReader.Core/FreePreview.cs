@@ -1,0 +1,192 @@
+using System.Text.Json;
+
+namespace DinoReader.Core;
+
+/// <summary>What the end sheet of the free preview offers (board 4): the grown-up's one choice, counted as <see cref="StoreUsage.PreviewEndChoices"/>.</summary>
+public enum PreviewEndChoice
+{
+    /// <summary>"Buy the whole book": the preview closes and the book page's normal main button runs.</summary>
+    Buy,
+
+    /// <summary>The Dino Plus button: the preview closes and the Dino Plus page opens over the book page.</summary>
+    DinoPlus,
+
+    /// <summary>"Back to the store": the preview and the book page close.</summary>
+    Back,
+}
+
+/// <summary>Slice 648 E3: the chip's numbers, "Free preview · N of M": N is the page shown, M the page count of the file that was opened (2, or 3 for two books), never a constant.</summary>
+public readonly record struct PreviewProgress(int Page, int Count)
+{
+    /// <summary>The chip for <paramref name="shownPage"/> (0-based) of a file with <paramref name="pageCount"/> pages: a page outside the file is held to its first or last.</summary>
+    public static PreviewProgress Of(int shownPage, int pageCount)
+    {
+        int count = Math.Max(1, pageCount);
+        return new PreviewProgress(Math.Clamp(shownPage + 1, 1, count), count);
+    }
+}
+
+/// <summary>Slice 648 E4: when the end sheet of the free preview opens (rule 5): the read reached its end, or next was tapped on the last page of the file.</summary>
+public static class PreviewEnd
+{
+    /// <summary>Whether <paramref name="shownPage"/> (0-based) is the last page of a file with <paramref name="pageCount"/> pages.</summary>
+    public static bool IsLastPage(int shownPage, int pageCount) => pageCount > 0 && shownPage >= pageCount - 1;
+
+    /// <summary>
+    /// A press of next (<paramref name="delta"/> above 0) on the last page opens the sheet; previous and every other page never do. <paramref name="filePage"/> is the file's page the current sentence is on
+    /// (<see cref="FilePageOfSentence"/>), never a screen number. In text mode the screens are cut by font size, so the sheet also waits for the last text screen (<paramref name="onLastScreen"/>): never earlier.
+    /// </summary>
+    public static bool NextOpensSheet(int filePage, int pageCount, int delta, bool onLastScreen = true) => delta > 0 && onLastScreen && IsLastPage(filePage, pageCount);
+
+    /// <summary>
+    /// The file's page (0-based) the sentence <paramref name="sentence"/> starts on, from the pages' own text (the same cut as the picture views), whatever the surface shows: text mode counts screens, the file counts pages.
+    /// A sentence outside the list (none yet) is on the first page.
+    /// </summary>
+    public static int FilePageOfSentence(IReadOnlyList<StoryPage> pages, IReadOnlyList<SentenceSpan> sentences, int sentence)
+    {
+        if (pages.Count == 0 || sentence < 0 || sentence >= sentences.Count)
+        {
+            return 0;
+        }
+
+        int[] starts = ScanLayout.PageStarts(pages);
+        int start = sentences[sentence].Start;
+        int found = 0;
+        for (int i = 0; i < starts.Length && starts[i] <= start; i++)
+        {
+            found = i;
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// The sentence the chip and "next" count the file page from: what is on screen. The sentence being read when it is on the shown page (<paramref name="sessionPage"/> equals <paramref name="shownPage"/>),
+    /// else the shown page's first sentence (<paramref name="firstOnShownPage"/>, -1 when it has none); a shown page with no sentence (a cover) keeps the session's sentence.
+    /// </summary>
+    public static int SentenceForShownPage(int sessionSentence, int sessionPage, int shownPage, int firstOnShownPage)
+    {
+        if (sessionSentence >= 0 && sessionPage == shownPage)
+        {
+            return sessionSentence;
+        }
+
+        return firstOnShownPage >= 0 ? firstOnShownPage : sessionSentence;
+    }
+
+    /// <summary>The read of the whole file ended by itself (its last piece was heard or shown): the sheet opens, once per read.</summary>
+    public static bool ReadEndOpensSheet(bool finished, bool alreadyShownForThisRead) => finished && !alreadyShownForThisRead;
+}
+
+/// <summary>
+/// Slice 648 E3 (rule 3): the one preview the cache holds. Which story and which sound packs are on disk is a small record next to them; the pure rules say what a new open must fetch.
+/// The listed version of a preview is the book's own version (<c>preview-v&lt;version&gt;.dino</c>), and a pack's version is the full pack's.
+/// </summary>
+public sealed record PreviewCacheRecord(string BookId, int Version, int PageCount, IReadOnlyDictionary<string, int> Packs)
+{
+    private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>The record as the text kept beside the preview.</summary>
+    public string ToJson() => JsonSerializer.Serialize(this, Options);
+
+    /// <summary>The record read back, or null when the text is blank or broken (a broken record reads as no preview kept).</summary>
+    public static PreviewCacheRecord? FromJson(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            PreviewCacheRecord? record = JsonSerializer.Deserialize<PreviewCacheRecord>(json, Options);
+            return record is { BookId.Length: > 0, Version: >= 1, PageCount: >= 1 } ? record with { Packs = record.Packs ?? new Dictionary<string, int>() } : null;
+        }
+        catch (JsonException)
+        {
+            // no-fallback: a pure parser; a record that does not read means the cached preview is not trusted and a fresh one is fetched
+            return null;
+        }
+    }
+
+    /// <summary>Whether the kept story is the listed preview of <paramref name="item"/>: the same book at the same listed version.</summary>
+    public bool HoldsStoryOf(StoreItem item) => string.Equals(BookId, item.Id, StringComparison.OrdinalIgnoreCase) && Version == item.Version;
+}
+
+/// <summary>What a new open of the free preview must fetch, worked out from the kept record and the listing (rule 3).</summary>
+public sealed record PreviewFetchPlan(bool FetchStory, AudioPackInfo? FetchPack, string? PackLanguage)
+{
+    /// <summary>Nothing to fetch: the same version is already kept (and its sound, when the list offers any).</summary>
+    public bool NothingToFetch => !FetchStory && FetchPack is null;
+}
+
+/// <summary>Slice 648 E3: the rules of the preview cache and of the button's reach (rule 7), pure.</summary>
+public static class PreviewCache
+{
+    /// <summary>
+    /// What a fresh open fetches for <paramref name="item"/> read in <paramref name="language"/> (the book-translation key of the spoken language). A listed version that changed replaces the kept story; the sound pack is fetched
+    /// when the list offers one in that language that the kept copy does not hold at the listed version (a replaced story keeps no old sound).
+    /// </summary>
+    public static PreviewFetchPlan Plan(PreviewCacheRecord? kept, StoreItem item, string language)
+    {
+        bool holdsStory = kept?.HoldsStoryOf(item) == true;
+        AudioPackInfo? listed = item.PreviewAudioIn(language);
+        bool packKept = holdsStory && listed is not null && kept!.Packs.TryGetValue(BundledTranslations.Key(language), out int version) && version == listed.Version;
+        return new PreviewFetchPlan(!holdsStory, listed is not null && !packKept ? listed : null, listed is not null && !packKept ? BundledTranslations.Key(language) : null);
+    }
+
+    /// <summary>
+    /// Rule 2: the language the preview reads in is the one the normal reading screen opens a book that is not on the shelf in: the app's language (<c>StoryLanguages.Current().Main</c>), with no fallback to the book's own language.
+    /// The preview file carries every translation, so the page shows that language's text when the book has it (and the book's own text when it has none, as for a shelf book); the sound is fetched only when the list offers it
+    /// in that language (<see cref="Plan"/>), otherwise the phone's own voices read it, as for a shelf book without sound.
+    /// </summary>
+    public static string ReadingLanguage(StoreItem item, string appLanguage) => appLanguage;
+
+    /// <summary>Rule 7: the button needs the network, or a kept copy of this very listed version.</summary>
+    public static bool Reachable(PreviewCacheRecord? kept, StoreItem item, bool online) => online || kept?.HoldsStoryOf(item) == true;
+}
+
+/// <summary>Slice 648 E5: the closed words of the store redesign's usage counts; <c>worker/events/lists.ts</c> holds the same lists and <c>StoreUsageTests</c> compares them.</summary>
+public static class StoreUsage
+{
+    public const string EndBuy = "buy";
+    public const string EndDinoPlus = "dino_plus";
+    public const string EndBack = "back";
+
+    public const string FromBookPage = "book_page";
+    public const string FromPreviewEnd = "preview_end";
+    public const string FromMemberBadge = "member_badge";
+    public const string FromStoreHome = "store_home";
+    public const string FromPlansLink = "plans_link";
+
+    private const string AgeIdPrefix = "age_";
+    private const char AgeSeparator = '_';
+
+    public static IReadOnlyList<string> PreviewEndChoices { get; } = [EndBuy, EndDinoPlus, EndBack];
+
+    public static IReadOnlyList<string> PlusOpenedFrom { get; } = [FromBookPage, FromPreviewEnd, FromMemberBadge, FromStoreHome, FromPlansLink];
+
+    /// <summary>The detail of <c>preview_end_choice</c>.</summary>
+    public static string EndChoiceOf(PreviewEndChoice choice) => choice switch
+    {
+        PreviewEndChoice.Buy => EndBuy,
+        PreviewEndChoice.DinoPlus => EndDinoPlus,
+        _ => EndBack,
+    };
+
+    /// <summary>
+    /// The detail of <c>filter_applied</c>: the filter switched on, the choice's key in snake case ("kids_favourite", "fairy_tales", "not_on_shelf"), or "age_&lt;min&gt;_&lt;max&gt;" for an age range. Never free text.
+    /// </summary>
+    public static string FilterIdOf(StoreChoice choice)
+    {
+        if (choice.AsAge is { } age)
+        {
+            return string.Concat(AgeIdPrefix, age.Min, AgeSeparator, age.Max);
+        }
+
+        return SnakeCase(choice.Key);
+    }
+
+    private static string SnakeCase(string key) =>
+        string.Concat(key.Select((letter, index) => index > 0 && char.IsUpper(letter) ? AgeSeparator.ToString() + char.ToLowerInvariant(letter) : char.ToLowerInvariant(letter).ToString()));
+}

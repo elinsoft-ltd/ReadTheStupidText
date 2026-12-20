@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Preview_Button" xml:space="preserve"><value>Lytt til 2 sider gratis</value></data>
+  <data name="Preview_Chip" xml:space="preserve"><value>Gratis forhåndsvisning · {0} av {1}</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>Hva skjer nå?</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>Det var den gratis delen av {0}.</value></data>
+  <data name="Preview_Buy" xml:space="preserve"><value>Kjøp hele boken · {0}</value></data>
+  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Kjøp hele boken</value></data>
+  <data name="Preview_Back" xml:space="preserve"><value>Tilbake til butikken</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>Lukk</value></data>
+  <data name="Preview_Waiting" xml:space="preserve"><value>Henter gratis forhåndsvisning</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>Den gratis forhåndsvisningen kunne ikke lastes. Sjekk internett og prøv igjen.</value></data>
+</root>

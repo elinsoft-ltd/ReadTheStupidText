@@ -386,6 +386,33 @@
 
                     <!-- The buttons (C2): one main button carrying every state the card's pill had (Get, Get for free, Buy, Try again, the ring with its Cancel, On the shelf, the waiting note) and the strips; then the Dino Plus button. -->
                     <VerticalStackLayout Padding="20,18,20,0" Spacing="10">
+                        <!-- Slice 648 E3 (board 2): "Listen to 2 pages free" comes first, for a paid book of a non-member that is not on the shelf; shown by RefreshBookPage from BookPagePlan.PreviewButton. -->
+                        <Grid x:Name="BookPreviewButton" IsVisible="False">
+                            <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="54" BackgroundColor="#ECE7FF" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="27" /></Border.StrokeShape>
+                                <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <shapes:Path Data="M5 3.4c0-.6.7-1 1.2-.6l5.4 4.1c.4.3.4 1 0 1.3l-5.4 4.1c-.5.4-1.2 0-1.2-.6z" Fill="#3f3bc4" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                    <Label Text="{x:Static res:AppResources.Preview_Button}" FontSize="17" FontAttributes="Bold" TextColor="#3f3bc4" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </Border>
+                            <!-- no-tap-count: opening the free preview is counted as preview_started (Store/StorePage.Preview.cs), not as a control --><Button x:Name="BookPreviewPress" AutomationId="StoreBookPreview" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnPreviewClicked" SemanticProperties.Description="{x:Static res:AppResources.Preview_Button}" />
+                        </Grid>
+                        <!-- Slice 648 E3 (rule 7): the preview did not download: it says so here, with Try again. -->
+                        <Border x:Name="BookPreviewFailed" AutomationId="StoreBookPreviewFailed" IsVisible="False" Padding="12,10" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                                                 WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
+                                    <Label Grid.Column="1" Text="{x:Static res:AppResources.Preview_Failed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                                </Grid>
+                                <!-- no-tap-count: the same press as the preview button -->
+                                <Button AutomationId="StoreBookPreviewTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
+                                        BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPreviewClicked" />
+                            </VerticalStackLayout>
+                        </Border>
                         <Grid x:Name="BookGetButton">
                             <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="54" BackgroundColor="#FF7A59" StrokeThickness="0">
                                 <Border.StrokeShape><RoundRectangle CornerRadius="27" /></Border.StrokeShape>

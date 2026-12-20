@@ -95,6 +95,11 @@ internal static class TestStore
 		}
 
 		string assetName = url[UrlScheme.Length..];
+		if (assetName.EndsWith(PreviewSuffix, StringComparison.Ordinal))
+		{
+			return OpenPreviewCutAsync(assetName[..^PreviewSuffix.Length]);
+		}
+
 		string[] copyParts = assetName.Split(CopyMark);
 		if (copyParts.Length > 1)
 		{
@@ -106,6 +111,43 @@ internal static class TestStore
 
 	private const char CopyMark = '#';
 	private const string LastMark = "last";
+
+	/// <summary>Slice 648 E6: the address of a paid test book's free preview, <c>testbook:&lt;stem&gt;.dino@preview</c>: the same package with its story cut to <see cref="PreviewPages"/> pages and no back cover, with the real book id, as the Worker's preview file is.</summary>
+	public const string PreviewSuffix = "@preview";
+
+	/// <summary>The pages of a test book's preview (the real previews have 2, or 3 for two books).</summary>
+	public const int PreviewPages = 2;
+
+	private static async Task<Stream> OpenPreviewCutAsync(string assetName)
+	{
+		await using Stream asset = await FileSystem.OpenAppPackageFileAsync(assetName);
+		using var source = new MemoryStream();
+		await asset.CopyToAsync(source);
+		source.Position = 0;
+		var output = new MemoryStream();
+		using (var read = new ZipArchive(source, ZipArchiveMode.Read))
+		using (var write = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+		{
+			foreach (ZipArchiveEntry entry in read.Entries)
+			{
+				ZipArchiveEntry target = write.CreateEntry(entry.FullName);
+				await using Stream to = target.Open();
+				if (entry.FullName == StoryPackageManifest.StoryFileName)
+				{
+					using var reader = new StreamReader(entry.Open());
+					Story story = StoryJson.Deserialize(await reader.ReadToEndAsync());
+					await to.WriteAsync(System.Text.Encoding.UTF8.GetBytes(StoryJson.Serialize(story with { Pages = [.. story.Pages.Take(PreviewPages)], BackCover = null })));
+					continue;
+				}
+
+				await using Stream from = entry.Open();
+				await from.CopyToAsync(to);
+			}
+		}
+
+		output.Position = 0;
+		return output;
+	}
 
 	/// <summary>Slice 601 (<c>big-shelf</c> hook): the address of a test book served under another book id, <c>testbook:&lt;stem&gt;.dino#&lt;copy id&gt;</c>: the same package with only its manifest id replaced, so the store client imports it as a book of its own.
 	/// With <paramref name="last"/> (<c>#last</c> after the id) its title is also <see cref="BigShelfPlan.LastTitle"/>, which a flow waits for.</summary>
@@ -312,7 +354,8 @@ internal static class TestStore
 		(int? ageMin, int? ageMax) = AgesOf(stem);
 		string? cover = await CoverUrlOfAsync(copy, story, manifest.Id);
 		var item = new StoreItem(manifest.Id, story.Title, story.Language, manifest.SchemaVersion, manifest.Version ?? 1, story.Pages.Count, null, cover, UrlScheme + AssetNameOf(stem), AgeMin: ageMin, AgeMax: ageMax, Tags: tags, Bytes: copy.Length, Audio: AudioListing(stem));
-		return FakePurchases.Marked(Mode == TestStoreMode.Rich ? RichOf(item, stem) : item, stem); // Slice 346: sold when the fake-purchases hook says so
+		StoreItem sold = FakePurchases.Marked(Mode == TestStoreMode.Rich ? RichOf(item, stem) : item, stem); // Slice 346: sold when the fake-purchases hook says so
+		return sold.Sale == BookSale.Paid ? sold with { PreviewUrl = UrlScheme + AssetNameOf(stem) + PreviewSuffix } : sold; // Slice 648 E6: a paid test book lists its free preview, as the Worker's list does
 	}
 
 	private const string RichAuthorOne = "Test Author One";

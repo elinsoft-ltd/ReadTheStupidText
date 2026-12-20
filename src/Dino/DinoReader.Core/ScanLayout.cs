@@ -197,7 +197,7 @@ public sealed class ScanLayout
         return -1;
     }
 
-    private static int[] PageStarts(IReadOnlyList<StoryPage> pages)
+    internal static int[] PageStarts(IReadOnlyList<StoryPage> pages)
     {
         var starts = new int[pages.Count];
         int at = 0;

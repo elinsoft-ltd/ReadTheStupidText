@@ -1,0 +1,202 @@
+# Slice 648 part E (E3, E4, E6; boards 2, 3 and 4 of the Store redesign): the free preview of a paid book, on Android and iOS, with the Debug test store and the pretend store (no money, no Worker).
+# A paid book's page has "Listen to 2 pages free"; it opens the normal reading screen with the chip "Free preview · 1 of 2" (the test store serves a 2-page cut of the book, as the Worker does); next on the last page opens the end sheet
+# ("What happens next?"); "Back to the store" closes the preview and the book page (All books is the page that shows, not the store home); the book is NOT on the shelf (its page still says Buy, never "On the shelf"); the preview can be played again,
+# and leaving it with the back arrow lands on the book page (the store kept it while the preview was on top).
+# Against the old behaviour (no preview button, no chip, no end sheet) the first assertion fails.
+# Android and iOS alike (the hooks go through the shared dispatcher; iOS sends them as openLink through helpers/ios-hook.yaml). The gate is not tapped: the enter-grown-up hook stands in for it.
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=2 owned=0
+# expect-log: [Preview] open id=
+# expect-log: [Preview] opened id=
+# expect-log: [Preview] preview started
+# expect-log: [Preview] end sheet opened
+# expect-log: [Preview] end choice back
+appId: uk.sirous.dinoreader.dbg
+name: A paid book's page offers 2 free pages; the preview reads with its chip, ends with the end sheet, and leaves nothing on the shelf
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the kept subscription); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so the sold books are not on the shelf.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 180000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: fake-purchases
+            mode: "on"
+            paid: "gingerbread-man,three-little-pigs"
+            price: "$0.99"
+            buy: ok
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: skip-first-run
+            lang: en
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Only Three Little Pigs is sold here (see store-book-page.yaml): the simulator locks the other live-sold books off the shelf, so one free test book stays. The price is a bare number.
+      - openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
+      - tapOn:
+          text: Open
+          optional: true
+      - openLink: "dino-test://skip-first-run?lang=en"
+      - tapOn:
+          text: Open
+          optional: true
+      - repeat:
+          while:
+            notVisible: "My stories"
+          times: 8
+          commands:
+            - tapOn:
+                text: Open
+                optional: true
+- extendedWaitUntil:
+    visible: ".*(Good Enough|The Gingerbread Man).*"
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: store}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+# A paid book of a non-member that is not on the shelf: the preview button is first, then Buy.
+- assertVisible:
+    id: StoreBookPreview
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
+- tapOn:
+    id: StoreBookPreview
+    waitToSettleTimeoutMs: 500
+# The normal reading screen with the chip: the number is the page, the count is the file's own (2 in the test cut).
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000
+- assertVisible:
+    text: "Free preview.*1 of 2"
+- assertVisible:
+    id: ReadingSurface
+# Slice 648 E4 (review 1): the chip and "next" follow the page on screen. A swipe to the last page moves the chip to 2 of 2 at once, and next there opens the sheet (never pulls the screen back).
+- swipe:
+    direction: LEFT
+- assertVisible:
+    text: "Free preview.*2 of 2"
+- tapOn:
+    text: "Next sentence"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    id: PreviewEnd
+# Next moves one sentence at a time; on the last page of the file it opens the end sheet (page 2 of 2 shows in the chip first).
+- repeat:
+    while:
+      notVisible:
+        id: PreviewEnd
+    times: 40
+    commands:
+      - tapOn:
+          text: "Next sentence"
+          optional: true
+          waitToSettleTimeoutMs: 300
+- assertVisible:
+    id: PreviewEnd
+- assertVisible:
+    text: "What happens next?"
+- assertVisible:
+    text: "Buy the whole book.*"
+- assertVisible:
+    text: "Free preview.*2 of 2"
+- assertVisible:
+    id: PreviewEndPlus
+- tapOn:
+    id: PreviewEndBack
+    waitToSettleTimeoutMs: 500
+# "Back to the store" closes the preview and the book page: All books is the page under it.
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingPreviewChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000
+- assertNotVisible:
+    id: StoreBookPage
+# The preview left no trace: the book is not on the shelf (its page still offers Buy and the preview, never "On the shelf"), and the preview plays again.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- assertVisible:
+    id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreBookOnShelf
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    id: StoreBookPreview
+    childOf:
+      id: StoreBookPage
+# Slice 648 E4 rule 6: the store keeps its book page while the preview is on top, so the back arrow of the preview lands on the book page (never on the store home).
+- tapOn:
+    id: StoreBookPreview
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingPreviewChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- assertVisible:
+    id: StoreBookPreview
+    childOf:
+      id: StoreBookPage
+- setOrientation: PORTRAIT

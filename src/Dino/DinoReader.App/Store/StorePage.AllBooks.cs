@@ -41,6 +41,7 @@ public partial class StorePage
 	{
 		CloseFilterSheet();
 		_selection = filter is { } choice ? StoreFilterSelection.None.With(choice) : StoreFilterSelection.None;
+		RecordFiltersApplied(_selection.Choices); // Slice 648 E5b: "See all" and a theme tile open All books with a filter on
 		_allBooksOpen = true;
 		AllBooksPage.IsVisible = true;
 		SyncCoveredPages();
@@ -189,6 +190,7 @@ public partial class StorePage
 	// A change of the selection (a ×, a chip in the sheet, Clear all): the list and the chips are drawn again after the tap's own handler ended, so the tapped chip is never torn down inside it.
 	private void ChangeSelection(StoreFilterSelection next)
 	{
+		RecordFiltersApplied(next.Choices.Except(_selection.Choices)); // Slice 648 E5b: only a filter switched on counts
 		_selection = next;
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[AllBooks] filters={string.Join('+', _selection.Choices.Select(c => c.Key))}");

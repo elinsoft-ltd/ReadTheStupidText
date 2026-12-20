@@ -25,6 +25,12 @@ public partial class ReadingPage
 			return;
 		}
 
+		if (_preview is { } preview)
+		{
+			SettlePreviewLanguage(preview); // Slice 648 E3: a free preview reads in the language the store settled for it, with no switch
+			return;
+		}
+
 		StoryLanguageSet set = StoryLanguages.Current();
 		var translator = _services.GetRequiredService<StoryTranslator>();
 		bool switchable = LanguagePick.BookSwitchable(set.HasChoice);
@@ -64,7 +70,7 @@ public partial class ReadingPage
 	// The open book is never re-rendered and ReadingLanguage never changes under a read: a newly installed language is used when the child picks it or opens the book again.
 	private async Task UpdateLanguageButtonAsync()
 	{
-		if (_story is not { } story || !_onStack)
+		if (_story is not { } story || !_onStack || _preview is not null)
 		{
 			return;
 		}

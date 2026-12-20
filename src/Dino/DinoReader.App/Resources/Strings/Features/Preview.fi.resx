@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Preview_Button" xml:space="preserve"><value>Kuuntele 2 sivua ilmaiseksi</value></data>
+  <data name="Preview_Chip" xml:space="preserve"><value>Ilmainen esikatselu · {0} / {1}</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>Mitä seuraavaksi?</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>Tämä oli ilmainen osa kirjasta {0}.</value></data>
+  <data name="Preview_Buy" xml:space="preserve"><value>Osta koko kirja · {0}</value></data>
+  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Osta koko kirja</value></data>
+  <data name="Preview_Back" xml:space="preserve"><value>Takaisin kauppaan</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>Sulje</value></data>
+  <data name="Preview_Waiting" xml:space="preserve"><value>Haetaan ilmaista esikatselua</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>Ilmaista esikatselua ei voitu ladata. Tarkista verkkoyhteys ja yritä uudelleen.</value></data>
+</root>

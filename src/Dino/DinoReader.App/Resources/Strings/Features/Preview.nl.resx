@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Preview_Button" xml:space="preserve"><value>Luister 2 pagina's gratis</value></data>
+  <data name="Preview_Chip" xml:space="preserve"><value>Gratis voorproefje · {0} van {1}</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>Wat gebeurt er nu?</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>Dat was het gratis deel van {0}.</value></data>
+  <data name="Preview_Buy" xml:space="preserve"><value>Koop het hele boek · {0}</value></data>
+  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Koop het hele boek</value></data>
+  <data name="Preview_Back" xml:space="preserve"><value>Terug naar de winkel</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="Preview_Waiting" xml:space="preserve"><value>Gratis voorproefje ophalen</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>Het gratis voorproefje kon niet laden. Controleer je internet en probeer opnieuw.</value></data>
+</root>
