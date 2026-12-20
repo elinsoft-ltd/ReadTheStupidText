@@ -292,16 +292,14 @@ jobs:
             echo "failed=${failed# }"
             echo "clips=$(grep -c . "$RUNNER_TEMP/preview-clips.txt" || true)"
             echo "ok=$(grep -c . "$RUNNER_TEMP/preview-plan-ok.txt" || true)"
-            echo "includes<<EOF_INCLUDES"
-            cat "$RUNNER_TEMP/preview-clips.txt"
-            echo "EOF_INCLUDES"
           } >> "$GITHUB_OUTPUT"
 
       - name: Fetch the clips the previews need from the content store
         if: always() && steps.needs.outputs.clips != '' && steps.needs.outputs.clips != '0'
         uses: ./.github/actions/dino-content
         with:
-          include: ${{ steps.needs.outputs.includes }}
+          # A file, not a value: six books' clips are over the 128 KB Linux allows in one value (run 50586006446).
+          include-file: ${{ runner.temp }}/preview-clips.txt
           r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
