@@ -3,6 +3,7 @@
 # (b) The preview's language button (ReadingLanguage) switches it to English ("Once upon a time ...") and back to Swedish; the page text changes each time. The test store's paid book lists preview sound in sv and en (TestStore.WithPreviewSound), so the switch fetches the English sound behind the wait overlay.
 # (c) With the pretend Dino Plus subscription running, the same paid book (not on the shelf) shows "Listen to 2 pages free" below "Get for free" (StoreBookPreview below StoreRowGet), and the preview's end sheet offers "Get for free" (PreviewEndBuy) and "Back to the store", never Dino Plus (PreviewEndPlus).
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). One store flow per iOS run, and one free live book (The Gingerbread Man) stays unsold, see src/Dino/DinoReader.App/Testing/CLAUDE.md.
+# On iOS each row of the language menu is read as "Story language: <name>" (its spoken label), never the bare name (run 50650432635).
 # LIMIT: the story-language hook (which would set the pick) is not reachable on iOS (it lists only en, es and ja and runs through the Windows head's request file), so the Swedish pick is made through the real language menu of the shelf's Gingerbread Man, whose Swedish pack the test store lists (shelf-audio lang=sv).
 # LIMIT: the iOS job reads no log, so that the sound is really on the phone is not proved here. A green flow shows the text and the language button changed (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that no "no sound" pill shows. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them. Built, not yet run.
 # expect-log: HOOK test-store ok rich
@@ -67,10 +68,10 @@ onFlowComplete:
     id: ReadingLanguage
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: "Svenska"
+    visible: "Story language: Svenska"
     timeout: 15000
 - tapOn:
-    text: "Svenska"
+    text: "Story language: Svenska"
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
@@ -119,10 +120,10 @@ onFlowComplete:
     id: ReadingLanguage
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: "English"
+    visible: "Story language: English"
     timeout: 15000
 - tapOn:
-    text: "English"
+    text: "Story language: English"
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: ".*Once upon a time.*"
@@ -137,10 +138,10 @@ onFlowComplete:
     id: ReadingLanguage
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: "Svenska"
+    visible: "Story language: Svenska"
     timeout: 15000
 - tapOn:
-    text: "Svenska"
+    text: "Story language: Svenska"
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: ".*Det var en gång.*"
