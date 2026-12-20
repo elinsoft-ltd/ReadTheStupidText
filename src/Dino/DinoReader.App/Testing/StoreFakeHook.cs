@@ -21,7 +21,7 @@ internal static class StoreFakeHook
         sales.Purchases.MarkStale(); // the next listing asks the (new) store again
         IReadOnlyList<string> paid = plan.PaidAll ? TestStore.AllStems : plan.Paid;
         FakePurchases.SetPaid(paid);
-        switchable.Override = new FakePurchases { Price = plan.Price, Subscription = plan.Status(DateTimeOffset.UtcNow) };
+        switchable.Override = new FakePurchases { Price = plan.Price, Subscription = plan.Status(DateTimeOffset.UtcNow), ReachedWithoutNetwork = true };
         sales.ForcedEnabled = true;
         StoreListing listing = await services.GetRequiredService<StoreClient>().ListAsync(CancellationToken.None); // reads the pretend store
         await sales.Purchases.RefreshAsync(listing.Items, CancellationToken.None, interactive: true); // awaited, so the answer is in before the outcome line
