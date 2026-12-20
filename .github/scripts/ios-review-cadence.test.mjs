@@ -11,6 +11,12 @@ import {
     createAscClient,
     decideAppStore,
     decideNotify,
+    decideReviewNotes,
+    extractReviewNotes,
+    NotesResult,
+    readReviewDetail,
+    syncReviewNotes,
+    loadReviewNotes,
     findAutoNotifyTargets,
     normalizeBuild,
     decideTestFlight,
@@ -789,4 +795,94 @@ test('runApp testflight: waiting builds keep getting auto-notify after one PATCH
     assert.match(result.message, /auto-notify on for 1\.60 \(b2\)/);
     assert.match(result.message, /boom one/);
     assert.match(result.message, /boom three/);
+});
+
+// ---------------------------------------------------------------- App Review notes (Slice 676)
+
+test('extractReviewNotes: returns the text block, trimmed, with LF endings', () => {
+    const markdown = 'intro\r\n\r\n```text\r\nline one\r\n\r\nline two\r\n```\r\n\r\nafter';
+    assert.equal(extractReviewNotes(markdown), 'line one\n\nline two');
+    assert.throws(() => extractReviewNotes('no fence here'), /no ```text block/);
+});
+
+test('the repo notes file has a text block within Apple\'s 4000-character limit', () => {
+    const notes = loadReviewNotes(APPS.dino);
+    assert.ok(notes.length > 1000 && notes.length <= 4000, `length ${notes.length}`);
+    assert.equal(loadReviewNotes(APPS.rtst), null);
+});
+
+test('decideReviewNotes: created, updated, unchanged, and never for a version that is not editable', () => {
+    const editable = 'PREPARE_FOR_SUBMISSION';
+    assert.equal(decideReviewNotes({ versionState: editable, detail: null, notes: 'a' }), NotesResult.Created);
+    assert.equal(decideReviewNotes({ versionState: editable, detail: { id: 'd', notes: 'old' }, notes: 'a' }), NotesResult.Updated);
+    assert.equal(decideReviewNotes({ versionState: editable, detail: { id: 'd', notes: 'a\r\n' }, notes: 'a' }), NotesResult.Unchanged);
+    assert.equal(decideReviewNotes({ versionState: 'READY_FOR_SALE', detail: null, notes: 'a' }), NotesResult.NotEditable);
+});
+
+test('syncReviewNotes: creates the review detail on the version when it has none', async () => {
+    const { asc, calls } = fakeAsc({
+        'GET /v1/appStoreVersions/v1/appStoreReviewDetail': { json: { data: null } },
+        'GET /v1/appStoreVersions/v0/appStoreReviewDetail': { json: { data: { id: 'd0', attributes: { notes: 'old', contactFirstName: 'Ann', contactEmail: 'a@b.c', demoAccountRequired: false, demoAccountName: null } } } },
+        'POST /v1/appStoreReviewDetails': { status: 201, json: { data: { id: 'd1' } } },
+    });
+    assert.equal(await syncReviewNotes(asc, { id: 'v1', state: 'PREPARE_FOR_SUBMISSION' }, 'the notes', ['v0']), NotesResult.Created);
+    const post = calls.find(([method]) => method === 'POST');
+    assert.deepEqual(post[2].data.attributes, { contactFirstName: 'Ann', contactEmail: 'a@b.c', demoAccountRequired: false, notes: 'the notes' });
+    assert.equal(post[2].data.relationships.appStoreVersion.data.id, 'v1');
+});
+
+test('syncReviewNotes: with no earlier detail to copy contact fields from, it fails before any write', async () => {
+    const { asc, calls } = fakeAsc({
+        'GET /v1/appStoreVersions/v1/appStoreReviewDetail': { json: { data: null } },
+        'GET /v1/appStoreVersions/v0/appStoreReviewDetail': { status: 404, json: { errors: [] } },
+    });
+    await assert.rejects(syncReviewNotes(asc, { id: 'v1', state: 'PREPARE_FOR_SUBMISSION' }, 'n', ['v0']), /contact fields/);
+    assert.ok(calls.every(([method]) => method === 'GET'));
+});
+
+test('readReviewDetail: a 404 means the version has no review detail; other failures throw', async () => {
+    const missing = fakeAsc({ 'GET /v1/appStoreVersions/v1/appStoreReviewDetail': { status: 404, json: { errors: [] } } });
+    assert.equal(await readReviewDetail(missing.asc, 'v1'), null);
+    const denied = fakeAsc({ 'GET /v1/appStoreVersions/v1/appStoreReviewDetail': { status: 403, json: { errors: [] } } });
+    await assert.rejects(readReviewDetail(denied.asc, 'v1'), /403/);
+});
+
+test('syncReviewNotes: patches changed notes, skips matching ones', async () => {
+    const detail = (notes) => ({ json: { data: { id: 'd1', attributes: { notes } } } });
+    const stale = fakeAsc({ 'GET /v1/appStoreVersions/v1/appStoreReviewDetail': detail('old'), 'PATCH /v1/appStoreReviewDetails/d1': { json: {} } });
+    assert.equal(await syncReviewNotes(stale.asc, { id: 'v1', state: 'REJECTED' }, 'new'), NotesResult.Updated);
+    assert.equal(stale.calls.find(([method]) => method === 'PATCH')[2].data.attributes.notes, 'new');
+    const same = fakeAsc({ 'GET /v1/appStoreVersions/v1/appStoreReviewDetail': detail('new') });
+    assert.equal(await syncReviewNotes(same.asc, { id: 'v1', state: 'REJECTED' }, 'new'), NotesResult.Unchanged);
+    assert.ok(same.calls.every(([method]) => method === 'GET'));
+});
+
+test('syncReviewNotes: a version that is not editable is neither read nor written', async () => {
+    const { asc, calls } = fakeAsc({});
+    assert.equal(await syncReviewNotes(asc, { id: 'v9', state: 'READY_FOR_SALE' }, 'x'), NotesResult.NotEditable);
+    assert.equal(calls.length, 0);
+});
+
+test('runApp appstore (dino): the editable version gets the repo notes before it is submitted', async () => {
+    const { asc, calls } = fakeAsc({
+        [`GET /v1/apps/${APPS.dino.id}/inAppPurchasesV2`]: { json: { data: [] } },
+        [`GET /v1/apps/${APPS.dino.id}/subscriptionGroups`]: { json: { data: [] } },
+        'GET /v1/builds': buildsReply,
+        [`GET /v1/apps/${APPS.dino.id}/appStoreVersions`]: { json: { data: [editableVersion, { id: 'v0', attributes: { versionString: '0.9', appVersionState: 'READY_FOR_SALE' }, relationships: {} }] } },
+        'GET /v1/appStoreVersions/v1/appStoreReviewDetail': { json: { data: null } },
+        'GET /v1/appStoreVersions/v0/appStoreReviewDetail': { json: { data: { id: 'd0', attributes: { contactFirstName: 'Ann' } } } },
+        'POST /v1/appStoreReviewDetails': { status: 201, json: { data: { id: 'd1' } } },
+        'GET /v1/reviewSubmissions': { json: { data: [] } },
+        'PATCH /v1/appStoreVersions/v1/relationships/build': { status: 204 },
+        'PATCH /v1/appStoreVersions/v1': { json: {} },
+        'POST /v1/reviewSubmissions': { status: 201, json: { data: { id: 'rs1' } } },
+        'POST /v1/reviewSubmissionItems': { status: 201 },
+        'PATCH /v1/reviewSubmissions/rs1': { json: {} },
+    });
+    const result = await runApp(asc, Mode.AppStore, 'dino');
+    assert.equal(result.outcome, Outcome.Submitted);
+    assert.match(result.message, /review notes created$/);
+    const post = calls.find(([method, path]) => method === 'POST' && path === '/v1/appStoreReviewDetails');
+    assert.equal(post[2].data.attributes.notes, loadReviewNotes(APPS.dino));
+    assert.ok(calls.indexOf(post) < calls.findIndex(([, path]) => path === '/v1/reviewSubmissions/rs1'));
 });

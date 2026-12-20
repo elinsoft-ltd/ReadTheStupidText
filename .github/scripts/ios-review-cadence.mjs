@@ -17,13 +17,16 @@
  */
 
 import { createSign } from 'node:crypto';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-/** App Store Connect app records. Not secrets. */
+/** The App Review notes of Dino Reader, kept in the repo; every editable iOS version carries its text block (Slice 676). */
+export const DINO_REVIEW_NOTES_FILE = fileURLToPath(new URL('../../docs/store-listings/dino/app-review-notes.md', import.meta.url));
+
+/** App Store Connect app records. Not secrets. `reviewNotesFile` is set for an app whose versions carry repo-held review notes. */
 export const APPS = {
     rtst: { name: 'Read The Stupid Text', id: '6825052929' },
-    dino: { name: 'Dino Reader', id: '6825053435' },
+    dino: { name: 'Dino Reader', id: '6825053435', reviewNotesFile: DINO_REVIEW_NOTES_FILE },
 };
 /** The external group whose testers get each reviewed build. Renaming it in App Store Connect breaks this. */
 export const EXTERNAL_GROUP_NAME = 'Rofagha';
@@ -43,6 +46,7 @@ const Resource = {
     Apps: 'apps',
     Builds: 'builds',
     AppStoreVersions: 'appStoreVersions',
+    AppStoreReviewDetails: 'appStoreReviewDetails',
     ReviewSubmissions: 'reviewSubmissions',
     ReviewSubmissionItems: 'reviewSubmissionItems',
     InAppPurchaseVersions: 'inAppPurchaseVersions',
@@ -277,6 +281,26 @@ export function decideAppStore({ builds, versions, submissions }) {
     }
     const editable = versions.find((version) => EDITABLE_VERSION_STATES.includes(version.state));
     return { action: Action.Submit, build, version: editable ?? null, create: !editable };
+}
+
+/** The text block (the first ```text fence) of a review-notes markdown file, line endings and outer blank lines normalised. */
+export function extractReviewNotes(markdown) {
+    const match = /```text\r?\n([\s\S]*?)\r?\n```/.exec(markdown);
+    if (!match) throw new Error('The review notes file has no ```text block.');
+    return normalizeNotes(match[1]);
+}
+
+function normalizeNotes(text) {
+    return text.replace(/\r\n/g, '\n').trim();
+}
+
+export const NotesResult = { Created: 'created', Updated: 'updated', Unchanged: 'unchanged', NotEditable: 'not editable' };
+
+/** What to do with a version's review notes: leave a version that is not editable alone, skip when they already match. `detail` is `{id, notes}` or null. */
+export function decideReviewNotes({ versionState, detail, notes }) {
+    if (!EDITABLE_VERSION_STATES.includes(versionState)) return NotesResult.NotEditable;
+    if (!detail) return NotesResult.Created;
+    return normalizeNotes(detail.notes ?? '') === normalizeNotes(notes) ? NotesResult.Unchanged : NotesResult.Updated;
 }
 
 /** A draft review submission left over from an earlier attempt, reused instead of creating another. */
@@ -514,6 +538,60 @@ export async function prepareVersion(asc, app, decision) {
     return version.id;
 }
 
+const HTTP_NOT_FOUND = 404;
+
+// The contact and demo-account fields of an App Review detail, copied to the detail of a new version.
+const CARRIED_DETAIL_FIELDS = ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail', 'demoAccountRequired', 'demoAccountName', 'demoAccountPassword'];
+
+/** The version's App Review detail as `{id, notes, attributes}`, or null when it has none (Apple answers 200 with null data, or 404). */
+export async function readReviewDetail(asc, versionId) {
+    let json;
+    try {
+        json = await getOrThrow(asc, `/v1/appStoreVersions/${versionId}/appStoreReviewDetail`);
+    } catch (error) {
+        if (error.status === HTTP_NOT_FOUND) return null;
+        throw error;
+    }
+    const data = json?.data;
+    return data?.id ? { id: data.id, notes: data.attributes?.notes ?? '', attributes: data.attributes ?? {} } : null;
+}
+
+/** The contact and demo-account attributes of the first earlier version (newest first) whose review detail has any; throws when none does. */
+async function findCarriedDetailAttributes(asc, earlierVersionIds) {
+    for (const id of earlierVersionIds) {
+        const detail = await readReviewDetail(asc, id);
+        const carried = Object.fromEntries(CARRIED_DETAIL_FIELDS.filter((field) => detail?.attributes?.[field] != null).map((field) => [field, detail.attributes[field]]));
+        if (Object.keys(carried).length > 0) return carried;
+    }
+    throw new Error('No earlier version has a review detail with contact fields to copy; set the contact information in App Store Connect once, then rerun.');
+}
+
+async function createReviewDetail(asc, version, notes, earlierVersionIds) {
+    const carried = await findCarriedDetailAttributes(asc, earlierVersionIds);
+    const relationships = { appStoreVersion: { data: { type: Resource.AppStoreVersions, id: version.id } } };
+    await writeOrThrow(asc, Method.Post, '/v1/appStoreReviewDetails', { data: { type: Resource.AppStoreReviewDetails, attributes: { ...carried, notes }, relationships } });
+}
+
+/** Sets the notes of an editable version's review detail (creating the detail when there is none); a version that is not editable is never read or written. Returns a NotesResult. */
+export async function syncReviewNotes(asc, version, notes, earlierVersionIds = []) {
+    if (!EDITABLE_VERSION_STATES.includes(version.state)) return NotesResult.NotEditable;
+    const detail = await readReviewDetail(asc, version.id);
+    const result = decideReviewNotes({ versionState: version.state, detail, notes });
+    if (result === NotesResult.Created) {
+        await createReviewDetail(asc, version, notes, earlierVersionIds);
+    } else if (result === NotesResult.Updated) {
+        const data = { type: Resource.AppStoreReviewDetails, id: detail.id, attributes: { notes } };
+        await writeOrThrow(asc, Method.Patch, `/v1/appStoreReviewDetails/${detail.id}`, { data });
+    }
+    console.debug(`[review-notes] version ${version.id}: ${result}`);
+    return result;
+}
+
+/** The notes the app's versions carry, or null for an app that has none (RTST). */
+export function loadReviewNotes(app) {
+    return app.reviewNotesFile ? extractReviewNotes(readFileSync(app.reviewNotesFile, 'utf8')) : null;
+}
+
 /** Reuses a draft left by an earlier attempt, else creates one. `existing` tells the caller the draft may hold items already. */
 async function ensureDraftSubmission(asc, app, submissions) {
     const draft = findDraftSubmission(submissions);
@@ -682,8 +760,18 @@ async function addVersionToSubmission(asc, submissionId, versionId) {
     await writeOrThrow(asc, Method.Post, '/v1/reviewSubmissionItems', item);
 }
 
-export async function submitToAppStore(asc, app, decision, submissions) {
+/** Ids of the versions other than `versionId`, newest version string first. */
+function earlierVersionIds(versions, versionId) {
+    const earlier = versions.filter((version) => version.id !== versionId);
+    earlier.sort((a, b) => (b.versionString ?? '').localeCompare(a.versionString ?? '', undefined, { numeric: true }));
+    return earlier.map((version) => version.id);
+}
+
+export async function submitToAppStore(asc, app, decision, submissions, versions = []) {
     const versionId = await prepareVersion(asc, app, decision);
+    const notes = loadReviewNotes(app);
+    const state = decision.create ? PREPARE_FOR_SUBMISSION : decision.version.state;
+    const notesResult = notes === null ? null : await syncReviewNotes(asc, { id: versionId, state }, notes, earlierVersionIds(versions, versionId));
     await writeOrThrow(asc, Method.Patch, `/v1/appStoreVersions/${versionId}/relationships/build`, buildRef(decision.build.id));
     const { id: submissionId, existing } = await ensureDraftSubmission(asc, app, submissions);
     const items = existing ? await listDraftItems(asc, submissionId) : [];
@@ -693,7 +781,8 @@ export async function submitToAppStore(asc, app, decision, submissions) {
     const subscriptions = await addSubscriptions(asc, app.id, submissionId, items, leftBehind);
     const submit = { data: { type: Resource.ReviewSubmissions, id: submissionId, attributes: { submitted: true } } };
     await writeOrThrow(asc, Method.Patch, `/v1/reviewSubmissions/${submissionId}`, submit);
-    return { outcome: Outcome.Submitted, message: submittedMessage(decision.build, purchases, subscriptions, leftBehind) };
+    const message = submittedMessage(decision.build, purchases, subscriptions, leftBehind);
+    return { outcome: Outcome.Submitted, message: notesResult ? `${message}; review notes ${notesResult}` : message };
 }
 
 export async function runAppStore(asc, app) {
@@ -702,7 +791,7 @@ export async function runAppStore(asc, app) {
     const submissions = await listStoreSubmissions(asc, app.id);
     const decision = decideAppStore({ builds, versions, submissions });
     if (decision.action !== Action.Submit) return outcomeOfStop(decision);
-    return submitToAppStore(asc, app, decision, submissions);
+    return submitToAppStore(asc, app, decision, submissions, versions);
 }
 
 // ---------------------------------------------------------------- entry point
