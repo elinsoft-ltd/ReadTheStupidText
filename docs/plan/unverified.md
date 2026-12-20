@@ -46,6 +46,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 693: Dino: every new book gets its inside pictures, and the free preview works for members and in the child's language ([slice](slices/693-dino-preview-for-everyone.md))
+- [phone] A paid book already on the shelf shows no preview button (not reached in the device time limit; unit-covered by `FreePreviewTests.cs:112`).
+- [phone] A second quick language tap while the first switch is still loading (not reached in the device time limit; the gate is unit-tested only).
+- [phone] Opening the end sheet during a language switch (the page wiring has no unit test, only the gate: reviews/s693b-medium-2.md #4).
+- [phone] On iPhone, a playing preview reads on in the new language after a switch (the iPhone flow switches while paused; heard only on the S21).
+
 ### Slice 676: Dino iOS: every new App Store version carries the App Review notes from the repo ([slice](slices/676-ios-version-carries-review-notes.md))
 - [session] After the next iOS version is created, an API read shows its App Review notes equal the text block of `docs/store-listings/dino/app-review-notes.md`.
 - [session] Apple's real behaviour: whether `GET /v1/appStoreVersions/{id}/appStoreReviewDetail` answers 200 with null data or 404, and whether a created review detail needs contact fields (the code copies them from the newest earlier version).

@@ -100,6 +100,11 @@ public partial class ReadingPage
 	// Cancel always stops the read; only the wait of opening the book (the first load) also goes back to the shelf. A mid-book restart stays on the page.
 	private async void OnWaitCancelled()
 	{
+		if (_previewSwitch.Downloading)
+		{
+			return; // Slice 693 B3: Cancel on a preview's language switch only stops the sound fetch (its own token); the read and the page stay
+		}
+
 		bool opening = !_firstLoadDone;
 		try
 		{

@@ -12,7 +12,15 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 namespace DinoReader;
 
 /// <summary>What the reading screen needs to be a free preview (Slice 648 E3, E4): the store book, the language and page count of the opened file, the end sheet's words and what to do after the page closed on a choice.</summary>
-public sealed record PreviewReading(StoreItem Item, string ReadingLanguage, int PageCount, PreviewEndInfo End, Func<PreviewEndChoice, Task> Chosen, Func<CornerTab?, Task>? RailChosen = null);
+public sealed record PreviewReading(
+	StoreItem Item,
+	string ReadingLanguage,
+	int PageCount,
+	PreviewEndInfo End,
+	Func<PreviewEndChoice, Task> Chosen,
+	Func<CornerTab?, Task>? RailChosen = null,
+	IReadOnlyList<string>? Languages = null,
+	Func<string, CancellationToken, Task<PreviewOpened>>? OpenIn = null); // Slice 693 B3: the user's languages the preview has sound in, and how to fetch one more language's sound
 
 // Slice 648 E3, E4 (mock boards 3 and 4): the normal reading screen as a free preview. It runs on the preview's own library and voices (PreviewStore), counts nothing of a read (MarkDemoRead is the model: no book opened, finished or left,
 // no listening, no missing-sound repair), shows the chip "Free preview · N of M" beside the back button, hides what changes the shelf or the book (the story-language switch, the lock-screen card, the audio status) and ends with the end sheet.
@@ -44,6 +52,7 @@ public partial class ReadingPage
 
 	private void RaisePreviewLeft()
 	{
+		_previewSwitch.Interrupt(); // leaving the page cancels a running language switch's download
 		if (_preview is not null)
 		{
 			PreviewLeft?.Invoke();
@@ -200,13 +209,113 @@ public partial class ReadingPage
 		DinoFonts.ApplyBold(_previewChipLabel);
 	}
 
-	// A preview reads in the language the store settled for it and never offers the story-language switch (it changes a book's reading, and the preview holds one language).
+	// A preview reads in the language the store settled for it (Slice 693 B2). Its language button shows when two or more of the user's languages have preview sound (B3); a pick there is never remembered (a preview leaves no trace).
 	private void SettlePreviewLanguage(PreviewReading preview)
 	{
-		_readable = [];
+		_readable = preview.Languages is { Count: >= LanguagePick.MinimumChoices } && preview.OpenIn is not null ? preview.Languages : [];
 		_session.SetReadingLanguage(preview.ReadingLanguage);
-		_languageButton.IsVisible = false;
+		_languageButton.SetLanguage(preview.ReadingLanguage);
+		_languageButton.IsVisible = _readable.Count >= LanguagePick.MinimumChoices;
 		ApplyLanguageChrome();
+	}
+
+	// Slice 693 B3: the sound comes first, behind the app's wait overlay with Cancel (after 500 ms, nothing under it); only when it is on the phone does the page change language, reading on from the same sentence.
+	// Cancelled, offline, failed, or the page left meanwhile: the preview stays in its language (the sound-status pill says so when the sound is missing). Nothing is remembered or counted.
+	private async Task SwitchPreviewLanguageAsync(PreviewReading preview, string language, bool restart)
+	{
+		string before = _session.ReadingLanguage;
+		string? failure;
+		if (!_previewSwitch.TryBegin(out CancellationToken interrupted)) // the wait's Cancel stops this fetch only: the page's own Cancel handler (stop the read, leave the page) stands aside while it runs
+		{
+			return; // one switch at a time: a second pick changes nothing of the first
+		}
+
+		try // the gate is held until the page has changed too (released below), so a second tap or the sheet opening meets it at every step
+		{
+			try
+			{
+				failure = await FetchPreviewSoundAsync(preview, language, interrupted);
+			}
+			finally
+			{
+				_previewSwitch.DownloadEnded(); // the wait overlay and its Cancel are over with the download
+			}
+
+			await ApplyPreviewSwitchAsync(preview, language, restart, before, failure);
+		}
+		finally
+		{
+			_previewSwitch.End();
+		}
+	}
+
+	private async Task ApplyPreviewSwitchAsync(PreviewReading preview, string language, bool restart, string before, string? failure)
+	{
+		if (failure is not null)
+		{
+			PreviewStore.Mark($"language switch to {language} kept {before}: {failure}");
+			if (failure == PreviewSwitchMissing)
+			{
+				ShowPreviewSoundMissing(language);
+			}
+
+			if (restart && _session.State == SessionState.Paused)
+			{
+				_session.Resume(counted: false);
+			}
+
+			return;
+		}
+
+		PreviewStore.Mark($"language switch {before} -> {language}");
+		_preview = preview with { ReadingLanguage = language };
+		await SwitchLanguageAsync(_story!, language, restart, remember: false, mayStart: MayStartPreviewRead); // dropped after the language changed: page, button and sound all show the new language, only the read is not started
+	}
+
+	// Right before the read restarts: the switch was not dropped, the end sheet is not open and the page is still here.
+	private bool MayStartPreviewRead() => _previewSwitch.MayStartRead && _endSheet is not { IsOpen: true } && _onStack;
+
+	private const string PreviewSwitchMissing = "no sound";
+	private readonly PreviewSwitchGate _previewSwitch = new(); // the one owner of "a language switch's fetch is running" (behind the wait overlay); the end sheet opening or the page leaving interrupts it
+
+	// null when the language's sound is on the phone and the page is still here; else why the old language stays.
+	private async Task<string?> FetchPreviewSoundAsync(PreviewReading preview, string language, CancellationToken interrupted)
+	{
+		var opened = new PreviewOpened(PreviewOutcome.Failed);
+		await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: true, async cancel =>
+		{
+			using var both = CancellationTokenSource.CreateLinkedTokenSource(cancel, interrupted); // Cancel on the wait, the end sheet or leaving the page each stop the download
+			opened = await preview.OpenIn!(language, both.Token);
+			return opened;
+		});
+		if (_previewSwitch.Interrupted)
+		{
+			return _onStack ? "end sheet opened" : "page left"; // the sheet wins: the old language stays and nothing starts reading behind it
+		}
+
+		if (!_onStack || !ReferenceEquals(_preview, preview) || _story is null)
+		{
+			return "page left";
+		}
+
+		if (opened.Outcome == PreviewOutcome.Cancelled)
+		{
+			return "cancelled";
+		}
+
+		if (opened.Outcome != PreviewOutcome.Ready || opened.Story?.Id != _story.Id)
+		{
+			return PreviewSwitchMissing;
+		}
+
+		return opened.HasSound ? null : PreviewSwitchMissing;
+	}
+
+	private void ShowPreviewSoundMissing(string language)
+	{
+		string nativeName = LanguageNames.NativeName(language);
+		StatusPill.Show(new SoundStatusPillState(SoundStatusKind.NoSound), AppResources.Format(AppResources.Reading_NoInternetSound, nativeName), nativeName);
+		StatusPill.IsVisible = true;
 	}
 
 	// The preview starts at page 1 by itself once the page shows (the child pressed "Listen" already), without the intro's pop-back and without any count of a read.
@@ -305,6 +414,7 @@ public partial class ReadingPage
 		}
 
 		_endChosen = false; // a new opening of the sheet takes one choice again
+		_previewSwitch.Interrupt(); // a language switch still fetching is dropped: the sheet wins
 		sheet.Open();
 		_usage.RecordShelfBook(UsageEventName.PreviewFinished, preview.Item.Id, preview.Item.Language, string.Empty); // Slice 648 E5b: the end sheet opening is the preview's end
 		PreviewStore.Mark($"end sheet opened ({why})");

@@ -113,7 +113,7 @@ public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool Included
         bool included = main == BookMain.GetForFree;
         bool plus = !input.Free && !input.Member && Purchasable(main);
         string? monthly = input.Prices == BookPagePrices.Loaded && BookAccess.HasPrice(input.MonthlyPrice) ? input.MonthlyPrice : null;
-        bool preview = plus && input.PreviewListed && input.PreviewReachable; // Slice 648 E3 (rule 7): the Dino Plus button's case, a listed preview, and a way to get it (the network, or the copy already kept)
+        bool preview = (plus || included) && input.PreviewListed && input.PreviewReachable; // Slice 648 E3 (rule 7): the Dino Plus button's case, a listed preview, and a way to get it (the network, or the copy already kept); Slice 693 B1: a member's "Get for free" case too
         return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview);
     }
 

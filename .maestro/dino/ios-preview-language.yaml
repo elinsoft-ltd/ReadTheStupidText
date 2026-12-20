@@ -1,0 +1,271 @@
+# Slice 693 parts B and D: the free preview follows the child's reading language and can switch between the user's languages, and a Dino Plus member sees the preview button and a "Get for free" end sheet. iPhone simulator, Debug test store (mode=rich) and the pretend store.
+# (a) The app is in English and the child's reading language is Swedish (picked once in a shelf book's language menu, the way a child does; the pick is kept): the paid Three Little Pigs' preview opens in Swedish (its first page reads "Det var en gång ...", not English).
+# (b) The preview's language button (ReadingLanguage) switches it to English ("Once upon a time ...") and back to Swedish; the page text changes each time. The test store's paid book lists preview sound in sv and en (TestStore.WithPreviewSound), so the switch fetches the English sound behind the wait overlay.
+# (c) With the pretend Dino Plus subscription running, the same paid book (not on the shelf) shows "Listen to 2 pages free" below "Get for free" (StoreBookPreview below StoreRowGet), and the preview's end sheet offers "Get for free" (PreviewEndBuy) and "Back to the store", never Dino Plus (PreviewEndPlus).
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). One store flow per iOS run, and one free live book (The Gingerbread Man) stays unsold, see src/Dino/DinoReader.App/Testing/CLAUDE.md.
+# On iOS each row of the language menu is read as "Story language: <name>" (its spoken label), never the bare name (run 50650432635).
+# LIMIT: the story-language hook (which would set the pick) is not reachable on iOS (it lists only en, es and ja and runs through the Windows head's request file), so the Swedish pick is made through the real language menu of the shelf's Gingerbread Man, whose Swedish pack the test store lists (shelf-audio lang=sv).
+# LIMIT: the iOS job reads no log, so that the sound is really on the phone is not proved here, nor that a playing preview reads on after a switch (the switches here are made while paused; the S21 run heard it). A green flow shows the text and the language button changed (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that the failed-switch message does not show. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0
+# expect-log: HOOK shelf-audio started sv
+# expect-log: [Preview] preview started id=
+# expect-log: [Preview] end sheet opened
+appId: uk.sirous.dinoreader.dbg
+name: iOS the free preview opens in the child's language, switches language, and a member sees the button and the Get for free end sheet
+onFlowComplete:
+  - openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1"
+  - tapOn:
+      text: Open
+      optional: true
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - tapOn:
+      text: Open
+      optional: true
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, shelf, the kept language pick and subscription); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so the sold book is not on the shelf and the pick starts empty.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 180000
+- openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
+- tapOn:
+    text: Open
+    optional: true
+- openLink: "dino-test://skip-first-run?lang=en"
+- tapOn:
+    text: Open
+    optional: true
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: ".*(Good Enough|The Gingerbread Man).*"
+    timeout: 60000
+# Swedish becomes a story language (its pack for the Gingerbread Man installs in the background), then the child picks it in that book's language menu: the button shows once the pack is on the phone.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://shelf-audio?lang=sv"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://open-book?id=gingerbread-man"
+- extendedWaitUntil:
+    visible:
+      id: ReadingLanguage
+    timeout: 150000
+- tapOn:
+    id: ReadingLanguage
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Story language: Svenska"
+    timeout: 15000
+- tapOn:
+    text: "Story language: Svenska"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingBack
+    timeout: 30000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+# Run 50674205294: the home was short (one row), All books was on screen, and the helper's centred scroll gave up after 60 s.
+# So when All books is already on screen it is tapped straight away; the helper then sees StoreAllBooksPage and skips
+# its own scroll. On a long home (All books below the fold) the helper scrolls as before.
+- runFlow:
+    when:
+      visible:
+        id: StoreAllBooks
+    commands:
+# Both optional (review s693b-medium-7): if the button only counted as visible off screen, the tap misses and the helper
+# scrolls to it as before.
+      - tapOn:
+          id: StoreAllBooks
+          waitToSettleTimeoutMs: 300
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: StoreAllBooksPage
+          timeout: 10000
+          optional: true
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+# (a) The app is English; the preview opens in Swedish.
+- assertVisible:
+    id: StoreBookPreview
+    childOf:
+      id: StoreBookPage
+- tapOn:
+    id: StoreBookPreview
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000
+# The test store's two pages are read out in about 7 seconds, then page 1 is gone and the end sheet opens (runs 50653381327 and 50664921990): pause the read before anything else, so both switches happen on page 1.
+- extendedWaitUntil:
+    visible:
+      text: "Pause"
+    timeout: 15000
+- tapOn:
+    text: "Pause"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    text: "Play"
+- extendedWaitUntil:
+    visible: ".*Det var en gång.*"
+    timeout: 30000
+- assertNotVisible: ".*Once upon a time.*"
+# The language button shows (two of the user's languages have preview sound).
+- assertVisible:
+    id: ReadingLanguage
+# (b) Switch to English: the sound is fetched first behind the wait overlay, then the page changes.
+- tapOn:
+    id: ReadingLanguage
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Story language: English"
+    timeout: 15000
+- tapOn:
+    text: "Story language: English"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Once upon a time.*"
+    timeout: 60000
+# A paused preview stays paused through a switch.
+- assertVisible:
+    text: "Play"
+- assertNotVisible: ".*Det var en gång.*"
+- assertVisible:
+    id: ReadingPreviewChip
+# The switch did not fail: a switch whose sound cannot be fetched says "No internet, so this book's English sound ..." (ReadingPage.Preview.cs ShowPreviewSoundMissing).
+# "This part has no sound" is right here and is not checked: the test store's one-clip packs match no sentence of the book (run 50662859377).
+- assertNotVisible: "No internet, so this book.*"
+# And back to Swedish.
+- tapOn:
+    id: ReadingLanguage
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Story language: Svenska"
+    timeout: 15000
+- tapOn:
+    text: "Story language: Svenska"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Det var en gång.*"
+    timeout: 60000
+# A paused preview stays paused through a switch, so no end sheet covers the back arrow.
+- assertVisible:
+    text: "Play"
+- assertNotVisible: ".*Once upon a time.*"
+# Leave the preview (its back arrow lands on the book page) and close the book page; the pretend Dino Plus subscription starts.
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingPreviewChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 20000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
+# (c) A member: "Get for free", then the preview button below it.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- extendedWaitUntil:
+    visible:
+      text: "Get for free"
+      childOf:
+        id: StoreBookPage
+    timeout: 30000
+- assertVisible:
+    id: StoreBookPreview
+    below:
+      id: StoreRowGet
+- assertVisible:
+    text: "Listen to 2 pages free"
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreBookOnShelf
+    childOf:
+      id: StoreBookPage
+- tapOn:
+    id: StoreBookPreview
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000
+# Read on to the end: the sheet opens when the last sentence is done (a tap on "Next sentence" moves it along; a sentence read out may open it first).
+- repeat:
+    while:
+      notVisible:
+        id: PreviewEnd
+    times: 25
+    commands:
+      - tapOn:
+          text: "Next sentence"
+          optional: true
+          waitToSettleTimeoutMs: 800
+- assertVisible:
+    id: PreviewEnd
+- assertVisible:
+    id: PreviewEndBuy
+- assertVisible:
+    text: "Get for free"
+    childOf:
+      id: PreviewEnd
+- assertNotVisible:
+    id: PreviewEndPlus
+- assertVisible:
+    id: PreviewEndBack
+- tapOn:
+    id: PreviewEndBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingPreviewChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000

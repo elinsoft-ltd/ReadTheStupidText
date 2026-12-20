@@ -32,9 +32,19 @@ export const MOVED_MARKETING_PATHS = [
     'docs/marketing', 'docs/design/marketing', 'unused',
     'tools/dino/promo/reels', 'tools/dino/promo/recordings', 'tools/dino/promo/linkedin',
     '.claude/skills/ad-builder', '.claude/skills/dino-reel', '.claude/skills/summary-of-the-day',
+    // Slice 694 part B: the store pictures and header art, and the store-landscape trailer project.
+    'docs/store-listings/screenshots', 'docs/store-listings/creative', 'tools/dino/promo/store-landscape',
 ];
-/** The three dino-icon.png files the icon tools write (make-icons.mjs, icon-files.json) stay in the linkedin folder. */
-export const MOVED_MARKETING_ALLOWED = /^tools\/dino\/promo\/linkedin\/(a-deleted-feature|b-bedtime|c-five-weeks)\/assets\/images\/dino-icon\.png$/;
+/**
+ * Files that stay here although they sit in a moved folder: the three dino-icon.png files the icon tools write (make-icons.mjs, icon-files.json),
+ * and (part B) the Play feature graphic the release pipeline reads, plus the caption text and the two frame-info.json files.
+ */
+export const MOVED_MARKETING_ALLOWED = new RegExp('^(?:'
+    + 'tools/dino/promo/linkedin/(?:a-deleted-feature|b-bedtime|c-five-weeks)/assets/images/dino-icon\\.png'
+    + '|docs/store-listings/screenshots/dino/play-feature-graphic\\.png'
+    + '|docs/store-listings/screenshots/captions\\.json'
+    + '|docs/store-listings/screenshots/dino/(?:phone|tablet)/frame-info\\.json'
+    + ')$');
 export const MOVED_MARKETING_MESSAGE = 'Marketing material lives in the private repo elinsoft-ltd/dino-marketing (checked out at D:\\DinoMarketing), not in this repository: add it there and take it out of this change.';
 
 /** The tracked paths under a moved marketing folder, except the allowed icon files. */
