@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*In progress (wave 2026-12-20), draft PR.* Part A built 2026-12-20, reviewed, not merged; part B built, not merged (B5 open: its youtube half waits for PRs #2291-#2293); part C built 2026-12-20, reviewed, not merged; part D not started.
+*In progress (wave 2026-12-20), draft PR.* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D claimed 2026-12-20.
 
 **Touches:** see each part.
 
@@ -131,10 +131,16 @@
 
 **D. The book kit uses the global drawers**
 **Starts after:** ClaudeSkills Slice 557 merged and installed.
-**Touches, part D:** `.claude/agents/chatgpt-draw.md`, `.claude/agents/gemini-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/chatgpt-picture/**`, `.claude/skills/create-dino-story/**`, `.claude/skills/dino-cover/SKILL.md`, `.claude/skills/store-listing/SKILL.md`, `CLAUDE.md`
+**Touches, part D:** `.claude/agents/chatgpt-draw.md`, `.claude/agents/gemini-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/chatgpt-picture/**`, `.claude/skills/create-dino-story/**`, `.claude/skills/dino-cover/SKILL.md`, `.claude/skills/store-listing/SKILL.md`, `.claude/skills/picture-lessons/SKILL.md`, `tools/CLAUDE.md`, `tools/dino/book-preview/build-preview.mjs`, `CLAUDE.md`
 **Waits for:** C
-- [ ] **D1.** Delete this repo's copies of the two drawing agents, the one-picture skill and the browser scripts that ClaudeSkills Slice 557 moved. Keep the book-only scripts.
-- [ ] **D2.** The illustrator's briefs name the book's picture log file explicitly, so the global drawers add their line there. Update `dino-cover`, `store-listing` and `CLAUDE.md` to name the global tools.
+
+*Premise check (2026-12-20 23:10Z, read-only on origin/main of both repos), decided by the coordinator:*
+- Delete (copies of what ClaudeSkills Slice 557 moved to `~/.claude/skills/picture-draw/`, `~/.claude/skills/chatgpt-picture/` and `~/.claude/agents/`): `.claude/agents/chatgpt-draw.md`, `.claude/agents/gemini-draw.md`, `.claude/skills/chatgpt-picture/SKILL.md`, and in `.claude/skills/create-dino-story/`: `chatgpt-accounts.mjs` (+test), `chatgpt-grab.js` (+test), `chatgpt-inflight.ps1` (+test), `chatgpt-png-to-jpg.ps1` (+test), `check-chatgpt-brief.mjs` (+test), `gemini-clipboard.ps1`, `gemini-grab.js` (+test), `gemini-keep-awake.ps1`, `gemini-lock.ps1` (+test), `gemini-step.ps1`, `gemini-take-download.ps1`, `reference-sheet.ps1` (+test), `manifest.json`. A project agent of the same name beats the global one, so until this part merges the old repo copies still run.
+- Keep (book-only): `accepted-pages.ps1`, `line70.ps1`, `picture-files.ps1` (+test), `picture-log.test.mjs`, `contact-sheet.ps1`, `true-size-lineup.py`, `illustrator-usage.mjs` (+test), `SKILL.md`, `prompts.md`, `picture-log-and-preview.md`, the Farsi rule files, `gemini-lessons.md`, `store-products-by-hand.md`.
+- **Gap filled (the global save step no longer does the book steps):** Slice 557 took the small copy, the line-70 overlay, the accepted-page guard and `picture-files` out of the global save. A new book-only script `.claude/skills/create-dino-story/after-save.ps1` (new) does them: the illustrator briefs the drawer with a staging `out` path, and after `SAVED` runs `after-save.ps1`, which refuses to replace an accepted page (unless the brief was a redo), moves the picture into place, writes the small copy (`tools/dino/picture-review-copy.ps1`) and the line-70 overlay and prints the same `SAVED <path> <WxH> <bytes> | small <path> | line70 <overlay>` line the illustrator reads today. `save-guard-and-lineup.test.mjs` tests it instead of `gemini-take-download.ps1`.
+
+- [ ] **D1.** Delete the files listed above and repoint every remaining reference to the global copies (`~/.claude/skills/picture-draw/...`, the global agents): `dino-story-illustrator.md`, `create-dino-story/SKILL.md` (helper scripts and the Chrome helper's folder, now `D:\ClaudeSkills\skills\picture-draw`), `prompts.md`, `picture-log-and-preview.md`, `dino-cover/SKILL.md`, `store-listing/SKILL.md`, `picture-lessons/SKILL.md`, `CLAUDE.md`, `tools/CLAUDE.md`, and `build-preview.mjs`'s preview lock (it calls `gemini-lock.ps1`). Add `after-save.ps1` and move its test.
+- [ ] **D2.** The illustrator's drawer briefs carry `log folder: content/dino/<stem>` plus `stem`, `page` and `group`, so the global drawers add their line to the book's own log; they drop `account` and `avoid account`, which the global brief check refuses. Update `dino-cover`, `store-listing` and `CLAUDE.md` to name the global tools.
 
 **Verification:**
 - After A: `git ls-files docs/marketing tools/dino/promo/reels unused docs/design/marketing` prints nothing here. The guard test fails a sample pull request that adds `docs/marketing/x.png`. In `D:\DinoMarketing` the ad maker makes one test flyer pack and the reel maker renders one short reel from a fresh recording.
