@@ -515,7 +515,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 - At font scale 1.5 the chip is cut after "2 of" (device pictures 2026-12-20).
 - `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:148` text mode: a last screen swiped to that starts with the end of page 1 shows "1 of 2", and next there goes back to the sentence being read (reviews/s648e2-medium2.md #3).
 
-#### To lift in the index pass (part E, under the "to lift" rules)
+#### Lifted 2026-12-20 (part E: rules in `.github/CLAUDE.md`, `tools/CLAUDE.md` and `src/Dino/DinoReader.App/CLAUDE.md`)
 
 - For `.github/CLAUDE.md`: the preview steps of `dino-store.yml` run last, after every book upload and `meta.json`, and never hold back a book; a preview is planned by the built `meta.json` version, never `book.json`. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 - For `tools/CLAUDE.md`: the preview cut has 2 pages, or 3 when 2 fails the proof in any language; the app shows the file's own page count. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
