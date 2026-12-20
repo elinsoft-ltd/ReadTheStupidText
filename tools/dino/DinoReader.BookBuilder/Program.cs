@@ -10,6 +10,9 @@ const string ClipsFlag = "--clips";
 const string VerdictFlag = "--verdict";
 const string StageFlag = "--stage";
 const string ReaderFlag = "--reader";
+const string VersionFlag = "--version";
+const string PacksFlag = "--packs";
+const string PackageFlag = "--package";
 const string Usage = """
     usage: DinoReader.BookBuilder <command> [<stem>...]
       build [<stem>...] [--out <folder>] [--live <file>]   write artifacts/store/<id>/ for each book and rewrite committed starters whose content changed;
@@ -34,6 +37,10 @@ const string Usage = """
       check-audio [<stem>...] [--live] [--verdict <file>]   fail unless every book has a complete audio pack in every language the app offers (Slice 272, 277): a pack exists, every sentence the app reads has its clip, no clip
                                            is for text that is gone, every clip file is there and not empty; needs the manifests pulled (content.mjs pull). --live checks what the live store serves instead (downloads
                                            its packs; read only). --verdict writes a JSON verdict per book (stem, id, complete, gaps) for the publish job, which uploads only complete books
+      preview-needs <stem> [--packs <lang>:<pack version>,...]   (Slice 648 E2) prove the 2-page cut of a paid book in every language and print the clip files (content/dino/<stem>/audio/<lang>/<clip>) the preview sound of those packs needs,
+                                           so the publish job fetches only those; needs the manifests pulled. Exit 1 names the book, language and position of a failed proof (never text)
+      build-preview <stem> --version <story version> [--package] [--packs <lang>:<pack version>,...] [--out <folder>]   (Slice 648 E2) write preview-v<n>.dino (with --package) and preview-audio-<lang>-v<n>.zip into
+                                           artifacts/store/<id>/ (or --out); writes no book file and no meta.json, so a failed preview never holds back a book. The pack versions must be the committed audioPacks records
       check-schema [<stem>...] [--lang <code>] [--reader <commit|tag>]   (Slice 641) fail when a book language's written compatibility list is not what the frozen readers of the two previous schema versions
                                            (tools/dino/reader-schema/versions.json) find; --reader instead says how many clips that one reader finds (needs the manifests pulled with content.mjs pull)
     """;
@@ -48,8 +55,10 @@ string? clipsPath = Option(ClipsFlag);
 string? verdictPath = Option(VerdictFlag);
 string? stageName = Option(StageFlag);
 string? reader = Option(ReaderFlag);
+string? versionText = Option(VersionFlag);
+string? packs = Option(PacksFlag);
 bool liveCheck = command == "check-audio" && Array.IndexOf(arguments, LiveFlag) >= 0; // for check-audio --live is a switch, not a file
-List<string> stems = arguments.Skip(1).Where(a => !a.StartsWith("--") && a != outPath && (liveCheck || a != livePath) && a != language && a != clipsPath && a != verdictPath && a != stageName && a != reader).ToList();
+List<string> stems = arguments.Skip(1).Where(a => !a.StartsWith("--") && a != outPath && (liveCheck || a != livePath) && a != language && a != clipsPath && a != verdictPath && a != stageName && a != reader && a != versionText && a != packs).ToList();
 
 try
 {
@@ -77,6 +86,13 @@ try
             return SpeakerFirstLines.Run(stems);
         case "check-speaker-first":
             return SpeakerFirstLines.CheckRun(stems);
+        case "preview-needs":
+            return stems.Count != 1 ? Fail("preview-needs needs one book") : await PreviewCommands.NeedsAsync(stems[0], packs);
+        case "build-preview":
+            StoreBuilder.OutputFolder = outPath;
+            return stems.Count != 1 || !int.TryParse(versionText, out int storyVersion) || storyVersion < 1
+                ? Fail("build-preview needs one book and --version <story version>")
+                : await PreviewCommands.BuildAsync(stems[0], storyVersion, packs, arguments.Contains(PackageFlag));
         case "check-schema":
             return CheckSchema.Run(stems, language, reader);
         case "check-audio":

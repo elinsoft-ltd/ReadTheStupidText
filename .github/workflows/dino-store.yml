@@ -248,6 +248,98 @@ jobs:
         run: |
           node .github/scripts/publish-store-books.mjs --verify
 
+      # Slice 648 E2: the free 2-page preview of each paid book (preview-v<n>.dino and preview-audio-<lang>-v<n>.zip). It runs AFTER every book, its meta.json and the verify step above, so a failure here never holds back a book:
+      # the job only fails at the end, naming the preview. `--preview-behind` lists the paid live books whose preview the live list lacks (no previewUrl, or a language whose listed pack version has no preview sound, so a
+      # pack that rose is rebuilt), at most 6 books a run (the 60-minute limit); the daily run or a hand start does the rest. A run whose previews are all live has an empty plan: every step below is skipped, nothing is built or fetched.
+      - name: List the previews the live store lacks
+        id: previews
+        if: always() && (steps.build.outputs.status == '0' || steps.build.outputs.status == '2')
+        run: |
+          node .github/scripts/publish-store-books.mjs --preview-behind > "$RUNNER_TEMP/preview-plan.txt"
+          cat "$RUNNER_TEMP/preview-plan.txt"
+          echo "count=$(grep -c . "$RUNNER_TEMP/preview-plan.txt" || true)" >> "$GITHUB_OUTPUT"
+
+      # The proof of each cut (rule 2) runs here, before anything is fetched: a book whose cut fails is left out of the plan and named at the end. The clips each preview sound needs are listed, and only those are fetched next.
+      - name: Prove the cuts and list the clips the previews need
+        id: needs
+        if: always() && steps.previews.outputs.count != '' && steps.previews.outputs.count != '0'
+        run: |
+          dotnet build tools/dino/DinoReader.BookBuilder --configuration Release
+          : > "$RUNNER_TEMP/preview-plan-ok.txt"
+          : > "$RUNNER_TEMP/preview-clips.txt"
+          failed=""
+          while read -r stem version package packs; do
+            [ -n "$stem" ] || continue
+            # Slice 648 E: the clip list goes to a file unfiltered (the next step fetches those files); the messages go to this public log through hide-book-text.mjs, and the command's own exit code is kept.
+            # Exit 0 = proved and every language ready; 3 = proved, but a language's manifest is missing or its sound cut failed (the book's package and its other languages are still built, and the job ends red naming it);
+            # anything else (1 = the cut failed its proof) = no preview for the book.
+            rc=0
+            dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- preview-needs "$stem" --packs "$packs" </dev/null > "$RUNNER_TEMP/one-clips.txt" 2> "$RUNNER_TEMP/one-needs.err" || rc=$?
+            node .github/scripts/hide-book-text.mjs < "$RUNNER_TEMP/one-needs.err" >&2
+            if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then
+              cat "$RUNNER_TEMP/one-clips.txt" >> "$RUNNER_TEMP/preview-clips.txt"
+              echo "$stem $version $package $packs" >> "$RUNNER_TEMP/preview-plan-ok.txt"
+            fi
+            if [ "$rc" = 3 ]; then
+              echo "::error::A language of the preview of $stem was skipped (its manifest is missing or its sound cut failed); its package and its other languages are still built. The lines above name the language."
+              failed="$failed $stem"
+            elif [ "$rc" != 0 ]; then
+              echo "::error::The preview of $stem could not be prepared (its cut failed the proof, or the tool failed); the lines above name the language and position."
+              failed="$failed $stem"
+            fi
+          done < "$RUNNER_TEMP/preview-plan.txt"
+          {
+            echo "failed=${failed# }"
+            echo "clips=$(grep -c . "$RUNNER_TEMP/preview-clips.txt" || true)"
+            echo "ok=$(grep -c . "$RUNNER_TEMP/preview-plan-ok.txt" || true)"
+            echo "includes<<EOF_INCLUDES"
+            cat "$RUNNER_TEMP/preview-clips.txt"
+            echo "EOF_INCLUDES"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the clips the previews need from the content store
+        if: always() && steps.needs.outputs.clips != '' && steps.needs.outputs.clips != '0'
+        uses: ./.github/actions/dino-content
+        with:
+          include: ${{ steps.needs.outputs.includes }}
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      - name: Build the previews
+        id: previewbuild
+        if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
+        run: |
+          failed=""
+          while read -r stem version package packs; do
+            [ -n "$stem" ] || continue
+            flag=""
+            [ "$package" = 1 ] && flag="--package"
+            # Slice 648 E: stdout and stderr both pass through hide-book-text.mjs (this log is public); the build's own exit code is kept. A language that fails is skipped with its named message, the package and the other languages are still written.
+            rc=0
+            dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- build-preview "$stem" --version "$version" $flag --packs "$packs" --out "$RUNNER_TEMP/previews" </dev/null > "$RUNNER_TEMP/one-build.log" 2>&1 || rc=$?
+            node .github/scripts/hide-book-text.mjs < "$RUNNER_TEMP/one-build.log"
+            if [ "$rc" != 0 ]; then
+              echo "::error::The preview of $stem could not be built completely (a skipped language or a failed cut; what was built is uploaded and the rest is named by the upload step)."
+              failed="$failed $stem"
+            fi
+          done < "$RUNNER_TEMP/preview-plan-ok.txt"
+          echo "failed=${failed# }" >> "$GITHUB_OUTPUT"
+
+      # Uploaded last of everything, to the private bucket only. A file that was not built is named by the script, and the job fails at the end.
+      - name: Upload the previews
+        if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
+        run: node .github/scripts/publish-store-books.mjs --previews "$RUNNER_TEMP/preview-plan-ok.txt" --root "$RUNNER_TEMP/previews"
+
+      - name: Fail when a preview could not be built
+        if: always() && (steps.needs.outputs.failed != '' || steps.previewbuild.outputs.failed != '')
+        env:
+          PREPARE: ${{ steps.needs.outputs.failed }}
+          BUILD: ${{ steps.previewbuild.outputs.failed }}
+        run: |
+          echo "::error::These free previews could not be prepared or built (the books themselves were uploaded; the daily run tries again): ${PREPARE} ${BUILD}"
+          exit 1
+
       - name: Fail when a book's audio is incomplete
         if: always() && steps.audiocheck.outputs.status != '' && steps.audiocheck.outputs.status != '0'
         env:

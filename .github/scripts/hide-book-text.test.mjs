@@ -88,6 +88,25 @@ test('a TOOL ERROR keeps the book and the exception type only, and an unknown li
     assert.equal(hideBookText('ali-baba fa: a new message with no quote at all'), LINE_HIDDEN);
 });
 
+test('Slice 648 E: the preview commands keep book, language and counts and hide every other word', () => {
+    const text = ['preview bee: 2 pages', 'preview bee [fa]: no manifest.json of the pack ("Once upon a time")', 'built bee preview v4 (2 pages)', 'built bee preview audio fa v2 (1234 bytes)'].join('\n');
+    assert.equal(hideBookText(text), ['preview bee: 2 pages', `preview bee [fa]: ${HIDDEN}`, 'built bee preview v4 (2 pages)', 'built bee preview audio fa v2 (1234 bytes)'].join('\n'));
+});
+
+test('Slice 648 E: the real proof lines of PreviewPack.Prove pass whole; the same line with extra words is hidden whole', () => {
+    const real = [
+        'preview bee: 2 pages: the book has 2 page(s), a preview needs more',
+        'preview bee: 3 pages: piece 4 of a later page is in the cut',
+        'preview bee: 2 pages: [fa] the cut has 0 spoken pieces, the whole book 31',
+        'preview bee: 2 pages: [fa] spoken piece 1 of the cut differs from the whole book\'s (position)',
+        'preview bee: 3 pages: [pt-BR] spoken piece 7 of the cut differs from the whole book\'s (text hash; length 41 in the whole book, 40 in the cut; source length 38 and 38)',
+        'preview bee: 2 pages: [de] the title, ending or now-story line of the cut differs from the whole book\'s',
+    ];
+    assert.equal(hideBookText(real.join('\n')), real.join('\n'));
+    const extra = ['preview bee: 2 pages: piece 4 of a later page is in the cut "Open sesame"', 'preview bee: 2 pages: [fa] spoken piece 1 of the cut differs from the whole book\'s (position) Open sesame', 'preview bee: 2 pages: [fa] a new message with words'];
+    assert.equal(hideBookText(extra.join('\n')), extra.map(() => LINE_HIDDEN).join('\n'));
+});
+
 test('a CRLF input keeps its line endings and an empty line stays empty', () => {
     assert.equal(hideBookText('status=1\r\n\r\nnew thing\r\n'), `status=1\r\n\r\n${LINE_HIDDEN}\r\n`);
 });

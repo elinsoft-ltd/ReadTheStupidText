@@ -29,7 +29,7 @@ internal static class AudioPacks
     public const string IndexKey = "index";
     public const string ClipKey = "clip";
 
-    private static readonly DateTimeOffset ZipTime = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    internal static readonly DateTimeOffset ZipTime =new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
 
@@ -221,7 +221,7 @@ internal static class AudioPacks
     }
 
     // The two fields go first in the manifest's object, the rest of its bytes untouched (CheckManifest proved it is a non-empty object, so the comma after them is right).
-    private static byte[] ManifestWithSchema(byte[] manifest, BookSchema schema)
+    internal static byte[] ManifestWithSchema(byte[] manifest, BookSchema schema)
     {
         string fields = JsonSerializer.Serialize(schema)[1..^1] + ",";
         int open = Array.IndexOf(manifest, (byte)'{') + 1;
