@@ -73,6 +73,25 @@ function Get-RunCommand([string]$worktree, [string]$log) {
   return "cmd.exe /c `"$line`""
 }
 
+# Slice 694 part C: a fresh worktree has no tools/dino/content/node_modules, and pull.mjs / lock.mjs read process.cwd(), so run from the worktree after npm ci.
+# node and npm print progress to stderr: under Stop, 5.1 would abort a good run on it, so only the exit code decides.
+function Invoke-ContentPull([string]$worktree) {
+  foreach ($tool in 'node', 'npm') {
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not on PATH" }
+  }
+  Push-Location -LiteralPath $worktree
+  $savedPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $global:LASTEXITCODE = 0
+    $out = & npm ci --prefix tools/dino/content --no-audit --no-fund 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) { throw "npm ci exited $($LASTEXITCODE): $(@($out | Select-Object -Last 5) -join ' | ')" }
+    $out = & node tools/dino/content/content.mjs pull --dir content/dino --lock content.lock --include '*/picture-log.jsonl' 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) { throw "content.mjs pull exited $($LASTEXITCODE): $(@($out | Select-Object -Last 5) -join ' | ')" }
+  }
+  finally { $ErrorActionPreference = $savedPreference; Pop-Location }
+}
+
 if (-not $Repo) {
   $found = Invoke-GitCapture $PSScriptRoot @('rev-parse', '--path-format=absolute', '--git-common-dir')
   $common = $found.Output.Trim()
@@ -88,7 +107,7 @@ $command = Get-RunCommand $worktree $log
 
 if ($DryRun) {
   Write-Host "DRY RUN: would fetch origin, clean finished picture-lessons worktrees, create $worktree on $branchPrefix$Date from origin/main,"
-  Write-Host "         pull the picture logs into its content/dino (content.mjs pull),"
+  Write-Host "         install the content tool (npm ci) and pull the picture logs into its content/dino (content.mjs pull),"
   Write-Host "         then start detached through $StartDetached :"
   Write-Host "         $command"
   exit 0
@@ -103,11 +122,11 @@ Invoke-Git @('worktree', 'add', '-b', "$branchPrefix$Date", $worktree, 'origin/m
 New-Item -ItemType Directory -Force -Path $logFolder | Out-Null
 # Slice 694 part C: the picture logs live in the private content store, and content/dino is gitignored, so a fresh worktree has none: pull them
 # (all text comes with any pull; the --include keeps every listed binary, pictures and audio, from coming down) before the agent starts; collect.mjs fails when they are missing.
-$pull = & node (Join-Path $worktree 'tools/dino/content/content.mjs') pull --dir (Join-Path $worktree 'content/dino') --include '*/picture-log.jsonl' 2>&1 | ForEach-Object { "$_" }
-if ($LASTEXITCODE -ne 0) {
+try { Invoke-ContentPull $worktree } catch {
+  # Windows PowerShell 5.1 turns a node stderr line into a terminating error under Stop: one cleanup path for both that and a non-zero exit
   Invoke-GitCapture $script:repoRoot @('worktree', 'remove', '--force', $worktree) | Out-Null
   Invoke-GitCapture $script:repoRoot @('branch', '-D', "$branchPrefix$Date") | Out-Null
-  Stop-Run "content.mjs pull failed, the new worktree and branch were removed: $(@($pull) -join ' ')"
+  Stop-Run "content.mjs pull failed, the new worktree and branch were removed: $($_.Exception.Message)"
 }
 try {
   $global:LASTEXITCODE = 0

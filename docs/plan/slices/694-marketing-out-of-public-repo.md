@@ -119,6 +119,12 @@
 - review read: `D:/ReadTheStupidText-worktrees/reviews/694c-content-high.md` findings 5/5 "Three private-repo PRs are open together". The high review of dino-content PR #8; 0 important. Findings 3 and 4 are acted on at the merge: `content.mjs verify --deep` before merging #8, and the private PRs merge one at a time with `content.lock` taken from the last merged commit. Findings 1 and 2 (small) not fixed, listed below; finding 5 is the same book-plan lines as above.
 - review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check.md` check pass on the fix for `694c-high.md` finding 1: 0 important findings.
 - Suite run: `694c-suite.md`. Known failure, not caused here: `tools/dino/book-preview/build-preview.test.mjs` "$-patterns" fails the same on `origin/main` (CRLF template under autocrlf).
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check2.md` findings 6/6 "The log pull sits outside any try and runs with `2>&1` under ErrorActionPreference Stop". Check pass on the merge with part B (resolution survived, fine). Finding 1 (important) applied: the pull is wrapped so the cleanup always runs. Findings 2-6 (small) not fixed, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check3.md` findings 4/4 "a successful pull is treated as a failure". Check pass on that fix; findings 1 and 2 (important) applied: Windows PowerShell 5.1 stderr no longer aborts a good pull (judged by the exit code only), and the lock file is passed with `--lock` from the worktree, not found from the working folder. Findings 3 and 4 (small) not fixed, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check4.md` Run 2 findings 6/6 "pull needs tools/dino/content/node_modules". Findings 1 and 2 (important): a fresh worktree has no `node_modules` and the scheduled task has no working folder. Two failed fixes in one area, so the step was redesigned as `Invoke-ContentPull` in `run.ps1`: `npm ci` then the pull, both run inside the worktree, the exit codes decide. Run 1 of that file: 0 findings. Findings 3-6 (small) not fixed, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check5.md` findings 2/2 "npm ci runs without --ignore-scripts". Check pass on `Invoke-ContentPull`: 0 important; both findings small, not fixed, listed below.
+- Proof of the redesigned step: run for real on Windows PowerShell 5.1 from `C:\` into a fresh worktree with no `node_modules`: 23 picture logs pulled. It needs part C's `content.lock`; main's older lock has no picture logs.
+- Runtime note: the scheduled picture-lessons run now needs network and npm (`npm ci` in the new worktree).
 - Every important finding was applied; none skipped.
 
 *Left for the `create-dino-story` coordinator (`book-plan.md` is theirs, not edited):* `book-plan.md` lines 38, 45, 48, 83 and `old-books-second-review.md` lines 11, 15 still name `docs/books/` paths.
@@ -164,6 +170,19 @@
 - Part C: tools/dino/content/layout.mjs:22 `.jsonl` as a text extension makes each picture-log push a new `content.lock` pin (reviews/694c-high.md #4)
 - Part C: .github/workflows/tools-selftests.yml:91 does not exclude the moved logs and notes, so a picture approval starts the audio-alignment job (reviews/694c-content-high.md #1)
 - Part C: an old picture log in dino-content carries a Gmail address and user-folder paths that were already public (reviews/694c-content-high.md #2)
+- Part C: tools/dino/picture-lessons/collect.mjs:228 error text names a full pull, not the `--include` form (reviews/694c-check2.md #3)
+- Part C: tools/dino/picture-log.ps1:67 the skip rule matches any folder ending `/content/dino`, not only a pulled clone (reviews/694c-check2.md #5)
+- Part C: tools/dino/picture-lessons/run.ps1:106 the pull uses the `content.lock` pin, so rows pushed later arrive on the next run (reviews/694c-check2.md #2)
+- Part C: book-plan.md (lines 38, 45, 48, 83) and old-books-second-review.md (lines 11, 15) still point at `docs/books/...`; only the `create-dino-story` coordinator edits them (reviews/694c-check2.md #6)
+- Part C: tools/dino/picture-lessons/run.ps1:114 on 5.1 the failure text holds only the first stderr line (reviews/694c-check3.md #3)
+- Part C: tools/dino/picture-lessons/run.ps1:112 the cleanup results are ignored, so "were removed" may be wrong (reviews/694c-check3.md #4)
+- Part C: tools/dino/picture-lessons/run.ps1:110 node missing from PATH is a non-terminating error and the pull is silently skipped (reviews/694c-check4.md #3)
+- Part C: tools/dino/picture-lessons/run.ps1:114 cleanup results unchecked (reviews/694c-check4.md #4)
+- Part C: tools/dino/picture-lessons/run.ps1:117 the failure message prints the full pull output (reviews/694c-check4.md #5)
+- Part C: tools/dino/picture-lessons/run.ps1:104 pull output is collected silently, no progress, no timeout (reviews/694c-check4.md #6)
+- Part C: tools/dino/picture-lessons/run.ps1:87 `npm ci` without `--ignore-scripts`, which `content.mjs` usage documents (reviews/694c-check5.md #1)
+- Part C: tools/dino/picture-lessons/run.ps1:129 the message always says the pull failed, even when `npm ci` failed (reviews/694c-check5.md #2)
+- Part C: tools/dino/picture-lessons/run.ps1:127 the `worktree remove` result is ignored (reviews/694c-check3.md #4, seen again in reviews/694c-check5.md)
 - .github/scripts/site-checks-needed.test.mjs:16 the test encodes "the folder moved" as a behaviour contract (reviews/694a-high.md #6)
 - Part B: tools/emulator/store-captions.ps1:15 header still names docs/store-listings/screenshots/<app>/<form>/ as the raw shots path (reviews/694b-review-1-2.md #2)
 - Part B: tools/emulator/store-screenshots.ps1:33 (and store-captions.ps1:30) no existence check for the default marketing root D:\DinoMarketing (reviews/694b-review-1-2.md #4)
