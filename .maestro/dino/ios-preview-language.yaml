@@ -100,12 +100,17 @@ onFlowComplete:
       visible:
         id: StoreAllBooks
     commands:
+# Both optional (review s693b-medium-7): if the button only counted as visible off screen, the tap misses and the helper
+# scrolls to it as before.
       - tapOn:
           id: StoreAllBooks
+          waitToSettleTimeoutMs: 300
+          optional: true
       - extendedWaitUntil:
           visible:
             id: StoreAllBooksPage
-          timeout: 30000
+          timeout: 10000
+          optional: true
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
