@@ -13,8 +13,6 @@ public partial class StorePage
 	private const double SheetChipRadius = 20;
 	private const double SheetChipGap = 8;
 	private const double SheetTickSize = 16;
-	private const double PopupMinWidth = 600; // a wide screen (iPad) gets a centred pop-up in place of the bottom sheet
-	private const double PopupWidth = 520;
 	private const double SheetCornerRadius = 28;
 	private const double SheetScrollShare = 0.55; // of the page's height
 	private const double SheetScrollFloor = 160;
@@ -53,7 +51,7 @@ public partial class StorePage
 		SyncCoveredPages();
 		RefreshFilterSheet();
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Filter] sheet opened groups={_sheetChips.Keys.Select(c => c.Group).Distinct().Count()} chips={_sheetChips.Count} popup={_contentWidth >= PopupMinWidth}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Filter] sheet opened groups={_sheetChips.Keys.Select(c => c.Group).Distinct().Count()} chips={_sheetChips.Count} popup={FilterIsPopup}");
 #endif
 	}
 
@@ -77,13 +75,22 @@ public partial class StorePage
 	// A bottom sheet on a phone, a centred 520 wide pop-up on a wide screen (the same content).
 	private void ShapeFilterSheet()
 	{
-		bool popup = _contentWidth >= PopupMinWidth;
+		bool popup = FilterIsPopup;
 		FilterSheetCard.VerticalOptions = popup ? LayoutOptions.Center : LayoutOptions.End;
 		FilterSheetCard.HorizontalOptions = popup ? LayoutOptions.Center : LayoutOptions.Fill;
-		FilterSheetCard.WidthRequest = popup ? PopupWidth : -1;
-		FilterSheetShape.CornerRadius = popup ? new CornerRadius(SheetCornerRadius) : new CornerRadius(SheetCornerRadius, SheetCornerRadius, 0, 0);
+		FilterSheetCard.WidthRequest = popup ? StoreLayout.SheetWidth(StoreRoot.Width, _sizes.FilterPopupWidth) : -1; // never wider than the window
+		FilterSheetShape.CornerRadius = SheetCorners(popup);
 		FilterGrabber.IsVisible = !popup;
-		FilterScroll.MaximumHeightRequest = Math.Max(SheetScrollFloor, StoreRoot.Height * SheetScrollShare);
+		FilterScroll.MaximumHeightRequest = StoreLayout.SheetScrollMax(StoreRoot.Height, SheetScrollShare, SheetScrollFloor);
+	}
+
+	private bool FilterIsPopup => StoreLayout.FilterIsPopup(_sizes, _contentWidth);
+
+	// All four corners round as a centred pop-up, the top two as a bottom sheet (the one helper the filter, the end of preview and the member sheet share, Core's StoreLayout.SheetRadii).
+	private static CornerRadius SheetCorners(bool popup)
+	{
+		(double topLeft, double topRight, double bottomRight, double bottomLeft) = StoreLayout.SheetRadii(popup, SheetCornerRadius);
+		return new CornerRadius(topLeft, topRight, bottomRight, bottomLeft);
 	}
 
 	private void FillFilterGroups()

@@ -1033,7 +1033,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private CornerTab ShownTab => _mode.IsGrownUp ? _mode.Tab : CornerTab.Books;
 
 	// Slice 349, Slice 418: the one place that sets what sits behind the system bars: the page colour, the content host's colour, the bar icons and (Windows) the title bar.
-	// Asked on every lock change, after every chrome pass and on first appearance, never behind ApplyShapeOnce's size gate. Books is cream (mock L1, L4), Store and Settings are the sand of their own pages (L5, L6).
+	// Asked on every lock change, after every chrome pass and on first appearance, never behind ApplyShapeOnce's size gate. Books is cream (mock L1, L4) and so is the Store (the Slice 648 boards); Playlists and Settings are the sand of their own pages (L6).
 	private void ApplyBarColours()
 	{
 		if (CurrentChrome() is null)
@@ -1041,7 +1041,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return; // no layout pass yet: the first SizeChanged / ApplyShapeOnce paints, with no guessed window size
 		}
 
-		string content = ShelfPageRules.ContentIsCream(ShownTab, StoreSubPageOpen) ? DinoTokens.Cream : DinoTokens.Sand;
+		string content = ShelfPageRules.ContentIsCream(ShownTab) ? DinoTokens.Cream : DinoTokens.Sand;
 		BackgroundColor = DinoTokens.Get(content);
 		ContentHost.BackgroundColor = DinoTokens.Get(content);
 		SystemBarIcons.ForPage(this);
@@ -1097,7 +1097,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool grownUp = _mode.IsGrownUp;
 		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10: content clears the Duo's 40 pt island strip; the page's own colour runs under it
 		FoldScreen fold = FoldState.Screen; // Slice 403 items 6 and 7: a foldable's screens take the drawn rails and columns; FoldScreen.None keeps every answer
-		ChromeShape chrome = CornerLayout.ChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold);
+		ChromeShape chrome = grownUp
+			? CornerLayout.CornerChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold) // Slice 648 F2: the corner's menu is the bottom bar on a tablet (the iPad boards), the kids' shelf keeps its rail
+			: CornerLayout.ChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold);
 		if (!grownUp && FoldLayout.ShelfRailWidth(_windowSize.Width, fold) is { } shelfRail)
 		{
 			chrome = chrome with { RailWidth = shelfRail }; // the kids' cream rail is 220, the corner's ink rail 230
@@ -2676,7 +2678,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			TabHost.Margin = margin; // a set of the same value still lays the host out again
 		}
 
-		_store?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth), _windowSize.Width);
+		_store?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth), _windowSize.Width, _windowSize.Height); // Slice 648 F2: the store follows the window's shape (phone, tablet)
 		_playlists?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth));
 		_playlists?.ApplyWindow(_windowSize.Width, _windowSize.Height);
 		_settingsTab?.ApplyShape(_windowSize.Width, _windowSize.Height);

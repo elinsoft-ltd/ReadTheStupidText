@@ -419,6 +419,7 @@ internal sealed class CornerTabs : Grid
 
 	private void RestyleBar(int i, bool selected)
 	{
+		_roots[i].BackgroundColor = Colors.Transparent; // the rail's selected or hovered fill must not stay when a tablet switches rail to bar (unlocking)
 		Color ink = selected ? DinoTokens.Get(DinoTokens.Brand) : DinoTokens.Get(DinoTokens.Body);
 		var column = (VerticalStackLayout)((Grid)_roots[i].Content!).Children[0];
 		var pill = (Border)column.Children[0];
@@ -474,9 +475,9 @@ internal sealed class CornerTabs : Grid
 
 	private void RestyleLockLayout(bool open)
 	{
+		_roots[LockIndex].BackgroundColor = _rail && _hovered == LockIndex ? RailHover : Colors.Transparent;
 		if (_rail)
 		{
-			_roots[LockIndex].BackgroundColor = _hovered == LockIndex ? RailHover : Colors.Transparent;
 			if (_tip is not null)
 			{
 				_tip.IsVisible = open;

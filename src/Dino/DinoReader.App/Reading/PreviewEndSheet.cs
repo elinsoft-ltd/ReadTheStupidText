@@ -36,6 +36,10 @@ internal sealed class PreviewEndSheet : Grid
 	private static readonly Color CoverFill = Color.FromArgb("#F0E8D8");
 
 	private readonly Border _card;
+	private VerticalStackLayout _content = null!; // set by NewCard, which the constructor runs first
+	private Border _grabber = null!;
+	private bool _popup;
+	private RoundRectangle _cardShape = null!;
 
 	public PreviewEndSheet(PreviewEndInfo info)
 	{
@@ -50,12 +54,29 @@ internal sealed class PreviewEndSheet : Grid
 		_card = NewCard(info);
 		Children.Add(scrim);
 		Children.Add(_card);
-		SizeChanged += (_, _) =>
-		{
-			_card.WidthRequest = Width > 0 ? Math.Min(Width, SheetMaxWidth) : -1;
-			_card.MaximumHeightRequest = Height > 0 ? Height : double.PositiveInfinity; // the card never outgrows the page, so its ScrollView has a height to scroll in
-		};
+		SizeChanged += (_, _) => Shape();
 		DinoFonts.ApplyBoldTree(this);
+	}
+
+	// A bottom sheet (at most 520 wide, centred) on a phone; a centred 460 pop-up with all four corners round on a tablet (Slice 648 F2, board PadPreviewEnd). A turn of the device re-shapes it where it stands.
+	private void Shape()
+	{
+		bool popup = false;
+		double popupWidth = SheetMaxWidth;
+		if (Width > 0 && Height > 0)
+		{
+			StoreSizes sizes = StoreLayout.SizesOf(Width, Height, DesktopTips.IsWindows, FoldState.Screen);
+			popup = sizes.PopupSheets;
+			popupWidth = popup ? sizes.EndPopupWidth : SheetMaxWidth;
+		}
+
+		_popup = popup;
+		_card.WidthRequest = Width > 0 ? StoreLayout.SheetWidth(Width, popupWidth) : -1;
+		_card.VerticalOptions = popup ? LayoutOptions.Center : LayoutOptions.End;
+		_cardShape.CornerRadius = popup ? new CornerRadius(SheetRadius) : new CornerRadius(SheetRadius, SheetRadius, 0, 0);
+		_grabber.IsVisible = !popup;
+		_content.Padding = popup ? new Thickness(22, 18, 22, 26) : new Thickness(22, 10, 22, 24);
+		_card.MaximumHeightRequest = Height > 0 ? Height : double.PositiveInfinity; // the card never outgrows the page, so its ScrollView has a height to scroll in
 	}
 
 	/// <summary>The grown-up chose one of the three ways on; the page closes the preview and acts.</summary>
@@ -66,23 +87,31 @@ internal sealed class PreviewEndSheet : Grid
 
 	public bool IsOpen => IsVisible;
 
-	public void Open() => IsVisible = true;
+	public void Open()
+	{
+		Shape(); // the size may have changed while the sheet was hidden
+		IsVisible = true;
+		PreviewStore.Mark($"end sheet shape={(_popup ? "popup" : "sheet")} width={_card.WidthRequest:0}"); // Debug: a tablet's flow proves the centred pop-up from this
+	}
 
 	public void Close() => IsVisible = false;
 
 	private Border NewCard(PreviewEndInfo info)
 	{
 		var content = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(22, 10, 22, 24) };
-		content.Add(new Border { WidthRequest = 40, HeightRequest = 5, BackgroundColor = Grabber, StrokeThickness = 0, HorizontalOptions = LayoutOptions.Center, StrokeShape = new RoundRectangle { CornerRadius = 3 } });
+		_content = content;
+		_grabber = new Border { WidthRequest = 40, HeightRequest = 5, BackgroundColor = Grabber, StrokeThickness = 0, HorizontalOptions = LayoutOptions.Center, StrokeShape = new RoundRectangle { CornerRadius = 3 } };
+		content.Add(_grabber);
 		content.Add(NewHeader(info));
 		content.Add(NewBigButton(PreviewEndChoice.Buy, "PreviewEndBuy", BuyText(info.BuyPrice), Coral, CoralEdge, star: false));
 		content.Add(NewBigButton(PreviewEndChoice.DinoPlus, "PreviewEndPlus", info.PlusLabel, Plus, PlusEdge, star: true));
 		content.Add(NewBackLink());
+		_cardShape = new RoundRectangle { CornerRadius = new CornerRadius(SheetRadius, SheetRadius, 0, 0) };
 		return new Border
 		{
 			BackgroundColor = SheetFill,
 			StrokeThickness = 0,
-			StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(SheetRadius, SheetRadius, 0, 0) },
+			StrokeShape = _cardShape,
 			VerticalOptions = LayoutOptions.End,
 			HorizontalOptions = LayoutOptions.Center,
 			Content = new ScrollView { Content = content, Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Start }, // Start, not Fill: a Fill ScrollView takes the whole height it is offered (the card filled the page, no scrim to tap); Start sizes it to its content, capped by the card's MaximumHeightRequest, so a landscape phone or large text still scrolls and Buy stays reachable

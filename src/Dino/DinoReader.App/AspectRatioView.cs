@@ -45,10 +45,12 @@ public class AspectRatioView : ContentView
 	{
 		using var span = MainThreadSpans.Measure("AspectRatioView.Arrange");
 		// Never clamp to the offered height (a recycled cell may carry a stale one): width x ratio always wins.
-		double height = HeightFor(bounds.Width);
+		// Slice 648 F2: the offer can be wider than the maximum (a Start view in a wide column), so the maximum counts here as it does in the measure; else the height belongs to the offer and the remeasure below never settles.
+		double width = Math.Min(bounds.Width, MaximumWidthRequest);
+		double height = HeightFor(width);
 		// Windows only: above layout rounding, as WinUI measures 189.6 as 189 and arranges 190, and a smaller threshold looped into a layout cycle (Slice 264). Android and iOS keep 0.5 dp.
 		// Slice 601: never from inside this arrange (a layout started from a layout restarted the pass once per tile; the phone's watchdog killed the app after 10 s): one posted invalidation, after the pass.
-		if (remeasure.ShouldPost(bounds.Width, lastMeasuredWidth, OperatingSystem.IsWindows()))
+		if (remeasure.ShouldPost(width, lastMeasuredWidth, OperatingSystem.IsWindows()))
 		{
 			PostRemeasure();
 		}

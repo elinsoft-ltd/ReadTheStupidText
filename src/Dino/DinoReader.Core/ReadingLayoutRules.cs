@@ -54,6 +54,33 @@ public static class ReadingLayoutRules
         return mode == ReadingMode.PictureAndText ? ReadingLayout.PictureOverlay : ReadingLayout.PictureSide;
     }
 
+    /// <summary>Slice 648 F2 (PadPreview): the free preview's words on a tablet are 24 px on the phone's box over the picture (left, right, bottom 8; padding 10 14; radius 16; white at 95%; line height 1.55).</summary>
+    public const double PreviewWordsSize = 24;
+    public const double PreviewWordsLineHeight = 1.55;
+    public const float PreviewWordsAlpha = 0.95f;
+
+    /// <summary>The preview takes the tablet's words only on a tablet window (never Windows, a phone or a fold-out phone's inner screen).</summary>
+    public static bool PreviewTabletWords(double width, double height, bool windows, FoldScreen fold) =>
+        StoreLayout.ShapeOf(width, height, windows, fold) == StoreShape.Tablet; // the store's own shape decision, so Windows and a fold-out phone's inner screen stay as they were
+
+    /// <summary>The shape of the free preview. On a tablet, picture and words use the phone's upright layout (the box is held to 30% of the picture, so it never covers more than half of it, upright or sideways);
+    /// text only keeps its sideways row. Everywhere else it is the normal <see cref="For"/>. A normal book's reading page never asks this.</summary>
+    public static ReadingLayout ForPreview(double width, double height, ReadingMode mode, bool isPictureTextBook, bool tabletWords)
+    {
+        if (!tabletWords)
+        {
+            return For(width, height, mode, isPictureTextBook);
+        }
+
+        bool sideways = width > height;
+        if (mode == ReadingMode.Text)
+        {
+            return sideways ? ReadingLayout.TextRow : ReadingLayout.Upright;
+        }
+
+        return mode == ReadingMode.PictureOnly && sideways && isPictureTextBook ? ReadingLayout.PictureSide : ReadingLayout.Upright;
+    }
+
     /// <summary>A mode the switch cannot offer (picture + text on a book whose pages do not change with the words) is folded to picture only.</summary>
     public static ReadingMode Offered(ReadingMode mode, bool offersPictureAndText) =>
         !offersPictureAndText && mode == ReadingMode.PictureAndText ? ReadingMode.PictureOnly : mode;

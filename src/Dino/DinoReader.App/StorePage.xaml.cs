@@ -444,6 +444,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
+		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
 		DinoFonts.ApplyBoldTree(this); // Slice 648 D item 3: the XAML's bold Fredoka words take the SemiBold face; the dynamic ones are covered where they are set
 		_external = external;
 		_client = client;
@@ -838,17 +839,6 @@ public partial class StorePage : ContentView, ICornerTabView
 		CloseAllBooks();
 		_lifetime.Cancel();
 	}
-
-	// The gallery passes the content column's width (the window less the rail). Slice 648 D: the phone layout stays on every size until part F lays the wide screens out; the width only decides whether the filter sheet is a bottom sheet or a centred pop-up.
-	public void ApplyShape(double contentWidth, double windowWidth = -1)
-	{
-		_contentWidth = contentWidth;
-#if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] store content={contentWidth:0} window={windowWidth:0} rows={_allRows.Count}");
-#endif
-	}
-
-	private double _contentWidth;
 
 	private CancellationToken _loadToken; // the page lifetime the running load started under: cancelled means that load is stale (its page visit was left)
 	private Task _loadRun = Task.CompletedTask;

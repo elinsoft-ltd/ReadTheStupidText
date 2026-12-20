@@ -1,0 +1,226 @@
+using DinoReader.Core;
+
+namespace DinoReader;
+
+// Slice 648 part F2 (the Pad boards): the store's shape. The gallery tells the page its window's size on every layout pass (ApplyShape); the page asks Core's StoreLayout for that shape's numbers and writes the ones that
+// changed onto the views it already has, so a turn of the device or a resize never rebuilds the open book page, the filters or the scroll position. The phone's numbers are the xaml's own; a tablet's are StoreLayout's.
+// Windows and an unfolded fold-out phone get the phone's numbers until F1 and F3.
+public partial class StorePage
+{
+	private const double BookBackTop = 14;
+	private const double MemberSheetScrollShare = 0.85; // of the window's height, the member pop-up's content scrolls past it
+	private const double MemberSheetPadding = 34; // the card's own 10 above and 24 below the scrolling part
+	private const double MemberSheetScrollFloor = 200;
+
+	private readonly ScrollView _memberScroll = new() { VerticalOptions = LayoutOptions.Start }; // Start, not Fill: a ScrollView in an End or Center card takes the whole height it is offered otherwise
+	private StoreSizes _sizes =StoreLayout.SizesOf(StoreShape.Phone, 0);
+
+	/// <summary>The gallery passes the content column's width (the window less a rail, which a tablet's bottom bar no longer has) and the window's size; the store follows the shape that window is.</summary>
+	public void ApplyShape(double contentWidth, double windowWidth = -1, double windowHeight = -1)
+	{
+		_contentWidth = contentWidth;
+		if (windowWidth > 0 && windowHeight > 0)
+		{
+			StoreSizes next = StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen);
+			if (next != _sizes)
+			{
+				StoreSizes before = _sizes;
+				_sizes = next;
+				ApplySizes(before);
+			}
+
+			ReshapeOpenSheets(); // a turn or resize can change the window without changing the sizes record (834x1194 to 1194x834), so the open pop-ups follow the window every time
+		}
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] store content={contentWidth:0} window={windowWidth:0} rows={_allRows.Count} shape={_sizes.Shape.ToString().ToLowerInvariant()} columns={_sizes.AllBooksColumns} themes={_sizes.ThemeColumns} popups={_sizes.PopupSheets}");
+#endif
+	}
+
+	private double _contentWidth;
+
+	private void ApplySizes(StoreSizes before)
+	{
+		ApplyHomeSizes(before);
+		ApplyAllBooksSizes();
+		ApplyBookPageSizes();
+		ApplyPlusSizes();
+	}
+
+	// An open filter or member pop-up takes its width and scroll cap from the window as it is now. They write only WidthRequest and MaximumHeightRequest of their own card, never a size read back from the pop-up, so no layout loop.
+	// Run from the gallery's layout pass (the old StoreRoot size may still stand there) and from StoreRoot's SizeChanged (the new one).
+	private void ReshapeOpenSheets()
+	{
+		if (_filterOpen)
+		{
+			ShapeFilterSheet(); // a turn while the pop-up is open: it stays open, with its chips
+		}
+
+		if (MemberSheetView.IsVisible)
+		{
+			ShapeMemberSheet();
+		}
+	}
+
+	private void OnStoreRootSizeChanged(object? sender, EventArgs e) => ReshapeOpenSheets();
+
+	// The home's own side margins, and its rows and tiles when what they draw changed (the card width, the gaps, the sizes of the words, the theme columns). A turn of a tablet changes none of these, so the rows keep their sideways scroll.
+	private void ApplyHomeSizes(StoreSizes before)
+	{
+		Thickness sides = new(_sizes.SidePad, 0);
+		SetIfChanged(PricesFailedBlock, sides);
+		SetIfChanged(PricesLoadingBlock, sides);
+		SetIfChanged(HomeAllBooks, sides);
+		SetPaddingIfChanged(HomeThemes, sides);
+		SetPaddingIfChanged(HomeFooterSlot, sides);
+		MemberBadgeRow.Padding = new Thickness(_sizes.SidePad, 4, _sizes.SidePad, 2);
+		bool rowsChanged = before.SidePad != _sizes.SidePad || before.CardWidth != _sizes.CardWidth || before.CardGap != _sizes.CardGap || before.RowTitle != _sizes.RowTitle || before.RowLine != _sizes.RowLine || before.ThemeColumns != _sizes.ThemeColumns;
+		if (rowsChanged)
+		{
+			_homeKey = string.Empty;
+			if (_allRows.Count > 0)
+			{
+				RenderHome();
+			}
+		}
+	}
+
+	private static void SetIfChanged(View view, Thickness margin)
+	{
+		if (view.Margin != margin)
+		{
+			view.Margin = margin; // a set of the same value still lays the view out again
+		}
+	}
+
+	private static void SetPaddingIfChanged(Layout layout, Thickness padding)
+	{
+		if (layout.Padding != padding)
+		{
+			layout.Padding = padding;
+		}
+	}
+
+	private void ApplyAllBooksSizes()
+	{
+		AllBooksHeader.Padding = new Thickness(_sizes.AllBooksBackLeft, BookBackTop, _sizes.AllBooksSide, 0);
+		AllBooksList.Margin = new Thickness(_sizes.AllBooksSide, 0);
+		AllBooksList.MaximumWidthRequest = _sizes.AllBooksMaxWidth;
+		if (AllBooksList.ItemsLayout is GridItemsLayout grid)
+		{
+			grid.Span = _sizes.AllBooksColumns;
+			grid.HorizontalItemSpacing = _sizes.AllBooksGapX;
+			grid.VerticalItemSpacing = _sizes.AllBooksGapY;
+		}
+
+		Resources[GridCoverRadiusKey] = _sizes.GridCoverRadius;
+		Resources[GridTitleSizeKey] = _sizes.GridTitle;
+	}
+
+	private const string GridCoverRadiusKey = "StoreGridCoverRadius";
+	private const string GridTitleSizeKey = "StoreGridTitleSize";
+
+	// The book page: the cover, the words and the rows take the shape's sizes; on a tablet the buttons sit under the title and info beside the cover (the iPad board).
+	private void ApplyBookPageSizes()
+	{
+		StoreSizes s = _sizes;
+		BookColumn.MaximumWidthRequest = s.BookMaxWidth;
+		BookBackHost.Margin = new Thickness(s.PageBackLeft, BookBackTop, 0, 0);
+		BookHeaderGrid.Padding = new Thickness(s.BookSide, 4, s.BookSide, 0);
+		BookHeaderGrid.ColumnSpacing = s.BookHeaderGap;
+		BookCoverBox.WidthRequest = s.BookCover;
+		BookCoverBox.HeightRequest = s.BookCover * 4 / 3;
+		BookCoverShape.CornerRadius = new CornerRadius(s.BookCoverRadius);
+		Grid.SetRowSpan(BookCoverBox, s.ButtonsBesideCover ? 2 : 1);
+		BookTitle.FontSize = s.BookTitle;
+		BookInfo.FontSize = s.BookInfo;
+		BookLanguages.FontSize = s.BookInfo;
+		PlaceBookButtons(s);
+		BookBlurb.FontSize = s.BookBlurb;
+		BookBlurb.Margin = new Thickness(s.BookSide, s.BookBlurbTop, s.BookSide, 0);
+		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);
+		ApplyBookSection(BookAuthorSection, BookAuthorTitle, BookAuthorRow, s.BookRowTop, 12);
+		ApplyBookSection(BookLikeSection, BookLikeTitle, BookLikeRow, s.BookRowTop, 12);
+		foreach (Border tile in BookInsideTiles.Children.OfType<Border>())
+		{
+			tile.WidthRequest = s.InsideTileWidth;
+			tile.HeightRequest = s.InsideTileHeight;
+		}
+
+		foreach (StoreCardView card in BookAuthorRow.Children.OfType<StoreCardView>().Concat(BookLikeRow.Children.OfType<StoreCardView>()))
+		{
+			card.CardWidth = s.BookRowCard;
+		}
+	}
+
+	private void ApplyBookSection(VerticalStackLayout section, Label title, HorizontalStackLayout row, double top, double gap)
+	{
+		section.Padding = new Thickness(0, top, 0, 0);
+		title.FontSize = _sizes.BookRowTitle;
+		title.Margin = new Thickness(_sizes.BookSide, 0);
+		row.Padding = new Thickness(_sizes.BookSide, 0);
+		row.Spacing = gap;
+	}
+
+	// The buttons are one view with a single parent: under the page's header on the phone, in the header grid's second row (beside the cover) on a tablet.
+	private void PlaceBookButtons(StoreSizes s)
+	{
+		bool inHeader = ReferenceEquals(BookButtons.Parent, BookHeaderGrid);
+		if (s.ButtonsBesideCover != inHeader)
+		{
+			((Layout)BookButtons.Parent).Remove(BookButtons);
+			if (s.ButtonsBesideCover)
+			{
+				BookHeaderGrid.Add(BookButtons, 1, 1);
+			}
+			else
+			{
+				BookColumn.Insert(1, BookButtons);
+			}
+		}
+
+		BookButtons.Padding = s.ButtonsBesideCover ? new Thickness(0, 8, 0, 0) : new Thickness(s.BookSide, 18, s.BookSide, 0);
+	}
+
+	// The Dino Plus page: one column, 476 inside the phone's 22 sides, 500 on a tablet, centred under the back button.
+	private void ApplyPlusSizes()
+	{
+		PlusBackHost.Margin = new Thickness(_sizes.PageBackLeft, BookBackTop, 0, 0);
+		PlusColumnStack.Padding = new Thickness(_sizes.PlusSide, _sizes.PlusTop, _sizes.PlusSide, 28);
+		PlusColumnStack.MaximumWidthRequest = _sizes.PlusColumn + (2 * _sizes.PlusSide);
+	}
+
+	// The member sheet: a bottom sheet on the phone, a centred pop-up with all corners round on a tablet; its content scrolls when the window is shorter than it.
+	private void ShapeMemberSheet()
+	{
+		bool popup = _sizes.PopupSheets;
+		MemberSheetCard.VerticalOptions = popup ? LayoutOptions.Center : LayoutOptions.End;
+		MemberSheetCard.HorizontalOptions = popup ? LayoutOptions.Center : LayoutOptions.Fill;
+		MemberSheetCard.WidthRequest = popup ? StoreLayout.SheetWidth(StoreRoot.Width, _sizes.MemberPopupWidth) : -1;
+		MemberSheetShape.CornerRadius = SheetCorners(popup);
+		MemberGrabber.IsVisible = !popup;
+		HostMemberColumn(popup);
+		if (popup)
+		{
+			_memberScroll.MaximumHeightRequest = Math.Max(MemberSheetScrollFloor, StoreLayout.SheetScrollMax(StoreRoot.Height, MemberSheetScrollShare, MemberSheetScrollFloor) - MemberSheetPadding);
+		}
+	}
+
+	// Only the tablet's pop-up scrolls. Every other shape keeps the 520 column directly in the card, centred as it was on origin/main (a Fill view with a maximum width inside a ScrollView is not centred).
+	private void HostMemberColumn(bool scrolls)
+	{
+		View host = scrolls ? _memberScroll : MemberColumn;
+		if (ReferenceEquals(MemberSheetCard.Content, host))
+		{
+			return;
+		}
+
+		MemberSheetCard.Content = null;
+		_memberScroll.Content = null;
+		if (scrolls)
+		{
+			_memberScroll.Content = MemberColumn;
+		}
+
+		MemberSheetCard.Content = host;
+	}
+}

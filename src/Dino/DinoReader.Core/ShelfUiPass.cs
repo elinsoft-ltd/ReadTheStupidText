@@ -97,9 +97,8 @@ public static class ShelfPageRules
     /// <summary>Slice 648 D: the content's own top edge keeps clear of the status bar and the notch beside a rail, and under a bar once the header row (which carried that inset) is gone.</summary>
     public static bool ContentKeepsTopInset(bool rail, bool barHeaderShown) => rail || !barHeaderShown;
 
-    /// <summary>Slice 648 D: the colour behind the system bars and the content host. Books is cream; Store and Settings are sand, except while a Store sub page (cream itself) fills the top, so no sand band shows above it.</summary>
-    public static bool ContentIsCream(CornerTab shownTab, bool storeSubPageOpen) =>
-        shownTab == CornerTab.Books || (shownTab == CornerTab.Store && storeSubPageOpen);
+    /// <summary>Slice 648: the colour behind the system bars and the content host. Books and the whole Store (every Store board) are cream; Playlists and Settings are sand.</summary>
+    public static bool ContentIsCream(CornerTab shownTab) => shownTab is CornerTab.Books or CornerTab.Store;
 
     /// <summary>Slice 648 D: a sub page of any tab hides the content title row beside a rail (the page has its own header).</summary>
     public static bool RailTitleRowShown(bool rail, bool settingsSubPage, bool playlistsSubPage, bool storeSubPage) =>

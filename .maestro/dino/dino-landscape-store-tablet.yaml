@@ -5,10 +5,12 @@
 # Against the old tablet-upright store ("[TabletUpright] store ... actionBelow=") the lines below never appear, so this flow fails on a build from before this part.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
-# Slice 648d: the Store is the home with phone layout on every size until part F, so there are no columns lines any more; the shape line carries the content width (540 upright, 990 sideways), and the tab stays open on rotation.
+# Slice 648 F2 (replaces the 648d line): the Store is the tablet's own shape (the Pad boards) with the phone's bottom bar, no rail, so the content is the whole window (800 upright, 1280 sideways); the shape line says so, and the tab stays open on rotation.
+# The old description above (one column of 76 dp cards upright, two sideways beside a rail) is gone with the old store: store-tablet.yaml walks the tablet store's screens, this flow keeps the rotation check.
 # expect-log: [Redesign] store content=
+# expect-log: shape=tablet
 appId: uk.sirous.dinoreader.dbg
-name: Store on a tablet is one column upright and two columns sideways
+name: Store on a tablet keeps its tab open and its tablet shape through a rotation
 onFlowComplete:
   - setOrientation: PORTRAIT
 ---
