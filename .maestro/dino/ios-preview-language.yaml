@@ -92,6 +92,20 @@ onFlowComplete:
     visible:
       id: StoreHome
     timeout: 30000
+# Run 50674205294: the home was short (one row), All books was on screen, and the helper's centred scroll gave up after 60 s.
+# So when All books is already on screen it is tapped straight away; the helper then sees StoreAllBooksPage and skips
+# its own scroll. On a long home (All books below the fold) the helper scrolls as before.
+- runFlow:
+    when:
+      visible:
+        id: StoreAllBooks
+    commands:
+      - tapOn:
+          id: StoreAllBooks
+      - extendedWaitUntil:
+          visible:
+            id: StoreAllBooksPage
+          timeout: 30000
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
