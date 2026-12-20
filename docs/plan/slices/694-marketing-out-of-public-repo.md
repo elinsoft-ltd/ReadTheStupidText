@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*Planned 2026-12-20. Parts A and D start after ClaudeSkills Slice 557 (global picture drawers) is merged and installed. Parts B and C can start now. No outside waits.*
+*In progress (wave 2026-12-20), draft PR.* Part A is being built.
 
 **Touches:** see each part.
 
@@ -43,8 +43,17 @@
 
 **A. Marketing repo, ad packs, reel kit, marketing skills**
 **Starts after:** ClaudeSkills Slice 557 merged and installed (the ad maker draws through the global one-picture drawer).
-**Touches, part A:** `docs/marketing/**`, `tools/dino/promo/**`, `docs/design/marketing/**`, `unused/**`, `.claude/skills/ad-builder/**`, `.claude/skills/dino-reel/**`, `.claude/skills/summary-of-the-day/**`, `.github/workflows/site-checks.yml`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/icon/make-icons.mjs`, `tools/dino/icon/icon-files.json`, `tools/dino/icon/expected-sizes.txt`, `tools/CLAUDE.md`, `CLAUDE.md`
+**Touches, part A:** `docs/marketing/**`, `tools/dino/promo/**`, `docs/design/marketing/**`, `unused/**`, `.claude/skills/ad-builder/**`, `.claude/skills/dino-reel/**`, `.claude/skills/summary-of-the-day/**`, `.github/workflows/site-checks.yml`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/icon/make-icons.mjs`, `tools/dino/icon/icon-files.json`, `tools/dino/icon/expected-sizes.txt`, `tools/CLAUDE.md`, `CLAUDE.md`, `.github/scripts/site-checks-needed.mjs`, `.github/scripts/site-checks-needed.test.mjs`, `.claude/merge-gate.json`, `.gitignore`, `tools/emulator/record-reel.ps1`, `worker/CLAUDE.md`, `docs/DEPLOYING.md`, `docs/analytics/ninjalog-queries.md`
 **Waits for:** none
+
+*Part A scope, decided by the coordinator at claim time (2026-12-20 19:58Z), from the premise check and A2's rule (keep what the icon tools, store tools and store listing skill read):*
+- Moves: `docs/marketing/**`, `docs/design/marketing/**`, `unused/**`, and from `tools/dino/promo/`: `reels/`, the music, `recordings/` and `linkedin/` (ad material).
+- Stays here, with its reader:
+  - `tools/dino/promo/store/**` is read by `store-screenshots.yml:189`, `.github/scripts/ios-sim-store-shots.sh:815`, the icon tools and the `store-listing` skill (line 147).
+  - `tools/dino/promo/linkedin/{a-deleted-feature,b-bedtime,c-five-weeks}/assets/images/dino-icon.png` (3 files) are read by `make-icons.mjs:52-54`, `icon-files.json`, `expected-sizes.txt`, `DinoIconFilesTests.cs:56`, `ship-targets.mjs:236`, `dinoreader.yml:38-39` and `release-dino.yml:90-91`. The rest of `linkedin/` moves.
+  - `tools/dino/promo/youtube/**` stays for now. Draft PRs #2291, #2292 and #2293 (Slice 664 parts D-F) edit `youtube/lib/strings.mjs`, and `tools-selftests.yml:403` runs it. It moves in B5.
+  - `tools/dino/promo/store-landscape/**` stays for now. It is store art, so it moves with the store pictures in part B (B5).
+- Touches gained from the premise check: `site-checks-needed.mjs` and its test (they skip `docs/marketing/`), `.claude/merge-gate.json` (its `docs/marketing/**` and `ad-builder` globs), `.gitignore` (`linkedin` lines), the comment in `record-reel.ps1`, and prose lines in `worker/CLAUDE.md`, `docs/DEPLOYING.md` and `docs/analytics/ninjalog-queries.md`.
 - [ ] **A1.** Create the private repo `elinsoft-ltd/dino-marketing` with `main` as trunk and its ruleset. Clone it to `D:\DinoMarketing`. Give it a `CLAUDE.md` that says what it holds and where the app repo is.
 - [ ] **A2.** Copy `docs/marketing/**`, `docs/design/marketing/**` and `unused/**` into it. Copy the parts of `tools/dino/promo/**` that only marketing uses (reels kit, music, recordings, YouTube helper). Commit and push there. Leave in this repo any `tools/dino/promo` file the icon tools or the store listing skill still read; list each such file in this slice with its reader.
 - [ ] **A3.** Move the `ad-builder`, `dino-reel` and `summary-of-the-day` skills and their tests to the new repo's `.claude/skills/`. Fix their paths. The reel maker calls `D:\ReadTheStupidText\tools\emulator\record-reel.ps1` (decision 4). The ad maker reads the listing text from `D:\ReadTheStupidText\docs\store-listings\dino`.
@@ -52,12 +61,13 @@
 - [ ] **A5.** Extend `check-no-tracked-books.mjs` (and its test) with the moved paths, so re-adding one fails a pull request.
 
 **B. Store screenshots and header art**
-**Touches, part B:** `docs/store-listings/screenshots/**`, `docs/store-listings/creative/**`, `.github/workflows/store-submit.yml`, `.github/workflows/store-screenshots.yml`, `tools/emulator/store-screenshots.ps1`, `tools/emulator/store-captions.ps1`, `tools/emulator/store-size-check.ps1`, `tools/test-test-targets.ps1`, `.claude/skills/store-listing/**`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`
+**Touches, part B:** `docs/store-listings/screenshots/**`, `docs/store-listings/creative/**`, `.github/workflows/store-submit.yml`, `.github/workflows/store-screenshots.yml`, `tools/emulator/store-screenshots.ps1`, `tools/emulator/store-captions.ps1`, `tools/emulator/store-size-check.ps1`, `tools/test-test-targets.ps1`, `.claude/skills/store-listing/**`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/promo/store-landscape/**`, `tools/dino/promo/youtube/**`, `.github/workflows/tools-selftests.yml`
 **Waits for:** A
 - [ ] **B1.** Copy the picture files of `docs/store-listings/screenshots/**` and `docs/store-listings/creative/**` into the marketing repo. `captions.json` and other text stay here.
 - [ ] **B2.** The screenshot and caption tools write into `D:\DinoMarketing` (or a path set in the environment in CI). The store listing skill points there.
 - [ ] **B3.** `store-submit.yml` (and any other workflow that reads the pictures) checks out the marketing repo with a read-only deploy key, stored as an Actions secret and in `D:\secrets`.
 - [ ] **B4.** Delete the moved pictures here and add the paths to the guard.
+- [ ] **B5.** Move `tools/dino/promo/store-landscape/**` and, once draft PRs #2291-#2293 have merged or closed, `tools/dino/promo/youtube/**` into the marketing repo. Drop or repoint the `tools-selftests.yml` youtube job (`tools-selftests.yml` and `tools/dino/promo/youtube/**` join part B's Touches). Then add both paths to the guard.
 
 **C. Book picture logs into the private book repo**
 **Touches, part C:** `docs/books/**`, `tools/dino/picture-log.ps1`, `tools/dino/picture-lessons/**`, `tools/dino/book-preview/model.mjs`, `.claude/skills/create-dino-story/**`, `.claude/skills/picture-lessons/**`, `.claude/skills/dino-storytelling/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/agents/dino-story-writer.md`, `.claude/agents/dino-story-reviewer.md`, `.claude/agents/picture-lessons.md`, `.claude/merge-gate.json`, `tools/CLAUDE.md`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`
