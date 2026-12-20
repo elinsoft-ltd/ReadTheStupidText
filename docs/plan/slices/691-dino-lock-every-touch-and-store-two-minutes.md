@@ -1,7 +1,7 @@
 ### Slice 691 — Dino: every touch keeps the grown-up lock open, and the Store gets 2 minutes
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed 2026-12-20).*
 
 **Touches:** `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/ShelfLockRules.cs`, `src/Dino/DinoReader.App/GrownUpMode.cs`, `src/Dino/DinoReader.App/LockTimer.cs`, `src/Dino/DinoReader.App/UiUsage.cs`, `src/Dino/DinoReader.App/GrownUpTouch.cs` (new), `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Preview.cs`, `src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs`, `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/lock.yaml`, `.maestro/dino/lock-store.yaml` (new), `tools/desktop-vm/checks/dino-lock-touch.ps1` (new)
 
