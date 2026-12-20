@@ -106,7 +106,7 @@ internal static class TestStore
 			return OpenCopyAsync(copyParts[0], copyParts[1], retitle: copyParts.Length > 2 && copyParts[2] == LastMark);
 		}
 
-		return assetName.StartsWith(AudioAssetPrefix, StringComparison.Ordinal) ? Task.FromResult<Stream>(new MemoryStream(FixturePack, writable: false)) : FileSystem.OpenAppPackageFileAsync(assetName);
+		return assetName.StartsWith(AudioAssetPrefix, StringComparison.Ordinal) ? Task.FromResult<Stream>(new MemoryStream(FixturePack(PackLanguageOf(assetName)), writable: false)) : FileSystem.OpenAppPackageFileAsync(assetName);
 	}
 
 	private const char CopyMark = '#';
@@ -355,7 +355,13 @@ internal static class TestStore
 		string? cover = await CoverUrlOfAsync(copy, story, manifest.Id);
 		var item = new StoreItem(manifest.Id, story.Title, story.Language, manifest.SchemaVersion, manifest.Version ?? 1, story.Pages.Count, null, cover, UrlScheme + AssetNameOf(stem), AgeMin: ageMin, AgeMax: ageMax, Tags: tags, Bytes: copy.Length, Audio: AudioListing(stem));
 		StoreItem sold = FakePurchases.Marked(Mode == TestStoreMode.Rich ? RichOf(item, stem) : item, stem); // Slice 346: sold when the fake-purchases hook says so
-		return sold.Sale == BookSale.Paid ? sold with { PreviewUrl = UrlScheme + AssetNameOf(stem) + PreviewSuffix } : sold; // Slice 648 E6: a paid test book lists its free preview, as the Worker's list does
+		if (sold.Sale != BookSale.Paid)
+		{
+			return sold;
+		}
+
+		StoreItem previewed = sold with { PreviewUrl = UrlScheme + AssetNameOf(stem) + PreviewSuffix }; // Slice 648 E6: a paid test book lists its free preview, as the Worker's list does
+		return Mode == TestStoreMode.Rich ? WithPreviewSound(previewed, stem) : previewed;
 	}
 
 	private const string RichAuthorOne = "Test Author One";
@@ -409,7 +415,29 @@ internal static class TestStore
 		return packs.Count > 0 ? packs : null;
 	}
 
-	private static AudioPackInfo FixtureListing(string stem) => new(1, FixturePack.Length, UrlScheme + AudioAssetPrefix + stem + ".zip");
+	private static AudioPackInfo FixtureListing(string stem, string language = AudioLanguage) =>
+		new(1, FixturePack(language).Length, UrlScheme + AudioAssetPrefix + stem + (language == AudioLanguage ? string.Empty : LanguageMark + language) + PackExtension);
+
+	private const char LanguageMark = '@';
+	private const string PackExtension = ".zip";
+	private const string PreviewSoundOther = "en"; // Slice 693: with AudioLanguage, the second language of a paid test book's preview sound
+
+	// A pack's language from its asset name (audio-<stem>.zip is AudioLanguage; audio-<stem>@<language>.zip is that language).
+	private static string PackLanguageOf(string assetName)
+	{
+		int mark = assetName.IndexOf(LanguageMark);
+		return mark < 0 ? AudioLanguage : assetName[(mark + 1)..^PackExtension.Length];
+	}
+
+	/// <summary>
+	/// Slice 693 (<c>test-store mode=rich</c>): a paid test book lists sound for its free preview, and for the book itself, in <see cref="AudioLanguage"/> and <c>en</c>, so a scripted flow can open a preview and switch its
+	/// language (the second language is added as a story language with the <c>shelf-audio</c> hook). The packs are the fixture ones, one clip each.
+	/// </summary>
+	private static StoreItem WithPreviewSound(StoreItem item, string stem)
+	{
+		var packs = new Dictionary<string, AudioPackInfo> { [AudioLanguage] = FixtureListing(stem), [PreviewSoundOther] = FixtureListing(stem, PreviewSoundOther) };
+		return item with { Audio = packs, PreviewAudio = packs };
+	}
 
 #if DEBUG
 	private static TestPackSchema? _packSchema;
@@ -419,16 +447,16 @@ internal static class TestStore
 #endif
 
 	// A pack of one clip for the book in AudioLanguage, built in memory (manifest v3 + a 4-byte clip), so the real pack store's size check, unzip, completeness check and rename all run.
-	private static readonly Lazy<byte[]> FixtureZip = new(BuildFixturePack);
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> FixtureZips = new();
 
-	private static byte[] FixturePack => FixtureZip.Value;
+	private static byte[] FixturePack(string language) => FixtureZips.GetOrAdd(language, BuildFixturePack);
 
-	private static byte[] BuildFixturePack()
+	private static byte[] BuildFixturePack(string language)
 	{
 		using var stream = new MemoryStream();
 		using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
 		{
-			string manifest = $$"""{"version":3,"book":"test","language":"{{AudioLanguage}}","entries":[{"index":0,"hash":"{{PremadeAudio.HashOf("x")}}","clip":"{{FixtureClip}}"}]}""";
+			string manifest = $$"""{"version":3,"book":"test","language":"{{language}}","entries":[{"index":0,"hash":"{{PremadeAudio.HashOf("x")}}","clip":"{{FixtureClip}}"}]}""";
 			using (var writer = new StreamWriter(zip.CreateEntry(PremadeAudio.ManifestFile).Open()))
 			{
 				writer.Write(manifest);
