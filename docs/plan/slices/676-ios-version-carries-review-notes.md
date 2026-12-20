@@ -1,7 +1,7 @@
 ### Slice 676 — Dino iOS: every new App Store version carries the App Review notes from the repo
 **Product:** Dino
 
-*Planned 2026-12-18; not started.*
+*In progress (claimed).*
 
 **Touches:** `.github/scripts/ios-review-cadence.mjs`, `.github/scripts/ios-review-cadence.test.mjs`, `docs/store-listings/dino/app-review-notes.md`
 
