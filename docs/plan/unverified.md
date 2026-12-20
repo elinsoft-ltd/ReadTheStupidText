@@ -46,6 +46,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 692: Dino: no phone notification pop-up when a story starts ([slice](slices/692-dino-no-notification-popup-during-story.md))
+- [owner] iPhone (physical): the real hold-and-sum gate leading to the notification page at first unlock (the simulator flow uses the unlock hook).
+- [owner] iPhone (physical): a real notification permission answer (the simulator used a push stand-in).
+
 ### Slice 671: Dino: fast feature reels with music ([slice](slices/671-dino-feature-reels-with-music.md))
 - [owner] Nobody has listened to any of the seven videos (the combined reel and the six single-feature ones): the sound was measured and checked by frame, never heard; only a person can judge the mix and the voice timing.
 - [phone] `tools/emulator/record-reel.ps1` has not been run on the emulator since its last changes (the `-MaxMinutes` watchdog, capped adb calls, the `wm size` read-back); part D built them as code only.

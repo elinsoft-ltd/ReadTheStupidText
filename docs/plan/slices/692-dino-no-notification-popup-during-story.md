@@ -1,7 +1,7 @@
 ### Slice 692 — Dino: no phone notification pop-up when a story starts; one answer, asked only of a grown-up
 **Product:** Dino
 
-*Built 2026-12-20 (PR #2286, not merged); checked on the Android emulators and the iPhone simulator, not on a physical phone.* (owner, 2026-12-20: "plan it and implement right away")
+*Built 2026-12-20, merged as PR #2286 (524871185) on 2026-12-20; checked on the Android emulators and the iPhone simulator, not on a physical phone.* (owner, 2026-12-20: "plan it and implement right away")
 
 **Touches:** `src/Dino/DinoReader.App/Platforms/Android/AndroidReadAloud.cs`, `src/Dino/DinoReader.Core/NewBooksPush.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.NewBooks.cs`, `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs`, `tests/Dino/DinoReader.Tests/UsageEventTests.cs`, `worker/events/lists.ts`, `worker/events/dino.ts`, `worker/events.test.mjs`, `.maestro/dino/notify-ask-onboarding.yaml`, `.maestro/dino/notify-ask-unlock.yaml`
 
@@ -59,7 +59,7 @@ Owner, 2026-12-20: on a new install they said no to new-book news in onboarding,
 - High #2 (privacy page said no count) applied: `site/dino/privacy.html`, `PRIVACY.md`, `STORE.md` and the test comment reworded.
 - High #3 and #4 and medium #1 are small and not fixed (listed below). No finding skipped.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-20)
 
 - Dino never asks the phone for the notification permission anywhere but the new-books page (`OnboardingNotifyPage.cs`) and the Settings switch (`NewBooksPushController.TurnOnAsync`); never at play time, and the old `dino.readaloud.notification.asked` key is read only, never written (Slice 692: docs/plan/slices/692-dino-no-notification-popup-during-story.md). A flow that checks for no pop-up must launch with notifications denied, or `permissions: all: allow` hides the bug.
 - A new `notify_ask` style event needs its list in `worker/events/lists.ts` equal to the app's `UsageDetail` list, and a line in `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md` (Slice 692).
@@ -71,12 +71,4 @@ Owner, 2026-12-20: on a new install they said no to new-book news in onboarding,
 
 #### Small review findings (not fixed)
 
-- tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:65 guard scan for the notification permission has holes (four markers, only `src/Dino`, controller file skipped whole) (reviews/dino-no-play-notification-popup-high.md #3)
-- src/Dino/DinoReader.App/OnboardingNotifyPage.cs:166 no test pins one `notify_ask` per answer and none for a closed page (reviews/dino-no-play-notification-popup-high.md #4)
-- site/dino/privacy.html:89 "counted the same whatever the answer" then an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1)
-- .maestro/dino/ios-notify-ask-unlock.yaml (reviews/dino-no-play-notification-popup-flows-medium.md, 0 important, 5 small):
-  - :107 the "no system dialog" check can't fail on iOS, which never had the play-time pop-up; `notify-ask-onboarding.yaml` on Android is the real guard.
-  - :96 nothing shows that the second unlock reached the first-unlock code, so "not back at a second unlock" is weak proof.
-  - :57 the menu tip after Not now is optional, and nothing asserts it stays away while the page is up.
-  - :24 no clean-up when the flow fails.
-  - :100 the 8 s wait isn't tied to the page's own retry loop.
+- 8 lines, moved to docs/plan/small-findings.md
