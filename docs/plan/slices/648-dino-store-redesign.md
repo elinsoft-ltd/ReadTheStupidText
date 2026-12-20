@@ -364,7 +364,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 #### Checked (part D)
 
 - `DinoReader.Tests` 6822 passed, 0 failed, 1 skipped on de5130a9f; `Shared.Tests` 1886 passed and an iOS Debug build with 0 errors on an earlier part D build.
-- Android emulator (Debug, de5130a9f) PASS: `dino-plus-page`, `store-book-page`, `store-restore`, `store-tags`, `store-home`, `paid-books`, `store-prices-retry`, `store-payment-required`, `store-server-errors`, `new-books-banner`, `store-not-for-sale` (with the uncommitted flow edit: it now scrolls up to the message, because the home keeps its scroll position), `after-onboarding-shelf-store`, `first-run-to-settings`, `dino-landscape-store`, `dino-landscape-store-tablet`. On 6b59e8b31 PASS: `subscription`, `subscription-big-shelf`. On older part D builds PASS: `store-tags-unknown`, `store-get-gate`.
+- Android emulator (Debug, de5130a9f) PASS: `dino-plus-page`, `store-book-page`, `store-restore`, `store-tags`, `store-home`, `paid-books`, `store-prices-retry`, `store-payment-required`, `store-server-errors`, `new-books-banner`, `store-not-for-sale` (with the flow edit of e8e169f73: it now scrolls up to the message, because the home keeps its scroll position), `after-onboarding-shelf-store`, `first-run-to-settings`, `dino-landscape-store`, `dino-landscape-store-tablet`. On 6b59e8b31 PASS: `subscription`, `subscription-big-shelf`. On older part D builds PASS: `store-tags-unknown`, `store-get-gate`.
 - iPhone simulator on de5130a9f PASS: `dino-plus-page` (run 50561784080), `store-book-page` (50561792744), `store-home` (50563713741). On 6b59e8b31: `subscription-big-shelf` (50556606596). On older part D builds: `ios-store-prices-retry` (50545113409), `ios-store-payment-required` (50545126305), `ios-store-server-errors` (50545139259), `ios-store-settings-restore` (50547593756).
 
 #### Known and accepted (part D)
@@ -385,7 +385,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 - The Plus page covers on a 360 dp phone.
 - Not run: `dino-redesign-store-settings` (fails on main, Slice 690) and `ios-subscription-flip` (known failure on main, Slice 689). The iPhone part of `subscription.yaml` cannot run on the simulator.
 
-#### To lift in the index pass (part D)
+#### Lifted 2026-12-20 (part D: rules in `src/Dino/DinoReader.App/CLAUDE.md` and `tools/CLAUDE.md`; findings in Slices 689 and 690)
 
 - For `src/Dino/DinoReader.App/CLAUDE.md`: `Fredoka-SemiBold.ttf` is a static wght=600 instance made with fontTools from `Fredoka.ttf`; regenerate it if that changes. Bold Fredoka text goes through `DinoFonts.ApplyBold`, never only a Bold attribute. Never set a child's HeightRequest from SizeChanged inside a CollectionView cell: use `AspectRatioView`. A Grid's MaximumWidthRequest only clamps the result, star columns resolve from the unclamped width, and a Fill view with a finite maximum width is centred. HorizontalStackLayout and Auto columns give children unlimited width: use `Auto,*`. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 - For the test rules: after a device run read `[Layout] slow page=` in the log; a count that keeps climbing is an app bug even when the flow passes. On the iPhone simulator the real store list is read before the pretend store, so a flow leaves at least one book unsold.
