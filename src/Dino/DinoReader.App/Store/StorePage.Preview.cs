@@ -35,6 +35,7 @@ public partial class StorePage
 			return;
 		}
 
+		PromotePeek(row); // Slice 648 F3 review 3: a fold while the preview loads or plays must keep this book, so the right pane's first book becomes an opened one
 		_previewBusy = true;
 		SetPreviewFailed(false);
 		try

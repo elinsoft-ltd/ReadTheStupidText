@@ -31,10 +31,6 @@ public static class SettingsLayout
     public static int SettingsColumns(double windowWidth, FoldScreen screen) =>
         FoldLayout.SettingsColumns(FoldLayout.EffectiveScreen(screen, windowWidth)) ?? OneStoreColumn;
 
-    /// <summary>The inner store's books: one column on a foldable's inner screen (DI2: two leave the titles too narrow); else <see cref="StoreColumns(double)"/>. A window under 600 wide gets the outer result.</summary>
-    public static int StoreColumns(double contentWidth, double windowWidth, FoldScreen screen) =>
-        FoldLayout.EffectiveScreen(screen, windowWidth).IsInner ? FoldLayout.InnerStoreBookColumns : StoreColumns(contentWidth);
-
     /// <summary>The width of the column right of the rail (the whole window under a tab bar).</summary>
     public static double ContentWidth(double windowWidth, double railWidth) => Math.Max(0, windowWidth - railWidth);
 

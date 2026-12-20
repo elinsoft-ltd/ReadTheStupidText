@@ -34,6 +34,7 @@ public partial class StorePage
 	private void RenderHome()
 	{
 		StoreHomePlan<StoreRow> plan = StoreHome.Plan(_allRows, r => r.Item, _justArrivedIds);
+		_firstHomeBook = plan.Free.FirstOrDefault() ?? plan.Highlights.Select(h => h.Books.FirstOrDefault()).FirstOrDefault(b => b is not null); // Slice 648 F3 (D3): the right pane's first book is the home's first row's first book
 		HomeAllBooksLabel.Text = AppResources.Store_AllBooks;
 		SemanticProperties.SetDescription(HomeAllBooksPress, AppResources.Store_AllBooks);
 		string key = HomeKeyOf(plan);

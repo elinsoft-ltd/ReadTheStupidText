@@ -116,6 +116,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_shelfHeader.Fitted += LogShelf;
 		_tabs.TabRequested += OnTabRequested;
 		_tabs.LockRequested += OnLockRequested;
+		_tabs.SizeChanged += OnTabsSizeChanged;
 		_tabs.HandlerChanged += (_, _) => { if (_tabs.Handler is not null) { Replay(); } }; // work that waited for the tabs' native side
 		GalleryRoot.Children.Insert(0, _tabs);
 		_tabs.IsVisible = false;
@@ -1259,7 +1260,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// The Store tab shows All books, a book page or the Dino Plus page (the two bottom sheets are not sub pages).
-	private bool StoreSubPageOpen => ShownTab == CornerTab.Store && _store is { SubPageOpen: true };
+	private bool StoreSubPageOpen => ShownTab == CornerTab.Store && _store is { HeaderStepsAside: true }; // Slice 648 F3: also in two panes, where the home draws its own title
 
 	private bool _storeSubPageShown; // what the header row and the bar colours were last set for
 
@@ -2639,6 +2640,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			if (_store is null)
 			{
 				_store = _services.GetRequiredService<StorePage>();
+				_store.HomeListLaidOut += OnTabsSizeChanged; // Slice 648 F3: the list's own layout (and the bar's place) decides its clearance
 				_store.SubPageChanged += RequestTab; // Slice 648 D item 1: All books, a book page or the Plus page opened or closed: the bar's header row steps aside or comes back
 			}
 
@@ -2706,6 +2708,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_playlists?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth));
 		_playlists?.ApplyWindow(_windowSize.Width, _windowSize.Height);
 		_settingsTab?.ApplyShape(_windowSize.Width, _windowSize.Height);
+		ApplyTwoPaneBar();
 		bool headerVisible = ShelfPageRules.RailTitleRowShown(_chrome.IsRail, settingsSub, playlistsSub, storeSub);
 		if (ContentHeader.IsVisible != headerVisible)
 		{
@@ -2714,6 +2717,55 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		MainThreadSpans.AfterLayout(nameof(ApplyTabShape), this); // Slice 606 part 2, Debug: the platform layout that follows (b: 771 ms after this returned)
 	}
+
+	// Slice 648 F3 (D4, board DuoMain): the menu is the bottom bar on every tab of an unfolded fold-out phone. In the Store it stands under the left pane only, and only on the home (the boards draw none on All books, the preview or Dino Plus);
+	// on Books, Playlists and Settings it spans the width. Written only when it changed, so a repeat pass lays nothing out again.
+	private void ApplyTwoPaneBar()
+	{
+		// The rail holds the tabs itself, so it never takes the left-pane look: a chrome that turned into the rail (the corner locked on an unfolded fold-out phone) undoes the bar's two-pane width, alignment and hidden state here.
+		bool panes = !_chrome.IsRail && ShownTab == CornerTab.Store && _store is { TwoPanes: true };
+		LayoutOptions horizontal = panes ? LayoutOptions.Start : LayoutOptions.Fill;
+		double width = panes ? _store!.LeftPaneWidth : -1;
+		bool visible = !panes || _store!.BarShown;
+		ApplyTwoPaneStack(panes, visible);
+		if (_tabs.HorizontalOptions != horizontal)
+		{
+			_tabs.HorizontalOptions = horizontal;
+		}
+
+		if (Math.Abs(_tabs.WidthRequest - width) > 0.5)
+		{
+			_tabs.WidthRequest = width;
+		}
+
+		if (_tabs.IsVisible != visible)
+		{
+			_tabs.IsVisible = visible;
+		}
+	}
+
+	// Slice 648 F3 (board DuoMain): in two panes the store fills the window's full height (the right pane and the pane line run to the bottom) and only the left column leaves the bar's height free. The content host spans the bar's row and sits
+	// under the bar (ZIndex), the bar stays on top and tappable; the home's list gets the bar's measured height as its bottom margin while the bar shows. The bar's height depends on the bar alone, so the margin written from its SizeChanged
+	// never changes the size it came from. Elsewhere (phone, tablet, Windows, Books, Playlists, Settings) the content keeps its own row above the bar, as before.
+	private void ApplyTwoPaneStack(bool panes, bool barVisible)
+	{
+		int barSpan = panes ? 2 : 1;
+		int span = _chrome.IsRail ? GalleryRoot.RowDefinitions.Count : barSpan; // beside a rail the host fills every row, as ApplyChromeCore set it
+		if (Grid.GetRowSpan(ContentHost) != span)
+		{
+			Grid.SetRowSpan(ContentHost, span);
+		}
+
+		int hostZ = panes ? -1 : 0;
+		if (ContentHost.ZIndex != hostZ)
+		{
+			ContentHost.ZIndex = hostZ;
+		}
+
+		_store?.ApplyBarClearance(GalleryRoot, panes && barVisible ? _tabs.Y : null); // the bar is a child of GalleryRoot (row 2), so its Y is its top edge there
+	}
+
+	private void OnTabsSizeChanged(object? sender, EventArgs e) => ApplyTwoPaneBar();
 
 	private void OnOpenRequested(object? sender, EventArgs e) => BackgroundWork.Run(FallbackArea.Ui, () => OpenRequestedAsync(sender), FallbackReason.TapFailed);
 

@@ -9,6 +9,9 @@ namespace DinoReader;
 public interface ITextLineSource
 {
 	TextLines? Read(Label label);
+
+	/// <summary>Slice 648 F3: puts a line-height multiplier (of the font's own line height) on the label's native view, now. A label holding FormattedText does not redraw when only <c>Label.LineHeight</c> changes. No native view or no reader: nothing happens.</summary>
+	void SetLineSpacing(Label label, double multiplier);
 }
 
 /// <summary>The reader for this platform; Windows has none yet, so its card keeps the capped height and does not follow the reading.</summary>
@@ -28,5 +31,9 @@ public static class TextLineSources
 internal sealed class NoTextLineSource : ITextLineSource
 {
 	public TextLines? Read(Label label) => null;
+
+	public void SetLineSpacing(Label label, double multiplier)
+	{
+	}
 }
 #endif

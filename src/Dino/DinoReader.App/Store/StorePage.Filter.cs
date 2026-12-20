@@ -211,7 +211,7 @@ public partial class StorePage
 			StrokeThickness = 2,
 			StrokeShape = new RoundRectangle { CornerRadius = SheetChipRadius },
 			Content = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, Children = { tick, label } },
-			AutomationId = panel ? null : "FilterSheet" + StoreHomeText.ChoiceId(choice),
+			AutomationId = (panel ? "FilterPanel" : "FilterSheet") + StoreHomeText.ChoiceId(choice), // Slice 648 F3: the Duo's always-open filters are tapped by the fold flow
 		};
 		void Toggle()
 		{

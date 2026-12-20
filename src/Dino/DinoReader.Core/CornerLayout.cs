@@ -137,11 +137,14 @@ public static class CornerLayout
         return !foldable && shape.IsTablet ? shape with { Kind = ChromeKind.Bar, RailWidth = 0 } : shape;
     }
 
-    /// <summary>The corner's chrome on a foldable's screen: the inner screen keeps its 230 rail (part F3), every other screen is <see cref="CornerChromeOf(double, double, bool, bool)"/>.</summary>
+    /// <summary>
+    /// The corner's chrome on a foldable's screen: the inner screen's menu is the bottom bar on every tab, as on a tablet (Slice 648 F3, D4: it never jumps from the side to the bottom when the store opens; the family stays the inner screen's, so
+    /// the Books grid keeps the shelf's four columns, one grid in both lock states); every other screen is <see cref="CornerChromeOf(double, double, bool, bool)"/>. The kids' shelf keeps its rail (<see cref="ChromeOf(double, double, bool, FoldScreen)"/>).
+    /// </summary>
     public static ChromeShape CornerChromeOf(double width, double height, bool windows, FoldScreen screen) =>
-        FoldLayout.EffectiveScreen(screen, width).IsInner ? ChromeOf(width, height, windows, screen) : CornerChromeOf(width, height, windows, screen.IsFoldable);
+        FoldLayout.EffectiveScreen(screen, width).IsInner ? ChromeOf(width, height, windows, screen) with { Kind = ChromeKind.Bar, RailWidth = 0 } : CornerChromeOf(width, height, windows, screen.IsFoldable);
 
-    /// <summary>The sizes of <paramref name="shape"/> on a foldable's screen: the inner screen's tabs are 44 high and its Books gap is the mock's (14 Duo, 12 Folds); else <see cref="SizesOf(ChromeShape)"/>.</summary>
+    /// <summary>The sizes of <paramref name="shape"/> on a foldable's screen: the inner screen's Books gap is the mock's (14 Duo, 12 Folds), and its rail (the kids' shelf's) has 44 high tabs; else <see cref="SizesOf(ChromeShape)"/>. The corner's bar on the inner screen is the tablet's bar.</summary>
     public static CornerSizes SizesOf(ChromeShape shape, double width, FoldScreen screen)
     {
         FoldScreen effective = FoldLayout.EffectiveScreen(screen, width);
@@ -150,7 +153,8 @@ public static class CornerLayout
             return SizesOf(shape);
         }
 
-        return SizesOf(shape) with { RailWidth = FoldLayout.InnerCornerRail, TabHeight = FoldLayout.InnerCornerTabHeight, GapX = FoldLayout.CornerBookGap(effective) ?? 0 };
+        CornerSizes sizes = SizesOf(shape) with { GapX = FoldLayout.CornerBookGap(effective) ?? 0 };
+        return shape.IsRail ? sizes with { RailWidth = FoldLayout.InnerCornerRail, TabHeight = FoldLayout.InnerCornerTabHeight } : sizes;
     }
 
     /// <summary>The Books columns on a foldable's screen (outer 4, Ultra 3; inner 5, Ultra 4); else <see cref="BookColumns(ChromeShape, double)"/>.</summary>

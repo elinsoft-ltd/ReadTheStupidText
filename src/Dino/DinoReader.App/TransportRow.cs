@@ -106,18 +106,41 @@ public sealed class TransportRow : StackLayout
 		}
 	}
 
+	/// <summary>Slice 648 F3 (board DuoPreview): the free preview's right pane draws the three buttons 56, 72 and 56 with 28 between (and 14 above, 22 below).</summary>
+	public bool Duo
+	{
+		get => _duo;
+		set
+		{
+			if (value == _duo)
+			{
+				return;
+			}
+
+			_duo = value;
+			Resize();
+		}
+	}
+
+	private bool _duo;
+	private const double DuoSkipSize = 56;
+	private const double DuoPlaySize = 72;
+	private const double DuoSkipIconSize = 26;
+	private const double DuoPlayGlyphSize = 30;
+
 	private void Resize()
 	{
 		Orientation = _rail ? StackOrientation.Vertical : StackOrientation.Horizontal;
 		VerticalOptions = _rail ? LayoutOptions.Center : LayoutOptions.End;
-		Spacing = _rail ? RailGap : _compact ? CompactGap : _wide ? WideGap : Gap;
-		Padding = _rail ? default : _compact ? new Thickness(0, 4, 0, 12) : new Thickness(0, 12, 0, 26);
-		Size(_previous, _compact ? CompactSkipSize : SkipSize);
-		Size(_next, _compact ? CompactSkipSize : SkipSize);
-		Size(_play, _compact ? CompactPlaySize : PlaySize);
-		_previousIcon.Size = _compact ? CompactSkipIconSize : SkipIconSize;
-		_nextIcon.Size = _compact ? CompactSkipIconSize : SkipIconSize;
-		_glyph.Size = _compact ? CompactPlayGlyphSize : PlayGlyphSize;
+		Spacing = _rail ? RailGap : _duo ? StoreLayout.DuoPreviewControlGap : _compact ? CompactGap : _wide ? WideGap : Gap;
+		Padding = _rail ? default : _duo ? new Thickness(0, 14, 0, 22) : _compact ? new Thickness(0, 4, 0, 12) : new Thickness(0, 12, 0, 26);
+		double skip = _duo ? DuoSkipSize : _compact ? CompactSkipSize : SkipSize;
+		Size(_previous, skip);
+		Size(_next, skip);
+		Size(_play, _duo ? DuoPlaySize : _compact ? CompactPlaySize : PlaySize);
+		_previousIcon.Size = _duo ? DuoSkipIconSize : _compact ? CompactSkipIconSize : SkipIconSize;
+		_nextIcon.Size = _duo ? DuoSkipIconSize : _compact ? CompactSkipIconSize : SkipIconSize;
+		_glyph.Size = _duo ? DuoPlayGlyphSize : _compact ? CompactPlayGlyphSize : PlayGlyphSize;
 	}
 
 	private static void Size(Border circle, double size)

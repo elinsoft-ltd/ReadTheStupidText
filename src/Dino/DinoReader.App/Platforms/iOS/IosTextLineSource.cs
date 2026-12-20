@@ -13,6 +13,28 @@ namespace DinoReader;
 /// </summary>
 public sealed class IosTextLineSource : ITextLineSource
 {
+	// The same multiplier on the attributed text's paragraph style (LineHeightMultiple multiplies the font's own line height, as MAUI's own WithLineHeight does for Label.LineHeight), then the measure is asked again. Not run on a simulator in this slice.
+	public void SetLineSpacing(Label label, double multiplier)
+	{
+		if (label.Handler?.PlatformView is not UILabel { AttributedText: { Length: > 0 } text } view)
+		{
+			return;
+		}
+
+		var mutable = new NSMutableAttributedString(text);
+		NSParagraphStyle? existing = mutable.GetAttribute(UIStringAttributeKey.ParagraphStyle, 0, out _) as NSParagraphStyle;
+		if (existing is not null && Math.Abs((double)existing.LineHeightMultiple - multiplier) < 0.0005)
+		{
+			return; // the paragraph style already has it: no new measure
+		}
+
+		NSMutableParagraphStyle style = existing?.MutableCopy() as NSMutableParagraphStyle ?? new NSMutableParagraphStyle();
+		style.LineHeightMultiple = (nfloat)multiplier;
+		mutable.AddAttribute(UIStringAttributeKey.ParagraphStyle, style, new NSRange(0, mutable.Length));
+		view.AttributedText = mutable;
+		label.InvalidateMeasure();
+	}
+
 	public TextLines? Read(Label label)
 	{
 		if (label.Handler?.PlatformView is not UILabel view || view.AttributedText is not { Length: > 0 } text || label.Width <= 0)
