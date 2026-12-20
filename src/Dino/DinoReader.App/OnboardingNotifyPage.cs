@@ -31,6 +31,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 
 	private readonly Func<bool?, Task> _answered;
 	private readonly bool _onboarding;
+	private readonly UsageCounter _usage;
 	private readonly ExternalActivityGuard _external;
 	private bool _saidYes; // a yes was tapped: it is saved (or being saved), so closing the page now is an answer
 	private readonly BusyGuard _busy = new();
@@ -41,8 +42,9 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	private readonly VerticalStackLayout _centre = new() { Spacing = 18, Padding = new Thickness(28, 0), VerticalOptions = LayoutOptions.Center };
 	private readonly VerticalStackLayout _foot = new() { Spacing = 10, Padding = new Thickness(24, 0, 24, 30) };
 
-	public OnboardingNotifyPage(StoreClient store, ExternalActivityGuard external, bool onboarding, Func<bool?, Task> answered)
+	public OnboardingNotifyPage(StoreClient store, ExternalActivityGuard external, UsageCounter usage, bool onboarding, Func<bool?, Task> answered)
 	{
+		_usage = usage;
 		_external = external;
 		_onboarding = onboarding;
 		_answered = answered;
@@ -98,7 +100,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		_centre.Children.Add(Text(16, Soft, bold: false, AppResources.NewBooksPush_OfferBody));
 		_centre.Children.Add(new VerticalStackLayout { Spacing = 6, Children = { ExampleCard(), Text(12, Soft, bold: false, AppResources.NewBooksPush_AskExample) } });
 		var yes = new CoralButton { AutomationId = "NotifyAskYes", Text = AppResources.NewBooksPush_OfferYes, TextSize = YesTextSize };
-		yes.Clicked += (_, _) => Run(YesAsync); // no-tap-count: a kids' app sends no usage count about push; the onboarding step is counted by its route
+		yes.Clicked += (_, _) => Run(YesAsync); // no-tap-count: the answer is counted once (notify_ask) in YesAsync, not per tap; the onboarding step is counted by its route
 		Button notNow = TextButton("NotifyAskNotNow", AppResources.NewBooksPush_OfferNo);
 		notNow.Clicked += (_, _) => Run(NotNowAsync); // no-tap-count: as above
 		Foot(yes, notNow);
@@ -141,6 +143,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 			return true;
 		});
 		Log($"yes state={state}");
+		CountAnswer(UsageDetail.NotifyYesAnswer(state)); // the one place a yes is counted: DoneBlockedAsync (back from the phone's settings) does not count again
 		if (state == PushSwitchState.BlockedByPhone)
 		{
 			ShowBlocked();
@@ -155,8 +158,13 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		// The no is saved before this call returns. Leaving the topic and deleting the token can take many seconds and is retried at every start, so the page does not wait.
 		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.TurnOffAsync, FallbackReason.StoreFailed);
 		Log("not now");
+		CountAnswer(UsageDetail.NotifyNotNow);
 		await _answered(false);
 	}
+
+	// Slice 692: one count per answer (Yes or Not now), through UsageCounter (production only). A page closed by the lock or the background never gets here.
+	private void CountAnswer(string answer) =>
+		_usage.RecordGeneral(DinoReader.Core.UsageEventName.NotifyAsk, LanguageChoice.Current(), UsageDetail.NotifyAsk(_onboarding, answer));
 
 	private async Task DoneBlockedAsync()
 	{

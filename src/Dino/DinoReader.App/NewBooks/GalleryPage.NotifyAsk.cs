@@ -19,7 +19,7 @@ public partial class GalleryPage
 
 	private void AfterFirstUnlock()
 	{
-		if (NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice)[0] != UnlockStep.NotifyAsk)
+		if (NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked)[0] != UnlockStep.NotifyAsk)
 		{
 			ArmMenuTip();
 			return;
@@ -78,7 +78,7 @@ public partial class GalleryPage
 	private async Task<bool> ShowNotifyAskAsync()
 	{
 		var closed = new TaskCompletionSource<bool?>();
-		var page = new OnboardingNotifyPage(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<ExternalActivityGuard>(), onboarding: false, answer =>
+		var page = new OnboardingNotifyPage(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<ExternalActivityGuard>(), _services.GetRequiredService<UsageCounter>(), onboarding: false, answer =>
 		{
 			closed.TrySetResult(answer);
 			return Task.CompletedTask;

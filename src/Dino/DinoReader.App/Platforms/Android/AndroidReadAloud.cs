@@ -7,13 +7,10 @@ namespace DinoReader;
 
 /// <summary>
 /// Slice 477: the Android side of <see cref="ReadAloudHost"/>. Every card goes to the one <see cref="ReadAloudLifecycle"/> (<see cref="ReadAloudService.State"/>), which says what to do: start <see cref="ReadAloudService"/> as a foreground
-/// service (the app is in front at that moment: a read starts from a tap or the auto-start), or execute a step on the running one. On Android 13+ the notification permission is asked once, the first time a read starts; a "no" only hides the notification, the service still keeps the read alive.
+/// service (the app is in front at that moment: a read starts from a tap or the auto-start), or execute a step on the running one. Slice 692: this class never asks the phone for the notification permission (only the new-books page and the Settings switch do); without it the media card may stay hidden, the service still keeps the read alive.
 /// </summary>
 internal sealed class AndroidReadAloud : IReadAloudPlatform
 {
-	private const string AskedKey = "dino.readaloud.notification.asked";
-	private const int PermissionRequestCode = 4771;
-
 	public static void Install() => ReadAloudHost.Platform = new AndroidReadAloud();
 
 	public void Show(ReadAloudCard card, string title, string? coverFile, long generation, bool immediate)
@@ -72,7 +69,6 @@ internal sealed class AndroidReadAloud : IReadAloudPlatform
 
 	private static void StartService(string title)
 	{
-		AskNotificationPermissionOnce();
 		try
 		{
 			Context context = global::Android.App.Application.Context;
@@ -89,23 +85,5 @@ internal sealed class AndroidReadAloud : IReadAloudPlatform
 			System.Diagnostics.Trace.TraceError($"ReadAloudService start refused: {ex.GetType().Name}");
 #endif
 		}
-	}
-
-	// Android 13 and later: the notification is runtime-permissioned. Asked once per install, never again (a "no" is final; the foreground service works without it).
-	private static void AskNotificationPermissionOnce()
-	{
-		if (!OperatingSystem.IsAndroidVersionAtLeast(33) || Preferences.Default.Get(AskedKey, false))
-		{
-			return;
-		}
-
-		Activity? activity = Platform.CurrentActivity;
-		if (activity is null || activity.CheckSelfPermission(global::Android.Manifest.Permission.PostNotifications) == Permission.Granted)
-		{
-			return;
-		}
-
-		Preferences.Default.Set(AskedKey, true);
-		activity.RequestPermissions([global::Android.Manifest.Permission.PostNotifications], PermissionRequestCode);
 	}
 }
