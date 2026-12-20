@@ -930,6 +930,16 @@ test('every workflow that reads the books uses the shared step, and none of them
     }
 });
 
+// Slice 648 E: six books' clips (one line each) went over the 128 KB Linux allows in one environment value, and the step did not start (run 50586006446).
+test('the clips the previews need reach the shared step as a file, never as one value', () => {
+    const text = readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8');
+    assert.match(text, /include-file: \$\{\{ runner\.temp \}\}\/preview-clips\.txt/);
+    assert.doesNotMatch(text, /steps\.needs\.outputs\.includes|^\s+cat "\$RUNNER_TEMP\/preview-clips\.txt"/m);
+    const action = readFileSync(`${WORKFLOWS_DIR}../actions/dino-content/action.yml`, 'utf8');
+    assert.match(action, /INCLUDE_FILE: \$\{\{ inputs\.include-file \}\}/);
+    assert.match(action, /done < "\$INCLUDE_FILE"/);
+});
+
 test('pr-gate.yml runs on every pull request (no path filter), so a picture-only PR still has a check to wait on', () => {
     const text = readFileSync(`${WORKFLOWS_DIR}pr-gate.yml`, 'utf8');
     assert.doesNotMatch(text, /^\s+paths(-ignore)?:/m);

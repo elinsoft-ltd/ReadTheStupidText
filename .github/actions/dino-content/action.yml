@@ -8,8 +8,14 @@ inputs:
   include:
     description: >
       Newline-separated include patterns (content/dino/*/audio/*/manifest.json). They go unchanged to
-      `content.mjs pull --from-bucket --include`.
-    required: true
+      `content.mjs pull --from-bucket --include`. Short lists only: Linux refuses to start a step when one value is over 128 KB; a list that grows goes through `include-file`.
+    required: false
+    default: ''
+  include-file:
+    description: >
+      Path of a file with more include patterns, one per line, for a list too long for `include` (the clips of several books). A named file that is missing stops the step.
+    required: false
+    default: ''
   plain-binaries:
     description: >
       The pictures, covers, characters, inside and quick files are placed for real (every file but audio and high-res), and
@@ -60,6 +66,7 @@ runs:
       shell: bash
       env:
         INCLUDE: ${{ inputs.include }}
+        INCLUDE_FILE: ${{ inputs.include-file }}
         PLAIN_BINARIES: ${{ inputs.plain-binaries }}
         DINO_CONTENT_R2_ACCOUNT_ID: ${{ inputs.r2-account-id }}
         DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ inputs.r2-read-access-key-id }}
@@ -74,6 +81,15 @@ runs:
         while IFS= read -r pattern; do
           [ -n "${pattern//[[:space:]]/}" ] && args+=(--include "$pattern")
         done <<< "$INCLUDE"
+        if [ -n "$INCLUDE_FILE" ]; then
+          if [ ! -f "$INCLUDE_FILE" ]; then
+            echo "::error::The include list file does not exist: $INCLUDE_FILE"
+            exit 1
+          fi
+          while IFS= read -r pattern || [ -n "$pattern" ]; do
+            [ -n "${pattern//[[:space:]]/}" ] && args+=(--include "$pattern")
+          done < "$INCLUDE_FILE"
+        fi
         if [ "$PLAIN_BINARIES" = true ]; then
           # The files in a book's root and its pictures, characters, inside and quick folders, as real bytes.
           for pattern in 'content/dino/*/*' 'content/dino/*/pictures/**' 'content/dino/*/characters/**' 'content/dino/*/inside/**' 'content/dino/*/quick/**'; do

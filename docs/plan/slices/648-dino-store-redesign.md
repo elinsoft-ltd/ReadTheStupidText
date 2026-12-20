@@ -491,6 +491,10 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 - [chrome] The remaining 13 books' previews: the job adds 6 per run, daily at 03:30 UTC and when this half merges. Read live 2026-12-20: the list has `previewUrl` and 18 `previewAudio` languages for 6 paid books (run 50574487309 of `dino-store.yml`), and a paid book's `download`, `audio` and `listen` still answer 402 (preview 200).
 
+#### Fixed after the merge (part E, server half, 2026-12-20)
+
+- Run 50586006446 of `dino-store.yml` (the app half's merge) put 6 more books' previews live with no voices: the list of 2992 clips went to the shared step as one value, over the 128 KB Linux allows, so the step did not start ("Argument list too long"). The list now goes as a file (`include-file` of `.github/actions/dino-content`). The preview plan still lists those 6 books (their languages have no preview sound), so they get their voices within the next few runs (6 books a run; 13 of 19 paid books wait: these 6, and 7 with no preview yet).
+
 #### Not yet verified (part E, app half)
 
 - [phone] A preview of a live store book with its real voices on Android and iOS (the test store's previews have no sound packs, so every run so far was silent).
