@@ -1,7 +1,7 @@
 ### Slice 688 — Dino: a book's spoken title, ending and "now, the story" line can have a reading-only spelling
 **Product:** Dino
 
-*In progress: tooling merged, items 4-5 follow with the owner's pick.*
+*Built 2026-12-20: tooling merged as PR #2249, the owner's pick and clips as PR #2282 (b54f24f7).*
 
 **Touches:** `tools/dino/premade-audio/audio_cast.py`, `tools/dino/premade-audio/generate.py`, `tools/dino/premade-audio/clip_manifest.py`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/premade-audio/README.md`, `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs`, `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs`, `tests/Dino/DinoReader.Tests/` (the audio-alignment test file, found when built), `content/dino/good-enough/audio-cast.json`, `content/dino/good-enough/audio/fa/` (new clips, manifest, listening track), `docs/books/fa-glossary.md`
 
@@ -52,12 +52,7 @@ design-ok: the link below is a private listening page (audio clips and a pick pe
 - Checks: Python 152 run, 2 fail (the same two fail on `origin/main`); AudioAlignment tests 26 passed; `check-reader-schema` nothing to raise; `check-audio` on all 391 books clean.
 
 #### Small review findings (not fixed)
-- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:191` cast path rebuilt as `<audio folder>/../../audio-cast.json` (reviews/s688-high.md #2)
-- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:206` `SpokenSaysIn` throws on a non-string `say` (reviews/s688-high.md #3)
-- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:191` magic strings where constants exist (reviews/s688-high.md #4)
-- `tools/dino/premade-audio/test_premade_audio.py:289` the variants test does not test its name (reviews/s688-high.md #5)
-- `docs/plan/slices/688-dino-spoken-piece-reading-spelling.md:30` the "fail on main" line was unchecked; now confirmed on `origin/main` by the implement agent (reviews/s688-high.md #6)
-- `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs:102` an empty-string manifest `say` is reported stale (reviews/s688-medium.md #1)
+- 6 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 - [phone] none; no app code changes.

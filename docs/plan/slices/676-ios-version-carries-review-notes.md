@@ -1,7 +1,7 @@
 ### Slice 676 — Dino iOS: every new App Store version carries the App Review notes from the repo
 **Product:** Dino
 
-*Built 2026-12-20, not yet verified against the real App Store Connect API; not merged.*
+*Built 2026-12-20, merged as PR #2295 (df60d512); not yet verified against the real App Store Connect API.*
 
 **Touches:** `.github/scripts/ios-review-cadence.mjs`, `.github/scripts/ios-review-cadence.test.mjs`, `docs/store-listings/dino/app-review-notes.md`
 

@@ -46,6 +46,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 676: Dino iOS: every new App Store version carries the App Review notes from the repo ([slice](slices/676-ios-version-carries-review-notes.md))
+- [session] After the next iOS version is created, an API read shows its App Review notes equal the text block of `docs/store-listings/dino/app-review-notes.md`.
+- [session] Apple's real behaviour: whether `GET /v1/appStoreVersions/{id}/appStoreReviewDetail` answers 200 with null data or 404, and whether a created review detail needs contact fields (the code copies them from the newest earlier version).
+
 ### Slice 691: Dino: every touch keeps the grown-up lock open, and the Store gets 2 minutes ([slice](slices/691-dino-lock-every-touch-and-store-two-minutes.md))
 - [session] Windows VM: holding the mouse on a cover leaves the lock time as it was.
 - [phone] Emulator or S21 with at least two owned books: while arranging books, Cancel restarts the lock time, and the time running out ends arranging cleanly (the S21's dev app had no owned book to arrange).
@@ -1199,6 +1203,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 668: Night 2026-12-16-1650 follow-ups ([slice](slices/668-feedback-loop-2026-12-16-1650.md))
+- [phone] `tools/phone/run-flows.ps1` per-flow logcat (saved in a `finally` block) has not run on a phone.
+- [session] The new `run-all-waves.ps1` driver code (session exit file, live-successor guard) has not run in a real night.
 
 ### Slice 673: Desktop test VM: refresh fails on KB5143579 and the desktop does not return ([slice](slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md))
 - [session] The next monthly refresh shows item 7's two corrected lines (the shrink's "before" size and the end-of-run update list); not yet seen in a real refresh log.
