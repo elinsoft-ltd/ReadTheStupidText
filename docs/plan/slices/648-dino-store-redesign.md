@@ -1,7 +1,7 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
-*In progress: parts A, B and C are merged (C: #2262, 2026-12-19); part D (store home, All books, filters) is next. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
+*In progress: parts A to E are merged (E: #2274, #2275, fix #2277, 2026-12-20); part F is being built, tablets first, then Windows, then fold-out phones. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
 
@@ -529,13 +529,24 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 **F. Wide layouts: Windows, tablets and fold-out phones**
 
-**Touches, part F:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/SettingsLayout.cs`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
-**Waits for:** D, E
+**Built in three pull requests, one after another (2026-12-20, owner: "do 1 part at a time, not all together"), each with its own tests: F2 tablets first (it also makes the shared layout class), then F1 Windows, then F3 fold-out phones. The tests of F4 are split over the three.**
+
+**Touches, part F:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs`, `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Testing/`, `src/Dino/DinoReader.Core/CornerLayout.cs`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/SettingsLayout.cs`, `src/Dino/DinoReader.Core/StoreLayout.cs` (new), `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`, `.github/workflows/dinoreader-ios-sim.yml`, `tools/desktop-vm/checks/`
+**Waits for:** D, E (both merged)
+
+#### Settled before the build (part F, planning decisions 2026-12-20; the boards and the owner decisions in *Design* win)
+
+1. One pure class, `StoreLayout` in `DinoReader.Core`, turns width, height, platform and fold state into one store shape (`Phone`, `Tablet`, `Windows`, `TwoPane`) and that shape's numbers (side padding, card width, page title and row title sizes, theme columns, All books columns and gaps, cover sizes, pop-up widths). The views read it and hold no width numbers of their own. The phone shape keeps every number it has today.
+2. `Tablet` starts where the rail starts today (600 wide, not a phone held sideways, not an unfolded fold-out phone), iPad and Android alike, upright and sideways. All books has 4 columns at 834; more room adds a column only when a cover would grow past 1.5 times the board's.
+3. The tablet menu is the phone's bottom bar on every tab (Books, Playlists, Store, Settings), upright and sideways, so the menu never jumps from the side to the bottom when the store opens. The shelf, Playlists and Settings keep their tablet book sizes and take the width the rail frees. A phone held sideways keeps its rail (not drawn); Windows keeps its rail (drawn).
+4. The filter (520), the end of preview (460) and the member sheet (520) are centred pop-ups with all corners round on a tablet, with the same content, scrim tap and Back as the phone's bottom sheets. Each scrolls when its content is taller than the window (this also gives the member sheet the ScrollView it lacks). One shared helper places all three.
+5. Tablet book page: cover 250 (radius 18) beside title 30 and info 14, blurb 17 at full width, the 3 "Inside the book" tiles at 160x214, rows of 140 cards. Dino Plus page: one centred 500 column. Preview: the phone's, with 24 px words.
+6. Until their own pull request, Windows and the unfolded fold-out phones look as they do today.
 
 - [ ] **F1.** Windows (the Win boards): the store beside the left rail, All books with the filters as an always-open right panel and no sheet, the book page with the cover beside the details, the preview with picture and words side by side, the end of preview a centred 440 px pop-up, the plans in two columns.
 - [ ] **F2.** iPad and Android tablets (the Pad boards): rows of about 5 covers, All books in 4 columns, themes in 3 columns; the filter (520 px) and end-of-preview (460 px) sheets and the member sheet as centred pop-ups; the Dino Plus page as a page with one centred 500 px column. The menu follows the mock: the bottom bar on the iPad boards and the Duo left pane (owner decision 2026-12-16, see *Design*), not the rail of Slice 418.
 - [ ] **F3.** iPhone Duo, Galaxy Z Fold8 and Fold8 Ultra unfolded (the Duo boards): two panes for each screen as in decision 17; folding returns to the phone layout and keeps the open book and the chosen filters.
-- [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow on Android and one on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override.
+- [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow (`.maestro/dino/store-tablet.yaml`: home, All books, filter pop-up, book page, preview with its end pop-up, Dino Plus page) on the Android tablet emulator and on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override.
 
 ## Verification
 
