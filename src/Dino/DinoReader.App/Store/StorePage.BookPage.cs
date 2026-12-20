@@ -133,7 +133,8 @@ public partial class StorePage
 	{
 		StoreItem item = row.Item;
 		BookTitle.Text = row.Title;
-		BookTitle.FontFamily = row.TitleFont; // the walk in RefreshBookPage gives it the bold face for its words
+		BookTitle.FontFamily = row.TitleFont;
+		DinoFonts.ApplyBold(BookTitle); // the family write above drops the SemiBold face an earlier walk gave, so the bold rule runs again here (board: 600)
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;

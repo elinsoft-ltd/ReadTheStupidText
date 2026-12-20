@@ -14,6 +14,9 @@ public sealed class AspectRatioViewSourceGuardTests
     public void MeasureOverrideReportsTheMeasuredWidth() => Assert.Contains("remeasure.Measured(", BodyOf(Source(), "MeasureOverride"));
 
     [Fact]
+    public void MeasureOverrideCapsTheWidthAtTheMaximum() => Assert.Contains("MaximumWidthRequest", BodyOf(Source(), "MeasureOverride"));
+
+    [Fact]
     public void OnHandlerChangedResetsTheGate() => Assert.Contains("remeasure.Reset(", BodyOf(Source(), "OnHandlerChanged"));
 
     [Fact]

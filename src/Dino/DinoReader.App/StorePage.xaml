@@ -279,7 +279,7 @@
             <!-- Slice 648 D item 7 (board AllBooks): Back and the title are a fixed row above the list, never part of the scrolling header, so Back is always on screen (padding 14 8 18 0, Back 44 wide, 6 to the title). -->
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Padding="8,14,18,0">
                 <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
-                    <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="6.4" HeightRequest="12.8" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                    <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                     <!-- no-tap-count: closing All books is navigation, see Store/StorePage.AllBooks.cs --><Button AutomationId="AllBooksBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAllBooksBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
                 </Grid>
                 <Label x:Name="AllBooksTitle" Grid.Column="1" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
@@ -357,7 +357,7 @@
         <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
             <!-- Slice 648 D item 7 (board Book: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, never part of it, so it is always on screen. -->
             <Grid HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
-                <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="6.4" HeightRequest="12.8" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                 <!-- no-tap-count: closing the book page is navigation, see StorePage.BookPage.cs --><Button AutomationId="StoreBookBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnBookBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
             </Grid>
             <ScrollView x:Name="BookScroll" Grid.Row="1">
@@ -489,22 +489,26 @@
         <Grid x:Name="PlusPage" AutomationId="StorePlusPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
             <!-- Slice 648 D item 7 (board Plans: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, always on screen. -->
             <Grid HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
-                <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="6.4" HeightRequest="12.8" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                 <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button AutomationId="StorePlusBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnPlusBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
             </Grid>
             <ScrollView Grid.Row="1">
-                <VerticalStackLayout Padding="22,0,22,28" Spacing="16" MaximumWidthRequest="520">
-                    <HorizontalStackLayout x:Name="PlusCovers" Spacing="10" HorizontalOptions="Center">
-                        <Border WidthRequest="76" HeightRequest="101" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover0" Aspect="AspectFill" /></Border>
-                        <Border WidthRequest="76" HeightRequest="101" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover1" Aspect="AspectFill" /></Border>
-                        <Border WidthRequest="76" HeightRequest="101" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover2" Aspect="AspectFill" /></Border>
-                        <Border WidthRequest="76" HeightRequest="101" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover3" Aspect="AspectFill" /></Border>
-                    </HorizontalStackLayout>
-                    <Label AutomationId="StorePlusHeadline" Text="{x:Static res:AppResources.DinoPlus_Headline}" FontSize="26" FontAttributes="Bold" LineHeight="1.2" TextColor="#2b2540" HorizontalTextAlignment="Center" SemanticProperties.HeadingLevel="Level1" />
-                    <VerticalStackLayout Spacing="10">
-                        <HorizontalStackLayout Spacing="10"><shapes:Path Data="{StaticResource CheckGlyph}" Stroke="#2E7D32" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Start" Margin="0,2,0,0" /><Label Text="{x:Static res:AppResources.DinoPlus_Benefit1}" FontSize="15.5" TextColor="#2b2540" /></HorizontalStackLayout>
-                        <HorizontalStackLayout Spacing="10"><shapes:Path Data="{StaticResource CheckGlyph}" Stroke="#2E7D32" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Start" Margin="0,2,0,0" /><Label Text="{x:Static res:AppResources.DinoPlus_Benefit2}" FontSize="15.5" TextColor="#2b2540" /></HorizontalStackLayout>
-                        <HorizontalStackLayout Spacing="10"><shapes:Path Data="{StaticResource CheckGlyph}" Stroke="#2E7D32" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Start" Margin="0,2,0,0" /><Label Text="{x:Static res:AppResources.DinoPlus_Benefit3}" FontSize="15.5" TextColor="#2b2540" /></HorizontalStackLayout>
+                <VerticalStackLayout Padding="22,0,22,28" Spacing="14" MaximumWidthRequest="520">
+                    <!-- Slice 648 D: four covers of 76 x 101 with a 10 gap (334 x 101 in all), starting at the left and shrinking together on a narrower phone. The row is one AspectRatioView,
+                         which caps the width while it measures: MAUI's own Grid measures at the full width, is only cut afterwards, and a Fill view with a maximum width is centred. -->
+                    <local:AspectRatioView HeightPerWidth="0.3024" MaximumWidthRequest="334" HorizontalOptions="Start">
+                        <Grid x:Name="PlusCovers" ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+                            <Border Grid.Column="0" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover0" Aspect="AspectFill" /></Border>
+                            <Border Grid.Column="1" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover1" Aspect="AspectFill" /></Border>
+                            <Border Grid.Column="2" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover2" Aspect="AspectFill" /></Border>
+                            <Border Grid.Column="3" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover3" Aspect="AspectFill" /></Border>
+                        </Grid>
+                    </local:AspectRatioView>
+                    <Label AutomationId="StorePlusHeadline" Text="{x:Static res:AppResources.DinoPlus_Headline}" FontSize="26" FontAttributes="Bold" LineHeight="1.2" TextColor="#2b2540" HorizontalTextAlignment="Start" SemanticProperties.HeadingLevel="Level1" />
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><shapes:Path Data="{StaticResource CheckGlyph}" Stroke="#2E7D32" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="20" HeightRequest="20" VerticalOptions="Start" Margin="0,1,0,0" /><Label Text="{x:Static res:AppResources.DinoPlus_Benefit1}" FontSize="15" TextColor="#2b2540" Grid.Column="1" VerticalOptions="Center" /></Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><shapes:Path Data="{StaticResource CheckGlyph}" Stroke="#2E7D32" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="20" HeightRequest="20" VerticalOptions="Start" Margin="0,1,0,0" /><Label Text="{x:Static res:AppResources.DinoPlus_Benefit2}" FontSize="15" TextColor="#2b2540" Grid.Column="1" VerticalOptions="Center" /></Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><shapes:Path Data="{StaticResource CheckGlyph}" Stroke="#2E7D32" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="20" HeightRequest="20" VerticalOptions="Start" Margin="0,1,0,0" /><Label Text="{x:Static res:AppResources.DinoPlus_Benefit3}" FontSize="15" TextColor="#2b2540" Grid.Column="1" VerticalOptions="Center" /></Grid>
                     </VerticalStackLayout>
 
                     <!-- Prices that did not load: the line and Try again (Slice 647's wording). Prices still loading show a spinner after 500 ms. -->
@@ -521,8 +525,8 @@
                     </HorizontalStackLayout>
 
                     <!-- Yearly first and chosen: white, radius 18, 3 px brand border, the Best value badge on its top edge. A plan with no price yet is dimmed and cannot be chosen. -->
-                    <Grid x:Name="PlusYearly" Margin="0,8,0,0">
-                        <Border x:Name="PlusYearlyCard" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" Stroke="#5B57E8" StrokeThickness="3" Padding="18,20">
+                    <Grid x:Name="PlusYearly">
+                        <Border x:Name="PlusYearlyCard" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" Stroke="#5B57E8" StrokeThickness="3" Padding="16,14">
                             <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <VerticalStackLayout Spacing="2" VerticalOptions="Center">
@@ -532,14 +536,14 @@
                                 <Label x:Name="PlusYearlyPrice" Grid.Column="1" FontSize="17" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" />
                             </Grid>
                         </Border>
-                        <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="24" Padding="12,0" Margin="18,-12,0,0" BackgroundColor="#5B57E8" StrokeThickness="0" HorizontalOptions="Start" VerticalOptions="Start">
+                        <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="24" Padding="10,0" Margin="0,-12,14,0" BackgroundColor="#5B57E8" StrokeThickness="0" HorizontalOptions="End" VerticalOptions="Start">
                             <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                             <Label Text="{x:Static res:AppResources.DinoPlus_BestValue}" FontSize="12" FontAttributes="Bold" TextColor="White" VerticalOptions="Center" />
                         </Border>
                         <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusYearlyPress" AutomationId="StorePlusYearly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusYearlyClicked" />
                     </Grid>
                     <Grid x:Name="PlusMonthly">
-                        <Border x:Name="PlusMonthlyCard" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" Stroke="#e6dcc8" StrokeThickness="2" Padding="18,18">
+                        <Border x:Name="PlusMonthlyCard" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" Stroke="#e6dcc8" StrokeThickness="2" Padding="16,14">
                             <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <VerticalStackLayout Spacing="2" VerticalOptions="Center">
@@ -552,7 +556,7 @@
                         <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusMonthlyPress" AutomationId="StorePlusMonthly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusMonthlyClicked" />
                     </Grid>
 
-                    <Grid x:Name="PlusContinue" Margin="0,4,0,0">
+                    <Grid x:Name="PlusContinue">
                         <Border x:Name="PlusContinueFace" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="56" BackgroundColor="#FF7A59" StrokeThickness="0">
                             <Border.StrokeShape><RoundRectangle CornerRadius="28" /></Border.StrokeShape>
                             <Border.Shadow><Shadow Brush="#E2583A" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
@@ -561,10 +565,10 @@
                         <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusContinuePress" AutomationId="StorePlusContinue" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusContinueClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Continue}" />
                     </Grid>
                     <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
-                        <Label AutomationId="StorePlusRestore" Text="{x:Static res:AppResources.DinoPlus_Restore}" FontSize="13.5" FontAttributes="Bold" TextColor="#5B57E8" HeightRequest="44" VerticalTextAlignment="Center">
+                        <Label AutomationId="StorePlusRestore" Text="{x:Static res:AppResources.DinoPlus_Restore}" FontSize="13.5" FontAttributes="Bold" TextDecorations="Underline" TextColor="#5B57E8" HeightRequest="44" VerticalTextAlignment="Center">
                             <!-- no-tap-count: runs the Store's own Restore, which counts --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnPlusRestoreTapped" /></Label.GestureRecognizers>
                         </Label>
-                        <Label AutomationId="StorePlusRedeem" Text="{x:Static res:AppResources.Store_RedeemCode}" FontSize="13.5" FontAttributes="Bold" TextColor="#5B57E8" HeightRequest="44" VerticalTextAlignment="Center">
+                        <Label AutomationId="StorePlusRedeem" Text="{x:Static res:AppResources.Store_RedeemCode}" FontSize="13.5" FontAttributes="Bold" TextDecorations="Underline" TextColor="#5B57E8" HeightRequest="44" VerticalTextAlignment="Center">
                             <!-- no-tap-count: runs the Store's own redeem, which counts --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnPlusRedeemTapped" /></Label.GestureRecognizers>
                         </Label>
                     </HorizontalStackLayout>
@@ -608,10 +612,12 @@
                                 <Label x:Name="MemberPlanValue" AutomationId="StoreMemberPlan" Grid.Column="1" FontSize="15" FontAttributes="Bold" TextColor="#2b2540" />
                             </Grid>
                             <Grid x:Name="MemberRenewsRow" ColumnDefinitions="*,Auto" Padding="0,12">
+                                <BoxView Grid.ColumnSpan="2" HeightRequest="1" Color="#f1ebdf" VerticalOptions="Start" Margin="0,-12,0,0" InputTransparent="True" /><!-- board MemberSheet: a 1 px line (#f1ebdf) above each row after the first -->
                                 <Label Text="{x:Static res:AppResources.DinoPlus_MemberRenewsOn}" FontSize="15" TextColor="#5a5470" />
                                 <Label x:Name="MemberRenewsValue" AutomationId="StoreMemberRenews" Grid.Column="1" FontSize="15" FontAttributes="Bold" TextColor="#2b2540" />
                             </Grid>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,12">
+                                <BoxView Grid.ColumnSpan="2" HeightRequest="1" Color="#f1ebdf" VerticalOptions="Start" Margin="0,-12,0,0" InputTransparent="True" />
                                 <Label Text="{x:Static res:AppResources.DinoPlus_MemberBooks}" FontSize="15" TextColor="#5a5470" />
                                 <Label AutomationId="StoreMemberBooks" Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_MemberBooksAll}" FontSize="15" FontAttributes="Bold" TextColor="#2b2540" HorizontalTextAlignment="End" />
                             </Grid>
@@ -627,7 +633,7 @@
                         <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="52" BackgroundColor="#ECE7FF" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="26" /></Border.StrokeShape><Label x:Name="MemberManageLabel" FontSize="16" FontAttributes="Bold" TextColor="#3f3bc4" HorizontalOptions="Center" VerticalOptions="Center" /></Border>
                         <Button x:Name="MemberManagePress" AutomationId="StoreMemberManage" Style="{StaticResource CardPressButton}" CornerRadius="26" Clicked="OnSubscriptionManageTapped" />
                     </Grid>
-                    <Label AutomationId="StoreMemberClose" Text="{x:Static res:AppResources.DinoPlus_Close}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" HorizontalOptions="Center" HeightRequest="44" VerticalTextAlignment="Center">
+                    <Label AutomationId="StoreMemberClose" Text="{x:Static res:AppResources.DinoPlus_Close}" FontSize="15" FontAttributes="Bold" TextDecorations="Underline" TextColor="#3f3bc4" HorizontalOptions="Center" HeightRequest="44" VerticalTextAlignment="Center">
                         <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnMemberCloseTapped" /></Label.GestureRecognizers>
                     </Label>
                 </VerticalStackLayout>
