@@ -7,7 +7,7 @@
 // changedPictures = pictures the page names that published.json does not list yet. published.json is written only by
 //   node tools/dino/book-preview/build-preview.mjs --mark-published <folder> --pictures <changedPictures joined by commas>
 // (exactly the list the build printed and the publish sent; nothing else is marked) which the caller runs AFTER the Artifact publish succeeded; a failed publish leaves it alone, so the next build lists them again.
-// One writer at a time per book: build, publish and --mark-published run under `gemini-lock.ps1 Take <owner> -Lock <stem>-preview` (its own lock, not the Chrome/clipboard/Downloads one).
+// One writer at a time per book: build, publish and --mark-published run under `pwsh ~/.claude/skills/picture-draw/gemini-lock.ps1 Take <owner> -Lock <stem>-preview` (its own lock, not the Chrome/clipboard/Downloads one).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
