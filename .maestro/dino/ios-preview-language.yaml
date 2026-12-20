@@ -156,14 +156,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: ".*Det var en gång.*"
     timeout: 60000
-# The switch starts the read again: pause it, so the end sheet does not cover the back arrow.
-- extendedWaitUntil:
-    visible:
-      text: "Pause"
-    timeout: 15000
-- tapOn:
-    text: "Pause"
-    waitToSettleTimeoutMs: 500
+# A paused preview stays paused through a switch, so no end sheet covers the back arrow.
 - assertVisible:
     text: "Play"
 - assertNotVisible: ".*Once upon a time.*"
