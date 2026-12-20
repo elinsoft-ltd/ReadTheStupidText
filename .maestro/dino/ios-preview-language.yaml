@@ -5,7 +5,7 @@
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). One store flow per iOS run, and one free live book (The Gingerbread Man) stays unsold, see src/Dino/DinoReader.App/Testing/CLAUDE.md.
 # On iOS each row of the language menu is read as "Story language: <name>" (its spoken label), never the bare name (run 50650432635).
 # LIMIT: the story-language hook (which would set the pick) is not reachable on iOS (it lists only en, es and ja and runs through the Windows head's request file), so the Swedish pick is made through the real language menu of the shelf's Gingerbread Man, whose Swedish pack the test store lists (shelf-audio lang=sv).
-# LIMIT: the iOS job reads no log, so that the sound is really on the phone is not proved here. A green flow shows the text and the language button changed (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that no "no sound" pill shows. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
+# LIMIT: the iOS job reads no log, so that the sound is really on the phone is not proved here. A green flow shows the text and the language button changed (which the app only does after the language's sound is on the phone, ReadingPage.Preview.cs FetchPreviewSoundAsync) and that the failed-switch message does not show. The expect-log lines below are for a person reading the simulator log or an Android twin; dinoreader-ios-sim.yml swaps the appId and drops them.
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=1 owned=0
 # expect-log: HOOK shelf-audio started sv
@@ -141,8 +141,9 @@ onFlowComplete:
 - assertNotVisible: ".*Det var en gång.*"
 - assertVisible:
     id: ReadingPreviewChip
-# The preview kept its place: it is still the preview, with no "no sound" page.
-- assertNotVisible: "This part has no sound.*"
+# The switch did not fail: a switch whose sound cannot be fetched says "No internet, so this book's English sound ..." (ReadingPage.Preview.cs ShowPreviewSoundMissing).
+# "This part has no sound" is right here and is not checked: the test store's one-clip packs match no sentence of the book (run 50662859377).
+- assertNotVisible: "No internet, so this book.*"
 # And back to Swedish.
 - tapOn:
     id: ReadingLanguage
