@@ -8,17 +8,18 @@ namespace DinoReader;
 // The rows are built again only when what they hold changed (the plan's key), never for a price read: each card follows its StoreRow itself (StoreCardView).
 public partial class StorePage
 {
-	private const double HomeSidePad = 18;
-	private const double HomeCardWidth = 118;
-	private const double HomeCardGap = 12;
-	private const double HomeRowTitleSize = 19;
-	private const double HomeLineSize = 12.5;
+	// Slice 648 F2: the home's widths are StoreLayout's (the phone's 18, 118, 12, 19 and 12.5, the iPad boards' 28, 140, 14, 20 and 13); the page holds none of its own.
+	private double HomeSidePad => _sizes.SidePad;
+	private double HomeCardWidth => _sizes.CardWidth;
+	private double HomeCardGap => _sizes.CardGap;
+	private double HomeRowTitleSize => _sizes.RowTitle;
+	private double HomeLineSize => _sizes.RowLine;
 	private const double SeeAllSize = 14;
 	private const double TouchTarget = 44;
 	private const double TileHeight = 60;
 	private const double TileRadius = 16;
 	private const double TileIconSize = 24;
-	private const int TileColumns = 2;
+	private int TileColumns => _sizes.ThemeColumns;
 	private const double LabelSize = 13;
 	private const double GroupGap = 14;
 	private const string StoreSeeAllFreeId = "StoreSeeAllFree";
@@ -148,6 +149,7 @@ public partial class StorePage
 		HomeThemesLabel.Text = AppResources.StoreHome_ByTheme;
 		HomeTiles.Children.Clear();
 		HomeTiles.RowDefinitions.Clear();
+		HomeTiles.ColumnDefinitions = [.. Enumerable.Range(0, TileColumns).Select(_ => new ColumnDefinition(GridLength.Star))]; // 2 columns on the phone, 3 on a tablet
 		for (int i = 0; i < tiles.Count; i++)
 		{
 			if (i % TileColumns == 0)

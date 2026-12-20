@@ -61,12 +61,12 @@ public class ShelfPageRulesTests
         Assert.Equal(expected, ShelfPageRules.RailTitleRowShown(rail, settings, playlists, store));
 
     [Theory]
-    [InlineData(CornerTab.Books, false, true)]
-    [InlineData(CornerTab.Store, false, false)]
-    [InlineData(CornerTab.Store, true, true)] // the cream sub page fills the top: no sand band above it
-    [InlineData(CornerTab.Settings, true, false)]
-    public void The_content_is_cream_on_books_and_under_a_store_sub_page(CornerTab tab, bool storeSubPageOpen, bool expected) =>
-        Assert.Equal(expected, ShelfPageRules.ContentIsCream(tab, storeSubPageOpen));
+    [InlineData(CornerTab.Books, true)]
+    [InlineData(CornerTab.Store, true)]
+    [InlineData(CornerTab.Playlists, false)]
+    [InlineData(CornerTab.Settings, false)]
+    public void The_content_is_cream_on_books_and_in_the_store(CornerTab tab, bool expected) =>
+        Assert.Equal(expected, ShelfPageRules.ContentIsCream(tab));
 
     [Theory]
     [InlineData(DinoKeyAction.ReorderCancel, ReorderKeyRoute.Cancel)]

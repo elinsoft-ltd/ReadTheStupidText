@@ -34,8 +34,14 @@ public partial class ReadingPage
 			return ReadingLayout.Upright; // Slice 403: an open book's right page is the upright phone layout; the left page is the picture
 		}
 
-		return ReadingLayoutRules.For(width, height, mode, PictureTextBook.IsPictureTextBook(_shownPages));
+		// Slice 648 F2: only the free preview on a tablet; a normal book's reading page keeps ReadingLayoutRules.For.
+		return _preview is not null
+			? ReadingLayoutRules.ForPreview(width, height, mode, PictureTextBook.IsPictureTextBook(_shownPages), PreviewTabletWords(width, height))
+			: ReadingLayoutRules.For(width, height, mode, PictureTextBook.IsPictureTextBook(_shownPages));
 	}
+
+	private bool PreviewTabletWords(double width, double height) =>
+		_preview is not null && ReadingLayoutRules.PreviewTabletWords(width, height, DesktopTips.IsWindows, FoldState.Screen);
 
 	private void UpdateHeaderLayout(double width, double height)
 	{
@@ -73,7 +79,8 @@ public partial class ReadingPage
 	private void ApplyTransportLayout()
 	{
 		bool rail = _railApplied;
-		Surface.SetControls(Sideways, rail ? ControlsPlacement.Rail : ControlsPlacement.Row, Stacked);
+		Surface.SetPreviewWords(PreviewTabletWords(_layoutSize.Width, _layoutSize.Height));
+		Surface.SetControls(Sideways,rail ? ControlsPlacement.Rail : ControlsPlacement.Row, Stacked);
 		Root.ColumnDefinitions = rail ? [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] : [];
 		Grid.SetColumnSpan(Header, 1);
 		Grid.SetColumnSpan(SurfaceHost, 1);
@@ -103,8 +110,16 @@ public partial class ReadingPage
 	}
 
 	// Text only on the open book is the surface's two-page spread, drawn in the words' own type (Andika 24) with no top inset (the header sits above both pages).
-	private (double Size, double TopInset) TextStyleOf(ReadingLayout kind, ReadingMode mode) =>
-		_book is not null && FoldLayout.ViewOf(mode) == OpenBookView.WordsAcross ? (FoldLayout.OpenBookWordsSize, 0) : TextStyleFor(kind, mode);
+	private (double Size, double TopInset) TextStyleOf(ReadingLayout kind, ReadingMode mode)
+	{
+		if (_book is not null && FoldLayout.ViewOf(mode) == OpenBookView.WordsAcross)
+		{
+			return (FoldLayout.OpenBookWordsSize, 0);
+		}
+
+		(double size, double topInset) = TextStyleFor(kind, mode);
+		return PreviewTabletWords(_layoutSize.Width, _layoutSize.Height) ? (ReadingLayoutRules.PreviewWordsSize, topInset) : (size, topInset); // Slice 648 F2: the preview's text mode is 24 px too
+	}
 
 	// The text size and the room above the first line for a layout in a mode: text held sideways 26 (mock 93), text stacked 36 (mock 135, room for the chip), else the phone's size.
 	private static (double Size, double TopInset) TextStyleFor(ReadingLayout kind, ReadingMode mode) => kind switch

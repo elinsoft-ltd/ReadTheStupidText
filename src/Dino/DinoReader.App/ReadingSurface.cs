@@ -61,6 +61,7 @@ public sealed class ReadingSurface : Border
 	private ControlsPlacement _controls = ControlsPlacement.Row;
 	private bool _sideways;
 	private bool _stacked;
+	private bool _previewWords;
 	private FoldLayout.SpreadColumns? _spread;
 	private double _cardTop; // dp the text card is lowered under the tablet title (ReadingPage decides it, with the title's visibility)
 	private readonly Label _error = new()
@@ -131,6 +132,19 @@ public sealed class ReadingSurface : Border
 		_controls = controls;
 		_sideways = sideways;
 		_stacked = stacked; // Slice 234: a tablet held upright draws the picture panel above the text card
+		_laidOutFor = default;
+		RestartResizeTimer();
+	}
+
+	/// <summary>Slice 648 F2: the free preview on a tablet draws its words 24 px in the phone's box (ReadingLayoutRules.PreviewTabletWords); a change lays the pages out again.</summary>
+	public void SetPreviewWords(bool on)
+	{
+		if (on == _previewWords)
+		{
+			return;
+		}
+
+		_previewWords = on;
 		_laidOutFor = default;
 		RestartResizeTimer();
 	}
@@ -446,7 +460,7 @@ public sealed class ReadingSurface : Border
 		if (content.Scans is { } book && PictureTextBook.IsPictureTextBook(book.Pages))
 		{
 			return new PictureTextPages(content.Text, book.Pages, content.Sentences, book.ResolveImage, content.Font, theme,
-				content.RightToLeft, sentence => SentenceTapped?.Invoke(this, sentence), e => OnSwiped(this, e), _mode == ReadingMode.PictureAndText, book.TextInPictures, _sideways, _controls, _cardTop, _stacked);
+				content.RightToLeft, sentence => SentenceTapped?.Invoke(this, sentence), e => OnSwiped(this, e), _mode == ReadingMode.PictureAndText, book.TextInPictures, _sideways, _controls, _cardTop, _stacked, _previewWords);
 		}
 
 		return content.Scans is { } scans

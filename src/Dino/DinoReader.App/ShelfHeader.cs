@@ -30,6 +30,7 @@ internal sealed class ShelfHeader : Grid
 	private readonly Grid _nameRow = new();
 	private ShelfSizes _sizes = ShelfTitleRules.SizesOf(CornerLayout.ChromeOf(393, 852, false));
 	private bool _isRail;
+	private bool _tabletBar;
 	private bool _flagShown;
 	private double _lastWidth;
 	private bool _remeasure; // a Text or FontSize changed: the next Fit waits for a dispatched pass
@@ -100,7 +101,8 @@ internal sealed class ShelfHeader : Grid
 	}
 
 	// Slice 648 D (the Store boards' header): the Dino icon (34 dp, radius 10) goes before "Store" on the phone bar, as on Books; it is not a second title. Settings keeps no icon (mock L6).
-	private bool ShowsIcon => _isRail || _tab is CornerTab.Books or CornerTab.Store;
+	// Slice 648 F2 (PadMain): on a tablet the Store header is the word "Store" alone, 28 px, with no icon; Books keeps it.
+	private bool ShowsIcon => CornerLayout.HeaderShowsIcon(_isRail, _tabletBar, _tab);
 
 	private void ApplyIcon()
 	{
@@ -110,6 +112,7 @@ internal sealed class ShelfHeader : Grid
 		_iconFrame.HeightRequest = size;
 		_iconFrame.StrokeShape = new RoundRectangle { CornerRadius = storeBar ? StoreIconRadius : _sizes.IconRadius };
 		_iconFrame.IsVisible = ShowsIcon;
+		_titleHost.Margin = new Thickness(_tabletBar && !ShowsIcon ? -_sizes.HeaderGap : 0, 0, 0, 0); // the hidden icon's column keeps its gap: on a tablet the title starts at the page's own side (PadMain)
 	}
 
 	private const double StoreIconSize = 34;
@@ -129,6 +132,7 @@ internal sealed class ShelfHeader : Grid
 	public void Apply(ChromeShape shape, ShelfSizes sizes, bool flagShown)
 	{
 		_isRail = shape.IsRail;
+		_tabletBar = shape.IsTablet && !shape.IsRail;
 		_sizes = sizes;
 		_flagShown = flagShown;
 		BackgroundColor = _isRail ? RailWash : DinoTokens.Get(DinoTokens.Cream);

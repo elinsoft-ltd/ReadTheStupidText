@@ -91,9 +91,17 @@ public static class ShelfTitleRules
     {
         ChromeFamily.Phone => BarSizes(shape.Width),
         ChromeFamily.PhoneLandscape => PhoneLandscapeSizes(),
+        ChromeFamily.TabletPortrait when !shape.IsRail => TabletBarSizes(),
+        ChromeFamily.TabletLandscape when !shape.IsRail => TabletBarSizes(),
         ChromeFamily.TabletPortrait => TabletSizes(CornerLayout.TabletPortraitRail, new Edges(26, 40, 18, 32), new Edges(28, 40, 32, 0)),
         ChromeFamily.TabletLandscape => TabletSizes(CornerLayout.TabletLandscapeRail, new Edges(32, 36, 20, 32), new Edges(32, 36, 40, 0)),
         _ => WindowsSizes(),
+    };
+
+    // Slice 648 F2: the corner's header and list on a tablet that has the bottom bar: the phone's header row (widest class) with the tablet's book sizes (covers of radius 18 with a 5 dp shadow, 17 dp titles, 18 and 28 between) and the boards' 28 sides.
+    private static ShelfSizes TabletBarSizes() => BarSizes(PhoneWidth.Large) with
+    {
+        Title = 28, Header = new Edges(CornerLayout.TabletBarSide, 10, 20, 18), Content = new Edges(CornerLayout.TabletBarSide, 0, CornerLayout.TabletBarSide, 0), GapX = 18, GapY = 28, CoverRadius = 18, ShadowOffset = 5, TileTitle = 17, TileGap = 7,
     };
 
     // Frames K1 to K4: the cream header (icon, title, flag, pill) and the 2-column grid.

@@ -92,5 +92,13 @@
   { "shot": "shot-notify-ask-unlock", "flow": "notify-ask-unlock", "label": "Notification question at the first unlock", "mock": "NotifyAskUnlock.dc.html", "frame": "13b" },
   { "shot": "shot-book-list", "flow": "store-book-page", "label": "All books after the book page closes (the grid of covers with its pills; Slice 648 part D)", "mock": "Dino reader store ideas canvas, board 1a (AllBooksNone)", "frame": "1a" },
   { "shot": "shot-book-top", "flow": "store-book-page", "label": "Book page, top (info line, buttons, blurb)", "mock": "Book.dc.html", "frame": "Book" },
-  { "shot": "shot-book-bottom", "flow": "store-book-page", "label": "Book page, bottom (same author, if you like this one)", "mock": "Book.dc.html", "frame": "Book" }
+  { "shot": "shot-book-bottom", "flow": "store-book-page", "label": "Book page, bottom (same author, if you like this one)", "mock": "Book.dc.html", "frame": "Book" },
+  { "shot": "shot-PadMain", "flow": "store-tablet", "label": "Tablet store home, top (Slice 648 part F)", "mock": "PadMain.dc.html", "frame": "PadMain" },
+  { "shot": "shot-PadMain-themes", "flow": "store-tablet", "label": "Tablet store home, theme tiles (Slice 648 part F)", "mock": "PadMain.dc.html", "frame": "PadMain" },
+  { "shot": "shot-PadAllBooks", "flow": "store-tablet", "label": "Tablet All books, 4 columns (Slice 648 part F)", "mock": "PadAllBooks.dc.html", "frame": "PadAllBooks" },
+  { "shot": "shot-PadAllBooksFilter", "flow": "store-tablet", "label": "Tablet filter pop-up (Slice 648 part F)", "mock": "PadAllBooksFilter.dc.html", "frame": "PadAllBooksFilter" },
+  { "shot": "shot-PadBook", "flow": "store-tablet", "label": "Tablet book page (Slice 648 part F)", "mock": "PadBook.dc.html", "frame": "PadBook" },
+  { "shot": "shot-PadPreview", "flow": "store-tablet", "label": "Tablet free preview (Slice 648 part F)", "mock": "PadPreview.dc.html", "frame": "PadPreview" },
+  { "shot": "shot-PadPreviewEnd", "flow": "store-tablet", "label": "Tablet end of the preview pop-up (Slice 648 part F)", "mock": "PadPreviewEnd.dc.html", "frame": "PadPreviewEnd" },
+  { "shot": "shot-PadPlans", "flow": "store-tablet", "label": "Tablet Dino Plus page (Slice 648 part F)", "mock": "PadPlans.dc.html", "frame": "PadPlans" }
 ]

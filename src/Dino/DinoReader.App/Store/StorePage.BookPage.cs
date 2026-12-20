@@ -14,9 +14,9 @@ public partial class StorePage
 {
 	private static readonly TimeSpan PictureLoadingDelay = TimeSpan.FromMilliseconds(500); // a picture that arrives within 500 ms shows no spinner (the shared loading rule)
 	private const int InsideCount = 3; // owner decision 9: the book's own first 3 page pictures
-	private const double RowCardWidth = 118;
-	private const double InsideTileWidth = 96;
-	private const double InsideTileHeight = 128;
+	private double RowCardWidth => _sizes.BookRowCard; // Slice 648 F2: 118 on the phone, 140 on the iPad boards (StoreLayout)
+	private double InsideTileWidth => _sizes.InsideTileWidth;
+	private double InsideTileHeight => _sizes.InsideTileHeight;
 	private static readonly Color InsideTileFill = Color.FromArgb("#F0E8D8");
 
 	private StoreRow? _bookRow;

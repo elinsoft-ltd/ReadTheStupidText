@@ -323,10 +323,11 @@ public partial class StorePage
 			return;
 		}
 
+		ShapeMemberSheet();
 		MemberSheetView.IsVisible = true;
 		SyncCoveredPages();
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] member sheet opened kind={_cardPlan.Kind} plan={MemberPlanValue.Text} renews={MemberRenewsRow.IsVisible} fix={MemberFixPayment.IsVisible} manage={MemberManageLabel.Text}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] member sheet opened kind={_cardPlan.Kind} plan={MemberPlanValue.Text} renews={MemberRenewsRow.IsVisible} fix={MemberFixPayment.IsVisible} manage={MemberManageLabel.Text} popup={_sizes.PopupSheets}");
 #endif
 	}
 

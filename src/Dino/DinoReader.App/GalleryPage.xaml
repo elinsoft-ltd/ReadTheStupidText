@@ -101,8 +101,9 @@
     <!-- Two columns, the first only the rail (0 wide under a bar). Rows: the bar header, the content, the corner's tab bar. The chrome views are added in code; see AddChrome. Slice 646 item 4: the root says None itself, because a Layout's default is Container and on iOS that left a cream strip of the safe area around the chrome. -->
     <Grid x:Name="GalleryRoot" RowDefinitions="Auto,*,Auto" ColumnDefinitions="0,*" SafeAreaEdges="None">
         <!-- Invisible two-line sample in the tile title font: its measured height sizes every tile title. Its lines are
-             fixed, so its height depends only on the font (not on the page or tile width) and the update cannot loop. -->
-        <Label x:Name="TitleProbe" Grid.ColumnSpan="2" HorizontalOptions="Start" Style="{StaticResource TileTitleFont}" Text="&#160;&#10;&#160;" Opacity="0" InputTransparent="True"
+             fixed, so its height depends only on the font (not on the page or tile width) and the update cannot loop.
+             It sits in the star row: in the header's Auto row it kept that row two title lines high while a Store sub page hides the header (Slice 648 F2). -->
+        <Label x:Name="TitleProbe" Grid.Row="1" Grid.ColumnSpan="2" HorizontalOptions="Start" Style="{StaticResource TileTitleFont}" Text="&#160;&#10;&#160;" Opacity="0" InputTransparent="True"
                VerticalOptions="Start" AutomationProperties.IsInAccessibleTree="False" SizeChanged="OnTitleProbeSizeChanged" />
 
         <!-- The content column: beside a rail a title row (the tab's name, the unlock chip, the reading-language button at its end, mock WL1, WL2) above the grid; under a bar the header is the ShelfHeader and this row is hidden. -->

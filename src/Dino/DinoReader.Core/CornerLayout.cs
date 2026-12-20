@@ -47,6 +47,9 @@ public readonly record struct ChromeShape(ChromeKind Kind, ChromeFamily Family, 
     public bool FullWords => IsRail && Family != ChromeFamily.PhoneLandscape;
 
     public bool IsTabletPortrait => Family == ChromeFamily.TabletPortrait;
+
+    /// <summary>A tablet held upright or sideways (Slice 648 F2: the corner's menu is the bottom bar there, the family keeps the tablet's book sizes).</summary>
+    public bool IsTablet => Family is ChromeFamily.TabletPortrait or ChromeFamily.TabletLandscape;
 }
 
 /// <summary>
@@ -55,6 +58,10 @@ public readonly record struct ChromeShape(ChromeKind Kind, ChromeFamily Family, 
 /// </summary>
 public static class CornerLayout
 {
+    /// <summary>Whether the corner header draws the Dino icon: always on a rail; on a bar before "Books" and, on a phone, before "Store" (a tablet's Store is the word alone, PadMain).</summary>
+    public static bool HeaderShowsIcon(bool rail, bool tabletBar, CornerTab tab) =>
+        rail || tab == CornerTab.Books || (tab == CornerTab.Store && !tabletBar);
+
     /// <summary>From this width the chrome is a left rail (decision 2 of the slice); a window held sideways always gets one.</summary>
     public const double RailFromWidth = LandscapeLayout.TabletShortSide;
 
@@ -108,6 +115,20 @@ public static class CornerLayout
     /// <summary>The chrome on a foldable's screen (Slice 403): the inner screen is a rail (the tablet-landscape family) of 230; every other screen and device keeps <see cref="ChromeOf(double, double, bool)"/>.</summary>
     public static ChromeShape ChromeOf(double width, double height, bool windows, FoldScreen screen) =>
         FoldLayout.EffectiveScreen(screen, width).IsInner ? new ChromeShape(ChromeKind.Rail, ChromeFamily.TabletLandscape, PhoneWidthOf(width), FoldLayout.InnerCornerRail) : ChromeOf(width, height, windows);
+
+    /// <summary>
+    /// The chrome of the grown-ups' corner (Slice 648 F2): as <see cref="ChromeOf(double, double, bool)"/>, except that a tablet (iPad or Android, upright or sideways) gets the phone's bottom bar, as the iPad boards draw it, so the menu
+    /// never jumps from the side to the bottom when the store opens. The family stays the tablet's (its book sizes, its columns). A phone held sideways, Windows and a foldable's screens keep their rail. The kids' shelf keeps <see cref="ChromeOf(double, double, bool)"/>.
+    /// </summary>
+    public static ChromeShape CornerChromeOf(double width, double height, bool windows, bool foldable)
+    {
+        ChromeShape shape = ChromeOf(width, height, windows);
+        return !foldable && shape.IsTablet ? shape with { Kind = ChromeKind.Bar, RailWidth = 0 } : shape;
+    }
+
+    /// <summary>The corner's chrome on a foldable's screen: the inner screen keeps its 230 rail (part F3), every other screen is <see cref="CornerChromeOf(double, double, bool, bool)"/>.</summary>
+    public static ChromeShape CornerChromeOf(double width, double height, bool windows, FoldScreen screen) =>
+        FoldLayout.EffectiveScreen(screen, width).IsInner ? ChromeOf(width, height, windows, screen) : CornerChromeOf(width, height, windows, screen.IsFoldable);
 
     /// <summary>The sizes of <paramref name="shape"/> on a foldable's screen: the inner screen's tabs are 44 high and its Books gap is the mock's (14 Duo, 12 Folds); else <see cref="SizesOf(ChromeShape)"/>.</summary>
     public static CornerSizes SizesOf(ChromeShape shape, double width, FoldScreen screen)
@@ -187,9 +208,20 @@ public static class CornerLayout
     {
         ChromeFamily.Phone => BarSizes(shape.Width),
         ChromeFamily.PhoneLandscape => PhoneLandscapeSizes(),
+        ChromeFamily.TabletPortrait when !shape.IsRail => TabletBarSizes(),
+        ChromeFamily.TabletLandscape when !shape.IsRail => TabletBarSizes(),
         ChromeFamily.TabletPortrait => TabletSizes(TabletPortraitRail, new Edges(26, 40, 18, 32), new Edges(28, 40, 32, 0), 16, 22),
         ChromeFamily.TabletLandscape => TabletSizes(TabletLandscapeRail, new Edges(32, 36, 20, 32), new Edges(32, 36, 40, 0), 16, 22),
         _ => WindowsSizes(),
+    };
+
+    /// <summary>The iPad boards' side padding (Slice 648 F2): the tablet's bar and its content keep 28 on both sides.</summary>
+    public const double TabletBarSide = 28;
+
+    // Slice 648 F2: a tablet's bottom bar is the phone's (the widest class), with the tablet's book sizes: 28 sides, 16 and 22 between covers, radius 14, 36 dp dots. The title is the boards' 28.
+    private static CornerSizes TabletBarSizes() => BarSizes(PhoneWidth.Large) with
+    {
+        Title = 28, Header = new Edges(TabletBarSide, 6, 20, 16), Content = new Edges(TabletBarSide, 0, TabletBarSide, 0), GapX = 16, GapY = 22, CoverRadius = 14, TileTitle = 15, TileGap = 7, DotSize = 36, DotInset = 6,
     };
 
     // Frames P1 to P3 and P4: the bar. Header, note and Books grid per width class; the tab bar is 52 high up to 393 (a 52 x 28 pill) and 56 from 412 (56 x 30). Padding: 4 above and below at 375 (no home bar); from 393 6 above and 0 below: the mock's bottom padding is the home-bar inset itself (P2 34, P4 24), which the bar's safe area adds; a phone with no inset matches the mock's own layout.

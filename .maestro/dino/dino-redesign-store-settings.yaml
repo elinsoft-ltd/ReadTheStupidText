@@ -8,7 +8,7 @@
 # expect-log: HOOK enter-grown-up ok
 # expect-log: [Redesign] corner tab=store chrome=bar
 # expect-log: [Redesign] store content=
-# expect-log: [Redesign] corner tab=settings chrome=rail
+# Slice 648 F2 (review 1 #4): this flow also runs on RTST_Tablet (shot-T2-store), where the corner keeps the bottom bar sideways, so `corner tab=settings chrome=rail` is not expected here any more; the phone's rail on the Settings tab is proved by dino-landscape-settings.yaml.
 # expect-log: [Redesign] settings page=ReadingSpeedPage hosted=true
 # expect-log: [Redesign] settings page=list hosted=false
 appId: uk.sirous.dinoreader.dbg
@@ -64,10 +64,15 @@ onFlowComplete:
     timeout: 30000
 # Held sideways: the same tab beside the rail.
 - setOrientation: LANDSCAPE_LEFT
+# Slice 648 F2 (review 1 #4): GalleryRailTitle exists only beside a rail, and the tablet (shot-T2-store) keeps its bottom bar sideways, so the wait is for the tab and the way back, which both shapes show; the phone's rail is proved by dino-landscape-settings.yaml.
 - extendedWaitUntil:
     visible:
-      id: GalleryRailTitle
+      id: GallerySettings
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000 # the tab was already on screen upright, so the wait above does not prove the turn; let the layout settle before the shot
+- assertVisible:
+    id: GalleryStore
 - assertVisible:
     id: StoreHome
 - assertVisible:

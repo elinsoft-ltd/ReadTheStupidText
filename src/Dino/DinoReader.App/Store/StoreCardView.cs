@@ -18,9 +18,17 @@ public sealed class StoreCardView : ContentView
 	public static readonly BindableProperty CardWidthProperty = BindableProperty.Create(nameof(CardWidth), typeof(double), typeof(StoreCardView), 0.0,
 		propertyChanged: (bindable, _, _) => ((StoreCardView)bindable).ApplyWidth());
 
+	/// <summary>Slice 648 F2: the cover's corner radius (12 in a sideways row and on the phone's grid, 14 on the wide grids); the All books cell binds it to the page's resource.</summary>
+	public static readonly BindableProperty CoverRadiusProperty = BindableProperty.Create(nameof(CoverRadius), typeof(double), typeof(StoreCardView), DefaultCoverRadius,
+		propertyChanged: (bindable, _, now) => ((StoreCardView)bindable).ApplyRadius((double)now));
+
+	/// <summary>Slice 648 F2: the title's size (13.5, 14 on the wide grids).</summary>
+	public static readonly BindableProperty TitleSizeProperty = BindableProperty.Create(nameof(TitleSize), typeof(double), typeof(StoreCardView), DefaultTitleSize,
+		propertyChanged: (bindable, _, now) => ((StoreCardView)bindable)._title.FontSize = (double)now);
+
 	private const double CoverAspect = 4.0 / 3.0; // 3:4 covers
-	private const double CoverRadius = 12;
-	private const double TitleSize = 13.5;
+	private const double DefaultCoverRadius = 12;
+	private const double DefaultTitleSize = 13.5;
 	private const double PillHeight = 22;
 	private const double PillRadius = 11;
 	private const double PillBorder = 1.5;
@@ -43,11 +51,11 @@ public sealed class StoreCardView : ContentView
 		{
 			BackgroundColor = CoverFill,
 			StrokeThickness = 0,
-			StrokeShape = new RoundRectangle { CornerRadius = CoverRadius },
+			StrokeShape = new RoundRectangle { CornerRadius = DefaultCoverRadius },
 			Shadow = new Shadow { Brush = Ink, Offset = new Point(0, 3), Radius = 8, Opacity = 0.15f },
 			Content = _cover,
 		};
-		_title = new Label { FontSize = TitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.2, TextColor = Ink, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation };
+		_title = new Label { FontSize = DefaultTitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.2, TextColor = Ink, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation };
 		// The height comes from the width in the measure pass, never from SizeChanged: Android's grid hands a cell widths one pixel apart (164.19, 164.57 dp), and a HeightRequest written for each of them laid the page out without end.
 		var cover = new AspectRatioView { HeightPerWidth = CoverAspect, Content = _coverBox };
 		Content = new VerticalStackLayout { Spacing = 5, Children = { cover, _title, _pillHost } };
@@ -75,6 +83,20 @@ public sealed class StoreCardView : ContentView
 		get => (double)GetValue(CardWidthProperty);
 		set => SetValue(CardWidthProperty, value);
 	}
+
+	public double CoverRadius
+	{
+		get => (double)GetValue(CoverRadiusProperty);
+		set => SetValue(CoverRadiusProperty, value);
+	}
+
+	public double TitleSize
+	{
+		get => (double)GetValue(TitleSizeProperty);
+		set => SetValue(TitleSizeProperty, value);
+	}
+
+	private void ApplyRadius(double radius) => _coverBox.StrokeShape = new RoundRectangle { CornerRadius = radius };
 
 	private void ApplyWidth()
 	{

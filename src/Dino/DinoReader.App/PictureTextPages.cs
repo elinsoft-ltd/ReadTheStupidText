@@ -12,7 +12,7 @@ namespace DinoReader;
 /// </summary>
 public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> storyPages, IReadOnlyList<SentenceSpan> sentences,
 	Func<string?, string?> resolveImage, string font, ReadingTheme theme, bool rightToLeft, Action<int> onSentence,
-	Action<SwipedEventArgs> onSwipe, bool wordsOver, bool textInPictures, bool sideways, ControlsPlacement controls, double cardTop, bool stacked = false) : IPageRenderer
+	Action<SwipedEventArgs> onSwipe, bool wordsOver, bool textInPictures, bool sideways, ControlsPlacement controls, double cardTop, bool stacked = false, bool previewWords = false) : IPageRenderer
 {
 	private const double StackedFontSize = ReadingLayoutRules.StackedTextSize; // Slice 234, mock Batch 45 frame 134
 	private const double StackedPanelCorner = 28;
@@ -326,7 +326,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 
 		if (HasText(slot))
 		{
-			Border panel = TextPanel(UprightPanelCorner, UprightPanelPadding, PanelAlpha, fade: true);
+			Border panel = TextPanel(UprightPanelCorner, UprightPanelPadding, previewWords ? ReadingLayoutRules.PreviewWordsAlpha : PanelAlpha, fade: true);
 			panel.VerticalOptions = LayoutOptions.End;
 			panel.Margin = new Thickness(PanelMargin);
 			PlacePanel(panel, grid, slot.Image is not null);
@@ -351,7 +351,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	// A page with no picture has the whole page free, so its card keeps the earlier five whole lines.
 	private void PlacePanel(Border panel, Grid page, bool hasPicture)
 	{
-		double pitch = KnownPitch.TryGetValue(PitchKey, out double known) ? known : PanelFontSize * PanelLineHeight;
+		double pitch = KnownPitch.TryGetValue(PitchKey, out double known) ? known : UprightFontSize * LineHeight;
 		double pictureHeight = (page.Height > 0 ? page.Height : _card.Height) - UprightPictureTop;
 		panel.Margin = new Thickness(PanelMargin);
 		if (hasPicture && pictureHeight <= 0)
@@ -510,7 +510,12 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		};
 	}
 
-	private double FontSize => Stacked ? StackedFontSize : !Sideways ? PanelFontSize : controls == ControlsPlacement.Row ? SidewaysTabletFontSize : SidewaysFontSize;
+	// Slice 648 F2: the free preview on a tablet has 24 px words at line height 1.55 in the phone's box (PadPreview).
+	private double UprightFontSize => previewWords ? ReadingLayoutRules.PreviewWordsSize : PanelFontSize;
+
+	private double LineHeight => previewWords ? ReadingLayoutRules.PreviewWordsLineHeight : PanelLineHeight;
+
+	private double FontSize => Stacked ? StackedFontSize : !Sideways ? UprightFontSize : controls == ControlsPlacement.Row ? SidewaysTabletFontSize : SidewaysFontSize;
 
 	private string PitchKey => $"{font}:{FontSize}";
 
@@ -521,7 +526,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 			AutomationId = ReadingMetrics.StoryTextId,
 			FontFamily = font,
 			FontSize = FontSize,
-			LineHeight = PanelLineHeight,
+			LineHeight = LineHeight,
 			FontAutoScalingEnabled = false,
 			TextColor = _theme.Ink,
 			FlowDirection = rightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
