@@ -46,6 +46,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 691: Dino: every touch keeps the grown-up lock open, and the Store gets 2 minutes ([slice](slices/691-dino-lock-every-touch-and-store-two-minutes.md))
+- [session] Windows VM: holding the mouse on a cover leaves the lock time as it was.
+- [phone] Emulator or S21 with at least two owned books: while arranging books, Cancel restarts the lock time, and the time running out ends arranging cleanly (the S21's dev app had no owned book to arrange).
+- [phone] `[Layout] slow` lines in the Store compared with `main`: the runs logged some (GalleryPage up to 620 ms, ReadingPage 546 ms), with no baseline to compare.
+
 ### Slice 692: Dino: no phone notification pop-up when a story starts ([slice](slices/692-dino-no-notification-popup-during-story.md))
 - [owner] iPhone (physical): the real hold-and-sum gate leading to the notification page at first unlock (the simulator flow uses the unlock hook).
 - [owner] iPhone (physical): a real notification permission answer (the simulator used a push stand-in).
