@@ -470,6 +470,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 675 | Dino: book content moves out of the public repo into a private store (private repo for text, private bucket for audio and pictures) | done 2026-12-20: parts A to E merged, books erased from the public history 2026-12-19, the GitHub Support request dropped by the owner | #2208, #2246, #2251, #2254, #2255, #2256, #2266 | | [675](../slices/675-dino-book-content-private-store.md) |
 | 691 | Dino: every touch keeps the grown-up lock open, and the Store gets 2 minutes | built, merged 2026-12-20 (#2284); three checks left (Windows mouse hold, arranging books with two owned books, Store `[Layout] slow` lines against main) | #2284 | | [691-dino-lock-every-touch-and-store-two-minutes.md](../slices/691-dino-lock-every-touch-and-store-two-minutes.md) |
 | 692 | Dino: no phone notification pop-up when a story starts; one answer, asked only of a grown-up | built, merged 2026-12-20 (#2286); two checks left on a physical iPhone | #2286 | | [692-dino-no-notification-popup-during-story.md](../slices/692-dino-no-notification-popup-during-story.md) |
+| 676 | Dino iOS: every new App Store version carries the App Review notes from the repo | built, merged 2026-12-20 (#2295); takes effect when the iOS pipeline next runs it; two [session] checks left | #2295 | | [676](../slices/676-ios-version-carries-review-notes.md) |
+| 688 | Dino: a book's spoken title, ending and "now, the story" line can have a reading-only spelling (first use: Good Enough Farsi «کافی خوب») | built (tooling #2249, the owner's pick and clips live with #2282) | #2249, #2282 | | [688](../slices/688-dino-spoken-piece-reading-spelling.md) |
 
 ## Shared
 
@@ -660,6 +662,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 660 | Feedback loop 2026-12-16-0039: live-checks early quits, ship briefs, host-idle (15 items) | built 2026-12-16/17: items 1-15 (ClaudeSkills #760, RTST #2104, #2157); ClaudeSkills PR #679 and the first macOS ios-sim run moved to Outstanding work / Watch | #2157 | | [660](../slices/660-feedback-loop-2026-12-16-0039-leftovers.md) |
 | 661 | Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 (blocks 493) | done: items 1-3 merged (#2115); the round-1 stall no longer recurs (run 2026-12-17, EXIT 1 on a different fault); live refresh moved to Slice 673 (KB5143579 fails 0x80240022, desktop does not return) | #2115 | | [661](../slices/661-desktop-vm-refresh-update-round-stall.md) |
 | 673 | Desktop test VM: refresh fails on KB5143579 and the desktop does not return | built (items 1-7; refresh run 2026-12-18 ended EXIT 0 with a new `clean`, VM moved to C:) | #2202, #2226, #2241, #2242 | | [673](../slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md) |
+| 668 | Feedback loop 2026-12-16-1650: red ClaudeSkills tests, Slice 550 work unsaved, wave-step plan-PR match, brief templates, record gaps (17 items) | built (all 17 items; ClaudeSkills #775, #818, RTST #2201, #2294); two checks left | #2201, #2294 | | [668](../slices/668-feedback-loop-2026-12-16-1650.md) |
 
 ## Batch ordering notes
 

@@ -2,6 +2,15 @@
 
 Findings the reviewers marked small and nobody promoted, moved here from each merged slice's file. The feedback loop plans a slice at 10 or more open lines.
 
+### Slice 688: Dino: a book's spoken title, ending and "now, the story" line reading-only spelling
+
+- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:191` cast path rebuilt as `<audio folder>/../../audio-cast.json` (reviews/s688-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:206` `SpokenSaysIn` throws on a non-string `say` (reviews/s688-high.md #3)
+- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:191` magic strings where constants exist (reviews/s688-high.md #4)
+- `tools/dino/premade-audio/test_premade_audio.py:289` the variants test does not test its name (reviews/s688-high.md #5)
+- `docs/plan/slices/688-dino-spoken-piece-reading-spelling.md:30` the "fail on main" line was unchecked; now confirmed on `origin/main` by the implement agent (reviews/s688-high.md #6)
+- `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs:102` an empty-string manifest `say` is reported stale (reviews/s688-medium.md #1)
+
 ### Slice 691: Dino: every touch keeps the grown-up lock open, and the Store gets 2 minutes
 
 - src/Dino/DinoReader.Core/LockClock.cs:254 a second finger or button overwrites the remembered time (every Down replaces `_beforeTouch`) (reviews/s691-high.md #4)
