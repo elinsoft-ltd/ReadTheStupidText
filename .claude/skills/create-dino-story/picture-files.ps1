@@ -30,7 +30,7 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 . (Join-Path $here 'accepted-pages.ps1')
 $checkout = (Resolve-Path (Join-Path $here '..\..\..')).Path   # this checkout, never the caller's folder
-if (-not $Root) { $Root = $checkout }   # -Root is only where the picture log's docs/books lives (a test seam)
+if (-not $Root) { $Root = $checkout }   # -Root is only where the picture log's content/dino lives (a test seam)
 
 function Stop-Files([string]$message, [int]$code = 1) { Write-Host $message; exit $code }
 

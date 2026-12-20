@@ -4,7 +4,7 @@ Owner, 2026-12-15 (Destination Seagull Island read): "I dont like it that we tra
 
 ## Work
 
-1. `docs/books/fa-glossary.md`: one row in the words table: English `Squawk! (Seagull's call)`, Farsi `اِسکواک!`, wrong form `قاق` (never, in any book), sounds like "Eskwāk", the owner's words and date. If a sound-word rules row fits better, put it there; one rule, no duplicate.
+1. `.claude/skills/create-dino-story/fa-glossary.md`: one row in the words table: English `Squawk! (Seagull's call)`, Farsi `اِسکواک!`, wrong form `قاق` (never, in any book), sounds like "Eskwāk", the owner's words and date. If a sound-word rules row fits better, put it there; one rule, no duplicate.
 2. Replace every Farsi «قاق» that stands for "Squawk" with «اِسکواک», keeping the punctuation style the line has (`قاق قاق قاق!` → `اِسکواک! اِسکواک! اِسکواک!`; `قاق!` → `اِسکواک!`; `قاق قاق قاق.` → `اِسکواک، اِسکواک، اِسکواک.`), in:
    - `content/dino/happy-birthday-seagull/translations/fa.json`
    - `content/dino/love-from-seagull-island/translations/fa.json`

@@ -1,7 +1,7 @@
 // Slice 497: gathers the input of the picture-lessons agent and prints it as one JSON document. It does NOT classify: it never reads
 // the free text of a note. The agent reads the notes and groups them into mistake kinds itself.
 //   node tools/dino/picture-lessons/collect.mjs [--root <repo>] [--lessons <gemini-lessons.md>] [--since <ISO date or time>] [--first-run]
-// Reads every docs/books/*/picture-log.jsonl line it has not read before. "Read before" is the `Lines read: <stem>=<n>, ...` line of
+// Reads every content/dino/*/picture-log.jsonl line it has not read before. "Read before" is the `Lines read: <stem>=<n>, ...` line of
 // gemini-lessons.md (a log is append-only, so lines after the n-th are new, and a book with no entry is all new, even when its PR merged
 // after the last run). With no `Lines read:` line it falls back to the time of each line against `Last run:`. --since (time) wins over both.
 // With neither line (a first run, or --first-run) it reads everything and also each content/dino/*/art.md `## Check results` and `## Accepted by the user`.
@@ -222,16 +222,17 @@ export function readArtNotes(root) {
 
 // Every log row with its book folder (`_stem`), plus how many complete lines each log holds (`linesRead`, the line to write back).
 export function readAllLogs(root, warn) {
-  const base = path.join(root, 'docs', 'books');
+  const base = path.join(root, 'content', 'dino'); // Slice 694 part C: the logs live in the book folders of the private store (pulled here)
   const rows = [];
   const linesRead = {};
-  if (!fs.existsSync(base)) return { rows, linesRead };
+  if (!fs.existsSync(base)) throw new Error(`${base} is missing: pull the logs first (node tools/dino/content/content.mjs pull --dir content/dino)`);
   for (const stem of fs.readdirSync(base).sort()) {
     const logRows = readLog(path.join(base, stem, 'picture-log.jsonl'), warn);
     if (!logRows.lineCount) continue;
     linesRead[stem] = logRows.lineCount;
     for (const row of logRows) rows.push({ ...row, _stem: stem });
   }
+  if (!Object.keys(linesRead).length) throw new Error(`${base} holds no picture-log.jsonl line: pull the logs first (node tools/dino/content/content.mjs pull --dir content/dino)`);
   return { rows, linesRead };
 }
 

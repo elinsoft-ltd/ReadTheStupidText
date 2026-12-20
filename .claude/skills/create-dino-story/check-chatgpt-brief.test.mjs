@@ -41,7 +41,7 @@ function makeRoot() {
     { event: 'saved', page: '3', try: 1, model: 'Hydrogen' },
     { event: 'saved', page: '3', try: 2, model: 'ChatGPT' },
   ];
-  write(path.join(root, 'docs', 'books', 'demo', 'picture-log.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
+  write(path.join(root, 'content', 'dino', 'demo', 'picture-log.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
   write(path.join(root, 'work', 'prompt.txt'), GOOD_PROMPT);
   return root;
 }
@@ -270,7 +270,7 @@ test('the template\'s own "almost no paper texture" line passes, a bare "paper t
 
 test('a ChatGPT page whose newest saved row has an empty model still fails; bad log lines are skipped', () => {
   const root = makeRoot();
-  const log = path.join(root, 'docs', 'books', 'demo', 'picture-log.jsonl');
+  const log = path.join(root, 'content', 'dino', 'demo', 'picture-log.jsonl');
   fs.appendFileSync(log, `${JSON.stringify({ event: 'saved', page: '3', try: 3, model: '' })}\n{"event":"saved","pa\n`);
   assert.match(run(root, { attach: 'content/dino/demo/high-res/3.jpg' }).join(), /page 3.*ChatGPT/);
 });

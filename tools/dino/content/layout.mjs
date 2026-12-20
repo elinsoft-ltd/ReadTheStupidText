@@ -19,7 +19,7 @@ export const BACKUP_BUCKET_NAME = 'dino-content-backup';
 export const BUNDLE_PREFIX = 'bundle/';
 export const BACKUP_TOKEN_VARIABLE = 'DINO_CONTENT_BACKUP_TOKEN';
 export const PRIVATE_REPO = 'elinsoft-ltd/dino-content';
-export const TEXT_EXTENSIONS = new Set(['.json', '.md']);
+export const TEXT_EXTENSIONS = new Set(['.json', '.md', '.jsonl']);
 export const LFS_POINTER_HEADER = 'version https://git-lfs.github.com/spec/v1';
 export const LFS_POINTER_MAX_BYTES = 1024;
 

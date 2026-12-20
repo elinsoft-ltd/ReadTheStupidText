@@ -44,8 +44,9 @@ test('key layout is sha256/<first two hex>/<sha256>', () => {
     assert.throws(() => keyOf('ABC'), /SHA-256/);
 });
 
-test('text is .json and .md, everything else is binary', () => {
+test('text is .json, .md and .jsonl (Slice 694 part C), everything else is binary', () => {
     assert.ok(isTextPath('content/dino/a/story.md'));
+    assert.ok(isTextPath('content/dino/a/picture-log.jsonl'));
     assert.ok(isTextPath('content/dino/a/audio/en/manifest.json'));
     assert.ok(!isTextPath('content/dino/a/pictures/p1.jpg'));
     assert.ok(!isTextPath('content/dino/a/audio/en/clip.m4a'));

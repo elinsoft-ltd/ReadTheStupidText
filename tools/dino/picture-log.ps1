@@ -1,4 +1,4 @@
-# Slice 495: one JSON line for every picture try of a Dino book, in docs/books/<stem>/picture-log.jsonl (never inside content/dino/).
+# Slice 495: one JSON line for every picture try of a Dino book, in content/dino/<stem>/picture-log.jsonl (Slice 694 part C: the private store holds it, pushed with the book by content.mjs push).
 #   pwsh tools/dino/picture-log.ps1 add -Stem <stem> -Page <p> -Event <e> [-Try <n>] [-Group r8] [-Account <email>] [-Model Hydrogen]
 #        [-Chat new|same|https://chatgpt.com/c/<id>] [-Attachments a.jpg,b.jpg] [-Prompt <text> | -PromptFile <file>] [-File <path>] [-Reason <text>] [-By illustrator]
 #   pwsh tools/dino/picture-log.ps1 show -Stem <stem> [-Page <p>] [-Full]     prints a page's history (-Full adds the prompt)
@@ -53,7 +53,7 @@ function Resolve-Root {
 function Get-LogPath {
   # Slice 614: a relative -LogFolder resolves against the PowerShell location (not the .NET process directory), and this one path serves the check and every write.
   if ($LogFolder) { return Join-Path $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($LogFolder) $logFileName }
-  Join-Path (Join-Path (Join-Path (Resolve-Root) 'docs/books') $Stem) $logFileName
+  Join-Path (Join-Path (Join-Path (Resolve-Root) 'content/dino') $Stem) $logFileName
 }
 
 # Slice 614: nothing is written into the primary checkout (owner, 2026-12-11). The primary's .git is a folder; a worktree's .git is a file.
@@ -63,7 +63,9 @@ function Test-InPrimaryCheckout([string]$path) {
   while ($at -and -not (Test-Path -LiteralPath $at)) { $at = [System.IO.Path]::GetDirectoryName($at) }
   while ($at) {
     $git = Join-Path $at '.git'
-    if (Test-Path -LiteralPath $git) { return (Test-Path -LiteralPath $git -PathType Container) }
+    # Slice 694 part C: <checkout>/content/dino is the pulled book-store clone with its own .git folder; it is not the checkout, so the walk goes on to the checkout that holds it.
+    $isBookStoreClone = ($at -replace '\\', '/').TrimEnd('/') -match '/content/dino$'
+    if (-not $isBookStoreClone -and (Test-Path -LiteralPath $git)) { return (Test-Path -LiteralPath $git -PathType Container) }
     $at = [System.IO.Path]::GetDirectoryName($at)
   }
   return $false

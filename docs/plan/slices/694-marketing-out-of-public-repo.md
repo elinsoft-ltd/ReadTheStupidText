@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*In progress (wave 2026-12-20), draft PR.* Part A built 2026-12-20, reviewed, not merged; part B built, not merged (B5 open: its youtube half waits for PRs #2291-#2293); parts C and D not started.
+*In progress (wave 2026-12-20), draft PR.* Part A built 2026-12-20, reviewed, not merged; part B built, not merged (B5 open: its youtube half waits for PRs #2291-#2293); part C built 2026-12-20, reviewed, not merged; part D not started.
 
 **Touches:** see each part.
 
@@ -97,10 +97,37 @@
 - Suite (`D:/ReadTheStupidText-worktrees/reviews/694b-suite.md`): suite run, pass; the `test-no-build.ps1` timing check flaked once under PowerShell 5.1 and passed on rerun.
 
 **C. Book picture logs into the private book repo**
-**Touches, part C:** `docs/books/**`, `tools/dino/picture-log.ps1`, `tools/dino/picture-lessons/**`, `tools/dino/book-preview/model.mjs`, `.claude/skills/create-dino-story/**`, `.claude/skills/picture-lessons/**`, `.claude/skills/dino-storytelling/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/agents/dino-story-writer.md`, `.claude/agents/dino-story-reviewer.md`, `.claude/agents/picture-lessons.md`, `.claude/merge-gate.json`, `tools/CLAUDE.md`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`
+**Touches, part C:** `docs/books/**` (removed), `tools/dino/picture-log.ps1`, `tools/dino/picture-lessons/**`, `tools/dino/book-preview/model.mjs`, `tools/dino/book-preview/build-preview.mjs`, `content.lock`, `.claude/skills/create-dino-story/**`, `.claude/skills/picture-lessons/**`, `.claude/skills/dino-storytelling/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/agents/dino-story-writer.md`, `.claude/agents/dino-story-reviewer.md`, `.claude/agents/picture-lessons.md`, `.claude/merge-gate.json`, `tools/CLAUDE.md`, `.github/scripts/check-no-tracked-books.mjs`, `.github/scripts/check-no-tracked-books.test.mjs`, `tools/dino/content/layout.mjs`, `tools/dino/content/push.mjs`, `tools/dino/content/*.test.mjs`, `.github/workflows/site-checks.yml`
 **Waits for:** A
-- [ ] **C1.** Move each book's picture log from `docs/books/<stem>/` into its own book folder under `content/dino/<stem>/` and push it with `content.mjs push`. Text goes to the private repo and any picture goes to the bucket.
-- [ ] **C2.** Point the picture log writer, the picture lessons collector, the book preview and every skill and agent line at the new place. Then delete `docs/books/` here and add it to the guard.
+
+**Premise check, 2026-12-20 (decided by the run-wave session, not owner decisions):**
+- `docs/books/` holds 34 files: 20 `picture-log.jsonl`, 8 `original.md`, `ali-baba/cover-pure.jpg`, `destination-seagull-island/owner-read-notes.md`, `goldilocks/second-review.md`, and the two Farsi rule files `fa-glossary.md` and `fa-squawk-rule.md`. Every stem already has a folder in the private book repo.
+- `content.mjs push` refuses `.jsonl` today (`layout.mjs` text types, `push.mjs` binary types), so C1 first adds `.jsonl` as a text type, with a test.
+- Each book's files (the log, `original.md`, the notes and `cover-pure.jpg`) go into that book's folder under `content/dino/<stem>/`. The two Farsi rule files are not book files: they move to `.claude/skills/create-dino-story/` (the writer, `create-dino-story` and `farsi-review-book` read them), and every line naming them is repointed.
+- `book-plan.md` and `old-books-second-review.md` also name `docs/books/` paths. This part does not edit them (only the `create-dino-story` coordinator edits book files, repo `CLAUDE.md`); their lines are listed for that coordinator in the built notes.
+- `site-checks.yml` has a `docs/books/**` path trigger; it is dropped.
+- [x] **C1.** Move each book's picture log from `docs/books/<stem>/` into its own book folder under `content/dino/<stem>/` and push it with `content.mjs push`. Text goes to the private repo and any picture goes to the bucket. *Built 2026-12-20: `layout.mjs` takes `.jsonl` as a text type (test added); the logs, `original.md` files, notes and `cover-pure.jpg` went to the private repo (`elinsoft-ltd/dino-content` PR #8, merges with this part); its `.gitignore` gained `!*.jsonl`; `content.lock` pins its head commit.*
+- [x] **C2.** Point the picture log writer, the picture lessons collector, the book preview and every skill and agent line at the new place. Then delete `docs/books/` here and add it to the guard. *Built 2026-12-20: `picture-log.ps1`, `collect.mjs`, `run.ps1`, `model.mjs`, `build-preview.mjs`, the `create-dino-story`, `picture-lessons`, `dino-storytelling` and `farsi-review-book` skills, the three agents, `merge-gate.json` and `tools/CLAUDE.md` repointed; the two Farsi rule files moved to `.claude/skills/create-dino-story/`; `docs/books/` deleted (staged); `check-no-tracked-books.mjs` and its test now fail a PR that re-adds it; the `docs/books/**` trigger left `site-checks.yml`.*
+
+*Changed while building (part C):* the scheduled picture-lessons run now pulls the logs into its fresh worktree first (`run.ps1`), and `collect.mjs` fails loudly when they are missing (the worktree has no `content/dino`, which is gitignored). `build-preview.mjs` and `content.lock` joined the Touches.
+
+*From review (part C):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-review-1.md` findings 4/4 "the scheduled run reads logs from a folder its worktree never has". Finding 1 (important) applied: `run.ps1` pulls first, `collect.mjs` fails loudly. Finding 4 (small, promoted by the orchestrator) applied: the docs say the content push carries the log. Finding 3 (small) applied: `picture-log-and-preview.md` no longer says the log is committed with the book's PR. Finding 2 (small) not fixed, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-review-2.md` findings 3/3 "the pull has no `--include`, so it downloads every binary of every book". Finding 1 (important) applied: the pull uses `--include "*/picture-log.jsonl"`. Findings 2 and 3 (small) not fixed, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-review-3.md` findings 1/1 "without the include; following them by hand pulls every binary". Clean apart from that one small finding, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-high.md` findings 5/5 "the log writer refuses every write once content/dino is pulled". The high review the merge gate needs (part C moves over 100 lines). Finding 1 (important) applied: `Test-InPrimaryCheckout` in `picture-log.ps1` skips the pulled `content/dino/.git`, a primary checkout is still refused, and `picture-log.test.mjs` covers both. Findings 2-4 (small) not fixed, listed below; finding 5 goes to the `create-dino-story` coordinator (below).
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-content-high.md` findings 5/5 "Three private-repo PRs are open together". The high review of dino-content PR #8; 0 important. Findings 3 and 4 are acted on at the merge: `content.mjs verify --deep` before merging #8, and the private PRs merge one at a time with `content.lock` taken from the last merged commit. Findings 1 and 2 (small) not fixed, listed below; finding 5 is the same book-plan lines as above.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check.md` check pass on the fix for `694c-high.md` finding 1: 0 important findings.
+- Suite run: `694c-suite.md`. Known failure, not caused here: `tools/dino/book-preview/build-preview.test.mjs` "$-patterns" fails the same on `origin/main` (CRLF template under autocrlf).
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check2.md` findings 6/6 "The log pull sits outside any try and runs with `2>&1` under ErrorActionPreference Stop". Check pass on the merge with part B (resolution survived, fine). Finding 1 (important) applied: the pull is wrapped so the cleanup always runs. Findings 2-6 (small) not fixed, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check3.md` findings 4/4 "a successful pull is treated as a failure". Check pass on that fix; findings 1 and 2 (important) applied: Windows PowerShell 5.1 stderr no longer aborts a good pull (judged by the exit code only), and the lock file is passed with `--lock` from the worktree, not found from the working folder. Findings 3 and 4 (small) not fixed, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check4.md` Run 2 findings 6/6 "pull needs tools/dino/content/node_modules". Findings 1 and 2 (important): a fresh worktree has no `node_modules` and the scheduled task has no working folder. Two failed fixes in one area, so the step was redesigned as `Invoke-ContentPull` in `run.ps1`: `npm ci` then the pull, both run inside the worktree, the exit codes decide. Run 1 of that file: 0 findings. Findings 3-6 (small) not fixed, listed below.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/694c-check5.md` findings 2/2 "npm ci runs without --ignore-scripts". Check pass on `Invoke-ContentPull`: 0 important; both findings small, not fixed, listed below.
+- Proof of the redesigned step: run for real on Windows PowerShell 5.1 from `C:\` into a fresh worktree with no `node_modules`: 23 picture logs pulled. It needs part C's `content.lock`; main's older lock has no picture logs.
+- Runtime note: the scheduled picture-lessons run now needs network and npm (`npm ci` in the new worktree).
+- Every important finding was applied; none skipped.
+
+*Left for the `create-dino-story` coordinator (`book-plan.md` is theirs, not edited):* `book-plan.md` lines 38, 45, 48, 83 and `old-books-second-review.md` lines 11, 15 still name `docs/books/` paths.
 
 **D. The book kit uses the global drawers**
 **Starts after:** ClaudeSkills Slice 557 merged and installed.
@@ -120,6 +147,7 @@
 
 #### For CLAUDE.md
 - Part A: the root `CLAUDE.md` lines for `ad-builder`, `dino-reel` and `summary-of-the-day` point at the `elinsoft-ltd/dino-marketing` repo (`D:\DinoMarketing`); already edited on this branch, nothing more to lift. (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
+- Part C: the repo `CLAUDE.md` marketing/content line may say that book picture logs, originals and notes now live in `content/dino/<stem>/` (private store, pushed with `content.mjs push`) and that `docs/books/` is gone and guarded; the two Farsi rule files are in `.claude/skills/create-dino-story/`; `tools/CLAUDE.md` already repointed on this branch, lift only if it still names `docs/books`. The private repo's `.gitignore` carries `!*.jsonl`. (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
 - Part B (index pass): the repo `CLAUDE.md` line about the marketing repo says `store-landscape/` stays until part B; it has moved now, so only `youtube/` and `store/` remain (youtube moves in B5). (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
 
 #### Not yet verified
@@ -133,6 +161,28 @@
 - .github/scripts/check-no-tracked-books.test.mjs:54 the new test names only 3 of the 9 moved marketing paths (reviews/694a-high.md #3)
 - .github/scripts/check-no-tracked-books.mjs:1 header comment and step names in pr-gate.yml:39 and dino-store.yml:55 still say content/dino only (reviews/694a-high.md #4)
 - tests/Dino/DinoReader.Tests/DinoIconFilesTests.cs:152 `unused` in PictureFolders is dead, and the old-icon scan no longer covers the moved pictures (reviews/694a-high.md #5)
+- Part C: dino-content PR #8 `content/dino/*/picture-log.jsonl` has CRLF where origin/main had LF (23 of 31 text files) (reviews/694c-review-1.md #2)
+- Part C: tools/dino/picture-lessons/run.ps1:106 `$LASTEXITCODE` not reset before the pull and the pull is outside try, so a `node` launch failure skips the cleanup (reviews/694c-review-2.md #2)
+- Part C: tools/dino/picture-lessons/collect.mjs:235 error text only says "pull the logs first" even when the pull already ran (reviews/694c-review-2.md #3)
+- Part C: tools/dino/picture-lessons/collect.mjs:228 and :235 error messages name the pull without the `--include` (reviews/694c-review-3.md #1)
+- Part C: tools/dino/picture-lessons/run.ps1:106 the pull's `2>&1` runs under `$ErrorActionPreference = 'Stop'` (reviews/694c-high.md #2)
+- Part C: .claude/skills/create-dino-story/SKILL.md:40 puts series voices in `content/dino/series/`, which is not a book folder (reviews/694c-high.md #3)
+- Part C: tools/dino/content/layout.mjs:22 `.jsonl` as a text extension makes each picture-log push a new `content.lock` pin (reviews/694c-high.md #4)
+- Part C: .github/workflows/tools-selftests.yml:91 does not exclude the moved logs and notes, so a picture approval starts the audio-alignment job (reviews/694c-content-high.md #1)
+- Part C: an old picture log in dino-content carries a Gmail address and user-folder paths that were already public (reviews/694c-content-high.md #2)
+- Part C: tools/dino/picture-lessons/collect.mjs:228 error text names a full pull, not the `--include` form (reviews/694c-check2.md #3)
+- Part C: tools/dino/picture-log.ps1:67 the skip rule matches any folder ending `/content/dino`, not only a pulled clone (reviews/694c-check2.md #5)
+- Part C: tools/dino/picture-lessons/run.ps1:106 the pull uses the `content.lock` pin, so rows pushed later arrive on the next run (reviews/694c-check2.md #2)
+- Part C: book-plan.md (lines 38, 45, 48, 83) and old-books-second-review.md (lines 11, 15) still point at `docs/books/...`; only the `create-dino-story` coordinator edits them (reviews/694c-check2.md #6)
+- Part C: tools/dino/picture-lessons/run.ps1:114 on 5.1 the failure text holds only the first stderr line (reviews/694c-check3.md #3)
+- Part C: tools/dino/picture-lessons/run.ps1:112 the cleanup results are ignored, so "were removed" may be wrong (reviews/694c-check3.md #4)
+- Part C: tools/dino/picture-lessons/run.ps1:110 node missing from PATH is a non-terminating error and the pull is silently skipped (reviews/694c-check4.md #3)
+- Part C: tools/dino/picture-lessons/run.ps1:114 cleanup results unchecked (reviews/694c-check4.md #4)
+- Part C: tools/dino/picture-lessons/run.ps1:117 the failure message prints the full pull output (reviews/694c-check4.md #5)
+- Part C: tools/dino/picture-lessons/run.ps1:104 pull output is collected silently, no progress, no timeout (reviews/694c-check4.md #6)
+- Part C: tools/dino/picture-lessons/run.ps1:87 `npm ci` without `--ignore-scripts`, which `content.mjs` usage documents (reviews/694c-check5.md #1)
+- Part C: tools/dino/picture-lessons/run.ps1:129 the message always says the pull failed, even when `npm ci` failed (reviews/694c-check5.md #2)
+- Part C: tools/dino/picture-lessons/run.ps1:127 the `worktree remove` result is ignored (reviews/694c-check3.md #4, seen again in reviews/694c-check5.md)
 - .github/scripts/site-checks-needed.test.mjs:16 the test encodes "the folder moved" as a behaviour contract (reviews/694a-high.md #6)
 - Part B: tools/emulator/store-captions.ps1:15 header still names docs/store-listings/screenshots/<app>/<form>/ as the raw shots path (reviews/694b-review-1-2.md #2)
 - Part B: tools/emulator/store-screenshots.ps1:33 (and store-captions.ps1:30) no existence check for the default marketing root D:\DinoMarketing (reviews/694b-review-1-2.md #4)

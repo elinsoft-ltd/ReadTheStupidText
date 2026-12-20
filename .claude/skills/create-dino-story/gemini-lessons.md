@@ -2,7 +2,7 @@
 
 The known Gemini mistakes and the prompt wording that fixes each. `create-dino-story` step 3 and 4 point here; the `picture-lessons`
 agent (`.claude/skills/picture-lessons/SKILL.md`) rewrites the *Lessons from the logs* section every two weeks from
-`docs/books/*/picture-log.jsonl`. The *Moved lessons* section is the older hand-written notes, moved here unchanged in meaning from
+`content/dino/*/picture-log.jsonl`. The *Moved lessons* section is the older hand-written notes, moved here unchanged in meaning from
 SKILL.md; the agent may fold them into the logs section once the data backs them, never drop one without data against it.
 
 Hard rules no lesson weakens: nobody is hurt; nothing religious (a head kerchief, bandana, neck wear or hat is fine); a picture the owner accepted is never touched; at most two
