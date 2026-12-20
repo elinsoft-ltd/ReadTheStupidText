@@ -198,6 +198,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Ontgrendeld · {0} s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Winkel en Instellingen zijn voor volwassenen. Tik op het slot om te ontgrendelen.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Opnieuw vergrendeld: 30 seconden geen tik van een volwassene.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Opnieuw vergrendeld: 2 minuten geen tik van een volwassene.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Vergrendeld.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Tik om te vergrendelen. Vergrendelt zichzelf over {0} s zonder tik van een volwassene.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Blijf vasthouden…</value></data>

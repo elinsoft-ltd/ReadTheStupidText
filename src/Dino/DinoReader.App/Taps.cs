@@ -18,6 +18,7 @@ internal static class Taps
 	public static void AddLanguageTap(View view, Func<Task> tapped, string? control = null) =>
 		Attach(view, () =>
 		{
+			UiUsage.UndoBooksTouch(); // Slice 691: a row or the scrim of the language list on Books does not restart the time
 			if (control is not null)
 			{
 				UiUsage.TapQuiet(control);
@@ -40,6 +41,7 @@ internal static class Taps
 		{
 			if (!view.IsEnabled)
 			{
+				UiUsage.UndoChildPress(control); // Slice 691: a disabled child's press (the highlight's Play) must not keep the time its touch restarted; a disabled grown-up control still counts as a touch
 				return Task.CompletedTask; // a greyed-out control does nothing and is not counted
 			}
 

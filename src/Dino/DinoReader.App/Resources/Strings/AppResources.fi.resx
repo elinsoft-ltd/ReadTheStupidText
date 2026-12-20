@@ -198,6 +198,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Avattu · {0} s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Kauppa ja Asetukset ovat aikuisille. Avaa napauttamalla lukkoa.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Lukittu uudelleen: aikuinen ei napauttanut 30 sekuntiin.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Lukittu uudelleen: aikuinen ei napauttanut 2 minuuttiin.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Lukittu.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Lukitse napauttamalla. Lukittuu itsestään {0} s kuluttua, jos aikuinen ei napauta.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Pidä painettuna…</value></data>

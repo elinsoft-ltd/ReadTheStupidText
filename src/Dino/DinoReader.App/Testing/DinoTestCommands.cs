@@ -29,6 +29,7 @@ internal static partial class DinoTestCommands
 	private const string LockSecondsName = "lock-seconds"; // Slice 418 item 8: shortens the 30-second auto-lock for a flow (lock.yaml uses 3)
 	private const string LockCountdownName = "lock-countdown"; // Slice 504 item 7b
 	private const string SecondsKey = "seconds";
+	private const string RealSeconds = "real"; // Slice 691: seconds=real (on unlock or lock-seconds) puts the real times back, 30 seconds and 120 in the Store
 	private const int FlowLockSeconds = 600; // an unlock from a flow keeps the shelf open for ten minutes unless seconds=<n> says otherwise, so a slow flow is not locked under its own taps
 	private const string ShelfReorderMoveName = "shelf-reorder-move"; // Slice 264
 	private const string ShelfOrderResetName = "shelf-order-reset"; // Slice 264
@@ -216,7 +217,9 @@ internal static partial class DinoTestCommands
 
 		if (command.Name is UnlockName or EnterGrownUpName)
 		{
-			_ = EnterGrownUpAsync(command.Name, command.Get(TabKey, TabBooks), int.TryParse(command.Get(SecondsKey, string.Empty), out int seconds) ? seconds : FlowLockSeconds);
+			string secondsText = command.Get(SecondsKey, string.Empty);
+			int? seconds = secondsText == RealSeconds ? null : int.TryParse(secondsText, out int parsed) ? parsed : FlowLockSeconds;
+			_ = EnterGrownUpAsync(command.Name, command.Get(TabKey, TabBooks), seconds);
 			return TestHookDispatcher.Ok;
 		}
 
@@ -547,7 +550,7 @@ internal static partial class DinoTestCommands
 
 	// Slice 325 A6, Slice 418: tab=books|store|settings (default books) unlocks the shelf and opens that tab; seconds=<n> sets how long it stays open without a grown-up tap (default 600 for a flow).
 	// Logs "<name> entered" (name is unlock or its alias enter-grown-up).
-	private static async Task EnterGrownUpAsync(string name, string tab, int seconds)
+	private static async Task EnterGrownUpAsync(string name, string tab, int? seconds)
 	{
 		try
 		{
@@ -558,7 +561,16 @@ internal static partial class DinoTestCommands
 				return;
 			}
 
-			IPlatformApplication.Current!.Services.GetRequiredService<GrownUpMode>().SetTotalSeconds(seconds);
+			GrownUpMode mode = IPlatformApplication.Current!.Services.GetRequiredService<GrownUpMode>();
+			if (seconds is { } wanted)
+			{
+				mode.SetTotalSeconds(wanted);
+			}
+			else
+			{
+				mode.UseRealTimes();
+			}
+
 			if (!await EnterUntilStableAsync())
 			{
 				Log($"{name} failed mode kept resetting");
@@ -596,6 +608,13 @@ internal static partial class DinoTestCommands
 	// Slice 418 item 8: lock-seconds seconds=<n> sets the seconds a grown-up has after the last grown-up tap (30 in the app), from the next unlock or tap on; logs "lock-seconds <n>".
 	private static void LockSeconds(string text)
 	{
+		if (text == RealSeconds)
+		{
+			MainThread.BeginInvokeOnMainThread(() => IPlatformApplication.Current!.Services.GetRequiredService<GrownUpMode>().UseRealTimes());
+			Log($"{LockSecondsName} {RealSeconds}");
+			return;
+		}
+
 		if (!int.TryParse(text, out int seconds) || seconds < 1)
 		{
 			Log($"{LockSecondsName} failed bad seconds '{text}'");

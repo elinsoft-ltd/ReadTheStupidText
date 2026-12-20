@@ -199,6 +199,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Entsperrt · {0} s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Laden und Einstellungen sind für Erwachsene. Tippe auf das Schloss, um zu entsperren.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Wieder gesperrt: 30 Sekunden lang kein Tippen eines Erwachsenen.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Wieder gesperrt: 2 Minuten lang kein Tippen eines Erwachsenen.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Gesperrt.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Zum Sperren tippen. Sperrt sich in {0} s von selbst, wenn kein Erwachsener tippt.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Weiter halten …</value></data>

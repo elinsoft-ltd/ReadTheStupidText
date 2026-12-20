@@ -1,0 +1,289 @@
+# Slice 691: every touch in the grown-up area keeps the lock open, the Store (a free preview included) has 2 minutes, a story never adds time. Android and the iOS simulator.
+# lock-seconds shortens both times (a Debug override), so the flow stays short: a touch-only loop longer than the time must leave the shelf unlocked; doing nothing must lock it, with the message of the area the grown-up was in
+# ("2 minutes" after the Store, "30 seconds" after Settings or a story). The last part runs at the REAL times (seconds=real): the chip right after opening the Store says about 2 minutes, and after a few scrolls it is
+# still above 110 seconds, which the 30 seconds of the other places could never show.
+# Against the old build (30 seconds everywhere, only counted presses) the scroll-only loops end locked and the Store's message says "30 seconds", so the flow fails there.
+# The gate is not tapped: the unlock hook stands in for it. Android and iOS alike (iOS sends the hooks as openLink through helpers/ios-hook.yaml).
+# The short time is 20 seconds: with 8, one slow swipe locked the shelf (a busy emulator took about 8 s between two swipes), and the iOS hook helper can wait several seconds for an "Open" dialog that never shows.
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=2 owned=0
+# expect-log: HOOK lock-seconds
+# expect-log: HOOK lock-seconds real
+# expect-log: [Lock] touch area=Store left=120
+# expect-log: [Lock] touch area=GrownUp
+# expect-log: [Lock] message reason=Timer
+appId: uk.sirous.dinoreader.dbg
+name: Touches keep the lock open (Store 2 minutes, Settings 30 seconds), a story never adds time
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the kept subscription); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so the sold books are not on the shelf.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 180000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: fake-purchases
+            mode: "on"
+            paid: "gingerbread-man,three-little-pigs"
+            price: "$0.99"
+            buy: ok
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: skip-first-run
+            lang: en
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
+      - tapOn:
+          text: Open
+          optional: true
+      - openLink: "dino-test://skip-first-run?lang=en"
+      - tapOn:
+          text: Open
+          optional: true
+      - repeat:
+          while:
+            notVisible: "My stories"
+          times: 8
+          commands:
+            - tapOn:
+                text: Open
+                optional: true
+- extendedWaitUntil:
+    visible: ".*(Good Enough|The Gingerbread Man).*"
+    timeout: 180000 # the iOS simulator did not show the first shelf within 60 s (run 50614823963)
+# Part 1, the Store: 20 seconds, then touch it (scroll only, no press) for longer than that. It stays unlocked.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: lock-seconds, seconds: "20"}}
+      - launchApp: {stopApp: false, arguments: {cmd: unlock, tab: store, seconds: "20"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://lock-seconds?seconds=20"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://unlock?tab=store&seconds=20"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: DOWN
+# 24 scrolls took longer than the short time: the shelf is still open.
+- assertVisible:
+    id: StoreHome
+- assertVisible:
+    id: LockChip
+# Part 2, doing nothing in the Store: it locks itself and the message says 2 minutes.
+- runFlow:
+    file: helpers/locks-by-itself.yaml
+    env:
+      TAB: store
+      MESSAGE: "Locked again: no grown-up taps for 2 minutes."
+# Part 3, Settings keeps 30 seconds (20 here): scrolling there keeps it open, doing nothing locks with the 30-second message.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: unlock, tab: settings, seconds: "20"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://unlock?tab=settings&seconds=20"
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: DOWN
+- assertVisible:
+    id: LockChip
+- runFlow:
+    file: helpers/locks-by-itself.yaml
+    env:
+      TAB: settings
+      MESSAGE: "Locked again: no grown-up taps for 30 seconds."
+# Part 4, a free preview: taps on an empty spot (the chip) restart the time for longer than it lasts; back on the book page the Store is still open (a lock would have closed it).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: unlock, tab: store, seconds: "20"}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://unlock?tab=store&seconds=20"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- tapOn:
+    id: StoreBookPreview
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000
+- repeat:
+    times: 18
+    commands:
+      - tapOn:
+          id: ReadingPreviewChip
+          waitToSettleTimeoutMs: 300
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+# The book page hides the shelf's header, the chip included (StorePage.SubPageOpen), and so does All books, which Back returns to; go back once more to the Store home to see the chip.
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 10000
+- assertVisible:
+    id: StoreHome
+# Part 5, a normal story on top never gains time: open the first book, touch nothing, come back after the time ran out; the shelf locked while it was read and says so.
+# Tried again for the same reason as in helpers/locks-by-itself.yaml: the message shows for 3 seconds only.
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - launchApp: {stopApp: false, arguments: {cmd: unlock, tab: books, seconds: "20"}}
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - runFlow:
+                file: helpers/ios-hook.yaml
+                env:
+                  URL: "dino-test://unlock?tab=books&seconds=20"
+      - extendedWaitUntil:
+          visible:
+            id: LockChip
+          timeout: 30000
+      - tapOn:
+          id: StoryTile
+          index: 0
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: ReadingSurface
+          timeout: 20000
+      # A wait for something that never shows is the flow's way to sleep: longer than the short time.
+      - extendedWaitUntil:
+          visible:
+            id: LockSleepNeverShown
+          timeout: 26000
+          optional: true
+      - tapOn:
+          id: ReadingBack
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: LockToast
+          timeout: 15000
+      - assertVisible: "Locked again: no grown-up taps for 30 seconds."
+- assertNotVisible:
+    id: LockChip
+# Part 6, the real times (no override): the Store opens with about 2 minutes, a scroll later it is back near 120, never the 30 of the other places.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: lock-seconds, seconds: real}}
+      - launchApp: {stopApp: false, arguments: {cmd: unlock, tab: store, seconds: real}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://lock-seconds?seconds=real"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://unlock?tab=store&seconds=real"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+# The chip's seconds are read on Android only: on iOS its accessible name is "Unlocked" without them (UnlockChip.SetSeconds), so there the log marker "touch area=Store left=120" is the proof.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Unlocked · 1[0-2][0-9]s"
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: DOWN
+- assertVisible:
+    id: LockChip
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Unlocked · 1[1-2][0-9]s"

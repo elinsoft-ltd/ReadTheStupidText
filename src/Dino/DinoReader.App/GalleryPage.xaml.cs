@@ -782,14 +782,20 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// "Locked again: no grown-up taps for 30 seconds." after the timer, "Locked." after a tap on the lock (mock L7). Told once; a lock that happened under another page is told when this page appears.
 	private void ShowPendingLockMessage()
 	{
+		LockArea area = _mode.PendingArea; // Slice 691: read before the message is taken; the Store's says "2 minutes"
 		LockReason? reason = _mode.TakePendingMessage();
-		ShelfLockMessage message = ShelfLockRules.MessageFor(reason);
+		ShelfLockMessage message = ShelfLockRules.MessageFor(reason, area);
 		if (message == ShelfLockMessage.None)
 		{
 			return;
 		}
 
-		_lockOverlay.ShowToast(message == ShelfLockMessage.LockedAgain ? AppResources.Lock_LockedAgain : AppResources.Lock_LockedByHand);
+		_lockOverlay.ShowToast(message switch
+		{
+			ShelfLockMessage.LockedAgain => AppResources.Lock_LockedAgain,
+			ShelfLockMessage.LockedAgainStore => AppResources.Lock_LockedAgainStore,
+			_ => AppResources.Lock_LockedByHand,
+		});
 		LockLog($"message reason={reason}");
 	}
 
@@ -1748,6 +1754,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (_reorder.IsVisible || Environment.TickCount64 < _suppressTapUntil)
 		{
 			SheetLog(_reorder.IsVisible ? "open dropped: reorder mode is open" : "open dropped: tap suppressed after a press");
+			if (!_reorder.IsVisible)
+			{
+				UiUsage.UndoBooksTouch(); // Slice 691: a child's cover touch that opens nothing keeps no time (reorder mode is a grown-up action; a hold that opened the ••• sheet already counted as one)
+			}
+
 			return;
 		}
 

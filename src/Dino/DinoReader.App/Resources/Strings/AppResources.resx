@@ -198,6 +198,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Unlocked · {0}s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Store and Settings are for grown-ups. Tap the lock to unlock.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Locked again: no grown-up taps for 30 seconds.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Locked again: no grown-up taps for 2 minutes.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Locked.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Tap to lock. Locks itself in {0}s without a grown-up tap.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Keep holding…</value></data>

@@ -33,6 +33,7 @@ internal static class UiScreen
 			changed = Tracker.Show(screen, owner);
 		}
 
+		AreaChanged();
 		if (changed)
 		{
 			CountShown();
@@ -69,11 +70,15 @@ internal static class UiScreen
 			restored = Tracker.Restore(closed);
 		}
 
+		AreaChanged();
 		if (restored is not null)
 		{
 			UiUsage.Screen(UiScreenActions.Shown);
 		}
 	}
+
+	// Slice 691: the lock's clock follows the screen (Store 2 minutes, other grown-up places 30 seconds, a story never adds time).
+	private static void AreaChanged() => IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.ScreenChanged();
 
 	/// <summary>The screen a page of this type is, or null for a page that is not a screen of its own (a host page, a modal wrapper).</summary>
 	public static string? ScreenOf(Page page) => page switch
@@ -134,9 +139,28 @@ internal static class UiUsage
 	public static void TapQuiet(string control)
 	{
 		string screen = UiScreen.Current;
+		UndoChildPress(control);
 		if (screen != UiScreens.None)
 		{
 			Record(UsageEventName.Tap, UiUsageDetail.Tap(screen, control));
+		}
+	}
+
+	/// <summary>Slice 691: a press of <paramref name="control"/> that did nothing (a greyed-out button) is still the child's when it is a Books child press: the touch that began it does not restart the time. A grown-up control does not undo.</summary>
+	public static void UndoChildPress(string control)
+	{
+		if (LockTapRules.IsChildPress(UiScreen.Current, control))
+		{
+			IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.UndoTouch(); // the touch that began this press restarted the time before the press was known to be the child's
+		}
+	}
+
+	/// <summary>Slice 691: a press the child owns on the Books list (a row or the scrim of the reading-language list) is no grown-up action: the touch that began it does not restart the time. Does nothing on other screens.</summary>
+	public static void UndoBooksTouch()
+	{
+		if (UiScreen.Current == UiScreens.CornerBooks)
+		{
+			IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.UndoTouch();
 		}
 	}
 

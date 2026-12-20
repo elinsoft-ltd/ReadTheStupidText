@@ -364,6 +364,7 @@ public static partial class AppResources
 	public static string Lock_Countdown => Get();
 	public static string Lock_GrownUpsHint => Get();
 	public static string Lock_LockedAgain => Get();
+	public static string Lock_LockedAgainStore => Get();
 	public static string Lock_LockedByHand => Get();
 	public static string Lock_TapToLock => Get();
 	public static string Gate_KeepHolding => Get();

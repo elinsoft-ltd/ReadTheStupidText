@@ -1,0 +1,40 @@
+# Slice 691: unlocks on one tab (20 seconds), touches nothing, and expects the shelf to lock itself with that tab's message. A helper, run only through
+# `runFlow: file: helpers/locks-by-itself.yaml` with `env: TAB: store` and `MESSAGE: "<the exact words>"`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
+# The message shows for 3 seconds only: on a busy emulator Maestro looked too late once although the app had logged the message (2026-12-20), so the wait is tried again, from a new unlock.
+appId: uk.sirous.dinoreader.dbg
+name: The shelf locks itself with the right message (helper)
+---
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - launchApp:
+                stopApp: false
+                arguments:
+                  cmd: unlock
+                  tab: ${TAB}
+                  seconds: "20"
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - runFlow:
+                file: ios-hook.yaml
+                env:
+                  URL: "dino-test://unlock?tab=${TAB}&seconds=20"
+      - extendedWaitUntil:
+          visible:
+            id: LockChip
+          timeout: 30000
+      - extendedWaitUntil:
+          visible:
+            id: LockToast
+          timeout: 30000
+      - assertVisible: ${MESSAGE}
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000

@@ -76,6 +76,25 @@ public class MainActivity : MauiAppCompatActivity
 		base.OnDestroy();
 	}
 
+	// Slice 691: every touch of the activity's window, seen before any view handles it. It only looks (GrownUpTouch is cheap, throttled and silent while locked) and always passes the event on unchanged.
+	// MAUI modal pages and alerts are dialogs with their own windows that never come through here: the grown-up ones (the drop-language sheet) count their presses through UiUsage, and an alert holds the clock.
+	public override bool DispatchTouchEvent(MotionEvent? e)
+	{
+		if (e is not null)
+		{
+			GrownUpTouch.Observe(PhaseOf(e.ActionMasked));
+		}
+
+		return base.DispatchTouchEvent(e);
+	}
+
+	private static LockTouchPhase PhaseOf(MotionEventActions action) => action switch
+	{
+		MotionEventActions.Down => LockTouchPhase.Down,
+		MotionEventActions.Up or MotionEventActions.Cancel => LockTouchPhase.Up,
+		_ => LockTouchPhase.Move, // move, a second finger down or up, scroll
+	};
+
 	// MAUI's window handler sets the bars when the window connects, which can land after the first
 	// page appeared: apply the page's choice again once the window has focus.
 	public override void OnWindowFocusChanged(bool hasFocus)

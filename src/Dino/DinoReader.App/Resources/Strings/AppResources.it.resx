@@ -199,6 +199,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Sbloccato · {0}s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Negozio e Impostazioni sono per i grandi. Tocca il lucchetto per sbloccare.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Bloccato di nuovo: nessun tocco da un grande per 30 secondi.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Bloccato di nuovo: nessun tocco da un grande per 2 minuti.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Bloccato.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Tocca per bloccare. Si blocca da solo tra {0}s senza un tocco da un grande.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Continua a tenere premuto…</value></data>
