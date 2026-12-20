@@ -85,7 +85,7 @@ internal sealed class PreviewEndSheet : Grid
 			StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(SheetRadius, SheetRadius, 0, 0) },
 			VerticalOptions = LayoutOptions.End,
 			HorizontalOptions = LayoutOptions.Center,
-			Content = new ScrollView { Content = content, Orientation = ScrollOrientation.Vertical }, // taller than the page (a landscape phone, large text): the card scrolls and Buy stays reachable
+			Content = new ScrollView { Content = content, Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Start }, // Start, not Fill: a Fill ScrollView takes the whole height it is offered (the card filled the page, no scrim to tap); Start sizes it to its content, capped by the card's MaximumHeightRequest, so a landscape phone or large text still scrolls and Buy stays reachable
 		};
 	}
 

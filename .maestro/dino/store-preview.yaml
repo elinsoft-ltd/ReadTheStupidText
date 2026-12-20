@@ -124,17 +124,20 @@ onFlowComplete:
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
-# Next moves one sentence at a time; on the last page of the file it opens the end sheet (page 2 of 2 shows in the chip first).
-- repeat:
-    while:
-      notVisible:
-        id: PreviewEnd
-    times: 40
-    commands:
-      - tapOn:
-          text: "Next sentence"
-          optional: true
-          waitToSettleTimeoutMs: 300
+# The sheet is only as tall as its content, on a scrim over the preview: a tap high on the page (over the picture) is on the scrim and closes the sheet, the chip still on 2 of 2; next opens it again.
+# (With a card that fills the page this tap would land on the card and close nothing.)
+- tapOn:
+    point: "50%,25%"
+    waitToSettleTimeoutMs: 500
+- assertNotVisible:
+    id: PreviewEnd
+- assertVisible:
+    text: "Free preview.*2 of 2"
+- tapOn:
+    text: "Next sentence"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    id: PreviewEnd
 - assertVisible:
     id: PreviewEnd
 - assertVisible:
