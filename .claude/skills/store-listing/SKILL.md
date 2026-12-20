@@ -108,7 +108,7 @@ Spanish and Japanese** pages (the user's decision of 2026-11-23, Slice 433, repl
 never Farsi, Arabic or Chinese. A Farsi, Arabic or Chinese screen appears only in that language's
 own local listing (`fa`, `ar`, `zh-*`). Other listings use the English shots with translated captions
 (`docs/store-listings/screenshots/captions.json`, every listing language; `tools/emulator/store-captions.ps1`
-draws them in the app's own colour and font, edge to edge, at the exact store size, and
+draws them in the app's own colour and font, edge to edge, at the exact store size, into `D:\DinoMarketing\store-listings\screenshots`, and
 `tools/emulator/store-size-check.ps1` must pass on every file before an upload).
 
 **A full shelf in every shot (user, 2026-11-16):** a shot of the child's shelf or the grown-ups' pages
@@ -131,7 +131,10 @@ or book shot: no empty rows, no "no stories" state, only the last row may be par
 
 (Slice 433, the note `docs/plan/notes/2026-11-23-dino-store-screenshots-and-video.md`; the Play tablet set has no captions.)
 Flows: `.maestro/dino/needs-file/store-shot-{phone,tablet}.yaml`, names `store-dino-<form>-<n>-<screen>`,
-collected by `tools/emulator/store-screenshots.ps1` into `docs/store-listings/screenshots/dino/<form>/`.
+collected by `tools/emulator/store-screenshots.ps1` into `D:\DinoMarketing\store-listings\screenshots\dino\<form>\`
+(the private repo `elinsoft-ltd/dino-marketing`, env `DINO_MARKETING_REPO` overrides the folder; Slice 694 part B). The store pictures
+and `store-listings/creative/` (header art) live only there; this repo keeps the text (`captions.json`, both `frame-info.json`)
+and `docs/store-listings/screenshots/dino/play-feature-graphic.png` (the release pipeline reads it).
 `permissions: all: allow` at launch; the record shot is the intro page, taken before tapping Start. A Debug build sends
 no usage or crashes (`worker/CLAUDE.md`); flows never tap Get, Buy or Redeem.
 
