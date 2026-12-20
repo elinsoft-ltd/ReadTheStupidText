@@ -45,7 +45,7 @@ internal sealed class AnimalSoundWords
                 stems.Add(AnimalSounds.Words(sound)[0]);
             }
 
-            entries.Add(new Entry(kind, RuleSets.List(fields[NameField]), sound, stems));
+            entries.Add(new Entry(kind, RomanianWords.WithCedilla(RuleSets.List(fields[NameField])).ToList(), sound, RomanianWords.WithCedilla(stems).ToList()));
         }
 
         // Tried in AnimalKind order, so a more specific animal wins.

@@ -83,7 +83,19 @@ public sealed record FlavourWords(
         "bufniță, bunic, bunica, moș, broască țestoasă, leneș",
         "mic, mică, micuț, micuță, mititel, mititică, bebeluș, bebe",
         "mare, uriaș, uriașă, gigant")
-        .With("morocănos, morocănoasă, vrăjitoare, spiriduș, rac, baba cloanța", "vulpe, vulpoi, motan, pisică, șarpe, fantomă, spion", "zână, elf, greier");
+        .With("morocănos, morocănoasă, vrăjitoare, spiriduș, rac, baba cloanța", "vulpe, vulpoi, motan, pisică, șarpe, fantomă, spion", "zână, elf, greier")
+        .WithCedillaForms();
+
+    private FlavourWords WithCedillaForms()
+    {
+        static IReadOnlySet<string> Both(IReadOnlySet<string> words) =>
+            new HashSet<string>(RomanianWords.WithCedilla(words), StringComparer.OrdinalIgnoreCase);
+
+        return new FlavourWords(Both(Small), Both(Big), Both(Sleepy), Both(Diminutives), Both(BigSize))
+        {
+            Grumpy = Both(Grumpy), Whisper = Both(Whisper), Squeaky = Both(Squeaky),
+        };
+    }
 
     public static FlavourWords Persian { get; } = Of(
         "بره, موش, خرگوش, پرنده, جوجه, قورباغه, زنبور, پروانه, سنجاب, گنجشک",

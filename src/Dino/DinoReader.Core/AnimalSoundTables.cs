@@ -406,25 +406,25 @@ internal static class AnimalSoundTables
         """;
 
     private const string Romanian = """
-        Owl|bufniță, bufnița, cucuvea, buha, huhurez|Uhu-hu!|uhu, hu
-        Rooster|cocoș, cocoșul, cocoșel|Cucurigu!|cucurigu
-        Goat|capră, capra, ied, iedul, țap, iezișor|Mee!|me, meee
-        Sheep|oaie, oaia, miel, mielul, mielușel, berbec, oița|Bee!|be, beee
-        Cow|vacă, vaca, vițel, vițelul, taur, bou, văcuța|Muu!|mu, muuu
-        Cat|pisică, pisica, pisoi, motan, motanul, pisicuța, mâță|Miau!|miau, miaună
-        Dog|câine, câinele, cățel, cățelul, cuțu, dulău|Ham ham!|ham, lătrat
-        Duck|rață, rața, rățușcă, rățușca, boboc, rățoi|Mac mac!|mac, măcăne
-        Pig|porc, porcul, purcel, purcelul, purceluș, scroafă, porcușor|Guiț!|guiț, groh
-        Hen|găină, găina, găinușă, găinușa, pui, puișor, cloșcă|Cot cot!|cot, cotcodac
-        Horse|cal, calul, căluț, mânz, iapă, ponei|Ni ha ha!|niha, nechează
-        Frog|broască, broasca, broscuță, mormoloc, brotac|Oac oac!|oac
-        Mouse|șoarece, șoarecele, șoricel, șoricelul, șoricuț|Chiț chiț!|chiț, chițăie
+        Owl|bufniță, bufnița, cucuvea, cucuveaua, buha, huhurez, huhurezul|Uhu-hu!|uhu, hu
+        Rooster|cocoș, cocoșul, cocoșel, cocoșelul|Cucurigu!|cucurigu
+        Goat|capră, capra, ied, iedul, țap, țapul, iezișor, iezișorul|Mee!|me, meee
+        Sheep|oaie, oaia, miel, mielul, mielușel, mielușelul, berbec, berbecul, oiță, oița|Bee!|be, beee
+        Cow|vacă, vaca, vițel, vițelul, taur, taurul, bou, boul, văcuță, văcuța|Muu!|mu, muuu
+        Cat|pisică, pisica, pisoi, pisoiul, motan, motanul, pisicuță, pisicuța, mâță, mâța|Miau!|miau, miaună
+        Dog|câine, câinele, cățel, cățelul, cuțu, dulău, dulăul|Ham ham!|ham, lătrat
+        Duck|rață, rața, rățușcă, rățușca, boboc, bobocul, rățoi, rățoiul|Mac mac!|mac, măcăne
+        Pig|porc, porcul, purcel, purcelul, purceluș, purcelușul, scroafă, scroafa, porcușor, porcușorul|Guiț!|guiț, groh
+        Hen|găină, găina, găinușă, găinușa, pui de găină, puiul de găină, puișor de găină, puișorul de găină, cloșcă, cloșca|Cot cot!|cot, cotcodac
+        Horse|cal, calul, căluț, căluțul, mânz, mânzul, iapă, iapa, ponei, poneiul|Ni ha ha!|niha, nechează
+        Frog|broască, broasca, broscuță, broscuța, mormoloc, mormolocul, brotac, brotacul|Oac oac!|oac
+        Mouse|șoarece, șoarecele, șoricel, șoricelul, șoricuț, șoricuțul|Chiț chiț!|chiț, chițăie
         Lion|leu, leul, leoaică, leoaica, pui de leu|Rrr!|raaa, grr, rage
-        Bee|albină, albina, albinuță, bondar|Bzzz!|bzz, bâzâie
-        Wolf|lup, lupul, lupoaică, lupișor|Auuu!|auu, urlă
-        Bird|pasăre, pasărea, păsărică, vrabie, vrăbiuță, gaiță|Cip cirip!|cip, cirip
+        Bee|albină, albina, albinuță, albinuța, bondar, bondarul|Bzzz!|bzz, bâzâie
+        Wolf|lup, lupul, lupoaică, lupoaica, lupișor, lupișorul|Auuu!|auu, urlă
+        Bird|pasăre, pasărea, păsărică, păsărica, vrabie, vrabia, vrăbiuță, vrăbiuța, gaiță, gaița|Cip cirip!|cip, cirip
         Rabbit|iepure, iepurele, iepuraș, iepurașul, iepuroaică|
-        Bear|urs, ursul, ursuleț, ursulețul, ursoaică, moș martin|Mor mor!|mor, mormăie
+        Bear|urs, ursul, ursuleț, ursulețul, ursoaică, ursoaica, moș martin|Mor mor!|mor, mormăie
         """;
 
     private const string German = """

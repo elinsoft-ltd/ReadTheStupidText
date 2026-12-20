@@ -287,7 +287,7 @@ public static partial class AnimalSounds
             return entry.Names.Any(w => MentionsUnspaced(name.Trim(), w));
         }
 
-        IReadOnlyList<string> tokens = Words(name).SelectMany(WithoutArticle).ToList();
+        IReadOnlyList<string> tokens = Words(RomanianWords.HideTortoises(name)).SelectMany(WithoutArticle).ToList();
         string joined = " " + string.Join(' ', tokens).ToLowerInvariant() + " ";
         return entry.Names.Any(w => w.Contains(' ')
             ? joined.Contains(" " + w.ToLowerInvariant() + " ")

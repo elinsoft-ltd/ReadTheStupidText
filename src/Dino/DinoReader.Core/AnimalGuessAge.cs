@@ -39,7 +39,7 @@ internal static class AnimalAgeWords
     public static bool MentionsGrown(string name, string? language, ScriptStyle script)
     {
         AppLanguage which = AppLanguages.TryParse(RuleSets.PrimaryCode(language), out AppLanguage parsed) ? parsed : AppLanguage.English;
-        IReadOnlyList<string> words = RuleSets.List(ListOf(which));
+        IReadOnlyList<string> words = RomanianWords.WithCedilla(RuleSets.List(ListOf(which))).ToList();
         if (script == ScriptStyle.Unspaced)
         {
             string trimmed = name.Trim();

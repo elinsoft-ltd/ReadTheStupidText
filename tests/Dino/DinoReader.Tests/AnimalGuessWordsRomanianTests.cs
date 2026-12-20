@@ -15,13 +15,14 @@ public class AnimalGuessWordsRomanianTests
     }
 
     [Fact]
-    public void Romanian_words_use_comma_below_letters_never_cedilla()
+    public void Romanian_words_with_comma_below_letters_are_also_known_in_the_old_cedilla_spelling()
     {
         var words = AnimalGuessWords.Links("ro")
             .Concat(AnimalGuessWords.Cues("ro"))
             .Concat(AnimalGuessWords.Conjunctions("ro"))
-            .Concat(AnimalGuessWords.Prepositions("ro"));
+            .Concat(AnimalGuessWords.Prepositions("ro"))
+            .ToHashSet();
 
-        Assert.DoesNotContain(words, word => word.IndexOfAny(['Ş', 'ş', 'Ţ', 'ţ']) >= 0);
+        Assert.All(words, word => Assert.Contains(word.Replace('ș', 'ş').Replace('ț', 'ţ'), words));
     }
 }

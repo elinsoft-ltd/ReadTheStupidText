@@ -25,6 +25,30 @@ internal static class AnimalGuessWords
 
     private static readonly IReadOnlyDictionary<string, AnimalKind> NoIrregularPlurals = new Dictionary<string, AnimalKind>();
 
+    // Romanian plurals change the word itself (porc, porci; capră, capre) and no fallback ending finds them, so they are listed, with and without the article.
+    // "lei" alone is left out (it is also the money). "pisoi", "ponei" and "rățoi" are singular and plural alike: they are also
+    // entry names, so (like English "sheep") they make a group and still describe one character.
+    private static readonly IReadOnlyDictionary<string, AnimalKind> RomanianPlurals = PluralsOf(
+        (AnimalKind.Owl, "bufnițe bufnițele cucuvele cucuvelele huhurezi huhurezii"),
+        (AnimalKind.Rooster, "cocoși cocoșii cocoșei cocoșeii"),
+        (AnimalKind.Goat, "capre caprele iezi iezii iezișori iezișorii țapi țapii"),
+        (AnimalKind.Sheep, "oi oile miei mieii mielușei mielușeii berbeci berbecii oițe oițele"),
+        (AnimalKind.Cow, "vaci vacile viței vițeii tauri taurii boi boii văcuțe văcuțele"),
+        (AnimalKind.Cat, "pisici pisicile pisoi pisoii motani motanii pisicuțe pisicuțele mâțe mâțele"),
+        (AnimalKind.Dog, "câini câinii căței cățeii dulăi dulăii"),
+        (AnimalKind.Duck, "rațe rațele rățuște rățuștele boboci bobocii rățoi rățoii"),
+        (AnimalKind.Pig, "porci porcii purcei purceii purceluși purcelușii scroafe scroafele porcușori porcușorii"),
+        (AnimalKind.Hen, "găini găinile găinușe găinușele cloști cloștile"),
+        (AnimalKind.Horse, "cai caii căluți căluții mânji mânjii iepe iepele ponei poneii"),
+        (AnimalKind.Frog, "broaște broaștele broscuțe broscuțele mormoloci mormolocii brotaci brotacii"),
+        (AnimalKind.Mouse, "șoareci șoarecii șoricei șoriceii șoricuți șoricuții"),
+        (AnimalKind.Lion, "leii leoaice leoaicele"),
+        (AnimalKind.Bee, "albine albinele albinuțe albinuțele bondari bondarii"),
+        (AnimalKind.Wolf, "lupi lupii lupoaice lupoaicele lupișori lupișorii"),
+        (AnimalKind.Bird, "păsări păsările păsărele păsărelele vrăbii vrăbiile vrăbiuțe vrăbiuțele gaițe gaițele"),
+        (AnimalKind.Rabbit, "iepuri iepurii iepurași iepurașii"),
+        (AnimalKind.Bear, "urși urșii ursuleți ursuleții ursoaice ursoaicele"));
+
     // The word sets are built once per language: the guess runs on every cast render and story analysis.
     private static readonly ConcurrentDictionary<AppLanguage, HashSet<string>> LinkSets = new();
     private static readonly ConcurrentDictionary<AppLanguage, HashSet<string>> CueSets = new();
@@ -39,8 +63,14 @@ internal static class AnimalGuessWords
     /// <summary>The endings that make an animal word a plural in <paramref name="language"/>.</summary>
     public static string[] PluralEndings(string? language)
     {
-        AppLanguage which = Which(language);
-        return which == AppLanguage.English ? EnglishEndings : which == AppLanguage.German ? GermanEndings : OtherEndings;
+        return Which(language) switch
+        {
+            AppLanguage.English => EnglishEndings,
+            AppLanguage.German => GermanEndings,
+            // Its plurals are listed (RomanianPlurals); an ending would only find other words ("porcar", a swineherd).
+            AppLanguage.Romanian => [],
+            _ => OtherEndings,
+        };
     }
 
     /// <summary>Whether the endings only ever make a plural (English "pigs"); elsewhere they can be a definite singular too (Swedish "grisen").</summary>
@@ -49,10 +79,21 @@ internal static class AnimalGuessWords
         return Which(language) == AppLanguage.English;
     }
 
-    /// <summary>The plural forms of <paramref name="language"/> that carry no ending, with their animal (English only).</summary>
+    /// <summary>The plural forms of <paramref name="language"/> that carry no ending, with their animal (English and Romanian).</summary>
     public static IReadOnlyDictionary<string, AnimalKind> IrregularPlurals(string? language)
     {
-        return Which(language) == AppLanguage.English ? EnglishIrregularPlurals : NoIrregularPlurals;
+        return Which(language) switch
+        {
+            AppLanguage.English => EnglishIrregularPlurals,
+            AppLanguage.Romanian => RomanianPlurals,
+            _ => NoIrregularPlurals,
+        };
+    }
+
+    private static Dictionary<string, AnimalKind> PluralsOf(params (AnimalKind Kind, string Words)[] rows)
+    {
+        return rows.SelectMany(row => Set(row.Words).Select(word => (Word: word, row.Kind)))
+            .ToDictionary(p => p.Word, p => p.Kind, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The single words that may stand between a name and its animal word (articles and "called").</summary>
@@ -68,7 +109,7 @@ internal static class AnimalGuessWords
             AppLanguage.Italian => "il lo la i gli le l un uno una chiamato chiamata",
             AppLanguage.Polish => "zwany zwana zwane o imieniu",
             AppLanguage.Ukrainian => "званий звана зване називався називалася",
-            AppLanguage.Romanian => "un o pe numit numită",
+            AppLanguage.Romanian => "un o numit numită",
             AppLanguage.Danish => "en et den det kaldet",
             AppLanguage.Swedish => "en ett den det kallad",
             AppLanguage.Norwegian => "en et den det kalt",
@@ -145,6 +186,6 @@ internal static class AnimalGuessWords
 
     private static HashSet<string> Set(string words)
     {
-        return new HashSet<string>(words.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+        return new HashSet<string>(RomanianWords.WithCedilla(words.Split(' ', StringSplitOptions.RemoveEmptyEntries)), StringComparer.OrdinalIgnoreCase);
     }
 }

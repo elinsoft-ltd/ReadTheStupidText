@@ -30,7 +30,7 @@ public static class ScriptLanguageGuesser
         [AppLanguage.German] = Words("und das ist nicht eine ich sich mit von zu dem auch auf für wir nur aber im"),
         [AppLanguage.Italian] = Words("il lo gli che non per sono di nel della ma anche come lei lui mio è ho della degli"),
         [AppLanguage.Polish] = Words("i w nie się na to jest że z do jak ale po tak już był była jego ona"),
-        [AppLanguage.Romanian] = Words("și să în că cu pe un este din care mai dar ei fost când după foarte"),
+        [AppLanguage.Romanian] = [.. RomanianWords.WithCedilla(Words("și să în că cu pe un este din care mai dar ei fost când după foarte"))],
     };
 
     // Letters only Farsi uses (peh, tcheh, jeh, gaf) and the Farsi forms of kaf and yeh, against the Arabic ones.
