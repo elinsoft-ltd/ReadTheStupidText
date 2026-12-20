@@ -89,3 +89,11 @@ Check pass on the fixes: `D:\ReadTheStupidText-worktrees\reviews\s691-medium-2.m
 - #3 small: `LockClock.cs:256`, a finger-up that never arrives leaves `_fingerDown` set; the worst outcome is an early lock.
 - #4 small: `LockClock.cs:229`, `SetArea` clears the remembered touch even when the area is unchanged.
 - #5 small: `DinoKeyboard.cs:82`, `PointerCaptureLost` in the middle of a hold counts as an Up.
+
+Check pass on the test files changed after that: `D:\ReadTheStupidText-worktrees\reviews\s691-medium-3.md` (0 important; small ones listed and not fixed).
+
+- #1, #2 small: `lock-store.yaml:176` and `:97`, nothing in the flow proves its scroll and tap loops last longer than the 20 s short time. In the S21 run they did: 64 s and 84 s of scrolling and over 30 s of taps, with no lock in between (`[Lock]` lines in the log).
+- #3 small: `helpers/locks-by-itself.yaml:28`, the helper cannot tell an early lock from an on-time one.
+- #4 small: `lock-store.yaml:10`, the marker `HOOK lock-seconds` also matches the `real` line.
+- #5 small: `lock-store.yaml:213`, a retry after a failure inside the reader fails with a misleading error.
+- #6 small: `lock-store.yaml:270`, on iOS a missing `left=120` marker only warns. The passing run's log does hold it.
