@@ -39,6 +39,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 674 | Night 2026-12-17-1232 follow-ups: duplicate 669 PR #2164, 648b uncommitted work, stale rows, 480 idle-host slot, 511 publish error | planned (new 2026-12-18, feedback loop; no outside waits) | | | [slice](docs/plan/slices/674-night-2026-12-17-1232-follow-ups.md) |
 | 686 | Night 2026-12-18-0330 follow-ups: title-language cap of 20, owner native-read lines, render_all --langs, Alexa models in the book ship step, shelf flow, skip-ci not live, flake (11 items) | planned (new 2026-12-18, feedback loop; no outside waits) | | | [slice](docs/plan/slices/686-night-2026-12-18-0330-follow-ups.md) |
 | 687 | Dino: a book with a Farsi word the owner forbade fails the check | planned (new 2026-12-18, owner ask; no outside waits) | | | [slice](docs/plan/slices/687-dino-farsi-forbidden-words-check.md) |
+| 695 | Dino: Farsi reads a speaker line written before its quote in the right place, and book titles come from the book | planned (new 2026-12-20, owner's second review of Freddy and the Slipper; no outside waits) | | | [slice](docs/plan/slices/695-dino-farsi-speaker-line-before-its-quote.md) |
 ### Notes
 
 - [Finished slices](docs/plan/notes/slices-done.md): the status rows of every built or verified slice, and the finished batches' lane-order paragraphs.
