@@ -396,14 +396,78 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 **E. Free preview**
 
 **Touches, part E:** `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (new), `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `worker/stories.ts`, `worker/stories-contract.test.mjs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Touches, part E, added by E1:** `tools/dino/DinoReader.BookBuilder/BookCommands.cs`, `tools/dino/DinoReader.BookBuilder/AudioPacks.cs`, `tools/dino/DinoReader.BookBuilder/Program.cs`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/dino-store.yml`, `worker/events/dino.ts`, `worker/events/lists.ts`, `worker/events.test.mjs`, `worker/events-ui.test.mjs`, `worker/CLAUDE.md`, `src/Dino/DinoReader.Core/BookPagePlan.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/StoryActions.cs`, `src/Dino/DinoReader.App/Reading/`, `src/Dino/DinoReader.App/Testing/`
 **Waits for:** A, C
 
-- [ ] **E1.** Before any code: read how a store book's pictures and ready-made voices reach the reading screen, and write here exactly which files the 2-page preview needs and its size for one book. Load `reader-schema-bump` and write here whether the preview changes how a book is read.
-- [ ] **E2.** The builder makes a preview package per paid book (its first 2 pages: text, pictures, the ready-made voices for those pages). The Worker serves it without a purchase proof and still refuses the full package. Tests for both.
-- [ ] **E3.** "Listen to 2 pages free" on the book page of a paid book for a non-member (boards 2, 3): it downloads the preview (loading state with Cancel) and opens the normal reading screen with the "Free preview · N of 2" chip. The preview is never added to the shelf and can be played again.
-- [ ] **E4.** After page 2 the end sheet (board 4): "What happens next?", "Buy the whole book · <price>", the Dino Plus button with the decision-11 wording, "Back to the store". Buying from the sheet starts the normal purchase and download.
-- [ ] **E5.** The usage events listed in *Decisions*, for parts B to E, sent only by production builds; tests in the existing events suites.
+- [x] **E1.** Before any code: read how a store book's pictures and ready-made voices reach the reading screen, and write here exactly which files the 2-page preview needs and its size for one book. Load `reader-schema-bump` and write here whether the preview changes how a book is read. (2026-12-20, see *E1 result*.)
+- [x] **E2.** The builder makes a preview package per paid book (its first 2 pages: text, pictures, the ready-made voices for those pages). The Worker serves it without a purchase proof and still refuses the full package. Tests for both. (Server half, PR #2274, built 2026-12-20, not merged when written; see *E2 and E5 server half built*.)
+- [ ] **E3.** "Listen to 2 pages free" on the book page of a paid book for a non-member (boards 2, 3): it downloads the preview (loading state with Cancel) and opens the normal reading screen with the "Free preview · N of <the file's page count>" chip (2, or 3 for two books). The preview is never added to the shelf and can be played again.
+- [ ] **E4.** After the last page of the file (page 2, or 3 for two books) the end sheet (board 4): "What happens next?", "Buy the whole book · <price>", the Dino Plus button with the decision-11 wording, "Back to the store". Buying from the sheet starts the normal purchase and download.
+- [ ] **E5.** The usage events listed in *Decisions*, for parts B to E, sent only by production builds; tests in the existing events suites. Split: **E5a** the Worker's closed event rules (done in the server half, PR #2274, `worker/events/dino.ts` and `worker/events/lists.ts`); **E5b** the app side (sending the events, production builds only, with tests) stays open for the app half.
 - [ ] **E6.** Tests: the preview never reaches the shelf, the chip's count, the end sheet's choices, no preview button for members, free books or books on the shelf. One scripted flow on Android and on iOS: preview a paid book to the end sheet and go back to the store.
+
+#### E1 result and build design (2026-12-20, planning session)
+
+**Two pull requests, one after the other.** *Server half* (E2, plus the Worker's rules for E5's events): it goes live first. *App half* (E3, E4, the app side of E5, E6): built when the server half is merged.
+
+**How a book reaches the reading screen today.** `story-v<n>.dino` holds the text, every translation and the pictures, and no sound. The ready-made voices are a separate zip per language (`audio-<lang>-v<n>.zip`: a manifest and the clips). A clip is found by its position among the spoken pieces of the whole book plus the hash of the piece's text, so the first 2 pages of a shortened book keep the same keys.
+
+**Files of one preview:**
+
+- `preview-v<story version>.dino`: the story cut to its first 2 pages (text, every translation, the cover and the 2 standard page pictures, no back cover).
+- `preview-audio-<lang>-v<pack version>.zip`, one per language the book has a pack in: that pack's manifest cut to the title clip and the clips of pages 1 and 2, with the same `index`, hash and schema fields as the full pack. No ending clip.
+- Size, measured on the files of `ali-cogia`: pictures 0.43 MB, cover about 0.2 MB, sound about 0.32 MB a language. A child's phone downloads the package and one language: about 1 MB. (All 18 languages in one file would be about 6 MB, so the languages stay separate.)
+
+**Reader schema: no bump.** The preview is built from the same pieces, positions and hashes, and no file of the `READER_SET` is edited. If the build does need one of those files, follow the `reader-schema-bump` skill.
+
+**Server half, rules:**
+
+1. The builder cuts the story after it is built whole. Nothing of page 3 or later may be in the file, in any language: text, translations, speak tables and the "how to read" tables included. The cast keeps only speakers of pages 1 and 2 (the narrator stays).
+2. The builder proves the cut per language: the spoken pieces of the shortened story equal the first pieces of the whole story (position and text hash). A difference fails that book's preview with a named error, and never holds back the book itself.
+   **When 2 pages cannot be cut, the preview has 3.** In two live books (Destination Seagull Island, Love from Seagull Island) page 3 opens with "<name> said:". The sentence splitter reads that as belonging to the quote that ends page 2, so in the whole book that quote is one clip, and in a 2-page cut it is two pieces with no clip and no translation. Changing the splitter would raise the reader schema for every book. So the builder takes the smallest page count from 2 to 3 that passes the proof in every language; neither passes: that book has no preview and a named error. The app shows the page count of the file it opened ("1 of 3").
+3. Nothing about the preview goes into `meta.json`. The Worker offers it from the files in the folder: `previewUrl` in the list when `preview-v<listed version>.dino` is there and the book is paid, and `previewAudio` (language to `{version, url}`) for each `preview-audio-<lang>-v<listed pack version>.zip` that is there. Raise `SHARED_SCHEMA_VERSION`.
+4. Routes `/api/stories/<id>/preview?v=<n>` and `/api/stories/<id>/preview-audio/<lang>?v=<n>` answer 200 with no proof; `download`, `audio` and `listen` of a paid book still answer 402. A free book has no preview (404). Same cache headers as the inside pictures.
+5. `dino-store.yml` builds and uploads the previews the live list lacks (the way `--audio-behind` works), fetching only the clips those previews need. They go up after every book upload and `meta.json`, so a failure there never holds back a book; the job then fails at the end and names the preview. A book is planned only when the version this run built (`artifacts/store/<id>/meta.json`, never `book.json`, whose number is lower for most books) is the listed one; any other is named in the log. The 6 rotate with the run number, so a book that always fails cannot block the others, and one bad language skips only that language. At most 6 books' previews per run, so the job stays inside its 60 minutes; the daily run or a hand start does the rest. A new or re-versioned book gets its preview in the same run.
+6. The pull request also adds the Worker's event rules for: `book_page_opened`, `preview_started`, `preview_finished`, `preview_end_choice` (buy, dino_plus, back), `dino_plus_opened` (where from: book_page, preview_end, member_badge, and any other place the app opens it from), `filter_applied` (the closed filter ids). Closed lists only, production rows only, as every Dino event. Names follow the existing naming of the file.
+
+**App half, rules:**
+
+1. The preview leaves no trace: its own story library and its own sound-pack store in the cache folder, never the shelf's. No catalogue mark, no "reading" notes, no book-opened or book-finished count (the demo read's route, `MarkDemoRead`, is the model), no missing-sound repair.
+2. Language: the language the reading screen would open the book in. No preview sound in that language: the phone's own voices read it, as for any book.
+3. A preview of the same version that is already in the cache opens with no download. The cache holds one preview; a new one replaces it.
+4. The preview always starts at page 1 with the title, and never says the ending line.
+5. The end sheet opens when the last page of the file has been read out (page 2, or page 3 for the two books whose cut has 3), or when the child taps next on that page. Closing it (scrim, Android back) stays on that page, where play starts the preview again. The chip counts against the file's own page count ("1 of 2", or "1 of 3"); the app never assumes 2.
+6. "Buy the whole book" closes the preview and starts the book page's normal main button there, so the price, the ring, Cancel and every error are the ones that exist. The Dino Plus button opens the Dino Plus page; closing that returns to the book page. "Back to the store" closes the preview and the book page and shows the store as it was left.
+7. The button shows only when `BookPagePlan` shows the Dino Plus button's case (paid, not a member, not on the shelf) and the list has a `previewUrl`; hidden with no network and nothing in the cache. A failed download says so on the book page with Try again.
+
+#### E2 and E5 server half built (2026-12-20, PR #2274, not merged when written; E3, E4, E5b and E6 stay open for the app half)
+
+*Changed while building:*
+
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (new) with the commands `preview-needs` and `build-preview`; `--preview-behind` and `--previews` in `.github/scripts/publish-store-books.mjs`; the preview steps in `dino-store.yml` after every book upload; `previewUrl`, `previewAudio`, the two routes and list schema 5 in `worker/stories.ts`; the closed event rules in `worker/events/dino.ts` and `worker/events/lists.ts`.
+- A preview is planned by the version the run built (`artifacts/store/<id>/meta.json`), never `book.json`: the live version numbers are higher than `book.json`'s for 14 of the 19 paid books.
+- The cut has 2 pages, or 3 when 2 fails the proof (rule 2 above). Read on the live list on 2026-12-20: 19 paid books, all pass the cut check in every language; 17 at 2 pages, 2 at 3 pages (`destination-seagull-island`, `love-from-seagull-island`).
+- Sizes measured: `ali-cogia` package 0.65 MB, sound fa 352 KB, de 356 KB; `good-enough` 0.79 MB, en 189 KB, fa 196 KB; `tortoise-and-hare` 0.66 MB, en 348 KB, fa 375 KB.
+- App half rules (wording only): the last page of the file is page 2, or 3 for two books; the app never assumes 2 (rule 5 above, E3 and E4). The Decisions line about the chip ("1 of 2", "2 of 2") was left as written.
+
+*Checked:* `DinoReader.Tests` 6836 passed, 1 skipped (needs `DINO_LIVE_FA_MANIFEST`); `Shared.Tests` 1886; worker 949; `.github/scripts` 772; typecheck, actionlint and `check-reader-schema` green. An earlier run's 22 failures were missing book pictures in the worktree. No device run: the app does not change in this pull request.
+
+#### Not yet verified (part E, server half)
+
+- [chrome] The preview steps of `dino-store.yml` in a real run (needs about 4 runs of `dino-store.yml` after the merge, 6 books' previews each).
+- [chrome] `previewUrl` and `previewAudio` in the live list for all 19 paid books, and `download`, `audio` and `listen` of a paid book still answering 402.
+
+#### Small review findings (not fixed, part E)
+
+- `.github/scripts/publish-store-books.mjs:1490` a planned book with no valid id is dropped without being named (reviews/s648e1-high.md #2).
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:180` clip names from a manifest are not checked as plain file names (reviews/s648e1-high.md #3).
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:163` `entry["hash"]` is a bare key and `CutManifest` is 35 lines (reviews/s648e1-high.md #6).
+- `.github/scripts/publish-store-books.mjs:665` and `tools/dino/DinoReader.BookBuilder/AudioPacks.cs:32` a missing space after `=` (reviews/s648e1-high.md #7).
+
+#### To lift in the index pass (part E, under the "to lift" rules)
+
+- For `.github/CLAUDE.md`: the preview steps of `dino-store.yml` run last, after every book upload and `meta.json`, and never hold back a book; a preview is planned by the built `meta.json` version, never `book.json`. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For `tools/CLAUDE.md`: the preview cut has 2 pages, or 3 when 2 fails the proof in any language; the app shows the file's own page count. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 
 **F. Wide layouts: Windows, tablets and fold-out phones**
 
@@ -539,3 +603,13 @@ Part D findings files (outside the repo, in the worktrees' `reviews/` folder; ch
 - review read: `reviews/s648d-boardfix6.md` findings 2/2 "look at ids that live only in the book page" - 0 important; 1 and 2 small, listed and not fixed.
 - Skipped #1 (`reviews/s648d-boardfix6.md`): "The three assertNotVisible steps" - small and older than this part; the checks inside the book page later in the flow are the real ones.
 - Skipped #2 (`reviews/s648d-boardfix6.md`): "at the scroll position it was left" - small, a comment only; the flow works from either scroll position.
+
+Part E server half findings files (outside the repo, in the worktrees' `reviews/` folder; check with `--root D:/ReadTheStupidText-worktrees`):
+
+- review read: `reviews/s648e1-high.md` findings 7/7 "the 6-book limit starves every later book when books that always fail sit first in stem order" - 1 (important), 4 and 5 (promoted small) fixed (its Outcome section: a book that always fails no longer blocks the rest, the preview is no longer named for an older version, the log is filtered); 2, 3, 6, 7 skipped (below).
+- Skipped #2 (`reviews/s648e1-high.md`): "a planned book with no valid id is dropped silently" - small, not promoted; listed under part E's small findings.
+- Skipped #3 (`reviews/s648e1-high.md`): "clip names from the manifest are used without the plain-file-name check the full pack applies" - small, not promoted; listed under part E's small findings.
+- Skipped #6 (`reviews/s648e1-high.md`): "bare manifest key and a 35-line method against the repo rules" - small, not promoted; listed under part E's small findings.
+- Skipped #7 (`reviews/s648e1-high.md`): "missing space after `=`" - small, not promoted; listed under part E's small findings.
+- review read: `reviews/s648e1-check.md` findings 2/2 "the new version match skips 14 of the 19 paid books, so they never get a preview" - 1 (important, `previewsBehind` now compares the built `meta.json` version with the listed one; the brief given to the builder had named `book.json`) and 2 (promoted, the real proof lines pass the filter whole) fixed.
+- Medium check pass 2 `reviews/s648e1-check2.md`: 0 important, no findings (it has no numbered finding, so no review-read quote).

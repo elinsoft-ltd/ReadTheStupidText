@@ -62,6 +62,13 @@ const WHOLE = [
     [/^All (\d+) audio manifests line up with the sentences the app reads\.$/, (n) => `All ${n} audio manifests line up with the sentences the app reads.`],
     [/^(\d+) of (\d+) audio manifest\(s\) do not line up\.$/, (a, b) => `${a} of ${b} audio manifest(s) do not line up.`],
     [/^(status=[A-Za-z0-9_-]+)$/, (line) => line],
+    // Slice 648 part E: the preview commands (preview-needs, build-preview) name the book, language and counts; whatever follows a language is hidden.
+    [new RegExp(`^preview (${STEM}): (\\d+) pages$`), (stem, pages) => `preview ${stem}: ${pages} pages`],
+    [new RegExp(`^preview (${STEM}) \\[(${LANG})\\]: ${REST}$`), (stem, language) => `preview ${stem} [${language}]: ${HIDDEN}`],
+    // The proof lines of PreviewPack.Prove, exactly as it prints them (stem, page count, language code, positions and lengths only); a line with any other word stays hidden whole.
+    [new RegExp(`^(preview ${STEM}: \\d+ pages: (?:the book has \\d+ page\\(s\\), a preview needs more|piece \\d+ of a later page is in the cut|\\[${LANG}\\] (?:the cut has \\d+ spoken pieces, the whole book \\d+|spoken piece \\d+ of the cut differs from the whole book's \\((?:position|text hash; length \\d+ in the whole book, \\d+ in the cut; source length \\d+ and \\d+)\\)|the title, ending or now-story line of the cut differs from the whole book's)))$`), (line) => line],
+    [new RegExp(`^built (${STEM}) preview v(\\d+) \\((\\d+) pages\\)$`), (stem, version, pages) => `built ${stem} preview v${version} (${pages} pages)`],
+    [new RegExp(`^built (${STEM}) preview audio (${LANG}) v(\\d+) \\((\\d+) bytes\\)$`), (stem, language, version, bytes) => `built ${stem} preview audio ${language} v${version} (${bytes} bytes)`],
 ];
 
 /** The safe form of a message after `<book> <language>: `, or null when it is not a known message. */

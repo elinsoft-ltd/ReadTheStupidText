@@ -3,6 +3,7 @@
 // story-v<n>.dino}). This answers:
 //   GET /api/stories                  the list of complete stories (60 s listing cache)
 //   GET /api/stories/<id>/cover       the cover picture
+//   GET /api/stories/<id>/preview?v=<n>   Slice 648 E2: a paid book's 2-page preview package (preview-v<n>.dino), no proof; /preview-audio/<lang>?v=<n> its sound (preview-audio-<lang>-v<n>.zip); a free book has none (404)
 //   GET /api/stories/<id>/download    the newest package; add ?v=<n> for that version, which is cached for a day
 //                                     Slice 375 B: add &size=hd for the high-res package (story-v<n>.hd.dino, behind the same entitlement gate); `standard` is the default, any other size is a 400,
 //                                     and a book whose folder holds no high-res file at that version is a 404
@@ -57,6 +58,9 @@ const COVER_SEGMENT = "cover";
 const DOWNLOAD_SEGMENT = "download";
 const AUDIO_SEGMENT = "audio";
 const LISTEN_SEGMENT = "listen";
+/** Slice 648 E2: the free 2-page preview of a paid book: `preview-v<n>.dino` (`/preview`) and one `preview-audio-<lang>-v<n>.zip` per language (`/preview-audio/<lang>`), both served with no proof. */
+const PREVIEW_SEGMENT = "preview";
+const PREVIEW_AUDIO_SEGMENT = "preview-audio";
 const PRINT_ACCESS_SEGMENT = "print-access";
 const VERSION_PARAM = "v";
 const SIZE_PARAM = "size";
@@ -83,7 +87,7 @@ const REBUILD_BUDGET_MS = 3000;
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-const SHARED_SCHEMA_VERSION = 4; // Slice 470: 2 adds meta.addedAt; Slice 643: 3 moves tags from meta to the entry; Slice 648 A: 4 adds meta.blurbs, meta.themes and entry.heldInside
+const SHARED_SCHEMA_VERSION = 5; // Slice 470: 2 adds meta.addedAt; Slice 643: 3 moves tags from meta to the entry; Slice 648 A: 4 adds meta.blurbs, meta.themes and entry.heldInside; Slice 648 E: 5 adds entry.heldPreview and entry.heldPreviewAudio
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -106,6 +110,8 @@ const PACKAGE_FILE = /^story-v(\d+)\.dino$/;
 const HD_PACKAGE_FILE = /^story-v(\d+)\.hd\.dino$/;
 const QUICK_PACKAGE_FILE = /^story-v(\d+)\.quick\.dino$/;
 const AUDIO_FILE = /^audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.zip$/;
+const PREVIEW_FILE = /^preview-v(\d+)\.dino$/;
+const PREVIEW_AUDIO_FILE = /^preview-audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.zip$/;
 const LISTEN_FILE = /^listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.m4a$/;
 const MAX_AUDIO_LANGUAGES = 40;
 const MAX_LISTEN_SECONDS = 86_400;
@@ -200,6 +206,9 @@ export interface StoryEntry {
   readonly heldQuick?: readonly number[];
   /** Slice 648 A3: which of `inside-1.jpg` .. `inside-3.jpg` the folder holds; absent = none. */
   readonly heldInside?: readonly number[];
+  /** Slice 648 E2: the versions of `preview-v<n>.dino` the folder holds, and of each language's `preview-audio-<lang>-v<n>.zip`; absent = none. */
+  readonly heldPreview?: readonly number[];
+  readonly heldPreviewAudio?: Readonly<Record<string, readonly number[]>>;
   /** Slice 643: the store tags worked out over all books (at most one, `storeTagsOf`); absent = none. meta.json's `tags` are never read. */
   readonly tags?: readonly StoreTag[];
 }
@@ -214,6 +223,9 @@ interface Folder {
   quickVersions: number[];
   /** Slice 648 A3: the numbers of the `inside-<n>.jpg` files in the folder. */
   inside: number[];
+  /** Slice 648 E2: the versions of `preview-v<n>.dino` and of each language's `preview-audio-<lang>-v<n>.zip` in the folder. */
+  preview: number[];
+  previewAudio: Record<string, number[]>;
   audio: Record<string, number[]>;
   /** Slice 281: the versions of each language's `listen-<lang>-v<n>.m4a` track in the folder. */
   listen: Record<string, number[]>;
@@ -265,6 +277,20 @@ export function insidePictureOf(file: string): number | null {
   return number >= 1 && number <= INSIDE_PICTURE_COUNT ? number : null;
 }
 
+/** Slice 648 E2: the version a `preview-v<n>.dino` file name carries, or null for any other name. */
+export function previewVersionOf(file: string): number | null {
+  const digits = PREVIEW_FILE.exec(file)?.[1] ?? "";
+  return POSITIVE_INTEGER.test(digits) ? Number(digits) : null;
+}
+
+/** Slice 648 E2: the language and version a `preview-audio-<lang>-v<n>.zip` file name carries, or null for any other name. */
+export function previewAudioOf(file: string): { language: string; version: number } | null {
+  const match = PREVIEW_AUDIO_FILE.exec(file);
+  const language = match?.[1] ?? "";
+  const digits = match?.[2] ?? "";
+  return language !== "" && POSITIVE_INTEGER.test(digits) ? { language, version: Number(digits) } : null;
+}
+
 /** Slice 463: the version a `story-v<n>.quick.dino` file name carries, or null for any other name. */
 export function quickPackageVersionOf(file: string): number | null {
   const digits = QUICK_PACKAGE_FILE.exec(file)?.[1] ?? "";
@@ -272,7 +298,7 @@ export function quickPackageVersionOf(file: string): number | null {
 }
 
 function emptyFolder(): Folder {
-  return { hasMeta: false, hasCover: false, versions: [], hdVersions: [], quickVersions: [], inside: [], audio: {}, listen: {} };
+  return { hasMeta: false, hasCover: false, versions: [], hdVersions: [], quickVersions: [], inside: [], preview: [], previewAudio: {}, audio: {}, listen: {} };
 }
 
 /** Groups listed keys by story id; keys that are not a story file are ignored. */
@@ -289,6 +315,10 @@ export function groupFolders(keys: readonly string[]): Map<string, Folder> {
     if (quickVersion !== null) folder.quickVersions.push(quickVersion);
     const inside = insidePictureOf(parsed.file);
     if (inside !== null) folder.inside.push(inside);
+    const preview = previewVersionOf(parsed.file);
+    if (preview !== null) folder.preview.push(preview);
+    const previewAudio = previewAudioOf(parsed.file);
+    if (previewAudio !== null) (folder.previewAudio[previewAudio.language] ??= []).push(previewAudio.version);
     const audio = audioPackOf(parsed.file);
     if (audio !== null) (folder.audio[audio.language] ??= []).push(audio.version);
     const listen = listenTrackOf(parsed.file);
@@ -556,6 +586,35 @@ export interface ListItem {
   /** Slice 463: the quick first-book package's link and size; absent unless meta lists `quickBytes` and the folder holds `story-v<version>.quick.dino`. Old apps ignore them. */
   readonly quickDownloadUrl?: string;
   readonly quickBytes?: number;
+  /** Slice 648 E2: the free preview's package link (a paid book whose folder holds `preview-v<version>.dino`) and, per language, its sound pack; absent otherwise. Old apps ignore them. */
+  readonly previewUrl?: string;
+  readonly previewAudio?: Readonly<Record<string, PreviewAudioItem>>;
+}
+
+export interface PreviewAudioItem {
+  readonly version: number;
+  readonly url: string;
+}
+
+/** Slice 648 E2: only a paid book has a preview, and it is offered only at the listed version of the package. */
+export function offersPreview(entry: StoryEntry): boolean {
+  return entry.meta.access === "paid" && entry.heldPreview?.includes(entry.version) === true;
+}
+
+function previewItem(entry: StoryEntry, base: string): { previewUrl: string } | Record<string, never> {
+  return offersPreview(entry) ? { previewUrl: `${base}${PREVIEW_SEGMENT}?${VERSION_PARAM}=${entry.version}` } : {};
+}
+
+/** Slice 648 E2: a language's preview sound is offered when the book is paid, the list offers that language's pack, and the folder holds the preview at that pack's listed version. */
+export function offeredPreviewAudio(entry: StoryEntry, base: string): Record<string, PreviewAudioItem> {
+  if (entry.meta.access !== "paid") return {};
+  const offered = Object.entries(entry.audio ?? {}).filter(([language, pack]) => entry.heldPreviewAudio?.[language]?.includes(pack.version) === true);
+  return Object.fromEntries(offered.map(([language, pack]) => [language, { version: pack.version, url: `${base}${PREVIEW_AUDIO_SEGMENT}/${language}?${VERSION_PARAM}=${pack.version}` }]));
+}
+
+function previewAudioItem(entry: StoryEntry, base: string): { previewAudio: Record<string, PreviewAudioItem> } | Record<string, never> {
+  const offered = offeredPreviewAudio(entry, base);
+  return Object.keys(offered).length === 0 ? {} : { previewAudio: offered };
 }
 
 /** Slice 375 B: whether the list offers the high-res package: meta lists its size AND the folder holds the file at the listed version (a listed pack nobody uploaded is not offered). */
@@ -626,6 +685,8 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     downloadUrl: `${base}${DOWNLOAD_SEGMENT}${versioned}`,
     ...hdItem(entry, base),
     ...quickItem(entry, base),
+    ...previewItem(entry, base),
+    ...previewAudioItem(entry, base),
   };
 }
 
@@ -666,7 +727,7 @@ async function readMeta(bucket: R2Bucket, id: string): Promise<StoryMeta | null>
 async function entryFor(bucket: R2Bucket, id: string, folder: Folder): Promise<StoryEntry | null> {
   const meta = await readMeta(bucket, id);
   const version = meta === null ? null : offeredVersion(meta, folder.versions);
-  return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions, heldInside: folder.inside };
+  return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions, heldInside: folder.inside, heldPreview: folder.preview, heldPreviewAudio: folder.previewAudio };
 }
 
 /** Every complete story of the bucket, without tags. */
@@ -973,6 +1034,32 @@ function serveInside(request: Request, bucket: R2Bucket, entry: StoryEntry, numb
   return serve(request, bucket, insideFile(entry.id, number), COVER_CACHE);
 }
 
+function previewFile(id: string, version: number): ServedFile {
+  const fileName = `preview-v${version}.dino`;
+  return { key: `${storyFolder(id)}${fileName}`, contentType: PACKAGE_CONTENT_TYPE, fileName, disposition: "attachment", unavailable: ErrorCode.StoryUnavailable };
+}
+
+function previewAudioFile(id: string, language: string, version: number): ServedFile {
+  const fileName = `preview-audio-${language}-v${version}.zip`;
+  return { key: `${storyFolder(id)}${fileName}`, contentType: AUDIO_CONTENT_TYPE, fileName, disposition: "attachment", unavailable: ErrorCode.StoryUnavailable };
+}
+
+// Slice 648 E2: the 2-page preview of a PAID book, with no purchase proof (paidDenial lets these segments pass; the full package, audio and listen routes stay behind it). A free book has no preview (404), and so does
+// a version the folder does not hold. Like the cover and the inside pictures the files carry the short public cache rule, so a rebuilt preview of the same version is seen within the hour.
+function servePreview(request: Request, bucket: R2Bucket, entry: StoryEntry, serve: ObjectServer): Promise<Response> {
+  const version = requestedVersion(new URL(request.url));
+  const wanted = version === "invalid" ? null : (version ?? entry.version);
+  if (entry.meta.access !== "paid" || wanted === null || entry.heldPreview?.includes(wanted) !== true) return Promise.resolve(statusOnly(404));
+  return serve(request, bucket, previewFile(entry.id, wanted), COVER_CACHE);
+}
+
+function servePreviewAudio(request: Request, bucket: R2Bucket, entry: StoryEntry, language: string, serve: ObjectServer): Promise<Response> {
+  const version = requestedVersion(new URL(request.url));
+  const held = isAudioLanguage(language) ? entry.heldPreviewAudio?.[language] : undefined;
+  if (entry.meta.access !== "paid" || version === null || version === "invalid" || held?.includes(version) !== true) return Promise.resolve(statusOnly(404));
+  return serve(request, bucket, previewAudioFile(entry.id, language, version), COVER_CACHE);
+}
+
 /** Slice 346: while the paid-books switch is on, a paid book's files are never kept by a shared cache (a proof-bearing 200 must not be served to a caller with no proof). With the switch off every response and header is origin/main's. */
 export const PAID_CACHE = "private, no-store";
 
@@ -1059,10 +1146,11 @@ function listenFile(id: string, language: string, version: number): ServedFile {
 function serveStoryFile(request: Request, bucket: R2Bucket, entry: StoryEntry, segment: string, serve: ObjectServer): Promise<Response> {
   const version = requestedVersion(new URL(request.url));
   const inside = insideNumberOf(segment);
-  if (version === "invalid" || (segment !== COVER_SEGMENT && segment !== DOWNLOAD_SEGMENT && inside === null)) {
+  if (version === "invalid" || (segment !== COVER_SEGMENT && segment !== DOWNLOAD_SEGMENT && segment !== PREVIEW_SEGMENT && inside === null)) {
     return Promise.resolve(statusOnly(404));
   }
   if (segment === COVER_SEGMENT) return serveCover(request, bucket, entry, serve);
+  if (segment === PREVIEW_SEGMENT) return servePreview(request, bucket, entry, serve);
   if (inside !== null) return serveInside(request, bucket, entry, inside, serve);
   const size = requestedSize(new URL(request.url));
   if (size === "invalid") return Promise.resolve(badRequest(`Unknown picture size. Use ${PACKAGE_SIZES.join(" or ")}.`));
@@ -1178,8 +1266,8 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
   }
   if (pathname === WINDOWS_TICKET_PATH) return ticketResponse(request, ticket);
   const [id = "", segment = "", ...extra] = pathname.slice(STORY_PATH_PREFIX.length).split("/");
-  const withLanguage = (segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT) && extra.length === 1;
-  const audioLanguage = withLanguage ? (extra[0] ?? "") : null; // audio/<lang> and listen/<lang> are the routes with a third part
+  const withLanguage = (segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT || segment === PREVIEW_AUDIO_SEGMENT) && extra.length === 1;
+  const audioLanguage = withLanguage ? (extra[0] ?? "") : null; // audio/<lang>, listen/<lang> and preview-audio/<lang> are the routes with a third part
   if (!STORY_ID_PATTERN.test(id) || (extra.length > 0 && audioLanguage === null)) return statusOnly(404);
   let entry: StoryEntry | null;
   try {
@@ -1284,6 +1372,7 @@ function privateServer(serve: ObjectServer): ObjectServer {
 function serveFile(request: Request, bucket: R2Bucket, target: { readonly entry: StoryEntry; readonly segment: string; readonly audioLanguage: string | null }, serve: ObjectServer): Promise<Response> {
   const { entry, segment, audioLanguage } = target;
   if (audioLanguage === null) return serveStoryFile(request, bucket, entry, segment, serve);
+  if (segment === PREVIEW_AUDIO_SEGMENT) return servePreviewAudio(request, bucket, entry, audioLanguage, serve);
   return segment === LISTEN_SEGMENT ? serveListen(request, bucket, entry, audioLanguage, serve) : serveAudio(request, bucket, entry, audioLanguage, serve);
 }
 

@@ -10,6 +10,7 @@ import {
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, VOICE_CHANGES, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
+  FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 
@@ -190,6 +191,13 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   reorder_moved: { sources: [NO_BOOK], detail: emptyDetail },
   reorder_left: { sources: [NO_BOOK], detail: detailIn(REORDER_LEFT_DETAILS) },
   reorder_slow: { sources: [NO_BOOK], detail: emptyDetail },
+  // Slice 648 E5: the store redesign. A book page and the free preview are about a store book (shelf source, its id); the Dino Plus page and a filter are about no book.
+  book_page_opened: { sources: [SHELF_SOURCE], detail: emptyDetail },
+  preview_started: { sources: [SHELF_SOURCE], detail: emptyDetail },
+  preview_finished: { sources: [SHELF_SOURCE], detail: emptyDetail },
+  preview_end_choice: { sources: [SHELF_SOURCE], detail: detailIn(PREVIEW_END_CHOICES) },
+  dino_plus_opened: { sources: [NO_BOOK], detail: detailIn(PLUS_OPENED_FROM) },
+  filter_applied: { sources: [NO_BOOK], detail: (value) => oneOf(FILTER_IDS, value) || matches(FILTER_AGE_PATTERN, value) },
 };
 export const LANGUAGE_PATTERN = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
 /** The version pattern both phone endpoints check (Slice 227 shares it with `/api/crash`). */
