@@ -1,7 +1,7 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
-*In progress: parts A to E are merged (E: #2274, #2275, fix #2277, 2026-12-20); part F is being built, tablets first, then Windows, then fold-out phones. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
+*In progress: parts A to E are merged (E: #2274, #2275, fix #2277, 2026-12-20); part F piece 1 (tablets, F2) is built in PR #2278 (f9b4e9cb3, 2026-12-20, not merged); Windows (F1), then fold-out phones (F3), are left. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
 
@@ -495,6 +495,8 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 - Run 50586006446 of `dino-store.yml` (the app half's merge) put 6 more books' previews live with no voices: the list of 2992 clips went to the shared step as one value, over the 128 KB Linux allows, so the step did not start ("Argument list too long"). The list now goes as a file (`include-file` of `.github/actions/dino-content`). The preview plan still lists those 6 books (their languages have no preview sound), so they get their voices within the next few runs (6 books a run; 13 of 19 paid books wait: these 6, and 7 with no preview yet).
 
+*Voice fix PR #2277 (merge 286a31300), recorded 2026-12-20:* the preview voices step passed more than Linux's 128 KB limit for one environment value; it is now read from a file. Publish run 50588394077: success. Live list then: 18 of 23 books have a preview, 12 with voices in 18 languages. Still silent: Love from Seagull Island, Tortoise and Hare, Little Red Riding Hood, Elves and Shoemaker, Little Red Hen, Town Mouse and Country Mouse. At most 6 per run; the nightly runs at 03:30 UTC on 21 and 22 December are expected to finish them (*Watch* line).
+
 #### Not yet verified (part E, app half)
 
 - [phone] A preview of a live store book with its real voices on Android and iOS (the test store's previews have no sound packs, so every run so far was silent).
@@ -516,6 +518,8 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 - `tests/Dino/DinoReader.Tests/FreePreviewTests.cs:282` the "cover with no sentence" row never reaches the fallback it names (reviews/s648e2-medium2.md #1).
 - `.maestro/dino/store-preview.yaml:129` the scrim tap at 25% would land on the sheet with very large text (reviews/s648e2-medium3.md #1).
 - `.maestro/dino/store-preview.yaml:141` the same assert twice (reviews/s648e2-medium3.md #2).
+- `.github/scripts/ship-targets.test.mjs:933` the new include-file test only matches source text and never runs the bash loop's branches (reviews/s648fix-medium.md #2).
+- `.github/actions/dino-content/action.yml:14` when both `include` and `include-file` are given the patterns are merged silently; the `include-file` description does not say it adds to `include` (reviews/s648fix-medium.md #3).
 - At font scale 1.5 the chip is cut after "2 of" (device pictures 2026-12-20).
 - `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:148` text mode: a last screen swiped to that starts with the end of page 1 shows "1 of 2", and next there goes back to the sentence being read (reviews/s648e2-medium2.md #3).
 
@@ -544,9 +548,56 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 6. Until their own pull request, Windows and the unfolded fold-out phones look as they do today.
 
 - [ ] **F1.** Windows (the Win boards): the store beside the left rail, All books with the filters as an always-open right panel and no sheet, the book page with the cover beside the details, the preview with picture and words side by side, the end of preview a centred 440 px pop-up, the plans in two columns.
-- [ ] **F2.** iPad and Android tablets (the Pad boards): rows of about 5 covers, All books in 4 columns, themes in 3 columns; the filter (520 px) and end-of-preview (460 px) sheets and the member sheet as centred pop-ups; the Dino Plus page as a page with one centred 500 px column. The menu follows the mock: the bottom bar on the iPad boards and the Duo left pane (owner decision 2026-12-16, see *Design*), not the rail of Slice 418.
+- [x] **F2.** iPad and Android tablets (the Pad boards): rows of about 5 covers, All books in 4 columns, themes in 3 columns; the filter (520 px) and end-of-preview (460 px) sheets and the member sheet as centred pop-ups; the Dino Plus page as a page with one centred 500 px column. The menu follows the mock: the bottom bar on the iPad boards and the Duo left pane (owner decision 2026-12-16, see *Design*), not the rail of Slice 418.
 - [ ] **F3.** iPhone Duo, Galaxy Z Fold8 and Fold8 Ultra unfolded (the Duo boards): two panes for each screen as in decision 17; folding returns to the phone layout and keeps the open book and the chosen filters.
-- [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow (`.maestro/dino/store-tablet.yaml`: home, All books, filter pop-up, book page, preview with its end pop-up, Dino Plus page) on the Android tablet emulator and on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override.
+- [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow (`.maestro/dino/store-tablet.yaml`: home, All books, filter pop-up, book page, preview with its end pop-up, Dino Plus page) on the Android tablet emulator and on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override. (Piece 1 did the tablet part of this: `StoreLayoutTests`, `PreviewTabletWordsTests` and `store-tablet.yaml`; the Windows check, the fold layouts and the iPad simulator result are open.)
+
+#### F2 tablets built (part F, piece 1 of 3, PR #2278, f9b4e9cb3, 2026-12-20)
+
+*Built:*
+
+- `StoreLayout` (`DinoReader.Core/StoreLayout.cs`) gives the shape (Phone, Tablet, Windows, TwoPane) and every size. Windows and TwoPane carry phone numbers until pieces 2 and 3.
+- Tablet store: side padding 28, row cards 140, themes 3 columns, All books 4 columns (5 or more only if covers would pass 1.5 times the board's); at 600 wide that gives 4 narrow columns (about 124 dp).
+- Book page: cover 250 with the buttons beside it. Dino Plus page: a 500 column. Pop-ups: filter 520, end of preview 460, member sheet 520.
+- Grown-up corner on a tablet: bottom bar instead of the rail (`CornerLayout.CornerChromeOf`); the kids' shelf keeps its tablet rail, so unlocking switches rail to bar. No Dino icon beside "Store" on a tablet (`CornerLayout.HeaderShowsIcon`).
+- Preview: words 24 px, line height 1.55, in a white box over the picture (`ReadingLayoutRules.ForPreview`, `PreviewTabletWords`), also sideways and in text mode.
+- The store is cream on every device (`ShelfPageRules.ContentIsCream`).
+- Layout faults found against the boards and fixed: lilac rectangle in the bar after the rail (`CornerTabs.cs`), Dino Plus covers too tall (`AspectRatioView.cs`), "Store" title not on the 28 line (`ShelfHeader.cs`), empty strip above the back button (`GalleryPage.xaml`).
+- Debug log markers: `[Redesign] store ... shape/columns/themes/popups`, `[Preview] end sheet shape=popup|sheet`.
+- Flow changes: 8 screenshots in `store-tablet.yaml` with frame entries; the stale "Child's shelf" line removed from `dino-redesign-corner.yaml`; `dino-redesign-store-settings.yaml` no longer waits for the rail title (it also runs on a tablet).
+
+*Changed while building:* `BackupPage.xaml.cs` was changed outside part F's Touches line (a one-line chrome change).
+
+#### Checked (part F, piece 1; all on f9b4e9cb3, 2026-12-20)
+
+- `DinoReader.Tests` 7003 total, 0 failed, 1 skipped. `Shared.Tests` 1886, 0 failed. Windows Debug build 0 errors. Flow lint 270 flows, 0 findings. Reader schema and sherpa pins pass.
+- Tablet emulator RTST_Tablet: `store-tablet` PASS (126.3 s; again 134.7 s on 1b455968d with the pause step), `dino-redesign-corner` PASS (67.3 s), no crash; layout compared with the boards.
+- Phone emulator: `store-home` PASS (69.9 s), `store-book-page` PASS (89.0 s), `dino-plus-page` PASS (81.6 s), no crash; store home cream, covers 3:4, no strip above the back arrow, only the small pill in the bar.
+- Phone emulator: `dino-redesign-store-settings` FAILED on two runs at the `LockChip` assert after a Settings page opens sideways. It is recorded as failing on main (Slice 690); whether it is the same cause was not established.
+- iPad simulator: `store-tablet` PASS (540 s, run 50599872762 on 1b455968d), no crash report; home, All books, filter pop-up, book page, preview, end pop-up and Dino Plus page looked at. The first run (50596813179) failed at `PreviewEnd`: the test book has no sound there, so the read ended by itself and the flow's next tap closed the pop-up; the flow now pauses first. `store-preview.yaml` has the same sequence without a pause.
+
+#### Not yet verified (part F, piece 1)
+
+- [session] The tablet preview with real voices.
+- [session] The member pop-up on a tablet.
+- [session] The Playlists and Settings tabs shown selected in the tablet's bottom bar (no screenshot shows them).
+
+#### Small review findings (not fixed, part F piece 1)
+
+- `src/Dino/DinoReader.App/Store/StorePage.Shape.cs:112` `ApplyBookPageSizes` is 31 lines and keeps bare numbers (gap 12, `Thickness(0, 8, 0, 0)`, `(s.BookSide, 18, s.BookSide, 0)`, `4`) (reviews/s648f1-high.md #6).
+- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:83` and `src/Dino/DinoReader.App/Store/StorePage.Shape.cs:16` missing space after the comma or `=` (reviews/s648f1-high.md #7, reviews/s648f1-medium.md #3).
+- `src/Dino/DinoReader.App/Store/StorePage.Shape.cs:190` the member sheet's scroll cap is floored at 200 on top of 34 padding; in a window under about 275 dp tall the card overshoots (reviews/s648f1-high.md #8, reviews/s648f1-medium.md #4).
+- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:82` the preview-words flag reaches the surface only inside `ApplyTransportLayout`, so a live resize that flips the answer while kind, rail and size class stay equal keeps the old setting (reviews/s648f1-medium.md #1).
+- `src/Dino/DinoReader.App/AspectRatioView.cs:59` the base arrange still gets the uncapped `bounds.Width` while the height and the remeasure guard use the capped width (reviews/s648f1-medium2.md #1).
+- `.maestro/dino/dino-redesign-store-settings.yaml:66` after the turn the flow asserts ids that are also on screen upright, so a turn that did not apply still passes and `shot-T2-store` is taken upright (reviews/s648f1-medium2.md #2).
+- `.maestro/dino/store-tablet.yaml:11` four expect-log markers are bare fragments (`shape=tablet`, `columns=4`, `themes=3`, `popup=True`) that other log lines can also hold (reviews/s648f1-medium2.md #3).
+- `src/Dino/DinoReader.App/ShelfHeader.cs:115` with the tablet bar's hidden icon, `Fit` still counts the icon's gap, so the title room is one gap short on Store, Settings and Playlists headers (reviews/s648f1-medium2.md #4).
+- `tools/emulator/screenshot-frames.json:6` `shot-T1-corner` and `shot-T2-store` still point at the 2026-11-08 grown-up mock frames drawn with the tablet rail (reviews/s648f1-medium2.md #5).
+
+#### Rules to lift later (part F, piece 1; index pass)
+
+- For `src/Dino/DinoReader.App/CLAUDE.md:114`: "Cream on Books, Sand on Store and Settings" becomes cream on Books and Store, sand on Playlists and Settings. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
+- For `src/Dino/DinoReader.App/CLAUDE.md`: in the grown-up corner a tablet (upright or sideways) has the bottom bar; the kids' shelf keeps the rail; phone sideways, Windows and foldables keep the rail (check what the file says now about tablets). (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 
 ## Verification
 
@@ -704,4 +755,26 @@ Part E app half findings files (outside the repo, in the worktrees' `reviews/` f
 - Skipped #3 (`reviews/s648e2-medium2.md`): "a child who swiped to a last screen" - small, not promoted; listed under part E's small findings.
 - review read: `reviews/s648e2-medium3.md` findings 2/2 "assumes the card's top edge is lower than 25% of the page" - 0 important (the end sheet fix and the scrim step); 1 and 2 are small, listed and not fixed.
 - Skipped #1 (`reviews/s648e2-medium3.md`): "assumes the card's top edge is lower than 25% of the page" - small, not promoted; listed under part E's small findings.
+- review read: `reviews/s648fix-medium.md` findings 3/3 "the next run adds the voices" - 0 important; #1 (the "next run adds the voices" wording) fixed; 2 and 3 skipped (below).
+- Skipped #2 (`reviews/s648fix-medium.md`): "The new test only matches source text with regexes" - small, not promoted; reason not recorded; listed under part E's small findings.
+- Skipped #3 (`reviews/s648fix-medium.md`): "the patterns are merged silently" - small, not promoted; reason not recorded; listed under part E's small findings.
+
+Part F piece 1 findings files (outside the repo, in the worktrees' `reviews/` folder; check with `--root D:/ReadTheStupidText-worktrees`):
+
+- review read: `reviews/s648f1-high.md` findings 8/8 "The free preview takes the tablet's 24 px words and the upright layout on a fold-out phone's unfolded screen" - 1 to 4 (important) fixed (its Outcome section: Fixed for each); 5 to 8 small, skipped (below).
+- Skipped #5 (`reviews/s648f1-high.md`): "a phone turned with the filter sheet open changes the content width" - small; the fix for #2 covers the reshape; reason not recorded by the fixer.
+- Skipped #6 (`reviews/s648f1-high.md`): "`ApplyBookPageSizes` is 31 lines and keeps bare numbers" - small; reason not recorded; listed under part F piece 1's small findings.
+- Skipped #7 (`reviews/s648f1-high.md`): "Missing space after the comma in `Surface.SetControls(Sideways,rail" - small, style only; reason not recorded.
+- Skipped #8 (`reviews/s648f1-high.md`): "scroll cap is 0.85 of `StoreRoot.Height` less 34, with a 200 floor" - small; reason not recorded.
+- review read: `reviews/s648f1-medium.md` findings 4/4 "The preview-words flag reaches the surface only inside `ApplyTransportLayout`" - 0 important; findings 1 to 4 of the high review hold. Of its 4 small findings #2 (the `waitForAnimationToEnd` after the turn in `dino-redesign-corner.yaml`) was fixed; #1, #3 and #4 are listed as not fixed.
+- Skipped #1 (`reviews/s648f1-medium.md`): "The preview-words flag reaches the surface only inside `ApplyTransportLayout`" - small; reason not recorded.
+- Skipped #3 (`reviews/s648f1-medium.md`): "Missing space after `=` in `_sizes =StoreLayout...`" - small, style only; reason not recorded.
+- Skipped #4 (`reviews/s648f1-medium.md`): "The member pop-up's scroll cap is floored at 200 on top of the card's 34 padding" - small, cosmetic overshoot; reason not recorded.
+- review read: `reviews/s648f1-medium2.md` findings 5/5 "The base arrange still gets the uncapped bounds.Width" - 0 important; 1 to 5 small, listed and not fixed.
+- Skipped #1 (`reviews/s648f1-medium2.md`): "The base arrange still gets the uncapped bounds.Width" - small; reason not recorded.
+- Skipped #2 (`reviews/s648f1-medium2.md`): "so a turn that did not apply still passes" - small; reason not recorded.
+- Skipped #3 (`reviews/s648f1-medium2.md`): "Four expect-log markers are bare fragments" - small; reason not recorded.
+- Skipped #4 (`reviews/s648f1-medium2.md`): "so the title room is one gap short on Store" - small; reason not recorded.
+- Skipped #5 (`reviews/s648f1-medium2.md`): "still point at the 2026-11-08 grown-up mock frames" - small; reason not recorded.
+- review read: `reviews/s648f1-medium3.md` findings 1/1 "an empty untracked file sits in the worktree root" - 0 important (the pause step in `store-tablet.yaml`); #1 is gone (a temporary log of the tablet run, never committed).
 - Skipped #2 (`reviews/s648e2-medium3.md`): "assertVisible id: PreviewEnd` appears twice in a row" - small, not promoted; listed under part E's small findings.
