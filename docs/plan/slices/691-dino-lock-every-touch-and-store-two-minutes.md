@@ -1,7 +1,7 @@
 ### Slice 691 — Dino: every touch keeps the grown-up lock open, and the Store gets 2 minutes
 **Product:** Dino
 
-*In progress (claimed 2026-12-20).*
+*Built 2026-12-20 (PR #2284); three device checks not yet verified, listed below.*
 
 **Touches:** `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/ShelfLockRules.cs`, `src/Dino/DinoReader.App/GrownUpMode.cs`, `src/Dino/DinoReader.App/LockTimer.cs`, `src/Dino/DinoReader.App/UiUsage.cs`, `src/Dino/DinoReader.App/GrownUpTouch.cs` (new), `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Preview.cs`, `src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs`, `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/lock.yaml`, `.maestro/dino/lock-store.yaml` (new), `tools/desktop-vm/checks/dino-lock-touch.ps1` (new), `src/Dino/DinoReader.App/Taps.cs`, `tools/desktop-vm/Invoke-DesktopTest.ps1`
 
@@ -50,6 +50,19 @@ These change Slice 418's decision 13 (docs/plan/slices/418-dino-one-shelf-with-a
 - `tools/desktop-vm/checks/dino-lock-touch.ps1` in the VM: mouse wheel, a click on an empty spot and typing each restart the time.
 - The existing flows `lock.yaml`, `store-preview.yaml`, `store-get-gate.yaml`, `playlists-reading-lock.yaml` and `unlocked-cover-reads.yaml` still pass.
 - Scrolling the Store feels the same: no new `[Layout] slow` lines and no dropped taps during the flow.
+
+## Device results (2026-12-20)
+
+- **Real phone (S21):** `lock-store` PASS in one run (432 s): every marker found, the touches in the Store logged `left=120` at the real times. Left alone at the real time, the Store locked 120.4 s after the last touch and the app went back to Books.
+- **Android emulator:** `lock`, `store-preview`, `store-get-gate`, `playlists-reading-lock`, `unlocked-cover-reads` PASS. A cover tap adds no time; arranging books (hold, drag, Done) restarts it. `lock-store` passed 3 of 8 runs while the flow was being written. The failures: three where the app locked on its timer before the flow's next step (likely the short test time, 8 s in the first version, now 20 s); one that missed the lock message, which shows for 3 seconds (the flow now retries, `helpers/locks-by-itself.yaml`); one where Android dropped every swipe before the app (`InputDispatcher: Not sending touch gesture ... NO_INPUT_CHANNEL`, black screen). The last was not repeated on the emulator; the S21 run had none of those lines.
+- **iPhone simulator:** `store-preview` PASS (run 50614823963), `lock-store` PASS (run 50620912611). Its two earlier failures were in the flow's setup and in reading the chip's seconds, which iOS does not expose on purpose.
+- **Windows VM:** `dino-lock-touch`, `dino-gate` and `dino-settings` PASS (`dino-settings` failed once on its test setup, now `# after: dino-launch`).
+
+### Not yet verified
+
+- [ ] Windows: holding the mouse on a cover leaves the time as it was.
+- [ ] While arranging books: Cancel restarts the time, and the time running out ends arranging cleanly. (Tried on the S21: its dev app had no owned book to arrange; the check needs a shelf with two.)
+- [ ] `[Layout] slow` lines in the Store compared with `main`: the runs logged some (GalleryPage up to 620 ms, ReadingPage 546 ms), with no baseline to compare.
 
 ## Rule to lift into `src/Dino/DinoReader.App/CLAUDE.md` after the merge (index pass)
 
