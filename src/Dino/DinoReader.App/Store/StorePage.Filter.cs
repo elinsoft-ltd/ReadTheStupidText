@@ -19,7 +19,7 @@ public partial class StorePage
 	private const string TickGlyph = "M5 12l5 5 9-10";
 
 	private bool _filterOpen;
-	private int _panelRows;
+	private string _panelKey = string.Empty; // what the panel was built from (PanelKey)
 	private bool _panelFilled; // Slice 648 F1: the Windows panel's chips are built (they are the same chips as the sheet's, in place, and never both are on screen)
 	private readonly Dictionary<StoreChoice, (Border Chip, Label Label, View Tick, View Described)> _sheetChips = [];
 
@@ -53,15 +53,23 @@ public partial class StorePage
 			return;
 		}
 
-		if (!_panelFilled || _panelRows != _allRows.Count)
+		string key = PanelKey();
+		if (!_panelFilled || _panelKey != key)
 		{
-			FillFilterGroups(FilterPanelGroups, panel: true); // built again only when the list of books itself changed, never for a filter tap
+			FillFilterGroups(FilterPanelGroups, panel: true); // built again only when the choices the books offer (or the app language) changed, never for a filter tap
 			_panelFilled = true;
-			_panelRows = _allRows.Count;
+			_panelKey = key;
 #if DEBUG
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Filter] panel shown groups={_sheetChips.Keys.Select(c => c.Group).Distinct().Count()} chips={_sheetChips.Count}");
 #endif
 		}
+	}
+
+	// The app language and every choice the books offer with no filter on: a book bought or downloaded can add or remove one, a filter tap never changes it.
+	private string PanelKey()
+	{
+		StoreOffer offer = StoreFilter.Offered(_allRows, r => r.Item, r => r.IsOnShelf, StoreFilterSelection.None);
+		return LanguageChoice.Current() + "|" + string.Join(',', Enum.GetValues<StoreFilterGroup>().SelectMany(offer.In).Select(c => c.Group + ":" + c.Key));
 	}
 
 	// The window crossed the panel's width (W6): a panel that is no longer wanted goes, a pop-up that is open when the panel arrives closes; the chosen filters stay. The list and chips draw again after this layout pass.
