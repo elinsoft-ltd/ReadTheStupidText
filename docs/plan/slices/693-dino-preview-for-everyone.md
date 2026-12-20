@@ -106,10 +106,10 @@ Part B. Findings files: `D:/ReadTheStupidText-worktrees/reviews/s693b-high.md`, 
 - First review (high): two important findings, both fixed (its Outcome: 1, 2, 3 Fixed). 1: a switch could restart the read under an open end sheet; 2: a second language tap during the fetch started a second switch; 3 (small): leaving the page did not cancel the download. Fixed with `PreviewSwitchGate` in `FreePreview.cs`. Findings 4 to 8 are small and left (below).
 - Check pass (medium): one important finding (the fix covered only the download, not the page change after it) and two small; fixed by holding the gate until the whole switch ends and checking `MayStartPreviewRead` before the restart, with gate tests added. Second check pass (medium-2): no important finding; its 4 small findings are left (below).
 - Content review (dino-content PR 6, high): no important finding; its one small finding is about a workflow in this repo and is left (below). The merge gate of elinsoft-ltd/dino-content needs a high review even for a small content change.
-- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-3.md findings 3/3 "the second \"Pause\" wait can never be met, the flow fails"
-- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-4.md findings 1/1 "`assertVisible \"Play\"` after the second switch proves \"no read started\""
-- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-5.md findings 3/3 "the \"No internet\" assertNotVisible is almost redundant"
-- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-6.md findings 4/4 "The comment \"A paused preview stays paused through a switch\" is not what the code does"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-3.md findings 3/3 "wait can never be met, the flow fails"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-4.md findings 1/1 "after the second switch proves"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-5.md findings 3/3 "assertNotVisible is almost redundant"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-6.md findings 4/4 "is not what the code does"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-7.md findings 4/4 "On a long home the guard may be true for an off-screen All books button"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s693b-medium-8.md findings 2/2 "the optional wait for StoreAllBooksPage dropped from 30 s to 10 s"
 - iPhone flow check passes (medium-3 to medium-8, each on the flow change before it): medium-3 one important (a "Pause" wait that could never be met), fixed; medium-4, -5 and -6 no important; medium-7 one important (on a long store home the direct All books tap could miss and stop the flow), fixed by making the tap and its wait optional; medium-8 no important. Their small findings are left (below).
