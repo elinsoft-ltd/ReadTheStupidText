@@ -125,9 +125,9 @@ public partial class ReadingPage
 	private async Task OnLanguageTappedAsync()
 	{
 		UiUsage.Tap(UiControls.Language); // Slice 352: the story-language button
-		if (_story is not { } story || _readable.Count < 2)
+		if (_story is not { } story || _readable.Count < 2 || _previewSwitch.Running)
 		{
-			return;
+			return; // a preview's switch is still fetching: a second tap does nothing (Slice 693 B3)
 		}
 
 		SessionState before = _session.State;
@@ -150,11 +150,17 @@ public partial class ReadingPage
 			return;
 		}
 
+		if (_preview is { } preview)
+		{
+			await SwitchPreviewLanguageAsync(preview, picked, wasActive); // Slice 693 B3: the sound is fetched first; nothing is remembered
+			return;
+		}
+
 		await SwitchLanguageAsync(_story ?? story, picked, wasActive);
 	}
 
 	// remember = false is the "Read in {0}" button of the sound card (Slice 360): this reading only, the child's stored pick is left alone.
-	private async Task SwitchLanguageAsync(Story story, string language, bool restart, bool remember = true)
+	private async Task SwitchLanguageAsync(Story story, string language, bool restart, bool remember = true, Func<bool>? mayStart = null)
 	{
 		int sentence = DemoFirstSentence() ?? Math.Max(0, _session.CurrentSentence); // Slice 362: the demo page always restarts at its first sentence
 		if (remember)
@@ -165,9 +171,13 @@ public partial class ReadingPage
 		_session.Stop(ReadStopReason.LanguageChanged);
 		_session.SetReadingLanguage(language);
 		_languageButton.SetLanguage(language);
-		_usage.Record(UsageEventName.StoryLanguageSwitched, story, language: language);
+		if (_preview is null)
+		{
+			_usage.Record(UsageEventName.StoryLanguageSwitched, story, language: language); // a preview adds no count of a shelf book (Slice 693 B3)
+		}
+
 		await ShowStoryAsync();
-		if (restart)
+		if (restart && (mayStart?.Invoke() ?? true))
 		{
 			await _session.StartAtAsync(sentence);
 		}

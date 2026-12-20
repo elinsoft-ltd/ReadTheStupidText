@@ -58,7 +58,7 @@ Owner (2026-12-14, the request and the answers to the RefineScope questions; quo
 9. Inside the book: "show the book's own first 3 page pictures. No new catalogue data."
 10. Voices: "no voice count. The book info shows Ages 3–5 · 16 pages · 7 min and then the languages (English, فارسی)."
 11. Book page, not subscribed: "Listen to 2 pages free" (tint), "Buy · <price>" (coral), and the Dino Plus button (brand purple, gold star, opens the plans). Dino Plus button text: "Every book with Dino Plus · from <price>/month, using the store's own monthly price (never hard-coded). If the price hasn't loaded, show Every book with Dino Plus without a price." This wording replaces the canvas's "/mo" on the book page and on the end-of-preview sheet.
-12. Book page, subscribed: "Get for free" with "Included with your Dino Plus" under it. No preview button.
+12. Book page, subscribed: "Get for free" with "Included with your Dino Plus" under it. No preview button. *(Superseded by Slice 693 part B: a member now sees the preview button too; docs/plan/slices/693-dino-preview-for-everyone.md.)*
 13. Free preview: "Listen to 2 pages free" opens the normal reading screen with a "Free preview · 2 of 2" chip: the first 2 pages, with voices and pictures. At the end a sheet: "What happens next?" with "Buy the whole book · <price>", the Dino Plus button and "Back to the store".
 14. **The preview can be replayed** (owner: "agree" to "letting them replay it ... It also removes the Preview used state"). There is no "Preview used" state.
 15. Dino Plus page: covers, "Every book in the store, with Dino Plus", 3 benefits, Yearly (Best value) and Monthly, Continue, Restore, Redeem a code. It opens from the book page, the end-of-preview sheet and the member badge. It reuses the existing plans and purchase code; prices come from the stores.
@@ -434,7 +434,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 **App half, rules:**
 
 1. The preview leaves no trace: its own story library and its own sound-pack store in the cache folder, never the shelf's. No catalogue mark, no "reading" notes, no book-opened or book-finished count (the demo read's route, `MarkDemoRead`, is the model), no missing-sound repair.
-2. Language: the language the reading screen would open the book in. No preview sound in that language: it reads the way a shelf book without sound does (silent beats; the app has no phone voices since Slice 278).
+2. Language: the language the reading screen would open the book in. No preview sound in that language: it reads the way a shelf book without sound does (silent beats; the app has no phone voices since Slice 278). *(Wording superseded by Slice 693 part B: the language is the child's remembered pick when the preview has that language's sound, else the app's language, `PreviewCache.ReadingLanguage`; docs/plan/slices/693-dino-preview-for-everyone.md.)*
 3. A preview of the same version that is already in the cache opens with no download. The cache holds one preview; a new one replaces it.
 4. The preview always starts at page 1 with the title, and never says the ending line.
 5. The end sheet opens when the last page of the file has been read out (page 2, or page 3 for the two books whose cut has 3), or when the child taps next on that page. Closing it (scrim, Android back) stays on that page, where play starts the preview again. The chip counts against the file's own page count ("1 of 2", or "1 of 3"); the app never assumes 2.

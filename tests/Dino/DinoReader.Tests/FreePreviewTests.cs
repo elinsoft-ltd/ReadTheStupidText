@@ -79,15 +79,39 @@ public class FreePreviewTests
     }
 
     [Theory]
-    [InlineData(true, false, false)] // a free book: its main button is Get
-    [InlineData(false, true, false)] // a member: Get for free, no preview
-    [InlineData(false, false, true)] // on the shelf: On the shelf
-    public void Button_FreeMemberOrOnShelf_NeverShows(bool free, bool member, bool onShelf)
+    [InlineData(true, false)] // a free book: its main button is Get
+    [InlineData(false, true)] // on the shelf: On the shelf
+    public void Button_FreeOrOnShelf_NeverShows(bool free, bool onShelf)
     {
-        BookPagePlan plan = Plan(free: free, member: member, onShelf: onShelf);
+        BookPagePlan plan = Plan(free: free, onShelf: onShelf);
 
         Assert.False(plan.PreviewButton);
         Assert.False(plan.DinoPlusButton);
+    }
+
+    private static BookPagePlan MemberPlan(bool listed = true, bool reachable = true, bool onShelf = false)
+    {
+        var card = new StoreCardPlan(onShelf ? BookState.KeptFromBefore : BookState.Owned, onShelf ? StoreAction.OnShelf : StoreAction.Get, null);
+        return BookPagePlan.Choose(new BookPageInput(card, false, true, false, false, false, false, "£1.99", BookPagePrices.Loaded, PreviewListed: listed, PreviewReachable: reachable));
+    }
+
+    // Slice 693 B1: a member sees the preview with Get for free, and still no Dino Plus button.
+    [Fact]
+    public void Button_MemberOnAPaidBookNotOnShelf_Shows_WithGetForFree_AndNoDinoPlus()
+    {
+        BookPagePlan plan = MemberPlan();
+
+        Assert.Equal(BookMain.GetForFree, plan.Main);
+        Assert.True(plan.PreviewButton);
+        Assert.False(plan.DinoPlusButton);
+    }
+
+    [Fact]
+    public void Button_MemberOnShelfUnlistedOrUnreachable_Hidden()
+    {
+        Assert.False(MemberPlan(onShelf: true).PreviewButton);
+        Assert.False(MemberPlan(listed: false).PreviewButton);
+        Assert.False(MemberPlan(reachable: false).PreviewButton);
     }
 
     [Fact]
@@ -236,9 +260,31 @@ public class FreePreviewTests
     [InlineData("en", "en")] // the book's own language
     [InlineData("fa", "fa")] // a listed preview sound in the app language
     [InlineData("de", "de")] // no sound listed: still the app language (the phone's voices read the file's translation), never the book's own language
-    public void ReadingLanguage_IsAlwaysTheAppLanguage(string app, string expected)
+    public void ReadingLanguage_WithNoPick_IsTheAppLanguage(string app, string expected)
     {
         Assert.Equal(expected, PreviewCache.ReadingLanguage(Book(3, PreviewAddress, ("fa", 2)), app));
+    }
+
+    // Slice 693 B2: the child's pick wins when the preview has its sound, else the app language.
+    [Theory]
+    [InlineData("en", "fa", "fa")] // the pick has a listed preview sound
+    [InlineData("en", "de", "en")] // the pick has none
+    [InlineData("en", null, "en")]
+    [InlineData("en", "", "en")]
+    [InlineData("fa", "en", "fa")] // the pick is English but the preview lists no English sound
+    public void ReadingLanguage_FollowsThePick_WhenThePreviewHasItsSound(string app, string? pick, string expected)
+    {
+        Assert.Equal(expected, PreviewCache.ReadingLanguage(Book(3, PreviewAddress, ("fa", 2)), app, pick));
+    }
+
+    [Fact]
+    public void SwitchableLanguages_AreTheUsersLanguagesWithPreviewSound_InTheirOrder()
+    {
+        StoreItem item = Book(3, PreviewAddress, ("fa", 2), ("en", 1), ("de", 1));
+
+        Assert.Equal(["en", "fa"], PreviewCache.SwitchableLanguages(item, ["en", "es", "fa"]));
+        Assert.Single(PreviewCache.SwitchableLanguages(Book(3, PreviewAddress, ("fa", 2)), ["en", "fa"]));
+        Assert.Empty(PreviewCache.SwitchableLanguages(Book(3, null), ["en", "fa"]));
     }
 
     [Fact]
@@ -296,6 +342,69 @@ public class FreePreviewTests
     public void Next_InTextMode_OpensOnlyOnTheLastPageAndTheLastScreen(int filePage, int count, int delta, bool onLastScreen, bool opens)
     {
         Assert.Equal(opens, PreviewEnd.NextOpensSheet(filePage, count, delta, onLastScreen));
+    }
+
+    [Fact]
+    public void SwitchGate_AllowsOneSwitchAtATime_AndASecondBeginChangesNothing()
+    {
+        var gate = new PreviewSwitchGate();
+
+        Assert.True(gate.TryBegin(out CancellationToken first));
+        Assert.False(gate.TryBegin(out _));
+        Assert.True(gate.Running);
+        Assert.False(first.IsCancellationRequested);
+        gate.End();
+        Assert.False(gate.Running);
+        Assert.True(gate.TryBegin(out _));
+    }
+
+    [Fact]
+    public void SwitchGate_Interrupt_DropsTheRunningSwitchAndCancelsItsDownload()
+    {
+        var gate = new PreviewSwitchGate();
+        gate.Interrupt(); // none running: nothing happens
+        Assert.False(gate.Interrupted);
+
+        gate.TryBegin(out CancellationToken token);
+        gate.Interrupt();
+
+        Assert.True(gate.Interrupted);
+        Assert.True(token.IsCancellationRequested);
+        gate.End();
+        gate.TryBegin(out CancellationToken next);
+        Assert.False(gate.Interrupted); // a new switch starts clean
+        Assert.False(next.IsCancellationRequested);
+    }
+
+    [Fact]
+    public void SwitchGate_InterruptAfterTheDownloadButBeforeTheEnd_StopsTheReadAndTheOverlayIsAlreadyOver()
+    {
+        var gate = new PreviewSwitchGate();
+        gate.TryBegin(out _);
+        gate.DownloadEnded();
+
+        gate.Interrupt(); // the sheet opens while the page rebuilds
+
+        Assert.True(gate.Running); // a second tap still does nothing
+        Assert.False(gate.Downloading); // the wait's Cancel is no longer the switch's
+        Assert.False(gate.MayStartRead);
+        Assert.False(gate.TryBegin(out _));
+    }
+
+    [Fact]
+    public void SwitchGate_InterruptAfterEnd_ChangesNothing()
+    {
+        var gate = new PreviewSwitchGate();
+        gate.TryBegin(out _);
+        gate.End();
+
+        gate.Interrupt();
+
+        Assert.False(gate.Interrupted);
+        Assert.True(gate.MayStartRead);
+        Assert.False(gate.Running);
+        Assert.True(gate.TryBegin(out _)); // the next switch is not marked dropped
+        Assert.True(gate.Downloading);
     }
 
     [Fact]

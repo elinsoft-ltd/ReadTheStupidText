@@ -198,6 +198,7 @@ public partial class StorePage
 
 		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
 		DrawBookMain(row, plan);
+		PlacePreviewButtons(plan.IncludedLine);
 		BookPreviewButton.IsVisible = plan.PreviewButton;
 		BookPlusButton.IsVisible = plan.DinoPlusButton;
 		BookPlusLabel.Text = BookPageText.PlusButton(plan.PlusMonthlyPrice);
@@ -206,6 +207,23 @@ public partial class StorePage
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} preview={plan.PreviewButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine}");
 #endif
+	}
+
+	// Slice 693 B1: "Listen to 2 pages free" comes first for a buyer (board 2) and below "Get for free" and its included line for a member. The buttons are one stack in the phone and the tablet layouts, so one move serves both.
+	private void PlacePreviewButtons(bool belowMain)
+	{
+		int included = BookButtons.Children.IndexOf(BookIncludedLine);
+		int at = BookButtons.Children.IndexOf(BookPreviewButton);
+		if (included < 0 || at < 0 || (belowMain ? at == included + 1 : at == 0))
+		{
+			return; // already in place (or the stack is not built)
+		}
+
+		BookButtons.Children.Remove(BookPreviewButton);
+		BookButtons.Children.Remove(BookPreviewFailed);
+		int index = belowMain ? BookButtons.Children.IndexOf(BookIncludedLine) + 1 : 0;
+		BookButtons.Children.Insert(index, BookPreviewButton);
+		BookButtons.Children.Insert(index + 1, BookPreviewFailed);
 	}
 
 	private void DrawBookMain(StoreRow row, BookPagePlan plan)

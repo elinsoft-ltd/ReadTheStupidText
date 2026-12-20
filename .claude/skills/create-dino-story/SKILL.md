@@ -407,7 +407,7 @@ Record each pass in the art record table (page, attempt number, why earlier atte
 - Then run `pwsh tools/dino/prepare-story-pictures.ps1 <working folder> <target folder> <pageCount>` with the full target
   path: `content/dino/<stem>`. It checks the
   count, makes every picture 3:4 at most 896x1200 (never upscaled), JPEG quality 85, and writes `<target>/pictures/1..N.jpg`,
-  `<target>/cover.jpg` and `<target>/cover-thumb.jpg` (288x384, the small cover the store list fetches).
+  `<target>/cover.jpg` and `<target>/cover-thumb.jpg` (288x384, the small cover the store list fetches). The same run also writes `<target>/inside/1..3.jpg` (288x384, pages 1 to 3, the store page's peek and the free preview; Slice 693), so a redraw of page 1, 2 or 3 refreshes its small copy; `check --stage pictures` fails a book with page pictures and no inside pictures.
 - The cover and back cover are installed by the `dino-cover` skill (its *High-res copy and installing* and *Back cover* sections; Slice 607).
   Then `stamp` a starter (a store book needs none) and `build` a starter so its committed package carries the picture.
 - Last, `pwsh .claude/skills/create-dino-story/contact-sheet.ps1 <working folder> <pageCount> <working folder>/contact-sheet.jpg`

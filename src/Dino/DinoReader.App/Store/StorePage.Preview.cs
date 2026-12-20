@@ -40,10 +40,11 @@ public partial class StorePage
 		SetPreviewFailed(false);
 		try
 		{
+			string language = PreviewCache.ReadingLanguage(row.Item, StoryLanguages.Current().Main, StoryLanguages.Pick()); // Slice 693 B2: the child's remembered pick when the preview has its sound, else the app language
 			PreviewOpened opened = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: true, async cancel =>
 			{
 				using CancellationTokenSource link = CancellationTokenSource.CreateLinkedTokenSource(cancel, _lifetime.Token); // Cancel on the wait, or leaving the page, stops the download
-				return await _previewStore.OpenAsync(row.Item, StoryLanguages.Current().Main, link.Token);
+				return await _previewStore.OpenAsync(row.Item, language, link.Token);
 			});
 			await ShowPreviewAsync(row, opened);
 		}
@@ -115,11 +116,16 @@ public partial class StorePage
 		var page = new ReadingPage(session, _previewStore.Library, new PreviewServices(_services, _previewStore.Voicing), _usage);
 		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
 		string? cover = story.CoverImageFile is { } file ? _previewStore.Library.TryResolveFile(story.Id, file) : null;
-		var end = new PreviewEndInfo(row.Title, cover, plan.BuyPrice, BookPageText.PlusButton(plan.PlusMonthlyPrice));
-		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), PreviewRailChosenAsync));
+		var end = new PreviewEndInfo(row.Title, cover, plan.BuyPrice, BookPageText.PlusButton(plan.PlusMonthlyPrice), Member: plan.IncludedLine); // Slice 693 B4: a member's sheet offers Get for free, never a price or Dino Plus
+		IReadOnlyList<string> languages = PreviewCache.SwitchableLanguages(row.Item, StoryLanguages.Current().All); // Slice 693 B3: the language button shows when two or more of the user's languages have preview sound
+		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item)));
 		page.Load(story);
 		return page;
 	}
+
+	// Slice 693 B3: the reading page's language switch asks the preview's own store for another language: the story is kept, so only that language's sound is fetched.
+	private Func<string, CancellationToken, Task<PreviewOpened>> OpenPreviewInAsync(StoreItem item) =>
+		(language, cancel) => _previewStore.OpenAsync(item, language, cancel);
 
 	// Slice 648 F1 (W3): a tab or the lock pressed in the Windows preview's rail. The reading page has already closed the preview (voice stopped, the page left); the corner now does what the same press does from the store.
 	private Task PreviewRailChosenAsync(CornerTab? tab)

@@ -1,7 +1,7 @@
 ### Slice 691 — Dino: every touch keeps the grown-up lock open, and the Store gets 2 minutes
 **Product:** Dino
 
-*Built 2026-12-20 (PR #2284); three device checks not yet verified, listed below.*
+*Built, merged 2026-12-20 in PR #2284 (1691789e2); three checks not yet verified, listed below.*
 
 **Touches:** `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/ShelfLockRules.cs`, `src/Dino/DinoReader.App/GrownUpMode.cs`, `src/Dino/DinoReader.App/LockTimer.cs`, `src/Dino/DinoReader.App/UiUsage.cs`, `src/Dino/DinoReader.App/GrownUpTouch.cs` (new), `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Preview.cs`, `src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs`, `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/lock.yaml`, `.maestro/dino/lock-store.yaml` (new), `tools/desktop-vm/checks/dino-lock-touch.ps1` (new), `src/Dino/DinoReader.App/Taps.cs`, `tools/desktop-vm/Invoke-DesktopTest.ps1`
 
@@ -64,7 +64,7 @@ These change Slice 418's decision 13 (docs/plan/slices/418-dino-one-shelf-with-a
 - [ ] While arranging books: Cancel restarts the time, and the time running out ends arranging cleanly. (Tried on the S21: its dev app had no owned book to arrange; the check needs a shelf with two.)
 - [ ] `[Layout] slow` lines in the Store compared with `main`: the runs logged some (GalleryPage up to 620 ms, ReadingPage 546 ms), with no baseline to compare.
 
-## Rule to lift into `src/Dino/DinoReader.App/CLAUDE.md` after the merge (index pass)
+## Rule lifted into `src/Dino/DinoReader.App/CLAUDE.md` (2026-12-20)
 
 In the *One shelf with a lock* line: 30 seconds in the grown-up area, 120 in the Store (the free preview included); every touch there restarts it through `GrownUpTouch`; stories never do. A new grown-up page needs no call of its own, but its screen must be in `LockTapRules.GrownUpScreens`.
 
@@ -73,6 +73,8 @@ In the *One shelf with a lock* line: 30 seconds in the grown-up area, 120 in the
 Slice 648 part F (PR #2280, open on 2026-12-20) works on the Store, and Slices 665, 672, 689 and 690 share files with this one. `parallel-check` decides the order when this starts.
 
 ## Review
+
+Small findings (not fixed): 17 lines, moved to docs/plan/small-findings.md (the list below is kept as the record).
 
 Findings file: `D:\ReadTheStupidText-worktrees\reviews\s691-high.md` (findings 1-3 fixed; 4-8 are small, listed and not fixed).
 

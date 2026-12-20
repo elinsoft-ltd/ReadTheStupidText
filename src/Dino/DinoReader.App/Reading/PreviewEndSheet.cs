@@ -4,8 +4,11 @@ using Microsoft.Maui.Controls.Shapes;
 
 namespace DinoReader;
 
-/// <summary>What the end sheet of a free preview shows: the book's title and cover, the price of the book page's main button (null while it has none) and the Dino Plus button's words.</summary>
-public sealed record PreviewEndInfo(string Title, string? CoverFile, string? BuyPrice, string PlusLabel);
+/// <summary>
+/// What the end sheet of a free preview shows: the book's title and cover, the price of the book page's main button (null while it has none) and the Dino Plus button's words.
+/// For a Dino Plus <paramref name="Member"/> (Slice 693 B4) the first button reads "Get for free" (the book page's own words; it still raises <see cref="PreviewEndChoice.Buy"/>, which runs the page's main button) and there is no Dino Plus button or price.
+/// </summary>
+public sealed record PreviewEndInfo(string Title, string? CoverFile, string? BuyPrice, string PlusLabel, bool Member = false);
 
 /// <summary>
 /// Slice 648 E4 (mock board 4, phone): the sheet that opens when the last page of a free preview has been read out. A bottom sheet on a scrim, centred and at most <see cref="SheetMaxWidth"/> wide in a wide window (Windows, iPad and Duo layouts are part F).
@@ -157,8 +160,12 @@ internal sealed class PreviewEndSheet : Grid
 		_grabber = new Border { WidthRequest = 40, HeightRequest = 5, BackgroundColor = Grabber, StrokeThickness = 0, HorizontalOptions = LayoutOptions.Center, StrokeShape = new RoundRectangle { CornerRadius = 3 } };
 		content.Add(_grabber);
 		content.Add(NewHeader(info));
-		content.Add(NewBigButton(PreviewEndChoice.Buy, "PreviewEndBuy", BuyText(info.BuyPrice), Coral, CoralEdge, star: false));
-		content.Add(NewBigButton(PreviewEndChoice.DinoPlus, "PreviewEndPlus", info.PlusLabel, Plus, PlusEdge, star: true));
+		content.Add(NewBigButton(PreviewEndChoice.Buy, "PreviewEndBuy", info.Member ? AppResources.BookPage_GetForFree : BuyText(info.BuyPrice), Coral, CoralEdge, star: false));
+		if (!info.Member)
+		{
+			content.Add(NewBigButton(PreviewEndChoice.DinoPlus, "PreviewEndPlus", info.PlusLabel, Plus, PlusEdge, star: true));
+		}
+
 		content.Add(NewBackLink());
 		_cardShape = new RoundRectangle { CornerRadius = new CornerRadius(SheetRadius, SheetRadius, 0, 0) };
 		return new Border
