@@ -198,6 +198,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Låst op · {0} s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Butik og Indstillinger er for voksne. Tryk på låsen for at låse op.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Låst igen: ingen tryk fra en voksen i 30 sekunder.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Låst igen: ingen tryk fra en voksen i 2 minutter.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Låst.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Tryk for at låse. Låser sig selv om {0} s uden et tryk fra en voksen.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Bliv ved med at holde…</value></data>

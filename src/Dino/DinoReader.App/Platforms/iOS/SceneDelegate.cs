@@ -1,3 +1,4 @@
+using DinoReader.Core;
 using DinoReader.Folding;
 using Foundation;
 using UIKit;
@@ -20,6 +21,14 @@ public class SceneDelegate : MauiUISceneDelegate
 		IosFoldAdapter.Update(scene);
 		IosSystemTheme.Check(); // Slice 646 item 7: a launch in the other style than the last one seen
 		ObserveSceneStates();
+		WatchTouches(scene);
+	}
+
+	// Slice 691: a passive recogniser on the scene's window, for the grown-up lock (see IosTouchWatcher). A presented controller (a modal page, an alert) shares this window, so its touches pass here too.
+	private void WatchTouches(UIScene scene)
+	{
+		UIWindow? window = Window ?? (scene as UIWindowScene)?.Windows.FirstOrDefault();
+		window?.AddGestureRecognizer(new IosTouchWatcher());
 	}
 
 	// Review 1 #8: the scene's bounds can be zero or stale in WillConnect, and the old size callback is deprecated from iOS 26 (it may not fire there), so the size is read again whenever the scene becomes active or comes back.
@@ -47,5 +56,46 @@ public class SceneDelegate : MauiUISceneDelegate
 		base.DidUpdateCoordinateSpace(windowScene, previousCoordinateSpace, previousInterfaceOrientation, previousTraitCollection);
 		IosFoldAdapter.Update(windowScene);
 		IosSystemTheme.Check(); // Slice 646 item 7: the callback also reports a trait change, which is how a light/dark switch arrives while the app is open
+	}
+}
+
+/// <summary>
+/// Slice 691: the window-level watcher of every touch for the grown-up lock. It never recognises anything (it stays Possible while fingers are down and fails when they lift), cancels nothing, delays nothing and
+/// recognises alongside every other recogniser, so no scroll, tap or button changes. It only calls <see cref="GrownUpTouch.Observe"/>.
+/// </summary>
+internal sealed class IosTouchWatcher : UIGestureRecognizer
+{
+	public IosTouchWatcher()
+	{
+		CancelsTouchesInView = false;
+		DelaysTouchesBegan = false;
+		DelaysTouchesEnded = false;
+		ShouldRecognizeSimultaneously = (_, _) => true;
+	}
+
+	public override void TouchesBegan(NSSet touches, UIEvent evt)
+	{
+		base.TouchesBegan(touches, evt);
+		GrownUpTouch.Observe(LockTouchPhase.Down);
+	}
+
+	public override void TouchesMoved(NSSet touches, UIEvent evt)
+	{
+		base.TouchesMoved(touches, evt);
+		GrownUpTouch.Observe(LockTouchPhase.Move);
+	}
+
+	public override void TouchesEnded(NSSet touches, UIEvent evt)
+	{
+		base.TouchesEnded(touches, evt);
+		GrownUpTouch.Observe(LockTouchPhase.Up);
+		State = UIGestureRecognizerState.Failed;
+	}
+
+	public override void TouchesCancelled(NSSet touches, UIEvent evt)
+	{
+		base.TouchesCancelled(touches, evt);
+		GrownUpTouch.Observe(LockTouchPhase.Up);
+		State = UIGestureRecognizerState.Failed;
 	}
 }

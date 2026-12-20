@@ -199,6 +199,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Odblokowane · {0} s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Sklep i Ustawienia są dla dorosłych. Stuknij kłódkę, by odblokować.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Znów zablokowane: dorosły nie stuknął przez 30 sekund.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Znów zablokowane: dorosły nie stuknął przez 2 minuty.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Zablokowane.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Stuknij, by zablokować. Zablokuje się samo po {0} s bez stuknięcia dorosłego.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Trzymaj dalej…</value></data>

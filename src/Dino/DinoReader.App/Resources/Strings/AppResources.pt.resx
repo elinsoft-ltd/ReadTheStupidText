@@ -197,6 +197,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Desbloqueado · {0} s</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>A loja e as configurações são para adultos. Toque no cadeado para desbloquear.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Bloqueado de novo: nenhum toque de um adulto por 30 segundos.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Bloqueado de novo: nenhum toque de um adulto por 2 minutos.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Bloqueado.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Toque para bloquear. Bloqueia sozinho em {0} s sem um toque de um adulto.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Continue segurando…</value></data>

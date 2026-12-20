@@ -199,6 +199,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Розблоковано · {0} с</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Крамниця й Налаштування — для дорослих. Торкнися замка, щоб розблокувати.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Знову заблоковано: дорослий не торкався екрана 30 секунд.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Знову заблоковано: дорослий не торкався екрана 2 хвилини.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Заблоковано.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Торкнися, щоб заблокувати. Заблокується сам через {0} с без дотику дорослого.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Тримай далі…</value></data>

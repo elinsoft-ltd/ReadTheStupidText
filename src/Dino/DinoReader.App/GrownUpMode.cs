@@ -9,6 +9,8 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 {
 	private bool _isGrownUp;
 	private LockReason? _pendingMessage; // the reason of a lock the gallery has not told about yet (another page was on top when it happened)
+	private LockArea _pendingArea = LockArea.GrownUp; // the area the grown-up was in when that lock closed (Slice 691): the Store's message says "2 minutes"
+	private bool _previewOnTop; // a free preview's reading page is on top of the Store (Slice 691): the Store's time still applies
 
 	public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -46,10 +48,12 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	public void Lock(LockReason reason)
 	{
 		bool wasUnlocked = _isGrownUp;
+		LockArea area = Clock.Area; // before Leave puts the tab back on Books
 		Leave();
 		if (wasUnlocked)
 		{
 			_pendingMessage = reason;
+			_pendingArea = area;
 			Locked?.Invoke(reason);
 		}
 	}
@@ -75,10 +79,48 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 		RaiseCountdown();
 	}
 
+	/// <summary>A touch of the screen in a grown-up place (Slice 691), from <see cref="GrownUpTouch"/>: the full time of the current area again.</summary>
+	public void Touch(LockTouchPhase phase)
+	{
+		Clock.Touch(phase);
+		RaiseCountdown();
+	}
+
+	/// <summary>The press after the last touch was a child's control (a cover, the highlight's Play, the reading-language button on Books): the touch that began it did not count.</summary>
+	public void UndoTouch()
+	{
+		Clock.UndoTouch();
+		RaiseCountdown();
+	}
+
+	/// <summary>The screen changed (<see cref="UiScreen.Show"/>) or a free preview opened or left (Slice 691): the clock moves to the area of the screen now shown.</summary>
+	public void ScreenChanged()
+	{
+		Clock.SetArea(LockTapRules.AreaOf(UiScreen.Current, _previewOnTop));
+		RaiseCountdown();
+	}
+
+	/// <summary>A free preview's reading page opened on top of the Store (<paramref name="onTop"/>) or went (Slice 691): page turns there count as grown-up actions and the Store's 2 minutes still apply.</summary>
+	public void SetPreviewOnTop(bool onTop)
+	{
+		_previewOnTop = onTop;
+		if (onTop || UiScreen.Current != UiScreens.Reading)
+		{
+			ScreenChanged(); // leaving: the preview's reading page is still the current screen, which is no place; the Store's own appearing sets the area, so the time never drops through None
+		}
+	}
+
 	/// <summary>A Debug hook (<c>lock-seconds</c>): the seconds a grown-up has after the last grown-up tap, for the flows.</summary>
 	public void SetTotalSeconds(int seconds)
 	{
 		Clock.SetTotalSeconds(seconds);
+		RaiseCountdown();
+	}
+
+	/// <summary>A Debug hook (<c>seconds=real</c>): the real times again (30 seconds, 120 in the Store) after a flow shortened them.</summary>
+	public void UseRealTimes()
+	{
+		Clock.ClearOverride();
 		RaiseCountdown();
 	}
 
@@ -93,6 +135,9 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	}
 
 	private int _lastSeconds = -1;
+
+	/// <summary>Where the grown-up was when the lock the pending message is about closed (Slice 691); read before <see cref="TakePendingMessage"/>.</summary>
+	public LockArea PendingArea => _pendingArea;
 
 	/// <summary>The reason of a lock the gallery has not shown yet, once; null when there is none.</summary>
 	public LockReason? TakePendingMessage()

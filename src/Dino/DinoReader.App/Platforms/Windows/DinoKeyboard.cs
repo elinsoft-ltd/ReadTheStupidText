@@ -51,6 +51,7 @@ internal sealed class DinoKeyboard
 	{
 		root.PreviewKeyDown += OnKeyDown;
 		root.PreviewKeyUp += OnKeyUp;
+		HookPointer(root);
 		DinoFocusRing.Attach(root); // Slice 235 part C: the focus ring and arrow-key focus moves share this one root hook
 		_window.Deactivated += (_, _) => ReleaseHeldKeys();
 		root.LostFocus += (sender, _) =>
@@ -61,6 +62,25 @@ internal sealed class DinoKeyboard
 			}
 		};
 		WindowTrace.Write("Dino keyboard: hooked");
+	}
+
+	// Slice 691: a passive watcher of the pointer for the grown-up lock: press, move while pressed, release and the mouse wheel on the window's root. handledEventsToo, so a control that handled the event still counts;
+	// nothing here marks an event handled or delays it.
+	private static void HookPointer(UIElement root)
+	{
+		root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => GrownUpTouch.Observe(LockTouchPhase.Down)), handledEventsToo: true);
+		root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) =>
+		{
+			if (e.Pointer.IsInContact)
+			{
+				GrownUpTouch.Observe(LockTouchPhase.Move);
+			}
+		}), handledEventsToo: true);
+		PointerEventHandler up = (_, _) => GrownUpTouch.Observe(LockTouchPhase.Up); // released, cancelled or capture lost: the finger is up, never left "down"
+		root.AddHandler(UIElement.PointerReleasedEvent, up, handledEventsToo: true);
+		root.AddHandler(UIElement.PointerCanceledEvent, up, handledEventsToo: true);
+		root.AddHandler(UIElement.PointerCaptureLostEvent, up, handledEventsToo: true);
+		root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler((_, _) => GrownUpTouch.Observe(LockTouchPhase.Move)), handledEventsToo: true);
 	}
 
 	// Slice 279 (mock Batch 48 frame 184): on the Record screen R records and stops, Space plays a recorded piece, S skips and Right goes on. The page decides whether the key does anything now.
@@ -149,6 +169,8 @@ internal sealed class DinoKeyboard
 
 	private void OnKeyDown(object sender, KeyRoutedEventArgs e)
 	{
+		GrownUpTouch.KeyInStore(); // Slice 691: a key in the Store (a free preview's page turn included) keeps its 2 minutes open
+
 		if (TryRecordKey(sender, e) || TryRestoreShortcut(sender, e) || TryLockShortcut(sender, e))
 		{
 			return;

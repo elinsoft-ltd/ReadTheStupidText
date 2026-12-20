@@ -52,6 +52,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		// Contract: AppConfigClient raises Changed only on the main thread, so this handler may touch UI directly.
 		_config.Changed += (_, _) => ShowUpdateIfRequired();
 		PageAppearing += (_, page) => OnPageAppearing(page);
+		GrownUpTouch.RegisterTyping(); // Slice 691: typing in a grown-up page's field keeps the lock open (the on-screen keyboard has a window no touch watcher sees)
 	}
 
 	private static void OnPageAppearing(Page page)

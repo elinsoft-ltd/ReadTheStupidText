@@ -197,6 +197,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>Открыто · {0} с</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Магазин и настройки — для взрослых. Нажмите на замок, чтобы открыть.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>Снова закрыто: 30 секунд не было нажатий взрослого.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Снова закрыто: 2 минуты не было нажатий взрослого.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Закрыто.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>Нажмите, чтобы закрыть. Закроется само через {0} с без нажатия взрослого.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Продолжайте удерживать…</value></data>

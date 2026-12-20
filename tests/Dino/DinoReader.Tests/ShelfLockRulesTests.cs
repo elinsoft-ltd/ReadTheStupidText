@@ -11,6 +11,15 @@ public class ShelfLockRulesTests
     public void The_message_follows_why_it_locked(LockReason? reason, ShelfLockMessage expected) =>
         Assert.Equal(expected, ShelfLockRules.MessageFor(reason));
 
+    [Theory]
+    [InlineData(LockReason.Timer, LockArea.Store, ShelfLockMessage.LockedAgainStore)]
+    [InlineData(LockReason.Timer, LockArea.GrownUp, ShelfLockMessage.LockedAgain)]
+    [InlineData(LockReason.Timer, LockArea.None, ShelfLockMessage.LockedAgain)]
+    [InlineData(LockReason.ByHand, LockArea.Store, ShelfLockMessage.LockedByHand)]
+    [InlineData(null, LockArea.Store, ShelfLockMessage.None)]
+    public void The_timers_message_says_two_minutes_after_the_store(LockReason? reason, LockArea area, ShelfLockMessage expected) =>
+        Assert.Equal(expected, ShelfLockRules.MessageFor(reason, area));
+
     [Fact]
     public void A_reason_the_shelf_does_not_know_yet_still_says_locked() =>
         Assert.Equal(ShelfLockMessage.LockedByHand, ShelfLockRules.MessageFor((LockReason)99));

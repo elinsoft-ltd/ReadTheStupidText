@@ -197,6 +197,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>ロック解除中 · {0}秒</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>ストアと設定はおとな用です。ロックをタップして解除してください。</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>もう一度ロックしました。30秒間、おとなのタップがありませんでした。</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>もう一度ロックしました。2分間、おとなのタップがありませんでした。</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>ロックしました。</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>タップしてロックします。おとなのタップがないと{0}秒でロックされます。</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>そのまま押し続けて…</value></data>

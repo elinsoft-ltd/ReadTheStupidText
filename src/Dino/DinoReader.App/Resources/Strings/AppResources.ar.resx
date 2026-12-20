@@ -197,6 +197,7 @@
   <data name="Lock_Countdown" xml:space="preserve"><value>مفتوح · {0} ث</value></data>
   <data name="Lock_GrownUpsHint" xml:space="preserve"><value>المتجر والإعدادات للكبار. اضغط على القفل لفتحه.</value></data>
   <data name="Lock_LockedAgain" xml:space="preserve"><value>تم القفل مجددًا: لا ضغطات من الكبار لمدة 30 ثانية.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>تم القفل مجددًا: لا ضغطات من الكبار لمدة دقيقتين.</value></data>
   <data name="Lock_LockedByHand" xml:space="preserve"><value>تم القفل.</value></data>
   <data name="Lock_TapToLock" xml:space="preserve"><value>اضغط للقفل. يُقفل تلقائيًا بعد {0} ث دون ضغطة من الكبار.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>واصل الضغط…</value></data>
