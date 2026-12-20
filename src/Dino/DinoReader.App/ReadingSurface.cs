@@ -716,7 +716,7 @@ public sealed class OpenBookWords : Grid
 		_spans.Clear();
 		if (!keepScroll)
 		{
-			_ = _scroll.ScrollToAsync(0, 0, false); // a page turn (or a new content or theme) starts at the top
+			Sirous.Reading.Application.BackgroundWork.Run(FallbackArea.Ui, () => _scroll.ScrollToAsync(0, 0, false), FallbackReason.TapFailed); // a page turn (or a new content or theme) starts at the top
 		}
 
 		if (_content is not { } content || _theme is not { } theme || _range is not { } range)
@@ -958,7 +958,8 @@ public sealed class OpenBookWords : Grid
 			return;
 		}
 
-		_ = _scroll.ScrollToAsync(0, Math.Max(0, y - (viewport * 0.25)), true);
+		var target = Math.Max(0, y - (viewport * 0.25));
+		Sirous.Reading.Application.BackgroundWork.Run(FallbackArea.Ui, () => _scroll.ScrollToAsync(0, target, true), FallbackReason.TapFailed);
 	}
 
 	private TapGestureRecognizer BuildSentenceTap(int sentence)
