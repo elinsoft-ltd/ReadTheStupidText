@@ -131,7 +131,7 @@
 
 **D. The book kit uses the global drawers**
 **Starts after:** ClaudeSkills Slice 557 merged and installed.
-**Touches, part D:** `.claude/agents/chatgpt-draw.md`, `.claude/agents/gemini-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/chatgpt-picture/**`, `.claude/skills/create-dino-story/**`, `.claude/skills/dino-cover/SKILL.md`, `.claude/skills/store-listing/SKILL.md`, `.claude/skills/picture-lessons/SKILL.md`, `tools/CLAUDE.md`, `tools/dino/book-preview/build-preview.mjs`, `CLAUDE.md`
+**Touches, part D:** `.claude/agents/chatgpt-draw.md`, `.claude/agents/gemini-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/chatgpt-picture/**` (deleted), `.claude/skills/create-dino-story/**`, `.claude/skills/dino-cover/SKILL.md`, `.claude/skills/store-listing/SKILL.md`, `.claude/skills/picture-lessons/SKILL.md`, `tools/CLAUDE.md`, `tools/dino/book-preview/build-preview.mjs`, `CLAUDE.md`
 **Waits for:** C
 
 *Premise check (2026-12-20 23:10Z, read-only on origin/main of both repos), decided by the coordinator:*
