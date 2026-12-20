@@ -108,9 +108,12 @@ onFlowComplete:
     arguments:
       cmd: enter-grown-up
       tab: store
-- extendedWaitUntil:
-    visible:
+# Slice 648d: the home keeps its scroll position (the helper scrolled it down to the All books button) and the message heads the home, so scroll up to it.
+- scrollUntilVisible:
+    element:
       id: StorePricesFailed
+    direction: UP
+    speed: 90
     timeout: 90000
 - assertNotVisible:
     id: StoreRowNotForSale
@@ -158,7 +161,7 @@ onFlowComplete:
     arguments:
       cmd: enter-grown-up
       tab: store
-# Slice 648d: the Store opens on the home each visit, so each search starts from its top; the helper opens All books and scrolls to the title (the old scroll-up to the subscription card is not needed).
+# Slice 648d: the Store is on its home again, at the scroll position it was left; the helper opens All books and scrolls to the title (the old scroll-up to the subscription card is not needed).
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
