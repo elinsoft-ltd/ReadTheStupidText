@@ -136,7 +136,7 @@ test('Slice 496 #3: $-patterns in the story, a reason or the title stay literal;
   fs.writeFileSync(b.log, logLine(1, 1, 'check-fail', { reason: "cost $& x $'" }) + '\n');
   buildPreview({ stem: 'demo', bookDir: b.book, workDir: '', logFile: b.log, outDir: b.out, title: "Tom & $' Jerry" });
   const html = fs.readFileSync(path.join(b.out, 'index.html'), 'utf8');
-  const inline = JSON.parse(/var INITIAL = (.*);\n/.exec(html)[1]);
+  const inline = JSON.parse(/var INITIAL = (.*);\r?\n/.exec(html)[1]);   // the template has CRLF endings on a Windows checkout and LF on a Linux one
   assert.equal(inline.pages.find(p => p.id === '1').en, "Cost $& and $' and $` and $$ done.");
   assert.equal(inline.pages.find(p => p.id === '1').note, "cost $& x $'");
   assert.match(html, /<title>Tom &amp; \$&#39; Jerry preview<\/title>/);

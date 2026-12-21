@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 
-import { trackedBookFiles, trackedBookNoteFiles, trackedMarketingFiles, reportLines } from './check-no-tracked-books.mjs';
+import { trackedBookFiles, trackedBookNoteFiles, trackedMarketingFiles, reportLines, MOVED_MARKETING_PATHS } from './check-no-tracked-books.mjs';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'check-no-tracked-books.mjs');
 const root = mkdtempSync(join(tmpdir(), 'no-books-'));
@@ -65,6 +65,13 @@ test('Slice 694: a pull request that adds a moved marketing path fails; the thre
 
     const otherLinkedin = repoWith('moved-linkedin', [...icons, 'tools/dino/promo/linkedin/b-bedtime/index.html']);
     assert.deepEqual(trackedMarketingFiles(otherLinkedin), ['tools/dino/promo/linkedin/b-bedtime/index.html']);
+});
+
+test('Slice 694 part E: every moved marketing path is caught, one file in each', () => {
+    const files = MOVED_MARKETING_PATHS.map((folder) => `${folder}/x.txt`);
+    const bad = repoWith('moved-all', files);
+    assert.equal(MOVED_MARKETING_PATHS.length, 12);
+    assert.deepEqual(trackedMarketingFiles(bad).sort(), [...files].sort());
 });
 
 test('Slice 694 part C: a pull request that adds a file under docs/books fails with the store message; other docs pass', () => {
