@@ -59,9 +59,12 @@ test('Slice 694: a pull request that adds a moved marketing path fails; the thre
     assert.match(refused.stdout, /docs\/marketing\/x\.png/);
 
     const icons = ['a-deleted-feature', 'b-bedtime', 'c-five-weeks'].map((film) => `tools/dino/promo/linkedin/${film}/assets/images/dino-icon.png`);
-    const good = repoWith('moved-good', [...icons, 'tools/dino/promo/store/index.html', 'tools/dino/promo/youtube/lib/pages.mjs', 'docs/store-listings/dino/en.md', 'docs/design/dino-reader/a.html']);
+    const good = repoWith('moved-good', [...icons, 'tools/dino/promo/store/index.html', 'docs/store-listings/dino/en.md', 'docs/design/dino-reader/a.html']);
     assert.deepEqual(trackedMarketingFiles(good), []);
     assert.equal(spawnSync(process.execPath, [script, good], { encoding: 'utf8' }).status, 0);
+
+    const youtube = repoWith('moved-youtube', ['tools/dino/promo/youtube/lib/pages.mjs']);
+    assert.deepEqual(trackedMarketingFiles(youtube), ['tools/dino/promo/youtube/lib/pages.mjs']);
 
     const otherLinkedin = repoWith('moved-linkedin', [...icons, 'tools/dino/promo/linkedin/b-bedtime/index.html']);
     assert.deepEqual(trackedMarketingFiles(otherLinkedin), ['tools/dino/promo/linkedin/b-bedtime/index.html']);
@@ -70,7 +73,7 @@ test('Slice 694: a pull request that adds a moved marketing path fails; the thre
 test('Slice 694 part E: every moved marketing path is caught, one file in each', () => {
     const files = MOVED_MARKETING_PATHS.map((folder) => `${folder}/x.txt`);
     const bad = repoWith('moved-all', files);
-    assert.equal(MOVED_MARKETING_PATHS.length, 12);
+    assert.equal(MOVED_MARKETING_PATHS.length, 13);
     assert.deepEqual(trackedMarketingFiles(bad).sort(), [...files].sort());
 });
 
