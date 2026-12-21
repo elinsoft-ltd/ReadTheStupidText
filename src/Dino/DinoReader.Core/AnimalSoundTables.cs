@@ -28,8 +28,32 @@ internal static class AnimalSoundTables
         AppLanguage.Polish => Polish,
         AppLanguage.Ukrainian => Ukrainian,
         AppLanguage.Romanian => Romanian,
+        AppLanguage.Turkish => Turkish,
         _ => English,
     };
+
+    // "İnek" is listed with its Turkish capital too: the word match ignores case without a culture, which never matches İ to i.
+    private const string Turkish = """
+        Owl|baykuş, puhu|Hu hu!|uhu, hu
+        Rooster|horoz|Ü ürü üü!|üürü, ürü
+        Goat|keçi, oğlak, teke|Meee!|mee, me
+        Sheep|koyun, kuzu, koç, kuzucuk|Beee!|be, bee
+        Cow|inek, İnek, buzağı, dana, boğa, öküz|Möö!|mö, möö
+        Cat|kedi, kedicik, pisi, tekir|Miyav!|miyav, miyavlar
+        Dog|köpek, köpekçik, enik, kuçu|Hav hav!|hav, havlar
+        Duck|ördek, ördekçik, badi|Vak vak!|vak, vakvak
+        Pig|domuz, domuzcuk|Oink!|oink, hork
+        Hen|tavuk, civciv, piliç|Gıt gıt gıdak!|gıt, gıdak, cik
+        Horse|at, tay, midilli, kısrak|İhihi!|ihihi, kişner
+        Frog|kurbağa, kurbağacık|Vrak vrak!|vrak, vırak
+        Mouse|fare, farecik|Cik cik!|cik, ciik
+        Lion|aslan, arslan, yavru aslan|Aaarrr!|aarr, kükrer
+        Bee|arı, arıcık|Vız vız!|vız, vızz
+        Wolf|kurt, kurtçuk|Auuu!|auu, ulur
+        Bird|kuş, kuşçuk, serçe|Cik cik cik!|cik, cıvıl
+        Rabbit|tavşan, tavşancık|
+        Bear|ayı, ayıcık|Grr!|grr, homur
+        """;
 
     private const string English = """
         Owl|owl, owlet|Hoo hoo!|hoot, hoo

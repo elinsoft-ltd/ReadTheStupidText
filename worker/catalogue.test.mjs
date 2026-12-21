@@ -7,7 +7,7 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 
 // The 15 app languages (READING_LANGUAGES in events.ts, not exported; the store books carry the same 15).
-const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ro"];
+const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ro", "tr"];
 
 const page = readFileSync(new URL("../site/dino/books.html", import.meta.url), "utf8");
 

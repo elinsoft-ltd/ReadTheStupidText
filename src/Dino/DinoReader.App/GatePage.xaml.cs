@@ -83,9 +83,9 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	// The key word is drawn as a key cap inside the one translated string, never as a second string.
 	private void ShowCardStep()
 	{
-		CardEyebrow.Text = AppResources.Gallery_ForGrownUps.ToUpper(CultureInfo.CurrentUICulture);
+		CardEyebrow.Text = HeadingText.Upper(AppResources.Gallery_ForGrownUps);
 		// Letter-spacing pulls joined Arabic and Farsi letters apart, so those two scripts get none.
-		CardEyebrow.CharacterSpacing = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? 0 : CardEyebrowTracking;
+		CardEyebrow.CharacterSpacing = UiCulture.IsRightToLeft ? 0 : CardEyebrowTracking;
 		CardTitle.Text = _sumStep ? AppResources.Format(AppResources.Gate_SumQuestion, _challenge.Left, _challenge.Right) : AppResources.Gate_HoldDescription;
 		// The ring already carries the hold step's name, so the title says it once only: two elements with one name are one too many for a screen reader and for the VM's UIA lookup.
 		AutomationProperties.SetIsInAccessibleTree(CardTitle, _sumStep);

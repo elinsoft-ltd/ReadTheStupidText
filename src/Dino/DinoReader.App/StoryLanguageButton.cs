@@ -93,6 +93,7 @@ internal sealed class FlagDrawable : IDrawable
 			case "RO": Stripes(canvas, r, false, "#002B7F", "#FCD116", "#CE1126"); break;
 			case "NL": Stripes(canvas, r, true, "#AE1C28", "#FFFFFF", "#21468B"); break;
 			case "UA": Part(canvas, r, "#0057B7", 0, 0, 1, 0.5f); Part(canvas, r, "#FFD700", 0, 0.5f, 1, 0.5f); break;
+			case "TR": Turkey(canvas, r); break;
 			default: Fill(canvas, r, "#C9C3D6"); break;
 		}
 	}
@@ -131,6 +132,15 @@ internal sealed class FlagDrawable : IDrawable
 		Part(canvas, r, "#DC143C", 0, 0.5f, 1, 0.5f);
 	}
 
+	private static void Turkey(ICanvas canvas, RectF r)
+	{
+		Fill(canvas, r, "#E30A17");
+		Disc(canvas, r, "#FFFFFF", 0.38f, 0.5f, 0.24f);
+		Disc(canvas, r, "#E30A17", 0.44f, 0.5f, 0.19f);
+		canvas.FillColor = Colors.White;
+		canvas.FillPath(Star(r, 0.68f, 0.5f, 0.13f));
+	}
+
 	private static void Spain(ICanvas canvas, RectF r)
 	{
 		Fill(canvas, r, "#AA151B");
@@ -161,14 +171,21 @@ internal sealed class FlagDrawable : IDrawable
 	{
 		Fill(canvas, r, "#DE2910");
 		canvas.FillColor = Color.FromArgb("#FFDE00");
+		canvas.FillPath(Star(r, 0.3f, 0.3f, 0.2f));
+	}
+
+	/// <summary>A five-pointed star pointing up; centre and outer radius are fractions of <paramref name="r"/>.</summary>
+	private static PathF Star(RectF r, float x, float y, float outer)
+	{
 		var star = new PathF();
 		const int Points = 5;
-		float cx = r.X + 0.3f * r.Width;
-		float cy = r.Y + 0.3f * r.Height;
+		const float InnerRatio = 0.4f;
+		float cx = r.X + x * r.Width;
+		float cy = r.Y + y * r.Height;
 		for (int i = 0; i < Points * 2; i++)
 		{
 			double angle = -Math.PI / 2 + i * Math.PI / Points;
-			float radius = (i % 2 == 0 ? 0.2f : 0.08f) * r.Width;
+			float radius = (i % 2 == 0 ? outer : outer * InnerRatio) * r.Width;
 			var point = new PointF(cx + (float)Math.Cos(angle) * radius, cy + (float)Math.Sin(angle) * radius);
 			if (i == 0)
 			{
@@ -181,7 +198,7 @@ internal sealed class FlagDrawable : IDrawable
 		}
 
 		star.Close();
-		canvas.FillPath(star);
+		return star;
 	}
 
 	private static void NordicCross(ICanvas canvas, RectF r, string ground, string cross, string? inner)

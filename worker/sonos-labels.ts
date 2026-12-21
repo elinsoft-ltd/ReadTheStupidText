@@ -50,6 +50,7 @@ const LABELS: Readonly<Record<string, Labels>> = {
   ru: { bedtime: "На ночь: 10 минут или меньше", shortestFirst: "сначала короткие", playAll: "«Играть» — все", newStories: "Новые истории", ages: "{a}–{b} лет", free: "Бесплатные истории", all: "Все истории, А–Я", others: "Другие языки", languages: "Языков: {n}", stories: "Историй: {n}", minutes: "{n} мин", freeTag: "Бесплатно", paidTag: "В приложении Dino" },
   uk: { bedtime: "Час спати: 10 хвилин або менше", shortestFirst: "найкоротші спочатку", playAll: "натисніть «відтворити», щоб слухати всі", newStories: "Нові історії", ages: "{a}–{b} років", free: "Безкоштовні історії", all: "Усі історії, А–Я", others: "Інші мови", languages: "мов: {n}", stories: "історій: {n}", storiesOne: "1 історія", minutes: "{n} хв", freeTag: "Безкоштовно", paidTag: "У застосунку Dino" },
   sv: { bedtime: "Läggdags: 10 minuter eller mindre", shortestFirst: "kortast först", playAll: "tryck spela för alla", newStories: "Nya berättelser", ages: "{a}–{b} år", free: "Gratis berättelser", all: "Alla berättelser, A–Ö", others: "Andra språk", languages: "{n} språk", stories: "{n} berättelser", storiesOne: "1 berättelse", minutes: "{n} min", freeTag: "Gratis", paidTag: "I Dino-appen" },
+  tr: { bedtime: "Uyku vakti: 10 dakika veya daha kısa", shortestFirst: "önce kısalar", playAll: "hepsi için oynat'a basın", newStories: "Yeni masallar", ages: "{a}–{b} yaş", free: "Ücretsiz masallar", all: "Tüm masallar, A–Z", others: "Diğer diller", languages: "{n} dil", stories: "{n} masal", storiesOne: "1 masal", minutes: "{n} dk", freeTag: "Ücretsiz", paidTag: "Dino uygulamasında" },
   zh: { bedtime: "睡前故事：10分钟以内", shortestFirst: "最短的在前", playAll: "点播放可播全部", newStories: "新故事", ages: "{a}–{b}岁", free: "免费故事", all: "所有故事（按拼音）", others: "其他语言", languages: "{n} 种语言", stories: "{n} 个故事", minutes: "{n}分钟", freeTag: "免费", paidTag: "在 Dino 应用中" },
 };
 
@@ -146,6 +147,7 @@ export const SUBSCRIBE_MESSAGES: Readonly<Record<string, string>> = {
   ru: "Эта история есть в приложении Dino. Оформите подписку в приложении Dino, чтобы слушать её на Sonos.",
   uk: "Ця історія є в застосунку Dino. Оформіть підписку в застосунку Dino, щоб слухати її на Sonos.",
   sv: "Den här berättelsen finns i Dino-appen. Prenumerera i Dino-appen för att höra den på Sonos.",
+  tr: "Bu masal Dino uygulamasında. Sonos'ta dinlemek için Dino uygulamasından abone olun.",
   zh: "这个故事在 Dino 应用里。请在 Dino 应用中订阅，即可在 Sonos 上收听。",
 };
 

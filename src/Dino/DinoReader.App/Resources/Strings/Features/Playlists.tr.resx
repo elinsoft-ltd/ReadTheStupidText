@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Turkish, machine draft, for native review -->
+  <data name="Playlists_Title" xml:space="preserve"><value>Çalma listeleri</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Masalları büyükler seçer. Dino onları art arda okur.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Fon müziği listesi</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Telefonun kilit ekranında göster</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Kapalı: kilit ekranında hiçbir şey görünmeden çalar</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Varsayılan</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Raftaki tüm kitaplar</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Her kitap, raftaki sırayla</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} kitap</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 kitap</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} atlandı</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>müzik açık</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>müzik kapalı</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>yaklaşık {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} dk</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} sa {1} dk</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Şu anda çalınacak bir şey yok</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Oynat: {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Yeni çalma listesi</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Çalma listesini düzenle</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Ad</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Fon müziği</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Bu masalların altında müzik listeniz çalar</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Şu sırayla oku</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{1} masaldan {0} tanesi çalacak</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Şu anda rafınızda değil · atlandı</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Raftan kitap ekle</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Raftaki her kitap zaten bu çalma listesinde</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Çalma listesini kaydet</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Çalma listesini sil</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>"{0}" silinsin mi?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Kaldır: {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Taşı: {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Geri</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Çalma listelerine dön</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Önceki masal</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Sonraki masal</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · masal {1} / {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Kilit açık · {0} sn içinde kilitlenir</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>İptal</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Bu çalma listesi rafınızı kendiliğinden izler. Yalnızca müziği değiştirilebilir.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>Çalma listesi kaydedilemedi. Birazdan yeniden deneyin.</value></data>
+</root>

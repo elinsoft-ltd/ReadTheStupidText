@@ -32,6 +32,7 @@ public static class LanguageNames
         AppLanguage.Polish => "Polski",
         AppLanguage.Ukrainian => "Українська",
         AppLanguage.Romanian => "Română",
+        AppLanguage.Turkish => "Türkçe",
         _ => throw new ArgumentOutOfRangeException(nameof(language)),
     };
 

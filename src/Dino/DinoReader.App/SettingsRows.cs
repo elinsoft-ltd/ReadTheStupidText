@@ -267,7 +267,7 @@ public static class SettingsRows
 		var label = new Label
 		{
 			AutomationId = automationId,
-			Text = text.ToUpperInvariant(),
+			Text = HeadingText.Upper(text),
 			FontSize = HeadingSize,
 			FontAttributes = FontAttributes.Bold,
 			CharacterSpacing = HeadingSpacing,

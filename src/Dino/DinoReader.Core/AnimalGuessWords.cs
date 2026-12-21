@@ -13,6 +13,7 @@ internal static class AnimalGuessWords
     private static readonly string[] EnglishEndings = ["s", "es"];
     private static readonly string[] OtherEndings = ["s", "es", "en", "er", "ar", "ne", "n", "ner"];
     private static readonly string[] GermanEndings = ["e", "en", "n", "er", "s", "nen"];
+    private static readonly string[] TurkishEndings = ["ler", "lar"];
 
     // Plural forms English does not make with an ending, and the animal each belongs to.
     private static readonly Dictionary<string, AnimalKind> EnglishIrregularPlurals = new(StringComparer.OrdinalIgnoreCase)
@@ -69,6 +70,7 @@ internal static class AnimalGuessWords
             AppLanguage.German => GermanEndings,
             // Its plurals are listed (RomanianPlurals); an ending would only find other words ("porcar", a swineherd).
             AppLanguage.Romanian => [],
+            AppLanguage.Turkish => TurkishEndings,
             _ => OtherEndings,
         };
     }
@@ -110,6 +112,7 @@ internal static class AnimalGuessWords
             AppLanguage.Polish => "zwany zwana zwane o imieniu",
             AppLanguage.Ukrainian => "званий звана зване називався називалася",
             AppLanguage.Romanian => "un o numit numită",
+            AppLanguage.Turkish => "bir adlı isimli",
             AppLanguage.Danish => "en et den det kaldet",
             AppLanguage.Swedish => "en ett den det kallad",
             AppLanguage.Norwegian => "en et den det kalt",
@@ -132,6 +135,7 @@ internal static class AnimalGuessWords
             AppLanguage.Polish => "nazywali nazywały nazywano zwani zwane byli były są imiona imionami",
             AppLanguage.Ukrainian => "звані називалися називались були є імена",
             AppLanguage.Romanian => "numiți numite chemau erau sunt nume",
+            AppLanguage.Turkish => "adları isimleri adlarıydı isimleriydi",
             AppLanguage.Danish => "hed hedder kaldet var navne",
             AppLanguage.Swedish => "hette heter kallade var namn",
             AppLanguage.Norwegian => "het heter kalt var navn",
@@ -154,6 +158,7 @@ internal static class AnimalGuessWords
             AppLanguage.Polish => "i oraz a lub albo",
             AppLanguage.Ukrainian => "і й та або чи",
             AppLanguage.Romanian => "și iar sau ori",
+            AppLanguage.Turkish => "ve veya ile ya",
             AppLanguage.Danish => "og eller",
             AppLanguage.Swedish => "och eller",
             AppLanguage.Norwegian => "og eller",
@@ -176,6 +181,7 @@ internal static class AnimalGuessWords
             AppLanguage.Polish => "obok blisko z ze bez od w we na pod nad przez dla przeciw koło przy",
             AppLanguage.Ukrainian => "біля з із зі без в у на під над для проти поруч",
             AppLanguage.Romanian => "lângă aproape cu fără de din în pe sub la pentru contra spre",
+            AppLanguage.Turkish => "yanında yakınında ile için gibi karşı üstünde altında içinde",
             AppLanguage.Danish => "ved med uden af i på under af for mod nær",
             AppLanguage.Swedish => "vid med utan av i på under av för mot nära",
             AppLanguage.Norwegian => "ved med uten av i på under for mot nær",

@@ -102,9 +102,18 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 **E. Turkish (`tr`)**
 **Touches, part E:** as the slice Touches, for `tr`
 **Waits for:** A
-- [ ] **E1.** App: the template for `tr` (watch the dotted/dotless i in any upper/lower-case code: culture-invariant casing).
-- [ ] **E2.** Books: every book's `tr` translation and Gemini audio.
-- [ ] **E3.** Store listing `tr.md` (Play `tr-TR`, App Store `tr`, Microsoft `tr-tr`), worker allow-lists.
+- [x] **E1.** App: the template for `tr` (watch the dotted/dotless i in any upper/lower-case code: culture-invariant casing).
+- [x] **E2.** Books: every book's `tr` translation and Gemini audio.
+- [x] **E3.** Store listing `tr.md` (Play `tr-TR`, App Store `tr`, Microsoft `tr-tr`), worker allow-lists.
+
+*Built, part E (2026-12-20):*
+- App: the template for `tr` including `TurkishRules.cs` (new, adds the `İ`/`I` capitals of words starting `i`/`ı` with the `tr-TR` casing); `tr` resx files; store-caption font Andika; worker, site and Sonos allow-lists; Maestro flows `.maestro/dino/tr-language-onboarding-read.yaml` and `.maestro/dino/tr-read-book.yaml`.
+- Books (E2): all 23 books have `tr.json` and Gemini audio for `tr`, `book.json` versions raised, `check` and `check-audio` pass, the 4 bundled test books rebuilt. The content is in dino-content PR 9 on top of the Romanian books, and `content.lock` names it (2026-12-21).
+
+*Changed while building (part E):*
+- `ReaderSchema.Version` is NOT bumped: the reader files only add Turkish. Each commit touching them carries `reader-schema-ok: adds Turkish only, no existing language's reading changes`.
+- `PackConstants.NaturallyReadable` excludes `tr` until a voice pack exists.
+- `tr.md` says 22 languages: it must not go to a store before part H and the owner's ask that turn.
 
 **F. Romanian (`ro`)**
 **Touches, part F:** as the slice Touches, for `ro`
@@ -255,6 +264,30 @@ resume: (STALE, 2026-12-21: #2212 merged 2026-12-18; kept as history) (part C) P
 - tests/Dino/DinoReader.Tests/AnimalGuessWordsUkrainianTests.cs:9 test checks one word per list only (reviews/664c-check.md #2)
 - tools/emulator/store-captions.ps1:110 comment says Russian only (reviews/664c-check.md #3)
 - src/Dino/DinoReader.Core/AnimalGuessWords.cs:14 uk/ru fall back to Latin plural endings (reviews/664c-check.md #4)
+
+**Not yet verified (part E):**
+- [phone] Only the `tr-language-onboarding-read` flow ran on the S21; no other Turkish flow was run.
+- [phone] After the merge with the Romanian work (2026-12-21) no phone or Windows build was run; the unit tests of the touched areas passed (Dino 929, Shared 261, worker 950).
+
+## Review (part E)
+- `D:/ReadTheStupidText-worktrees/reviews/664e-high.md`: Important findings: 4
+- `D:/ReadTheStupidText-worktrees/reviews/664e-medium.md`: Important findings: 1
+- `D:/ReadTheStupidText-worktrees/reviews/664e-check.md`: Important findings: 1
+- `D:/ReadTheStupidText-worktrees/reviews/664e-medium2.md`: Important findings: 0
+
+*From review (part E):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664e-high.md` findings 6/6 "misspells the Turkish Settings headings"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664e-medium.md` findings 2/2 "the one spoken TO still speaks when the dative precedes the verb"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664e-check.md` findings 3/3 "a listener with the dative on a lowercase title still speaks"
+- Every important finding of the three files is fixed; the small ones still open are listed below.
+
+#### Small review findings, part E (not fixed)
+- src/Dino/DinoReader.Core/TurkishRules.cs:60 a real speaker is rejected when a listener with an apostrophe follows it, "dedi Pip Ayşe'ye" (reviews/664e-medium2.md #1)
+- src/Dino/DinoReader.Core/TurkishRules.cs:60 the apostrophe branch blocks every apostrophe suffix, not only the dative, and the title branch rejects a name that ends in a title plus a/e (reviews/664e-medium2.md #2)
+- src/Dino/DinoReader.App/HeadingText.cs:15 only `tr` gets the hand i/ı mapping; Azerbaijani and Crimean Tatar share the pairs (reviews/664e-medium2.md #3)
+- tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:50 the heading test sets no culture that would break `ToUpper`, so it does not guard the recurring bug; guard tests miss "Name Name'ye" and non-dative suffixes (reviews/664e-medium2.md #4)
+- src/Dino/DinoReader.Core/TurkishRules.cs:50 `dedi Pip Ali'ye` (Pip said to Ali) gets no speaker (reviews/664e-check.md #2)
+- src/Dino/DinoReader.Core/TurkishRules.cs:50 a speaker with a non-dative apostrophe ending is dropped (reviews/664e-check.md #3)
 
 ## Review (part F)
 
