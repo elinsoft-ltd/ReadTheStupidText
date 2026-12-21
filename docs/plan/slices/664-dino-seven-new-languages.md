@@ -93,6 +93,8 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 - The `town-mouse-country-mouse` zh audio was rebuilt (v2 to v3) by the same render run and is kept: same pipeline and voices, only hashes and files changed (accepted as incidental, review #4).
 - `uk.md` now says 22 languages: it must not go to a store before part H and the owner's ask that turn. The four free-tale titles in `uk.md` match `ShippedTitles.cs`.
 
+*For the parts still to build (D and any later language), 2026-12-21: do not add the language to `ScriptLanguageGuesser` and write no test for it. It has had no caller since Slice 278 (commit 127116028) and Slice 702 part A deletes it; the same holds for `FlavourGuess`. The app template in the built parts names both; skip them.*
+
 **D. Korean (`ko`) with its font**
 **Touches, part D:** as the slice Touches, for `ko`, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`
 **Waits for:** A
