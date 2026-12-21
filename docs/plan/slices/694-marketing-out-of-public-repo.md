@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*In progress (wave 2026-12-20), draft PR.* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D merged (#2307); all merged 2026-12-20. Part E (small findings of A-D) merged as PR #2324 (90d259a6d) on 2026-12-21; E5 verified with a real picture. Slice stays in progress for B5 only.
+*Done 2026-12-21 (B5 closed by the owner's decision below; wave 2026-12-20).* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D merged (#2307); all merged 2026-12-20. Part E (small findings of A-D) merged as PR #2324 (90d259a6d) on 2026-12-21; E5 verified with a real picture. Slice stays in progress for B5 only.
 
 **Touches:** see each part.
 
@@ -22,6 +22,7 @@
 - Open draft PR #2293 (Slice 664 part F, Romanian) changes `docs/store-listings/dino/ro.md` and `docs/store-listings/screenshots/captions.json`.
 
 **Decisions (owner, 2026-12-20, RefineScope):**
+- **YouTube read-aloud tool retired (owner, 2026-12-21: "I decided to stop deploying 60 videos on youtube, containing the free stories. ... the slice should be closed."):** `tools/dino/promo/youtube/**` is deleted here instead of moved (the marketing repo already holds the copy from A2); B5 closes and the slice is done. Draft PRs #2291-#2293 (Slice 664 parts D-F) must drop their edits to `youtube/lib/strings.mjs` and `youtube.test.mjs`.
 1. The material goes into a new private GitHub repo with plain files, checked out on this PC next to the app repo. No download script or bucket is needed; the biggest file is 27 MB. (Agreed.)
 2. These move:
    - the ad packs
@@ -85,7 +86,7 @@
 - [x] **B2.** The screenshot and caption tools write into `D:\DinoMarketing` (or a path set in the environment in CI). The store listing skill points there. *Built: env `DINO_MARKETING_REPO`, default `D:\DinoMarketing`, in `store-screenshots.ps1` and `store-captions.ps1`; `captions.json` is still read from this repo; `flatten-still.ps1` example and the skill updated.*
 - [x] **B3.** *(checked: `store-submit.yml`, `store-screenshots.yml`, `dinoreader.yml` and `release-dino.yml` read no moved path, so no deploy key.)* `store-submit.yml` (and any other workflow that reads the pictures) checks out the marketing repo with a read-only deploy key, stored as an Actions secret and in `D:\secrets`.
 - [x] **B4.** Delete the moved pictures here and add the paths to the guard. *Built: 94 files deleted; guard learns `screenshots`, `creative`, `store-landscape`, keeps the feature graphic, `captions.json` and both `frame-info.json`; test case added.*
-- [ ] **B5.** *(part B built the `store-landscape` half only; the `youtube` half waits for PRs #2291-#2293, and `youtube` is not yet in the guard.)* Move `tools/dino/promo/store-landscape/**` and, once draft PRs #2291-#2293 have merged or closed, `tools/dino/promo/youtube/**` into the marketing repo. Drop or repoint the `tools-selftests.yml` youtube job (`tools-selftests.yml` and `tools/dino/promo/youtube/**` join part B's Touches). Then add both paths to the guard.
+- [x] **B5.** *(owner, 2026-12-21: "I decided to stop deploying 60 videos on youtube, containing the free stories. ... the slice should be closed." The YouTube read-aloud tool is retired, so B5 no longer waits for PRs #2291-#2293.)* `tools/dino/promo/store-landscape/**` moved with part B. `tools/dino/promo/youtube/**` is DELETED here (a copy lives in the marketing repo since A2); the `tools-selftests.yml` youtube step is removed, the `tools/CLAUDE.md` youtube line is dropped, and `tools/dino/promo/youtube` is in the guard (`MOVED_MARKETING_PATHS`) with its test. Importers read from `origin/main`: only the guard test fixture, the `tools-selftests.yml` step and docs (slice files, `tools/CLAUDE.md`, `plan.md`); no code, workflow or skill here imports the folder (the marketing repo has its own copy). Slice 480 item 5 (the landscape trailer upload) needs `upload.mjs --trailer`: it now runs from `D:\DinoMarketing\tools\dino\promo\youtube\upload.mjs` (review finding, 694b5-high.md 1; the index pass repoints the line in Slice 480 and plan.md).
 
 *From review (part B):*
 - review read: D:/ReadTheStupidText-worktrees/reviews/694b-review-1-2.md findings 4/4 "frame-info.json is read from the marketing repo, which does not hold it"
