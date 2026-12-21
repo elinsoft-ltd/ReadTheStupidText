@@ -32,7 +32,9 @@ $toolsNode = 'node --test "tools/**/*.test.mjs" ".claude/skills/**/*.test.mjs" t
 $toolsSelftests = 'pwsh -NoProfile -File tools/run-selftests-ci-form.ps1'
 $desktopOpenBook = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book'   # Slice 699 part D: desktop checks
 $desktopPageTurn = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn'
-$allGroups = @($dinoTests, $sharedTests, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $toolsSelftests, $desktopOpenBook, $desktopPageTurn)   # the list's own order: what an unknown or unreadable change prints
+$dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests"'   # Slice 697 / 699 part C: a book pin (content.lock) runs only this
+# The list's own order: what an unknown or unreadable change prints. The two desktop-VM groups are `manual` (a check that needs a PC run), so an unknown file never selects them (Slice 699 part C).
+$allGroups = @($dinoTests, $sharedTests, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $toolsSelftests, $dinoContent)
 
 # Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
 function Assert-NoRtst([string]$Name, [string[]]$Files) {
@@ -81,7 +83,7 @@ Assert-Lines 'Slice 635 item 65: a site page names the Worker tests and the publ
 Assert-Lines 'Slice 635 item 65: PRIVACY.md names the public-name check' @('PRIVACY.md') @($publicName)
 Assert-Lines 'Slice 635 item 65: the Alexa skill package names the public-name check' @('alexa/skill-package/skill.json') @($publicName)
 Assert-Lines 'Slice 635 item 65: a slice file names the public-name check' @('docs/plan/slices/635-feedback-loop-2026-12-12-0955-leftovers.md') @($publicName)
-Assert-Lines 'Slice 675 part D: a new pin (content.lock) names the Dino suite and the public-name check, as the books did' @('content.lock') @($dinoTests, $publicName)
+Assert-Lines 'Slice 675 part D: a new pin (content.lock) names only the orphan-clip test (Slice 697) and the public-name check, never the full Dino suite' @('content.lock') @($dinoContent, $publicName)
 Assert-Lines 'Slice 635 item 65: a Worker source file names the Worker tests and the public-name check' @('worker/sonos.ts') @($workerNode, $publicName)
 Assert-Lines 'Slice 635 item 65: the check itself names the tool tests, the self-tests and the public-name check' @('tools/dino/check-public-name.mjs') @($toolsNode, $toolsSelftests, $publicName)
 Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') (@($toolsSelftests) + $selfTests + @($publicName))

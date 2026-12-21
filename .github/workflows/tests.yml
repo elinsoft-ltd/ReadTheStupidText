@@ -7,6 +7,8 @@ name: tests
 # `shared-test` (suite: shared) whenever any product output builds, and `rtst-test` (suite: rtst) when an RTST output builds,
 # so the shared suite runs once per product run (release-rtst.yml is hand-run only since Slice 507, so a push starts Dino alone) and every build gate needs `success` from each test job it depends on.
 # The check names are `shared-test / shared` and `rtst-test / rtst` in a release run, `shared` and `rtst` (under `tests`) on a PR.
+# Slice 699 part C: the `paths:` list below is only a coarse trigger (ship-targets.test.mjs checks it covers every file the list `.claude/test-map.json` sends to the shared groups);
+# the `select` job asks the list which jobs a pull request needs.
 # Slice 70: split out of build.yml. Runs on its own PRs (shared and Dino paths only), by hand, and as the test
 # jobs of release-shared.yml, where they gate every product build and so every
 # release. No LFS: the tests don't load the voice model.
@@ -22,6 +24,7 @@ on:
       - 'tests/Shared/Shared.Tests/**'
       - 'tests/Shared/Shared.Windows.Tests/**'
       - 'global.json'
+      - 'ReadTheStupidText.slnx' # Slice 699 part C: the list sends a solution edit to the shared groups
       - 'Directory.Build.props'
       - 'src/Shared/SherpaOnnxVersion.props'
       - 'GitVersion.yml'
@@ -89,17 +92,23 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       shared: ${{ steps.pick.outputs.shared }}
-      rtst: ${{ steps.pick.outputs.rtst }}
+      sharedwindows: ${{ steps.pick.outputs.sharedwindows }}
       dinocontent: ${{ steps.pick.outputs.dinocontent }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # ship-targets.mjs --local runs `git merge-base HEAD origin/main`, which needs the full history
+          fetch-depth: 0 # test-map.mjs runs `git merge-base HEAD origin/main`, which needs the full history
 
+      # Slice 699 part C: the list .claude/test-map.json decides (the same program the PC runs); ship-targets.mjs only names the job of each picked group. A file the list does
+      # not know picks every group (fail closed). A step that fails leaves `select` red, and the jobs below then run anyway.
       - name: Pick the suites
         id: pick
-        run: node .github/scripts/ship-targets.mjs --local --tests --base origin/main
+        shell: bash
+        # A file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
+        run: |
+          node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
+          node .github/scripts/ship-targets.mjs --pick-outputs < "$RUNNER_TEMP/pick.json"
 
       # Slice 641: a change to how a book is read must raise ReaderSchema.Version (.claude/skills/reader-schema-bump/SKILL.md).
       - name: Check the reader schema version
@@ -145,6 +154,7 @@ jobs:
     needs: select
     # Fail closed (Slice 368): on a pull request a `select` that did not succeed (failed, cancelled) runs the suite anyway, never skips it.
     # select runs on pull requests only, so every other run reads the caller's suite (inputs.suite; empty for a hand run = both).
+    # Slice 699 part C: `shared` and `shared-windows` each read their own group of the list (shared-tests, shared-windows-tests).
     if: ${{ !cancelled() && (github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.shared == 'true') || github.event_name != 'pull_request' && inputs.suite != 'rtst') }}
     runs-on: ubuntu-latest
     steps:
@@ -163,7 +173,7 @@ jobs:
   # Windows). Selected and gating exactly like `shared`: release-shared.yml's `shared-test` needs every job of this workflow to succeed.
   shared-windows:
     needs: select
-    if: ${{ !cancelled() && (github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.shared == 'true') || github.event_name != 'pull_request' && inputs.suite != 'rtst') }}
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.sharedwindows == 'true') || github.event_name != 'pull_request' && inputs.suite != 'rtst') }}
     runs-on: windows-latest
     steps:
       - name: Checkout

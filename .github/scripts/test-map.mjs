@@ -71,7 +71,7 @@ const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
 function groupProblems(name, group) {
   const kinds = ['command', 'picker'].filter((k) => k in (group ?? {}));
-  if (kinds.length !== 1 || !isText(group[kinds[0]])) return [`group ${name}: needs exactly one non-empty "command" or "picker"`];
+  if (kinds.length !== 1 || !isText(group[kinds[0]])) return [`group ${name}: needs exactly one non-empty "command" or "picker" (the two allowed keys; "manual", "why" and the like do not count)`];
   return [];
 }
 
@@ -132,10 +132,14 @@ export function pick(list, files) {
     if (!names.length) noTests.push({ file, line: lineLabel(r.lines[0]) });
     for (const [g, l] of names) take(g, file, l);
   }
-  if (unknown.length) for (const g of groupNames(list)) for (const f of unknown) take(g, f, null, 'no line matches this file: every group runs');
-  const groups = [...byGroup.values()].map((e) => ({ ...e, kind: kindOf(list, e.group) }));
+  if (unknown.length) for (const g of groupNames(list).filter((n) => !isManual(list, n))) for (const f of unknown) take(g, f, null, 'no line matches this file: every group runs');
+  const groups = [...byGroup.values()].map((e) => ({ ...e, kind: kindOf(list, e.group), ...(isManual(list, e.group) ? { manual: true } : {}) }));
   return { files, unknown, noTests, groups: groups.sort((a, b) => a.group.localeCompare(b.group)) };
 }
+
+// F1: a manual group needs a PC run (a VM, a device): never part of the unknown-file fallback, `pick --tests`, `verify` or a plain `run`.
+export const isManual = (list, name) => list.groups?.[name]?.manual === true;
+export const PC_RUN = 'needs a PC run';
 
 function kindOf(list, name) {
   return 'picker' in (list.groups?.[name] ?? {}) ? 'picker' : 'command';
@@ -148,7 +152,7 @@ export function check(list, tracked) {
   const rules = list.rules;
   const used = new Set(rules.flatMap((l) => (lineKind(l) && lineKind(l) !== 'none' && Array.isArray(l[lineKind(l)]) ? l[lineKind(l)] : [])));
   for (const file of tracked) if (resolveFile(rules, file).unknown) problems.push(`no line matches the file ${file}`);
-  for (const l of rules) if (isText(l.path) && !tracked.some((f) => matches(l.path, f))) problems.push(`the line ${l.path} matches no tracked file`);
+  for (const l of rules) if (isText(l.path) && l.optional !== true && !tracked.some((f) => matches(l.path, f))) problems.push(`the line ${l.path} matches no tracked file`);
   for (const g of groupNames(list)) if (!used.has(g)) problems.push(`no line uses the group ${g}`);
   return problems;
 }
@@ -166,8 +170,14 @@ export function changedFiles(root, base) {
 }
 
 // ---- command line ----
+// F3: one path per line from a file, or from stdin for `-`; a comma stays part of the path.
+export function readFileList(source) {
+  const text = readFileSync(source === '-' ? 0 : source, 'utf8');
+  return text.split(/\r?\n/).map((f) => f.trim().replace(/\\/g, '/')).filter(Boolean);
+}
+
 export function parseArgs(argv) {
-  const opts = { base: DEFAULT_BASE, files: null, list: null, json: false, root: process.cwd(), head: null, record: null, tests: false, os: null };
+  const opts = { base: DEFAULT_BASE, files: null, list: null, json: false, root: process.cwd(), head: null, record: null, tests: false, os: null, group: null };
   const value = (i, name) => {
     if (i + 1 >= argv.length) throw new Error(`${name} needs a value`);
     return argv[i + 1];
@@ -182,7 +192,9 @@ export function parseArgs(argv) {
     else if (a === '--tests') opts.tests = true;
     else if (OS_FLAGS.includes(a)) opts.os = a.slice(2);
     else if (a === '--root')opts.root = resolve(value(i++, a));
+    else if (a === '--group') opts.group = value(i++, a);
     else if (a === '--files') opts.files = value(i++, a).split(',').map((f) => f.trim().replace(/\\/g, '/')).filter(Boolean);
+    else if (a === '--files-from') opts.files = readFileList(value(i++, a));
     else throw new Error(`unknown argument ${a}`);
   }
   opts.list = opts.list ?? resolve(opts.root, LIST_PATH);
@@ -194,7 +206,7 @@ export function formatPick(result) {
   if (result.unknown.length) out.push(`UNKNOWN files (every group runs, add a line to ${LIST_PATH}): ${result.unknown.join(', ')}`);
   for (const g of result.groups) {
     const why = g.lines.map((l) => `${l.path || 'unknown file'} (${l.kind})`).join('; ');
-    out.push(`${g.group} [${g.kind}] <- ${why}: ${g.files.join(', ')}`);
+    out.push(`${g.group} [${g.kind}${g.manual ? `, ${PC_RUN}` : ''}] <- ${why}: ${g.files.join(', ')}`);
   }
   for (const n of result.noTests) out.push(`no tests: ${n.file} <- ${n.line.path}${n.line.why ? ` (${n.line.why})` : ''}`);
   if (!result.files.length) out.push('no changed files: nothing to run');
@@ -245,8 +257,9 @@ export function pickerCommand(def, os, which) {
 }
 
 export function testFiles(opts, list, result, files) {
-  const pickers = result.groups.filter((g) => g.kind === 'picker');
-  const others = result.groups.filter((g) => g.kind !== 'picker').map((g) => g.group);
+  const auto = result.groups.filter((g) => !g.manual);
+  const pickers = auto.filter((g) => g.kind === 'picker');
+  const others = auto.filter((g) => g.kind !== 'picker').map((g) => g.group);
   if (others.length) throw new Error(`pick --tests: group(s) ${others.join(', ')} have no picker command, so their test files cannot be listed; run them with \`run\``);
   const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
   const collect = (which) => pickers.flatMap((g) => {
@@ -264,9 +277,15 @@ export function testFiles(opts, list, result, files) {
   }
 }
 
+const manualNote = (result) => {
+  const names = result.groups.filter((g) => g.manual).map((g) => g.group);
+  return names.length ? `only manual groups matched (${PC_RUN}): ${names.join(', ')}; run each with \`run --group <name>\`` : '';
+};
+
 function printTests(opts, list, result, files, io) {
-  const tests = result.groups.length ? testFiles(opts, list, result, files) : [];
+  const tests = result.groups.some((g) => !g.manual) ? testFiles(opts, list, result, files) : [];
   io.out(tests.length ? tests.join('\n') : NO_TESTS);
+  if (!result.groups.some((g) => !g.manual) && manualNote(result)) io.err(manualNote(result));
   return 0;
 }
 
@@ -391,9 +410,24 @@ async function cmdRun(argv, io) {
   }
 }
 
+// F1: a plain `run` leaves manual groups out; `run --group <name>` runs exactly that group, manual or not.
+function groupsToRun(opts, list, result) {
+  if (!opts.group) return result.groups.filter((g) => !g.manual);
+  if (!(opts.group in (list.groups ?? {}))) throw new Error(`run --group: no group named ${opts.group}`);
+  const named = result.groups.find((g) => g.group === opts.group);
+  return [named ?? { group: opts.group, files: [], lines: [], kind: kindOf(list, opts.group) }];
+}
+
+function nothingReason(files, picked) {
+  if (!files.length) return 'no changed files';
+  return manualNote(picked) || 'every changed file has a "no tests" line';
+}
+
 function runGroups(opts, list, io) {
   const files = opts.files ?? changedFiles(opts.root, opts.base);
-  const result = pick(list, files);
+  let result = pick(list, files);
+  const picked = result;
+  result = { ...result, groups: groupsToRun(opts, list, result) };
   const hashes = hashesFor(list, result.groups, workingBlobs(opts.root));
   const file = opts.record ?? recordPath(opts.root);
   const record = readRecord(file);
@@ -405,7 +439,7 @@ function runGroups(opts, list, io) {
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
-  if (!result.groups.length) io.out(`nothing to run: ${files.length ? 'every changed file has a "no tests" line' : 'no changed files'}`);
+  if (!result.groups.length) io.out(`nothing to run: ${nothingReason(files, picked)}`);
   record.head = git(opts.root, 'rev-parse', 'HEAD')[0];
   record.at = new Date().toISOString();
   writeRecord(file, record);
@@ -440,10 +474,13 @@ function cmdVerify(argv, io) {
   const problems = listProblems(list);
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
   const result = pick(list, opts.files ?? headFiles(opts.root, opts.base, opts.head));
-  const hashes = hashesFor(list, result.groups, commitBlobs(opts.root, opts.head));
-  const missing = missingGroups(readRecord(opts.record ?? recordPath(opts.root)), result.groups, hashes);
+  const manual = result.groups.filter((g) => g.manual);
+  const required = result.groups.filter((g) => !g.manual);
+  const hashes = hashesFor(list, required, commitBlobs(opts.root, opts.head));
+  const missing = missingGroups(readRecord(opts.record ?? recordPath(opts.root)), required, hashes);
+  for (const g of manual) io.out(`${g.group}: ${PC_RUN} (not required here)`);
   if (!missing.length) {
-    io.out(`verified: ${result.groups.length} group(s) covered for ${opts.head}`);
+    io.out(`verified: ${required.length} group(s) covered for ${opts.head}`);
     return 0;
   }
   io.out(`missing or stale test groups for ${opts.head}: ${missing.join(', ')}`);

@@ -17,6 +17,7 @@ on:
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Shared/Sirous.Reading.Documents/**'
       - 'global.json'
+      - 'ReadTheStupidText.slnx' # Slice 699 part C: the list sends a solution edit to Dino's suite
       - 'Directory.Build.props'
       - 'src/Shared/SherpaOnnxVersion.props'
       - 'GitVersion.yml'
@@ -74,7 +75,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Slice 699 part C: the `paths:` list above is only a coarse trigger; this job asks the list (.claude/test-map.json) whether the change needs Dino's suite (group dino-tests).
+  # Pull requests only: a release's call or a hand run always runs the suite. A `select` that does not succeed runs the suite anyway (fail closed).
+  select:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      dinotests: ${{ steps.pick.outputs.dinotests }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # test-map.mjs runs `git merge-base HEAD origin/main`, which needs the full history
+
+      - name: Pick the suites
+        id: pick
+        shell: bash
+        # A file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
+        run: |
+          node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
+          node .github/scripts/ship-targets.mjs --pick-outputs < "$RUNNER_TEMP/pick.json"
+
   test:
+    needs: select
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.select.result != 'success' || needs.select.outputs.dinotests == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

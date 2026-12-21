@@ -6,7 +6,7 @@
  * The mapping is exactly the one Slices 44/48 settled (Decision 69):
  *   - core (Domain/Application/solution/pipeline)                 -> windows + android + ios
  *   - Documents (Slice 432: PDF/Word; Dino's phone apps no longer reference it) -> windows + android + ios + dinowin
- *   - tests/Rtst/ReadTheStupidText.Tests, tests/Shared/Shared.Tests           -> nothing (tests.yml runs them on PRs; `--local --tests` / testSuites() says which suite a change needs, Slice 368)
+ *   - tests/Rtst/ReadTheStupidText.Tests, tests/Shared/Shared.Tests           -> nothing (tests.yml runs them on PRs; `.claude/test-map.json` says which suite a change needs, Slice 699 part C)
  *   - App / Windows.Tray / Infrastructure / store-submit.yml / windows.yml -> windows + windowsstore (the Store submission)
  *   - Windows.Tray (Slice 128, tray-only code) maps to no dino* target: only App references it
  *   - Mobile/Platforms/Android/**                                 -> android
@@ -123,18 +123,8 @@ export const CORE_PATHS = [
  */
 export const GROUPS = {
     core: { include: CORE_PATHS },
-    // The unit tests build and ship nothing, so no target maps here. The groups only exist so tests.yml's
-    // pull_request.paths (which runs them on PRs) stays derived from GROUPS, and so testSuites() can pick the suites.
-    // unittests: RTST's own (tray, control panel, phone app); sharedtests: the shared engine's (Slice 368).
-    unittests: { include: ['tests/Rtst/ReadTheStupidText.Tests/'] },
-    sharedtests: { include: ['tests/Shared/Shared.Tests/', 'tests/Shared/Shared.Windows.Tests/'] },
-    // Slice 697: a new pin of the private book store (content.lock) starts tests.yml's `dino-content` job, which runs the Dino tests that read the pulled books (orphan clips).
-    // Ships nothing; the group only exists so tests.yml's pull_request.paths stay derived from GROUPS and contentChecks() can pick the job.
-    dinocontentlock: { include: ['content.lock'] },
-    // The pin checker SherpaVersionPinTests runs, and the pin sites outside every other group (Slice 368): they select the shared suite only.
-    sherpapins: { include: ['.github/scripts/check-sherpa-pins.mjs', 'src/Shared/AndroidSherpaPackaging.props', '.github/workflows/packs.yml', 'tools/dino/sound-words-test/requirements.txt'] },
-    // Infrastructure is in `windows` too (RTST's suite builds on it); on its own it is shared code (Dino Reader on Windows reads with it).
-    infrastructure: { include: ['src/Shared/Sirous.Reading.Infrastructure/'] },
+    // Slice 699 part C: which tests a change needs is no longer decided here: the groups that only picked test suites (unittests, sharedtests, dinocontentlock, sherpapins,
+    // infrastructure) are gone; `.claude/test-map.json` is the one list, read by `test-map.mjs pick` (see suiteOutputs below).
     // Slice 432: PDF and Word reading. RTST on every platform reads with it; Dino's phone apps do not reference it (only Dino Windows, through Infrastructure, so `dinowin` lists it too).
     documents: { include: ['src/Shared/Sirous.Reading.Documents/'] },
     windows: {
@@ -297,39 +287,29 @@ export function shipTargets({ changedFiles, bump, forceAll = false }) {
     return { windows, windowsstore, android, ios, dinoreader, dinoapp, dinoios, dinowin, dinostore };
 }
 
-/** Test files one project compiles from the other (see the two csproj files): editing one can break the other project. */
-const LINKED_TEST_FILES = [
-    'tests/Shared/Shared.Tests/TestFakes.cs',
-    'tests/Shared/Shared.Tests/TranslationFakes.cs',
-    'tests/Shared/Shared.Tests/MainThreadStub.cs',
-];
-
 /**
- * Slice 368: which of RTST's two .NET suites a change set needs. `shared` (tests/Shared/Shared.Tests) covers Domain, Application,
- * Documents, Infrastructure and Mobile.Shared's pure logic, so any of those selects it; `rtst` (tests/Rtst/ReadTheStupidText.Tests)
- * covers the tray, control panel and the RTST phone app on top of the same engine, so it runs for those and for core changes.
- * The two repo-wide guards (FallbackGuardTests, SherpaVersionPinTests) live in Shared.Tests and scan all of src/, so any code
- * change selects `shared`. Only a change to RTST's own tests (not the files the two projects link) selects `rtst` alone, and a change
- * to the shared tests alone only `shared`. Unknown (`null`) selects both.
+ * Slice 699 part C: which workflow job a test group of `.claude/test-map.json` starts. The list decides what a change needs (`test-map.mjs pick --json`);
+ * this only names the job for each group. A file the list does not know picks every group, so every job runs (fail closed). Slice 697: content.lock picks
+ * only `dino-content` (the orphan-clip test), never the full suites.
  */
-export function testSuites(changedFiles) {
-    if (changedFiles === null) return { shared: true, rtst: true };
-    const g = touchedGroups(changedFiles);
-    // FallbackGuardTests and SherpaVersionPinTests (in Shared.Tests) scan all of src/, so every code group selects the shared suite too.
-    const code = g.core || g.documents || g.infrastructure || g.sharedroot || g.windows || g.android || g.ios || g.mobileshared || g.dinoapp || g.dinoios || g.dinowin || g.rtstrelease || g.dinorelease;
-    const linked = changedFiles.some((file) => LINKED_TEST_FILES.includes(file));
-    const shared = code || g.sharedtests || g.sherpapins || linked;
-    const rtst = g.core || g.documents || g.unittests || g.windows || g.android || g.ios || g.mobileshared || g.sharedroot || g.rtstrelease || linked;
-    return { shared, rtst };
+export const JOB_GROUPS = {
+    shared: 'shared-tests',
+    sharedwindows: 'shared-windows-tests',
+    dinotests: 'dino-tests',
+    dinocontent: 'dino-content',
+};
+
+/** One boolean per job of tests.yml and dinoreader.yml, from the JSON `test-map.mjs pick --json` printed. */
+export function suiteOutputs(pickResult) {
+    const picked = new Set((pickResult?.groups ?? []).map((entry) => entry.group));
+    return Object.fromEntries(Object.entries(JOB_GROUPS).map(([job, group]) => [job, picked.has(group)]));
 }
 
-/**
- * Slice 697: whether a pull request needs tests.yml's `dino-content` job: a change of the book-store pin (`content.lock`) puts new book files
- * in front of the tests that read `content/dino` (an orphan clip fails the PR that makes it). Unknown (`null`) selects it (fail closed).
- */
-export function contentChecks(changedFiles) {
-    if (changedFiles === null) return { dinocontent: true };
-    return { dinocontent: touchedGroups(changedFiles).dinocontentlock };
+/** The picked groups for a file list, from the repo's own list and program (what the workflows run, so tests read the same answer). */
+export function pickGroups(files, repoRoot = DEFAULT_REPO_ROOT) {
+    const program = fileURLToPath(new URL('./test-map.mjs', import.meta.url));
+    const json = execFileSync('node', [program, 'pick', '--json', '--root', repoRoot, '--files', files.join(',')], { encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER });
+    return JSON.parse(json);
 }
 
 const appTagPattern = (prefix) => new RegExp(`^${prefix}(\\d+)\\.(\\d+)\\.(\\d+)$`);
@@ -529,15 +509,21 @@ export function parseLocalArgs(argv) {
         local: argv.includes('--local'),
         files: argv.includes('--files'),
         stdin: argv.includes('--stdin'),
-        tests: argv.includes('--tests'),
+        pickOutputs: argv.includes('--pick-outputs'),
         base: baseIndex >= 0 && argv[baseIndex + 1] ? argv[baseIndex + 1] : DEFAULT_LOCAL_BASE,
     };
 }
 
-function mainLocal({ base, files, stdin, repoRoot, tests }) {
+/**
+ * Slice 699 part C: `node test-map.mjs pick --json | node ship-targets.mjs --pick-outputs` prints one boolean per job (shared, sharedwindows, dinotests, dinocontent)
+ * and appends them to $GITHUB_OUTPUT: tests.yml's and dinoreader.yml's `select` jobs. It is a pipe, never a file list, so the list decides and this only names jobs.
+ */
+function mainPickOutputs() {
+    writeOutputs(suiteOutputs(JSON.parse(readFileSync(0, 'utf8'))));
+}
+
+function mainLocal({ base, files, stdin, repoRoot }) {
     const changedFiles = stdin ? readStdinFiles() : localChangedFiles(base, repoRoot);
-    // Slice 368: `--tests` prints shared=<bool> and rtst=<bool> (and appends them to $GITHUB_OUTPUT), tests.yml's suite selection.
-    if (tests) return writeOutputs({ ...testSuites(changedFiles), ...contentChecks(changedFiles) });
     if (files) {
         // `*` means unknown (git failed); an empty list prints nothing, so a clean tree is not mistaken for a failure.
         if (changedFiles === null) console.log('*');
@@ -549,6 +535,7 @@ function mainLocal({ base, files, stdin, repoRoot, tests }) {
 
 function main() {
     const local = parseLocalArgs(process.argv.slice(2));
+    if (local.pickOutputs) return mainPickOutputs();
     if (local.local) return mainLocal(local);
     writeOutputs(shipTargetsPerProduct({ plans: plansFromEnv(process.env), forceAll: process.env.FORCE_ALL === 'true' }));
 }
