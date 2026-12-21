@@ -56,7 +56,7 @@
 - Checks: Shared.Tests 1886 pass; Dino tests 6678 pass, 452 fail only because this worktree has no `content/dino` (CI has it).
 
 ## Review
-Findings files: `D:\ReadTheStupidText-worktrees\reviews\690-medium.md`, `690-medium-2.md`, `690-medium-3.md`. Three reviews: the first two found no important finding; the third (on the device-fix files) found 2 important ones (the `tab settled` expectations matched the upright `chrome=bar` lines, and `passes=2560` would pass a shorter loop), both fixed and then device-verified in the one emulator run.
+Findings files: `D:\ReadTheStupidText-worktrees\reviews\690-medium.md`, `690-medium-2.md`, `690-medium-3.md`, `690-high.md` (high review: 1 important, fixed: the rail-only `chrome=rail` expectations and the `GalleryLock` assert broke `dino-redesign-store-settings` on RTST_Tablet; removed, the flow keeps the `passes=1280` guard; 4 small, listed below). Three reviews: the first two found no important finding; the third (on the device-fix files) found 2 important ones (the `tab settled` expectations matched the upright `chrome=bar` lines, and `passes=2560` would pass a shorter loop), both fixed and then device-verified in the one emulator run.
 
 #### From review
 - review read: D:\ReadTheStupidText-worktrees\reviews\690-medium.md findings 5/5 "can name the wrong element"
@@ -75,7 +75,13 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\690-medium.md`, `690-med
 - src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs:97 `NoteWhenSettled` re-posts every 400 ms with no retry cap (reviews/690-medium-2.md #2)
 - .maestro/dino/dino-redesign-store-settings.yaml:109 `GalleryLock` proves the control exists, not the "Unlocked" chip; no `LockChip` assert where the title row is shown (reviews/690-medium-3.md #4)
 
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2737 the settled line can be written before the post-apply layout has started (reviews/690-high.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2731 `_settledWatch` is never cleared, so a later visit to the same tab and chrome writes no second settled line (reviews/690-high.md #3)
+- src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs:91 the settled check uses one static last-event time shared by all attached pages (reviews/690-high.md #4)
+- .github/workflows/dinoreader-ios-sim.yml:807 the iOS simulator marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5)
+
 #### Not yet verified
+- The Settings-tab rail settled line is no longer asserted in `dino-redesign-store-settings` (it also runs on RTST_Tablet, bar sideways); it is proved by the `passes=1280` guard only. The Store-tab rail settled line stays in `dino-landscape-store` (phone).
 - `dino-redesign-store-settings` three passes in a row on the Android emulator (one pass so far, cache key d9761801c20c, after the final flow edit).
 - `dino-landscape-store` on the emulator (writes `tab settled tab=store chrome=rail`, no `passes=1280`).
 - The same sideways steps on the iPhone simulator through `dinoreader-ios-sim.yml`; iOS compile of the Debug trace (`-p:IncludeIos=true` not built here).
@@ -88,7 +94,7 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\690-medium.md`, `690-med
 - A tile element whose position follows its parent's `SizeChanged` is moved with `TranslationY`/`TranslationX`, never `Margin`: a margin enters measure and can feed the size back (`GalleryPage.xaml.cs` lock badge, `LockBadgePlacement` in `DinoReader.Core`). (Slice 690: docs/plan/slices/690-dino-sideways-layout-never-settles.md)
 
 **Verification**
-- `dino-redesign-store-settings` passes 3 times in a row on the Android emulator, writes `tab settled ... chrome=rail` for Store and Settings, and no `passes=1280` or higher line appears (the Store's one-off row apply may report 320 or 640, upright as well).
+- `dino-redesign-store-settings` passes 3 times in a row on the Android emulator, (on the phone rail `dino-landscape-store` asserts `tab settled tab=store chrome=rail`), and no `passes=1280` or higher line appears (the Store's one-off row apply may report 320 or 640, upright as well).
 - `dino-landscape-store` writes `tab settled tab=store chrome=rail` and no `passes=1280` or higher line.
 - The same sideways steps on the iPhone simulator through `dinoreader-ios-sim.yml`.
 - The Dino tests pass.

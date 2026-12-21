@@ -12,9 +12,7 @@
 # expect-log: [Redesign] settings page=ReadingSpeedPage hosted=true
 # expect-log: [Redesign] settings page=list hosted=false
 # Slice 690 item 3: a tab that is drawn stops laying out. The settled line is written once no layout event came for 400 ms after the tab was drawn (never while the page keeps laying itself out): it is the loop detector.
-# The loop only happens sideways beside the rail, so the settled lines name chrome=rail: the upright chrome=bar lines also start with `tab settled tab=store`, so a line without the chrome would pass with the rail never settling.
-# expect-log: [Layout] tab settled tab=store chrome=rail
-# expect-log: [Layout] tab settled tab=settings chrome=rail
+# This flow also runs on RTST_Tablet, which keeps the bottom bar sideways, so rail settled lines live in dino-landscape-store.yaml (phone); here the passes=1280 expect-no-log is the guard on both devices.
 # The count line is a second guard: the Store tab's one-off apply of its 17 rows reached at most passes=640 and ended (largest finite burst in the logs), the loop passed 1280 (about 11.6 s) and 2560 (about 21.5 s). `passes=1280` is the lowest report above the finite bursts, and a prefix of any larger one.
 # expect-no-log: [Layout] slow page=GalleryPage passes=1280
 appId: uk.sirous.dinoreader.dbg
@@ -105,9 +103,7 @@ onFlowComplete:
     id: GrownUpBack
 - assertNotVisible:
     id: GrownUpDoneReadingSpeedPage
-# Slice 690 item 4: a sub page hides the content title row beside a rail (ShelfPageRules.RailTitleRowShown, Slice 648 D), and the chip lives in that row; the rail's own lock row (GalleryLock, "Unlocked") is what shows the state here.
-- assertVisible:
-    id: GalleryLock
+# The chip's row is hidden beside a rail by design (ShelfPageRules.RailTitleRowShown), so no chip assert is made here.
 - assertVisible:
     id: GalleryStore
 # The back arrow returns to the list; the rail stays.
