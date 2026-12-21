@@ -6,7 +6,7 @@
 
 *Claim note (part 2):* PR #2134 added the diagnostics first; this branch runs `ios-landscape-record`, reads the missing marker and fixes it.
 
-*resume (2026-12-21, part 4):* part 3 (PR #2315, merged 976808f08) was not enough. Run 50728131690 (`dinoreader-ios-sim`, `ios-landscape-record`, built from 976808f08) still logs `[Record] intro pieces cut threw UIKitThreadAccessException: UIKit Consistency error: you are calling a UIKit method that can only be invoked from the UI thread.` The constructor now runs on the UI thread, so the throw is in `IosTextMeasurer.Width` (`src/Dino/DinoReader.App/Platforms/iOS/IosTextMeasurer.cs` line 39): `NSString.GetSizeUsingAttributes` is a UIKit call and checks the thread, and the cut calls it from `Task.Run`. Next: make `Width` hop to the UI thread (`MainThread.IsMainThread ? measure : MainThread.InvokeOnMainThreadAsync(measure).GetAwaiter().GetResult()`, outside the `_gate` lock to avoid a lock-order deadlock) or run the iOS cut on the main thread in `RecordPieces.cs`; check the one cost (a cut makes many calls; the Record intro already shows a wait overlay). Keep part 3's helper only if still needed. Then rerun the flow and read `[Record] intro pieces cut returned` and `[Record] open mode=PerCharacter`. Item 2 (Android) still unproven.
+*Status note (2026-12-21, part 4):* part 4 hops `IosTextMeasurer.Width` to the UI thread (see *Built (part 4)*) and awaits an iOS simulator rerun of `ios-landscape-record`; items 1 and 2 stay unticked.
 
 *Plan-cleanup check 2026-12-15 (verdict: keep open, both items are the slice's own work, no outside wait).* Live reads: `gh run list --workflow=dinoreader-ios-sim` shows the newest run 49630477466 (sha 9c25f7592, 19:42 UTC) and the four before it all `failure`, so item 1 is still open. Slice 652's flow changes (`openLink` replaced by launch arguments, a second Start tap, a 90 s wait; commits 11e5bfc79, 6e51a866a, dca488e5a, 79b69ea21) are on `origin/main` and did not fix it: in run 49627710704 two taps on `RecordIntroStart` after the turn back to portrait leave the intro up and no `[Record]` line reaches the log (652 file, "Hand-over to Slice 651"), so the `openLink` part of the first paragraph is done. Suspect, unproven: `RecordIntroPage.cs` `StartAsync` (line 963) running through `_busy` (`BusyGuard`, line 73). Item 2's "Android shows the same" is unproven: no Android run or log is cited; check it only after item 1 names the cause.
 
@@ -71,6 +71,26 @@ Read live from run 49627710704 (`gh run view --log`) and its shots `ios-sim-shot
 - Checks: `reviews/651-p3-suite.md` (suite run): Shared pass; Dino 6654 pass, 452 fail only because the private `content/dino` store is missing here; Android Debug build 0 errors. No iOS compile or simulator run was possible on this PC.
 - Items 1 and 2 stay unticked: the fix is not yet proven on the simulator, and Android is unproven.
 
+## Built (part 4: the width call hops to the UI thread)
+
+- Cause (run 50728131690): after part 3 the constructor ran on the UI thread, but `IosTextMeasurer.Width` still called UIKit's `NSString.GetSizeUsingAttributes` from the cut's worker thread and threw `UIKitThreadAccessException`.
+- Fix: `Width` in `src/Dino/DinoReader.App/Platforms/iOS/IosTextMeasurer.cs` measures directly when `MainThread.IsMainThread`, else `MainThread.InvokeOnMainThreadAsync(() => Measure(text)).GetAwaiter().GetResult()`. The `_gate` lock is taken only inside `Measure` (on the UI thread), never while a worker waits for the UI thread, so there is no lock-order deadlock. `Dispose` is unchanged. Part 3's `MeasurerOnMainThread` stays (the constructor still needs the UI thread).
+- Cost: one UI-thread hop per `Width` call (many per cut); the Record intro already shows its wait overlay. Not batched, kept simple. If the simulator run is too slow, batch per page.
+- Checks: Android Debug build only (iOS cannot compile on this PC). Items 1 and 2 stay unticked until the simulator flow logs `[Record] intro pieces cut returned` and `[Record] open mode=PerCharacter`.
+
+## Review (part 4)
+
+- `D:/ReadTheStupidText-worktrees/reviews/651-p4-medium.md`: 0 important findings, 4 small (per-word UI hop cost, possible UI-wait deadlock none found, stale comment `RecordPieces.cs:128` about measuring on the worker, disposed measurer still hops); none fixed. No second review was needed (no important finding).
+- `D:/ReadTheStupidText-worktrees/reviews/651-p4-suite.md`: suite run, Shared 1886 pass; Dino 6654 pass, 452 fail only from the missing private `content/dino` store.
+
+#### From review (part 4)
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/651-p4-medium.md findings 4/4 "Width hops to UI thread once per word"
+- Skipped #1 (`reviews/651-p4-medium.md`): "Width hops to UI thread once per word" - small, not fixed; the fix works (no `UIKitThreadAccessException`); batching per page only if the simulator run is too slow (see *Not yet verified*).
+- Skipped #2 (`reviews/651-p4-medium.md`): "deadlock risk if the UI thread ever waits on the cut" - small, not fixed; the reviewer found no such wait in the cut path, and `RecordPieces.MeasurerOnMainThread` already uses the same pattern.
+- Skipped #3 (`reviews/651-p4-medium.md`): "Comment says" the measuring runs on the worker, now stale (`RecordPieces.cs:128`) - small, not fixed; a stale comment only, in a file outside this diff.
+- Skipped #4 (`reviews/651-p4-medium.md`): "Disposed measurer still queues a UI hop" - small, not fixed; it returns 0 after the hop, no wrong behaviour.
+
 ## Review (part 3)
 
 - `D:/ReadTheStupidText-worktrees/reviews/651-p3-medium.md` and `D:/ReadTheStupidText-worktrees/reviews/651-p3-medium-2.md`: 0 important findings, 2 small. No second review was needed (no important finding). The first file notes the code-review fork was not run (a 9-line hunk read by hand); the second ran the fork.
@@ -85,6 +105,7 @@ Read live from run 49627710704 (`gh run view --log`) and its shots `ios-sim-shot
 
 #### Not yet verified
 
+- [device] Part 4 (iOS simulator): after the merge, dispatch `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main`; expect `[Record] intro pieces cut returned` and `[Record] open mode=PerCharacter`; if it is too slow, batch the measure per page. Items 1 and 2 stay unticked.
 - [device] Item 1 (iOS simulator): after the merge, dispatch `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main`; expect `[Record] intro pieces cut returned` and `[Record] open mode=PerCharacter`; only then tick item 1. A dispatch lost to the sim job's "not connected / not booted" start failure (Slice 660 item 10) is rerun, not read as this bug.
 - The iOS compile and the simulator run of part 2 step 1 cannot run on this PC; they run after merge by dispatching `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main`.
 - No iOS compile or simulator run was possible on this PC; the iOS side of the diagnostics has never been compiled or run.
