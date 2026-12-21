@@ -1,7 +1,7 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
-*In progress: parts A to E are merged (E: #2274, #2275, fix #2277, 2026-12-20); part F piece 1 (tablets, F2) merged 2026-12-20 (#2278); piece 2 (Windows, F1) merged 2026-12-20 (#2280); piece 3 (fold-out phones, F3) is being built. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
+*Done 2026-12-21: parts A to F are all merged (E: #2274, #2275, fix #2277, 2026-12-20; part F piece 1 (tablets, F2) #2278; piece 2 (Windows, F1) #2280; piece 3 (fold-out phones, F3) #2289, merge 1d73b25dd). Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
 
@@ -271,8 +271,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 #### Not yet verified (part B)
 
-- [phone] The whole `subscription` flow needs about 11-12 minutes on the S21, over the 10-minute cap: it ran to the 3x tab-switch repeat after the "See plans" step with no failure; everything after it (child-shelf lock, trial/grace/expired, offline banner, big-shelf, main-stall) was not reached on this build.
-- [cloud] iOS compile and the iOS flows (`dino-plus-page.yaml` on iOS, `subscription`) were not run (no Mac); the CI iOS run does them.
+- 2 lines, moved to docs/plan/unverified.md (Slice 648 block, index pass 2026-12-21).
 
 #### Small review findings (not fixed, part B)
 
@@ -304,8 +303,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 #### Not yet verified (part C)
 
-- [cloud] The Windows look of the book page (desktop VM) was not seen.
-- [phone] A real store price on the book page and the Dino Plus button's "from <price>/month" (the emulator uses test prices).
+- 2 lines, moved to docs/plan/unverified.md (Slice 648 block, index pass 2026-12-21).
 
 #### Small review findings (not fixed, part C)
 
@@ -376,14 +374,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 #### Not yet verified (part D)
 
-- TalkBack hiding of the covered home (the home stays out of the accessibility tree under All books, the filter sheet and a book page).
-- Windows only compiled (Debug), not opened; `tools/desktop-vm/checks/dino-keyboard.ps1` not run in the VM.
-- The header's fit with the member badge in other languages; long text in uk, de, ru, fi and fa; Persian, Arabic and Turkish bold.
-- The Best value badge's margin right to left; the look of the payment-problem sheet.
-- The member sheet has no ScrollView and may clip Manage and Close on a short or sideways phone (candidate for part F).
-- Status bar colour and top inset under the sub pages; Back keeps the home's scroll position; Back stays on top in a long All books list.
-- The Plus page covers on a 360 dp phone.
-- Not run: `dino-redesign-store-settings` (fails on main, Slice 690) and `ios-subscription-flip` (known failure on main, Slice 689). The iPhone part of `subscription.yaml` cannot run on the simulator.
+- 8 lines, moved to docs/plan/unverified.md (Slice 648 block, index pass 2026-12-21).
 
 #### Lifted 2026-12-20 (part D: rules in `src/Dino/DinoReader.App/CLAUDE.md` and `tools/CLAUDE.md`; findings in Slices 689 and 690)
 
@@ -489,7 +480,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 #### Not yet verified (part E, server half)
 
-- [chrome] The remaining 13 books' previews: the job adds 6 per run, daily at 03:30 UTC and when this half merges. Read live 2026-12-20: the list has `previewUrl` and 18 `previewAudio` languages for 6 paid books (run 50574487309 of `dino-store.yml`), and a paid book's `download`, `audio` and `listen` still answer 402 (preview 200).
+- 1 line, moved to docs/plan/unverified.md (Slice 648 block, index pass 2026-12-21).
 
 #### Fixed after the merge (part E, server half, 2026-12-20)
 
@@ -499,8 +490,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 #### Not yet verified (part E, app half)
 
-- [phone] A preview of a live store book with its real voices on Android and iOS (the test store's previews have no sound packs, so every run so far was silent).
-- [session] The preview on Windows (part F checks the Windows boards).
+- 2 lines, moved to docs/plan/unverified.md (Slice 648 block, index pass 2026-12-21).
 
 #### Small review findings (not fixed, part E)
 
@@ -607,9 +597,7 @@ D11. Tests: `StoreLayoutTests` for the shape per fold state and width and every 
 
 #### Not yet verified (part F, piece 1)
 
-- [session] The tablet preview with real voices.
-- [session] The member pop-up on a tablet.
-- [session] The Playlists and Settings tabs shown selected in the tablet's bottom bar (no screenshot shows them).
+- 3 lines, moved to docs/plan/unverified.md (Slice 648 block, index pass 2026-12-21).
 
 #### Small review findings (not fixed, part F piece 1)
 
@@ -623,7 +611,7 @@ D11. Tests: `StoreLayoutTests` for the shape per fold state and width and every 
 - `src/Dino/DinoReader.App/ShelfHeader.cs:115` with the tablet bar's hidden icon, `Fit` still counts the icon's gap, so the title room is one gap short on Store, Settings and Playlists headers (reviews/s648f1-medium2.md #4).
 - `tools/emulator/screenshot-frames.json:6` `shot-T1-corner` and `shot-T2-store` still point at the 2026-11-08 grown-up mock frames drawn with the tablet rail (reviews/s648f1-medium2.md #5).
 
-#### Rules to lift later (part F, piece 1; index pass)
+#### Rules to lift later (part F, piece 1; lifted before 2026-12-21, found already in `src/Dino/DinoReader.App/CLAUDE.md` lines 89 and 115)
 
 - For `src/Dino/DinoReader.App/CLAUDE.md:114`: "Cream on Books, Sand on Store and Settings" becomes cream on Books and Store, sand on Playlists and Settings. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 - For `src/Dino/DinoReader.App/CLAUDE.md`: in the grown-up corner a tablet (upright or sideways) has the bottom bar; the kids' shelf keeps the rail; phone sideways, Windows and foldables keep the rail (check what the file says now about tablets). (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
@@ -654,12 +642,7 @@ D11. Tests: `StoreLayoutTests` for the shape per fold state and width and every 
 
 #### Not yet verified (part F, piece 2)
 
-- [session] The filter panel refilling after a purchase or a language change on a running Windows app.
-- [session] A window under the narrow limit (chips row and filter pop-up, W6) on a running app.
-- [session] The preview with real voices on Windows.
-- [session] The preview rail following an automatic lock.
-- [session] Windows text scaling above 100%.
-- [session] Right-to-left on Windows.
+- 6 lines, moved to docs/plan/unverified.md (Slice 648 block, index pass 2026-12-21).
 
 #### Small review findings (not fixed, part F piece 2)
 
@@ -679,7 +662,7 @@ D11. Tests: `StoreLayoutTests` for the shape per fold state and width and every 
 - `src/Dino/DinoReader.App/Store/StorePage.Filter.cs:71` a chip that was on when its choice stopped being carried stays shown after it is turned off (reviews/s648f2-check2-2.md #2).
 - Seen by eye, not from a review: on a tablet the shadow under the filter pop-up's "Show N books" button is cut off flat at the bottom (picture PadAllBooksFilter).
 
-#### Rules to lift later (part F, piece 2; index pass)
+#### Rules to lift later (part F, piece 2; lifted before 2026-12-21, found already in `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` lines 11-12 and `tools/desktop-vm/CLAUDE.md` line 28)
 
 - For `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` or `src/Dino/DinoReader.App/CLAUDE.md`: the grown-up corner's rail on Windows is 210 wide on every tab (Books, Playlists, Store, Settings) and is also shown on the free preview. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 - For the same file: the Windows Store tab hides the header lock chip, because the rail's lock row says it. (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
@@ -717,12 +700,8 @@ Decisions while building (builder and coordinator):
 
 #### Not yet verified (part F, piece 3)
 
-- [phone] Folding during a purchase or a download.
-- [owner] A real hinge device (the emulators' fold profiles only).
-- [owner] A real fold-out iPhone: the iOS 27.2 runner has no iPhone Duo simulator ("Incompatible device"), so iOS was run on the iPad Pro 13-inch simulator only.
-- [phone] The story-language button's order left of the chip and on the same row in two panes: both were shown, the bounds were not captured.
-- [session] The story-language button in the Windows split preview (not run on Windows).
-- Not applicable: the smallest-iPhone `store-fold` run (run 50686569937). An inner screen under 760 wide is the Tablet shape, so there are no two panes to check there.
+- 5 lines, moved to docs/plan/unverified.md (Slice 648 block, index pass 2026-12-21).
+- Not applicable (no check): the smallest-iPhone `store-fold` run (run 50686569937). An inner screen under 760 wide is the Tablet shape, so there are no two panes to check there.
 
 #### Small review findings (not fixed, part F piece 3)
 
@@ -745,6 +724,8 @@ Decisions while building (builder and coordinator):
 - `src/Dino/DinoReader.App/ReadingSurface.cs:962` the words-panel follow-scroll reports `FallbackReason.TapFailed` too (reviews/s648f3-medium8.md #2).
 - `src/Dino/DinoReader.App/Store/StorePage.Preview.cs:119` the end sheet's `Member` flag is fixed when the preview page is built, so a membership change during the read can make the first button's words and `PreviewChosenAsync` disagree (reviews/s648f3-merge-medium.md #2).
 - `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:213` `PlacePreviewButtons` guards on the preview button's position only and moves `BookPreviewFailed` blindly beside it (reviews/s648f3-merge-medium.md #3).
+
+#### Lifted 2026-12-21 (part F, piece 3: the rule is in `src/Dino/DinoReader.App/CLAUDE.md`, Foldables line; pieces 1 and 2 were already in `src/Dino/DinoReader.App/CLAUDE.md`, `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` and `tools/desktop-vm/CLAUDE.md`)
 
 #### Rules to lift later (part F, piece 3; index pass)
 
