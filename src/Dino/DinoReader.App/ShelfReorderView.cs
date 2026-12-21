@@ -6,7 +6,7 @@ namespace DinoReader;
 
 /// <summary>
 /// The shelf's reorder mode (Slice 264, mock Batch 47 frames 173 to 176): a state of the gallery, drawn as a layer over it with its own ink bar (Cancel left, "Reorder", Done), a hint, and the books in a grid
-/// that wiggle. Nothing is selected first (Slice 628): a plain drag of any book (a plain touch drag on Android and iOS, no hold, Slice 382; a plain mouse drag on Windows) shows the spot it would land in, lit, while the
+/// that wiggle. Nothing is selected first (Slice 628): a drag of any book (a touch held still for half a second, then moved, on Android and iOS, Slice 665; a plain mouse drag on Windows) shows the spot it would land in, lit, while the
 /// others slide to make room. It works on an in-memory order and owns nothing stored: Done hands the order to the page, which is the only thing that saves; Cancel and closing save nothing.
 /// Positions are computed by <see cref="ShelfOrderGrid"/> and the move by <see cref="ShelfOrder.MoveBefore"/>; the layout never mirrors.
 /// </summary>
@@ -59,6 +59,7 @@ internal sealed class ShelfReorderView : Grid
 	private double _panDy;
 	private Func<ReorderFinger?>? _panFinger; // Slice 628: the platform's live finger position on the surface (null where the platform gives none)
 	private IDispatcherTimer? _panTimer;
+	private IDispatcherTimer? _spaceHold; // Slice 665: Space is down on a resting cover and the hold time has not passed yet
 
 	public ShelfReorderView()
 	{
@@ -307,8 +308,8 @@ internal sealed class ShelfReorderView : Grid
 	}
 
 	/// <summary>
-	/// Windows keyboard (mock Batch 47 frame 176): an arrow key moves the focus ring over the covers (the first press shows it on the first book); Space lifts the focused cover, the arrows then carry it,
-	/// and Space drops it. Esc and Enter are Cancel and Done and are handled by the page. False for a key that is not ours.
+	/// Windows keyboard (mock Batch 47 frame 176): an arrow key moves the focus ring over the covers (the first press shows it on the first book); Space held for half a second (Slice 665) lifts the focused cover, the arrows then carry it,
+	/// and a press of Space drops it. Esc and Enter are Cancel and Done and are handled by the page. False for a key that is not ours.
 	/// </summary>
 	public bool HandleKey(DinoKeyAction action)
 	{
@@ -320,7 +321,13 @@ internal sealed class ShelfReorderView : Grid
 
 		if (action == DinoKeyAction.ReorderToggle)
 		{
-			ToggleKeyboardLift();
+			PressSpace();
+			return true;
+		}
+
+		if (action == DinoKeyAction.ReorderHoldEnd)
+		{
+			StopSpaceHold(); // Space let go before half a second: nothing was picked up
 			return true;
 		}
 
@@ -369,6 +376,39 @@ internal sealed class ShelfReorderView : Grid
 	{
 		_hint.FontSize = hint.FontSize;
 		_hint.Padding = new Thickness(hint.Left, hint.Top, hint.Right, hint.Bottom);
+	}
+
+	// Slice 665: Space down on a carried cover drops it at once; on a resting one it must stay down for ReorderHold.HoldMs before the cover is lifted (a shorter press does nothing).
+	private void PressSpace()
+	{
+		if (_keyboardHolding)
+		{
+			ToggleKeyboardLift();
+			return;
+		}
+
+		StopSpaceHold();
+		IDispatcherTimer timer = Dispatcher.CreateTimer();
+		timer.Interval = TimeSpan.FromMilliseconds(ReorderHold.HoldMs);
+		timer.IsRepeating = false;
+		timer.Tick += (_, _) =>
+		{
+			StopSpaceHold();
+			DebugLog($"keyboard hold {ReorderHold.HoldMs} ms reached: lift");
+			ToggleKeyboardLift();
+		};
+		_spaceHold = timer;
+		timer.Start();
+	}
+
+	private void StopSpaceHold()
+	{
+		if (_spaceHold is not null)
+		{
+			_spaceHold.Stop();
+			_spaceHold = null;
+			DebugLog("keyboard hold stopped");
+		}
 	}
 
 	private void ToggleKeyboardLift()
@@ -451,6 +491,7 @@ internal sealed class ShelfReorderView : Grid
 		_pending = null;
 		_build = null; // a build step still waiting finds it gone and stops
 		StopPanTimer();
+		StopSpaceHold();
 		_pointerDrag = false;
 		_panFinger = null;
 		if (_lit is not null) // the first Open clears before it makes the lit spot (device run 2026-11-15: a null _lit threw and the reorder mode never opened)

@@ -17,8 +17,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Hasan | حَسَن | Hasan | sinbad-and-the-roc |
 | Roc (the giant bird) | رُخ | Rokh | sinbad-and-the-roc |
 | Baghdad | بَغداد | Baghdād | sinbad-and-the-roc, ali-cogia |
-| Pancake Polly | پُولی پَنکِیکی | Poli Pankeyki | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
-| Kathryn | کاتْرین | Kātrin | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
+| Freddy (the fox) | فِرِدی | Feredi | freddy-and-the-slipper; unmarked «فردی» was read "fari" (owner, 2026-12-20: "the names should have been in the glossary and should have been written with proper pronounciation") |
+| Jack | جَک | Jak | jack-and-the-beanstalk (marked 2026-12-20 under the same rule) |
+| Pancake Polly | پُولی پَنکِیکی | Poli Pankeyki | love-from-seagull-island, x-marks-the-treasure (marked there 2026-12-20; short «پُولی»). x-marks-the-treasure writes it joined, «پُولی‌پَنکِیکی»: with a space the voice stops in the middle, "Polly, pancaky" (owner, 2026-12-20: "its one word") |
+| Kathryn | کاتْرین | Kātrin | love-from-seagull-island, x-marks-the-treasure (marked there 2026-12-20) |
 | Golbaghali (the cat) | گُل‌باقالی | Gol-bāghāli | gol-baghali-cat (one word with a zero-width non-joiner, as the cat's name; English spelling "Golbaghali", owner 2026-12-01) |
 | Ali Baba | عَلی‌بابا | Ali Bābā | ali-baba (one word with a zero-width non-joiner, as Farsi writes the tale's name) |
 | Morgiana | مَرجانه | Marjāneh | ali-baba (the name Farsi tellings of the tale use; never «مورگیانا») |
@@ -73,6 +75,19 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | English | Use | Never | Why |
 |---|---|---|---|
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
+| grill, barbecue ("manghal") | مَنقَل | منقل | unmarked it is read "monghal"; it must be "manghal" (owner, 2026-12-20, freddy-and-the-slipper pages 7, 8 and 9) |
+| spit ("tof"; "spat it out" is "tofesh kard") | تُف، «تُفِش کرد بیرون» | تف، تفش | unmarked «تفش» is read "tafash"; it must be "tof" (owner, 2026-12-20, freddy-and-the-slipper page 10) |
+| stew ("khoresht") | خورِشت | خورش | «خورش» was read "khorshid"; "khoresht" is the better word (owner, 2026-12-20, freddy-and-the-slipper page 14; also changed in destination-seagull-island) |
+| "X marks the treasure!" (the map's cross) | «ضربدر جای گنج رو مشخص کرده!»; as the book's title «ایکس جای گنج رو نشون می‌ده!» | «... یعنی گنج» | "marks" is not «یعنی» (owner, 2026-12-20, x-marks-the-treasure title and page 2) |
+| Yo ho, yo ho! (the pirates' song) | «یُ هُ، یُ هُ!» | «یو هو» | «یو هو» is read "yoo hoo"; it must be "yo ho" (owner, 2026-12-20, x-marks-the-treasure page 5; happy-birthday-seagull still writes «یو هو») |
+| far, far away ("doore door") | دورِ دور | دور دور | without the kasra it is read "door door" (owner, 2026-12-20, x-marks-the-treasure page 6) |
+| rustle, rustle (leaves, paper; "khesh khesh") | خِش خِش | خش خش | unmarked it is read "khosh khosh" or "khash khash"; always with the kasra (owner, 2026-12-21, jack-and-the-beanstalk page 5; x-marks-the-treasure fixed too; little-red-hen and ugly-duckling still write «خش خش») |
+| hen (the bird, "morgh") | مُرغ, e.g. «مُرغ کوچولو» | مرغ | unmarked «مرغ کوچولوی» came out as a made-up word (owner, 2026-12-21, jack-and-the-beanstalk page 5) |
+| "even X too" after a name ending in «ی» ("Shiri-am") | «حتی شیری‌اَم» | «حتی شیری هم» | read "shiram", the «ی» is lost (owner, 2026-12-21, jack-and-the-beanstalk page 4) |
+| a spoken line whose English ends with a comma before "said X" | ends with a full stop in Farsi: «قدم به قدم.» | «قدم به قدم،» | in Farsi the speaker line comes first, so the spoken words end the sentence (owner, 2026-12-21: "sentence should not end with ,") |
+| a word said on its own before «عزیزم» ("Stew, my dear!") | «خورِشتْ، عزیزم!» (sukun on the last letter and a comma) | «خورِشت، عزیزم!» | without the sukun the voice joins them: "khoreshte azizam" (owner, 2026-12-21, freddy-and-the-slipper page 14) |
+| "sang X, so loud that ..." | «غول اون‌قدر بلند خوند، که همه‌ی پرنده‌ها ...» | «غول خوند، اون‌قدر بلند که ...» | word-for-word order is a bad Farsi sentence (owner, 2026-12-21, jack-and-the-beanstalk page 8) |
+| head (spoken "kalle") | کَلّه («کَلّه‌ی قرمز پشمالو») | کله | without the marks the voice reads "kole"; it must be "kalle" (owner, 2026-12-20, freddy-and-the-slipper page 1) |
 | Sir / Your Majesty (address to a king) | قُربان | قربان | the damma on the «ق» gives "ghorbaan" (owner, 2026-12-17) |
 | hurrying, running back ("davoon davoon") | دَوون‌دَوون | دوون‌دوون | the vowel mark on each «د» gives "davoon"; without it the voice reads it wrong (owner, 2026-12-17) |
 | himself / herself (spoken "khodesh") | خودِش | خودش | without the kasra the voice reads "khodash"; it must be "khodesh" (owner, 2026-12-17) |

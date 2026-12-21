@@ -20,6 +20,8 @@
 - A tag followed by a comma and an opening quote belongs to the quote after it and stays where it is written (it is already speaker first).
 - This changes how a book is read, so `ReaderSchema.Version` goes up (`.claude/skills/reader-schema-bump/SKILL.md`) and the Farsi and Arabic manifests of affected books are rejoined with `join-audio` (no new recording: only the order changes).
 
+**Added 2026-12-21 (owner, Jack and the Beanstalk page 5: "why it says twice that jack goft? it is the same person. 1 time is enough").** Page 5 reads «جَک گفت. سلام مُرغ کوچولو. جَک گفت. گم شدی؟»: the second speaker line is page 6's, pulled back over the page turn (item 2 puts it on page 6). Item 2's test also checks that page 5 holds one «جَک گفت.». Whether a speaker line is dropped when the same speaker goes on talking on the next page is not decided here: it would change the owner's text, so ask the owner before building it.
+
 **Work items**
 - [ ] 1. `SpeakerFirst`: a dialogue tag that ends with a continuing mark and is followed by an opening quote is the tag of the quote after it; it is never moved in front of the quote before it. Test with the Freddy page 11 line (expected order: asked Tummy, A clog?, A flip-flop?, Said Freddy, Oh!, Wait!, Now I know!).
 - [ ] 2. A page break ends the sentence: no piece of the next page shares a sentence with the page before, in the splitter and in the join. Test with Freddy pages 6 and 7 and Jack pages 5 and 6.

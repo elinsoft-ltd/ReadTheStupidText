@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Status: built 2026-12-21 (part 5): item 1 passed on the iOS simulator (run 50749100031), item 2 checked on the Android emulator (no bug there); not yet merged. Slice 561 batch 12, item 9 of its new-slices list.*
+*Status: built 2026-12-21 (part 5): item 1 passed on the iOS simulator (run 50749100031), item 2 checked on the Android emulator (no bug there); merged (#2134, #2138, #2315, #2316, #2322). Slice 561 batch 12, item 9 of its new-slices list.*
 
 *Claim note (part 2):* PR #2134 added the diagnostics first; this branch runs `ios-landscape-record`, reads the missing marker and fixes it.
 
