@@ -12,7 +12,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { storeBundle } from './bundle.mjs';
 import { createProgress, uploadBinaries, verifyLists } from './importer.mjs';
@@ -21,6 +21,7 @@ import { lockFileOf, writeLock } from './lock.mjs';
 import { PRIVATE_REPO_URL, placedOf } from './pull.mjs';
 import { PLACED_RECORD, PUSH_RECORD, assertCloneOf, clearRecord, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
 import { createR2Client } from './store.mjs';
+import { closeOlderOfSlice, ensureSliceLine, realGh, resolveSliceId, sliceLine } from './supersede.mjs';
 import { publishText } from './textindex.mjs';
 
 const MAX_SHOWN = 5;
@@ -210,6 +211,7 @@ export function commitAndPush(dir, books, branch, message, { skipped = [] } = {}
 /** `deps.client` and `deps.openPr` are for tests; the real run builds the bucket client and calls `gh pr create`. */
 export async function runPush(options, deps = {}, write) {
     if (!options.values.dir) throw new Error('push needs --dir <the pulled folder>');
+    if (options.values.slice !== undefined) resolveSliceId(options.values.slice, null); // a malformed --slice is refused before anything is uploaded, committed or pushed
     const dir = resolve(options.values.dir);
     assertCloneOf(dir, options.values['repo-url'] ?? PRIVATE_REPO_URL);
     const lockFile = options.flags.has('dry-run') ? null : lockFileOf(options);
@@ -246,6 +248,31 @@ async function bundleStep(client, request, lockFile) {
     }
 }
 
+/** The branch of the public worktree that holds `content.lock` (not the process cwd); null with no checkout, a detached head or no branch. */
+function publicBranch(lockFile) {
+    try {
+        const branch = execFileSync('git', ['-C', dirname(lockFile), 'symbolic-ref', '--short', '-q', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        return branch === '' ? null : branch;
+    } catch {
+        return null; // no-fallback: no checkout or a detached head means no slice id, so nothing is closed
+    }
+}
+
+/** Slice 696: opens the pull request (body carries `Slice: <id>`), then closes the older open ones of that slice; a gh failure only warns. */
+function openAndSupersede(options, deps, { branch, title, commit }, lockFile) {
+    const sliceOption = options.values.slice;
+    const id = resolveSliceId(sliceOption, sliceOption === undefined ? (deps.publicBranch !== undefined ? deps.publicBranch : publicBranch(lockFile)) : null);
+    const body = `Pushed with content.mjs push.\n\n${id ? `${sliceLine(id)}\n\n` : ''}Commit ${commit}.`;
+    const url = (deps.openPr ?? openPullRequest)({ branch, title, body });
+    console.log(`pull request: ${url}`);
+    const gh = deps.gh ?? (deps.openPr ? null : realGh); // an injected openPr with no injected gh never reaches the real one
+    if (!id || !gh) return;
+    console.log(`slice ${id} (from ${sliceOption === undefined ? `the branch of ${dirname(lockFile)}` : '--slice'})`);
+    if (!ensureSliceLine({ gh, id, url })) return;
+    const closed = closeOlderOfSlice({ gh, id, newUrl: url });
+    if (closed.length > 0) console.log(`closed ${closed.length} older pull requests of slice ${id}: ${closed.join(', ')}`);
+}
+
 async function finishPush(dir, scanned, skipped, options, deps, lockFile, write) {
     const wantedBranch = options.values.branch ?? defaultBranch();
     const result = commitAndPush(dir, [...scanned.keys()], wantedBranch, options.values.title ?? `Content update ${wantedBranch}`, { skipped });
@@ -259,7 +286,7 @@ async function finishPush(dir, scanned, skipped, options, deps, lockFile, write)
     const text = await publishText(deps.client, dir, commit, { write });
     console.log(`text of ${commit} in the bucket: ${text.files} files, index ${text.textIndex} (uploaded ${text.counts.uploaded}, already there ${text.counts.present})`);
     await bundleStep(deps.client, { repoUrl: options.values['repo-url'] ?? PRIVATE_REPO_URL, commit, textIndex: text.textIndex }, lockFile);
-    if (!options.flags.has('no-pr')) console.log(`pull request: ${(deps.openPr ?? openPullRequest)({ branch, title, body: `Pushed with content.mjs push.\n\nCommit ${commit}.` })}`);
+    if (!options.flags.has('no-pr')) openAndSupersede(options, deps, { branch, title, commit }, lockFile);
     writeLock(lockFile, commit, text.textIndex);
     clearRecord(dir, PUSH_RECORD);
     console.log(`${lockFile} now names ${commit}`);

@@ -58,7 +58,7 @@ export const COMMAND_OPTIONS = {
     import: { flags: ['dry-run', 'no-fetch'], values: ['from-ref', 'book', 'out', 'repo-dir'] },
     verify: { flags: ['deep'], values: ['dir', 'bucket'] },
     pull: { flags: ['from-bucket', 'overwrite'], values: ['dir', 'include', 'book', 'commit', 'lock', 'bucket', 'repo-url'] },
-    push: { flags: ['no-pr', 'dry-run'], values: ['dir', 'branch', 'title', 'lock', 'repo-url'] },
+    push: { flags: ['no-pr', 'dry-run'], values: ['dir', 'branch', 'title', 'lock', 'repo-url', 'slice'] },
     'publish-text': { flags: ['dry-run'], values: ['commit', 'dir', 'lock', 'repo-url'] },
     changed: { flags: ['books'], values: ['base', 'lock'] },
     show: { flags: [], values: ['base', 'path'] },
@@ -89,7 +89,7 @@ export const MODE_CONFLICTS = [
     { command: 'pull', when: ['commit'], without: ['from-bucket'], refuses: ['lock'] }, // the lock is read only for its commit
     { command: 'import', when: ['dry-run'], refuses: ['repo-dir'] },
     { command: 'import', without: ['dry-run'], refuses: ['out'] },
-    { command: 'push', when: ['dry-run'], refuses: ['lock', 'branch', 'title', 'no-pr'] }, // a dry run stops before the lock, the branch and the pull request
+    { command: 'push', when: ['dry-run'], refuses: ['lock', 'branch', 'title', 'no-pr', 'slice'] }, // a dry run stops before the lock, the branch and the pull request
     { command: 'backup', when: ['dry-run'], refuses: ['summary'] }, // a dry run prints no counts line
     { command: 'publish-text', when: ['dry-run', 'commit'], refuses: ['lock'] }, // the lock is read only for its commit and written only by a real run
 ];
@@ -266,13 +266,13 @@ export const USAGE = `usage: content.mjs import --from-ref <ref> [--from-ref <re
        content.mjs verify [--deep] [--bucket <name>] --dir <folder holding <book>/files.json>
        content.mjs pull --dir <folder> [--include <glob>]... [--book <stem>]... [--commit <sha>] [--lock <file>] [--overwrite] [--repo-url <url>]
        content.mjs pull --from-bucket [--bucket <name>] --dir <folder> [--include <glob>]... [--book <stem>]... [--lock <file>] [--overwrite]
-       content.mjs push --dir <pulled folder> [--branch <name>] [--title <text>] [--lock <file>] [--no-pr] [--dry-run] [--repo-url <url>]
+       content.mjs push --dir <pulled folder> [--branch <name>] [--title <text>] [--lock <file>] [--slice <id>] [--no-pr] [--dry-run] [--repo-url <url>]
        content.mjs publish-text [--commit <sha>] [--dir <clone>] [--lock <file>] [--dry-run] [--repo-url <url>]
        content.mjs changed --base <ref> [--lock <file>] [--books]
        content.mjs show --base <ref> --path <book>/<file>
        content.mjs bundle [--commit <sha>] [--lock <file>] [--dry-run] [--repo-url <url>]
        content.mjs backup [--lock <file>] [--summary <file>] [--dry-run]
---bucket is dino-content-source (default) or dino-content-backup. Each command takes only the options on its own line above (--repo-url is a test hook for the private repo address); any other option, a repeated one, a --name=value form or a value that starts with - is refused before anything runs, and so is an option the chosen mode never reads (--out without --dry-run, --repo-dir with it, --repo-url or --commit with --from-bucket, --bucket without it, --lock with pull --commit or publish-text --dry-run --commit, and with push --dry-run: --lock --branch --title --no-pr; backup --dry-run: --summary).
+--bucket is dino-content-source (default) or dino-content-backup. Each command takes only the options on its own line above (--repo-url is a test hook for the private repo address); any other option, a repeated one, a --name=value form or a value that starts with - is refused before anything runs, and so is an option the chosen mode never reads (--out without --dry-run, --repo-dir with it, --repo-url or --commit with --from-bucket, --bucket without it, --lock with pull --commit or publish-text --dry-run --commit, and with push --dry-run: --lock --branch --title --no-pr --slice; backup --dry-run: --summary).
 bundle: mirror-clones the private repo, makes and verifies one git bundle of every ref and stores it in the source bucket under its
 fingerprint plus the entry bundle/<commit>.json (commit and text index default to content.lock). An entry already there is left alone
 before any bundle is made. push does this itself after its text upload and before it writes content.lock.
