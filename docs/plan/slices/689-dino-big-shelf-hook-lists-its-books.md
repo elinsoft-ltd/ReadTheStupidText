@@ -42,6 +42,7 @@
 
 ## Review
 - `reviews/689-medium.md`: 0 important, 4 small.
+- `reviews/689-high.md` (the diff is over 100 code lines, so the gate wants high): 0 important, 6 small; #1 to #4 repeat the medium review, #5 asks to record the twin's passing rerun (done in Results), #6 needs no change.
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/689-medium.md findings 4/4 "The twin launches with no clearState and waits up to 180 s for first-run"
