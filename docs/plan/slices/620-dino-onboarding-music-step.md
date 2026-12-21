@@ -1,6 +1,8 @@
 ### Slice 620 — Dino: onboarding gets a "Music" step between Listen and Your voice
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-21 (origin/main b41d3e09d): verdict keep open, not started; unchanged. plan.md row 596 still "planned (not started; all 11 work items open)"; no open PR or remote branch for 596 or 620 (`gh pr list --search`, `git ls-remote --heads`); `git ls-tree` finds no `OnboardingMusic*` or `onboarding-sample` on main. Items 2-9 are own work. No outside waits, no owner decision open.*
+
 *Plan-cleanup check 2026-12-18 (origin/main fetched): verdict keep open, not started; unchanged. plan.md row 596 still "planned (not started; no branch or PR)"; `gh pr list --state open --search "596 OR 620"` is empty; `git ls-tree` finds no `OnboardingMusic*` or `onboarding-sample` on main. Only item 1 ticked; items 2-9 are own work. No outside waits, no user decision open.*
 
 *Plan-cleanup check 2026-12-16 (0303, origin/main ca26fbade): verdict keep open, not started; unchanged. Row 596 still "planned (not started; no branch or PR, 11 own-work items open)"; `gh pr list --state open --search "596 OR 620"` empty; no `OnboardingMusic*` or `onboarding-sample` on main. Only work item 1 is ticked; items 2-9 are all own work. No outside waits.*

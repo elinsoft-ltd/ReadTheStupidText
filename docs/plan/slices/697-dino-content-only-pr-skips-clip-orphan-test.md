@@ -3,6 +3,8 @@
 
 *Planned.*
 
+*Plan-cleanup check 2026-12-21: keep open, nothing built. On `origin/main`, `ship-targets.mjs` line 224 still lists `content.lock` as a store-book change only (`git grep content.lock origin/main -- .github/scripts/ship-targets.mjs`), so gap 1 is real. `clip_manifest.py` has `drop_stale` (line 109) but no PR or commit names Slice 697. All three items are own work; no outside waits. Slice 699 part C starts after this slice.*
+
 **Touches:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/CLAUDE.md`, `.claude/skills/farsi-review-book/SKILL.md`, `tools/dino/premade-audio/clip_manifest.py` (read first; touch only if the re-record path is there)
 
 **Untried:** none

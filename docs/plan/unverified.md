@@ -344,7 +344,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device. (live check 2026-12-18: unreachable: no Ninjalog tool in this session, ToolSearch finds none)
 
 ### Slice 590: Dino iOS: store prices missing ([slice](slices/590-dino-ios-store-prices-missing.md))
-- [session] The event rate of `store:prices_missing` and `store:billing_error` on iOS after the fix (item 4), read from `dino_usage` once a release is in real iOS users' hands (the Watch (Slice 590) line in plan.md). (live check 2026-12-16: unreachable: iOS on 1.138.3 or later shows 2 `prices_missing` and 1 `billing_error` against only 5 `app_opened` in 14 days, too few for a rate; older iOS shows 126 `prices_missing` (116 on 1.136.5) and 7 `billing_error`)
 - [phone] The iOS price-load path on a device or TestFlight build.
 - [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released. (live check 2026-12-18: unreachable: no Ninjalog tool in this session, ToolSearch finds none)
 

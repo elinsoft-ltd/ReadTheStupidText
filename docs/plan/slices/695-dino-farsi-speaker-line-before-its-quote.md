@@ -3,6 +3,8 @@
 
 *Planned.*
 
+*Plan-cleanup check 2026-12-21: keep open, nothing built, no outside waits. `origin/main` still has `ReaderSchema.Version = 1`, no page-break handling in `SpeakerFirst.cs`/`SegmentSentenceSplitter.cs` (last touched by Slice 491 and the language slices), and `ShippedTitles.cs` still holds the old rows (X Marks the Treasure! fa «ایکس یعنی گنج!», line 302; Freddy fa already reads «فردی و دمپایی روفرشی», line 322). No PR for items 1-4 exists. The Added-2026-12-21 owner question (drop a repeated speaker line across a page turn) is not a wait: it stays out of the build until the owner answers, listed as an Outstanding line in the index.*
+
 **Touches:** `src/Dino/DinoReader.Core/SpeakerFirst.cs`, `src/Dino/DinoReader.Core/SegmentSentenceSplitter.cs`, `src/Dino/DinoReader.Core/ReaderSchema.cs`, `src/Dino/DinoReader.App/ShippedTitles.cs`, `tests/Dino/DinoReader.Tests/SpeakerFirstTests.cs`, `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs`, `tools/dino/DinoReader.BookBuilder/SpeakerFirstBaseline.txt`
 
 **Source.** Owner, 2026-12-20, second review of Freddy and the Slipper (comments on the review page). Page 6: "it is repeating the same \"Goft\" it should be 1 or the other". Page 11: "wrong order I assume. The next sentece is still read by tummy's voice". X Marks the Treasure!, title: "marks is translated wrong in all 3 titles. \"X jaye ganj ro neshoon mide\" is right".
