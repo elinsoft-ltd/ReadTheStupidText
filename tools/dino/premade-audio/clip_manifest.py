@@ -86,11 +86,18 @@ class Manifest:
         if sentence.get("kind"):  # Slice 485: a title, ending or now-story line the dump lists after the sentences goes to the `spoken` section, never to the entries
             self.set_spoken(sentence["kind"], sentence["text"], delivery, variant, clip)
             return
+        old = self.entries.get(sentence["index"], {}).get("clip", "")
         self.entries[sentence["index"]] = {
             "index": sentence["index"], "sentence": sentence.get("sentence"), "hash": text_hash(sentence["text"]), "voice": delivery.voice,
             "direction": delivery.direction, "variant": variant, "clip": clip, "text": sentence["text"]}
         if delivery.say:
             self.entries[sentence["index"]]["say"] = delivery.say  # the text Gemini read instead of `text` (Slice 246 A6); the clip name is keyed by it
+        self.delete_replaced_clip(old, clip)
+
+    def delete_replaced_clip(self, old, clip):
+        """Slice 697: a re-record that gives an entry a new clip name (a Farsi second review, a changed voice or variant) deletes the file it replaces, unless another entry still names it or this run's dump still wants its stem."""
+        if old and old != clip and not self.readonly and not self.names_clip(old) and not any(old.startswith(stem) and not clip.startswith(stem) for stem in self.wanted_stems):  # the new clip's own stem never protects the file it replaces
+            self.delete_clip(old)
 
     def set_spoken(self, kind, text, delivery, variant, clip):
         """Slice 485: the title, ending or now-story clip of the book. Not an entry: entries are keyed by sentence position, which check-audio compares one by one."""
@@ -100,8 +107,7 @@ class Manifest:
         self.spoken[kind] = {"hash": text_hash(text), "voice": delivery.voice, "direction": delivery.direction, "variant": variant, "clip": clip, "text": text}
         if delivery.say:
             self.spoken[kind]["say"] = delivery.say  # Slice 688: the reading-only spelling Gemini read instead of `text`; the app keys by the hash of `text` and ignores this
-        if old and old != clip and not self.readonly and not self.names_clip(old) and not any(old.startswith(stem) for stem in self.wanted_stems):
-            self.delete_clip(old)  # the replaced title or ending clip is orphaned unless an entry names the file or a sentence of this run still wants its stem
+        self.delete_replaced_clip(old, clip)  # the replaced title or ending clip is orphaned unless an entry names the file or a sentence of this run still wants its stem
 
     def names_clip(self, clip):
         return any(e.get("clip") == clip for e in self.entries.values()) or any(e.get("clip") == clip for e in self.spoken.values())

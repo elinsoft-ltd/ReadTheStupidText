@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { SKIP_NOTICE, TEST_TRACKS } from './play-upload.mjs';
-import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, testSuites } from './ship-targets.mjs';
+import { CONTENT_MARKDOWN, GROUPS, contentChecks, IGNORED_PATTERNS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, testSuites } from './ship-targets.mjs';
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
 const CONTENT_DIR = fileURLToPath(new URL('../../content/dino/', import.meta.url));
@@ -166,9 +166,31 @@ for (const [name, files, expected] of SUITE_CASES) {
     });
 }
 
+// Slice 697: a new book pin (content.lock) runs tests.yml's `dino-content` job and nothing else of the suites; a mixed change still runs it.
+const CONTENT_CASES = [
+    ['content.lock alone selects the content job', ['content.lock'], true],
+    ['content.lock with a glossary file selects it', ['content.lock', 'docs/plan/slices/1-x.md'], true],
+    ['content.lock with app code selects it too', ['content.lock', 'src/Dino/DinoReader.App/X.cs'], true],
+    ['a clip file path alone does not (a book change is a pin)', ['content/dino/a/audio/fa/x.m4a'], false],
+    ['Dino tests alone do not (dinoreader.yml owns them)', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], false],
+    ['Markdown does not', ['README.md'], false],
+    ['an unknown range selects it (fail closed)', null, true],
+];
+
+for (const [name, files, expected] of CONTENT_CASES) {
+    test(`contentChecks: ${name}`, () => {
+        assert.deepEqual(contentChecks(files), { dinocontent: expected });
+    });
+}
+
+test('contentChecks: a content.lock-only change selects neither .NET suite and ships no app (Slice 697)', () => {
+    assert.deepEqual(testSuites(['content.lock']), { shared: false, rtst: false });
+    assert.equal(targetsOf(['content.lock']).dinoapp, false);
+});
+
 test('--tests prints shared and rtst for a file list on standard input', () => {
     const out = execFileSync('node', [fileURLToPath(new URL('./ship-targets.mjs', import.meta.url)), '--local', '--tests', '--stdin'], { input: 'tests/Rtst/ReadTheStupidText.Tests/X.cs\n', encoding: 'utf8' });
-    assert.equal(out.trim(), 'shared=false\nrtst=true');
+    assert.equal(out.trim(), 'shared=false\nrtst=true\ndinocontent=false');
 });
 
 test('force_all, a major bump and a missing base tag submit to the Store', () => {
@@ -355,7 +377,7 @@ const PR_TARGETS = {
     'dinoreader-ios.yml': ['core', 'dinoios', 'sharedroot', 'dinorelease'],
     'dinoreader-windows.yml': ['core', 'dinowin', 'sharedroot', 'dinorelease'],
     // tests.yml holds the shared suite (it gates the Dino builds, and testSuites() selects it for every Dino group, so a Dino-only PR must start this workflow) and RTST's suite (hand-run only since Slice 507).
-    'tests.yml': ['core', 'documents', 'sharedtests', 'sherpapins', 'sharedroot', 'dinoapp', 'dinoios', 'dinowin', 'dinorelease'],
+    'tests.yml': ['core', 'documents', 'sharedtests', 'dinocontentlock', 'sherpapins', 'sharedroot', 'dinoapp', 'dinoios', 'dinowin', 'dinorelease'],
     // dinoreader.yml is Dino's suite: it runs for every Dino target (core is in each of them).
     'dinoreader.yml': ['core', 'dinoreader', 'dinoapp', 'dinoios', 'dinowin', 'sharedroot', 'dinorelease'],
 };

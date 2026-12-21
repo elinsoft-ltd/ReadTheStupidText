@@ -34,6 +34,7 @@ on:
       - '.github/scripts/check-sherpa-pins.mjs'
       - '.github/workflows/packs.yml'
       - 'tools/dino/sound-words-test/requirements.txt'
+      - 'content.lock' # Slice 697: a new book pin starts the `dino-content` job (orphan clips)
       - 'src/Shared/Sirous.Reading.Infrastructure/**'
       - '.github/workflows/store-submit.yml'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/**'
@@ -89,6 +90,7 @@ jobs:
     outputs:
       shared: ${{ steps.pick.outputs.shared }}
       rtst: ${{ steps.pick.outputs.rtst }}
+      dinocontent: ${{ steps.pick.outputs.dinocontent }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -102,6 +104,39 @@ jobs:
       # Slice 641: a change to how a book is read must raise ReaderSchema.Version (.claude/skills/reader-schema-bump/SKILL.md).
       - name: Check the reader schema version
         run: node .github/scripts/check-reader-schema.mjs --base origin/main
+
+  # Slice 697: a pull request that changes content.lock (a book pin) runs only the Dino tests that read the pulled books, so an orphan clip fails the PR that
+  # makes it (it used to surface on an unrelated PR, 111 clips on 2026-12-21). No build of the apps and no full suite: the books' manifests come from the
+  # content store (pointer stubs for the clips), then a filtered `dotnet test`. Pull requests only; a release run needs none of it.
+  dino-content:
+    needs: select
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.dinocontent == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Fetch the book files from the content store
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/audio/*/manifest.json
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      # The tests that read content/dino and need no other pack: the clip folders against their manifests.
+      - name: Run the Dino tests that read the pulled books
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+        run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release --filter-class "DinoReader.Tests.AudioClipManifestTests"
 
   # The shared engine's tests (Domain, Application, Documents, Infrastructure's engines, Mobile.Shared's pure logic):
   # both products ship this code, so release-shared.yml gates the RTST and the Dino Reader builds on it.

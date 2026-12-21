@@ -598,6 +598,27 @@ class ManifestTests(Base):
         self.assertFalse(os.path.isfile(os.path.join(folder, "t.wav")))
         self.assertTrue(os.path.isfile(os.path.join(folder, "e.wav")))
 
+    def test_set_deletes_the_clip_file_a_re_recorded_entry_replaces(self):
+        """Slice 697: a Farsi re-record gives entry 1 a new clip name; the old file must not stay in the folder as an orphan."""
+        manifest, folder, delivery = self.stale_manifest()
+        manifest.set(sentence(1, "b"), delivery, "v2", "b2.wav")
+        pathlib.Path(folder, "b2.wav").write_bytes(b"x")
+        self.assertEqual(["a.wav", "b2.wav", "manifest.json"], sorted(os.listdir(folder)))
+
+    def test_set_deletes_the_replaced_clip_after_drop_stale_wanted_the_entrys_own_stem(self):
+        """The real order of a run: drop_stale first (it records every current stem), then set. The entry's own stem must not keep its old file."""
+        manifest, folder, delivery = self.stale_manifest()
+        manifest.drop_stale({0: (delivery, "v", "a"), 1: (delivery, "v", "b")})
+        manifest.set(sentence(1, "b"), delivery, "v", "b.m4a")
+        pathlib.Path(folder, "b.m4a").write_bytes(b"x")
+        self.assertEqual(["a.wav", "b.m4a", "manifest.json"], sorted(os.listdir(folder)))
+
+    def test_set_keeps_a_replaced_clip_another_entry_still_names(self):
+        manifest, folder, delivery = self.stale_manifest()
+        manifest.entries[0]["clip"] = "b.wav"  # entry 0 shares entry 1's file
+        manifest.set(sentence(1, "b"), delivery, "v2", "b2.wav")
+        self.assertTrue(os.path.isfile(os.path.join(folder, "b.wav")))
+
     def test_a_dump_with_no_spoken_list_leaves_the_spoken_entries_and_clips_alone(self):
         manifest, folder, delivery = self.spoken_manifest()
         current = {0: (delivery, "v", "a"), 1: (delivery, "v", "b")}
