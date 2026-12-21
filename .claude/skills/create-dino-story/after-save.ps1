@@ -9,7 +9,8 @@
 # the illustrator read from the old gemini-step.ps1: SAVED <path> <WxH> <bytes> bytes | small <path> | line70 <overlay png>
 # Exit codes: 0 done; 1 nothing replaced (refused, no staged picture, not a picture); 2 the picture IS saved but the small copy failed
 # ("SAVED <path>; small copy failed: <reason>": never draw again, run pwsh tools/dino/picture-review-copy.ps1 <path>) or the line-70
-# overlay failed (the full SAVED line with `line70 FAILED(<reason>)`).
+# overlay failed (the full SAVED line with `line70 FAILED(<reason>)`) or the log row of -Staged could not be pointed at the final file (the full
+# SAVED line, then `LOG WARNING: ...` and `ERROR: ... picture log row` on stderr: add the row with tools/dino/picture-log.ps1). -Copy never touches the log.
 param(
   [Parameter(Mandatory = $true)][string]$Staged,
   [Parameter(Mandatory = $true)][string]$Path,
@@ -73,7 +74,30 @@ $logUtf8 = New-Object System.Text.UTF8Encoding($false)
 
 function Test-SamePath([string]$left, [string]$right) {
   if (-not $left -or -not $right) { return $false }
-  return [System.IO.Path]::GetFullPath($left) -ieq [System.IO.Path]::GetFullPath($right)
+  # a row with an illegal path character (5.1 throws on it) is not the row we look for, and must not fail the lookup of the others
+  try { return [System.IO.Path]::GetFullPath($left) -ieq [System.IO.Path]::GetFullPath($right) }
+  catch { return $false }
+}
+
+# Only a drive-letter path with a separator, a UNC path or a rooted POSIX path counts: `\foo` and `C:foo` are rooted for IsPathRooted but relative to something.
+function Test-AbsolutePath([string]$path) {
+  if ($path -match '^([A-Za-z]:[\\/]|\\\\|//)') { return $true }
+  return $path.StartsWith('/') -and [System.IO.Path]::DirectorySeparatorChar -eq '/'
+}
+
+# The saved row is edited as text, not parsed and written back, so every untouched field keeps its exact bytes (ConvertTo-Json re-escapes < > ' and non-ASCII on 5.1).
+function ConvertTo-JsonString([string]$text) {
+  $escaped = $text.Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n').Replace("`t", '\t')
+  return '"' + $escaped + '"'
+}
+
+function Set-RowFileAndKept([string]$line, [string]$final, [string]$kept) {
+  $pattern = '"file"\s*:\s*"(?:[^"\\]|\\.)*"'
+  if ($line -notmatch $pattern) { throw 'the saved row has no "file" field' }
+  $withFile = ([regex]$pattern).Replace($line, [System.Text.RegularExpressions.MatchEvaluator]{ param($match) '"file":' + (ConvertTo-JsonString $final) }, 1)
+  $body = $withFile.TrimEnd()
+  if (-not $body.EndsWith('}')) { throw 'the saved row is not a JSON object' }
+  return $body.Substring(0, $body.Length - 1) + ',"kept":' + (ConvertTo-JsonString $kept) + '}'
 }
 
 # The primary checkout's .git is a folder; a worktree's .git is a file. <checkout>/content/dino is the book-store clone, not the checkout.
@@ -82,7 +106,7 @@ function Test-InPrimaryCheckout([string]$path) {
   while ($at -and -not (Test-Path -LiteralPath $at)) { $at = [System.IO.Path]::GetDirectoryName($at) }
   while ($at) {
     $git = Join-Path $at '.git'
-    $isBookStoreClone = ($at -replace '\\', '/').TrimEnd('/') -match '/content/dino$'
+    $isBookStoreClone = (($at -replace '\\', '/').TrimEnd('/') -match '/content/dino$') -and (Test-Path -LiteralPath (Join-Path (Split-Path (Split-Path $at -Parent) -Parent) 'content.lock'))
     if (-not $isBookStoreClone -and (Test-Path -LiteralPath $git)) { return (Test-Path -LiteralPath $git -PathType Container) }
     $at = [System.IO.Path]::GetDirectoryName($at)
   }
@@ -123,13 +147,16 @@ function Update-SavedRow([string]$logFolder, [string]$stagedPath, [string]$final
     $index = Find-SavedRow $lines $stagedPath
     if ($index -lt 0) { throw "no saved row names $stagedPath" }
     $row = $lines[$index] | ConvertFrom-Json
+    # a row with no page or try would be kept as `-try.jpg` / `3-try.jpg` and the next sheet would overwrite it: refuse, the row is added by hand
+    if ("$($row.page)" -eq '' -or "$($row.try)" -eq '') { throw "the saved row has no page or no try, so no name for its kept copy can be made" }
     $kept = Copy-TryAside $final "$($row.page)-try$($row.try)"
-    $row.file = $final
-    $row | Add-Member -NotePropertyName kept -NotePropertyValue $kept -Force
-    $lines[$index] = $row | ConvertTo-Json -Compress -Depth 4
+    $lines[$index] = Set-RowFileAndKept $lines[$index] $final $kept
     $temp = "$logPath.new-$([guid]::NewGuid().ToString('N'))"
-    [System.IO.File]::WriteAllText($temp, (($lines -join "`n") + "`n"), $logUtf8)
-    Move-Item -LiteralPath $temp -Destination $logPath -Force
+    try {
+      [System.IO.File]::WriteAllText($temp, (($lines -join "`n") + "`n"), $logUtf8)
+      Move-Item -LiteralPath $temp -Destination $logPath -Force
+    }
+    catch { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue; throw }
   }
   finally { if ($held) { $mutex.ReleaseMutex() }; $mutex.Dispose() }
 }
@@ -142,7 +169,7 @@ function Get-SizeWarning([int]$width, [int]$height) {
 $source = Get-FullPath $Staged
 # The picture keeps its own extension (a high-res copy may be a .png): only the base name comes from -Path.
 $target = [System.IO.Path]::ChangeExtension((Get-FullPath $Path), ([System.IO.Path]::GetExtension($source)).ToLowerInvariant())
-if ($LogFolder -and -not [System.IO.Path]::IsPathRooted($LogFolder)) { throw "REFUSED: -LogFolder must be an absolute path (a relative one lands in whatever folder this process runs in): $LogFolder" }
+if ($LogFolder -and -not (Test-AbsolutePath $LogFolder)) { throw "REFUSED: -LogFolder must be an absolute path (a relative one lands in whatever folder this process runs in): $LogFolder" }
 Assert-OutsidePrimary $target 'the picture path'
 if ($LogFolder) { Assert-OutsidePrimary $LogFolder 'the log folder' }
 Assert-NotAccepted $target $UserAskedRedo.IsPresent   # throws before anything is touched
@@ -158,14 +185,27 @@ Remove-OtherExtensionOriginals $target
 $bytes = (Get-Item -LiteralPath $target).Length
 $smallError = $null
 try { $small = New-ReviewCopy $target }
-catch { $smallError = $_.Exception.Message }
+catch {
+  $smallError = $_.Exception.Message
+  # a small copy left from the page's earlier picture would show the old picture beside the new one
+  $stale = [System.IO.Path]::ChangeExtension($target, '.small.jpg')
+  if (Test-Path -LiteralPath $stale -PathType Leaf) { Remove-Item -LiteralPath $stale -Force -ErrorAction SilentlyContinue }
+}
 # The row is updated before a failed small copy exits 2, so the try keeps its final file and `kept` copy in that case too.
+# -Copy installs a copy of a try that already has its row and kept copy, so it leaves the log alone on purpose.
+$logError = $null
 if ($LogFolder -and -not $Copy) {
   try { Update-SavedRow (Get-FullPath $LogFolder) $source $target }
-  catch { Write-Host "LOG WARNING: the saved row was not pointed at $target and has no kept copy ($($_.Exception.Message)); add it with tools/dino/picture-log.ps1" }
+  catch {
+    $logError = $_.Exception.Message
+    Write-Host "LOG WARNING: the saved row was not pointed at $target and has no kept copy ($logError); add it with tools/dino/picture-log.ps1"
+  }
 }
+# Every failure is named on stderr, so the illustrator's `picture log row was not updated` rule fires whichever other failure came with it.
+function Write-LogRowError { if ($logError) { [Console]::Error.WriteLine("ERROR: saved $target but its picture log row was not updated: $logError") } }
 if ($smallError) {
   [Console]::Error.WriteLine("ERROR: saved $target but no small copy: $smallError. Run: pwsh tools/dino/picture-review-copy.ps1 $target")
+  Write-LogRowError
   Write-Host "SAVED $target; small copy failed: $smallError"
   exit 2
 }
@@ -173,5 +213,10 @@ $overlay = Get-OverlayPath $target
 Write-Host "SAVED $target $($size.Width)x$($size.Height) $bytes bytes | small $small | line70 $overlay$(Get-SizeWarning $size.Width $size.Height)"
 if ($script:Line70Failed) {
   [Console]::Error.WriteLine("ERROR: saved $target but the line-70 overlay failed: $overlay")
+  Write-LogRowError
+  exit 2
+}
+if ($logError) {
+  Write-LogRowError
   exit 2
 }

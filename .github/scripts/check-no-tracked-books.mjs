@@ -2,6 +2,7 @@
 // Slice 675 part D (review #2): the Dino books live in the private content store, never in this repo. A tracked file under
 // content/dino means books reached this repo outside the store, so the pin (content.lock) may be stale: a build from the pin would
 // delist or roll back live books. This check fails when `git ls-files -- content/dino` is not empty.
+// Slice 694: it also fails on a tracked file under a moved marketing folder (MOVED_MARKETING_PATHS) and under docs/books (the book notes).
 //
 // Usage: node check-no-tracked-books.mjs [<repo dir>]   (default: the current folder)
 // Exit 0 when nothing is tracked, 1 (message and the first files) when something is, 2 on a git error.
