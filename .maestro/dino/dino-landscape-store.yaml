@@ -3,6 +3,9 @@
 # Uses Maestro's setOrientation; tools/emulator/rotate.ps1 is the adb fallback if a device ignores it. The list loads from the store server; offline the tab shows its calm offline state, and the column line is still written.
 # The gate is not tapped: the enter-grown-up hook stands in for a passed gate (grown-ups-button.yaml covers the gate chain).
 # Against the pushed Store page the "[Redesign] store" line never appears, so this flow fails on a build from before this part.
+# Slice 690 item 3: the Store tab stops laying out once drawn (see dino-redesign-store-settings.yaml for the two lines' meaning).
+# expect-log: [Layout] tab settled tab=store chrome=rail
+# expect-no-log: [Layout] slow page=GalleryPage passes=1280
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
 # Slice 648d: the Store is the home now; the shape line carries the content width instead of a column count.
