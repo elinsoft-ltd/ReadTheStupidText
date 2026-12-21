@@ -109,20 +109,23 @@ Premise check, 2026-12-21 (read from `origin/main`; decided by this session, not
 - [ ] **C3.** `pr-gate.yml` gets a `test-map check` step: a pull request with a file no line matches fails, naming the file.
 - [ ] **C4.** Tests in `ship-targets.test.mjs`: a store-text-only change picks no group; a `content.lock`-only change picks what Slice 697 defines; a `DinoReader.Core` change picks `dino-tests` and `shared-tests`.
 
-**D. First add and replace lines**
+**D. First add and replace lines** (in progress, wave 2026-12-21, draft PR)
 **Touches, part D:** `.claude/test-map.json` (new)
 **Waits for:** A
 
-- [ ] **D1.** Confirm with `library-docs` how one test class is selected under xunit v3 on Microsoft.Testing.Platform (`--filter-class` is expected, not yet checked) and write the confirmed form into the group commands. No test here carries a category today, so a narrow group names its test classes.
-- [ ] **D2.** Add lines (extra end-to-end check on top of the folder's tests) for the reading and playback core: `src/Dino/DinoReader.Core/PlaybackSteps.cs`, `HighlightMarks.cs`, `StorySegmenter.cs`, `SegmentSlicer.cs` add the desktop checks `tools/desktop-vm/checks/dino-open-book.ps1` and `dino-page-turn.ps1`.
-- [ ] **D3.** Replace lines (only the tests that cover the file) for files that change whenever something is added:
-  - `src/Dino/DinoReader.App/MauiProgram.cs`: `NoSpeechEngineTests`, `PreviewShelfGuardTests`;
-  - `src/Dino/DinoReader.Core/StoreCatalog.cs`: the ten `Store*Tests` classes that reference it;
-  - `src/Shared/Sirous.Reading.Infrastructure/Reading/SherpaEngineFactory.cs`: `FarsiDropAcceptanceTests`.
-  Each line carries its reason. Before a file gets a replace line, read it: one that holds behaviour beyond registration keeps its folder's tests and gets no replace line.
+Premise check, 2026-12-21 (read from `origin/main`; decided by this session, not the owner; the owner's rule stands: a file that holds behaviour keeps its folder's tests):
+- `library-docs` could not confirm the `dotnet test` form from docs: `--filter-class`, `--filter-method`, `--filter-namespace`, `--filter-trait` and `--filter-query` exist in the xunit.v3 MTP runner (read from the package), the class name is fully qualified and may start or end with `*`, and a zero-match run has its own exit code (`--ignore-exit-code`). Whether `dotnet test <csproj> -- --filter-class X` or without `--`, and how several classes are written, is settled by one real run in D1.
+- The three files named in the first draft of D3 all hold behaviour, read from `origin/main`: `MauiProgram.cs` has `CreateMauiApp`, `WireConfigFallbacks`, `BeginCrashReports` and Debug-only wiring; `StoreCatalog.cs` has JSON `Parse`, `Readable`, `IsWorkerLanguageCode` and a store-item record with logic (eleven classes reference it, five not named `Store*`); `SherpaEngineFactory.cs` has `Build`, `Generate`, `RequireModelFiles` and per-engine `Configure*` methods. By the rule above none of them gets a replace line.
+- The registration files are `src/Dino/DinoReader.App/Registration/*.cs` (the header of `MauiProgram.cs`: one `Add<Area>` per file). They are the candidates for replace lines, and only where a file holds nothing but registration and a test class names it.
+- The two desktop checks run only in the Hyper-V VM through `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check <name>` (VM lock, MSIX build, 8 GB free); the list format has no command-less group, so each is a group whose command is that script.
+- `content/dino/` is git-ignored (Slice 675), so an edit there resolves as an unknown file and picks every group: a `none` line fixes it (the small finding recorded under part B).
+
+- [ ] **D1.** Confirm by one real run on the PC how one test class is selected (`dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` with `--filter-class`, with and without `--`, and two classes in one command) and record the confirmed form and the zero-match exit code in this file. Use it for any narrow group D3 ends up needing.
+- [ ] **D2.** Add lines (extra end-to-end check on top of the folder's tests) for the reading and playback core: `src/Dino/DinoReader.Core/PlaybackSteps.cs`, `HighlightMarks.cs`, `StorySegmenter.cs`, `SegmentSlicer.cs` add two groups, `desktop-open-book` and `desktop-page-turn`, whose commands run `tools/desktop-vm/checks/dino-open-book.ps1` and `dino-page-turn.ps1` through `Invoke-DesktopTest.ps1` on the PC. A `none` line for `content/dino/**` (git-ignored; the tracked pin `content.lock` keeps its line).
+- [ ] **D3.** Replace lines (only the tests that cover the file) for files that hold nothing but registration: read each file in `src/Dino/DinoReader.App/Registration/` and any other file named by a test that reads it as text; a file with a test class that names it and no logic gets a replace line to that class (a narrow group per the form D1 confirmed), each with its reason; a file with logic keeps its folder's tests. `MauiProgram.cs`, `StoreCatalog.cs` and `SherpaEngineFactory.cs` get none (see the premise check). If no file qualifies, D3 is done with no replace line and says so here with what was read.
 
 **Verification.**
 - `node .github/scripts/test-map.mjs check` exits 0; `node --test .github/scripts/test-map-copy.test.mjs .github/scripts/ship-targets.test.mjs` pass; `tools/test-test-targets.ps1` passes.
 - Before and after, on a scratch branch: after a passing run, change one file under `docs/store-listings/` and run the checks. Before: the `dotnet test` commands `test-targets.ps1 -Checks` prints and their time. After: `test-map.mjs run` prints every group as "passed earlier, files unchanged" and runs no test.
-- A pull request that changes only `MauiProgram.cs` runs the two named test classes in CI and on the PC, not all of `DinoReader.Tests`; the run times of both are written into this file.
+- A pull request that changes only a file with a replace line runs only the named test classes in CI and on the PC, not all of `DinoReader.Tests`; the run times of both are written into this file (if D3 ends with no replace line, this check is struck here with the reason).
 - A pull request that adds a file in a new top-level folder fails `pr-gate` with the file named.
