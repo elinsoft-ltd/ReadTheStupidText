@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*In progress (wave 2026-12-20), draft PR.* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D built 2026-12-20, reviewed, not merged (PR #2307).
+*In progress (wave 2026-12-20), draft PR.* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D merged (#2307); all merged 2026-12-20. Slice stays in progress for B5 only.
 
 **Touches:** see each part.
 
@@ -162,7 +162,7 @@
 
 **Watch:** draft PR #2293 (Slice 664 part F) adds Romanian screenshots under `docs/store-listings/screenshots/`. If it is still open when part B starts, part B copies its screenshots too once it merges, or it rebases onto part B and writes to the marketing repo.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-21)
 - Part A: the root `CLAUDE.md` lines for `ad-builder`, `dino-reel` and `summary-of-the-day` point at the `elinsoft-ltd/dino-marketing` repo (`D:\DinoMarketing`); already edited on this branch, nothing more to lift. (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
 - Part C: the repo `CLAUDE.md` marketing/content line may say that book picture logs, originals and notes now live in `content/dino/<stem>/` (private store, pushed with `content.mjs push`) and that `docs/books/` is gone and guarded; the two Farsi rule files are in `.claude/skills/create-dino-story/`; `tools/CLAUDE.md` already repointed on this branch, lift only if it still names `docs/books`. The private repo's `.gitignore` carries `!*.jsonl`. (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
 - Part B (index pass): the repo `CLAUDE.md` line about the marketing repo says `store-landscape/` stays until part B; it has moved now, so only `youtube/` and `store/` remain (youtube moves in B5). (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
