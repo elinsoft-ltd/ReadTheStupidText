@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -390,8 +390,15 @@ function trackedFilesPicked() {
     const dir = mkdtempSync(join(tmpdir(), 'testmap-'));
     try {
         writeFileSync(join(dir, 'files.txt'), files.join('\n'));
-        const json = execFileSync('node', [fileURLToPath(new URL('./test-map.mjs', import.meta.url)), 'pick', '--json', '--root', LIST_REPO_ROOT, '--files-from', join(dir, 'files.txt')], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-        return JSON.parse(json).groups;
+        // Output goes to a file, not a pipe: test-map.mjs ends with process.exit, which cuts a long piped stdout on Linux (CI saw it cut at 146176 characters).
+        const out = join(dir, 'pick.json');
+        const fd = openSync(out, 'w');
+        try {
+            execFileSync('node', [fileURLToPath(new URL('./test-map.mjs', import.meta.url)), 'pick', '--json', '--root', LIST_REPO_ROOT, '--files-from', join(dir, 'files.txt')], { stdio: ['ignore', fd, 'inherit'] });
+        } finally {
+            closeSync(fd);
+        }
+        return JSON.parse(readFileSync(out, 'utf8')).groups;
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
