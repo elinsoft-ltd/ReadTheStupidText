@@ -1316,3 +1316,32 @@ Refresh: read each `project/` file of the canvas again with the artifact file to
 | 6b · Member: book page | `MemberBook.dc.html` | 390×1370 |
 
 Refresh: read each `project/` file of the canvas again with the artifact file tool into this folder, then re-run `design-to-plan`.
+
+## Onboarding redesign — `2026-12-21-onboarding-redesign/project/` ("Dino Reader onboarding redesign")
+
+- **Source:** claude.ai Design canvas <https://claude.ai/artifact/E4Rexseh9EEBtYwbDJgzak> (artifact `69c13a50-73f3-47ed-aefa-aaf8ad08aad1`), version 1797866811-90df.
+- **Copied:** 2026-12-21, byte for byte by the main thread (the artifact file tool's `read_file` with `paths`, the saved
+  files copied here): `canvas.json` and 50 boards. `support.js` only renders the canvas and is not copied; open the files
+  in a text editor.
+- **Covers:** Slice 701 (its `## Design` section). **The mock trumps the plan.**
+- **Pictures in the mock are stand-ins** (`/_blob/...` uploads of book covers, the straw-house page and the app icon);
+  not copied. The language lists draw 18 languages; the app shows every app language.
+- **File names skip `O4`:** `*_O5` is the board titled "O4 · Your voice" and `*_O6` is "O5 · Notifications".
+- **The owner's request (2026-12-21)** is quoted in Slice 701's Decisions; its design line: "Design canvas (source of
+  truth for layout and wording): "Dino Reader onboarding redesign" https://claude.ai/artifact/E4Rexseh9EEBtYwbDJgzak
+  Rows: iPhone 8 (375×667), Pixel 10 Pro, iPad, Windows, iPhone Duo unfolded. Every screen must fit an iPhone 8 with
+  nothing cut off."
+
+| Row (size on the canvas) | Files | Boards |
+|---|---|---|
+| iPhone 8 (375×667) | `Main.dc.html` (O1), `i8_O2`, `i8_O3`, `i8_O5`, `i8_O6`, `i8_T1` to `i8_T5` | 5 setup, 5 tour |
+| Pixel 10 Pro (412×915, estimate) | `px_O1`, `px_O2`, `px_O3`, `px_O5`, `px_O6`, `px_T1` to `px_T5` | 5 setup, 5 tour |
+| iPad (834×1194) | `pad_O1`, `pad_O2`, `pad_O3`, `pad_O5`, `pad_O6`, `pad_T1` to `pad_T5` | 5 setup, 5 tour |
+| Windows (1280×800) | `win_O1`, `win_O2`, `win_O3`, `win_O5`, `win_O6`, `win_T1` to `win_T5` | 5 setup, 5 tour |
+| iPhone Duo unfolded (867×613, estimate) | `duo_O1`, `duo_O2`, `duo_O3`, `duo_O5`, `duo_O6`, `duo_T1` to `duo_T5` | 5 setup, 5 tour |
+
+Board titles: O1 App language, O2 Story languages, O3 Listen, O4 Your voice, O5 Notifications, T1 Tour: Store,
+T2 Tour: ⋮ on a book, T3 Tour: Playlists, T4 Tour: Settings, T5 Tour: Lock.
+
+Refresh: read each `project/` file again with the artifact file tool (`paths`), copy over this folder, then update
+Slice 701's Design section.
