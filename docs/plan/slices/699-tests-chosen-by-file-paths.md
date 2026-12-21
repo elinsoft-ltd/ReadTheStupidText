@@ -31,7 +31,8 @@ Owner, 2026-12-21: "waht tests to run can easily be a definitive list decided by
 
 Owner's addition, 2026-12-21 (their words): "There should be a rule for folder as a main picker rule and anything to opt-in and opt-out should be applied on top of that." Their examples: a critical file (core play content) also runs an extra end-to-end test; an index or factory file is opted out of the folder's tests and opted in only for the couple of unit tests that cover it.
 
-Desk decisions (this session, 2026-12-21):
+Desk decisions (decided by this session, 2026-12-21, and told to the owner in chat the same day; they are settled for the build and are not questions for the owner):
+- When several lines match a file, the most specific wins: a file line beats a folder line, a deeper folder beats a shallower one. A replace line must name at least one test group and carries a one-line reason (same as ClaudeSkills Slice 559).
 - ClaudeSkills is a private repo and no workflow here checks out another repo, so CI uses a copy of the program at `.github/scripts/test-map.mjs`. A test on the PC fails when the copy differs from `~/.claude/skills/test-map/test-map.mjs` (the pattern of `store-writes-list.test.mjs:60-66`).
 - The first add and replace lines in part D are this session's proposal from the code, not the owner's choice. The owner said which kinds of file they mean, not which files; each line carries its reason and the owner can change any of them in the list.
 - Device and desktop checks named by an add line are recorded like any other group. They run on the PC (emulator or desktop VM); CI shows them as "needs a PC run" and does not fail on them.
