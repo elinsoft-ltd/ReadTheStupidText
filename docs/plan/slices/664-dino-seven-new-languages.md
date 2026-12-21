@@ -1,7 +1,7 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
-*In progress: parts A (Italian) and B (Polish) built 2026-12-18, not yet verified on a device (see Not yet verified); parts C-H not started.*
+*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18 and part F (Romanian) built 2026-12-20, not yet fully verified on a device (see Not yet verified); parts D, E, G and H not started.*
 
 *Plan-cleanup check 2026-12-18: keep open, nothing built. On `origin/main` there are 15 `AppResources.<xx>.resx` files (base en plus ar da de es fa fi fr ja nb nl pt ru sv zh), no `it/pl/uk/ko/tr/ro/hi` resx and no listing files for them in `docs/store-listings/dino/` (15 language files incl. de): every part A-H item is still open and the claims in Why still hold. Slice 663 (the "waits for" below) is in progress on `origin/main` with parts A and B built and only the voice-pick frontmatter reword left, so it no longer blocks the counts and dead text this slice would copy; it is a start condition, not a wait inside the work. The "Waits for: A/D/..." lines are build order between this slice's own parts and stay.*
 
@@ -107,9 +107,20 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 **F. Romanian (`ro`)**
 **Touches, part F:** as the slice Touches, for `ro`
 **Waits for:** A
-- [ ] **F1.** App: the template for `ro`.
-- [ ] **F2.** Books: every book's `ro` translation and Gemini audio.
-- [ ] **F3.** Store listing `ro.md` (Play `ro`, App Store `ro`, Microsoft `ro-ro`), worker allow-lists.
+- [x] **F1.** App: the template for `ro`.
+- [x] **F2.** Books: every book's `ro` translation and Gemini audio.
+- [x] **F3.** Store listing `ro.md` (Play `ro`, App Store `ro`, Microsoft `ro-ro`), worker allow-lists.
+
+*Built, part F (2026-12-20):*
+- App: the template for `ro`.
+- Books: all 23 books have `ro` text and Gemini audio (content store pin `9d9bf5e`, dino-content PR #7).
+- Listing: `docs/store-listings/dino/ro.md` (draft), worker allow-lists. Maestro flows `.maestro/dino/ro-language-onboarding-read.yaml` and `.maestro/dino/ro-read-book.yaml`.
+
+*Changed while building (part F):*
+- `ReaderSchema.Version` is NOT bumped: the change is Romanian only.
+- New `src/Dino/DinoReader.Core/RomanianWords.cs` holds the cedilla spellings.
+- Romanian has no fallback plural endings.
+- `MaxTitleLanguages` is still 20: parts D, E and G must raise it and the worker blurb cap.
 
 **G. Hindi (`hi`) with its font**
 **Touches, part G:** as the slice Touches, for `hi`, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`
@@ -242,3 +253,34 @@ resume: (part C) PR #2212 is built, reviewed, checked and pushed (head 48bca2a1e
 - tests/Dino/DinoReader.Tests/AnimalGuessWordsUkrainianTests.cs:9 test checks one word per list only (reviews/664c-check.md #2)
 - tools/emulator/store-captions.ps1:110 comment says Russian only (reviews/664c-check.md #3)
 - src/Dino/DinoReader.Core/AnimalGuessWords.cs:14 uk/ru fall back to Latin plural endings (reviews/664c-check.md #4)
+
+## Review (part F)
+
+Findings files: `D:\ReadTheStupidText-worktrees\reviews\664f-high.md` (high pass, 7 important) and `D:\ReadTheStupidText-worktrees\reviews\664f-medium.md` (check pass on the fixes, 2 important, both fixed). Suite run: `D:\ReadTheStupidText-worktrees\reviews\664f-suite-1.md`. Final checks: Dino 7150 pass, 1 skip; Shared 1886; worker 950; scripts 773.
+
+*From review (part F):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664f-high.md` findings 15/15 "a lion or bear cub clucks"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664f-medium.md` findings 4/4 "a female character is still voted male"
+- High pass: #2-#7 fixed. #1 (helper files of an earlier session) is handled by leaving them out of the merged branch.
+- Check pass: its 2 important findings (#1 `lui` counted as a male pronoun, #2 plurals that match the singular) were fixed.
+*From review:* no findings skipped
+
+**Not yet verified (part F):**
+- [phone] `.maestro/dino/ro-read-book.yaml` fails on the no-sound notice until dino-store publishes the `ro` audio packs after the merge: rerun it then. The `ro` onboarding flow passed on the S21.
+- [phone] The Windows head UI and the iOS simulator were not run.
+- [session] The `ro` Sonos subscribe clip is not rendered or uploaded.
+- Not an owner step: `ro.md` says 22 languages, so it has no store use before part H and the owner's ask.
+
+#### Small review findings, part F (not fixed)
+- worker/sonos-labels.ts:49 Romanian "{n} povești" and "{n} limbi" are wrong from 20 up, where "de" is needed (reviews/664f-high.md #8)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.ro.resx:356 the animal-sounds setting quotes "Groh!" and "Behehe!", but the app says "Guiț!" and "Bee!" (reviews/664f-high.md #9)
+- docs/store-listings/dino/ro.md:21 the gingerbread title differs from the app's title in `ShippedTitles.cs` (reviews/664f-high.md #10)
+- (fixed on `feat/s664f-2`, reviews/dino-content-7-high.md #1) src/Dino/DinoReader.App/ShippedTitles.cs: the shelf titles of goldilocks, billy-goats-gruff, lion-and-mouse and town-mouse-country-mouse now equal their titles.json (the store listing's "Leul și Șoricica" too); only the gingerbread title is left (see resume)
+- tools/dino/promo/youtube/lib/strings.mjs:138 the language name is capitalised mid-sentence in the playlist title (reviews/664f-high.md #12)
+- .github/scripts/check-reader-schema.mjs reader files commits that change them need a `reader-schema-ok:` line (reviews/664f-high.md #13)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:96 missing space, and the test name still says "seventeen" while it asserts 19 (reviews/664f-high.md #14)
+- .maestro/dino/ro-read-book.yaml:1 and ro-language-onboarding-read.yaml:1 the headers claim more than the flows check (reviews/664f-high.md #15)
+- src/Dino/DinoReader.Core/AnimalSoundTables.cs:418 a chick named just "Puiul" or "Puișor" no longer clucks (reviews/664f-medium.md #3)
+- src/Dino/DinoReader.Core/RomanianWords.cs:30 the hyphenated "broască-țestoasă" still matches Frog (reviews/664f-medium.md #4)
+
+resume: (part F) The clean branch `feat/s664f-2` (from origin/main ab59d2c65, the diff of #2293 without `content.lock`, plus the title fix below) replaces draft PR #2293, which is to be closed (owner, 2026-12-21: copy to a new branch as one clean commit, never rewrite or force push the old one). Prepared in the worktree, not yet committed: the one commit must carry the line `reader-schema-ok: adds Romanian only, no existing language's reading changes` in its message (`check-reader-schema.mjs` complains about RomanianRules.cs, RuleSets.cs, ScriptLanguageGuesser.cs and StoryEndingLine.cs only for that missing line). The Romanian content is merged in the nested clone `content/dino` on branch `feat/s664f-ro-content` (a normal merge of dino-content PR #7, head 9d9bf5eba, into content origin/main 4d6e984; no push yet): next, push it with `content.mjs push` so `content.lock` is written, commit, open the new PR, close #2293, wait for green and merge with `batch release: yes` and subject `Merge pull request #<n> from elinsoft-ltd/feat/s664f-2 [skip ci]`. Then tick part F. Open: the Romanian gingerbread title is still "Omul de turtă dulce" in `ShippedTitles.cs` because the three spoken title, ending and now-story clips of the `ro` pack were recorded with that title; the story text says "Omulețul de turtă dulce", so re-record those three clips (content PR) and then change the table and the three store listings together.

@@ -208,7 +208,7 @@ public class VoicePackTests
     {
         string[] codes = Enum.GetValues<AppLanguage>().Select(AppLanguages.Code).ToArray();
 
-        Assert.Equal(18, codes.Length);
+        Assert.Equal(19, codes.Length);
         Assert.Equal(codes.Length, codes.Distinct().Count());
     }
 }

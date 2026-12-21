@@ -3,7 +3,7 @@
 // no "buy", "download now" or price. Written by Claude, not read by a native speaker: the owner's
 // native-speaker read of the first non-English video is a step in the slice's Not yet verified.
 
-export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk', 'zh'];
+export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'uk', 'zh'];
 export const RTL_LANGUAGES = ['ar', 'fa'];
 
 /** Keys: name = the language in itself; grownUps = the closing line (spoken and shown); ai = credit line; kids = "read-aloud story for kids" (title suffix and thumbnail tag);
@@ -128,6 +128,14 @@ export const STRINGS = {
     kids: 'História lida em voz alta para crianças',
     intro: 'Ouça e leia connosco: {title}. Cada frase acende-se enquanto é lida.',
     playlist: 'Histórias do Dino Reader em {name}',
+  },
+  ro: {
+    name: 'Română',
+    grownUps: 'Pentru cei mari: în aplicația Dino vă așteaptă și alte povești, iar acolo puteți înregistra vocea voastră pentru orice personaj.',
+    ai: 'Imaginile și vocile au fost create cu IA.',
+    kids: 'Poveste citită cu voce tare pentru copii',
+    intro: 'Ascultați și citiți împreună cu noi: {title}. Fiecare propoziție se luminează pe măsură ce este citită.',
+    playlist: 'Povești Dino Reader în limba {name}',
   },
   ru: {
     name: 'Русский',
