@@ -37,7 +37,7 @@ Desk decisions (decided by this session, 2026-12-21, and told to the owner in ch
 - The first add and replace lines in part D are this session's proposal from the code, not the owner's choice. The owner said which kinds of file they mean, not which files; each line carries its reason and the owner can change any of them in the list.
 - Device and desktop checks named by an add line are recorded like any other group. They run on the PC (emulator or desktop VM); CI shows them as "needs a PC run" and does not fail on them.
 
-**A. The list and the program, with every tracked file covered**
+**A. The list and the program, with every tracked file covered** (in progress, wave 2026-12-21, draft PR)
 **Touches, part A:** `.claude/test-map.json` (new), `.github/scripts/test-map.mjs` (new), `.github/scripts/test-map-copy.test.mjs` (new), `.github/CLAUDE.md`
 **Waits for:** none
 
