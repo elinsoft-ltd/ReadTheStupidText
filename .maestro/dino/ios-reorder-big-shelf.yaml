@@ -45,9 +45,7 @@ name: iOS reorder mode on a big shelf, frames and drags from the top and the bot
 - extendedWaitUntil:
     visible: "My stories"
     timeout: 60000
-- extendedWaitUntil:
-    visible: "Good Enough"
-    timeout: 30000
+# Slice 689: no wait for a test book's title here: once the live listing is read (Slice 666) it may lock or hide "Good Enough" until the subscription below runs; the big-shelf hook waits for the test books itself (TestBooks.PendingAsync), and the copies it adds are listed by the hook.
 # A sold copy downloaded while a subscription runs is recorded as opened by it.
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
 - tapOn:

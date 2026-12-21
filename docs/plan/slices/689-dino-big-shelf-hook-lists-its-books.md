@@ -17,11 +17,11 @@
 
 **Work**
 - [x] 1. `DinoTestCommands.BigShelf.cs`: the copies count as listed, through the `Listing` setter, in Debug builds only. Done by Slice 648 part D (`subscription-big-shelf` passed on Android on 6b59e8b31 and on the iPhone simulator, run 50556606596; docs/plan/slices/648-dino-store-redesign.md).
-- [ ] 2. `ios-subscription-flip.yaml`: the comment at line 31 contradicts lines 54-55; correct it, and make the wait at line 57 not depend on three hand-typed titles.
-- [ ] 3. `ios-reorder-big-shelf.yaml` line 49 waits for "Good Enough", which the live listing may lock or hide in the same way: check it and fix it if so. Check `reorder-frames.ps1`, which uses the same hook.
-- [ ] 4. `ios-store-prices-retry.yaml`: line 96 repeats line 101's check, and the name at line 20 says prices recover "by themselves" while the flow proves recovery only after one tap on Try again. Remove the repeat and correct the name.
+- [x] 2. `ios-subscription-flip.yaml`: the comment at line 31 contradicts lines 54-55; correct it, and make the wait at line 57 not depend on three hand-typed titles. Done: comment corrected; the title wait removed ("My stories" and the hook's own `TestBooks.PendingAsync` suffice). The cause stated above held (the hook now lists its copies; no contradiction found in the app).
+- [x] 3. `ios-reorder-big-shelf.yaml` line 49 waits for "Good Enough", which the live listing may lock or hide in the same way: check it and fix it if so. Check `reorder-frames.ps1`, which uses the same hook. Done: the title wait removed. `reorder-frames.ps1` (and `_reorder.ps1`) wait for no title and count books through the `shelf-reorder-move` hook, so no change.
+- [x] 4. `ios-store-prices-retry.yaml`: line 96 repeats line 101's check, and the name at line 20 says prices recover "by themselves" while the flow proves recovery only after one tap on Try again. Remove the repeat and correct the name. Done.
 - [x] 5. `dino-plus-page.yaml` line 70 also waits for "Good Enough" (it passed on the emulator on 2026-12-19): make the wait independent of whether the live listing sells that book. Done by Slice 648 part D (the flow no longer mentions "Good Enough"; it passed on both platforms on de5130a9f; docs/plan/slices/648-dino-store-redesign.md).
-- [ ] 6. `store-not-for-sale.yaml` says it is Android only and that an iPhone twin needs the `openLink` form: write the twin `ios-store-not-for-sale.yaml`, and give the Android flow a platform guard.
+- [x] 6. `store-not-for-sale.yaml` says it is Android only and that an iPhone twin needs the `openLink` form: write the twin `ios-store-not-for-sale.yaml`, and give the Android flow a platform guard. Done (the guard is a first step that fails on iOS naming the twin; the twin is not yet run on a simulator, see Verification).
 
 **Rule for this work.** Read each whole flow against the Slice 666 lock rule (only books in the store's list lock) before running it. On 2026-12-19 only the title wait of the flip flow was corrected first, and the next 24-minute run failed further down for the same reason.
 
