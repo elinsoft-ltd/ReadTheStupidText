@@ -48,7 +48,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
 ### Slice 686: Night 2026-12-18-0330 follow-ups ([slice](slices/686-night-2026-12-18-0330-follow-ups.md))
-- [phone] Item 10: run on the emulator (AVD `RTST_Test`) `first-book-slow-link` and `first-books-cancel-real-store` (they tapped the pre-ticked card and unticked it; fixed, not rerun) and the new `premade-audio-ja`, `premade-audio-zh`, `read-aloud-card-pause`. The back-cover thanks-line flow is not written: it needs a test hook for a book with a thanks line.
+- [phone] Item 10: run on the emulator (AVD `RTST_Test`) `first-book-slow-link` and `first-books-cancel-real-store` (they tapped the pre-ticked card and unticked it; fixed, not rerun) and the new `premade-audio-ja`, `premade-audio-zh`, `read-aloud-card-pause`, `back-cover-thanks`. Pause after the read-aloud service has died has no hook and no flow.
 - [phone] Item 7: time `subscription` and `subscription-renew` on the iOS simulator (no Mac was available; both ran on the S21 in 289 s and 309 s).
 - [chrome] Item 6: 648b (store redesign part B) and 664a (Italian audio pack) are live only after a merge without `[skip ci]`; then rerun checks 2 and 3 of 664a.
 
