@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*In progress (wave 2026-12-20), draft PR.* Part A built 2026-12-20, reviewed, not merged; part B built, not merged (B5 open: its youtube half waits for PRs #2291-#2293); part C built 2026-12-20, reviewed, not merged; part D not started.
+*In progress (wave 2026-12-20), draft PR.* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D built 2026-12-20, reviewed, not merged (PR #2307).
 
 **Touches:** see each part.
 
@@ -131,10 +131,27 @@
 
 **D. The book kit uses the global drawers**
 **Starts after:** ClaudeSkills Slice 557 merged and installed.
-**Touches, part D:** `.claude/agents/chatgpt-draw.md`, `.claude/agents/gemini-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/chatgpt-picture/**`, `.claude/skills/create-dino-story/**`, `.claude/skills/dino-cover/SKILL.md`, `.claude/skills/store-listing/SKILL.md`, `CLAUDE.md`
+**Touches, part D:** `.claude/agents/chatgpt-draw.md`, `.claude/agents/gemini-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/chatgpt-picture/**` (deleted), `.claude/skills/create-dino-story/**`, `.claude/skills/dino-cover/SKILL.md`, `.claude/skills/store-listing/SKILL.md`, `.claude/skills/picture-lessons/SKILL.md`, `tools/CLAUDE.md`, `tools/dino/book-preview/build-preview.mjs`, `CLAUDE.md`
 **Waits for:** C
-- [ ] **D1.** Delete this repo's copies of the two drawing agents, the one-picture skill and the browser scripts that ClaudeSkills Slice 557 moved. Keep the book-only scripts.
-- [ ] **D2.** The illustrator's briefs name the book's picture log file explicitly, so the global drawers add their line there. Update `dino-cover`, `store-listing` and `CLAUDE.md` to name the global tools.
+
+*Premise check (2026-12-20 23:10Z, read-only on origin/main of both repos), decided by the coordinator:*
+- Delete (copies of what ClaudeSkills Slice 557 moved to `~/.claude/skills/picture-draw/`, `~/.claude/skills/chatgpt-picture/` and `~/.claude/agents/`): `.claude/agents/chatgpt-draw.md`, `.claude/agents/gemini-draw.md`, `.claude/skills/chatgpt-picture/SKILL.md`, and in `.claude/skills/create-dino-story/`: `chatgpt-accounts.mjs` (+test), `chatgpt-grab.js` (+test), `chatgpt-inflight.ps1` (+test), `chatgpt-png-to-jpg.ps1` (+test), `check-chatgpt-brief.mjs` (+test), `gemini-clipboard.ps1`, `gemini-grab.js` (+test), `gemini-keep-awake.ps1`, `gemini-lock.ps1` (+test), `gemini-step.ps1`, `gemini-take-download.ps1`, `reference-sheet.ps1` (+test), `manifest.json`. A project agent of the same name beats the global one, so until this part merges the old repo copies still run.
+- Keep (book-only): `accepted-pages.ps1`, `line70.ps1`, `picture-files.ps1` (+test), `picture-log.test.mjs`, `contact-sheet.ps1`, `true-size-lineup.py`, `illustrator-usage.mjs` (+test), `SKILL.md`, `prompts.md`, `picture-log-and-preview.md`, the Farsi rule files, `gemini-lessons.md`, `store-products-by-hand.md`.
+- **Gap filled (the global save step no longer does the book steps):** Slice 557 took the small copy, the line-70 overlay, the accepted-page guard and `picture-files` out of the global save. A new book-only script `.claude/skills/create-dino-story/after-save.ps1` (new) does them: the illustrator briefs the drawer with a staging `out` path, and after `SAVED` runs `after-save.ps1`, which refuses to replace an accepted page (unless the brief was a redo), moves the picture into place, writes the small copy (`tools/dino/picture-review-copy.ps1`) and the line-70 overlay and prints the same `SAVED <path> <WxH> <bytes> | small <path> | line70 <overlay>` line the illustrator reads today. `save-guard-and-lineup.test.mjs` tests it instead of `gemini-take-download.ps1`.
+
+- [x] **D1.** Delete the files listed above and repoint every remaining reference to the global copies (`~/.claude/skills/picture-draw/...`, the global agents): `dino-story-illustrator.md`, `create-dino-story/SKILL.md` (helper scripts and the Chrome helper's folder, now `D:\ClaudeSkills\skills\picture-draw`), `prompts.md`, `picture-log-and-preview.md`, `dino-cover/SKILL.md`, `store-listing/SKILL.md`, `picture-lessons/SKILL.md`, `CLAUDE.md`, `tools/CLAUDE.md`, and `build-preview.mjs`'s preview lock (it calls `gemini-lock.ps1`). Add `after-save.ps1` and move its test.
+- [x] **D2.** The illustrator's drawer briefs carry `log folder: content/dino/<stem>` plus `stem`, `page` and `group`, so the global drawers add their line to the book's own log; they drop `account` and `avoid account`, which the global brief check refuses. Update `dino-cover`, `store-listing` and `CLAUDE.md` to name the global tools.
+
+*Changed while building (part D):* `after-save.ps1` does more than the premise check planned. It has the accepted-page guard and redo, a backup of the replaced file, the move from staging, the small copy, the line-70 overlay and `-Copy` (installs an accepted earlier try from `tries/`). It also rewrites the drawer's `saved` row in the book's `picture-log.jsonl` to the final file and adds `kept` = `tries/<page>-try<n>`, because the global save writes no per-try copy. The brief's `log folder:` is absolute: `after-save.ps1 -LogFolder` refuses a relative one and any path in the primary checkout. Exit 1 = nothing replaced; exit 2 = saved, but the small copy or the overlay failed (the SAVED line is still printed). Test count drop: create-dino-story-skill 263 -> 78: the missing cases tested the deleted drawer scripts, which now live with their tests in D:\ClaudeSkills\skills\picture-draw (ClaudeSkills Slice 557).
+
+*From review (part D):*
+- review read: D:/ReadTheStupidText-worktrees/reviews/694d-high.md findings 6/6 "a failing line-70 step throws after the picture was already moved"
+- review read: D:/ReadTheStupidText-worktrees/reviews/694d-medium.md findings 7/7 "a failed small copy exits 2 before Update-SavedRow runs"
+- review read: D:/ReadTheStupidText-worktrees/reviews/694d-check2.md findings 5/5 "a failed small copy leaves the previous picture's stale"
+- 694d-high.md: #1 and #2 (important) fixed; #6 was promoted and fixed (absolute log folder); 5 small findings were fixed in passing (the brief gives the count, not which); #3 and #4 are left, listed below.
+- 694d-medium.md: #1 (important) fixed (the row update runs before the small-copy exit); #2-#7 left, listed below.
+- Skipped #1 (`reviews/694d-check2.md`): "a failed small copy leaves the previous picture's stale `<final>.small.jpg` beside the target" - it came after the second check pass, when only crash, data-loss, security, privacy, twin-platform or loading-state findings may reopen the code (run-wave build.md); it touches only a preview thumbnail on a rare failure path and the full picture is kept.
+- 694d-check2.md #2-#5 left, listed below.
 
 **Verification:**
 - After A: `git ls-files docs/marketing tools/dino/promo/reels unused docs/design/marketing` prints nothing here. The guard test fails a sample pull request that adds `docs/marketing/x.png`. In `D:\DinoMarketing` the ad maker makes one test flyer pack and the reel maker renders one short reel from a fresh recording.
@@ -150,10 +167,13 @@
 - Part C: the repo `CLAUDE.md` marketing/content line may say that book picture logs, originals and notes now live in `content/dino/<stem>/` (private store, pushed with `content.mjs push`) and that `docs/books/` is gone and guarded; the two Farsi rule files are in `.claude/skills/create-dino-story/`; `tools/CLAUDE.md` already repointed on this branch, lift only if it still names `docs/books`. The private repo's `.gitignore` carries `!*.jsonl`. (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
 - Part B (index pass): the repo `CLAUDE.md` line about the marketing repo says `store-landscape/` stays until part B; it has moved now, so only `youtube/` and `store/` remain (youtube moves in B5). (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
 
+- Part D: root `CLAUDE.md` (the `create-dino-story` line and the "Drawing a picture is a global tool" line) and `tools/CLAUDE.md` (the picture-log and preview-lock lines) are already edited on this branch; nothing stale remains about the drawers, so nothing more to lift. A rule worth keeping from this part: the book's own `after-save.ps1` (not the global save) installs a drawn picture (accepted-page guard, small copy, line-70 overlay, the row's `kept` copy), and its `-LogFolder` must be absolute. (Slice 694: docs/plan/slices/694-marketing-out-of-public-repo.md)
+
 #### Not yet verified
 - [session] A test flyer pack made in `D:\DinoMarketing` with `ad-builder` (needs ChatGPT in Chrome).
 - [session] A short reel rendered with `dino-reel` from a fresh emulator recording.
 - [session] The guard failing a sample PR that adds `docs/marketing/x.png`, run in CI.
+- [chrome] Part D: one real book picture drawn by the illustrator through the global ChatGPT drawer answers `SAVED`, `after-save.ps1` installs it and its row lands in `content/dino/<stem>/picture-log.jsonl` with `kept` (needs Chrome and the owner's ChatGPT session; restart Claude Code first so the global agents load).
 
 #### Small review findings (not fixed)
 - .claude/skills/store-listing/SKILL.md:152 stale pointer to the moved recordings (same in tools/dino/promo/store/README.md:5 and store-landscape/README.md:10) (reviews/694a-high.md #1)
@@ -189,3 +209,15 @@
 - Part B: tools/emulator/store-screenshots.ps1:341 a custom -OutRoot run overwrites the tracked repo frame-info.json (reviews/694b-review-2.md #1)
 - Part B: tools/emulator/store-captions.ps1:317 -ShotsRoot is ignored for frame-info.json (reviews/694b-review-2.md #2)
 - Part B: tools/emulator/store-screenshots.ps1:341 Set-Content throws for an app/form with no repo folder (reviews/694b-review-2.md #3)
+- Part D: .claude/skills/create-dino-story/SKILL.md:18 (also :241-251) Gemini-only recovery and driving text survives the deletion of `gemini-grab.js` / `gemini-step.ps1 collect` (reviews/694d-high.md #3)
+- Part D: .claude/skills/create-dino-story/illustrator-usage.mjs:142 comments and tests still name `gemini-step.ps1 save`; the count depends on `after-save.ps1`'s SAVED shape and is untested for it (reviews/694d-high.md #4)
+- Part D: .claude/skills/create-dino-story/after-save.ps1:166 a failed row update only prints LOG WARNING and exits 0 (reviews/694d-medium.md #2)
+- Part D: .claude/skills/create-dino-story/after-save.ps1:130 if Move-Item over the log fails, the `picture-log.jsonl.new-<guid>` temp file is left behind (reviews/694d-medium.md #3)
+- Part D: .claude/skills/create-dino-story/after-save.ps1:126 a saved row with no `page` gets the kept name `-try.jpg` and later sheets overwrite it (reviews/694d-medium.md #4)
+- Part D: .claude/skills/create-dino-story/after-save.ps1:108 Test-SamePath is not in a try/catch, so one row with an illegal path character fails the lookup on 5.1 (reviews/694d-medium.md #5)
+- Part D: .claude/skills/create-dino-story/after-save.ps1:145 IsPathRooted accepts `\foo` and `C:foo` (reviews/694d-medium.md #6)
+- Part D: .claude/skills/create-dino-story/save-guard-and-lineup.test.mjs:182 no test for the small-copy-failure row, byte-identical other rows, or a content/dino clone in a worktree vs the primary (reviews/694d-medium.md #7)
+- Part D: .claude/skills/create-dino-story/save-guard-and-lineup.test.mjs:205 no test of the stale small-copy leaf case (reviews/694d-check2.md #2)
+- Part D: .claude/skills/create-dino-story/after-save.ps1:129 the JSON round trip may re-escape untouched fields (reviews/694d-check2.md #3)
+- Part D: .claude/skills/create-dino-story/after-save.ps1:126 a row with no `try` or `page` gives the try name `3-try` / `-try` (reviews/694d-check2.md #4)
+- Part D: .claude/skills/create-dino-story/after-save.ps1:163 with -Copy the row update is skipped silently, no comment says so (reviews/694d-check2.md #5)
