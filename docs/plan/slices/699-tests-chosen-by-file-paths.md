@@ -71,13 +71,34 @@ Desk decisions (decided by this session, 2026-12-21, and told to the owner in ch
   - Check pass: D:/ClaudeSkills-worktrees/reviews/s699a-medium.md (0 important).
   - Suite: D:/ClaudeSkills-worktrees/reviews/s699a-suite.md (792 node tests pass, `test-map.mjs check` exit 0).
 
-**B. The PC uses the list**
+**B. The PC uses the list** (built, wave 2026-12-21, draft PR; B1 to B3 done, in review)
 **Touches, part B:** `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `tests/CLAUDE.md`, `CLAUDE.md`
 **Waits for:** A
 
-- [ ] **B1.** `tools/test-targets.ps1 -Checks` prints what `test-map.mjs pick` returns; the `$testRules` table (lines 115-129) and the added-suite rule (line 138) are deleted. The device-run mode is unchanged.
-- [ ] **B2.** `tests/CLAUDE.md:16-27`, `CLAUDE.md:97-99` and `tools/CLAUDE.md:9`: the per-folder commands become one line, "run `node .github/scripts/test-map.mjs run`; it picks the tests, skips what already passed and writes the record the merge check reads".
-- [ ] **B3.** `tools/test-test-targets.ps1` covers the new `-Checks` output.
+Premise check, 2026-12-21 (read from `origin/main`; decided by this session, not the owner): `-Checks` prints more than tests. It also prints the `dotnet build` lines (`Get-FastCheckBuilds`, from `ship-targets.mjs`), the flow self-tests and `check-public-name.mjs`. `test-map.mjs pick` prints groups, not commands; the commands are the `command` field of each group in `.claude/test-map.json`. So:
+- Only the test lines of `-Checks` come from the list: the script reads the changed files (`ship-targets.mjs --base`, RTST paths removed first, or `-Files`), passes them to `pick --json --files` in batches under 6000 characters (a Windows command line holds about 32K; `pick` has no stdin or list-file option and `test-map.mjs` stays a byte copy), and prints each picked group's `command`. The build lines, flow self-tests and public-name check stay as they are (they are not tests the list names; their own move is not part of this slice).
+- The only consumer of the `-Checks` output is `tools/test-test-targets.ps1` (33 `Assert-Lines` cases, run in `tools-selftests.yml`); they are rewritten for the new test lines.
+- `tools/CLAUDE.md:9` is the Android API 37 note, not a command list; the command description is at `tools/CLAUDE.md:28`. `CLAUDE.md:97-99` also lists the parked RTST test line: it goes with the rest.
+
+- [x] **B1.** `tools/test-targets.ps1 -Checks` takes its test lines from `test-map.mjs pick --json` plus each group's `command` in `.claude/test-map.json`; the `$testRules` table (lines 115-129) and the added-suite rule (line 138) are deleted. Build lines, flow self-tests and the public-name check stay. The device-run mode is unchanged.
+- [x] **B2.** `tests/CLAUDE.md:16-27`, `CLAUDE.md:97-99` and `tools/CLAUDE.md:28`: the per-folder commands become one line, "run `node .github/scripts/test-map.mjs run`; it picks the tests, skips what already passed and writes the record the merge check reads".
+- [x] **B3.** `tools/test-test-targets.ps1` covers the new `-Checks` output.
+
+  #### From review
+  Small review findings (not fixed) (part B) (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`):
+  - Skipped #2 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:130 a file name with a comma is split by pick" - small: only widens the selection; `pick` splits on commas and `test-map.mjs` stays a byte copy.
+  - Skipped #3 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-test-targets.ps1:25 the self-test hard-codes the list's commands, and CI does not run it when the list changes" - small, not promoted by the coordinator: the `tools-selftests.yml` trigger edit is part C's file, so it is decided there.
+  - Skipped #4 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:131 the pick-failure fallback has no self-test and is narrower than its note says" - small: the self-test half is added with finding 1; a malformed list is a real error and stays one.
+  - Skipped #5 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:134 a picked group with no `command` prints an empty line" - small: no such group exists today (the picked commands are now filtered for empties anyway).
+  - Skipped #6 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:122 Windows PowerShell 5.1 reads the list and node's JSON without UTF-8" - small: all ASCII today.
+  - Skipped #10 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/CLAUDE.md:28 the `-Checks` sentence became a run-on rule" - small: wording only.
+  - Skipped #11 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-test-targets.ps1:61 a dropped self-test case: a `content/dino` book file" - small, not promoted by the coordinator: no real change set holds such a path because that folder is git-ignored since Slice 675.
+  - Found while running the checks (decided nothing, for part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` today because the folder is git-ignored, so an edit there picks every group - small.
+
+  ## Review (part B)
+  - High review: D:/ClaudeSkills-worktrees/reviews/s699b-high.md (1 important, fixed; the rest small, listed above).
+  - Medium check pass over the fix: D:/ClaudeSkills-worktrees/reviews/s699b-medium.md (0 important).
+  - Built: B1-B3 on branch feat/s699b-testmap-b (PR 2352). Checks: test-map check, test-test-targets.ps1 on PowerShell 7 and Windows PowerShell 5.1, 792 node tests, parse of the changed scripts, git diff --check, all clean.
 
 **C. CI uses the list**
 **Touches, part C:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/pr-gate.yml`
