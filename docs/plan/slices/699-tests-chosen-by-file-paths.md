@@ -41,10 +41,35 @@ Desk decisions (decided by this session, 2026-12-21, and told to the owner in ch
 **Touches, part A:** `.claude/test-map.json` (new), `.github/scripts/test-map.mjs` (new), `.github/scripts/test-map-copy.test.mjs` (new), `.github/CLAUDE.md`
 **Waits for:** none
 
-- [ ] **A1.** Copy the program to `.github/scripts/test-map.mjs` and add `test-map-copy.test.mjs`: it compares the copy with the PC's own (`~/.claude/skills/test-map/`, then `D:\ClaudeSkills\skills\test-map\`) and skips in CI when neither is there.
-- [ ] **A2.** `.claude/test-map.json` groups: `dino-tests` (`tests/Dino/DinoReader.Tests`), `shared-tests` (`tests/Shared/Shared.Tests`), `shared-windows-tests`, `scripts-node` (`.github/scripts/*.test.mjs`), `worker-node` (`worker/*.test.mjs`), `tools-node`, `tools-selftests` (the `tools/**/test-*.ps1` files). `tests/Rtst` stays parked (Slice 616) with an explicit "no tests" line that says so.
-- [ ] **A3.** Folder lines taken from `$testRules` and `GROUPS`, one per source folder. Where the sources disagree (the examples under *Why*), the line follows what CI runs today and the slice file records each choice.
-- [ ] **A4.** "No tests" lines for `**/*.md`, `docs/**`, `docs/store-listings/**` and the other paths that reach no test today. `test-map.mjs check` exits 0 on `main`.
+- [x] **A1.** Copy the program to `.github/scripts/test-map.mjs` and add `test-map-copy.test.mjs`: it compares the copy with the PC's own (`~/.claude/skills/test-map/`, then `D:\ClaudeSkills\skills\test-map\`) and skips in CI when neither is there.
+- [x] **A2.** `.claude/test-map.json` groups: `dino-tests` (`tests/Dino/DinoReader.Tests`), `shared-tests` (`tests/Shared/Shared.Tests`), `shared-windows-tests`, `scripts-node` (`.github/scripts/*.test.mjs`), `worker-node` (`worker/*.test.mjs`), `tools-node`, `tools-selftests` (the `tools/**/test-*.ps1` files). `tests/Rtst` stays parked (Slice 616) with an explicit "no tests" line that says so.
+- [x] **A3.** Folder lines taken from `$testRules` and `GROUPS`, one per source folder. Where the sources disagree (the examples under *Why*), the line follows what CI runs today and the slice file records each choice.
+  Choices recorded (built 2026-12-21; each follows CI, not `$testRules`):
+  - `content.lock`: `dino-tests` (CI runs `DinoReader.Tests` in `tools-selftests.yml`'s content job; `test-targets.ps1` agrees; `dinoreader.yml` and `tests.yml` do not list it).
+  - `src/Dino/DinoReader.App/**`: `dino-tests` + both shared groups (review fix: `dinoreader.yml` lists `src/Dino/DinoReader.App/**`, `tests.yml` lists it for the shared suite, and `DinoReader.Tests` compiles about 50 of its files; `$testRules` agrees).
+  - `Sirous.Reading.Infrastructure/**`, `Mobile.Shared/**`, `AndroidRelease.props` and `AndroidProguard.cfg`: `dino-tests` + both shared groups (review fix: `dinoreader.yml` lists all of them; `Mobile.Shared/Usage/*` is compiled into `DinoReader.Tests`).
+  - `src/**/*.csproj` and `src/**/*.props` are `add` lines (`scripts-node`) so the folder line still decides the .NET groups (review fix: the old replace line stripped `dino-tests` from the Domain, Application, Documents and Core project files).
+  - `.github` files that `tests.yml` or `dinoreader.yml` list (`check-sherpa-pins.mjs`, `packs.yml`, `store-submit.yml`, the `dinoreader-*.yml` workflows and the Android/iOS scripts) have their own lines: shared groups, plus `dino-tests` where `dinoreader.yml` lists them. `GitVersion.dino.yml` and `tools/dino/icon/old-icon-hashes.txt`, `old-ipa-icon-digests.txt` also select the shared groups (tests.yml lists them).
+  - `tests/contracts/**`, `worker/store-tags.ts`, `src/Dino/Branding/**`, `tools/dino/icon/**` and the other icon copies: `dino-tests` (in `GROUPS.dinoreader` and `dinoreader.yml`, no row in `$testRules`).
+  - `src/**` fallback: shared groups (FallbackGuardTests and SherpaVersionPinTests scan all of `src/`); `src/Rtst/**` gets the same and nothing RTST-only (RTST is dropped).
+  - `site/**`, `package*.json`, `tsconfig.json`, `wrangler*.jsonc`: `worker-node` (`site-checks.yml` runs the Worker tests on every PR but `.claude/**` and the pin).
+  - `docs/analytics/**`: `tools-node` (`ninjalog-dashboards.test.mjs` reads them; not run by CI today, added because a test reads them).
+  - `.claude/skills/**` and `SKILL.md`: `tools-node` (`tests/skill-size.test.mjs`, `tools/CLAUDE.md`). `tools-node` also runs `tests/skill-size.test.mjs`.
+  - Left out, to decide in part B/C: `flow-lint` on `src/**/*.cs` (a lint step of `tools-selftests.yml`, not a test group); the Python tests under `tools/` (no CI runs them); `pwsh -File tools/run-selftests-ci-form.ps1` is the `tools-selftests` command (CI form of the workflow's self-test steps).
+  - `.claude/test-map.json` itself is under `.claude/**` ("none"): it was untracked when `check` ran, so a line naming it would have failed `check`; add one after the first commit.
+  - The copy and its test are covered by `.github/**` (`scripts-node`).
+- [x] **A4.** "No tests" lines for `**/*.md`, `docs/**`, `docs/store-listings/**` and the other paths that reach no test today. `test-map.mjs check` exits 0 on `main`.
+
+  #### From review
+  Small review findings (not fixed) (part A) (`reviews/s699a-high.md`):
+  - Skipped #6 (`reviews/s699a-high.md`): "`.claude/test-map.json:22` `tests/Shared/Shared.Windows.Tests/**` picks `shared-windows-tests` only." - small: CI's `sharedtests` group also runs `Shared.Tests` there; `$testRules` agrees with the map; decide in part C.
+  - Skipped #7 (`reviews/s699a-high.md`): "`.claude/test-map.json:42-45` `worker-node` is limited to `worker/**`, `site/**` and root config files, but `site-checks.yml` has only `paths-ignore`" - small: narrower than CI on purpose (the point of the slice); a Worker test reading a file outside `worker/` and `site/` would not be picked.
+  - #8 (the A3 record resting on a wrong reading of `dinoreader.yml`) is fixed above with findings 1 and 2.
+
+  ## Review (part A)
+  - High review: D:/ClaudeSkills-worktrees/reviews/s699a-high.md (5 important, all fixed; 2 small left, listed above).
+  - Check pass: D:/ClaudeSkills-worktrees/reviews/s699a-medium.md (0 important).
+  - Suite: D:/ClaudeSkills-worktrees/reviews/s699a-suite.md (792 node tests pass, `test-map.mjs check` exit 0).
 
 **B. The PC uses the list**
 **Touches, part B:** `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `tests/CLAUDE.md`, `CLAUDE.md`

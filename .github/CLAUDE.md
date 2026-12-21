@@ -133,6 +133,8 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 
 > **Tool self-tests (Slice 212):** `tools-selftests.yml` runs the device-tooling self-tests (`tools/emulator`, `tools/phone`, `tools/test-test-targets.ps1`, flow lint) on `windows-latest`, `pull_request` only, for `tools/**`, `.maestro/**` and itself (a PR that changes only `src/**/*.{cs,swift,kt,java}` runs only the small `flow-lint` job; Slice 406: docs/plan/slices/406-feedback-loop-2026-11-17-2105-leftovers.md), behind a `scope` job that decides which checks a change needs. A second job `audio-alignment` (ubuntu, `BookBuilder check-audio`, only the LFS `manifest.json` files fetched; Slice 272) also runs for `src/Dino/DinoReader.Core/**`, `src/Shared/Sirous.Reading.Application/**`, `src/Dino/DinoReader.App/StoryVoicing.cs` and `content/dino/**`: every Dino audio manifest must hash the pieces the app reads now. `dino-store.yml` runs the same check before it builds or uploads packs, so one misaligned manifest on `main` stops every store upload until it is re-aligned (intended, Slice 272). It is in no `ship-targets.mjs` group (and must stay out: editing `tests.yml` ships every app); no `upload-artifact`.
 
+**The test list (Slice 699):** `.claude/test-map.json` says which tests a file needs. `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs` (CI cannot reach that private repo); `test-map-copy.test.mjs` fails on a PC when the two differ. Change the program in ClaudeSkills, then copy it here; `node .github/scripts/test-map.mjs check` fails until every tracked file has a line.
+
 ## Windows packaging and Store
 
 `.github/workflows/windows.yml` (called by `release-rtst.yml`, Slice 5, Slice 70, Slice 369) packages the single-project
