@@ -1,7 +1,7 @@
 ### Slice 690 — Dino: the Books, Store and Settings tabs held sideways stop redrawing once they are drawn
 **Product:** Dino
 
-*Built 2026-12-21, not merged. Items 1-4 built; `dino-redesign-store-settings` passed once on the Android emulator; the repeat runs, `dino-landscape-store` and the iPhone simulator are not yet run (see *Not yet verified*).*
+*Built 2026-12-21, merged as PR #2327 (543c8ef8d). Items 1-4 built; `dino-redesign-store-settings` passed once on the Android emulator; the repeat runs, `dino-landscape-store` and the iPhone simulator are not yet run (see *Not yet verified*).*
 
 **Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/LockBar.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, `src/Dino/DinoReader.Core/LockBadgePlacement.cs`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/dino-redesign-store-settings.yaml`, `.maestro/dino/dino-landscape-store.yaml` (the last two widened in pass 2: the Core file for the pure placement, the flow for item 3's header lines)
 
