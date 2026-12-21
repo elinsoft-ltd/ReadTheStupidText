@@ -95,8 +95,10 @@ jobs:
           fi
           # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks the group tools-selftests for the change. A path the list does not know picks every group
           # (so it runs them too); an empty change set picks nothing. `pick` failing fails this step, which the jobs below treat as a red `scope` (they do not start).
-          picked="$(printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from -)"
-          if grep -q '"group": "tools-selftests"' <<< "$picked"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
+          # The output goes to a file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
+          picked_file="$(mktemp)"
+          printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from - > "$picked_file"
+          if grep -q '"group": "tools-selftests"' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^src/.*\.(cs|swift|kt|java)$'; then echo "flowlint=true" >> "$GITHUB_OUTPUT"; else echo "flowlint=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)'; then echo "audio=true" >> "$GITHUB_OUTPUT"; else echo "audio=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$'; then echo "guard=true" >> "$GITHUB_OUTPUT"; else echo "guard=false" >> "$GITHUB_OUTPUT"; fi

@@ -105,7 +105,10 @@ jobs:
       - name: Pick the suites
         id: pick
         shell: bash
-        run: node .github/scripts/test-map.mjs pick --base origin/main --json | node .github/scripts/ship-targets.mjs --pick-outputs
+        # A file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
+        run: |
+          node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
+          node .github/scripts/ship-targets.mjs --pick-outputs < "$RUNNER_TEMP/pick.json"
 
       # Slice 641: a change to how a book is read must raise ReaderSchema.Version (.claude/skills/reader-schema-bump/SKILL.md).
       - name: Check the reader schema version
