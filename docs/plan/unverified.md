@@ -46,6 +46,37 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 648: Dino: store redesign ([slice](slices/648-dino-store-redesign.md))
+- [phone] Part B: the whole `subscription` flow needs about 11-12 minutes on the S21, over the 10-minute cap: it ran to the 3x tab-switch repeat after the "See plans" step with no failure; everything after it (child-shelf lock, trial/grace/expired, offline banner, big-shelf, main-stall) was not reached on this build.
+- [cloud] Part B: iOS compile and the iOS flows (`dino-plus-page.yaml` on iOS, `subscription`) were not run (no Mac); the CI iOS run does them.
+- [session] Part C: the Windows look of the book page (desktop VM) was not seen.
+- [phone] Part C: a real store price on the book page and the Dino Plus button's "from <price>/month" (the emulator uses test prices).
+- [phone] Part D: TalkBack hiding of the covered home (the home stays out of the accessibility tree under All books, the filter sheet and a book page).
+- [session] Part D: Windows only compiled (Debug), not opened; `tools/desktop-vm/checks/dino-keyboard.ps1` not run in the VM.
+- [phone] Part D: the header's fit with the member badge in other languages; long text in uk, de, ru, fi and fa; Persian, Arabic and Turkish bold.
+- [phone] Part D: the Best value badge's margin right to left; the look of the payment-problem sheet.
+- [phone] Part D: the member sheet has no ScrollView and may clip Manage and Close on a short or sideways phone (candidate for part F).
+- [phone] Part D: status bar colour and top inset under the sub pages; Back keeps the home's scroll position; Back stays on top in a long All books list.
+- [phone] Part D: the Plus page covers on a 360 dp phone.
+- [phone] Part D: not run: `dino-redesign-store-settings` (fails on main, Slice 690) and `ios-subscription-flip` (known failure on main, Slice 689). The iPhone part of `subscription.yaml` cannot run on the simulator.
+- [chrome] Part E, server half: the remaining 13 books' previews: the job adds 6 per run, daily at 03:30 UTC and when this half merges. Read live 2026-12-20: the list has `previewUrl` and 18 `previewAudio` languages for 6 paid books (run 50574487309 of `dino-store.yml`), and a paid book's `download`, `audio` and `listen` still answer 402 (preview 200).
+- [phone] Part E, app half: a preview of a live store book with its real voices on Android and iOS (the test store's previews have no sound packs, so every run so far was silent).
+- [session] Part E, app half: the preview on Windows (part F checks the Windows boards).
+- [session] Part F piece 1: the tablet preview with real voices.
+- [session] Part F piece 1: the member pop-up on a tablet.
+- [session] Part F piece 1: the Playlists and Settings tabs shown selected in the tablet's bottom bar (no screenshot shows them).
+- [session] Part F piece 2: the filter panel refilling after a purchase or a language change on a running Windows app.
+- [session] Part F piece 2: a window under the narrow limit (chips row and filter pop-up, W6) on a running app.
+- [session] Part F piece 2: the preview with real voices on Windows.
+- [session] Part F piece 2: the preview rail following an automatic lock.
+- [session] Part F piece 2: Windows text scaling above 100%.
+- [session] Part F piece 2: right-to-left on Windows.
+- [phone] Part F piece 3: folding during a purchase or a download.
+- [owner] Part F piece 3: a real hinge device (the emulators' fold profiles only).
+- [owner] Part F piece 3: a real fold-out iPhone: the iOS 27.2 runner has no iPhone Duo simulator ("Incompatible device"), so iOS was run on the iPad Pro 13-inch simulator only.
+- [phone] Part F piece 3: the story-language button's order left of the chip and on the same row in two panes: both were shown, the bounds were not captured.
+- [session] Part F piece 3: the story-language button in the Windows split preview (not run on Windows).
+
 ### Slice 694: Dino: marketing material, store pictures and picture logs move out of the public repo ([slice](slices/694-marketing-out-of-public-repo.md))
 - [session] A test flyer pack made in `D:\DinoMarketing` with `ad-builder` (needs ChatGPT in Chrome).
 - [session] A short reel rendered with `dino-reel` from a fresh emulator recording.
