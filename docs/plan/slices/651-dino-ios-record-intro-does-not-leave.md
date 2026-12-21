@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Status: in progress (PR #2134 adds Debug-only diagnostics only; item 1's cause is not named, item 2 not started; merging that PR does not complete the slice, the row stays planned). Slice 561 batch 12, item 9 of its new-slices list; likely an app bug, unconfirmed.*
+*Status: built 2026-12-21 (part 5): item 1 passed on the iOS simulator (run 50749100031), item 2 checked on the Android emulator (no bug there); not yet merged. Slice 561 batch 12, item 9 of its new-slices list.*
 
 *Claim note (part 2):* PR #2134 added the diagnostics first; this branch runs `ios-landscape-record`, reads the missing marker and fixes it.
 
@@ -22,8 +22,8 @@ After the tap on `RecordIntroStart` the intro did not leave: `ios-landscape-reco
 
 ## Work items
 
-- [ ] 1. Find the cause (app or flow) from the run's log and shots, then fix it. Verify: `ios-landscape-record` passes on the simulator and logs `[Record] open mode=PerCharacter`.
-- [ ] 2. Android shows the same: the Record page opens sideways from the intro. Verify: an emulator run.
+- [x] 1. Find the cause (app or flow) from the run's log and shots, then fix it. Verify: `ios-landscape-record` passes on the simulator and logs `[Record] open mode=PerCharacter`. (Cause: `UIKitThreadAccessException`, fixed in parts 3 and 4; passed in run 50749100031.)
+- [x] 2. Android shows the same: the Record page opens sideways from the intro. Verify: an emulator run. (Android never showed the bug; the emulator run passes, see *Built (part 5)*.)
 
 **Touches:** `src/Dino/DinoReader.App/` (Record pages), `.maestro/dino/ios-landscape-record.yaml`
 
@@ -105,12 +105,18 @@ Read live from run 49627710704 (`gh run view --log`) and its shots `ios-sim-shot
 - Skipped #1 (`reviews/651-p3-medium-2.md`): "blocking GetAwaiter().GetResult() on the UI thread" - small; same reason, every call site awaits it.
 - Skipped #2 (`reviews/651-p3-medium-2.md`): "the extra hop is redundant" - small; on Windows `WindowsTextMeasurer` already hops, so the second hop is harmless, and one shared helper keeps all three platforms alike.
 
-#### Not yet verified
+## Built (part 5: the checks)
 
-- [device] Part 4 (iOS simulator): after the merge, dispatch `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main`; expect `[Record] intro pieces cut returned` and `[Record] open mode=PerCharacter`; if it is too slow, batch the measure per page. Items 1 and 2 stay unticked.
-- [device] Item 1 (iOS simulator): after the merge, dispatch `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main`; expect `[Record] intro pieces cut returned` and `[Record] open mode=PerCharacter`; only then tick item 1. A dispatch lost to the sim job's "not connected / not booted" start failure (Slice 660 item 10) is rerun, not read as this bug.
+- Item 1: iOS simulator run 50749100031 (`workflow_dispatch`, sha d7371187a, includes part 4) ran `ios-landscape-record`: `FLOW PASS .maestro/dino/ios-landscape-record.yaml (194 s)`. Log: `[Record] intro pieces cut returned`, `[Record] intro pieces cut count=48`, `[Record] open mode=PerCharacter pieces=48 start=0 listening=False`; the expect-log step printed `LOG MARKER FOUND: [Record] open mode=PerCharacter`. Cause was `UIKitThreadAccessException` (parts 3 and 4).
+- Item 2: Android emulator-5554 (RTST_Test), `run-flows.ps1 -App dino -Flow record-per-character,record-page-shows-words -NoBuild`: both PASS (148.0 s and 52.5 s); logcat shows `[Record] open mode=PerCharacter pieces=23` and `pieces=44`. Android never showed the bug (the cause was iOS-only UIKit threading); no change needed.
+- The Debug-only `#if DEBUG` logging stays as is. Follow-up (small, optional): remove the Debug-only `[Record] intro` diagnostics and `PiecesLoggedAsync` `#if` blocks once the owner is happy.
+
+## Review (part 5)
+
+Docs only, no code changed: no review.
+
+#### Not yet verified
 - The iOS compile and the simulator run of part 2 step 1 cannot run on this PC; they run after merge by dispatching `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main`.
 - No iOS compile or simulator run was possible on this PC; the iOS side of the diagnostics has never been compiled or run.
 - The expect-log lines added to `ios-landscape-record.yaml` are not read by `dinoreader-ios-sim.yml` (it drops them, per the flow file header), so CI gives no regression protection from them (review #2).
-- [phone] Item 1: `ios-landscape-record` on the iOS simulator with these log lines (the cause is read from the run, then fixed). Not run here: no Mac, and device runs come after review.
-- Item 2 (Android): not started; it waits for item 1's cause. By code reading the Android path shares `RecordIntroPage.StartAsync`, so the new lines also show there on an emulator run (`record-page-shows-words.yaml` taps the same button).
+- None new from part 5: items 1 and 2 were run (see *Built (part 5)*). The older lines above about parts 2 and 4 are superseded by run 50749100031.
