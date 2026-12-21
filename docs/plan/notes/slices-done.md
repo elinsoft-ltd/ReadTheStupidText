@@ -666,6 +666,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 661 | Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 (blocks 493) | done: items 1-3 merged (#2115); the round-1 stall no longer recurs (run 2026-12-17, EXIT 1 on a different fault); live refresh moved to Slice 673 (KB5143579 fails 0x80240022, desktop does not return) | #2115 | | [661](../slices/661-desktop-vm-refresh-update-round-stall.md) |
 | 673 | Desktop test VM: refresh fails on KB5143579 and the desktop does not return | built (items 1-7; refresh run 2026-12-18 ended EXIT 0 with a new `clean`, VM moved to C:) | #2202, #2226, #2241, #2242 | | [673](../slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md) |
 | 668 | Feedback loop 2026-12-16-1650: red ClaudeSkills tests, Slice 550 work unsaved, wave-step plan-PR match, brief templates, record gaps (17 items) | built (all 17 items; ClaudeSkills #775, #818, RTST #2201, #2294); two checks left | #2201, #2294 | | [668](../slices/668-feedback-loop-2026-12-16-1650.md) |
+| 674 | Night 2026-12-17-1232 follow-ups: duplicate 669 PR #2164, 648b uncommitted work, stale rows, 480 idle-host slot, 511 publish error | built (items 1-9, docs only); ClaudeSkills PR #832 (Slice 138 D1b) is another repo, still open | #2313 | | [674](../slices/674-night-2026-12-17-1232-follow-ups.md) |
 
 ## Batch ordering notes
 

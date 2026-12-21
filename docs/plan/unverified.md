@@ -24,6 +24,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Not an owner step yet (owner, 2026-12-17): the work starts 2026-12-22; once the new keyword field is written, the session asks the owner in chat for "submit it to the App Store" (store-publishing rule) with https://appstoreconnect.apple.com/apps/6825053435/distribution
 
 ### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
+- [session] Slice 480 item 3 runs only after a night, never inside one (a night keeps the host busy: "host not idle: 17 claude.exe, 4 MSBuild" 2026-12-17): the first session after a night's final report starts it with the host idle, per the Slice 480 lines above; no night offers it.
 - [session] Not an owner step yet (owner, 2026-12-17): the YouTube upload is the session's own (item 5); once the new trailer is recorded and rendered (items 3-4), the session asks the owner in chat for the Play preview video and Microsoft Store trailer uploads (store writes, store-publishing rule) with https://play.google.com/console and https://partner.microsoft.com/dashboard
 
 ### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
@@ -1248,6 +1249,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 668: Night 2026-12-16-1650 follow-ups ([slice](slices/668-feedback-loop-2026-12-16-1650.md))
+- [session] After the board deploy, Slice 480 shows in Planned (it was planned in plan.md but listed as done by the board on 2026-12-17; Slice 138 D1/D2); read the live card (Slice 674 item 8).
 - [phone] `tools/phone/run-flows.ps1` per-flow logcat (saved in a `finally` block) has not run on a phone.
 - [session] The new `run-all-waves.ps1` driver code (session exit file, live-successor guard) has not run in a real night.
 
