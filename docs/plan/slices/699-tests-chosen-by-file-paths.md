@@ -71,12 +71,17 @@ Desk decisions (decided by this session, 2026-12-21, and told to the owner in ch
   - Check pass: D:/ClaudeSkills-worktrees/reviews/s699a-medium.md (0 important).
   - Suite: D:/ClaudeSkills-worktrees/reviews/s699a-suite.md (792 node tests pass, `test-map.mjs check` exit 0).
 
-**B. The PC uses the list**
+**B. The PC uses the list** (in progress, wave 2026-12-21, draft PR)
 **Touches, part B:** `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `tests/CLAUDE.md`, `CLAUDE.md`
 **Waits for:** A
 
-- [ ] **B1.** `tools/test-targets.ps1 -Checks` prints what `test-map.mjs pick` returns; the `$testRules` table (lines 115-129) and the added-suite rule (line 138) are deleted. The device-run mode is unchanged.
-- [ ] **B2.** `tests/CLAUDE.md:16-27`, `CLAUDE.md:97-99` and `tools/CLAUDE.md:9`: the per-folder commands become one line, "run `node .github/scripts/test-map.mjs run`; it picks the tests, skips what already passed and writes the record the merge check reads".
+Premise check, 2026-12-21 (read from `origin/main`; decided by this session, not the owner): `-Checks` prints more than tests. It also prints the `dotnet build` lines (`Get-FastCheckBuilds`, from `ship-targets.mjs`), the flow self-tests and `check-public-name.mjs`. `test-map.mjs pick` prints groups, not commands; the commands are the `command` field of each group in `.claude/test-map.json`. So:
+- Only the test lines of `-Checks` come from the list: the script reads `pick --json --base origin/main` (or `--files` for `-Files`) and prints each picked group's `command`. The build lines, flow self-tests and public-name check stay as they are (they are not tests the list names; their own move is not part of this slice).
+- The only consumer of the `-Checks` output is `tools/test-test-targets.ps1` (33 `Assert-Lines` cases, run in `tools-selftests.yml`); they are rewritten for the new test lines.
+- `tools/CLAUDE.md:9` is the Android API 37 note, not a command list; the command description is at `tools/CLAUDE.md:28`. `CLAUDE.md:97-99` also lists the parked RTST test line: it goes with the rest.
+
+- [ ] **B1.** `tools/test-targets.ps1 -Checks` takes its test lines from `test-map.mjs pick --json` plus each group's `command` in `.claude/test-map.json`; the `$testRules` table (lines 115-129) and the added-suite rule (line 138) are deleted. Build lines, flow self-tests and the public-name check stay. The device-run mode is unchanged.
+- [ ] **B2.** `tests/CLAUDE.md:16-27`, `CLAUDE.md:97-99` and `tools/CLAUDE.md:28`: the per-folder commands become one line, "run `node .github/scripts/test-map.mjs run`; it picks the tests, skips what already passed and writes the record the merge check reads".
 - [ ] **B3.** `tools/test-test-targets.ps1` covers the new `-Checks` output.
 
 **C. CI uses the list**
