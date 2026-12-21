@@ -128,6 +128,9 @@ export const GROUPS = {
     // unittests: RTST's own (tray, control panel, phone app); sharedtests: the shared engine's (Slice 368).
     unittests: { include: ['tests/Rtst/ReadTheStupidText.Tests/'] },
     sharedtests: { include: ['tests/Shared/Shared.Tests/', 'tests/Shared/Shared.Windows.Tests/'] },
+    // Slice 697: a new pin of the private book store (content.lock) starts tests.yml's `dino-content` job, which runs the Dino tests that read the pulled books (orphan clips).
+    // Ships nothing; the group only exists so tests.yml's pull_request.paths stay derived from GROUPS and contentChecks() can pick the job.
+    dinocontentlock: { include: ['content.lock'] },
     // The pin checker SherpaVersionPinTests runs, and the pin sites outside every other group (Slice 368): they select the shared suite only.
     sherpapins: { include: ['.github/scripts/check-sherpa-pins.mjs', 'src/Shared/AndroidSherpaPackaging.props', '.github/workflows/packs.yml', 'tools/dino/sound-words-test/requirements.txt'] },
     // Infrastructure is in `windows` too (RTST's suite builds on it); on its own it is shared code (Dino Reader on Windows reads with it).
@@ -318,6 +321,15 @@ export function testSuites(changedFiles) {
     const shared = code || g.sharedtests || g.sherpapins || linked;
     const rtst = g.core || g.documents || g.unittests || g.windows || g.android || g.ios || g.mobileshared || g.sharedroot || g.rtstrelease || linked;
     return { shared, rtst };
+}
+
+/**
+ * Slice 697: whether a pull request needs tests.yml's `dino-content` job: a change of the book-store pin (`content.lock`) puts new book files
+ * in front of the tests that read `content/dino` (an orphan clip fails the PR that makes it). Unknown (`null`) selects it (fail closed).
+ */
+export function contentChecks(changedFiles) {
+    if (changedFiles === null) return { dinocontent: true };
+    return { dinocontent: touchedGroups(changedFiles).dinocontentlock };
 }
 
 const appTagPattern = (prefix) => new RegExp(`^${prefix}(\\d+)\\.(\\d+)\\.(\\d+)$`);
@@ -525,7 +537,7 @@ export function parseLocalArgs(argv) {
 function mainLocal({ base, files, stdin, repoRoot, tests }) {
     const changedFiles = stdin ? readStdinFiles() : localChangedFiles(base, repoRoot);
     // Slice 368: `--tests` prints shared=<bool> and rtst=<bool> (and appends them to $GITHUB_OUTPUT), tests.yml's suite selection.
-    if (tests) return writeOutputs(testSuites(changedFiles));
+    if (tests) return writeOutputs({ ...testSuites(changedFiles), ...contentChecks(changedFiles) });
     if (files) {
         // `*` means unknown (git failed); an empty list prints nothing, so a clean tree is not mistaken for a failure.
         if (changedFiles === null) console.log('*');
