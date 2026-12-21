@@ -1,7 +1,7 @@
 ### Slice 665 — Dino: in reorder mode a half-second hold starts a drag; a quick swipe scrolls the shelf
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 *2026-12-18 plan-cleanup check: verdict keep open (not started). `git grep` on origin/main finds no 500 ms hold constant, long-press or `MinimumPressDuration` in `ShelfReorderTiles.cs` / `ShelfReorderView.cs`; the last change to the tiles file is Slice 628. Line 485 still says a plain touch drags at once. No outside waits; the owner's decision (2026-12-16) is recorded above, nothing to ask.*
 
