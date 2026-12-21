@@ -7,7 +7,9 @@
     "scripts-node": { "command": "node --test \".github/scripts/*.test.mjs\"" },
     "worker-node": { "command": "node --test \"worker/*.test.mjs\"" },
     "tools-node": { "command": "node --test \"tools/**/*.test.mjs\" \".claude/skills/**/*.test.mjs\" tests/skill-size.test.mjs" },
-    "tools-selftests": { "command": "pwsh -NoProfile -File tools/run-selftests-ci-form.ps1" }
+    "tools-selftests": { "command": "pwsh -NoProfile -File tools/run-selftests-ci-form.ps1" },
+    "desktop-open-book": { "command": "pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book" },
+    "desktop-page-turn": { "command": "pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn" }
   },
   "rules": [
     { "path": "**/*.md", "none": true, "why": "Markdown reaches no test (ship-targets IGNORED_PATTERNS); a SKILL.md has its own line below" },
@@ -37,6 +39,10 @@
     { "path": "src/**/*.csproj", "add": ["scripts-node"] },
     { "path": "src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs", "run": ["dino-tests", "shared-tests", "shared-windows-tests", "scripts-node"] },
     { "path": "src/Dino/DinoReader.Core/**", "run": ["dino-tests", "shared-tests", "shared-windows-tests"] },
+    { "path": "src/Dino/DinoReader.Core/PlaybackSteps.cs", "add": ["desktop-open-book", "desktop-page-turn"], "why": "the reading and playback core: also the open-book and page-turn checks in the desktop VM (owner's critical-file example, Slice 699; these checks run only on the PC, in the Hyper-V VM)" },
+    { "path": "src/Dino/DinoReader.Core/HighlightMarks.cs", "add": ["desktop-open-book", "desktop-page-turn"], "why": "the reading and playback core: also the open-book and page-turn checks in the desktop VM (Slice 699)" },
+    { "path": "src/Dino/DinoReader.Core/StorySegmenter.cs", "add": ["desktop-open-book", "desktop-page-turn"], "why": "the reading and playback core: also the open-book and page-turn checks in the desktop VM (Slice 699)" },
+    { "path": "src/Dino/DinoReader.Core/SegmentSlicer.cs", "add": ["desktop-open-book", "desktop-page-turn"], "why": "the reading and playback core: also the open-book and page-turn checks in the desktop VM (Slice 699)" },
     { "path": "src/Dino/DinoReader.App/**", "run": ["dino-tests", "shared-tests", "shared-windows-tests"] },
     { "path": "src/Dino/Branding/**", "run": ["dino-tests"] },
     { "path": "src/Rtst/**", "run": ["shared-tests", "shared-windows-tests"] },
