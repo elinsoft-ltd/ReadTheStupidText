@@ -64,6 +64,29 @@ public class TurkishLanguageTests
         }
     }
 
+    // The dotless I came from the device's own casing data: a culture named tr that cases like the invariant one stands in for it.
+    private sealed class TurkishWithoutCasingData() : CultureInfo("tr")
+    {
+        public override TextInfo TextInfo => InvariantCulture.TextInfo;
+    }
+
+    [Theory]
+    [InlineData("Kitaplar ve satın alma", "KİTAPLAR VE SATIN ALMA")]
+    [InlineData("ılık ışık", "ILIK IŞIK")]
+    public void Turkish_headings_do_not_depend_on_the_device_casing_data(string heading, string expected)
+    {
+        CultureInfo app = AppResources.Culture;
+        try
+        {
+            AppResources.UseCulture(new TurkishWithoutCasingData());
+            Assert.Equal(expected, HeadingText.Upper(heading));
+        }
+        finally
+        {
+            AppResources.UseCulture(app);
+        }
+    }
+
     [Theory]
     [InlineData("“Kim o?” diye Pip sordu.")]
     [InlineData("“Kim o?” diye sordu Pip.")]
