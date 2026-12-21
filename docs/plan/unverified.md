@@ -46,6 +46,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 694: Dino: marketing material, store pictures and picture logs move out of the public repo ([slice](slices/694-marketing-out-of-public-repo.md))
+- [session] A test flyer pack made in `D:\DinoMarketing` with `ad-builder` (needs ChatGPT in Chrome).
+- [session] A short reel rendered with `dino-reel` from a fresh emulator recording.
+- [session] The guard failing a sample PR that adds `docs/marketing/x.png`, run in CI.
+- [chrome] Part D: one real book picture drawn by the illustrator through the global ChatGPT drawer answers `SAVED`, `after-save.ps1` installs it and its row lands in `content/dino/<stem>/picture-log.jsonl` with `kept` (needs Chrome and the owner's ChatGPT session; restart Claude Code first so the global agents load).
+
 ### Slice 693: Dino: every new book gets its inside pictures, and the free preview works for members and in the child's language ([slice](slices/693-dino-preview-for-everyone.md))
 - [phone] A paid book already on the shelf shows no preview button (not reached in the device time limit; unit-covered by `FreePreviewTests.cs:112`).
 - [phone] A second quick language tap while the first switch is still loading (not reached in the device time limit; the gate is unit-tested only).
