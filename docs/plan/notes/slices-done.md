@@ -474,6 +474,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 676 | Dino iOS: every new App Store version carries the App Review notes from the repo | built, merged 2026-12-20 (#2295); takes effect when the iOS pipeline next runs it; two [session] checks left | #2295 | | [676](../slices/676-ios-version-carries-review-notes.md) |
 | 648 | Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts) | built (checks in unverified.md) | #2181, #2262, #2271, #2274, #2275, #2278, #2280, #2289 | | [648-dino-store-redesign.md](../slices/648-dino-store-redesign.md) |
 | 688 | Dino: a book's spoken title, ending and "now, the story" line can have a reading-only spelling (first use: Good Enough Farsi «کافی خوب») | built (tooling #2249, the owner's pick and clips live with #2282) | #2249, #2282 | | [688](../slices/688-dino-spoken-piece-reading-spelling.md) |
+| 689 | Dino: the big-shelf test hook lists its pretend books, so the iPhone subscription-end check can pass | built (flows only; PR #2309) | #2309 | | [689](../slices/689-dino-big-shelf-hook-lists-its-books.md) |
 
 ## Shared
 
