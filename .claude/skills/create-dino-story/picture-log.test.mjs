@@ -192,12 +192,19 @@ test('the book-store clone content/dino/.git is skipped: the checkout holding it
   const worktree = newRoot();
   fs.writeFileSync(path.join(worktree, '.git'), 'gitdir: D:/elsewhere/.git/worktrees/x');
   fs.mkdirSync(path.join(worktree, 'content', 'dino', '.git'), { recursive: true });
+  fs.writeFileSync(path.join(worktree, 'content.lock'), 'x\n');   // a pulled clone sits in a checkout that has the pin file (Slice 694 part E)
   assert.equal(add(worktree, '9', 'saved').status, 0);
   assert.equal(run(worktree, 'check', []).status, 0);
   const primary = newRoot();
   fs.mkdirSync(path.join(primary, '.git'));
   fs.mkdirSync(path.join(primary, 'content', 'dino', '.git'), { recursive: true });
+  fs.writeFileSync(path.join(primary, 'content.lock'), 'x\n');
   const refused = add(primary, '9', 'saved');
+  assert.equal(fs.existsSync(logPath(primary)), false);
+  const plain = newRoot();   // a folder that merely ends in content/dino, with a .git but no pin file beside it, is not a pulled clone: it counts as a checkout
+  fs.mkdirSync(path.join(plain, 'content', 'dino', '.git'), { recursive: true });
+  fs.mkdirSync(path.join(plain, '.git'));
+  assert.equal(add(plain, '9', 'saved').status, 1);
   assert.equal(refused.status, 1);
   assert.match(refused.stdout, /REFUSED/);
   assert.equal(fs.existsSync(logPath(primary)), false);

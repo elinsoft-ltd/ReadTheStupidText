@@ -215,15 +215,129 @@ test('log row (check pass 1): a failed small copy still points the saved row at 
   assert.equal(fs.existsSync(path.join(dir, 'high-res', row.kept)), true);
 });
 
-test('log row (finding 1): a log with no row for the staged picture warns, keeps the picture and exits 0', { skip: SKIP_PICS }, () => {
+test('log row (finding 1, Slice 694 part E): a log with no row for the staged picture warns, keeps the picture, prints SAVED and exits 2', { skip: SKIP_PICS }, () => {
   const dir = book();
   const target = path.join(dir, 'high-res', 'cand-3.jpg');
   const logFolder = tmp('log-');
   fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(path.join(tmp('elsewhere-'), 'x.jpg'), 1)}\n`);
   const run = afterStaged(stagedJpeg(), target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
-  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
   assert.match(run.stdout, /LOG WARNING/);
+  assert.match(run.stdout, /^SAVED .*cand-3\.jpg 900x1200/m);
+  assert.match(run.stderr, /picture log row was not updated/);
   assert.equal(fs.existsSync(target), true);
+});
+
+test('log row (check pass 2, finding 1): a log-row failure together with a failed small copy still names the row on stderr', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  fs.mkdirSync(path.join(dir, 'high-res', 'cand-3.small.jpg'));   // the small copy cannot be written over a folder
+  const logFolder = tmp('log-');
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(path.join(tmp('elsewhere-'), 'x.jpg'), 1)}\n`);   // no row for the staged picture
+  const run = afterStaged(stagedJpeg(), target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stderr, /no small copy/);
+  assert.match(run.stderr, /picture log row was not updated/);
+});
+
+test('log row (check pass 2, finding 1): a log-row failure together with a failed line-70 overlay still names the row on stderr', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  fs.mkdirSync(path.join(dir, 'high-res', 'cand-3.small.jpg.line70.png'));   // the overlay cannot be written over a folder
+  const logFolder = tmp('log-');
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(path.join(tmp('elsewhere-'), 'x.jpg'), 1)}\n`);
+  const run = afterStaged(stagedJpeg(), target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stderr, /line-70 overlay failed/);
+  assert.match(run.stderr, /picture log row was not updated/);
+});
+
+test('log row (Slice 694 part E): other rows stay byte-identical, the saved row keeps its other fields as written, no temp file is left', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const staged = stagedJpeg();
+  const logFolder = tmp('log-');
+  const other = `{"time":"t","page":9,"try":1,"event":"refused","reason":"a <b> & 'quote' \\u00e9 é","by":"drawer"}`;
+  const saved = `{"time":"t","stem":"s","page":3,"try":2,"event":"saved","file":${JSON.stringify(staged)},"reason":"x <y> 'z' é","by":"drawer"}`;
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${other}\n${saved}\n`);
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const lines = fs.readFileSync(path.join(logFolder, 'picture-log.jsonl'), 'utf8').split('\n');
+  assert.equal(lines[0], other);
+  assert.match(lines[1], /"reason":"x <y> 'z' é"/);
+  const row = JSON.parse(lines[1]);
+  assert.equal(row.file, target);
+  assert.equal(row.kept, 'tries/3-try2.jpg');
+  assert.deepEqual(fs.readdirSync(logFolder).filter((f) => f.includes('.new-')), []);
+});
+
+test('log row (Slice 694 part E): a saved row with no page is refused for its kept copy, the picture stays and the row is unchanged, exit 2', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const staged = stagedJpeg();
+  const logFolder = tmp('log-');
+  const row = JSON.stringify({ time: 't', stem: 's', try: 2, event: 'saved', file: staged, by: 'drawer' });
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${row}\n`);
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stdout, /no page or no try/);
+  assert.equal(fs.readFileSync(path.join(logFolder, 'picture-log.jsonl'), 'utf8'), `${row}\n`);
+  assert.equal(fs.existsSync(path.join(dir, 'high-res', 'tries', '-try2.jpg')), false);
+  assert.equal(fs.existsSync(target), true);
+});
+
+test('log row (Slice 694 part E): a row with an illegal path character does not fail the lookup of the right row', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const staged = stagedJpeg();
+  const logFolder = tmp('log-');
+  const bad = savedRow('C:/w/bad|name?.jpg', 1);
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(staged, 2)}\n${bad}\n`);
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const rows = fs.readFileSync(path.join(logFolder, 'picture-log.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(rows[0].kept, 'tries/3-try2.jpg');
+  assert.equal(rows[1].kept, undefined);
+});
+
+test('log row (Slice 694 part E): a failed small copy removes the page\'s stale small copy', { skip: SKIP_PICS || (process.platform !== 'win32' && 'read-only attribute needs Windows') }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const stale = path.join(dir, 'high-res', 'cand-3.small.jpg');
+  fs.writeFileSync(stale, 'OLD SMALL');
+  fs.chmodSync(stale, 0o444);   // the new small copy cannot overwrite a read-only file
+  const run = afterStaged(stagedJpeg(), target, '-BackupFolder', tmp('backups-'));
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stdout, /small copy failed/);
+  assert.equal(fs.existsSync(stale), false);
+});
+
+test('log folder (Slice 694 part E): `\\foo` and `C:foo` are not absolute and are refused', { skip: SKIP_PICS }, () => {
+  for (const relative of ['\\foo', 'C:foo']) {
+    const staged = stagedJpeg();
+    const run = afterStaged(staged, path.join(book(), 'high-res', 'cand-3.jpg'), '-BackupFolder', tmp('backups-'), '-LogFolder', relative);
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.match(run.stderr + run.stdout, /REFUSED[^]*absolute/);
+    assert.equal(fs.existsSync(staged), true);
+  }
+});
+
+test('content/dino clone (Slice 694 part E): a log folder in a worktree\'s clone is allowed, in the primary checkout\'s clone it is refused', { skip: SKIP_PICS }, () => {
+  const worktree = tmp('wt-');
+  fs.writeFileSync(path.join(worktree, '.git'), 'gitdir: elsewhere');   // a worktree's .git is a file
+  fs.mkdirSync(path.join(worktree, 'content', 'dino', '.git'), { recursive: true });
+  const primary = tmp('pri-');
+  fs.mkdirSync(path.join(primary, '.git'));   // a primary checkout's .git is a folder
+  fs.mkdirSync(path.join(primary, 'content', 'dino', '.git'), { recursive: true });
+  for (const root of [worktree, primary]) fs.writeFileSync(path.join(root, 'content.lock'), 'x\n');   // a pulled clone sits beside the pin file
+  const dino = (root) => path.join(root, 'content', 'dino', 's');
+  const ok = afterStaged(stagedJpeg(), path.join(book(), 'high-res', 'cand-3.jpg'), '-BackupFolder', tmp('backups-'), '-LogFolder', dino(worktree));
+  assert.doesNotMatch(ok.stderr + ok.stdout, /REFUSED: the log folder/);
+  const staged = stagedJpeg();
+  const refused = afterStaged(staged, path.join(book(), 'high-res', 'cand-3.jpg'), '-BackupFolder', tmp('backups-'), '-LogFolder', dino(primary));
+  assert.equal(refused.status, 1, refused.stdout + refused.stderr);
+  assert.match(refused.stderr + refused.stdout, /REFUSED: the log folder/);
+  assert.equal(fs.existsSync(staged), true);
 });
 
 test('line-70 failure (finding 2): the picture is in place, the SAVED line is printed with the failure, exit 2 not 1', { skip: SKIP_PICS }, () => {

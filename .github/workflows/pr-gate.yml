@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: Check that no book file is tracked
+      - name: Check that no book file or moved marketing or book-note file is tracked
         run: node .github/scripts/check-no-tracked-books.mjs
 
   all-checks:

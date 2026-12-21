@@ -88,7 +88,8 @@ jobs:
           if echo "$changed" | grep -qE '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)'; then echo "bucketproof=true" >> "$GITHUB_OUTPUT"; else echo "bucketproof=false" >> "$GITHUB_OUTPUT"; fi
           if [ -s "$RUNNER_TEMP/content-lock-paths.txt" ]; then
             # The same picture-only rule as the `paths` filter above: pictures, high-res, characters, root jpgs and art.md run nothing.
-            moved="$(grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" || true)"
+            moved="$(grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" | grep -vE '^content/dino/[^/]+/(picture-log\.jsonl|original\.md|[^/]*-notes\.md|[^/]*review\.md)$' || true)"
+            # Slice 694 part E: the second grep drops the moved picture logs, originals and review notes too, so a picture approval or a note change starts no audio job.
             changed="$(printf '%s\n' "$changed" | grep -vx 'content.lock' || true)"
             changed="$(printf '%s\n%s\n' "$changed" "$moved")"
           fi

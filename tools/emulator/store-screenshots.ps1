@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Slice 291 item 5 (Android part): takes the Play store screenshots of one app on one emulator with the scripted flows .maestro/<app>/store-shot-<form>.yaml
-  and writes them to <marketing repo>/store-listings/screenshots/<app>/<form>/<shot>.png (marketing repo: env DINO_MARKETING_REPO, default D:\DinoMarketing). -Serial must match -Form (the tablet AVD for tablet, a phone AVD for phone).
+  and writes them to <marketing repo>/store-listings/screenshots/<app>/<form>/<shot>.png (marketing repo: env DINO_MARKETING_REPO, default D:\DinoMarketing). -Serial must match -Form (the tablet AVD for tablet, a phone AVD for phone). The folder must exist (the real run stops with exit 1 when it does not).
+  The bar heights (frame-info.json) go to the tracked docs/store-listings/screenshots/<app>/<form>/ of this repo, or, with a custom -OutRoot, beside the shots (the tracked copy is then left alone).
 .DESCRIPTION
   The flows live in .maestro/<app>/needs-file/ (run by name only, so a normal run-flows.ps1 run skips them); the shots a flow takes are the `- takeScreenshot: store-<app>-<form>-<n>-<screen>` lines of that flow, in order (the flow lint exempts store-shot-* flows from screenshot-frames.json).
   The emulator is the one run-flows.ps1 drives: -Serial emulator-5554 is instance 1 (a phone AVD), emulator-5558 is instance 3 (the tablet AVD RTST_Tablet); without -Serial the form picks it
@@ -30,6 +31,7 @@ $requestedSerial = $Serial
 . (Join-Path $PSScriptRoot 'contact-sheet.ps1')   # dot-sourced: Get-MaestroToolsDir only
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 # Slice 694 part B: the pictures live in the private marketing repo (env DINO_MARKETING_REPO, default D:\DinoMarketing).
+$customOutRoot = [bool]$OutRoot   # a custom -OutRoot (a test run) must not overwrite the tracked frame-info.json of this repo
 if (-not $OutRoot) { $marketingRepo = if ($env:DINO_MARKETING_REPO) { $env:DINO_MARKETING_REPO } else { 'D:\DinoMarketing' }; $OutRoot = Join-Path $marketingRepo 'store-listings\screenshots' }
 # Slice 433: the frame sizes (Get-FrameSpec, Get-BandHeight) come from store-frames.ps1 (no param block, so nothing of this script's scope is reset), the same numbers store-captions.ps1 cuts the frame with.
 . (Join-Path $PSScriptRoot 'store-frames.ps1')
@@ -286,6 +288,7 @@ if ($DryRun) {
     exit 0
 }
 
+if (-not (Test-Path -LiteralPath $OutRoot -PathType Container)) { Write-Host "STORE SHOTS: the shots folder $OutRoot does not exist (check out the private marketing repo at D:\DinoMarketing, set DINO_MARKETING_REPO, or pass -OutRoot); nothing was run."; exit 1 }
 $toolsDir = Get-MaestroToolsDir $repoRoot $env:MAESTRO_HOME
 $roots = @((Join-Path $toolsDir "maestro-home\i$instance"), (Join-Path $toolsDir "maestro-out\i$instance"))   # this emulator's folders only: another instance's run of the same flow must not be picked up
 if (-not (Set-ProcessJavaHome)) { exit $script:ExitJdkNotFound }   # Slice 449: a dead JAVA_HOME is replaced for this process before the emulator is touched (run-flows.ps1 repeats it); no JDK stops here with one line (exit 7)
@@ -338,6 +341,9 @@ $sizeProblems = @(Get-RawShotSizeProblems $names $outDir $wmSize)
 if ($sizeProblems.Count -gt 0) { Write-Host "STORE SHOTS: $($sizeProblems -join '; '). The display size did not take: the frame would fail. Nothing was framed."; exit 1 }
 # Shots of an earlier set (other names, e.g. the five-shot set of Slice 291) would have no caption line: they leave the folder.
 Get-ChildItem $outDir -Filter 'store-*.png' -File | Where-Object { $names -notcontains $_.BaseName } | Remove-Item -Force
-@{ statusBarPx = $bars.StatusPx; navBarPx = $bars.NavPx; wmSize = "$($wmSize[0])x$($wmSize[1])" } | ConvertTo-Json | Set-Content (Join-Path $repoRoot "docs\store-listings\screenshots\$App\$Form\frame-info.json") -Encoding UTF8   # stays in this repo (Slice 694 part B)
+# The default run writes the tracked copy in this repo (Slice 694 part B; store-captions.ps1 reads it); a custom -OutRoot run writes it beside its own shots, and the folder is made when the app/form has none yet.
+$frameInfoDir = if ($customOutRoot) { $outDir } else { Join-Path $repoRoot "docs\store-listings\screenshots\$App\$Form" }
+New-Item -ItemType Directory -Force -Path $frameInfoDir | Out-Null
+@{ statusBarPx = $bars.StatusPx; navBarPx = $bars.NavPx; wmSize = "$($wmSize[0])x$($wmSize[1])" } | ConvertTo-Json | Set-Content (Join-Path $frameInfoDir 'frame-info.json') -Encoding UTF8
 Write-Host "STORE SHOTS: $($names.Count) PNG(s) written to $outDir (frame-info.json holds the bar heights store-captions.ps1 cuts off)"
 exit 0

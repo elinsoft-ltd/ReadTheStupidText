@@ -1,7 +1,7 @@
 // Measures one dino-story-illustrator run from its subagent transcript (a .jsonl under
 // ~/.claude/projects/<project>/<session>/subagents/). Dependency-free Node (Slice 356).
 // Usage: node illustrator-usage.mjs <subagent.jsonl> [more.jsonl ...]
-// Slice 499: pass the illustrator's transcript and every `gemini-draw` transcript it started (their brief opens with `GEMINI-DRAW BRIEF`);
+// Slice 499: pass the illustrator's transcript and every draw-agent transcript it started (their brief opens with `CHATGPT-DRAW BRIEF`, or `GEMINI-DRAW BRIEF` in older ones);
 // after the per-run reports it prints turns and tokens by model and the tokens per picture. The first-turn context of a draw run is the
 // "context first" line of its own report (the target is below 40k).
 // Prints turns, context size (first, median, peak, last), cache reads, image blocks by kind, calls by tool,
@@ -56,12 +56,14 @@ async function readRun(file) {
   return run;
 }
 
-// Slice 499: the illustrator starts one `gemini-draw` agent per picture; its brief opens with this marker line, so its transcript is told apart
-// from the illustrator's own even when both are passed in one list.
+// Slice 499: the illustrator starts one draw agent per picture; its brief opens with a marker line, so its transcript is told apart
+// from the illustrator's own even when both are passed in one list. Slice 694 part E: the drawer is `chatgpt-draw` now (`CHATGPT-DRAW BRIEF`);
+// the older `GEMINI-DRAW BRIEF` still counts for transcripts made before.
 export const DRAW_BRIEF_MARKER = 'GEMINI-DRAW BRIEF';
+export const CHATGPT_DRAW_BRIEF_MARKER = 'CHATGPT-DRAW BRIEF';
 function hasDrawMarker(content) {
   const text = typeof content === 'string' ? content : (Array.isArray(content) ? content.filter(p => p.type === 'text').map(p => p.text).join('\n') : '');
-  return text.includes(DRAW_BRIEF_MARKER);
+  return text.includes(DRAW_BRIEF_MARKER) || text.includes(CHATGPT_DRAW_BRIEF_MARKER);
 }
 export const roleOf = content => (hasDrawMarker(content) ? 'draw' : 'illustrator');
 
@@ -139,7 +141,7 @@ function recordResult(run, entry, block, toolUses) {
   const parts = Array.isArray(block.content) ? block.content : [];
   const call = toolUses[block.tool_use_id];
   if (call && /javascript_tool/.test(call.name)) recordScriptResult(run, entry, block);
-  // Only the full `gemini-step.ps1 save` shape counts (SAVED <path> <WxH> <bytes> ...); every try of a page saves to the same path, so the bytes tell the tries apart.
+  // Only the full `after-save.ps1` shape counts (SAVED <path> <WxH> <bytes> bytes | small ...; the drawer's own staging line has no WxH); every try of a page saves to the same path, so the bytes tell the tries apart.
   for (const match of resultValue(block.content).matchAll(/^SAVED (\S+) \d+x\d+ (\d+)/gm)) run.savedPaths.add(`${match[1]}|${match[2]}`);
   const kind = imageKind(call);
   for (const part of parts) {
