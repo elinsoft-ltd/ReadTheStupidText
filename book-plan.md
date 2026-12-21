@@ -35,17 +35,17 @@ product), and **its row is removed from this file** in the same docs change. Git
   illustrators already running finish the page group they are on, no new group starts for it, and the priority book
   takes the slot. When the priority book reaches `waiting-for-final-approval`, the paused book goes back to
   `illustrating` before any other book.
-- **What the owner reads in `draft-review` (owner, 2026-12-17, replacing the 2026-11-30 flow).** `docs/books/<stem>/original.md` keeps the source
+- **What the owner reads in `draft-review` (owner, 2026-12-17, replacing the 2026-11-30 flow).** `content/dino/<stem>/original.md` keeps the source
   text with where it came from and why it is free to use. The writer writes the English (`story.md`) and only the
   Farsi translation. **No audio is rendered in this state.** The owner gets one private page (Artifact) with the
   original tale in full, what changed from it (each change marked as forced by a named owner rule, or as the writer's own choice
   that needs the owner's OK), the English and the Farsi side by side per page, and voice suggestions per character
   (a written reason, plus short samples of voices that already exist from earlier books; three candidates for a character
   no earlier voice fits). The owner corrects the text and picks the voices on that page. The Farsi uses
-  `docs/books/fa-glossary.md`: plain Farsi words (sailor is «ملوان», not «بحری») and every name with its vowel marks;
+  `.claude/skills/create-dino-story/fa-glossary.md`: plain Farsi words (sailor is «ملوان», not «بحری») and every name with its vowel marks;
   each book's names are added to it.
 - **Series keep their voices (owner, 2026-12-17).** A row in a series carries `series: <name>` as an item in its State cell
-  (like `access: free`). The series' voices live in `docs/books/series/<name>-voices.md`, written when the first book of
+  (like `access: free`). The series' voices live in `.claude/skills/create-dino-story/series/<name>-voices.md`, written when the first book of
   the series has its voices approved. A later book of the series takes those voices without a question; the page asks
   only about new characters and shows each reused voice as "fixed by the series". The owner may override one on purpose.
 - **`story-approved` to `listening-review` (owner, 2026-12-17).** Only after the owner says the text and the characters are OK does
@@ -80,4 +80,4 @@ product), and **its row is removed from this file** in the same docs change. Git
 | 13 | The Fisherman and His Wife | `fisherman-and-his-wife` | `planned` | 6-8 | Brothers Grimm, tale 19 (written down from Philipp Otto Runge's Low German telling, 1812) | A fisherman lets a magic fish go; his wife sends him back to wish for a bigger house, then a castle, then more, until it all vanishes and they are happy again in their little hut; nobody hurt, no storm danger | | 2026-11-29 |
 
 The writer checks each source text and its public-domain status before a book moves to `draft-review`, and writes
-both into `docs/books/<stem>/original.md`.
+both into `content/dino/<stem>/original.md`.

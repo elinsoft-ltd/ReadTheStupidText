@@ -55,7 +55,7 @@ name: iOS shelf reorder, pan, Done keeps the order
 - assertVisible:
     id: ReorderCancel
 - takeScreenshot: ios-reorder-layer
-# The touch drag on a cover (no hold): the mode stays open and the Done button is still there.
+# Slice 665: a quick swipe on a cover is not a drag (a drag needs a 500 ms hold, which Maestro cannot make): the mode stays open and the Done button is still there.
 - swipe:
     from:
       id: ReorderCover

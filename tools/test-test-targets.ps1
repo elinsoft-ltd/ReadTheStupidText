@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Self-test for test-targets.ps1 -Checks (Slice 207): which dotnet build and dotnet test lines a diff names. Needs node (ship-targets.mjs) and no device.
+  Self-test for test-targets.ps1 -Checks (Slice 207, Slice 699 part B): which build, test and check lines a diff names. The test lines come from
+  .claude/test-map.json through .github/scripts/test-map.mjs. Needs node and no device.
   Run it in both `powershell` (5.1) and `pwsh`.
 #>
 $ErrorActionPreference = 'Stop'
@@ -21,9 +22,19 @@ function Assert-Lines([string]$Name, [string[]]$Files, [string[]]$Expected) {
 
 $dinoAndroid = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-android'
 $dinoWindows = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-windows10.0.19041.0 -p:IncludeAndroid=false -p:Platform=x64'
+# The test commands are the `command` of each group in .claude/test-map.json; the lines come out in the order pick prints the groups (by group name).
 $dinoTests = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj'
 $sharedTests = 'dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj'
 $sharedWinTests = 'dotnet test tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj'
+$scriptsNode = 'node --test ".github/scripts/*.test.mjs"'
+$workerNode = 'node --test "worker/*.test.mjs"'
+$toolsNode = 'node --test "tools/**/*.test.mjs" ".claude/skills/**/*.test.mjs" tests/skill-size.test.mjs'
+$toolsSelftests = 'pwsh -NoProfile -File tools/run-selftests-ci-form.ps1'
+$desktopOpenBook = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book'   # Slice 699 part D: desktop checks
+$desktopPageTurn = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn'
+$dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests"'   # Slice 697 / 699 part C: a book pin (content.lock) runs only this
+# The list's own order: what an unknown or unreadable change prints. The two desktop-VM groups are `manual` (a check that needs a PC run), so an unknown file never selects them (Slice 699 part C).
+$allGroups = @($dinoTests, $sharedTests, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $toolsSelftests, $dinoContent)
 
 # Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
 function Assert-NoRtst([string]$Name, [string[]]$Files) {
@@ -42,43 +53,72 @@ Assert-NoRtst 'a DinoReader.Core file' @('src/Dino/DinoReader.Core/A.cs')
 Assert-NoRtst 'a shared build input' @('Directory.Build.props')
 Assert-NoRtst 'the shared fake files' @('tests/Shared/Shared.Tests/TestFakes.cs', 'tests/Shared/Shared.Tests/TranslationFakes.cs')
 Assert-NoRtst 'an unreadable change' @('*')
-Assert-Lines 'Dino.Core reaches the Dino and shared tests (the repo-wide guards scan it) and the Dino builds only' @('src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests)
-Assert-Lines 'Slice 616: an RTST tray file prints nothing to run (RTST is parked)' @('src/Rtst/ReadTheStupidText.Windows.Tray/A.cs') @()
+Assert-NoRtst 'an unknown file (every group runs)' @('weird/never-listed.bin')
+Assert-Lines 'Dino.Core reaches the Dino and shared tests (the repo-wide guards scan it) and the Dino builds only' @('src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests, $sharedTests, $sharedWinTests)
+Assert-Lines 'Slice 616: an RTST tray file prints nothing to run (RTST is dropped)' @('src/Rtst/ReadTheStupidText.Windows.Tray/A.cs') @()
 Assert-Lines 'Slice 616: an RTST App file prints nothing to run' @('src/Rtst/ReadTheStupidText.App/A.xaml.cs') @()
 Assert-Lines 'Slice 616: the RTST solution file prints nothing to run' @('ReadTheStupidText.Rtst.slnx') @()
-Assert-Lines 'Slice 616: an RTST file next to a Dino file leaves only the Dino checks' @('src/Rtst/ReadTheStupidText.Mobile/A.cs', 'src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests)
-Assert-Lines 'Slice 616: TestFakes.cs (a Shared.Tests file the parked RTST tests link) runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/TestFakes.cs') @($sharedTests, $sharedWinTests)
+Assert-Lines 'Slice 616: an RTST file next to a Dino file leaves only the Dino checks' @('src/Rtst/ReadTheStupidText.Mobile/A.cs', 'src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests, $sharedTests, $sharedWinTests)
+Assert-Lines 'Slice 616: TestFakes.cs (a Shared.Tests file) runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/TestFakes.cs') @($sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 616: MainThreadStub.cs runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/MainThreadStub.cs') @($sharedTests, $sharedWinTests)
-Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) with no Dino build (Slice 633 item 5: Dino links no engine on Android since Slice 305)' @('src/Shared/AndroidSherpaPackaging.props') @($sharedTests, $sharedWinTests)
+Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) and the script tests, with no Dino build (Slice 633 item 5)' @('src/Shared/AndroidSherpaPackaging.props') @($scriptsNode, $sharedTests, $sharedWinTests)
 Assert-Lines 'a Shared.Tests file runs the shared tests with no build' @('tests/Shared/Shared.Tests/A.cs') @($sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only shared tests, with no build' @('tests/Shared/Shared.Windows.Tests/A.cs') @($sharedWinTests)
 Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests)
-Assert-Lines 'Slice 616: an RTST test file prints nothing to run (RTST is parked)' @('tests/Rtst/ReadTheStupidText.Tests/A.cs') @()
-Assert-Lines 'test tooling alone names no build or test line' @('tools/lease-common.ps1') @()
+Assert-Lines 'Slice 616: an RTST test file prints nothing to run (RTST is dropped)' @('tests/Rtst/ReadTheStupidText.Tests/A.cs') @()
+Assert-Lines 'test tooling alone names no build line and runs the tool tests and self-tests' @('tools/lease-common.ps1') @($toolsNode, $toolsSelftests)
 $lintFlows = 'pwsh -NoProfile -Command ./tools/emulator/lint-flows.ps1'
 $lintSelfTest = 'pwsh -NoProfile -Command ./tools/emulator/test-lint-flows.ps1'
 $contactSheet = 'pwsh -NoProfile -Command ./tools/emulator/test-contact-sheet.ps1'
 $selfTests = @($lintFlows, $lintSelfTest, $contactSheet)
-Assert-Lines 'Slice 376 item 4: a flow edit names the flow lint and the self-tests, no build' @('.maestro/dino/back-cover.yaml') $selfTests
-Assert-Lines 'Slice 376 item 4: an RTST flow edit names them too' @('.maestro/rtst/speed.yaml') $selfTests
-Assert-Lines 'Slice 376 item 4: a manifest edit names them' @('tools/emulator/screenshot-frames.json') $selfTests
-Assert-Lines 'Slice 376 item 8: a lint fixture names them' @('tools/emulator/fixtures/lint/shot-listed.yaml') $selfTests
-Assert-Lines 'Slice 376 item 8: the lint self-test names them' @('tools/emulator/test-lint-flows.ps1') $selfTests
-Assert-Lines 'Slice 376 item 8: common.ps1 (dot-sourced by the lint) names them' @('tools/emulator/common.ps1') $selfTests
+Assert-Lines 'Slice 376 item 4: a flow edit names the flow lint and the self-tests, no build' @('.maestro/dino/back-cover.yaml') (@($toolsSelftests) + $selfTests)
+Assert-Lines 'Slice 376 item 4: an RTST flow edit names them too' @('.maestro/rtst/speed.yaml') (@($toolsSelftests) + $selfTests)
+Assert-Lines 'Slice 376 item 4: a manifest edit names them' @('tools/emulator/screenshot-frames.json') (@($toolsNode, $toolsSelftests) + $selfTests)
+Assert-Lines 'Slice 376 item 8: a lint fixture names them' @('tools/emulator/fixtures/lint/shot-listed.yaml') (@($toolsNode, $toolsSelftests) + $selfTests)
+Assert-Lines 'Slice 376 item 8: the lint self-test names them' @('tools/emulator/test-lint-flows.ps1') (@($toolsNode, $toolsSelftests) + $selfTests)
+Assert-Lines 'Slice 376 item 8: common.ps1 (dot-sourced by the lint) names them' @('tools/emulator/common.ps1') (@($toolsNode, $toolsSelftests) + $selfTests)
 $publicName = 'node tools/dino/check-public-name.mjs'
-Assert-Lines 'Slice 635 item 65: a store-listing note names the public-name check, no build' @('docs/store-listings/dino/app-review-notes.md') @($publicName)
-Assert-Lines 'Slice 635 item 65: a site page names the public-name check, no build' @('site/index.html') @($publicName)
+Assert-Lines 'Slice 699: a store-listing note reaches no test, and still names the public-name check, no build' @('docs/store-listings/dino/app-review-notes.md') @($publicName)
+Assert-Lines 'Slice 635 item 65: a site page names the Worker tests and the public-name check, no build' @('site/index.html') @($workerNode, $publicName)
 Assert-Lines 'Slice 635 item 65: PRIVACY.md names the public-name check' @('PRIVACY.md') @($publicName)
 Assert-Lines 'Slice 635 item 65: the Alexa skill package names the public-name check' @('alexa/skill-package/skill.json') @($publicName)
 Assert-Lines 'Slice 635 item 65: a slice file names the public-name check' @('docs/plan/slices/635-feedback-loop-2026-12-12-0955-leftovers.md') @($publicName)
-Assert-Lines 'Slice 635 item 65: a book.json names the public-name check' @('content/dino/some-book/book.json') @($dinoTests, $publicName)
-Assert-Lines 'Slice 675 part D: a new pin (content.lock) names the Dino suite and the public-name check, as the books did' @('content.lock') @($dinoTests, $publicName)
-Assert-Lines 'Slice 635 item 65: a Worker source file names the public-name check' @('worker/sonos.ts') @($publicName)
-Assert-Lines 'Slice 635 item 65: the check itself names the public-name check' @('tools/dino/check-public-name.mjs') @($publicName)
-Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') ($selfTests + @($publicName))
+Assert-Lines 'Slice 675 part D: a new pin (content.lock) names only the orphan-clip test (Slice 697) and the public-name check, never the full Dino suite' @('content.lock') @($dinoContent, $publicName)
+Assert-Lines 'Slice 635 item 65: a Worker source file names the Worker tests and the public-name check' @('worker/sonos.ts') @($workerNode, $publicName)
+Assert-Lines 'Slice 635 item 65: the check itself names the tool tests, the self-tests and the public-name check' @('tools/dino/check-public-name.mjs') @($toolsNode, $toolsSelftests, $publicName)
+Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') (@($toolsSelftests) + $selfTests + @($publicName))
 Assert-Lines 'Slice 635 item 65: a non-Dino store-listing file names no public-name check' @('docs/store-listings/other/notes.txt') @()
-Assert-Lines 'a shared build input names every Dino build and every test project' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests)
-Assert-Lines 'an unreadable change names every Dino check' @('*') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests, $lintFlows, $lintSelfTest, $contactSheet, $publicName)
+Assert-Lines 'a shared build input names every Dino build and the Dino, shared and script tests' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $dinoTests, $scriptsNode, $sharedTests, $sharedWinTests)
+Assert-Lines 'an unreadable change names every Dino build, every test group and every self-check' @('*') (@($dinoAndroid, $dinoWindows) + $allGroups + $selfTests + @($publicName))
+Assert-Lines 'Slice 699: a file no line matches (UNKNOWN) names every test group, the program rule' @('weird/never-listed.bin') $allGroups
+Assert-Lines 'Slice 699: a docs-only change names no test' @('docs/notes/x.txt') @()
+
+# The unknown-file note is printed (host output, not part of the lines): it names the file so a person adds a line.
+$unknownNote = (& $script -Checks -Files @('weird/never-listed.bin') 6>&1 | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object { "$_" }) -join "`n"
+if ($unknownNote -notmatch 'UNKNOWN files.*weird/never-listed\.bin') { $failed++; Write-Host "FAIL: the unknown-file note is missing; got: $unknownNote" }
+
+# Review finding 1: a change set too long for one command line (600 paths of about 100 characters) is sent to pick in batches and still gives the right lines.
+$bigDino = 1..300 | ForEach-Object { 'tests/Dino/DinoReader.Tests/' + ('Long' * 15) + "$_.cs" }
+$bigShared = 1..300 | ForEach-Object { 'tests/Shared/Shared.Windows.Tests/' + ('Long' * 15) + "$_.cs" }
+Assert-Lines 'Slice 699 review 1: a 600-path change set (over one command line) picks the Dino and Windows-only shared tests' (@($bigDino) + @($bigShared)) @($dinoTests, $sharedWinTests)
+
+# Review finding 1: a pick that fails prints every group with a note, even with $ErrorActionPreference = 'Stop'. The fixture repo has a test-map.mjs that exits 3.
+$fixture = Join-Path (Join-Path $PSScriptRoot '..') ('tmp/selftest-pick-fail-' + [guid]::NewGuid().ToString('N'))
+$fixtureScripts = Join-Path $fixture '.github/scripts'
+$fixtureClaude = Join-Path $fixture '.claude'
+New-Item -ItemType Directory -Force -Path $fixtureScripts, $fixtureClaude | Out-Null
+try {
+    Set-Content -LiteralPath (Join-Path $fixtureScripts 'test-map.mjs') -Value 'process.exit(3);'
+    Set-Content -LiteralPath (Join-Path $fixtureScripts 'ship-targets.mjs') -Value 'process.exit(0);'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') -Destination (Join-Path $fixtureClaude 'test-map.json')
+    $failLines = @(& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>$null | ForEach-Object { "$_" } | Where-Object { $allGroups -contains $_ })
+    if (($failLines -join "`n") -ne ($allGroups -join "`n")) { $failed++; Write-Host "FAIL: a failing pick should print every group; got: $($failLines -join ' | ')" }
+    $failNote = (& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>&1 | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object { "$_" }) -join "`n"
+    if ($failNote -notmatch 'test-map\.mjs pick failed.*every test group runs') { $failed++; Write-Host "FAIL: the pick-failure note is missing; got: $failNote" }
+} finally {
+    Remove-Item -LiteralPath (Join-Path $fixtureScripts 'test-map.mjs'), (Join-Path $fixtureScripts 'ship-targets.mjs'), (Join-Path $fixtureClaude 'test-map.json') -Force
+    Remove-Item -LiteralPath $fixtureScripts, $fixtureClaude, (Join-Path $fixture '.github'), $fixture -Force
+}
 
 $infra = Get-CheckLines @('src/Shared/Sirous.Reading.Infrastructure/A.cs')
 if ($infra -notcontains $dinoTests) { $failed++; Write-Host "FAIL: Infrastructure (used by Dino's Windows head) is missing [$dinoTests]; got: $($infra -join ' | ')" }

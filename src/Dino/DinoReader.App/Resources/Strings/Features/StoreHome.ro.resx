@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Romanian, machine draft, for native review -->
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Cărți gratuite</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Citește-le gratuit</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>RECOMANDĂRI</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Nou luna aceasta</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>Preferatele copiilor</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Citite iar și iar de copiii Dino</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Cele mai cumpărate de părinți</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>CAUTĂ DUPĂ TEMĂ</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>De culcare</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Animale</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>Amuzante</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>Basme</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>Povești scurte</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>Vezi tot</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Vezi toate ({0})</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>Adaugă filtru</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Filtrează cărțile</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>Filtre</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>Șterge tot</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>TEME</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>VÂRSTĂ</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>PREȚ</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>Arată cărțile ({0})</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>Arată 1 carte</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>Cărți: {0}</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>1 carte</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>Nu sunt pe raftul meu</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>Nicio carte nu se potrivește cu aceste filtre. Elimină unul ca să vezi mai multe.</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Elimină filtrul {0}</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, activat</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, dezactivat</value></data>
+</root>

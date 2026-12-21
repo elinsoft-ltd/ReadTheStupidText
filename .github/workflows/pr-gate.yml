@@ -36,8 +36,19 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: Check that no book file is tracked
+      - name: Check that no book file or moved marketing or book-note file is tracked
         run: node .github/scripts/check-no-tracked-books.mjs
+
+  # Slice 699 part C3: on every pull request: each tracked file needs a line in .claude/test-map.json (what tests it needs, or "none"). A file no line matches fails here and is named;
+  # fix it by adding a line to the list. Checkout only, no setup: node is on the runner. `all-checks` below waits for this job like any other check.
+  test-map-check:
+    name: test-map-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that every tracked file has a line in the test list
+        run: node .github/scripts/test-map.mjs check
 
   all-checks:
     name: all-checks

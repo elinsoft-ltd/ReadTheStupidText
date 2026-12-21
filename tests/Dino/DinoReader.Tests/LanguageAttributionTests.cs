@@ -247,6 +247,15 @@ public class LanguageAttributionTests
     }
 
     [Fact]
+    public void Turkish_speaker_tag_names_the_speaker_after_the_quote()
+    {
+        AttributionResult result = Run("tr", "“Buraya gel,” dedi Elif.\n“Kim o?” diye sordu Ali.");
+
+        List<string?> speakers = result.Segments.Where(s => s.Kind == SegmentKind.Quote).Select(s => s.CharacterId).ToList();
+        Assert.Equal(new string?[] { "Elif", "Ali" }, speakers);
+    }
+
+    [Fact]
     public void Spanish_name_endings_are_a_last_resort_for_gender()
     {
         AttributionResult result = Run("es", "—Hola —dijo Conejo.\n—Adiós —dijo Ardilla.");

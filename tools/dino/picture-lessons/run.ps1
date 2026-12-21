@@ -77,19 +77,37 @@ function Get-RunCommand([string]$worktree, [string]$log) {
 # node and npm print progress to stderr: under Stop, 5.1 would abort a good run on it, so only the exit code decides.
 function Invoke-ContentPull([string]$worktree) {
   foreach ($tool in 'node', 'npm') {
-    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not on PATH" }
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "the tool check failed: $tool is not on PATH" }
   }
   Push-Location -LiteralPath $worktree
   $savedPreference = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
   try {
+    Write-Host 'picture-lessons run: installing the content tool (npm ci) ...'
     $global:LASTEXITCODE = 0
-    $out = & npm ci --prefix tools/dino/content --no-audit --no-fund 2>&1 | ForEach-Object { "$_" }
-    if ($LASTEXITCODE -ne 0) { throw "npm ci exited $($LASTEXITCODE): $(@($out | Select-Object -Last 5) -join ' | ')" }
+    $out = & npm ci --prefix tools/dino/content --ignore-scripts --no-audit --no-fund 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) { throw "the npm ci step failed (exit $($LASTEXITCODE)): $(Get-UsefulLines $out)" }
+    # The pull takes the commit pinned in content.lock, so rows pushed to the private store after that pin arrive on the next run (known).
+    Write-Host 'picture-lessons run: pulling the picture logs (content.mjs pull --include */picture-log.jsonl) ...'
+    $global:LASTEXITCODE = 0
     $out = & node tools/dino/content/content.mjs pull --dir content/dino --lock content.lock --include '*/picture-log.jsonl' 2>&1 | ForEach-Object { "$_" }
-    if ($LASTEXITCODE -ne 0) { throw "content.mjs pull exited $($LASTEXITCODE): $(@($out | Select-Object -Last 5) -join ' | ')" }
+    if ($LASTEXITCODE -ne 0) { throw "the content.mjs pull step failed (exit $($LASTEXITCODE)): $(Get-UsefulLines $out)" }
   }
   finally { $ErrorActionPreference = $savedPreference; Pop-Location }
+}
+
+# The last few lines of a tool's output that say something: blank lines and npm's warn / notice lines are dropped.
+function Get-UsefulLines($lines) {
+  $useful = @($lines | Where-Object { $_ -and $_.Trim() -and $_ -notmatch '^npm (warn|notice)' })
+  return (@($useful | Select-Object -Last 5) -join ' | ')
+}
+
+# Removes the fresh worktree and its branch after a failed step; returns the text to add to the failure message, saying what was really removed.
+function Remove-NewRun([string]$worktree, [string]$branch) {
+  $removed = Invoke-GitCapture $script:repoRoot @('worktree', 'remove', '--force', $worktree)
+  $dropped = Invoke-GitCapture $script:repoRoot @('branch', '-D', $branch)
+  if ($removed.Code -eq 0 -and $dropped.Code -eq 0) { return 'the new worktree and branch were removed' }
+  return "the cleanup failed (worktree remove exit $($removed.Code): $($removed.Output); branch -D exit $($dropped.Code): $($dropped.Output)); remove $worktree and $branch by hand"
 }
 
 if (-not $Repo) {
@@ -124,9 +142,8 @@ New-Item -ItemType Directory -Force -Path $logFolder | Out-Null
 # (all text comes with any pull; the --include keeps every listed binary, pictures and audio, from coming down) before the agent starts; collect.mjs fails when they are missing.
 try { Invoke-ContentPull $worktree } catch {
   # Windows PowerShell 5.1 turns a node stderr line into a terminating error under Stop: one cleanup path for both that and a non-zero exit
-  Invoke-GitCapture $script:repoRoot @('worktree', 'remove', '--force', $worktree) | Out-Null
-  Invoke-GitCapture $script:repoRoot @('branch', '-D', "$branchPrefix$Date") | Out-Null
-  Stop-Run "content.mjs pull failed, the new worktree and branch were removed: $($_.Exception.Message)"
+  $failure = $_.Exception.Message
+  Stop-Run "picture logs not pulled ($failure); $(Remove-NewRun $worktree "$branchPrefix$Date")"
 }
 try {
   $global:LASTEXITCODE = 0
@@ -134,9 +151,8 @@ try {
   if ($LASTEXITCODE) { throw "start-detached.ps1 exited with $LASTEXITCODE" }
 } catch {
   # nothing is running in the fresh worktree: remove it and its branch so a retry the same day is not stopped at "already exists"
-  Invoke-GitCapture $script:repoRoot @('worktree', 'remove', '--force', $worktree) | Out-Null
-  Invoke-GitCapture $script:repoRoot @('branch', '-D', "$branchPrefix$Date") | Out-Null
-  Stop-Run "start-detached failed, the new worktree and branch were removed: $($_.Exception.Message)"
+  $failure = $_.Exception.Message
+  Stop-Run "start-detached failed ($failure); $(Remove-NewRun $worktree "$branchPrefix$Date")"
 }
 Write-Host $started
 Write-Host "worktree $worktree; log $log"

@@ -17,6 +17,7 @@ Read 2026-12-09/10:
 - Cloudflare docs (via the `library-docs` agent, 2026-12-10): a Worker reading R2 through its binding never uses the CDN cache. A Worker `fetch()` of a URL on a zone with `cf: { cacheEverything: true, cacheTtl }` does, Tiered Cache included. An R2 bucket on a custom domain is public: anyone can read any key in it.
 - The apps accept download URLs only on `https://dinoreader.sirous.uk/api/stories...` and never follow a redirect (`StoreClient.Resolve`, `StoreClient.cs:1090-1096`). So the app URLs must not change: the Worker stays in front and fetches through the CDN. That way installed apps (1.136.x) get the faster downloads with no app update.
 - The Ninjalog baseline for the Watch: `wait_shown` with `getting_file:>20` from 2026-12-02 to 12-09 counted SE 7, SA 6, DE 3, NL 2 and MX 2.
+- **Result read 2026-12-21 (Analytics Engine SQL, `dino_usage` blob1='wait_shown', blob9='getting_file:>20', blob10 = country, from 2026-12-11):** DE 2, RU 2, MY 2, SE 2, then JP, AU, IN, ZA 1 each (top 8 rows); SA, NL and MX have none above 1. Against the 8-day baseline (SE 7, SA 6, DE 3, NL 2, MX 2) the former worst countries dropped (SE 7 to 2, SA 6 to at most 1). Watch closed.
 
 ## Decisions
 

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Turkish, machine draft, for native review -->
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Yeni kitap gelince haber vermemizi ister misiniz?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Yeni bir kitap geldiğinde telefonunuzda bir bildirim gösteririz. İstediğiniz zaman Ayarlar’dan kapatabilirsiniz.</value></data>
+  <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Evet, haber ver</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Şimdi değil</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Yeni kitap bildirimleri</value></data>
+  <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>Yeni kitap gelince haftada en fazla bir kısa mesaj</value></data>
+  <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Bildirimler kapalı</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Dino bildirimleri telefonunuzun ayarlarında kapalı. Yeni kitaplardan haberdar olmak için oradan açın.</value></data>
+  <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>Telefon ayarlarını aç</value></data>
+  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>Örnek</value></data>
+  <data name="NewBooksPush_AskNow" xml:space="preserve"><value>şimdi</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Yeni kitap: {0} Mağaza’da.</value></data>
+  <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Küçük Kırmızı Tavuk</value></data>
+  <data name="NewBooksPush_StepName" xml:space="preserve"><value>Bildirimler</value></data>
+  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Bildirimler açılıyor</value></data>
+  <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Yeni kitaplar</value></data>
+</root>

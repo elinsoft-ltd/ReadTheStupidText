@@ -88,11 +88,17 @@ jobs:
           if echo "$changed" | grep -qE '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)'; then echo "bucketproof=true" >> "$GITHUB_OUTPUT"; else echo "bucketproof=false" >> "$GITHUB_OUTPUT"; fi
           if [ -s "$RUNNER_TEMP/content-lock-paths.txt" ]; then
             # The same picture-only rule as the `paths` filter above: pictures, high-res, characters, root jpgs and art.md run nothing.
-            moved="$(grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" || true)"
+            moved="$(grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" | grep -vE '^content/dino/[^/]+/(picture-log\.jsonl|original\.md|[^/]*-notes\.md|[^/]*review\.md)$' || true)"
+            # Slice 694 part E: the second grep drops the moved picture logs, originals and review notes too, so a picture approval or a note change starts no audio job.
             changed="$(printf '%s\n' "$changed" | grep -vx 'content.lock' || true)"
             changed="$(printf '%s\n%s\n' "$changed" "$moved")"
           fi
-          if echo "$changed" | grep -qE '^(tools/|\.maestro/|\.github/workflows/tools-selftests\.yml$|PSScriptAnalyzerSettings\.psd1$)'; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
+          # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks the group tools-selftests for the change. A path the list does not know picks every group
+          # (so it runs them too); an empty change set picks nothing. `pick` failing fails this step, which the jobs below treat as a red `scope` (they do not start).
+          # The output goes to a file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
+          picked_file="$(mktemp)"
+          printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from - > "$picked_file"
+          if grep -q '"group": "tools-selftests"' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^src/.*\.(cs|swift|kt|java)$'; then echo "flowlint=true" >> "$GITHUB_OUTPUT"; else echo "flowlint=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)'; then echo "audio=true" >> "$GITHUB_OUTPUT"; else echo "audio=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$'; then echo "guard=true" >> "$GITHUB_OUTPUT"; else echo "guard=false" >> "$GITHUB_OUTPUT"; fi
@@ -395,16 +401,6 @@ jobs:
 
       - name: CI-form runner self-test (${{ matrix.shell }})
         run: ./tools/test-run-selftests-ci-form.ps1
-
-      # Slice 473 item 1: the Dino YouTube renderer/uploader's own tests (offline: no Chrome, ffmpeg, key or network) and the Python ones of make_voice.py / batch_voice.py. Once, on the pwsh leg (bash, so a failing command fails the step).
-      - name: Dino YouTube tooling self-tests
-        if: matrix.shell == 'pwsh'
-        shell: bash
-        working-directory: tools/dino/promo/youtube
-        run: |
-          npm ci
-          node --test "*.test.mjs"
-          python -I -W error -m unittest discover -s . -p "test_*.py"
 
       # Slice 613 item 3: the cloud-session .NET SDK installer's branching (stub curl and docker, no network). Once, on the pwsh leg.
       - name: Cloud .NET SDK hook self-tests

@@ -225,14 +225,14 @@ export function readAllLogs(root, warn) {
   const base = path.join(root, 'content', 'dino'); // Slice 694 part C: the logs live in the book folders of the private store (pulled here)
   const rows = [];
   const linesRead = {};
-  if (!fs.existsSync(base)) throw new Error(`${base} is missing: pull the logs first (node tools/dino/content/content.mjs pull --dir content/dino)`);
+  if (!fs.existsSync(base)) throw new Error(`${base} is missing: pull the logs first (node tools/dino/content/content.mjs pull --dir content/dino --lock content.lock --include '*/picture-log.jsonl'), or, when run.ps1 already pulled, the pinned commit holds no book folder`);
   for (const stem of fs.readdirSync(base).sort()) {
     const logRows = readLog(path.join(base, stem, 'picture-log.jsonl'), warn);
     if (!logRows.lineCount) continue;
     linesRead[stem] = logRows.lineCount;
     for (const row of logRows) rows.push({ ...row, _stem: stem });
   }
-  if (!Object.keys(linesRead).length) throw new Error(`${base} holds no picture-log.jsonl line: pull the logs first (node tools/dino/content/content.mjs pull --dir content/dino)`);
+  if (!Object.keys(linesRead).length) throw new Error(`${base} holds no picture-log.jsonl line: pull the logs first (node tools/dino/content/content.mjs pull --dir content/dino --lock content.lock --include '*/picture-log.jsonl'), or, when run.ps1 already pulled, no book in the pinned commit has a log yet`);
   return { rows, linesRead };
 }
 

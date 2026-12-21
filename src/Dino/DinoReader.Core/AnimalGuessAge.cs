@@ -31,6 +31,8 @@ internal static class AnimalAgeWords
         AppLanguage.Italian => "signora, signore, signor, madre, mamma, papà, padre, babbo, nonna, nonno, grande, grosso, grossa, vecchio, vecchia",
         AppLanguage.Polish => "pani, pan, matka, mama, mamusia, ojciec, tata, tatuś, babcia, dziadek, duży, duża, wielki, wielka, stary, stara",
         AppLanguage.Ukrainian => "мама, мати, тато, батько, бабуся, дідусь, дід, великий, велика, старий, стара, пані, пан",
+        AppLanguage.Romanian => "doamna, domnul, mama, mami, tata, tati, bunica, bunicul, moș, mare, bătrân, bătrână, regina, regele",
+        AppLanguage.Turkish => "anne, baba, anneanne, babaanne, dede, nine, büyükanne, büyükbaba, amca, teyze, bay, bayan, kral, kraliçe, büyük, yaşlı, koca",
         _ => "mrs, mr, mister, mother, mama, mummy, mum, mom, father, papa, daddy, dad, grandma, grandpa, granny, grandmother, grandfather, old, big, great, lady, queen, king",
     };
 
@@ -38,7 +40,7 @@ internal static class AnimalAgeWords
     public static bool MentionsGrown(string name, string? language, ScriptStyle script)
     {
         AppLanguage which = AppLanguages.TryParse(RuleSets.PrimaryCode(language), out AppLanguage parsed) ? parsed : AppLanguage.English;
-        IReadOnlyList<string> words = RuleSets.List(ListOf(which));
+        IReadOnlyList<string> words = RomanianWords.WithCedilla(RuleSets.List(ListOf(which))).ToList();
         if (script == ScriptStyle.Unspaced)
         {
             string trimmed = name.Trim();

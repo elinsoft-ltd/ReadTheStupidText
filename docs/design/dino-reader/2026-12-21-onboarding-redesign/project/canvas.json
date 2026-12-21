@@ -1,0 +1,504 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-21T10:00:00Z"
+ },
+ "title": "Dino Reader onboarding redesign",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "i8_O2.dc.html": {
+   "x": 455,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "O2 · Story languages",
+   "is_interactive": true
+  },
+  "i8_O3.dc.html": {
+   "x": 910,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "O3 · Listen",
+   "is_interactive": true
+  },
+  "i8_O5.dc.html": {
+   "x": 1365,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "O4 · Your voice",
+   "is_interactive": true
+  },
+  "i8_O6.dc.html": {
+   "x": 1820,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "O5 · Notifications",
+   "is_interactive": true
+  },
+  "i8_T1.dc.html": {
+   "x": 2275,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "T1 · Tour: Store",
+   "is_interactive": true
+  },
+  "i8_T2.dc.html": {
+   "x": 2730,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "T2 · Tour: ⋮ on a book",
+   "is_interactive": true
+  },
+  "i8_T3.dc.html": {
+   "x": 3185,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "T3 · Tour: Playlists",
+   "is_interactive": true
+  },
+  "i8_T4.dc.html": {
+   "x": 3640,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "T4 · Tour: Settings",
+   "is_interactive": true
+  },
+  "i8_T5.dc.html": {
+   "x": 4095,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "T5 · Tour: Lock",
+   "is_interactive": true
+  },
+  "px_O1.dc.html": {
+   "x": 0,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "O1 · App language",
+   "is_interactive": true
+  },
+  "px_O2.dc.html": {
+   "x": 492,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "O2 · Story languages",
+   "is_interactive": true
+  },
+  "px_O3.dc.html": {
+   "x": 984,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "O3 · Listen",
+   "is_interactive": true
+  },
+  "px_O5.dc.html": {
+   "x": 1476,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "O4 · Your voice",
+   "is_interactive": true
+  },
+  "px_O6.dc.html": {
+   "x": 1968,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "O5 · Notifications",
+   "is_interactive": true
+  },
+  "px_T1.dc.html": {
+   "x": 2460,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "T1 · Tour: Store",
+   "is_interactive": true
+  },
+  "px_T2.dc.html": {
+   "x": 2952,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "T2 · Tour: ⋮ on a book",
+   "is_interactive": true
+  },
+  "px_T3.dc.html": {
+   "x": 3444,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "T3 · Tour: Playlists",
+   "is_interactive": true
+  },
+  "px_T4.dc.html": {
+   "x": 3936,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "T4 · Tour: Settings",
+   "is_interactive": true
+  },
+  "px_T5.dc.html": {
+   "x": 4428,
+   "y": 1307,
+   "w": 412,
+   "h": 915,
+   "title": "T5 · Tour: Lock",
+   "is_interactive": true
+  },
+  "pad_O1.dc.html": {
+   "x": 0,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "O1 · App language",
+   "is_interactive": true
+  },
+  "pad_O2.dc.html": {
+   "x": 914,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "O2 · Story languages",
+   "is_interactive": true
+  },
+  "pad_O3.dc.html": {
+   "x": 1828,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "O3 · Listen",
+   "is_interactive": true
+  },
+  "pad_O5.dc.html": {
+   "x": 2742,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "O4 · Your voice",
+   "is_interactive": true
+  },
+  "pad_O6.dc.html": {
+   "x": 3656,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "O5 · Notifications",
+   "is_interactive": true
+  },
+  "pad_T1.dc.html": {
+   "x": 4570,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "T1 · Tour: Store",
+   "is_interactive": true
+  },
+  "pad_T2.dc.html": {
+   "x": 5484,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "T2 · Tour: ⋮ on a book",
+   "is_interactive": true
+  },
+  "pad_T3.dc.html": {
+   "x": 6398,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "T3 · Tour: Playlists",
+   "is_interactive": true
+  },
+  "pad_T4.dc.html": {
+   "x": 7312,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "T4 · Tour: Settings",
+   "is_interactive": true
+  },
+  "pad_T5.dc.html": {
+   "x": 8226,
+   "y": 2602,
+   "w": 834,
+   "h": 1194,
+   "title": "T5 · Tour: Lock",
+   "is_interactive": true
+  },
+  "win_O1.dc.html": {
+   "x": 0,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "O1 · App language",
+   "is_interactive": true
+  },
+  "win_O2.dc.html": {
+   "x": 1360,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "O2 · Story languages",
+   "is_interactive": true
+  },
+  "win_O3.dc.html": {
+   "x": 2720,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "O3 · Listen",
+   "is_interactive": true
+  },
+  "win_O5.dc.html": {
+   "x": 4080,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "O4 · Your voice",
+   "is_interactive": true
+  },
+  "win_O6.dc.html": {
+   "x": 5440,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "O5 · Notifications",
+   "is_interactive": true
+  },
+  "win_T1.dc.html": {
+   "x": 6800,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "T1 · Tour: Store",
+   "is_interactive": true
+  },
+  "win_T2.dc.html": {
+   "x": 8160,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "T2 · Tour: ⋮ on a book",
+   "is_interactive": true
+  },
+  "win_T3.dc.html": {
+   "x": 9520,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "T3 · Tour: Playlists",
+   "is_interactive": true
+  },
+  "win_T4.dc.html": {
+   "x": 10880,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "T4 · Tour: Settings",
+   "is_interactive": true
+  },
+  "win_T5.dc.html": {
+   "x": 12240,
+   "y": 4176,
+   "w": 1280,
+   "h": 800,
+   "title": "T5 · Tour: Lock",
+   "is_interactive": true
+  },
+  "duo_O1.dc.html": {
+   "x": 0,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "O1 · App language",
+   "is_interactive": true
+  },
+  "duo_O2.dc.html": {
+   "x": 947,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "O2 · Story languages",
+   "is_interactive": true
+  },
+  "duo_O3.dc.html": {
+   "x": 1894,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "O3 · Listen",
+   "is_interactive": true
+  },
+  "duo_O5.dc.html": {
+   "x": 2841,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "O4 · Your voice",
+   "is_interactive": true
+  },
+  "duo_O6.dc.html": {
+   "x": 3788,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "O5 · Notifications",
+   "is_interactive": true
+  },
+  "duo_T1.dc.html": {
+   "x": 4735,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "T1 · Tour: Store",
+   "is_interactive": true
+  },
+  "duo_T2.dc.html": {
+   "x": 5682,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "T2 · Tour: ⋮ on a book",
+   "is_interactive": true
+  },
+  "duo_T3.dc.html": {
+   "x": 6629,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "T3 · Tour: Playlists",
+   "is_interactive": true
+  },
+  "duo_T4.dc.html": {
+   "x": 7576,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "T4 · Tour: Settings",
+   "is_interactive": true
+  },
+  "duo_T5.dc.html": {
+   "x": 8523,
+   "y": 5356,
+   "w": 867,
+   "h": 613,
+   "title": "T5 · Tour: Lock",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 260,
+   "w": 375,
+   "h": 667,
+   "title": "O1 · App language",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "i8_O2.dc.html",
+  "i8_O3.dc.html",
+  "i8_O5.dc.html",
+  "i8_O6.dc.html",
+  "i8_T1.dc.html",
+  "i8_T2.dc.html",
+  "i8_T3.dc.html",
+  "i8_T4.dc.html",
+  "i8_T5.dc.html",
+  "px_O1.dc.html",
+  "px_O2.dc.html",
+  "px_O3.dc.html",
+  "px_O5.dc.html",
+  "px_O6.dc.html",
+  "px_T1.dc.html",
+  "px_T2.dc.html",
+  "px_T3.dc.html",
+  "px_T4.dc.html",
+  "px_T5.dc.html",
+  "pad_O1.dc.html",
+  "pad_O2.dc.html",
+  "pad_O3.dc.html",
+  "pad_O5.dc.html",
+  "pad_O6.dc.html",
+  "pad_T1.dc.html",
+  "pad_T2.dc.html",
+  "pad_T3.dc.html",
+  "pad_T4.dc.html",
+  "pad_T5.dc.html",
+  "win_O1.dc.html",
+  "win_O2.dc.html",
+  "win_O3.dc.html",
+  "win_O5.dc.html",
+  "win_O6.dc.html",
+  "win_T1.dc.html",
+  "win_T2.dc.html",
+  "win_T3.dc.html",
+  "win_T4.dc.html",
+  "win_T5.dc.html",
+  "duo_O1.dc.html",
+  "duo_O2.dc.html",
+  "duo_O3.dc.html",
+  "duo_O5.dc.html",
+  "duo_O6.dc.html",
+  "duo_T1.dc.html",
+  "duo_T2.dc.html",
+  "duo_T3.dc.html",
+  "duo_T4.dc.html",
+  "duo_T5.dc.html"
+ ],
+ "notes": {
+  "t_i8": {
+   "x": 0,
+   "y": 0,
+   "text": "iPhone 8 (375×667)",
+   "kind": "title1",
+   "maxW": 4925
+  },
+  "t_px": {
+   "x": 0,
+   "y": 1047,
+   "text": "Pixel 10 Pro (412×915, estimate)",
+   "kind": "title1",
+   "maxW": 5332
+  },
+  "t_pad": {
+   "x": 0,
+   "y": 2342,
+   "text": "iPad (834×1194)",
+   "kind": "title1",
+   "maxW": 9974
+  },
+  "t_win": {
+   "x": 0,
+   "y": 3916,
+   "text": "Windows (1280×800)",
+   "kind": "title1",
+   "maxW": 14880
+  },
+  "t_duo": {
+   "x": 0,
+   "y": 5096,
+   "text": "iPhone Duo unfolded (867×613, estimate)",
+   "kind": "title1",
+   "maxW": 10337
+  }
+ },
+ "designSystems": []
+}

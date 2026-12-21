@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Turkish, machine draft, for native review -->
+  <data name="App_Name" xml:space="preserve"><value>Dino: Çocuk Kitapları ve Masallar</value></data>
+  <data name="Add_FileSub" xml:space="preserve"><value>.pdf · .docx · .txt</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>Tamam</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>İptal</value></data>
+  <data name="ShelfAudio_Getting" xml:space="preserve"><value>Kitapların için {0} sesi indiriliyor</value></data>
+  <data name="ShelfAudio_NoneOne" xml:space="preserve"><value>{0} için henüz {1} sesi yok. Ses indirildiğinde o sesle okunacak.</value></data>
+  <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>{0} ve {2} kitap daha için henüz {1} sesi yok. Sesleri indirildiğinde o sesle okunacaklar.</value></data>
+  <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>İnternet bekleniyor…</value></data>
+  <data name="ShelfAudio_Preparing" xml:space="preserve"><value>Hazırlanıyor…</value></data>
+  <data name="ShelfAudio_Failed" xml:space="preserve"><value>{0} sesinin bir kısmı henüz alınamadı. Dino daha sonra yeniden deneyecek.</value></data>
+  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>undefined</value></data>
+  <data name="Reading_NoSound" xml:space="preserve"><value>Bu bölümün sesi yok</value></data>
+  <data name="Reading_GettingSound" xml:space="preserve"><value>Kitapların için {0} sesi indiriliyor</value></data>
+  <data name="StoryLanguages_Retry" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>Geri</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Common_Done" xml:space="preserve"><value>Bitti</value></data>
+  <data name="Common_Continue" xml:space="preserve"><value>Devam</value></data>
+  <data name="Close_Question" xml:space="preserve"><value>Dino: Çocuk Kitapları ve Masallar kapatılsın mı?</value></data>
+  <data name="Common_Stay" xml:space="preserve"><value>Kal</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Kapat</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Sil</value></data>
+  <data name="Common_Keep" xml:space="preserve"><value>Sakla</value></data>
+  <data name="Common_Edit" xml:space="preserve"><value>Düzenle</value></data>
+  <data name="Gallery_Title" xml:space="preserve"><value>Masallarım</value></data>
+  <data name="Gallery_ForGrownUps" xml:space="preserve"><value>Büyükler için</value></data>
+  <data name="Gallery_AddBook" xml:space="preserve"><value>Kitap ekle (büyükler)</value></data>
+  <data name="Gallery_OpensGateHint" xml:space="preserve"><value>Büyükler kapısını açar</value></data>
+  <data name="Gallery_Characters_One" xml:space="preserve"><value>{0} karakter</value></data>
+  <data name="Gallery_Characters_Other" xml:space="preserve"><value>{0} karakter</value></data>
+  <data name="Gallery_PagesSummary" xml:space="preserve"><value>{0} · sırala, ekle, çıkar</value></data>
+  <data name="Gallery_DeleteTitle" xml:space="preserve"><value>“{0}” silinsin mi?</value></data>
+  <data name="Gallery_PagesRead_One" xml:space="preserve"><value>{0} sayfa okundu</value></data>
+  <data name="Gallery_PagesRead_Other" xml:space="preserve"><value>{0} sayfa okundu</value></data>
+  <data name="Gallery_CharactersFound_One" xml:space="preserve"><value>{0} karakter bulundu</value></data>
+  <data name="Gallery_CharactersFound_Other" xml:space="preserve"><value>{0} karakter bulundu</value></data>
+  <data name="Delete_Body" xml:space="preserve"><value>Sayfaları, resimleri ve sesleri bu telefondan kaldırılır.</value></data>
+  <data name="Delete_FailedTitle" xml:space="preserve"><value>Bu masal silinemedi</value></data>
+  <data name="Delete_FailedBody" xml:space="preserve"><value>Dosyaları hâlâ kullanılıyor. Birazdan yeniden deneyin.</value></data>
+  <data name="Gallery_EditStory" xml:space="preserve"><value>Düzenle: {0}</value></data>
+  <data name="Gallery_CastStory" xml:space="preserve"><value>Karakterler: {0}</value></data>
+  <data name="Gallery_DeleteStoryLabel" xml:space="preserve"><value>Sil: {0}</value></data>
+  <data name="Gallery_ExportStory" xml:space="preserve"><value>Masalı dışa aktar</value></data>
+  <data name="Gallery_CastButton" xml:space="preserve"><value>Karakterler</value></data>
+  <data name="Store_Title" xml:space="preserve"><value>Mağaza</value></data>
+  <data name="Store_Get" xml:space="preserve"><value>Al</value></data>
+  <data name="Store_OnShelf" xml:space="preserve"><value>Rafta</value></data>
+  <data name="Store_Tag_New" xml:space="preserve"><value>Yeni</value></data>
+  <data name="Store_Tag_KidsFavourite" xml:space="preserve"><value>Çocukların gözdesi</value></data>
+  <data name="Store_Tag_Popular" xml:space="preserve"><value>Popüler</value></data>
+  <data name="Store_LengthMinutes" xml:space="preserve"><value>{0} dk</value></data>
+  <data name="Store_Footer" xml:space="preserve"><value>Ücretsiz, hesap gerekmez. Sizinle veya çocuğunuzla ilgili hiçbir şey gönderilmez.</value></data>
+  <data name="Store_OfflineTitle" xml:space="preserve"><value>Çevrimdışısınız</value></data>
+  <data name="Store_OfflineBody" xml:space="preserve"><value>Mağaza için internet gerekir. Raftaki masallar internet olmadan da okunur.</value></data>
+  <data name="Store_TryAgain" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="Store_EmptyTitle" xml:space="preserve"><value>Henüz yeni masal yok</value></data>
+  <data name="Store_EmptyBody" xml:space="preserve"><value>Zaman zaman yenileri eklenir. Yakında yine bakın.</value></data>
+  <data name="Store_GetStory" xml:space="preserve"><value>{0} masalını al</value></data>
+  <data name="Store_Ages" xml:space="preserve"><value>{0}–{1} yaş</value></data>
+  <data name="Store_AgeSingle" xml:space="preserve"><value>{0} yaş</value></data>
+  <data name="Store_ChipSelected" xml:space="preserve"><value>{0}, seçili</value></data>
+  <data name="Backup_Title" xml:space="preserve"><value>Yedek</value></data>
+  <data name="Backup_SaveTitle" xml:space="preserve"><value>Yedek kaydet</value></data>
+  <data name="Backup_SaveBody_One" xml:space="preserve"><value>Masalınız; sayfaları, resimleri ve düzeltilmiş karakterleriyle tek dosyada. Drive’a veya Dosyalar’a kaydedin ya da kendinize gönderin.</value></data>
+  <data name="Backup_SaveBody_Other" xml:space="preserve"><value>{0} masalın hepsi; sayfaları, resimleri ve düzeltilmiş karakterleriyle tek dosyada. Drive’a veya Dosyalar’a kaydedin ya da kendinize gönderin.</value></data>
+  <data name="Backup_SaveButton" xml:space="preserve"><value>Yedek kaydet</value></data>
+  <data name="Backup_RestoreTitle" xml:space="preserve"><value>Yedekten geri yükle</value></data>
+  <data name="Backup_RestoreBody" xml:space="preserve"><value>Kitapları ve ses kayıtlarını bir dosyadan geri getirir. Zaten burada olan kitaplar sayfalarını korur ve kayıtlarını geri alır.</value></data>
+  <data name="Backup_SaveIncludes" xml:space="preserve"><value>Ses kayıtlarınız da içindedir.</value></data>
+  <data name="Backup_Merged" xml:space="preserve"><value>Ses kayıtları geri geldi</value></data>
+  <data name="Recordings_StayHere_Phone" xml:space="preserve"><value>Ses kayıtlarınız bu telefonda kalır, yalnızca ailenize özeldir. Dino onları hiçbir yere yüklemez; bir kopyasını kendiniz saklayın: Ayarlar → Yedek.</value></data>
+  <data name="Recordings_StayHere_Tablet" xml:space="preserve"><value>Ses kayıtlarınız bu tablette kalır, yalnızca ailenize özeldir. Dino onları hiçbir yere yüklemez; bir kopyasını kendiniz saklayın: Ayarlar → Yedek.</value></data>
+  <data name="Recordings_StayHere_Device" xml:space="preserve"><value>Ses kayıtlarınız bu bilgisayarda kalır, yalnızca ailenize özeldir. Dino onları hiçbir yere yüklemez; bir kopyasını kendiniz saklayın: Ayarlar → Yedek.</value></data>
+  <data name="Backup_RestoreButton" xml:space="preserve"><value>Yedek dosyası seç</value></data>
+  <data name="Backup_Footer" xml:space="preserve"><value>Dosya yalnızca gönderdiğiniz yere gider. Dino çevrimiçi bir kopya tutmaz.</value></data>
+  <data name="Backup_Restored_One" xml:space="preserve"><value>{0} masal geri yüklendi</value></data>
+  <data name="Backup_Restored_Other" xml:space="preserve"><value>{0} masal geri yüklendi</value></data>
+  <data name="Backup_Added" xml:space="preserve"><value>Rafa eklendi</value></data>
+  <data name="Backup_Skipped" xml:space="preserve"><value>Zaten burada, atlandı</value></data>
+  <data name="Backup_Damaged" xml:space="preserve"><value>Okunamadı</value></data>
+  <data name="Backup_SeeStories" xml:space="preserve"><value>Masallarıma bak</value></data>
+  <data name="Backup_Newer" xml:space="preserve"><value>Bu yedek, Dino: Çocuk Kitapları ve Masallar uygulamasının daha yeni bir sürümünden. Uygulamayı güncelleyip yeniden deneyin.</value></data>
+  <data name="Backup_NotABackup" xml:space="preserve"><value>Bu dosya bir Dino: Çocuk Kitapları ve Masallar yedeği değil.</value></data>
+  <data name="Backup_Failed" xml:space="preserve"><value>Yedekleme başarısız oldu. Lütfen yeniden deneyin.</value></data>
+  <data name="Backup_TooLarge" xml:space="preserve"><value>Geri yüklemek için çok büyük</value></data>
+  <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} yedeğe eklenemedi.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Merhaba! Dino hangi dili kullansın?</value></data>
+  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Uygulamanın düğmeleri ve yazıları için. Daha sonra Ayarlar’dan değiştirebilirsiniz.</value></data>
+  <data name="FirstRun_Continue" xml:space="preserve"><value>Devam</value></data>
+  <data name="FirstBooks_Title" xml:space="preserve"><value>İlk kitaplarını seç</value></data>
+  <data name="FirstBooks_Body" xml:space="preserve"><value>En az iki kitap seçin. İstediğiniz zaman Mağaza’dan daha fazlasını alabilirsiniz.</value></data>
+  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>En az iki kitap seçin. Daha fazlası Mağaza’da.</value></data>
+  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Başlamak için 2 kitap seç</value></data>
+  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>1 kitap daha seç</value></data>
+  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} seçildi · {1}</value></data>
+  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} seçildi</value></data>
+  <data name="FirstBooks_Getting" xml:space="preserve"><value>Kitapların indiriliyor…</value></data>
+  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Kitap {0} / {1}</value></data>
+  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>İlk kitaplarınızı seçmek için internete bağlanın</value></data>
+  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Başlamadan önce Dino’nun iki kitaba ihtiyacı var. Wi-Fi veya mobil veriyi açıp yeniden deneyin.</value></data>
+  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Kitapların yüklenmesi tamamlanmadı</value></data>
+  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Liste hazır olmadan durdurdunuz. İlk kitaplarınızı seçmek için Yeniden dene’ye dokunun.</value></data>
+  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Kitaplar yüklenemedi</value></data>
+  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Sorun bizim tarafımızda, bağlantınızda değil. Biraz bekleyip yeniden deneyin.</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Adım {0} / {1} · {2}</value></data>
+  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Dil</value></data>
+  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Kitaplar</value></data>
+  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Dinle</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Aileniz hangi dillerde okuyor?</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} her zaman açık. Çocuğunuzun duyduğu diğer dilleri ekleyin.</value></data>
+  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} her zaman açık.</value></data>
+  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Neden birden fazla dil?</value></data>
+  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Birçok çocuk evde bir dil, okulda veya büyükanne ve büyükbabasıyla başka bir dil duyar. Her kitap seçtiğiniz her dilde okunur ve çocuğunuz her sayfada dil değiştirebilir. En fazla üç dil seçin.</value></data>
+  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Uygulama dili · her zaman açık</value></data>
+  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Bu kitapları al</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino’nun okuyuşunu dinle</value></data>
+  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Her karakterin kendi sesi var ve Dino duygu katarak okuyor.</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Bu adımı atla</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Bir karakterin sesi ol</value></data>
+  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Bu sayfada {0} karakterinin repliklerini kaydedin, sonra sayfayı **siz** {0} olarak dinleyin. Bunu atlayabilirsiniz.</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Sesiniz bu telefonda kalır</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Sesiniz bu tablette kalır</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Sesiniz bu bilgisayarda kalır</value></data>
+  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Hiçbir yere yüklenmez; ne bize ne de buluta. Bu deneme, kurulum bitince silinir.</value></data>
+  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino mikrofon izni isteyecek.</value></data>
+  <data name="Onboarding_RecordLines" xml:space="preserve"><value>{0} repliklerini kaydet</value></data>
+  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino’nun kayıt yapmak için mikrofona ihtiyacı var. Ayarlar’dan izin verebilirsiniz.</value></data>
+  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Ayarları aç</value></data>
+  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Kaydetmeden devam et</value></data>
+  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}: replikler</value></data>
+  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Bu sensin!</value></data>
+  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Bu, sizin sesinizle {0}. Yalnızca bir denemeydi, kurulum bitince silinir. Daha sonra bir kitabın ••• menüsünden istediğiniz karakteri kaydedebilirsiniz.</value></data>
+  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · sizin sesiniz</value></data>
+  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Yeniden oynat</value></data>
+  <data name="Tour_StartReading" xml:space="preserve"><value>Okumaya başla</value></data>
+  <data name="Intro_Counter" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Büyükler modu</value></data>
+  <data name="Language_Title" xml:space="preserve"><value>Dil</value></data>
+  <data name="Language_Subtitle" xml:space="preserve"><value>Dino bu dilde okur ve bu dile çevirir</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Ayarlar</value></data>
+  <data name="Settings_GroupReading" xml:space="preserve"><value>Okuma</value></data>
+  <data name="Settings_GroupPhone" xml:space="preserve"><value>Bu telefon</value></data>
+  <data name="Settings_NewVersion" xml:space="preserve"><value>Yeni sürüm</value></data>
+  <data name="Settings_GroupComputer" xml:space="preserve"><value>Bu bilgisayar</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>Hakkında ve güncellemeler</value></data>
+  <data name="Settings_On" xml:space="preserve"><value>Açık</value></data>
+  <data name="Settings_Off" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Settings_BooksAndBuying" xml:space="preserve"><value>Kitaplar ve satın alma</value></data>
+  <data name="Settings_Subscription" xml:space="preserve"><value>Abonelik</value></data>
+  <data name="Settings_SubYearly" xml:space="preserve"><value>Yıllık · yenilenme: {0}</value></data>
+  <data name="Settings_SubMonthly" xml:space="preserve"><value>Aylık · yenilenme: {0}</value></data>
+  <data name="Settings_SubTrial" xml:space="preserve"><value>Ücretsiz deneme bitişi: {0}</value></data>
+  <data name="Settings_SubNone" xml:space="preserve"><value>Abone değil</value></data>
+  <data name="Settings_SubGrace" xml:space="preserve"><value>Ödeme sorunu</value></data>
+  <data name="Settings_RestoreLine_Google" xml:space="preserve"><value>Bu Google hesabıyla alınan kitaplar ve abonelik</value></data>
+  <data name="Settings_RestoreLine_Apple" xml:space="preserve"><value>Bu Apple Kimliği ile alınan kitaplar ve abonelik</value></data>
+  <data name="Settings_RestoreLine_Microsoft" xml:space="preserve"><value>Bu Microsoft hesabıyla alınan kitaplar ve abonelik</value></data>
+  <data name="Settings_RedeemLine_Google" xml:space="preserve"><value>Google Play’den bir hediye veya promosyon kodu</value></data>
+  <data name="Settings_RedeemLine_Apple" xml:space="preserve"><value>App Store’dan bir hediye veya promosyon kodu</value></data>
+  <data name="Settings_RedeemLine_Microsoft" xml:space="preserve"><value>Microsoft Store’dan bir hediye veya promosyon kodu</value></data>
+  <data name="Language_PageSub" xml:space="preserve"><value>Ayarlar, mağaza ve raf</value></data>
+  <data name="Gallery_GrownUpsTitle" xml:space="preserve"><value>Büyükler</value></data>
+  <data name="Gallery_GrownUpsSub" xml:space="preserve"><value>Kitap ekle ve düzenle</value></data>
+  <data name="Corner_TabBooks" xml:space="preserve"><value>Kitaplar</value></data>
+  <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Masallar</value></data>
+  <data name="Gallery_Reorder" xml:space="preserve"><value>Sırala</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Bir kitabı raftaki yeni yerine sürükleyin.</value></data>
+  <data name="Cover_Waiting" xml:space="preserve"><value>Kapak resmi bekleniyor</value></data>
+  <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Yeni sıralama kaydedilemedi</value></data>
+  <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Dosya hâlâ kullanılıyor. Yeniden denemek için Bitti’ye, eski sıralamayı korumak için İptal’e dokunun.</value></data>
+  <data name="Book_ReadNow" xml:space="preserve"><value>Şimdi oku</value></data>
+  <data name="Gallery_BookOptions" xml:space="preserve"><value>Seçenekler: {0}</value></data>
+  <data name="Book_FromStore" xml:space="preserve"><value>Mağaza’dan</value></data>
+  <data name="Book_Starter" xml:space="preserve"><value>Başlangıç kitabı</value></data>
+  <data name="Book_Own" xml:space="preserve"><value>Sizin kitabınız</value></data>
+  <data name="Book_EditPages" xml:space="preserve"><value>Sayfaları düzenle</value></data>
+  <data name="Book_Remove" xml:space="preserve"><value>Raftan kaldır</value></data>
+  <data name="Book_RemoveTitle" xml:space="preserve"><value>“{0}” raftan kaldırılsın mı?</value></data>
+  <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Sayfaları, resimleri ve sesleri bu telefondan kaldırılır. Mağaza’dan ücretsiz olarak yeniden ekleyebilirsiniz.</value></data>
+  <data name="Book_RemoveConfirm" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="Language_Footer" xml:space="preserve"><value>Başka dildeki bir masal, o masal için Dilime çevir açık değilse kendi dilinde okunur.</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>3 saniye basılı tutun.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>3 saniye basılı tutun</value></data>
+  <data name="Gallery_CornerTitle" xml:space="preserve"><value>Büyükler köşesi</value></data>
+  <data name="Lock_Locked" xml:space="preserve"><value>Kilitli</value></data>
+  <data name="Lock_Unlocked" xml:space="preserve"><value>Kilit açık</value></data>
+  <data name="Lock_LockedA11y" xml:space="preserve"><value>Kilitli. Açmak için dokunun.</value></data>
+  <data name="Lock_UnlockedA11y" xml:space="preserve"><value>Kilit açık. Kilitlemek için dokunun.</value></data>
+  <data name="Lock_Countdown" xml:space="preserve"><value>Kilit açık · {0} sn</value></data>
+  <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Mağaza ve Ayarlar büyükler içindir. Açmak için kilide dokunun.</value></data>
+  <data name="Lock_LockedAgain" xml:space="preserve"><value>Yeniden kilitlendi: 30 saniye boyunca büyük dokunuşu olmadı.</value></data>
+  <data name="Lock_LockedAgainStore" xml:space="preserve"><value>Yeniden kilitlendi: 2 dakika boyunca büyük dokunuşu olmadı.</value></data>
+  <data name="Lock_LockedByHand" xml:space="preserve"><value>Kilitlendi.</value></data>
+  <data name="Lock_TapToLock" xml:space="preserve"><value>Kilitlemek için dokunun. Büyük dokunuşu olmazsa {0} sn içinde kendiliğinden kilitlenir.</value></data>
+  <data name="Gate_KeepHolding" xml:space="preserve"><value>Basılı tutmaya devam…</value></data>
+  <data name="Gate_Continue" xml:space="preserve"><value>Soruya geç</value></data>
+  <data name="Gate_WhatIs" xml:space="preserve"><value>Sonuç nedir:</value></data>
+  <data name="Gate_Backspace" xml:space="preserve"><value>Sil</value></data>
+  <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Fareyle ya da Boşluk tuşunu basılı tutarak.</value></data>
+  <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Yazın, sonra Enter</value></data>
+  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Yazıp Enter’a basın ya da yanıta tıklayın</value></data>
+  <data name="Key_Space" xml:space="preserve"><value>Boşluk tuşu</value></data>
+  <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
+  <data name="Key_Left" xml:space="preserve"><value>Sol ok</value></data>
+  <data name="Key_Right" xml:space="preserve"><value>Sağ ok</value></data>
+  <data name="Key_Esc" xml:space="preserve"><value>Esc</value></data>
+  <data name="Speed_SubWindows" xml:space="preserve"><value>Yavaş okuma küçükler için daha kolay - değiştirmek için sol ve sağ oklar</value></data>
+  <data name="Reading_ReadAgain" xml:space="preserve"><value>Yeniden oku</value></data>
+  <data name="Reading_TheEnd" xml:space="preserve"><value>Son</value></data>
+  <data name="Gate_SumQuestion" xml:space="preserve"><value>{0} artı {1} kaç eder?</value></data>
+  <data name="Story_Language" xml:space="preserve"><value>Masal dili</value></data>
+  <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · algılandı</value></data>
+  <data name="Story_Translate" xml:space="preserve"><value>Dilime çevir</value></data>
+  <data name="Story_TranslateReadsIn" xml:space="preserve"><value>{0} olarak okur ve gösterir</value></data>
+  <data name="Story_TranslateAndroidOnly" xml:space="preserve"><value>Çeviri şimdilik Android’de çalışıyor</value></data>
+  <data name="Story_TranslateUnsupportedPair" xml:space="preserve"><value>{0} henüz çevrilemiyor</value></data>
+  <data name="Book_Title" xml:space="preserve"><value>Bu kitap</value></data>
+  <data name="Book_Back" xml:space="preserve"><value>Masala dön</value></data>
+  <data name="Rec_Title" xml:space="preserve"><value>Kayıt</value></data>
+  <data name="Rec_Stop" xml:space="preserve"><value>Durdur</value></data>
+  <data name="Rec_Start" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Rec_Redo" xml:space="preserve"><value>Yeniden kaydet</value></data>
+  <data name="Rec_UseVoice" xml:space="preserve"><value>Benim sesimle oku</value></data>
+  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>{1} sayfadan {0} tanesi kaydedildi. Diğer sayfalarda Dino’nun sesleri kullanılır.</value></data>
+  <data name="Rec_NoMicTitle" xml:space="preserve"><value>Mikrofon kapalı</value></data>
+  <data name="Rec_NoMic" xml:space="preserve"><value>Cihaz ayarlarından Dino: Çocuk Kitapları ve Masallar için mikrofona izin verip yeniden deneyin.</value></data>
+  <data name="Rec_Failed" xml:space="preserve"><value>Kayıt başarısız oldu. Lütfen yeniden deneyin.</value></data>
+  <data name="Record_Title" xml:space="preserve"><value>Sesinizi kaydedin</value></data>
+  <data name="Record_YourVoice" xml:space="preserve"><value>Sizin sesiniz</value></data>
+  <data name="Record_NoteRead" xml:space="preserve"><value>Her ekrandaki sözleri yüksek sesle okuyun.</value></data>
+  <data name="Record_NoteSkip" xml:space="preserve"><value>Dino’nun okumasını istediklerinizi atlayın.</value></data>
+  <data name="Record_NoteStays" xml:space="preserve"><value>Sesiniz bu telefonda kalır. Hiçbir yere yüklenmez.</value></data>
+  <data name="Record_NoteStaysDevice" xml:space="preserve"><value>Sesiniz bu cihazda kalır. Hiçbir yere yüklenmez.</value></data>
+  <data name="Record_ModeCharacter" xml:space="preserve"><value>Karakter karakter</value></data>
+  <data name="Record_ModePage" xml:space="preserve"><value>Tam sayfalar</value></data>
+  <data name="Record_Who" xml:space="preserve"><value>Kimi kaydedeceksiniz?</value></data>
+  <data name="Record_Storyteller" xml:space="preserve"><value>Anlatıcı</value></data>
+  <data name="Record_Lines" xml:space="preserve"><value>{0} replik</value></data>
+  <data name="Record_OfCount" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Record_Language" xml:space="preserve"><value>Kayıt dili</value></data>
+  <data name="Record_LanguagePages" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Record_LanguageNone" xml:space="preserve"><value>Henüz yok</value></data>
+  <data name="Record_LanguageRetry" xml:space="preserve"><value>Yeniden denemek için dokunun</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:İngilizce,fa:Farsça,fr:Fransızca,es:İspanyolca,pt:Portekizce,zh:Çince,ar:Arapça,ru:Rusça,ja:Japonca,da:Danca,fi:Fince,sv:İsveççe,nb:Norveççe,nl:Felemenkçe,de:Almanca,it:İtalyanca,pl:Lehçe,uk:Ukraynaca,ro:Romence,tr:Türkçe</value></data>
+  <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: sözler alınamadı.</value></data>
+  <data name="Record_Start" xml:space="preserve"><value>Kayda başla</value></data>
+  <data name="Record_LongPages" xml:space="preserve"><value>Uzun sayfalar bölümlere ayrılır, böylece sözler hep ekrana sığar.</value></data>
+  <data name="Record_Says" xml:space="preserve"><value>{0} diyor ki:</value></data>
+  <data name="Record_LineOf" xml:space="preserve"><value>Replik {0} / {1}</value></data>
+  <data name="Record_PageOf" xml:space="preserve"><value>Sayfa {0} / {1}</value></data>
+  <data name="Record_PagePart" xml:space="preserve"><value>Sayfa {0} / {1} · bölüm {2} / {3}</value></data>
+  <data name="Record_Skip" xml:space="preserve"><value>Atla</value></data>
+  <data name="Record_Next" xml:space="preserve"><value>İleri</value></data>
+  <data name="Record_Finish" xml:space="preserve"><value>Bitir</value></data>
+  <data name="Record_Play" xml:space="preserve"><value>Oynat</value></data>
+  <data name="Record_Playing" xml:space="preserve"><value>Oynatılıyor</value></data>
+  <data name="Record_Recorded" xml:space="preserve"><value>Kaydedildi</value></data>
+  <data name="Record_NewTake" xml:space="preserve"><value>Yeni kayıt</value></data>
+  <data name="Record_OldTake" xml:space="preserve"><value>Eski kayıt</value></data>
+  <data name="Record_ReplacesRest" xml:space="preserve"><value>Bu sayfanın kalanına ait kaydınız değiştirilecek.</value></data>
+  <data name="Record_WiderClipPlays" xml:space="preserve"><value>Burada tüm cümlenin kaydı çalıyor. Bu bölümü duymak için onu kaldırın.</value></data>
+  <data name="Record_KeepOld" xml:space="preserve"><value>Eskisini sakla</value></data>
+  <data name="Record_UseDino" xml:space="preserve"><value>Dino’nun sesini kullan</value></data>
+  <data name="Record_Undo" xml:space="preserve"><value>Geri al</value></data>
+  <data name="Record_Change" xml:space="preserve"><value>Kayıt biçimini değiştir</value></data>
+  <data name="Record_Listen" xml:space="preserve"><value>Dinle ve değiştir</value></data>
+  <data name="Record_Rest" xml:space="preserve"><value>Kalanını kaydet</value></data>
+  <data name="Record_Again" xml:space="preserve"><value>Baştan yeniden kaydet</value></data>
+  <data name="Record_YourRecordings" xml:space="preserve"><value>Kayıtlarınız · {0} / {1}</value></data>
+  <data name="Record_LinesRecorded" xml:space="preserve"><value>{1} replikten {0} tanesi kaydedildi</value></data>
+  <data name="Record_PagesRecorded" xml:space="preserve"><value>{1} sayfadan {0} tanesi kaydedildi</value></data>
+  <data name="Record_RestByDino" xml:space="preserve"><value>Kalanını Dino okur. Sesiniz bu telefonda kalır.</value></data>
+  <data name="Record_RestByDinoDevice" xml:space="preserve"><value>Kalanını Dino okur. Sesiniz bu cihazda kalır.</value></data>
+  <data name="Record_You" xml:space="preserve"><value>Siz</value></data>
+  <data name="Record_RemoveWarn" xml:space="preserve"><value>Bu kitaba ait ses kayıtlarınız da silinecek.</value></data>
+  <data name="Record_SkipKey" xml:space="preserve"><value>Atla · S</value></data>
+  <data name="Record_RecordKey" xml:space="preserve"><value>Kaydet · R</value></data>
+  <data name="Record_NextKey" xml:space="preserve"><value>İleri · →</value></data>
+  <data name="Cast_Pair" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>Dino’nun güncellenmesi gerekiyor</value></data>
+  <data name="Update_Body" xml:space="preserve"><value>Yeni sürümü bir büyükten istemesini söyleyin. Kitaplarınız ve kayıtlarınız olduğu gibi kalır.</value></data>
+  <data name="Update_Button" xml:space="preserve"><value>Dino’yu güncelle</value></data>
+  <data name="Update_OpenTestFlight" xml:space="preserve"><value>TestFlight’ı aç</value></data>
+  <data name="Update_OpenAppStore" xml:space="preserve"><value>App Store’u aç</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>Yeni sürüm hazır</value></data>
+  <data name="Version_Title" xml:space="preserve"><value>Sürüm</value></data>
+  <data name="Usage_Title" xml:space="preserve"><value>Dino’yu geliştirmeye yardım edin</value></data>
+  <data name="Usage_Helper" xml:space="preserve"><value>"Bir mağaza kitabı bitirildi" gibi sayımlar gönderir. Ad yok, kimlik yok, yazdığınız hiçbir şey yok. Ayrıca ülkenizi ve kabaca cihaz türünü (telefon veya tablet, bellek aralığı) ekler. Uygulama çökerse bir çökme raporu da gönderebilir: hata ve kısa bir teknik günlük; okuduğunuz veya yazdığınız hiçbir şey değil.</value></data>
+  <data name="ReportProblem_Title" xml:space="preserve"><value>Sorun bildir</value></data>
+  <data name="ReportProblem_Explain" xml:space="preserve"><value>Neyin ters gittiğini görebilmemiz için uygulamanın son teknik günlüğünü bize gönderin. Günlükte açık olan ekranlar, basılan düğmeler ve okumanın yaptıkları, ayrıca uygulama sürümü, kabaca cihaz türü ve ülkeniz yer alır. Ad yok, kitap adı yok, kimsenin yazdığı hiçbir şey yok. Yalnızca Gönder’e bastığınızda gönderilir.</value></data>
+  <data name="ReportProblem_Send" xml:space="preserve"><value>Gönder</value></data>
+  <data name="ReportProblem_Sending" xml:space="preserve"><value>Rapor gönderiliyor…</value></data>
+  <data name="ReportProblem_Sent" xml:space="preserve"><value>Gönderildi.</value></data>
+  <data name="ReportProblem_QuoteCode" xml:space="preserve"><value>Bize yazarsanız bu kodu belirtin:</value></data>
+  <data name="ReportProblem_Copy" xml:space="preserve"><value>Kopyala</value></data>
+  <data name="ReportProblem_Copied" xml:space="preserve"><value>Kopyalandı</value></data>
+  <data name="ReportProblem_Failed" xml:space="preserve"><value>Rapor şu anda gönderilemedi. Bu telefonda saklanıyor ve daha sonra gönderilecek; yeniden de deneyebilirsiniz.</value></data>
+  <data name="ReportProblem_FailedNotKept" xml:space="preserve"><value>Rapor şu anda gönderilemedi. Yeniden deneyebilirsiniz.</value></data>
+  <data name="ReportProblem_TryAgain" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="Speed_Title" xml:space="preserve"><value>Okuma hızı</value></data>
+  <data name="Speed_Sub" xml:space="preserve"><value>Yavaş okuma küçükler için daha kolay</value></data>
+  <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · yavaş</value></data>
+  <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
+  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Wizard_Next" xml:space="preserve"><value>İleri</value></data>
+  <data name="Wait_Translating" xml:space="preserve"><value>Çevriliyor…</value></data>
+  <data name="Wait_WaitingInternet" xml:space="preserve"><value>İnternet bekleniyor</value></data>
+  <data name="Wait_Saving" xml:space="preserve"><value>Kaydediliyor…</value></data>
+  <data name="Wait_GettingBook" xml:space="preserve"><value>Kitap indiriliyor…</value></data>
+  <data name="Wait_BackingUp" xml:space="preserve"><value>Kitaplar yedekleniyor…</value></data>
+  <data name="Wait_Restoring" xml:space="preserve"><value>Kitaplar geri getiriliyor…</value></data>
+  <data name="Reading_Mode_PictureOnly" xml:space="preserve"><value>Yalnız resim</value></data>
+  <data name="Reading_Mode_PictureAndText" xml:space="preserve"><value>Resim + yazı</value></data>
+  <data name="Reading_Mode_TextOnly" xml:space="preserve"><value>Yalnız yazı</value></data>
+  <data name="Reading_Mode_Selected" xml:space="preserve"><value>Seçili</value></data>
+  <data name="Reading_Play" xml:space="preserve"><value>Oynat</value></data>
+  <data name="Reading_Pause" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Önceki cümle</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Sonraki cümle</value></data>
+  <data name="Reading_Loading" xml:space="preserve"><value>Yükleniyor…</value></data>
+  <data name="Reading_CouldntRead" xml:space="preserve"><value>Bu yazı okunamadı</value></data>
+  <data name="Reading_ReadFailed" xml:space="preserve"><value>Okurken bir şeyler ters gitti.</value></data>
+  <data name="Reading_LayoutFailed" xml:space="preserve"><value>Bu masal yerleştirilemedi. Yeniden denemek için ekranı döndürün veya modu değiştirin.</value></data>
+  <data name="Reading_PageN" xml:space="preserve"><value>Okunan sayfa: {0}</value></data>
+  <data name="Settings_AnimalSounds_Title" xml:space="preserve"><value>Hayvan sesleri</value></data>
+  <data name="Settings_AnimalSounds_Sub" xml:space="preserve"><value>Hayvanlar her kitapta ara sıra “Oink!” veya “Bee!” der</value></data>
+  <data name="Wait_DownloadingPack" xml:space="preserve"><value>{0} çeviri paketi indiriliyor…</value></data>
+  <data name="StoryLanguages_AppLanguage" xml:space="preserve"><value>Uygulama dili</value></data>
+  <data name="StoryLanguages_Full" xml:space="preserve"><value>Üç dil seçildi. Başka birini seçmek için birinin işaretini kaldırın.</value></data>
+  <data name="StoryLanguages_SettingsTitle" xml:space="preserve"><value>Masal dilleri</value></data>
+  <data name="StoryLanguages_SettingsLine" xml:space="preserve"><value>Çocuğunuz okurken bunlar arasında geçiş yapabilir. En fazla üç.</value></data>
+  <data name="StoryLanguages_DropTitle" xml:space="preserve"><value>Uygulama dili artık {0}</value></data>
+  <data name="StoryLanguages_DropBody" xml:space="preserve"><value>Masallar en fazla üç dilde olabilir. Hangisi çıkarılsın?</value></data>
+  <data name="StoryLanguages_Remove" xml:space="preserve"><value>{0} dilini kaldır</value></data>
+  <data name="StoryLanguages_WasApp" xml:space="preserve"><value>Önceki uygulama dili</value></data>
+  <data name="StoryLanguages_ButtonLabel" xml:space="preserve"><value>Masal dili: {0}</value></data>
+  <data name="StoryLanguages_Failed" xml:space="preserve"><value>Ses alınamadı. Yeniden denemek için dokunun.</value></data>
+  <data name="Reading_GettingBookSound" xml:space="preserve"><value>Bu kitap için {0} sesi indiriliyor · %{1}</value></data>
+  <data name="Reading_NoInternetSound" xml:space="preserve"><value>İnternet olmadığı için bu kitabın {0} sesi henüz indirilemiyor.</value></data>
+  <data name="Reading_ReadIn" xml:space="preserve"><value>Okuma dili: {0}</value></data>
+  <data name="Reading_SoundFailed" xml:space="preserve"><value>{0} sesi alınamadı. Dino birazdan yeniden deneyecek.</value></data>
+  <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>İnternet yok. Yazılar yine görünür, ses çevrimiçi olunca gelir.</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ro:RO,tr:TR</value></data>
+  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Kitaplarınız güncelleniyor…</value></data>
+  <data name="BackCover_StoryBy" xml:space="preserve"><value>Yazan: {0}</value></data>
+  <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>Özgün hikâye: {0}</value></data>
+  <data name="BackCover_Traditional" xml:space="preserve"><value>Geleneksel bir masal</value></data>
+  <data name="BackCover_RetoldBy" xml:space="preserve"><value>Küçük okurlar için yeniden anlatan: {0}</value></data>
+  <data name="BackCover_Illustration" xml:space="preserve"><value>Resimleyen: {0}</value></data>
+  <data name="BackCover_Date" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="BackCover_Months" xml:space="preserve"><value>Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık</value></data>
+  <data name="BackCover_Digits" xml:space="preserve"><value>0123456789</value></data>
+  <data name="BackCover_And" xml:space="preserve"><value>{0} ve {1}</value></data>
+  <data name="BackCover_AndWord" xml:space="preserve"><value>ve</value></data>
+  <data name="BackCover_List" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Store_BuyFor" xml:space="preserve"><value>Satın al: {0}</value></data>
+  <data name="Store_BuyStory" xml:space="preserve"><value>{0} masalını {1} karşılığında al</value></data>
+  <data name="Store_ConnectToBuy" xml:space="preserve"><value>Satın almak için internete bağlanın</value></data>
+  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Bu kitap şu anda satın alınamıyor. Lütfen daha sonra yeniden deneyin.</value></data>
+  <data name="Store_Waiting" xml:space="preserve"><value>Onay bekleniyor</value></data>
+  <data name="Error_PaymentRequired" xml:space="preserve"><value>Önce bu kitabı satın almanız gerekiyor.</value></data>
+  <data name="Error_Server" xml:space="preserve"><value>Sunucuda bir sorun oluştu. Lütfen daha sonra yeniden deneyin.</value></data>
+  <data name="Error_TooManyTries" xml:space="preserve"><value>Çok fazla deneme. Bir dakika bekleyip yeniden deneyin.</value></data>
+  <data name="Error_BookGone" xml:space="preserve"><value>Bu kitap artık Mağaza’da yok.</value></data>
+  <data name="Store_Free" xml:space="preserve"><value>Ücretsiz</value></data>
+  <data name="Store_Restoring" xml:space="preserve"><value>Geri yükleniyor…</value></data>
+  <data name="Store_NothingBought_Google" xml:space="preserve"><value>Bu Google hesabıyla henüz bir şey alınmamış.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Ücretsiz kitaplarınız rafta bekliyor.</value></data>
+  <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Bu Apple Kimliği ile henüz bir şey alınmamış.</value></data>
+  <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Bu Microsoft hesabıyla henüz bir şey alınmamış.</value></data>
+  <data name="Store_BoughtItAlready" xml:space="preserve"><value>Zaten aldınız mı? Satın alımları geri yükleyin</value></data>
+  <data name="Store_Restored_One" xml:space="preserve"><value>1 kitap geri yüklendi. Rafta.</value></data>
+  <data name="Store_Restored_Other" xml:space="preserve"><value>{0} kitap geri yüklendi. Rafta.</value></data>
+  <data name="Store_ServerErrorTitle" xml:space="preserve"><value>Mağazada bir sorun var</value></data>
+  <data name="Store_RestorePurchases" xml:space="preserve"><value>Satın alımları geri yükle</value></data>
+  <data name="Store_RedeemCode" xml:space="preserve"><value>Kod kullan</value></data>
+  <data name="Store_BuyFailed" xml:space="preserve"><value>Satın alma tamamlanmadı. Lütfen yeniden deneyin.</value></data>
+  <data name="Store_Unreachable" xml:space="preserve"><value>Mağazaya ulaşılamadı. Yeniden deneyin.</value></data>
+  <data name="Store_ManageFailed" xml:space="preserve"><value>Abonelik ayarları açılamadı. Lütfen yeniden deneyin.</value></data>
+  <data name="Store_FooterPaid" xml:space="preserve"><value>Bazı kitaplar ücretlidir. Mağaza hesabınız üzerinden satın alınır ve sizinle veya çocuğunuzla ilgili hiçbir şey bize gönderilmez.</value></data>
+  <data name="Wait_BuyingBook" xml:space="preserve"><value>Mağaza bekleniyor…</value></data>
+  <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Satın alımlarınız kontrol ediliyor…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Fiyatlar kontrol ediliyor…</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="Sub_Line" xml:space="preserve"><value>Abone olduğunuz sürece her kitap açık. Satın aldığınız kitaplar hep sizindir.</value></data>
+  <data name="Sub_Monthly" xml:space="preserve"><value>Ücretsiz deneyin, sonra ayda {0}</value></data>
+  <data name="Sub_Yearly" xml:space="preserve"><value>Ücretsiz deneyin, sonra yılda {0}</value></data>
+  <data name="Sub_Terms" xml:space="preserve"><value>Yeni aboneler için 7 gün ücretsiz. Sonrasında, mağaza hesabınızdan iptal edene kadar gösterilen fiyattan her ay veya her yıl kendiliğinden yenilenir. İstediğiniz zaman iptal edin.</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Kullanım koşulları</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Gizlilik politikası</value></data>
+  <data name="Sub_Manage" xml:space="preserve"><value>Aboneliği yönet</value></data>
+  <data name="Sub_Active" xml:space="preserve"><value>Abonesiniz. Her kitap açık.</value></data>
+  <data name="Sub_Again" xml:space="preserve"><value>Yeniden abone ol</value></data>
+  <data name="Sub_BuyThis" xml:space="preserve"><value>Bu kitabı satın al</value></data>
+  <data name="Sub_Locked" xml:space="preserve"><value>Kilitli: abonelik sona erdi</value></data>
+  <data name="Sub_Save" xml:space="preserve"><value>%{0} tasarruf</value></data>
+  <data name="Sub_YearlyPlain" xml:space="preserve"><value>Yılda {0}</value></data>
+  <data name="Sub_MonthlyPlain" xml:space="preserve"><value>Ayda {0}</value></data>
+  <data name="Sub_TermsNoTrial" xml:space="preserve"><value>Mağaza hesabınızdan iptal edene kadar gösterilen fiyattan her ay veya her yıl kendiliğinden yenilenir. İstediğiniz zaman iptal edin.</value></data>
+  <data name="Sub_StateTrialYearly" xml:space="preserve"><value>Ücretsiz deneme bitişi: {0}. Daha önce iptal etmezseniz sonrasında yılda {1}.</value></data>
+  <data name="Sub_StateTrialMonthly" xml:space="preserve"><value>Ücretsiz deneme bitişi: {0}. Daha önce iptal etmezseniz sonrasında ayda {1}.</value></data>
+  <data name="Sub_StateRenewsYearly" xml:space="preserve"><value>Yıllık plan · yenilenme: {0}.</value></data>
+  <data name="Sub_StateRenewsMonthly" xml:space="preserve"><value>Aylık plan · yenilenme: {0}.</value></data>
+  <data name="Store_Included" xml:space="preserve"><value>Dahil</value></data>
+  <data name="Sub_GraceTitle" xml:space="preserve"><value>Ödemeniz alınamadı</value></data>
+  <data name="Sub_GraceBody_Google" xml:space="preserve"><value>Google Play yeniden denerken her kitap {0} tarihine kadar açık kalır. Açık kalmaları için ödeme yönteminizi kontrol edin.</value></data>
+  <data name="Sub_GraceBody_Apple" xml:space="preserve"><value>App Store yeniden denerken her kitap {0} tarihine kadar açık kalır. Açık kalmaları için ödeme yönteminizi kontrol edin.</value></data>
+  <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Microsoft Store yeniden denerken her kitap {0} tarihine kadar açık kalır. Açık kalmaları için ödeme yönteminizi kontrol edin.</value></data>
+  <data name="Sub_FixPayment" xml:space="preserve"><value>Ödemeyi düzelt</value></data>
+  <data name="Sub_EndedTitle" xml:space="preserve"><value>Aboneliğiniz sona erdi</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>Rafınızdaki 1 kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun ya da saklamak istediğiniz kitabı satın alın.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Rafınızdaki {0} kitap kilitli ve çocuğunuzdan gizli. Yeniden abone olun ya da saklamak istediklerinizi satın alın.</value></data>
+  <data name="Sub_BannerTitle" xml:space="preserve"><value>Aboneliğiniz sona erdi</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} kitap kilitli. Çocuğunuz onları görmüyor. Yeniden abone olun ya da saklamak istediklerinizi satın alın.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 kitap kilitli. Çocuğunuz onu görmüyor. Yeniden abone olun ya da saklamak istediğiniz kitabı satın alın.</value></data>
+  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>1 kitap daha yolda</value></data>
+  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>{0} kitap daha yolda</value></data>
+  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Kitaplarınızın sesi indiriliyor</value></data>
+  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Bazı kitaplar indirilemedi</value></data>
+  <data name="Sub_BannerPlans" xml:space="preserve"><value>Planları Mağaza’da gör</value></data>
+  <data name="Sub_BuyPrice" xml:space="preserve"><value>Satın al · {0}</value></data>
+  <data name="Sub_OfflineTitle" xml:space="preserve"><value>Aboneliğiniz kontrol edilemiyor</value></data>
+  <data name="Sub_OfflineBody" xml:space="preserve"><value>İnternet yok. Abonelik kitapları {0} tarihine kadar (mağazanın verdiği son tarihten 3 gün sonrası) açık kalır. Açık kalmaları için bağlanın.</value></data>
+  <data name="Backup_Missing" xml:space="preserve"><value>Mağazadan geri alınacak kitaplar</value></data>
+  <data name="Backup_MissingNote" xml:space="preserve"><value>Ücretsiz kitaplar kendiliğinden geri gelir. Satın aldığınız bir kitap için Mağaza’da Satın alımları geri yükle’ye basın, sonra bu yedeği yeniden geri yükleyin.</value></data>
+  <data name="Backup_MissingNoteStore" xml:space="preserve"><value>Mağazada hâlâ bulunan ücretsiz kitaplar kendiliğinden geri gelir. Mağazanın artık listelemediği kitap geri gelmez, ama kayıtları yedek dosyasında kalır. Satın aldığınız bir kitap için Mağaza’da Satın alımları geri yükle’ye basın, sonra bu yedeği yeniden geri yükleyin.</value></data>
+  <data name="Backup_SaveBodyState_One" xml:space="preserve"><value>Masalınızın kayıtları ve ayarları tek dosyada. Kitabın kendisi mağazadan geri gelir. Drive’a veya Dosyalar’a kaydedin ya da kendinize gönderin.</value></data>
+  <data name="Backup_SaveBodyState_Other" xml:space="preserve"><value>{0} masalın hepsinin kayıtları ve ayarları tek dosyada. Kitapların kendisi mağazadan geri gelir. Drive’a veya Dosyalar’a kaydedin ya da kendinize gönderin.</value></data>
+  <data name="Backup_RestoreBodyState" xml:space="preserve"><value>Kayıtları ve ayarları bir dosyadan geri getirir ve kitapları mağazadan yeniden indirir. Satın aldığınız kitaplar için önce Satın alımları geri yükle gerekir.</value></data>
+  <data name="SonosLink_Opened" xml:space="preserve"><value>Dino uygulaması · Sonos açtı</value></data>
+  <data name="SonosLink_Title" xml:space="preserve"><value>Dino masallarını Sonos’ta çalın</value></data>
+  <data name="SonosLink_Body" xml:space="preserve"><value>Sonos, Dino’ya bağlanmak istedi. Masallarınızın çalacağı dili seçin. Daha sonra Sonos’ta veya burada değiştirebilirsiniz.</value></data>
+  <data name="SonosLink_Note" xml:space="preserve"><value>Dino, Sonos eviniz için iki şey saklar: bu masal dili ve aboneliğiniz. Çocuğunuzla ilgili hiçbir şey saklamaz.</value></data>
+  <data name="SonosLink_Connect" xml:space="preserve"><value>Sonos’a bağlan</value></data>
+  <data name="SonosLink_Connecting" xml:space="preserve"><value>Sonos’a bağlanılıyor…</value></data>
+  <data name="SonosLink_Failed" xml:space="preserve"><value>Dino sunucusuna ulaşamadı. İnterneti kontrol edip yeniden deneyin.</value></data>
+  <data name="SonosLink_Expired" xml:space="preserve"><value>Bu bağlantının süresi doldu. Sonos uygulamasından yeniden başlayın.</value></data>
+  <data name="SonosLink_Busy" xml:space="preserve"><value>Dino mağazası şu anda yoğun. Birazdan yeniden deneyin.</value></data>
+  <data name="SonosLink_TryAgain" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Bağlandı, ancak Sonos’ta yalnızca ücretsiz kitaplar çalacak. Dino aboneliğinizi doğrulayamadı. Abonelik etkin görününce Dino’yu yeniden açın; ücretli kitaplar da gelecek.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>YENİ</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Yeni bir kitap geldi!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} yeni kitap geldi!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Dino Mağazası’nda taptaze.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Mağaza’da gör</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Mağaza’da gör</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Kitaplara dön</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>daha</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>Mağaza’da</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Yeni: {0}. Büyükler kilidini, sonra Mağaza’yı açar.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} yeni kitap daha. Büyükler kilidini, sonra Mağaza’yı açar.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Yeni kitaplar</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Yeni gelenler</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Tüm kitaplar</value></data>
+</root>

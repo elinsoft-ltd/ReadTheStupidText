@@ -10,7 +10,7 @@ namespace DinoReader;
 /// wraps lines where the screen really does (the iOS twin of <c>AndroidTextMeasurer</c>). Widths are
 /// in points, which MAUI also lays out in. Story text does not follow the system font scale (labels
 /// set <c>FontAutoScalingEnabled</c> false). Pages are composed on a worker thread while the UI
-/// thread measures for taps, so every measurement takes a lock.
+/// thread measures for taps, so every measurement runs on the UI thread (UIKit requires it) under a lock.
 /// </summary>
 public sealed class IosTextMeasurer : ITextMeasurer, IDisposable
 {
@@ -26,6 +26,15 @@ public sealed class IosTextMeasurer : ITextMeasurer, IDisposable
 	}
 
 	public double Width(string text)
+	{
+		// Slice 651: UIKit's size call only runs on the UI thread, and the Record cut measures from a worker (Task.Run), which threw
+		// UIKitThreadAccessException. Hop first and take the lock only inside the measure, so a worker never holds it while waiting for the UI thread.
+		return MainThread.IsMainThread
+			? Measure(text)
+			: MainThread.InvokeOnMainThreadAsync(() => Measure(text)).GetAwaiter().GetResult();
+	}
+
+	private double Measure(string text)
 	{
 		lock (_gate)
 		{

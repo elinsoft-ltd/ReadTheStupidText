@@ -2218,9 +2218,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	private const double LockBadgeTopShare = 0.22; // mock SB6: the badge's top edge is 22% of the cover's height down
-
-	// The grid this is raised on holds the cover alone (the title and pills are outside it), so its height is the cover's; the badge's margin follows it and the badge sits where the mock puts it at every tile size.
+	// The grid this is raised on holds the cover alone (the title and pills are outside it), so its height is the cover's; the badge's offset follows it and the badge sits where the mock puts it at every tile size (LockBadgePlacement).
 #if DEBUG
 	// Slice 601: the page's own measure and arrange passes (the whole tree below it is inside them), only wrapped for the stall lines' spans.
 	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
@@ -2241,7 +2239,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		using var span = MainThreadSpans.Measure(nameof(OnTileCoverSizeChanged)); // also the tile's BindingContextChanged handler (GalleryPage.xaml)
 		if (sender is Grid tile && tile.Children.OfType<Border>().FirstOrDefault(child => child.AutomationId == "LapsedLockBadge") is { } badge && tile.Width > 0)
 		{
-			badge.Margin = new Thickness(0, tile.Height * LockBadgeTopShare, 0, 0);
+			// Slice 690: a translation, not a margin: a margin follows the cover's height into the tile's measure, and beside the rail the tile's size then changed on every pass for ever.
+			badge.TranslationY = LockBadgePlacement.TopOffset(tile.Height);
 		}
 	}
 
@@ -2716,7 +2715,28 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		MainThreadSpans.AfterLayout(nameof(ApplyTabShape), this); // Slice 606 part 2, Debug: the platform layout that follows (b: 771 ms after this returned)
+#if DEBUG
+		NoteTabSettled();
+#endif
 	}
+
+#if DEBUG
+	private string? _settledWatch; // the tab and chrome whose "[Layout] tab settled" line is already waited for
+
+	// Slice 690 item 3: once per tab and chrome, "[Layout] tab settled tab=<tab> chrome=<bar|rail>" is written when no layout event came for a whole check after the tab was drawn. A page that keeps laying out
+	// never writes it (until the tab or the chrome changes), so a flow that expects the line fails on both platforms.
+	private void NoteTabSettled()
+	{
+		string watch = $"{ShownTab.ToString().ToLowerInvariant()} chrome={(_chrome.IsRail ? "rail" : "bar")}";
+		if (_settledWatch == watch)
+		{
+			return;
+		}
+
+		_settledWatch = watch;
+		Testing.LayoutPassTrace.NoteWhenSettled(Dispatcher, $"[Layout] tab settled tab={watch}", () => _settledWatch == watch);
+	}
+#endif
 
 	// Slice 648 F3 (D4, board DuoMain): the menu is the bottom bar on every tab of an unfolded fold-out phone. In the Store it stands under the left pane only, and only on the home (the boards draw none on All books, the preview or Dino Plus);
 	// on Books, Playlists and Settings it spans the width. Written only when it changed, so a repeat pass lays nothing out again.

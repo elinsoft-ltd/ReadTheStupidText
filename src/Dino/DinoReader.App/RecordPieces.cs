@@ -115,13 +115,22 @@ internal static class RecordCard
 		double maxHeight = MaxTextHeight(RecordCardFit.ReferenceWindowHeight, withSaysRow: !whole);
 		double width = TextWidth(RecordCardFit.ReferenceWindowWidth);
 #if ANDROID || IOS || WINDOWS
-		using var measurer = new PlatformTextMeasurer(DinoFonts.ReadingFor(language), fontSize);
+		using PlatformTextMeasurer measurer = MeasurerOnMainThread(DinoFonts.ReadingFor(language), fontSize);
 		Func<string, double> heightOf = text => HeightOf(text, width, fontSize, measurer);
 		return whole ? RecordSplit.WholePages(book.Sentences, heightOf, maxHeight) : RecordSplit.ByCharacter(book.Sentences, choice.Ticked, heightOf, maxHeight);
 #else
 		return whole ? RecordSplit.WholePages(book.Sentences, t => t.Length, double.MaxValue) : RecordSplit.ByCharacter(book.Sentences, choice.Ticked);
 #endif
 	}
+
+#if ANDROID || IOS || WINDOWS
+	// Slice 651: the measurer builds its font through MAUI's font manager and UIKit objects, which iOS only allows on the UI thread (the cut ran in Task.Run and threw
+	// UIKitThreadAccessException, so the Record intro never left). Only the construction hops to the UI thread; the measuring itself is lock-guarded and runs on the worker.
+	private static PlatformTextMeasurer MeasurerOnMainThread(string font, double fontSize) =>
+		MainThread.IsMainThread
+			? new PlatformTextMeasurer(font, fontSize)
+			: MainThread.InvokeOnMainThreadAsync(() => new PlatformTextMeasurer(font, fontSize)).GetAwaiter().GetResult();
+#endif
 
 	/// <summary>The height <paramref name="text"/> takes at <paramref name="width"/>: its wrapped lines (a blank line between paragraphs counts as a line) at the label's line height.</summary>
 	public static double HeightOf(string text, double width, double fontSize, ITextMeasurer measurer)

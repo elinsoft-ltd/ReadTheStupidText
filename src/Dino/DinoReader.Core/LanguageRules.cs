@@ -53,7 +53,8 @@ public sealed record LanguageRules(
     FlavourWords? Flavours = null,
     string QuotePairs = "",
     string PluralVerbSuffix = "",
-    string NameArticle = "")
+    string NameArticle = "",
+    string VerbNameGuard = "")
 {
     private static readonly IReadOnlySet<string> NoWords = new HashSet<string>();
     private static readonly IReadOnlyList<string> NoEndings = [];

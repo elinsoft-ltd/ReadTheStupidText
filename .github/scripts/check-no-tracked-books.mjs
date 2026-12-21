@@ -2,6 +2,7 @@
 // Slice 675 part D (review #2): the Dino books live in the private content store, never in this repo. A tracked file under
 // content/dino means books reached this repo outside the store, so the pin (content.lock) may be stale: a build from the pin would
 // delist or roll back live books. This check fails when `git ls-files -- content/dino` is not empty.
+// Slice 694: it also fails on a tracked file under a moved marketing folder (MOVED_MARKETING_PATHS) and under docs/books (the book notes).
 //
 // Usage: node check-no-tracked-books.mjs [<repo dir>]   (default: the current folder)
 // Exit 0 when nothing is tracked, 1 (message and the first files) when something is, 2 on a git error.
@@ -34,6 +35,8 @@ export const MOVED_MARKETING_PATHS = [
     '.claude/skills/ad-builder', '.claude/skills/dino-reel', '.claude/skills/summary-of-the-day',
     // Slice 694 part B: the store pictures and header art, and the store-landscape trailer project.
     'docs/store-listings/screenshots', 'docs/store-listings/creative', 'tools/dino/promo/store-landscape',
+    // Slice 694 part B5: the YouTube read-aloud tool is retired (owner, 2026-12-21); the marketing repo keeps a copy.
+    'tools/dino/promo/youtube',
 ];
 /**
  * Files that stay here although they sit in a moved folder: the three dino-icon.png files the icon tools write (make-icons.mjs, icon-files.json),

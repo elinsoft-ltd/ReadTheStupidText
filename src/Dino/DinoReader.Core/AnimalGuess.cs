@@ -306,6 +306,7 @@ public static class AnimalGuess
     private static List<(AnimalKind Kind, Mention Mention)> AnimalMentions(string sentence, IReadOnlyList<AnimalPattern> animals)
     {
         var mentions = new List<(AnimalKind, Mention)>();
+        sentence = RomanianWords.HideTortoises(sentence);
         foreach (var (kind, pattern, alwaysPlural, formOnlyPlural, endingOnlyPlural) in animals)
         {
             foreach (Match match in pattern.Matches(sentence))

@@ -79,3 +79,19 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 - Part B: .maestro/dino/ios-preview-language.yaml:98 the All books guard is checked once with no wait (reviews/s693b-medium-7.md #4)
 - Part B: .maestro/dino/ios-preview-language.yaml:112 the optional wait for All books is 10 s, was 30 s (reviews/s693b-medium-8.md #1)
 - Part B: .maestro/dino/ios-preview-language.yaml:95 the two comments over the All books tap contradict each other (reviews/s693b-medium-8.md #2)
+
+### Slice 699: The tests to run are chosen from one list of folders and files, on the PC and in CI
+
+- Part A: Skipped #6 (`reviews/s699a-high.md`): "`.claude/test-map.json:22` `tests/Shared/Shared.Windows.Tests/**` picks `shared-windows-tests` only." - small: CI's `sharedtests` group also runs `Shared.Tests` there; `$testRules` agrees with the map; decide in part C.
+- Part A: Skipped #7 (`reviews/s699a-high.md`): "`.claude/test-map.json:42-45` `worker-node` is limited to `worker/**`, `site/**` and root config files, but `site-checks.yml` has only `paths-ignore`" - small: narrower than CI on purpose (the point of the slice); a Worker test reading a file outside `worker/` and `site/` would not be picked.
+- Part B: Skipped #2 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:130 a file name with a comma is split by pick" - small: only widens the selection; `pick` splits on commas and `test-map.mjs` stays a byte copy.
+- Part B: Skipped #3 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-test-targets.ps1:25 the self-test hard-codes the list's commands, and CI does not run it when the list changes" - small, not promoted by the coordinator: the `tools-selftests.yml` trigger edit is part C's file, so it is decided there.
+- Part B: Skipped #4 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:131 the pick-failure fallback has no self-test and is narrower than its note says" - small: the self-test half is added with finding 1; a malformed list is a real error and stays one.
+- Part B: Skipped #5 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:134 a picked group with no `command` prints an empty line" - small: no such group exists today (the picked commands are now filtered for empties anyway).
+- Part B: Skipped #6 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:122 Windows PowerShell 5.1 reads the list and node's JSON without UTF-8" - small: all ASCII today.
+- Part B: Skipped #10 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/CLAUDE.md:28 the `-Checks` sentence became a run-on rule" - small: wording only.
+- Part B: Skipped #11 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-test-targets.ps1:61 a dropped self-test case: a `content/dino` book file" - small, not promoted by the coordinator: no real change set holds such a path because that folder is git-ignored since Slice 675.
+- Part B: Found while running the checks (decided nothing, for part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` today because the folder is git-ignored, so an edit there picks every group - small.
+- Part D: Small finding 1: The `content/dino/**` gap: no `none` line can exist (`check` fails a line that matches no tracked file), so an edit there still picks every group (see D2).
+- Part D: Small finding 2: `tools/test-test-targets.ps1:33` no self-test asserts the four new add lines.
+- Part D: Small finding 3: `DinoReader.Tests` does not reference `DinoReader.App`, so no test compiles the registration files; a typo in an `AddTransient` line passes the text-reading tests. Whether the App builds are chosen outside test groups (`test-targets.ps1 -Checks` prints the Dino builds) is not confirmed here.

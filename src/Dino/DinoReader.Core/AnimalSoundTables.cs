@@ -27,8 +27,33 @@ internal static class AnimalSoundTables
         AppLanguage.Italian => Italian,
         AppLanguage.Polish => Polish,
         AppLanguage.Ukrainian => Ukrainian,
+        AppLanguage.Romanian => Romanian,
+        AppLanguage.Turkish => Turkish,
         _ => English,
     };
+
+    // "İnek" is listed with its Turkish capital too: the word match ignores case without a culture, which never matches İ to i.
+    private const string Turkish = """
+        Owl|baykuş, puhu|Hu hu!|uhu, hu
+        Rooster|horoz|Ü ürü üü!|üürü, ürü
+        Goat|keçi, oğlak, teke|Meee!|mee, me
+        Sheep|koyun, kuzu, koç, kuzucuk|Beee!|be, bee
+        Cow|inek, İnek, buzağı, dana, boğa, öküz|Möö!|mö, möö
+        Cat|kedi, kedicik, pisi, tekir|Miyav!|miyav, miyavlar
+        Dog|köpek, köpekçik, enik, kuçu|Hav hav!|hav, havlar
+        Duck|ördek, ördekçik, badi|Vak vak!|vak, vakvak
+        Pig|domuz, domuzcuk|Oink!|oink, hork
+        Hen|tavuk, civciv, piliç|Gıt gıt gıdak!|gıt, gıdak, cik
+        Horse|at, tay, midilli, kısrak|İhihi!|ihihi, kişner
+        Frog|kurbağa, kurbağacık|Vrak vrak!|vrak, vırak
+        Mouse|fare, farecik|Cik cik!|cik, ciik
+        Lion|aslan, arslan, yavru aslan|Aaarrr!|aarr, kükrer
+        Bee|arı, arıcık|Vız vız!|vız, vızz
+        Wolf|kurt, kurtçuk|Auuu!|auu, ulur
+        Bird|kuş, kuşçuk, serçe|Cik cik cik!|cik, cıvıl
+        Rabbit|tavşan, tavşancık|
+        Bear|ayı, ayıcık|Grr!|grr, homur
+        """;
 
     private const string English = """
         Owl|owl, owlet|Hoo hoo!|hoot, hoo
@@ -402,6 +427,28 @@ internal static class AnimalSoundTables
         Bird|птах, пташка, горобець, пташеня, снігур|Чик-чирик!|чирик
         Rabbit|кролик, крільчиха, кроленя, зайчик, заєць|
         Bear|ведмідь, ведмедиця, ведмежа, ведмедик, мишко|Р-р!|рр, ррр, ричить
+        """;
+
+    private const string Romanian = """
+        Owl|bufniță, bufnița, cucuvea, cucuveaua, buha, huhurez, huhurezul|Uhu-hu!|uhu, hu
+        Rooster|cocoș, cocoșul, cocoșel, cocoșelul|Cucurigu!|cucurigu
+        Goat|capră, capra, ied, iedul, țap, țapul, iezișor, iezișorul|Mee!|me, meee
+        Sheep|oaie, oaia, miel, mielul, mielușel, mielușelul, berbec, berbecul, oiță, oița|Bee!|be, beee
+        Cow|vacă, vaca, vițel, vițelul, taur, taurul, bou, boul, văcuță, văcuța|Muu!|mu, muuu
+        Cat|pisică, pisica, pisoi, pisoiul, motan, motanul, pisicuță, pisicuța, mâță, mâța|Miau!|miau, miaună
+        Dog|câine, câinele, cățel, cățelul, cuțu, dulău, dulăul|Ham ham!|ham, lătrat
+        Duck|rață, rața, rățușcă, rățușca, boboc, bobocul, rățoi, rățoiul|Mac mac!|mac, măcăne
+        Pig|porc, porcul, purcel, purcelul, purceluș, purcelușul, scroafă, scroafa, porcușor, porcușorul|Guiț!|guiț, groh
+        Hen|găină, găina, găinușă, găinușa, pui de găină, puiul de găină, puișor de găină, puișorul de găină, cloșcă, cloșca|Cot cot!|cot, cotcodac
+        Horse|cal, calul, căluț, căluțul, mânz, mânzul, iapă, iapa, ponei, poneiul|Ni ha ha!|niha, nechează
+        Frog|broască, broasca, broscuță, broscuța, mormoloc, mormolocul, brotac, brotacul|Oac oac!|oac
+        Mouse|șoarece, șoarecele, șoricel, șoricelul, șoricuț, șoricuțul|Chiț chiț!|chiț, chițăie
+        Lion|leu, leul, leoaică, leoaica, pui de leu|Rrr!|raaa, grr, rage
+        Bee|albină, albina, albinuță, albinuța, bondar, bondarul|Bzzz!|bzz, bâzâie
+        Wolf|lup, lupul, lupoaică, lupoaica, lupișor, lupișorul|Auuu!|auu, urlă
+        Bird|pasăre, pasărea, păsărică, păsărica, vrabie, vrabia, vrăbiuță, vrăbiuța, gaiță, gaița|Cip cirip!|cip, cirip
+        Rabbit|iepure, iepurele, iepuraș, iepurașul, iepuroaică|
+        Bear|urs, ursul, ursuleț, ursulețul, ursoaică, ursoaica, moș martin|Mor mor!|mor, mormăie
         """;
 
     private const string German = """

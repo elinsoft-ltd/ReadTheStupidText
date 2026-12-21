@@ -52,7 +52,7 @@ jobs:
           fetch-depth: 0 # Slice 641: check-schema builds the older readers from their commits (tools/dino/reader-schema/versions.json)
 
       # Slice 675 part D (review #2): tracked book files mean books reached main outside the content store, so the pin (content.lock) may be stale; stop before anything is uploaded or delisted.
-      - name: Stop when content/dino is tracked
+      - name: Stop when content/dino, a moved marketing folder or docs/books is tracked
         run: node .github/scripts/check-no-tracked-books.mjs
 
       - name: Set up .NET 11

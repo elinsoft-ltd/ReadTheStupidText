@@ -149,7 +149,7 @@ public class DinoIconFilesTests
         });
     }
 
-    private static readonly string[] PictureFolders = ["docs", "src", "site", "tools", "alexa", "design_handoff_tray_panel", "unused"];
+    private static readonly string[] PictureFolders = ["docs", "src", "site", "tools", "alexa", "design_handoff_tray_panel"];   // Slice 694: `unused` and the marketing pictures moved to the private marketing repo (D:\DinoMarketing), so this scan no longer covers them
     private static readonly string[] PictureExtensions = [".png", ".ico", ".jpg", ".jpeg", ".webp"];
     private static readonly string[] SkippedFolders = ["bin", "obj", "node_modules", ".git"];
 

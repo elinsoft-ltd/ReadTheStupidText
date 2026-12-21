@@ -79,6 +79,9 @@ public enum DinoKeyAction
 	ReorderCancel,
 	ReorderDone,
 	ReorderToggle,
+
+	/// <summary>Space let go on the reorder screen (Slice 665): a hold shorter than half a second picks nothing up.</summary>
+	ReorderHoldEnd,
 	ReorderLeft,
 	ReorderRight,
 	ReorderUp,
@@ -120,7 +123,7 @@ public static class DinoKeyMap
 	{
 		if (!keyDown)
 		{
-			return key == DinoKey.Space && screen == DinoScreen.Gate ? DinoKeyAction.GateHoldEnd : DinoKeyAction.None;
+			return OnKeyUp(key, screen);
 		}
 
 		if (key == DinoKey.Escape)
@@ -171,6 +174,14 @@ public static class DinoKeyMap
 		DinoKey.Enter => DinoKeyAction.IntroNext,
 		DinoKey.Left => DinoKeyAction.IntroPrevious,
 		DinoKey.Right => DinoKeyAction.IntroForward,
+		_ => DinoKeyAction.None,
+	};
+
+	// A key let go: the gate's Space hold ends, and the reorder screen's Space hold (Slice 665) ends too.
+	private static DinoKeyAction OnKeyUp(DinoKey key, DinoScreen screen) => (key, screen) switch
+	{
+		(DinoKey.Space, DinoScreen.Gate) => DinoKeyAction.GateHoldEnd,
+		(DinoKey.Space, DinoScreen.Reorder) => DinoKeyAction.ReorderHoldEnd,
 		_ => DinoKeyAction.None,
 	};
 

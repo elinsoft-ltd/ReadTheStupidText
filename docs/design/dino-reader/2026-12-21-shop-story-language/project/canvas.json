@@ -1,0 +1,186 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-21T15:00:00Z"
+ },
+ "title": "Dino Reader slice 698: shop in the story language",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 · Shop, stories in English",
+   "is_interactive": true
+  },
+  "Menu.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 · Tap the flag: story language",
+   "is_interactive": true
+  },
+  "Home_fa.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 · Shop in فارسی: titles change, app text stays English",
+   "is_interactive": true
+  },
+  "All_fa.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 · All books in فارسی",
+   "is_interactive": true
+  },
+  "Book_fa.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Book page in فارسی",
+   "is_interactive": true
+  },
+  "Preview_fa.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6 · Preview in فارسی",
+   "is_interactive": true
+  },
+  "Preview_en.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7 · Switch to English on the preview",
+   "is_interactive": true
+  },
+  "Home_en_back.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8 · Back in the shop: English titles",
+   "is_interactive": true
+  },
+  "Shelf_fa.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "9 · Shelf follows the same choice",
+   "is_interactive": true
+  },
+  "duo_Main.dc.html": {
+   "x": 0,
+   "y": 1310,
+   "w": 867,
+   "h": 613,
+   "title": "1 · Shop, stories in English",
+   "is_interactive": true
+  },
+  "duo_Menu.dc.html": {
+   "x": 947,
+   "y": 1310,
+   "w": 867,
+   "h": 613,
+   "title": "2 · Tap the flag: story language",
+   "is_interactive": true
+  },
+  "duo_Home_fa.dc.html": {
+   "x": 1894,
+   "y": 1310,
+   "w": 867,
+   "h": 613,
+   "title": "3 · Shop in فارسی",
+   "is_interactive": true
+  },
+  "duo_All_fa.dc.html": {
+   "x": 2841,
+   "y": 1310,
+   "w": 867,
+   "h": 613,
+   "title": "4 · All books in فارسی",
+   "is_interactive": true
+  },
+  "duo_Book_fa.dc.html": {
+   "x": 3788,
+   "y": 1310,
+   "w": 867,
+   "h": 613,
+   "title": "5 · Book page in فارسی",
+   "is_interactive": true
+  },
+  "duo_Preview_fa.dc.html": {
+   "x": 4735,
+   "y": 1310,
+   "w": 867,
+   "h": 613,
+   "title": "6 · Preview in فارسی",
+   "is_interactive": true
+  },
+  "duo_Preview_en.dc.html": {
+   "x": 5682,
+   "y": 1310,
+   "w": 867,
+   "h": 613,
+   "title": "7 · Switch to English on the preview",
+   "is_interactive": true
+  },
+  "duo_Shelf_fa.dc.html": {
+   "x": 6629,
+   "y": 1310,
+   "w": 867,
+   "h": 613,
+   "title": "8 · Shelf follows the same choice",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Menu.dc.html",
+  "Home_fa.dc.html",
+  "All_fa.dc.html",
+  "Book_fa.dc.html",
+  "Preview_fa.dc.html",
+  "Preview_en.dc.html",
+  "Home_en_back.dc.html",
+  "Shelf_fa.dc.html",
+  "duo_Main.dc.html",
+  "duo_Menu.dc.html",
+  "duo_Home_fa.dc.html",
+  "duo_All_fa.dc.html",
+  "duo_Book_fa.dc.html",
+  "duo_Preview_fa.dc.html",
+  "duo_Preview_en.dc.html",
+  "duo_Shelf_fa.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Slice 698: app in English, stories in English + فارسی",
+   "kind": "title1",
+   "maxW": 4150
+  },
+  "t2": {
+   "x": 0,
+   "y": 1060,
+   "text": "Surface Duo (unfolded): same flow, full width",
+   "kind": "title1",
+   "maxW": 7496
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,69 @@
+### Slice 703 — Test fixes from the audit: Romanian captions unchecked, tests no workflow runs, repeated tests, device checks that cannot fail
+**Product:** Shared
+
+*Planned (new 2026-12-21; no outside waits).*
+
+**Untried:** none
+
+**Touches:** `tools/emulator/test-store-captions.ps1`, `tools/emulator/test-download-hold.ps1`, `tools/run-selftests-ci-form.ps1`, `tools/test-run-selftests-ci-form.ps1`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/phone/test-phone-lib.ps1`, `tools/emulator/common.ps1`, `tools/phone/check-flow-ids.mjs`, `tools/phone/check-flow-ids.test.mjs`, `tools/CLAUDE.md`, `.claude/test-map.json`, `.github/workflows/tools-selftests.yml`, `.github/workflows/tests.yml`, `.github/scripts/ship-targets.test.mjs`, `.github/scripts/check-packs-defaults.test.mjs`, `.github/scripts/play-upload.test.mjs`, `tests/Dino/DinoReader.Tests/StoreStoryTests.cs`, `tests/Dino/DinoReader.Tests/WindowShapeTests.cs`, `tests/Dino/DinoReader.Tests/UsageFallbackTests.cs`, `tests/Dino/DinoReader.Tests/StoreRecoveryTests.cs`, `tests/Dino/DinoReader.Tests/BackCoverThanksTests.cs`, `tests/Dino/DinoReader.Tests/FarsiGlossaryTests.cs`, `tests/Dino/DinoReader.Tests/LocalizedUiTests.cs`, `tests/Shared/Shared.Tests/OcrLayoutTests.cs`, `tests/Shared/Shared.Tests/NorwegianVoicesTests.cs`, `tests/Shared/Shared.Tests/Crashes/CallStackTreeCapTests.cs`, `worker/campaign-links.test.mjs`, `worker/store-notifications.test.mjs`, `worker/entitlements.test.mjs`, `worker/stories-listen.test.mjs`, `worker/legacy-host-redirect.test.mjs`, `.maestro/dino/settings-back-arrow.yaml`, `.maestro/dino/dino-landscape-settings.yaml`, `.maestro/dino/dino-redesign-store-settings.yaml`, `.maestro/dino/ios-store-settings-restore.yaml`, `.maestro/dino/ios-onboarding-phone.yaml`, `.maestro/dino/onboarding-one-language.yaml`, `.maestro/dino/onboarding-phone.yaml`, `.maestro/dino/onboarding-two-languages.yaml`, `.maestro/dino/book-sheet-no-original.yaml`
+
+split-ok: the 2026-12-21 test audit gave three pieces of work that are each useful alone and over half a day: these fixes, the dead-code deletion (Slice 702) and the test-list split (Slice 699 parts E and F, in the slice that owns the list).
+
+**Why.** The owner asked on 2026-12-21: "check all the tests that we have in this code base. 1- how many do we have? 2-are they all needed? 3-are there any duplicates? 4-are there any tests that are outdated and should be deleted?" The audit (`docs/plan/notes/2026-12-21-test-audit.md`, ten reports, verbatim) found, besides the dead code of Slice 702:
+- one self-test that stopped checking Romanian;
+- 26 test files (658 cases by the audit's grep count) that no workflow runs;
+- theories that run the same check many times, and a handful of tests that repeat another test;
+- nine device-flow checks on ids that no source defines, so they can never fail.
+
+**Read by this session on 2026-12-21** (decided by this session, not the owner):
+- `tools/emulator/test-store-captions.ps1` lines 81 and 82 both assign `$listingLangs`; the second has `tr` and no `ro`, and it wins.
+- Neither `test-store-captions` nor `test-download-hold` is named under `.github` or in `tools/run-selftests-ci-form.ps1`.
+- The workflows run `tools/dino/*.test.mjs`, `tools/dino/picture-lessons`, `tools/dino/store-notifications` and `tools/cloud` node tests only (`public-name.yml:92`, `tools-selftests.yml:409`); the list's `tools-node` group runs the rest on the PC, never in CI.
+- `StoreStoryTests.cs:151-290`: each of the ten theories builds the book with `StoreBuilder.Build(Books.SpecOf(...))`, the same for every language, and the helper (lines 301-308) uses `language` only in the failure text.
+- The self-test job of `tools-selftests.yml` (line 256, `timeout-minutes: 15`) is already at its limit: Slice 633 item 17 records 12 min 51 s in one run and a cancel at the limit in another. So tests added to CI here get their own job.
+
+**A. Romanian captions, and the tests no workflow runs**
+**Touches, part A:** `tools/emulator/test-store-captions.ps1`, `tools/emulator/test-download-hold.ps1`, `tools/run-selftests-ci-form.ps1`, `tools/test-run-selftests-ci-form.ps1`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/CLAUDE.md`, `.claude/test-map.json`, `.github/workflows/tools-selftests.yml`, `.github/workflows/tests.yml`
+**Waits for:** none
+
+- [ ] **A1.** `test-store-captions.ps1`: one `$listingLangs` line holding every listing language, `ro` and `tr` included. Shown to fail first: with the Romanian caption of one key emptied in a scratch copy of `captions.json`, the self-test fails; with today's file it passes.
+- [ ] **A2.** A second job in `tools-selftests.yml` (its own `timeout-minutes`, running beside the existing `selftests` job, started by the same `scope` output) runs the `tools-node` group's command from `.claude/test-map.json`, so every `tools/**/*.test.mjs`, `.claude/skills/**/*.test.mjs` and `tests/skill-size.test.mjs` file runs in CI. A test that fails on its first CI run is fixed here or, when it tests something this repo no longer has, deleted with a line in this file saying which.
+- [ ] **A3.** The four Python test files (`tools/dino/premade-audio/test_premade_audio.py`, `test_compare_pack_hashes.py`, `tools/dino/sonos-subscribe/test_subscribe_clips.py`, `tools/dino/sound-words-test/test_finglish_to_marks.py`; 265 tests by the audit's count) become a `tools-python` group in the list, with a line for each folder that holds them, and the new job runs it. Read how each file is run today from its own header first. The two tests of `test_premade_audio.py` that Slice 664 records as failing on `main` are fixed, or deleted with the reason written here.
+- [ ] **A4.** `test-store-captions.ps1` and `test-download-hold.ps1` join `tools/run-selftests-ci-form.ps1` and the new job (not the job that is at its limit); `tools/test-run-selftests-ci-form.ps1` covers the two new entries.
+- [ ] **A5.** `test-quoting.ps1` and `test-timing.ps1` run in one workflow: keep the step in `tools-selftests.yml` (lines 343-347) and remove the one in `tests.yml` (lines 192-194), unless reading the two steps shows they run different things; then write here what differs.
+
+**B. Repeated tests and tests that cannot fail**
+**Touches, part B:** `.github/scripts/ship-targets.test.mjs`, `.github/scripts/check-packs-defaults.test.mjs`, `.github/scripts/play-upload.test.mjs`, `tools/phone/test-phone-lib.ps1`, `tests/Dino/DinoReader.Tests/StoreStoryTests.cs`, `tests/Dino/DinoReader.Tests/WindowShapeTests.cs`, `tests/Dino/DinoReader.Tests/UsageFallbackTests.cs`, `tests/Dino/DinoReader.Tests/StoreRecoveryTests.cs`, `tests/Dino/DinoReader.Tests/BackCoverThanksTests.cs`, `tests/Dino/DinoReader.Tests/FarsiGlossaryTests.cs`, `tests/Dino/DinoReader.Tests/LocalizedUiTests.cs`, `tests/Shared/Shared.Tests/OcrLayoutTests.cs`, `tests/Shared/Shared.Tests/NorwegianVoicesTests.cs`, `tests/Shared/Shared.Tests/Crashes/CallStackTreeCapTests.cs`, `worker/campaign-links.test.mjs`, `worker/store-notifications.test.mjs`, `worker/entitlements.test.mjs`, `worker/stories-listen.test.mjs`, `worker/legacy-host-redirect.test.mjs`
+**Waits for:** none
+
+Each line below is the audit's finding; read the two places it names before deleting, and keep a test when the second place does not really cover it (write that here).
+
+- [ ] **B1.** `StoreStoryTests.cs:151-290`: the ten 20-language theories become ten facts (190 repeated cases go). If a theory was meant to cast the story in each language, make it do that instead and say so here. `WindowShapeTests.cs`: the theories at lines 75 and 88 assert the same equalities; keep one.
+- [ ] **B2.** .NET duplicates: `tests/Dino/DinoReader.Tests/UsageFallbackTests.cs:108` is identical to `tests/Shared/Shared.Tests/UsageFallbackTests.cs:81` (keep the shared one); `StoreRecoveryTests.cs:41-50` is covered by lines 254-269; `BackCoverThanksTests.cs:146` and `FarsiGlossaryTests.cs:44` repeat `BookBuilderTests.cs:96`; `LocalizedUiTests.cs:153` repeats `NoHardCodedUiTextTests.cs:14`; `OcrLayoutTests` `PackVersions_IsNewer` repeats `PackVersionsTests`; `NorwegianVoicesTests` `SupertonicDoesNotServeNorwegian` is covered at lines 34-44 of its own file; the `CallStackTreeCapTests` test that only slices its own string calls no production code.
+- [ ] **B3.** `.github/scripts/ship-targets.test.mjs`: the 11 standalone tests at lines 122-243 that repeat rows of the file's own `CASES` table go, as does line 1056 (covered by 1021 and 423); of the about 14 rows that exercise the single `content/dino/` rule keep 2; delete the retired `release.yml` guard at line 1102 and the row using `Resources/Raw/starters/*.dino`. `check-packs-defaults.test.mjs:147`: `RETIRED_PACKS` is empty, so its assert cannot fail, and its other assert repeats line 42; delete it. `play-upload.test.mjs:159`: the title says only `play-submit.yml` runs the script, but `release-dino.yml` runs it too; correct the title and the assert.
+- [ ] **B4.** Worker: `campaign-links.test.mjs:265` and `store-notifications.test.mjs:447` repeat what `worker/check-configs.mjs` (lines 35-37 and 50) already fails on; `entitlements.test.mjs:541` repeats `stories.test.mjs:170` and `:179`; `stories-listen.test.mjs:139` repeats `stories-audio.test.mjs:74`; `legacy-host-redirect.test.mjs:46` mostly tests the platform's own redirect while lines 20 and 26 cover the target.
+- [ ] **B5.** `tools/phone/test-phone-lib.ps1:189` and `:270`: two cases that guard removals already finished; delete.
+
+**C. Device flows**
+**Touches, part C:** `.maestro/dino/settings-back-arrow.yaml`, `.maestro/dino/dino-landscape-settings.yaml`, `.maestro/dino/dino-redesign-store-settings.yaml`, `.maestro/dino/ios-store-settings-restore.yaml`, `.maestro/dino/ios-onboarding-phone.yaml`, `.maestro/dino/onboarding-one-language.yaml`, `.maestro/dino/onboarding-phone.yaml`, `.maestro/dino/onboarding-two-languages.yaml`, `.maestro/dino/book-sheet-no-original.yaml`, `tools/emulator/common.ps1`, `tools/phone/check-flow-ids.mjs`, `tools/phone/check-flow-ids.test.mjs`
+**Waits for:** none
+
+Android and iOS: C1 and C2 edit the Android flows and their iOS twins named in the Touches line together.
+
+- [ ] **C1.** `assertNotVisible` on `GrownUpDoneSettingsPage`, `GrownUpDoneReadingSpeedPage` and `GrownUpDoneAnimalSoundsPage` can never fail, because the page uses the id `GrownUpDone` (`SettingsPage.cs:52`, `GrownUpHeader.cs:31,45`): `settings-back-arrow.yaml:41,55`, `dino-landscape-settings.yaml:63`, `dino-redesign-store-settings.yaml:105`, `ios-store-settings-restore.yaml:109`. Point them at the real id.
+- [ ] **C2.** `OnboardingBubble` has no hit in `src/Dino` or `src/Shared`: `ios-onboarding-phone.yaml:71`, `onboarding-one-language.yaml:55`, `onboarding-phone.yaml:80`, `onboarding-two-languages.yaml:72`. Replace each with a check on an id that exists, or remove the line when nothing took the bubble's place.
+- [ ] **C3.** `tools/phone/check-flow-ids.mjs` skips `notVisible` blocks (lines 54-57), so it could not catch C1 and C2: check those ids too, with an allow list for ids removed on purpose (for example `BookSheetEdit`, `grown-ups-button.yaml:49`), and a test for both.
+- [ ] **C4.** A whole-folder run (`Find-FlowFiles`, `tools/emulator/common.ps1:206`) leaves out only `store-shot-*`, so an Android run also takes the 40 `ios-*` flows (35 open `dino-test://` links, a scheme only `Platforms/iOS/Info.plist:37` registers) and the 7 `reel-*` recording flows. Leave `ios-*` out of an Android run and `reel-*` out of every whole-folder run, with a self-test case.
+- [ ] **C5.** `book-sheet-no-original.yaml` only asserts that a row Slice 268 removed is absent (lines 34-36); delete it.
+
+**Not in this slice.**
+- The three `spkfirst-*` flows stay: `docs/plan/unverified.md` still lists checks run with `spkfirst-pages` and `spkfirst-play`.
+- The ten per-language flows of Slice 664 and the Arabic and Farsi twins stay; they check each language's strings.
+- The four Sonos re-roll tests in `worker/stats.test.mjs` and the seven missing-column tests in `worker/sonos-link.test.mjs` stay; they could only go with their fallback code after a read of the live database.
+- Picking fewer tests per change: Slice 699 parts E and F.
+
+**Verification.**
+- A1: the scratch run that fails and the run that passes, both written here.
+- A2 to A4: the new job's run on the pull request, with the number of node, Python and PowerShell tests it ran; `node .github/scripts/test-map.mjs check` exits 0.
+- B: `node .github/scripts/test-map.mjs run` passes; this file records the test counts before and after for `DinoReader.Tests`, `Shared.Tests`, the Worker tests and `.github/scripts`.
+- C: `node --test tools/phone/check-flow-ids.test.mjs` passes; `node tools/phone/check-flow-ids.mjs --all` names no `notVisible` id outside the allow list; the changed flows run once on the emulator (Android) and in one `dinoreader-ios-sim` run (iOS), or go to `docs/plan/unverified.md` when a run is not reached.

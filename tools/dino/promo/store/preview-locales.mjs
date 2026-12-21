@@ -21,7 +21,7 @@ const FONTS = {
     yugothic: { family: 'CapJa', file: join(WINDOWS_FONTS, 'YuGothB.ttc'), fullName: 'Yu Gothic UI Semibold' },
     yahei: { family: 'CapZh', file: join(WINDOWS_FONTS, 'msyh.ttc'), fullName: 'Microsoft YaHei UI' },
 };
-const LANGUAGE_FONT = { ru: 'andika', pl: 'andika', uk: 'andika', ar: 'vazirmatn', ja: 'yugothic', zh: 'yahei' };
+const LANGUAGE_FONT = { ru: 'andika', pl: 'andika', ro: 'andika', tr: 'andika', uk: 'andika', ar: 'vazirmatn', ja: 'yugothic', zh: 'yahei' };
 const RIGHT_TO_LEFT = new Set(['ar']);
 
 export function loadPreviewCaptions(file = CAPTIONS_FILE) {

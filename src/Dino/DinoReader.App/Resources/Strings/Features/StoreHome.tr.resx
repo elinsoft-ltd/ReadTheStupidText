@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Turkish, machine draft, for native review -->
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Ücretsiz kitaplar</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Bunları ücretsiz okuyun</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>ÖNE ÇIKANLAR</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Bu ayın yenileri</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>Çocukların gözdeleri</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Dino çocuklarının tekrar tekrar okudukları</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Anne babaların en çok satın aldıkları</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>TEMAYA GÖRE GÖZAT</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Uyku vakti</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Hayvanlar</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>Komik</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>Peri masalları</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>Kısa okumalar</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>Tümünü gör</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Tümünü gör: {0}</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>Filtre ekle</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Kitapları filtrele</value></data>
+  <data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>Filtreler</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>Tümünü temizle</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>TEMALAR</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>YAŞ</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>FİYAT</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>{0} kitabı göster</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>1 kitabı göster</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>{0} kitap</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>1 kitap</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>Rafımda olmayanlar</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>Bu filtrelere uyan kitap yok. Daha fazlasını görmek için birini kaldırın.</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Filtreyi kaldır: {0}</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, açık</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, kapalı</value></data>
+</root>

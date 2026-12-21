@@ -18,6 +18,7 @@ internal sealed class SpeakerTagParser
     private readonly Regex _before;
     private readonly Regex _verbAtEnd;
     private readonly Regex _pronoun;
+    private readonly Regex _nameGuard;
 
     public SpeakerTagParser(LanguageRules rules, NameExtractor names)
     {
@@ -32,6 +33,7 @@ internal sealed class SpeakerTagParser
         _before = new Regex($@"{core}{after}[{separators}]*$", RegexOptions.CultureInvariant);
         _verbAtEnd = new Regex($@"{verb}{after}[{separators}]*$", RegexOptions.CultureInvariant);
         _pronoun = new Regex(pron ?? "(?!)", RegexOptions.CultureInvariant);
+        _nameGuard = new Regex($@"\G{rules.VerbNameGuard}", RegexOptions.CultureInvariant);
     }
 
     // The four tag shapes: "he said", "Peter said", "said he", "said Peter". A language
@@ -46,7 +48,7 @@ internal sealed class SpeakerTagParser
         var named = TagPatterns.Named(rules, names.Pattern);
         branches.Add($"{rules.NameLead}{named}{gap}{adverb}{verb}");
         if (pron is not null) branches.Add($"{verb}{verbGap}(?<p>{pron})");
-        branches.Add($"{verb}{verbGap}{named}");
+        branches.Add($"{verb}{verbGap}{named}{rules.VerbNameGuard}");
         return branches;
     }
 
@@ -66,7 +68,9 @@ internal sealed class SpeakerTagParser
     private SpeakerTag? FromVerbAtEnd(string sentence, StoryNames story)
     {
         if (!_verbAtEnd.IsMatch(sentence)) return null;
-        foreach (var name in _names.Find(sentence).Where(n => story.Accepts(n.Name))) return new SpeakerTag(name.Name, Gender.Unknown);
+        // The guard also applies here: in "Pip'e dedi" the name before the verb is the listener.
+        var speakers = _names.Find(sentence).Where(n => story.Accepts(n.Name) && _nameGuard.IsMatch(sentence, n.End));
+        foreach (var name in speakers) return new SpeakerTag(name.Name, Gender.Unknown);
         var pronoun = _pronoun.Match(sentence);
         return pronoun.Success ? PronounTag(pronoun.Value, _verbAtEnd.Match(sentence).Value) : null;
     }
