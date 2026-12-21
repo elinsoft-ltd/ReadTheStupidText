@@ -95,7 +95,7 @@ const MAX_LANGUAGE_LENGTH = 12;
 const MAX_CREDITS_LENGTH = 200;
 const MAX_AUTHOR_LENGTH = 100;
 const MAX_AGE = 18;
-const MAX_TITLE_LANGUAGES = 20;
+const MAX_TITLE_LANGUAGES = 40; // Slice 686 item 1: mirrors StoreCatalog.MaxTitleLanguages; 22 languages (with uk and the new seven) must all be kept
 const MAX_BLURB_LENGTH = 300;
 const MAX_THEMES = 2;
 /** Slice 648 A: the closed set of store themes, as the wire carries them (`book.json` may spell them "Fairy tales"; the builder writes these ids). */

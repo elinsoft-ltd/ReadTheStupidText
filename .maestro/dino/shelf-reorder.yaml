@@ -1,6 +1,6 @@
 # Slice 264: a grown-up reorders the shelf. The "Reorder" row of a book's sheet opens the reorder mode (Done and Cancel at the top); Cancel leaves the order as it was; Done keeps it, and it survives a restart.
 # The drag itself is not scripted: the system drag starts on a long press, which a Maestro swipe cannot make. The shelf-reorder-move hook drops the 4th book before the 2nd through the same order code a drop uses.
-# The four starter books are in a fixed order (three-little-pigs is 2nd, tortoise-and-hare 4th), so the 2nd title tells the order: before the move it is the pigs, after Done and after a restart the tortoise.
+# The four starter books are in a fixed default order, so the 2nd title tells the order: the flow reads the 2nd and 4th titles first; after Cancel the 2nd is unchanged, after Done and after a restart it is the old 4th (Slice 686 item 5: no book is named, the default order changed).
 # Slice 382: the plain-swipe drag is scripted below (a touch drag, no hold, on Android and iOS); the Windows mouse drag is the VM check's. The covers on the first open after the clearState install log "[Cover] shown <id> in N ms" (sharp straight away, N small).
 # The 1 second press on a cover (TileOverlay's PointerGestureRecognizer) is Not yet verified on a device.
 # expect-log: HOOK skip-first-run ok
@@ -43,12 +43,34 @@ name: Reorder the shelf, Cancel keeps it, Done saves it across a restart
     visible:
       id: LockChip
     timeout: 60000
+# Slice 686 item 5 (found on the S21): a restart reads the real Play state, "Expired", so books 3 and 4 are lapsed and have no options button (TileMore). After the restart run the fake store with an active subscription (not kept across a restart) so all four starter books are open.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-subscription
+      state: active
+      plan: yearly
+      days: "365"
+- extendedWaitUntil:
+    notVisible:
+      id: LapsedVeil
+    timeout: 20000
 # The tile titles are not text nodes on Android: a book is named only by the content description of its options button ("Options for <title>"), so the order is read from TileMore, in shelf order.
-# Before: the 2nd book is the pigs.
+# Slice 686 item 5: the default order changed (pigs first, gingerbread man second), so the flow no longer names a book: it reads the 2nd and the 4th title here and compares against those.
 - copyTextFrom:
     id: TileMore
     index: 1
-- assertTrue: ${maestro.copiedText.toLowerCase().includes('pig')}
+- evalScript: ${output.second = maestro.copiedText}
+- copyTextFrom:
+    id: TileMore
+    index: 3
+- evalScript: ${output.fourth = maestro.copiedText}
+- assertTrue: ${output.second != output.fourth}
 # Reorder from the sheet, move the 4th book before the 2nd, then Cancel: the shelf is as it was.
 - tapOn:
     id: TileMore
@@ -126,7 +148,7 @@ name: Reorder the shelf, Cancel keeps it, Done saves it across a restart
 - copyTextFrom:
     id: TileMore
     index: 1
-- assertTrue: ${maestro.copiedText.toLowerCase().includes('pig')}
+- assertTrue: ${maestro.copiedText == output.second}
 # Again, this time Done: the tortoise is now 2nd.
 - tapOn:
     id: TileMore
@@ -166,7 +188,7 @@ name: Reorder the shelf, Cancel keeps it, Done saves it across a restart
 - copyTextFrom:
     id: TileMore
     index: 1
-- assertTrue: ${maestro.copiedText.toLowerCase().includes('tortoise')}
+- assertTrue: ${maestro.copiedText == output.fourth}
 # Restart: the order was stored, not just shown.
 - launchApp:
     # launchApp-restart: the flow proves the saved shelf order survives a restart of the app.
@@ -176,7 +198,24 @@ name: Reorder the shelf, Cancel keeps it, Done saves it across a restart
     visible:
       id: LockChip
     timeout: 60000
+# Slice 686 item 5: the restart dropped the fake store again, and the stored order holds the fake store's test books, so put the same store back before reading the 2nd title.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-subscription
+      state: active
+      plan: yearly
+      days: "365"
+- extendedWaitUntil:
+    notVisible:
+      id: LapsedVeil
+    timeout: 20000
 - copyTextFrom:
     id: TileMore
     index: 1
-- assertTrue: ${maestro.copiedText.toLowerCase().includes('tortoise')}
+- assertTrue: ${maestro.copiedText == output.fourth}
