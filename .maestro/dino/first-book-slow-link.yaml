@@ -2,7 +2,7 @@
 # The flow fails when the "[FirstBooks] landed" line is missing: run-flows.ps1 checks every expect-log line after the flow (the wait below is only a delay for the download to end).
 # To see it fail against the old behaviour: a failed or cancelled download logs "[FirstBooks] failed" or "cancelled" and never "landed".
 # Slice 626 (2026-12-12): `[FirstBooks] landed-quick` is expected again. It is logged only when the quick package was what landed (StoreClient.SwitchedToQuick), and the live store now lists quick packages (GET https://dinoreader.sirous.uk/api/stories, 2026-12-12: 4 books with a quickDownloadUrl), so the held standard download is switched to the quick package; the wiring is covered by StoreClientQuickSwitchWiringTests.
-# Condition `landed-quick` relies on: the book that downloads first (FirstBookCard-1 here; the prefetch's pick, FirstBooks.Order list order) has a quickDownloadUrl in the live list. The picker offers no way to choose a book by id (card ids are indexes), so this is not forced: if card 1 is a non-quick book, the book lands normally and only `landed-quick` is missing (the app is fine). Check the live list order before trusting a failure.
+# Condition `landed-quick` relies on: the book that downloads first (the prefetched, pre-ticked Three Little Pigs; FirstBooks.Order list order) has a quickDownloadUrl in the live list. The flow ticks card 0 on top of it, because Continue needs two ticks. The picker offers no way to choose a book by id (card ids are indexes): the live order of 2026-12-21 has the pigs on card 1, so tapping card 1 would untick them and leave Continue disabled. If the list order changes again and WaitLine never shows, check which card is pre-ticked first.
 # `[FirstBooks] landed` is the baseline: it also matches inside `landed-quick`, and the quick path logs `landed` first, so the two lines are not independent facts.
 # `# needs: slow-link` holds only the download (run-flows.ps1: a tc police on the emulator's uplink from the `[Prefetch] downloading` line for -HoldSeconds, default 20), so WaitLine shows and then clears, and "landed" proves the book still lands after a stalled download.
 # needs: slow-link
@@ -37,7 +37,7 @@ name: slice 463 slow-link first book lands
       id: FirstBooksPicker
     timeout: 30000
 - tapOn:
-    id: FirstBookCard-1
+    id: FirstBookCard-0
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: FirstBooksContinue
