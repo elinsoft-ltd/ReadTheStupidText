@@ -1,0 +1,165 @@
+### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
+**Product:** Dino
+
+*Planned 2026-12-21.*
+
+**Touches:** `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/OnboardingLayout.cs`, `src/Dino/DinoReader.Core/TourGeometry.cs`, `src/Dino/DinoReader.Core/TourSteps.cs` (new), `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/CornerLayout.cs`, `src/Dino/DinoReader.App/OnboardingShell.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingVoicePage.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/FirstRunPage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage*.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs`, `src/Dino/DinoReader.App/ViewPlace.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/LockTimer.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Home.cs`, `src/Dino/DinoReader.App/Store/StorePage.Shape.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `tools/dino/onboarding-sample/` (new), `tools/dino/new-books-push/**`, `worker/events.ts`, `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
+
+**Replaces:**
+- *"Choose your first books" step* (`FirstBooksPage`, Three Little Pigs pre-ticked, at least 2 books, its wait screen, offline and failed states, `FirstBooksGate.Pending`): dropped on purpose. The shelf gets its first book in tour step T1. A saved step that pointed at it resumes at Listen.
+- *"Step n of m · name" label* (`OnboardingStepBar`, `Onboarding_StepOf`, `Onboarding_Step_*`): dropped on purpose; the thin bar stays, and a screen reader still hears "Step 3 of 5" from the bar's label.
+- *Back during setup* (`OnboardingLanguagesPage.OnBackButtonPressed`, Esc, `FirstBooksPage.BackRequested`): dropped on purpose (rule 1 below).
+- *Listen page source* (`OnboardingDemo.Pages`, page 13 of a downloaded book, step skipped when none is on the shelf): replaced by the bundled straw-house page for everyone; the step is never skipped. This was Slice 596 items 1 and 3, moved here.
+- *Voice step* (`OnboardingVoicePage` intro, "Skip this step" at the bottom, "That's you!" replay, the try deleted when the step ends): one screen with Record and Skip side by side. The try is still deleted when setup ends (owner, 2026-12-21).
+- *One-time ⋮ tip with "Got it"* (Slice 618; `ShelfMenuTip`, `ShelfMenuTip.AlreadyShown`, `ShelfMenuTipRule`, lock held while open): replaced by tour step T2. An install that already saw the tip still gets the whole tour once.
+- *Big Play button on the first book after setup* (Slice 461; `OnboardingShelfHighlight`): dropped on purpose; setup now ends in the Store.
+- *Notifications question at first unlock* (Slice 629): kept, with the new page; the tour follows it (part F).
+- *Alert text* ("New books in Dino!" / "New stories are waiting for you. Tap to see them."): replaced by "New this week: <title>" (decision 4).
+
+## Why
+
+A new parent has six setup steps today, one of which makes them choose two books and can make them wait, and nothing shows them the Store, the ⋮ menu, Playlists, Settings or the lock. The new flow is five short steps that never block, then five taps in the real app that end with the tablet locked and ready for the child.
+
+Source of truth for layout and wording: the canvas "Dino Reader onboarding redesign", <https://claude.ai/artifact/E4Rexseh9EEBtYwbDJgzak>, copied to `docs/design/dino-reader/2026-12-21-onboarding-redesign/project/`. Older slices' canvases are not changed.
+
+## Decisions
+
+### Owner, 2026-12-21 (the request)
+
+Rules for the whole flow:
+1. No going back. No back button, and system Back, swipe and Esc do nothing during setup.
+2. Nothing blocks Continue. It is always enabled; every step can be passed without doing anything.
+3. The lock does nothing during setup and the tour: no auto-lock, no gate.
+4. Only text that matters: one heading, at most one short line under it. No "Step 3 of 6" label; a thin 5-segment progress bar only.
+5. Every screen fits an iPhone 8 (375×667) with nothing cut off.
+
+Setup:
+- O1 Choose your language: the app's languages (`LanguageNames.All`), each with its round flag, in 2 columns, the phone's language pre-selected. Tapping a language saves it and moves on. No Continue button.
+- O2 Stories in: the same list. The app language is ticked and can't be unticked; up to 2 more (`StoryLanguageSet` rules). Continue.
+- O3 Hear Dino read: the bundled Three Little Pigs straw-house page, the sentence highlighted, a voice tag (Wolf). With 2 or more story languages, a language switch with flags on the picture replays the page in the other language. Continue.
+- O4 Read Pip's line: the same page, Pip's line, a big record button with "Skip" beside it. Recording then moves on; Skip moves on.
+- O5 Notifications: "Yes, tell me" asks the OS; "Not now" doesn't. Save the answer and never ask again. The line about timing matches `tools/dino/new-books-push/send.mjs`; if the schedule changes, change this text.
+- Removed: the music step. Music only plays in playlists (Slice 598). Slice 620 is dropped.
+
+Tour (spotlight and pop-up, no buttons): the highlighted thing is the button; the parent taps it to go on. No Next, Got it or Done.
+- T1 Store, "Free books" row. Tapping a free book adds it and moves on.
+- T2 ⋮ on the first book. T3 Playlists tab. T4 Settings tab.
+- T5 Lock, with a 0:30 timer chip at the top. Tapping the lock ends the tour and locks.
+- Every spotlight and arrow is placed from the target's measured on-screen bounds in the same coordinate space as the overlay, including status bar and safe-area insets. Verify on an iPhone 8 and a Pixel.
+
+Sizes: phones as drawn; iPad a centred 600 px column for setup and the bottom tab bar in the tour; Windows setup with picture or logo on the left and the step on the right, tour on the left rail; Duo unfolded setup with picture or list on one screen and the step on the other, tour across both screens with a narrow left rail, nothing on the fold, shelf books 2 + 2, Store two rows per screen, and the explanation card on the screen opposite the spotlight.
+
+Old-app users (who skip setup): on the first grown-up unlock after the update, the notifications question, then the tour. Record that both happened and never show them again.
+
+### Owner, 2026-12-21 ("approved. merge it", to the plan's four questions and its "decided without asking" list)
+
+1. The sample page ships inside the app and is built here; Slice 596 keeps only its background downloads.
+2. The step-4 recording is deleted when setup ends, as today.
+3. The real alert changes to "New this week: <title>", with "and 2 more" when there are several.
+4. Windows has no push (`NewBooksPushPlatform`), so it skips O5 and its bar has 4 segments.
+5. A tour stopped half way (app closed) carries on at the same step next time.
+
+### Correction by this planning session, 2026-12-21
+
+The plan asked whether to rename "Pip" to "Pim" and the owner approved "Pim". That question was wrong: I had read only the code's page-13 entry (`OnboardingDemo.cs:27`, Pim) and not Slice 596, where the owner names the straw-house page's speakers as the storyteller, Wolf and **Pip** (2026-12-10, "Use the published book's exact sentences"). The canvas is right. The heading is "Read Pip's line", and the name always comes from the bundled page's own speaker tag, so it cannot drift from the book.
+
+### Decided by this planning session, 2026-12-21 (where the canvas and the owner are silent)
+
+- The canvas draws 18 languages; the app has 20 today (21 when Korean merges). The list shows every app language and scrolls.
+- The canvas wins on words where it differs from the request: T5 on phones and iPad adds "The timer at the top shows the time left."; Windows and Duo O3 add "Dino reads the story aloud while your child follows along in the pictures." above the three rows; Windows and Duo O5 show the timing text as rows ("When we tell you", "Your choice").
+- "Your voice stays only on this phone / iPad / computer" follows the device kind; a Duo counts as a phone.
+- O3 starts reading by itself and Continue works while it reads. Slice 596's "Skip, then Continue" label is superseded by rule 2 and the canvas.
+- Usage counts: the setup steps keep `intro_step` with the new step names (no `books`), and the tour sends one `tour_step` per step reached, on production builds only, as the other events are.
+- Pixel 10 Pro and Duo sizes on the canvas are estimates. Layouts follow width and fold state, never a device name; part E reads the real sizes from the vendors' published specs and `tools/emulator/fold-profiles.json` and corrects the test profiles.
+
+## Design
+
+Boards (file under `docs/design/dino-reader/2026-12-21-onboarding-redesign/project/`, link `https://claude.ai/artifact/E4Rexseh9EEBtYwbDJgzak#artboard-<name>`):
+
+- iPhone 8: `Main` (O1), `i8_O2`, `i8_O3`, `i8_O5` (O4 Your voice), `i8_O6` (O5 Notifications), `i8_T1` to `i8_T5`.
+- Pixel: `px_O1` to `px_T5`. iPad: `pad_O1` to `pad_T5`. Windows: `win_O1` to `win_T5`. Duo: `duo_O1` to `duo_T5`.
+- File names skip `O4` and call the voice step `O5` and notifications `O6`; the board titles are right.
+
+Words (English; every other app language is translated):
+- O1 "Choose your language". O2 "Stories in" / "English is always on. Pick up to 2 more if you are bilingual and want to read the stories in different languages." (the language name is the app language) / "Continue".
+- O3 "Hear Dino read", tag "Wolf", "Continue". Wide layouts add "Follow along / The line being read lights up in yellow.", "Who is talking / A tag shows which character is speaking.", "Switch language / Tap a flag to hear the same page in your other language."
+- O4 "Read Pip's line", "Skip", "Your voice stays only on this phone."
+- O5 "Tell you about new books?", example "New this week: <title>", "At most one alert a week, on Saturday evening, and only when there are new books. Turn it off any time in Settings.", "Yes, tell me", "Not now".
+- T1 "Start with a free book" / "Tap one to put it on your shelf." T2 "More on every book" / "Tap ⋮ to record voices, move or remove a book." T3 "For bedtime and car rides. Dino reads your picks one after another." / "Tap Playlists to try it." T4 "Voices, languages and your plan." / "Tap Settings to look around." T5 "Lock before you hand it over" / "Then your child can only read. It locks itself after 30 seconds. The timer at the top shows the time left." / "Tap to make it ready for your child."
+- Duo tour cards carry a 5-step bar and rows: T2 Record voices, Move, Remove; T3 Bedtime, Car rides, One after another; T4 Voices, Languages, Your plan (each row's line as drawn in `duo_T2` to `duo_T4`).
+
+## Work
+
+**A. Setup rules and steps 1-2**
+**Touches, part A:** `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/OnboardingLayout.cs`, `src/Dino/DinoReader.App/OnboardingShell.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/FirstRunPage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage*.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `worker/events.ts`, `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
+**Waits for:** none
+
+- [ ] **A1.** Smallest end-to-end piece: the step list becomes language, story languages, listen, voice, notifications (`OnboardingStep`, `Count`, `NumberOf`, `After`, `Saved`); the books step and `FirstBooksPage*.cs` go; a saved `books` step resumes at Listen. Until part B lands, Listen is skipped when no book is on the shelf, as today, so `main` keeps working.
+- [ ] **A2.** The bar: 5 thin segments, no label, the screen-reader text "Step n of 5" on the bar (4 where there is no push).
+- [ ] **A3.** No going back on any setup page: no back button, Android Back, the iOS edge swipe and Windows Esc do nothing (rule 1), on Android, iOS and Windows.
+- [ ] **A4.** O1 as `Main`: every app language with its flag in 2 columns, the phone's language pre-selected, a tap saves and moves on, no Continue.
+- [ ] **A5.** O2 as `i8_O2`: the app language ticked and fixed, up to 2 more, the line with the app language's name, Continue always live.
+- [ ] **A6.** Phone and iPad layouts as `i8_*`, `px_*`, `pad_*` (iPad: centred 600 px column); O1 and O2 fit 375×667 with the list scrolling inside the page.
+- [ ] **A7.** Strings in every app language, dead keys removed; `intro_step` names without `books` in `OnboardingDemo.cs` and `worker/events.ts`; the scripted flows and VM checks that wait on the books step updated; the onboarding lines of `src/Dino/DinoReader.App/CLAUDE.md` rewritten.
+
+**B. Steps 3-4: the bundled page, listen and record**
+**Touches, part B:** `tools/dino/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingVoicePage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
+**Waits for:** A
+
+- [ ] **B1.** A tool in `tools/dino/onboarding-sample/` copies the straw-house page's picture, text and clips for every story language out of `content/dino/three-little-pigs/` into `Resources/Raw/onboarding-sample/` with flat names (as Slice 596 item 1 planned; installed size under 2.5 MB). `OnboardingDemo` describes this one page; the step is never skipped and needs no internet.
+- [ ] **B2.** O3 as `i8_O3`: the page reads by itself, the sentence being read is highlighted, the tag shows the speaker, Continue is live from the start.
+- [ ] **B3.** With 2 or more story languages, the flag switch on the picture replays the page in the tapped language; with one, no switch.
+- [ ] **B4.** O4 as `i8_O5`: the same picture, Pip's line from the bundled text, the heading's name from the page's speaker tag, a 72 px record button with Skip beside it, the "stays only on this …" line by device kind. Stop after recording moves on; Skip moves on; a refused microphone moves on. The try is deleted when setup ends.
+- [ ] **B5.** Android, iOS and Windows tasks; strings in every app language; flows that expect `listen enter kind=Listen page=13` updated; the bundled-sample lines of `src/Dino/DinoReader.App/CLAUDE.md` (the one exception to "no book ships in the app", Slice 596 decision 1).
+
+**C. Step 5: notifications and the alert text**
+**Touches, part C:** `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/dino/new-books-push/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Waits for:** A
+
+- [ ] **C1.** O5 as `i8_O6`: heading, the example alert with a real book title, the timing line, "Yes, tell me" (asks the OS) and "Not now" (does not). The answer is saved in the existing push choice and the page never shows again. Android and iOS; Windows has no step.
+- [ ] **C2.** `send.mjs` and `strings.mjs` send "New this week: <title>", and "<title> and N more" for several, in every app language; the 12-hour life, Saturday 17:00 local and "nothing when there are no new books" stay.
+- [ ] **C3.** A comment in `send.mjs` and one beside the O5 string name each other, so a schedule change changes the text; a test fails when the string's day differs from `SATURDAY`.
+
+**D. The tour on phones and iPad**
+**Touches, part D:** `src/Dino/DinoReader.Core/TourGeometry.cs`, `src/Dino/DinoReader.Core/TourSteps.cs` (new), `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/ViewPlace.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/LockTimer.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Home.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `worker/events.ts`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Waits for:** A
+
+- [ ] **D1.** Smallest end-to-end piece: one overlay that dims the screen, cuts a hole at a target and lets only a tap on the target through. The hole and arrow come from the target's measured bounds converted into the overlay's own coordinate space on Android, iOS and Windows (`ViewPlace` gains the overlay's screen origin on iOS and Windows; no fixed 48/8/34 sizes). Setup ends in the Store with T1 on the "Free books" row.
+- [ ] **D2.** The step list in Core (`TourSteps`): T1 to T5, the saved step (a closed app resumes at the same step), and "done" stored once. `tour_step` usage on production builds.
+- [ ] **D3.** T1: a tap on a free book in the row puts it on the shelf with no detail page and opens the shelf. T2: the ring on the first book's ⋮; the tap opens the menu and moves on. T3 and T4: the ring on the Playlists and Settings tabs; the tap opens the tab and moves on. T5: the ring on the lock with the 0:30 chip; the tap ends the tour and locks.
+- [ ] **D4.** The lock is held from the first setup page until T5's tap: no auto-lock, no gate, the 30-second clock starts only after the tour (`LockClock`, `LockTimer`).
+- [ ] **D5.** `ShelfMenuTip` and `OnboardingShelfHighlight` are removed with their strings and rules; the Slice 618 flow is replaced by the tour flow.
+- [ ] **D6.** Phone and iPad pop-ups as `i8_T*`, `px_T*`, `pad_T*` (iPad: bottom tab bar); pop-up never covers its target; strings in every app language; Farsi and Arabic keep the layout unmirrored where `src/Dino/DinoReader.App/CLAUDE.md` says so.
+
+**E. Windows and Duo**
+**Touches, part E:** `src/Dino/DinoReader.Core/OnboardingLayout.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/CornerLayout.cs`, `src/Dino/DinoReader.Core/TourGeometry.cs`, `src/Dino/DinoReader.App/OnboardingShell.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Shape.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Waits for:** B, C, D
+
+- [ ] **E1.** Windows setup as `win_O1` to `win_O6`: picture or logo on the left, the step on the right, the three rows on O3, 4 segments.
+- [ ] **E2.** Windows tour as `win_T1` to `win_T5`: the pop-ups point at the left rail items and the first book's ⋮.
+- [ ] **E3.** Duo setup as `duo_O1` to `duo_O6`: the picture or language list on one screen, the step on the other, nothing on the fold.
+- [ ] **E4.** Duo tour as `duo_T1` to `duo_T5`: a narrow left rail and no bottom bar, shelf books 2 + 2, the Store with two rows per screen, the card with its 5-step bar and rows on the screen opposite the spotlight.
+- [ ] **E5.** The real Pixel 10 Pro and fold sizes read from the published specs, written into the slice, and the emulator profiles corrected.
+
+**F. Old-app users**
+**Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Waits for:** C, D
+
+- [ ] **F1.** An install that never ran the new setup: at the first grown-up unlock, the notifications page (only if never answered, and not on Windows), then the tour from the Store. Both are recorded and never shown again, also when the app is closed half way (the tour resumes, the question does not repeat once answered).
+- [ ] **F2.** Android, iOS and Windows tasks; the `notify-ask-unlock` flow extended to the tour.
+
+## Verification
+
+- Unit tests (`tests/Dino/DinoReader.Tests`): the step list and resume from every old saved step; the bar's count with and without push; `StoryLanguageSet` with the fixed app language; the bundled sample matches the published page's text and clips in every language; `TourSteps` order, resume and done-once; `TourGeometry` hole and pop-up placement for a target at each edge at 375×667, 412×915, 834×1194, 1280×800 and a folded pair; the lock held through setup and tour; the old-user rule; the alert text for 1 and 3 books; `LocalizedUiTests`, `NoHardCodedUiTextTests`, `UsageEventTests` green. `tools/dino/new-books-push` and `worker` tests green.
+- Fresh install, network off, on an iPhone 8-size screen and a Pixel: all five setup steps pass with no input but Continue, Back does nothing, nothing is cut off, and the page reads aloud.
+- The ⋮ ring: a screenshot on an iPhone 8-size screen and a Pixel shows the ring centred on the real button within 2 px, and the same for the tab and lock rings.
+- The tour end to end on Android and iOS (free book lands on the shelf, each tap moves on, the lock tap locks, no auto-lock before it); closing the app at T3 resumes at T3.
+- iPad simulator, the Windows VM and a fold emulator: each board compared with its screenshot.
+- An install upgraded from the current store build: first unlock shows the question, then the tour, once.
+- One run in Farsi for O2 and T5.
+
+## Not in this slice
+
+- Background downloads, the clock covers and the slow-internet pop-up: Slice 596.
+- Any music in setup (Slice 620, dropped).
+- A way to replay the tour from Settings.

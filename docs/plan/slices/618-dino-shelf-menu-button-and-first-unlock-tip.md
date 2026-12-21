@@ -1,6 +1,8 @@
 ### Slice 618 — Dino: a clearer ⋮ button on each book of the unlocked shelf, and a one-time tip that points at it
 **Product:** Dino
 
+*2026-12-21: the one-time tip with "Got it" is replaced by tour step T2 of [Slice 701](701-dino-onboarding-redesign.md), which also fixes the ring drawn below the button. The ⋮ button itself stays.*
+
 *Plan-cleanup re-check 2026-12-13 later (origin/main 7679a3e71): verdict keep open, unchanged: item 1 only. `git ls-tree origin/main docs/design/dino-reader/` still lists only the 2026-11-28, 2026-11-29 and 2026-12-10 folders; no screen 11/12 file exists. The plan.md line 108 route (DesignSync lists only design-system projects; use the Claude Docs connector from an interactive main thread, or the owner exports screens 11/12 as images; standalone Claude Design closes 2026-12-14) applies here too. `user-says.mjs` (screens 11, shelf tip, 618, design-login) found no new owner message. Items 2-6 built (ShelfMenuTip.cs and strings on origin/main).*
 
 *Plan-cleanup re-check 2026-12-13 (origin/main 94e4837d3): verdict keep open, unchanged: item 1 only. `git ls-tree origin/main docs/design/dino-reader/` still lists only 2026-11-28-new-books, 2026-11-29-music-nonstop-recording and 2026-12-10-playlists; nothing named for screens 11/12 or 2026-12-11. `user-says.mjs` (terms design-login, screens 11, shelf tip, 618) found no owner message. The import needs the owner's one-time `/design-login` (already an Outstanding work line in plan.md) and a main thread; items 2-6 stay built (#1905).*
