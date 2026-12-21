@@ -19,7 +19,7 @@
 
 **Waits for Slice 663** (wrong counts and dead voice-pack text go first, so no part copies them).
 
-Per-language part template (parts A-G): each part, for its language `<xx>`:
+Per-language part template (parts A-G): each part, for its language `<xx>` (Slice 686: no part writes an owner step for a native-speaker read; the owner reads only Farsi and English, so a machine check stands in):
 - add `<xx>` to `AppLanguage` + its code map, `RuleSets` (FlavourWords, AnimalSounds and the other word lists), `LanguageNames` (endonym), `ShippedTitles.cs`, `StoryEndingLine.cs`; `AppResources.<xx>.resx` (every string); iOS `<xx>.lproj/InfoPlist.strings` and `CFBundleLocalizations` + microphone string (`DinoReader.App.csproj:96`); Android locale config; Windows `<Resource Language>` in `Package.appxmanifest`; tests (`BundledTranslationsTests`, `FlavourTests`, the coverage test) updated;
 - every book in `content/dino/` (20 on 2026-12-16, plus any shipped since): `translations/<xx>.json` and `titles.json` written by the `dino-story-writer` agent the way `create-dino-story` translates; audio rendered with `render_all.py --langs <xx>` (Gemini batch), then `check-audio`, `stamp`, `build`, `check`; `book.json` version raised;
 - the worker's language allow-lists (story store, Sonos subscribe clip: `tools/dino/sonos-subscribe` text in `worker/sonos-labels.ts`) take `<xx>`;
@@ -148,8 +148,9 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664a-high.md` (high pass
 - [phone] Italian onboarding with the flag and the Italian UI passed on the emulator. Reading `three-little-pigs` in Italian shows the text but no sound, because the Italian audio pack is not published until the content merge's dino-store workflow has run; re-run `.maestro/dino/it-read-book.yaml` after it.
 - [phone] The story-language list check (Italian offered and picked) was not reached on the emulator.
 - [phone] The Windows head showing the UI in Italian, and the iOS simulator run, were not reached.
-- [owner] A native Italian read of the UI strings, the 20 book translations and `docs/store-listings/dino/it.md` (all machine drafts).
+- Not live until a merge to `main` without `[skip ci]` publishes the Italian audio pack (`premade_audio:no_pack` at check 3 of 664a; Slice 686). Rerun checks 2 and 3 of 664a after that merge.
 - [owner] The `subscribe-it.m4a` Sonos clip is not rendered or uploaded (the worker falls back to the English clip); the render and upload step is owner-run.
+- Slice 686 item 3: `render_all.py --langs <one>` now runs every book step. 664c's incidental rebuild of `town-mouse-country-mouse` zh audio (v2 to v3) is not restored here (`content/` is a private store): v3 is unverified, intended or not.
 - [phone] Italian push-notification text falls back to English.
 - [owner] `it.md` says 22 languages: nothing goes to a store before part H's release and the owner's ask that turn.
 
@@ -178,7 +179,6 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` (high pass
 - [phone] Opening bremen-town-musicians (a book that shipped after Polish was built) in Polish on a device was not run; the flows open three-little-pigs only.
 - [phone] The story-language list check and the highlight were not reached on the emulator.
 - [phone] The Windows head showing the UI in Polish, and the iOS simulator run, were not reached.
-- Not an owner step (the owner reads only Farsi and English): no native speaker has read the Polish app text, the 23 book translations and `docs/store-listings/dino/pl.md` (all machine drafts). The writer was unsure of: "Do stu krabów!", "z taką miną, jakby od trzech dni padał deszcz", the kettledrum as "bęben", and Bremen's closing joke line.
 - [owner] The Polish Sonos clip is not made (Sonos has no `pl-PL`); push text falls back to English.
 
 #### Small review findings (not fixed) (part B)
@@ -227,7 +227,6 @@ resume: (part C) PR #2212 is built, reviewed, checked and pushed (head 48bca2a1e
 - [phone] The story-language list showing Ukrainian has no flow step.
 - [phone] There is no Russian onboarding flow, so Russian was not re-checked after the script-guess change (Russian detection unchanged by unit tests).
 - [phone] The Windows head and the iOS simulator were not reached.
-- [owner] A native Ukrainian read of the UI strings, the 20 books and `uk.md` (machine drafts; mixed apostrophes ʼ/’, Polly Pancake names inconsistent across books, mouse feminine «Миша», pig name «Pop» unresolved, rhyme quality unchecked, Kathryn as «Кетрін»).
 - [owner] The `subscribe-uk` Sonos clip is not rendered or uploaded (the worker falls back to English).
 - [phone] Ukrainian push-notification text falls back to English.
 - [owner] `uk.md` says 22 languages and must not go to a store before part H and the owner's ask that turn.

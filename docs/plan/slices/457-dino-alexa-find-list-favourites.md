@@ -108,6 +108,10 @@ Item 11 fix: `reviews/s457nf-high.md` (6 findings; 1, 3, 5 fixed in code, 6 in t
 - Skipped #3 (`reviews/s457nf-medium.md`): "Model test hardcodes allow-list of NoIntent/YesIntent" - same as high #4.
 - Skipped #4 (`reviews/s457nf-medium.md`): "randomBookOrNothing misnamed; its exclude-offered-book logic duplicates randomOtherBook" - naming only; the draw itself is shared through `pickRandom`.
 
+## Decision 17 (Slice 686, 2026-12-21)
+
+The shared word `ali` slot value was chosen by a coordinator in #2231, not the owner: kept. A new book's PR must run `node tools/dino/alexa-book-names.mjs --write` (PRs #2168 to #2170 did not and `test-downloads` went red on main).
+
 ## Not yet verified
 
 - On the owner's Echo: "Alexa, open Dino Books", then "yes", "no", "search", "goldylock", "the lion", "add this to my favourites", "play my favourites" (owner, after item 10).
