@@ -91,7 +91,7 @@ Premise check, 2026-12-21 (read from `origin/main`; decided by this session, not
   - Built: B1-B3 on branch feat/s699b-testmap-b (PR 2352). Checks: test-map check, test-test-targets.ps1 on PowerShell 7 and Windows PowerShell 5.1, 792 node tests, parse of the changed scripts, git diff --check, all clean.
 
 **C. CI uses the list**
-**Touches, part C:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/pr-gate.yml`
+**Touches, part C:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/pr-gate.yml`, `.github/scripts/test-map.mjs` (re-copy), `.claude/test-map.json` (manual and optional markers), `tools/test-test-targets.ps1`, `.github/CLAUDE.md`
 **Waits for:** A (merged), Slice 697, and ClaudeSkills Slice 559 part F (the manual-group marker; see the corrections below)
 
 Corrections found while building parts B and D (2026-12-21, text only; the C items below are not rewritten):
