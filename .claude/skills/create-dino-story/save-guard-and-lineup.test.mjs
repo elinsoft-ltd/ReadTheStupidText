@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LINEUP = path.join(HERE, 'true-size-lineup.py');
-const TAKE = path.join(HERE, 'gemini-take-download.ps1');
+const AFTER = path.join(HERE, 'after-save.ps1');   // Slice 694 part D: the book-only steps after the global drawer's save
 
 const has = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8' }).status === 0;
 const PIL = has('python', ['-I', '-c', 'import PIL']);
@@ -76,11 +76,11 @@ function book() {
   return dir;
 }
 
-// Always an empty temp Downloads folder (and backup folder), never the user's: a real Gemini download must not be touched.
-const take = (target, ...flags) => {
-  const downloads = tmp('downloads-');
-  return spawnSync('pwsh', ['-NoProfile', '-File', TAKE, target, '-WaitSeconds', '1', '-DownloadsFolder', downloads, '-BackupFolder', tmp('backups-'), ...flags], { encoding: 'utf8' });
-};
+// after-save.ps1 with a temp backup folder. With no staged picture of its own the call fails after the guards, never at them,
+// so "not refused" shows as a "No staged picture" error.
+const after = (target, ...flags) =>
+  spawnSync('pwsh', ['-NoProfile', '-File', AFTER, '-Staged', path.join(tmp('staging-'), 'cand.jpg'), '-Path', target, '-BackupFolder', tmp('backups-'), ...flags], { encoding: 'utf8' });
+const take = after;
 
 test('save guard: an accepted page is refused without -UserAskedRedo and the file is unchanged', { skip: !PWSH && 'pwsh not installed' }, () => {
   const dir = book();
@@ -93,16 +93,16 @@ test('save guard: an accepted page is refused without -UserAskedRedo and the fil
 });
 
 test('save guard: the same page under another extension is refused too', { skip: !PWSH && 'pwsh not installed' }, () => {
-  const run = take(path.join(book(), 'high-res', '3.png'), '-Untouched');
+  const run = take(path.join(book(), 'high-res', '3.png'));
   assert.notEqual(run.status, 0);
   assert.match(run.stderr + run.stdout, /REFUSED/);
 });
 
-test('save guard: a page below the accepted list is not refused (it only fails for want of a download)', { skip: !PWSH && 'pwsh not installed' }, () => {
+test('save guard: a page below the accepted list is not refused (it only fails for want of a staged picture)', { skip: !PWSH && 'pwsh not installed' }, () => {
   const run = take(path.join(book(), 'high-res', '4.jpg'));
   assert.notEqual(run.status, 0);
   assert.doesNotMatch(run.stderr + run.stdout, /REFUSED/);
-  assert.match(run.stderr + run.stdout, /No Gemini download/);
+  assert.match(run.stderr + run.stdout, /No staged picture/);
 });
 
 test('save guard: -UserAskedRedo passes the guard', { skip: !PWSH && 'pwsh not installed' }, () => {
@@ -137,44 +137,280 @@ test('save guard: an empty or "none yet" accepted section refuses nothing', { sk
   assert.doesNotMatch(run.stderr + run.stdout, /REFUSED/);
 });
 
-test('failed -Untouched redo: the page keeps its picture and the download goes back to Downloads', { skip: !PWSH && 'pwsh not installed' }, () => {
+const afterStaged = (staged, target, ...flags) =>
+  spawnSync('pwsh', ['-NoProfile', '-File', AFTER, '-Staged', staged, '-Path', target, ...flags], { encoding: 'utf8' });
+
+test('failed redo: a staged file that is not a picture leaves the page and the staged file where they were', { skip: !PWSH && 'pwsh not installed' }, () => {
   const dir = book();
   const target = path.join(dir, 'high-res', '3.jpg');
-  const downloads = tmp('downloads-');
+  const staged = path.join(tmp('staging-'), 'cand.jpg');
   const backups = tmp('backups-');
-  fs.writeFileSync(path.join(downloads, 'Gemini_Generated_Image_x.png'), 'not a picture');
-  const run = spawnSync('pwsh', ['-NoProfile', '-File', TAKE, target, '-WaitSeconds', '2', '-Untouched', '-UserAskedRedo', '-DownloadsFolder', downloads, '-BackupFolder', backups], { encoding: 'utf8' });
+  fs.writeFileSync(staged, 'not a picture');
+  const run = afterStaged(staged, target, '-UserAskedRedo', '-BackupFolder', backups);
   assert.notEqual(run.status, 0);
   assert.equal(fs.readFileSync(target, 'utf8'), 'ACCEPTED');
-  assert.equal(fs.existsSync(path.join(downloads, 'Gemini_Generated_Image_x.png')), true);
+  assert.equal(fs.readFileSync(staged, 'utf8'), 'not a picture');
   assert.equal(fs.readFileSync(path.join(backups, '3.jpg'), 'utf8'), 'ACCEPTED');
 });
 
-test('-Untouched redo: the new picture replaces the page, the old extension goes only afterwards, no temp file is left', { skip: !PWSH && 'pwsh not installed' }, () => {
+// A real 3:4 JPEG for the success path (Pillow), so the small copy and the line-70 overlay really run.
+function stagedJpeg() {
+  const staged = path.join(tmp('staging-'), 'cand.jpg');
+  assert.equal(py('-c', 'import sys\nfrom PIL import Image\nImage.new("RGB", (900, 1200), (10, 120, 60)).save(sys.argv[1], "JPEG")', staged).status, 0);
+  return staged;
+}
+
+test('redo: the staged picture replaces the page, the old one is backed up, the small copy and overlay exist, one SAVED line', { skip: (!PWSH && 'pwsh not installed') || (!PIL && 'Pillow not installed') }, () => {
   const dir = book();
   const target = path.join(dir, 'high-res', '3.jpg');
-  const downloads = tmp('downloads-');
+  const staged = stagedJpeg();
   const backups = tmp('backups-');
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-  fs.writeFileSync(path.join(downloads, 'Gemini_Generated_Image_x.png'), png);
-  spawnSync('pwsh', ['-NoProfile', '-File', TAKE, target, '-WaitSeconds', '3', '-Untouched', '-UserAskedRedo', '-DownloadsFolder', downloads, '-BackupFolder', backups], { encoding: 'utf8' });
-  assert.equal(fs.existsSync(path.join(dir, 'high-res', '3.png')), true);
-  assert.equal(fs.existsSync(target), false);
-  assert.deepEqual(fs.readdirSync(path.join(dir, 'high-res')).filter((f) => f.includes('.new-')), []);
+  const run = afterStaged(staged, target, '-UserAskedRedo', '-BackupFolder', backups);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const saved = run.stdout.split(/\r?\n/).filter((line) => line.startsWith('SAVED '));
+  assert.equal(saved.length, 1, run.stdout);
+  assert.match(saved[0], /^SAVED .*3\.jpg 900x1200 \d+ bytes \| small .*3\.small\.jpg \| line70 .*\.png$/);
+  assert.equal(fs.existsSync(staged), false);
+  assert.equal(fs.existsSync(path.join(dir, 'high-res', '3.small.jpg')), true);
   assert.equal(fs.readFileSync(path.join(backups, '3.jpg'), 'utf8'), 'ACCEPTED');
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'high-res')).filter((f) => f.includes('.new-')), []);
+});
+
+const SKIP_PICS = (!PWSH && 'pwsh not installed') || (!PIL && 'Pillow not installed');
+const savedRow = (file, tryNumber) => JSON.stringify({ time: 't', stem: 's', page: 3, try: tryNumber, event: 'saved', file, reason: '', by: 'drawer' });
+
+test('log row (finding 1): one saved row, pointed at the final file, with a tries/ copy that exists', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const staged = stagedJpeg();
+  const logFolder = tmp('log-');
+  const other = savedRow(path.join(tmp('elsewhere-'), 'cand-9.jpg'), 1);
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${other}\n${savedRow(staged, 2)}\n`);
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const rows = fs.readFileSync(path.join(logFolder, 'picture-log.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(rows.length, 2);
+  assert.equal(rows.filter((r) => r.event === 'saved' && r.try === 2).length, 1);
+  assert.equal(rows[1].file, target);
+  assert.equal(rows[1].kept, 'tries/3-try2.jpg');
+  assert.equal(fs.existsSync(rows[1].file), true);
+  assert.equal(fs.existsSync(path.join(dir, 'high-res', rows[1].kept)), true);
+  assert.equal(fs.existsSync(path.join(dir, 'high-res', 'tries', '3-try2.small.jpg')), true);
+  assert.equal(rows[0].kept, undefined);
+});
+
+test('log row (check pass 1): a failed small copy still points the saved row at the final file and keeps the try, exit 2', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  fs.mkdirSync(path.join(dir, 'high-res', 'cand-3.small.jpg'));   // the small copy cannot be written over a folder
+  const staged = stagedJpeg();
+  const logFolder = tmp('log-');
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(staged, 2)}\n`);
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stdout, /small copy failed/);
+  const row = JSON.parse(fs.readFileSync(path.join(logFolder, 'picture-log.jsonl'), 'utf8').trim());
+  assert.equal(row.file, target);
+  assert.equal(row.kept, 'tries/3-try2.jpg');
+  assert.equal(fs.existsSync(path.join(dir, 'high-res', row.kept)), true);
+});
+
+test('log row (finding 1, Slice 694 part E): a log with no row for the staged picture warns, keeps the picture, prints SAVED and exits 2', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const logFolder = tmp('log-');
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(path.join(tmp('elsewhere-'), 'x.jpg'), 1)}\n`);
+  const run = afterStaged(stagedJpeg(), target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stdout, /LOG WARNING/);
+  assert.match(run.stdout, /^SAVED .*cand-3\.jpg 900x1200/m);
+  assert.match(run.stderr, /picture log row was not updated/);
+  assert.equal(fs.existsSync(target), true);
+});
+
+test('log row (check pass 2, finding 1): a log-row failure together with a failed small copy still names the row on stderr', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  fs.mkdirSync(path.join(dir, 'high-res', 'cand-3.small.jpg'));   // the small copy cannot be written over a folder
+  const logFolder = tmp('log-');
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(path.join(tmp('elsewhere-'), 'x.jpg'), 1)}\n`);   // no row for the staged picture
+  const run = afterStaged(stagedJpeg(), target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stderr, /no small copy/);
+  assert.match(run.stderr, /picture log row was not updated/);
+});
+
+test('log row (check pass 2, finding 1): a log-row failure together with a failed line-70 overlay still names the row on stderr', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  fs.mkdirSync(path.join(dir, 'high-res', 'cand-3.small.jpg.line70.png'));   // the overlay cannot be written over a folder
+  const logFolder = tmp('log-');
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(path.join(tmp('elsewhere-'), 'x.jpg'), 1)}\n`);
+  const run = afterStaged(stagedJpeg(), target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stderr, /line-70 overlay failed/);
+  assert.match(run.stderr, /picture log row was not updated/);
+});
+
+test('log row (Slice 694 part E): other rows stay byte-identical, the saved row keeps its other fields as written, no temp file is left', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const staged = stagedJpeg();
+  const logFolder = tmp('log-');
+  const other = `{"time":"t","page":9,"try":1,"event":"refused","reason":"a <b> & 'quote' \\u00e9 é","by":"drawer"}`;
+  const saved = `{"time":"t","stem":"s","page":3,"try":2,"event":"saved","file":${JSON.stringify(staged)},"reason":"x <y> 'z' é","by":"drawer"}`;
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${other}\n${saved}\n`);
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const lines = fs.readFileSync(path.join(logFolder, 'picture-log.jsonl'), 'utf8').split('\n');
+  assert.equal(lines[0], other);
+  assert.match(lines[1], /"reason":"x <y> 'z' é"/);
+  const row = JSON.parse(lines[1]);
+  assert.equal(row.file, target);
+  assert.equal(row.kept, 'tries/3-try2.jpg');
+  assert.deepEqual(fs.readdirSync(logFolder).filter((f) => f.includes('.new-')), []);
+});
+
+test('log row (Slice 694 part E): a saved row with no page is refused for its kept copy, the picture stays and the row is unchanged, exit 2', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const staged = stagedJpeg();
+  const logFolder = tmp('log-');
+  const row = JSON.stringify({ time: 't', stem: 's', try: 2, event: 'saved', file: staged, by: 'drawer' });
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${row}\n`);
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stdout, /no page or no try/);
+  assert.equal(fs.readFileSync(path.join(logFolder, 'picture-log.jsonl'), 'utf8'), `${row}\n`);
+  assert.equal(fs.existsSync(path.join(dir, 'high-res', 'tries', '-try2.jpg')), false);
+  assert.equal(fs.existsSync(target), true);
+});
+
+test('log row (Slice 694 part E): a row with an illegal path character does not fail the lookup of the right row', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const staged = stagedJpeg();
+  const logFolder = tmp('log-');
+  const bad = savedRow('C:/w/bad|name?.jpg', 1);
+  fs.writeFileSync(path.join(logFolder, 'picture-log.jsonl'), `${savedRow(staged, 2)}\n${bad}\n`);
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', logFolder);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const rows = fs.readFileSync(path.join(logFolder, 'picture-log.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(rows[0].kept, 'tries/3-try2.jpg');
+  assert.equal(rows[1].kept, undefined);
+});
+
+test('log row (Slice 694 part E): a failed small copy removes the page\'s stale small copy', { skip: SKIP_PICS || (process.platform !== 'win32' && 'read-only attribute needs Windows') }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const stale = path.join(dir, 'high-res', 'cand-3.small.jpg');
+  fs.writeFileSync(stale, 'OLD SMALL');
+  fs.chmodSync(stale, 0o444);   // the new small copy cannot overwrite a read-only file
+  const run = afterStaged(stagedJpeg(), target, '-BackupFolder', tmp('backups-'));
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stdout, /small copy failed/);
+  assert.equal(fs.existsSync(stale), false);
+});
+
+test('log folder (Slice 694 part E): `\\foo` and `C:foo` are not absolute and are refused', { skip: SKIP_PICS }, () => {
+  for (const relative of ['\\foo', 'C:foo']) {
+    const staged = stagedJpeg();
+    const run = afterStaged(staged, path.join(book(), 'high-res', 'cand-3.jpg'), '-BackupFolder', tmp('backups-'), '-LogFolder', relative);
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.match(run.stderr + run.stdout, /REFUSED[^]*absolute/);
+    assert.equal(fs.existsSync(staged), true);
+  }
+});
+
+test('content/dino clone (Slice 694 part E): a log folder in a worktree\'s clone is allowed, in the primary checkout\'s clone it is refused', { skip: SKIP_PICS }, () => {
+  const worktree = tmp('wt-');
+  fs.writeFileSync(path.join(worktree, '.git'), 'gitdir: elsewhere');   // a worktree's .git is a file
+  fs.mkdirSync(path.join(worktree, 'content', 'dino', '.git'), { recursive: true });
+  const primary = tmp('pri-');
+  fs.mkdirSync(path.join(primary, '.git'));   // a primary checkout's .git is a folder
+  fs.mkdirSync(path.join(primary, 'content', 'dino', '.git'), { recursive: true });
+  for (const root of [worktree, primary]) fs.writeFileSync(path.join(root, 'content.lock'), 'x\n');   // a pulled clone sits beside the pin file
+  const dino = (root) => path.join(root, 'content', 'dino', 's');
+  const ok = afterStaged(stagedJpeg(), path.join(book(), 'high-res', 'cand-3.jpg'), '-BackupFolder', tmp('backups-'), '-LogFolder', dino(worktree));
+  assert.doesNotMatch(ok.stderr + ok.stdout, /REFUSED: the log folder/);
+  const staged = stagedJpeg();
+  const refused = afterStaged(staged, path.join(book(), 'high-res', 'cand-3.jpg'), '-BackupFolder', tmp('backups-'), '-LogFolder', dino(primary));
+  assert.equal(refused.status, 1, refused.stdout + refused.stderr);
+  assert.match(refused.stderr + refused.stdout, /REFUSED: the log folder/);
+  assert.equal(fs.existsSync(staged), true);
+});
+
+test('line-70 failure (finding 2): the picture is in place, the SAVED line is printed with the failure, exit 2 not 1', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  fs.mkdirSync(path.join(dir, 'high-res', 'cand-3.small.jpg.line70.png'));   // the overlay cannot be written over a folder
+  const staged = stagedJpeg();
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'));
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stdout, /^SAVED .*cand-3\.jpg 900x1200 \d+ bytes \| small .* \| line70 FAILED\(/m);
+  assert.equal(fs.existsSync(target), true);
+  assert.equal(fs.existsSync(staged), false);
+});
+
+test('log folder (finding 6): a relative -LogFolder is refused before anything is replaced', { skip: SKIP_PICS }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', 'cand-3.jpg');
+  const staged = stagedJpeg();
+  const run = afterStaged(staged, target, '-BackupFolder', tmp('backups-'), '-LogFolder', 'content/dino/s');
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stderr + run.stdout, /REFUSED[^]*absolute/);
+  assert.equal(fs.existsSync(staged), true);
+  assert.equal(fs.existsSync(target), false);
+});
+
+test('log folder and picture (finding 6): a path inside the primary checkout is refused', { skip: SKIP_PICS }, () => {
+  const primary = tmp('primary-');
+  fs.mkdirSync(path.join(primary, '.git'));   // a primary checkout's .git is a folder
+  fs.mkdirSync(path.join(primary, 'content'));
+  const staged = stagedJpeg();
+  const inLog = afterStaged(staged, path.join(book(), 'high-res', 'cand-3.jpg'), '-BackupFolder', tmp('backups-'), '-LogFolder', path.join(primary, 'content', 's'));
+  assert.equal(inLog.status, 1, inLog.stdout + inLog.stderr);
+  assert.match(inLog.stderr + inLog.stdout, /REFUSED: the log folder/);
+  const inPicture = afterStaged(staged, path.join(primary, 'content', 'cand-3.jpg'), '-BackupFolder', tmp('backups-'));
+  assert.equal(inPicture.status, 1, inPicture.stdout + inPicture.stderr);
+  assert.match(inPicture.stderr + inPicture.stdout, /REFUSED: the picture path/);
+  assert.equal(fs.existsSync(staged), true);
+});
+
+test('-Copy (Slice 496): installs a copy of an earlier saved try and never touches the source', { skip: (!PWSH && 'pwsh not installed') || (!PIL && 'Pillow not installed') }, () => {
+  const dir = book();
+  const target = path.join(dir, 'high-res', '3.jpg');
+  const source = stagedJpeg();
+  const before = fs.readFileSync(source);
+  const run = afterStaged(source, target, '-Copy', '-UserAskedRedo', '-BackupFolder', tmp('backups-'));
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.deepEqual(fs.readFileSync(source), before);
+  assert.deepEqual(fs.readFileSync(target), before);
+});
+
+test('-Copy (Slice 496): an accepted page is refused without -UserAskedRedo, the file and the source stay', { skip: !PWSH && 'pwsh not installed' }, () => {
+  const dir = book();
+  const source = path.join(tmp('saved-'), 'try-1.jpg');
+  fs.writeFileSync(source, 'TRY');
+  const target = path.join(dir, 'high-res', '3.jpg');
+  const run = afterStaged(source, target, '-Copy', '-BackupFolder', tmp('backups-'));
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr + run.stdout, /REFUSED/);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'ACCEPTED');
+  assert.equal(fs.existsSync(source), true);
 });
 
 test('backup: a save into book content without -BackupFolder is refused before anything is touched', { skip: !PWSH && 'pwsh not installed' }, () => {
   const dir = book();
   const target = path.join(dir, 'high-res', '3.jpg');
-  const downloads = tmp('downloads-');
-  fs.writeFileSync(path.join(downloads, 'Gemini_Generated_Image_x.png'), 'x');
-  const run = spawnSync('pwsh', ['-NoProfile', '-File', TAKE, target, '-WaitSeconds', '1', '-UserAskedRedo', '-DownloadsFolder', downloads], { encoding: 'utf8' });
+  const staged = path.join(tmp('staging-'), 'cand.jpg');
+  fs.writeFileSync(staged, 'x');
+  const run = afterStaged(staged, target, '-UserAskedRedo');
   assert.notEqual(run.status, 0);
   assert.match(run.stderr + run.stdout, /REFUSED[^]*BackupFolder/);
   assert.equal(fs.readFileSync(target, 'utf8'), 'ACCEPTED');
   assert.equal(fs.existsSync(path.join(dir, 'high-res', 'previous')), false);
-  assert.equal(fs.existsSync(path.join(downloads, 'Gemini_Generated_Image_x.png')), true);
+  assert.equal(fs.existsSync(staged), true);
 });
 
 test('backup: two replacements in the same second keep both copies', { skip: !PWSH && 'pwsh not installed' }, () => {
@@ -242,41 +478,12 @@ test('line-up: bad --heights exit 2 with a message, not a traceback', { skip: !P
   }
 });
 
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const takeFrom = (target, from, ...flags) => spawnSync('pwsh', ['-NoProfile', '-File', TAKE, target, '-From', from, '-DownloadsFolder', tmp('downloads-'), '-BackupFolder', tmp('backups-'), ...flags], { encoding: 'utf8' });
-
-test('-From (Slice 496): an accepted page is refused without -UserAskedRedo, the file and the source stay', { skip: !PWSH && 'pwsh not installed' }, () => {
-  const dir = book();
-  const source = path.join(tmp('saved-'), 'try-1.png');
-  fs.writeFileSync(source, PNG);
-  const target = path.join(dir, 'high-res', '3.jpg');
-  const run = takeFrom(target, source, '-Untouched');
-  assert.notEqual(run.status, 0);
-  assert.match(run.stderr + run.stdout, /REFUSED/);
-  assert.equal(fs.readFileSync(target, 'utf8'), 'ACCEPTED');
-  assert.equal(fs.existsSync(source), true);
-});
-
-test('-From (Slice 496): installs a copy of a saved local picture, backs up what it replaces, never touches the source', { skip: !PWSH && 'pwsh not installed' }, () => {
-  const dir = book();
-  const source = path.join(tmp('saved-'), 'try-1.png');
-  fs.writeFileSync(source, PNG);
-  const target = path.join(dir, 'high-res', '3.jpg');
-  const backups = tmp('backups-');
-  const run = spawnSync('pwsh', ['-NoProfile', '-File', TAKE, target, '-From', source, '-Untouched', '-UserAskedRedo', '-DownloadsFolder', tmp('downloads-'), '-BackupFolder', backups], { encoding: 'utf8' });
-  assert.match(run.stdout + run.stderr, /Saved .*3\.png/);   // exit 2 only because a 1x1 fixture cannot get a 896x1200 small copy
-  assert.ok([0, 2].includes(run.status), run.stdout + run.stderr);
-  assert.deepEqual(fs.readFileSync(path.join(dir, 'high-res', '3.png')), PNG);
-  assert.deepEqual(fs.readFileSync(source), PNG);
-  assert.equal(fs.readFileSync(path.join(backups, '3.jpg'), 'utf8'), 'ACCEPTED');
-});
-
-test('-From (Slice 496): a missing source fails before anything is replaced', { skip: !PWSH && 'pwsh not installed' }, () => {
+test('-Copy (Slice 496): a missing source fails before anything is replaced', { skip: !PWSH && 'pwsh not installed' }, () => {
   const dir = book();
   const target = path.join(dir, 'high-res', '4.jpg');
   fs.writeFileSync(target, 'OLD');
-  const run = takeFrom(target, path.join(dir, 'nope.jpg'));
+  const run = afterStaged(path.join(dir, 'nope.jpg'), target, '-Copy', '-BackupFolder', tmp('backups-'));
   assert.notEqual(run.status, 0);
-  assert.match(run.stderr + run.stdout, /-From file not found/);
+  assert.match(run.stderr + run.stdout, /No staged picture/);
   assert.equal(fs.readFileSync(target, 'utf8'), 'OLD');
 });

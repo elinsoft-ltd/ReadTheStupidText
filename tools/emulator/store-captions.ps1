@@ -9,9 +9,10 @@
   at the top by the status bar and at the bottom by the navigation bar plus a small remainder; it fills exactly the area under the band. A shot whose ratio does not fit (the app would be cropped by more than the form allows, or would have to be letterboxed) FAILS the run (Get-ShotCrop): nothing is stretched, letterboxed or cut beyond the allowance.
   The forms (Get-FrameSpec): phone = Play phone 1080 x 1920 (the emulator runs with `wm size` set by store-screenshots.ps1 so the shot fits exactly); tablet = Play tablet 1440 x 2560, NO caption (large-screen guidance), written to tablet-framed/;
   iphone-6.9 = App Store iPhone 1320 x 2868; ipad-13 = App Store iPad 13" landscape 2752 x 2064; iphone-duo-outer = iPhone Duo outer display 1398 x 2034 and iphone-duo-inner = inner display 2007 x 2853 (Slice 444, both portrait, band 10%).
-  The status bar and navigation bar heights of the raw shots are read from <raw folder>/frame-info.json ({ "statusBarPx": n, "navBarPx": n }, written by store-screenshots.ps1 from the device); without it the form's default is used.
-  Caption lines live in docs/store-listings/screenshots/captions.json: { "<app>": { "<n>-<screen>": { "<lang>": "line" } } }. A shot with no line for the language fails the run (never a blank band).
-  Raw shots: docs/store-listings/screenshots/<app>/<form>/store-<app>-<form>-<n>-<screen>.png. Output: <app>/<form>-captioned/<lang>/ with the same file names (tablet: <app>/tablet-framed/).
+  The status bar and navigation bar heights of the raw shots are read from <ShotsRoot>/<app>/<form>/frame-info.json when it exists (a custom -ShotsRoot run of store-screenshots.ps1 writes it there), else from the tracked docs/store-listings/screenshots/<app>/<form>/frame-info.json in this repo ({ "statusBarPx": n, "navBarPx": n }, written by store-screenshots.ps1 from the device); without either the form's default is used.
+  Raw shots and outputs live under <marketing repo>/store-listings/screenshots (env DINO_MARKETING_REPO, default D:\DinoMarketing; Slice 694 part B).
+  Caption lines live in docs/store-listings/screenshots/captions.json (this repo): { "<app>": { "<n>-<screen>": { "<lang>": "line" } } }. A shot with no line for the language fails the run (never a blank band).
+  Raw shots: <ShotsRoot>/<app>/<form>/store-<app>-<form>-<n>-<screen>.png (-ShotsRoot, else the marketing repo path above; it must exist). Output: <app>/<form>-captioned/<lang>/ with the same file names (tablet: <app>/tablet-framed/).
   Run: pwsh -NoProfile -File tools/emulator/store-captions.ps1 -App dino -Form phone -Lang en
   Rules for the lines (stores.md, Captions): no price, ranking, "best", "free" or call to action; at most 45 characters.
 #>
@@ -25,8 +26,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510 (a dot-sourced self-test passes no -App)
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-if (-not $ShotsRoot) { $ShotsRoot = Join-Path $repoRoot 'docs\store-listings\screenshots' }
-if (-not $CaptionsFile) { $CaptionsFile = Join-Path $ShotsRoot 'captions.json' }
+# Slice 694 part B: the pictures live in the private marketing repo (env DINO_MARKETING_REPO, default D:\DinoMarketing); captions.json (text) stays in this repo.
+if (-not $ShotsRoot) { $marketingRepo = if ($env:DINO_MARKETING_REPO) { $env:DINO_MARKETING_REPO } else { 'D:\DinoMarketing' }; $ShotsRoot = Join-Path $marketingRepo 'store-listings\screenshots' }
+if (-not $CaptionsFile) { $CaptionsFile = Join-Path $repoRoot 'docs\store-listings\screenshots\captions.json' }
 Add-Type -AssemblyName System.Drawing
 
 $MaxCaptionLength = 45
@@ -104,7 +106,7 @@ function Get-FrameBars([string]$RawDir, [string]$Form) {
 }
 
 $script:PrivateFonts = $null
-$CyrillicLangs = @('ru', 'pl', 'uk', 'tr') # pl and tr: Fredoka has no Latin Extended-A (ą, ż, ł, ğ, ş...), so they use Andika too (Slice 664 B3, E)
+$CyrillicLangs = @('ru', 'pl', 'ro', 'tr', 'uk') # pl, ro, tr: Fredoka has no Latin Extended (ą, ż, ł, ș, ț, ğ, ş...), so Polish, Romanian and Turkish use Andika too (Slice 664 B3, E, F3)
 $SystemFonts = @{ 'ja' = 'Yu Gothic UI Semibold'; 'zh' = 'Microsoft YaHei UI' }
 
 # Pure: the app font file (in Resources/Fonts) a language's captions use. Fredoka has no Cyrillic, so Russian uses Andika, the app's reading font.
@@ -307,12 +309,15 @@ if ($MyInvocation.InvocationName -eq '.') { return }   # dot-sourced by a self-t
 if (-not $App -or -not $Form) { Write-Host 'STORE CAPTIONS: -App and -Form are required.'; exit 1 }
 $spec = Get-FrameSpec $Form
 $captioned = $spec.Band -gt 0
+if (-not (Test-Path -LiteralPath $ShotsRoot -PathType Container)) { Write-Host "STORE CAPTIONS: the shots folder $ShotsRoot does not exist (check out the private marketing repo at D:\DinoMarketing, set DINO_MARKETING_REPO, or pass -ShotsRoot)."; exit 1 }
 $rawDir = Join-Path $ShotsRoot "$App\$Form"
 $outDir = if ($captioned) { Join-Path $ShotsRoot "$App\$Form-captioned\$Lang" } else { Join-Path $ShotsRoot "$App\$Form-framed" }
 $captions = if ($captioned) { Get-Content $CaptionsFile -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
 $raws = @(Get-ChildItem $rawDir -Filter 'store-*.png' -File | Sort-Object { Get-ShotOrderKey $_.Name })
 if ($raws.Count -eq 0) { Write-Host "STORE CAPTIONS: no raw shots in $rawDir."; exit 1 }
-$bars = Get-FrameBars $rawDir $Form
+# frame-info.json: the one beside the raw shots when it is there (a custom -ShotsRoot, where store-screenshots.ps1 wrote it), else the tracked copy in this repo (beside captions.json).
+$frameInfoDir = if (Test-Path -LiteralPath (Join-Path $rawDir 'frame-info.json')) { $rawDir } else { Join-Path $repoRoot "docs\store-listings\screenshots\$App\$Form" }
+$bars = Get-FrameBars $frameInfoDir $Form
 
 # Validate every shot first (a missing or rejected line stops the run before anything is written), then render into a temp folder and swap it in only when all succeeded.
 $jobs = @()

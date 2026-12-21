@@ -1,4 +1,4 @@
-# Slice 447: the accepted-page save guard, dot-sourced by gemini-take-download.ps1 (and usable by any other saver).
+# Slice 447: the accepted-page save guard, dot-sourced by after-save.ps1 (Slice 694 part D; and usable by any other saver).
 # A book's art.md has a "## Accepted by the user" list; table rows there name the picture files the user accepted
 # (`| 3 | high-res/3.jpg | 3196433 | ... |`, the file relative to the folder holding art.md). Walking up from a target path to the
 # nearest art.md finds that list. Pictures are compared by path without extension, so 3.jpg and 3.png are the same page.

@@ -44,10 +44,16 @@ public partial class StorePage
 		_selection = filter is { } choice ? StoreFilterSelection.None.With(choice) : StoreFilterSelection.None;
 		RecordFiltersApplied(_selection.Choices); // Slice 648 E5b: "See all" and a theme tile open All books with a filter on
 		_allBooksOpen = true;
+		if (_bookOpen && StorePaneRules.OpenAllBooks(OpenState()).Books.Count == 0)
+		{
+			CloseBookPage(); // Slice 648 F3 review 4 (D5): All books opened from the home closes the right pane's book and its trail so the filters show; Back returns to the home with its first book
+		}
+
 		AllBooksPage.IsVisible = true;
 		SyncCoveredPages();
 		_chipsKey = string.Empty;
 		RenderAllBooks();
+		SyncRightPane(); // Slice 648 F3 (D5): the right pane is the filters, not the home's first book
 		// Review s648d 2: no ScrollTo: CloseAllBooks clears the source and RenderAllBooks sets it again, which starts at the top with the header (Back, chips, count) in view.
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[AllBooks] opened filters={string.Join('+', _selection.Choices.Select(c => c.Key))} shown={_gridRows.Count}");
@@ -72,6 +78,7 @@ public partial class StorePage
 		AllBooksChips.Children.Clear();
 		_chipsKey = string.Empty;
 		SyncFilterPanel(); // the panel goes with the page; the next opening builds it again from the books then
+		SyncRightPane(); // Slice 648 F3: the home's first book is back in the right pane
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[AllBooks] closed");
 #endif

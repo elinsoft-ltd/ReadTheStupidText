@@ -50,7 +50,6 @@ public static class FoldLayout
     public const double InnerCornerRail = 230;
     public const double InnerCornerTabHeight = 44;
     public const double InnerShelfRail = 220;
-    public const double InnerStorePlanColumn = 250;
 
     public const int OuterShelfColumns = 3;
     public const int OuterShelfColumnsUltra = 2;
@@ -62,7 +61,6 @@ public static class FoldLayout
     public const int InnerShelfColumnsUltra = 3;
     public const int InnerSettingsColumns = 2;
     public const int InnerSettingsColumnsUltra = 1;
-    public const int InnerStoreBookColumns = 1;
 
     public const double InnerCornerGapDuo = 14;
     public const double InnerCornerGapFold = 12;

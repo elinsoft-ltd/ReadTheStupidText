@@ -2,7 +2,7 @@
 .SYNOPSIS
   Slice 433 item 7: turns the first PNG frame of the feature graphic render (RGBA, from `npm run render:feature`) into the 24-bit, no-alpha 1024 x 500 PNG Google Play takes, and checks it with tools/emulator/store-size-check.ps1 -Target play-feature.
 .EXAMPLE
-  pwsh -NoProfile -File tools/dino/promo/store/flatten-still.ps1 -Frames tools/dino/promo/store/renders/feature-frames -Out docs/store-listings/screenshots/dino/feature-graphic/feature-graphic.png
+  pwsh -NoProfile -File tools/dino/promo/store/flatten-still.ps1 -Frames tools/dino/promo/store/renders/feature-frames -Out D:/DinoMarketing/store-listings/screenshots/dino/feature-graphic/feature-graphic.png   (the pictures live in the marketing repo, env DINO_MARKETING_REPO; Slice 694 part B)
 #>
 param(
     [Parameter(Mandatory)][string]$Frames,   # the png-sequence folder

@@ -17,6 +17,8 @@ internal static class LayoutPassTrace
 	internal const string StartedLine = "[Layout] trace started";
 
 	private static readonly ConditionalWeakTable<Page, LayoutPassTally> Attached = new();
+	private static readonly ConditionalWeakTable<Page, LayoutSourceTally> Sources = new();
+	private static readonly ConditionalWeakTable<VisualElement, LayoutSourceTally> Watched = new();
 	private static readonly Stopwatch Clock = Stopwatch.StartNew();
 	private static readonly object FileLock = new();
 	private static readonly List<string> Held = []; // lines (StartupMarks, stall lines) written before the first page was attached; the file is created only by Attach, so "file exists" still proves a page was reached
@@ -41,8 +43,32 @@ internal static class LayoutPassTrace
 		var tally = new LayoutPassTally();
 		Attached.Add(page, tally);
 		string name = page.GetType().Name;
-		page.SizeChanged += (_, _) => Count(tally, name);
-		page.MeasureInvalidated += (_, _) => Count(tally, name);
+		page.SizeChanged += (_, _) => Count(tally, name, page);
+		page.MeasureInvalidated += (_, _) => Count(tally, name, page);
+	}
+
+	// Slice 690 item 1: at each slow report every element under the page that is not watched yet is watched (its measure invalidations and size changes are counted by type, id and depth), and the next report
+	// names the busiest ones in a "[Layout] source" line, so a page that never settles shows which element keeps invalidating.
+	private static void WatchDescendants(Page page, LayoutSourceTally sources)
+	{
+		Walk(page, 0, sources);
+	}
+
+	private static void Walk(IVisualTreeElement parent, int depth, LayoutSourceTally sources)
+	{
+		foreach (IVisualTreeElement child in parent.GetVisualChildren())
+		{
+			if (child is VisualElement element && Watched.TryGetValue(element, out _) is false)
+			{
+				Watched.Add(element, sources);
+				string key = LayoutSourceTally.KeyOf(element.GetType().Name, element.AutomationId, depth + 1);
+				int childDepth = depth + 1;
+				element.MeasureInvalidated += (_, _) => sources.Record(key, childDepth, measure: true);
+				element.SizeChanged += (_, _) => sources.Record(key, childDepth, measure: false);
+			}
+
+			Walk(child, depth + 1, sources);
+		}
 	}
 
 	/// <summary>Slice 601: one more diagnostic line (the subscription flip's shelf and rebuild markers) to the hook log and to layout-trace.log, so the iOS run sees it next to the [Layout] slow lines.</summary>
@@ -71,7 +97,7 @@ internal static class LayoutPassTrace
 			NoteWhenSettled(dispatcher, line, open);
 		});
 
-	private static void Count(LayoutPassTally tally, string pageName)
+	private static void Count(LayoutPassTally tally, string pageName, Page page)
 	{
 		_lastEventMs = Clock.ElapsedMilliseconds;
 		if (tally.Record(Clock.ElapsedMilliseconds) is { } report)
@@ -79,6 +105,19 @@ internal static class LayoutPassTrace
 			string line = LayoutPassTally.Format(pageName, report);
 			TestHookLog.Write(line);
 			WriteFile(line);
+			NoteSources(page, pageName, report.Count);
+		}
+	}
+
+	// The first report of a burst starts the watch (nothing is known yet), each later one names what the elements raised since the one before.
+	private static void NoteSources(Page page, string pageName, int passes)
+	{
+		LayoutSourceTally sources = Sources.GetValue(page, _ => new LayoutSourceTally());
+		string top = sources.TakeTop();
+		WatchDescendants(page, sources);
+		if (top.Length > 0)
+		{
+			Note(LayoutSourceTally.Format(pageName, passes, top));
 		}
 	}
 

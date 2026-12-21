@@ -18,7 +18,7 @@
 # expect-log: [Purchases] buy product=
 # expect-log: [StoreBuy] unreachable dialog row=Buy
 appId: uk.sirous.dinoreader.dbg
-name: iOS prices that fail at first load by themselves, and a store that never answers says so with Try again
+name: iOS prices that fail at first load keep their quiet retries, then say so with Try again, and one tap on Try again brings the Buy price
 # Put the pretend store back even when the flow fails.
 onFlowComplete:
   - openLink: "dino-test://fake-purchases?mode=off"
@@ -94,7 +94,6 @@ onFlowComplete:
     timeout: 60000
 # The red note never shows on this page (the retries or the one message replace it). There is no "message not shown yet" check here: on the iOS simulator the optional "Open in" waits above can take 20 s or more,
 # so by the time this step runs the schedule (2, 5 and 15 s) may already be used up and the message already up (run 50492699756: store opened 13:41:51, message shown 13:42:16, check ran 13:42:18). "Not shown while retrying" is covered by the Android twin store-prices-retry.yaml.
-- assertNotVisible: "This book can.t be bought right now.*"
 # The schedule ends (7 failures: more than the 5 reads an opened store makes): the message and Try again.
 - extendedWaitUntil:
     visible: "Prices couldn.t load\\. Check your internet and try again\\."

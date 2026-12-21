@@ -7,6 +7,21 @@ namespace DinoReader;
 /// <summary>Android's reader (Slice 171): the <c>Layout</c> the label's own <c>TextView</c> drew its text with. Positions are in dp from the top of the text.</summary>
 public sealed class AndroidTextLineSource : ITextLineSource
 {
+	// The TextView's own spacing (extra 0, multiplier m), then the label's measure is asked again so the scroll height follows.
+	public void SetLineSpacing(Label label, double multiplier)
+	{
+		if (label.Handler?.PlatformView is TextView view)
+		{
+			if (Math.Abs(view.LineSpacingMultiplier - (float)multiplier) < 0.0005f && view.LineSpacingExtra == 0f)
+			{
+				return; // already drawn at this value: no new measure
+			}
+
+			view.SetLineSpacing(0f, (float)multiplier);
+			label.InvalidateMeasure();
+		}
+	}
+
 	public TextLines? Read(Label label)
 	{
 		if (label.Handler?.PlatformView is not TextView view || view.Layout is not { LineCount: > 0 } layout)

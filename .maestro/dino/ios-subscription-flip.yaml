@@ -28,7 +28,7 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - extendedWaitUntil:
     visible: "Continue" # Slice 606: both 2026-12-12 sim runs (48984648876, 48986423045) failed the wait for the id FirstRunLanguage (an empty Grid, likely not exposed by iOS) with the first-run page up; the Continue button's visible text is what iOS flows already wait on and tap (untested on this page)
     timeout: 180000 # run 49663133621: the page was on screen (failure screenshot) and "Continue" is in the later hierarchy dump, yet this 60 s wait failed on a slow driver (its first hierarchy call took 37 s)
-# The fake store is on with no sold test book: the four test books land free and the 16 copies of the big shelf carry their own sale.
+# The fake store is on with no paid book, but the live shelf listing may still sell any of the four test books (Slice 666: a listed book with no purchase locks, an unlisted one never does); the 16 copies of the big shelf are listed by the hook (Debug), half of them sold.
 # The early links confirm the iOS 'Open in "Dino"?' dialog with an optional tapOn, which waits for the button (a `runFlow when: visible` is checked once, and the slow CI simulator showed the dialog after it: run 49619371824 stayed on first-run) and moves on when no dialog shows.
 - openLink: "dino-test://fake-purchases?mode=on&price=$0.99&buy=ok"
 - tapOn:
@@ -52,10 +52,7 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
     visible: "My stories"
     timeout: 60000
 # Slice 666: the first completed store read locks every sold shelf book with no purchase, and the subscription is not running yet here, so which test books show depends on which of them the live shelf listing sells (run 50492725482: shown=2 lapsed=2, only "The Three Little Pigs" and "The Gingerbread Man" showed, "Good Enough" was locked).
-# So this waits for any one of the titles seen free, not for "Good Enough" alone; the locked books open again once the subscription below runs.
-- extendedWaitUntil:
-    visible: ".*(Good Enough|The Three Little Pigs|The Gingerbread Man).*"
-    timeout: 30000
+# So no test book's title is waited for here: the shelf page ("My stories" above) is enough, and the big-shelf hook below waits for the test books itself (TestBooks.PendingAsync); the locked books open again once the subscription below runs.
 # The subscription runs (set up with no flip events, so the first `flip step=` line is the first real flip below), then the big shelf: a sold book downloaded while the subscription runs is recorded as opened by it.
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
 - tapOn:

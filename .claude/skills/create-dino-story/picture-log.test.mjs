@@ -14,7 +14,7 @@ const PWSH = spawnSync('pwsh', ['-NoProfile', '-Command', '$PSVersionTable.PSVer
 const skip = !PWSH && 'pwsh not installed';
 
 const newRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), 'picture-log-'));
-const logPath = root => path.join(root, 'docs', 'books', 'demo', 'picture-log.jsonl');
+const logPath = root => path.join(root, 'content', 'dino', 'demo', 'picture-log.jsonl');
 const argsFor = (root, verb, extra) => ['-NoProfile', '-File', SCRIPT, verb, '-Stem', 'demo', '-Root', root, ...extra];
 const run = (root, verb, extra) => spawnSync('pwsh', argsFor(root, verb, extra), { encoding: 'utf8' });
 const add = (root, page, event) => run(root, 'add', ['-Page', page, '-Event', event]);
@@ -188,6 +188,28 @@ test('a worktree root (.git is a file) and a root under no repository are allowe
   assert.match(checked.stdout, /^LOG OK .*picture-log\.jsonl/);
 });
 
+test('the book-store clone content/dino/.git is skipped: the checkout holding it decides (Slice 694 part C)', { skip }, () => {
+  const worktree = newRoot();
+  fs.writeFileSync(path.join(worktree, '.git'), 'gitdir: D:/elsewhere/.git/worktrees/x');
+  fs.mkdirSync(path.join(worktree, 'content', 'dino', '.git'), { recursive: true });
+  fs.writeFileSync(path.join(worktree, 'content.lock'), 'x\n');   // a pulled clone sits in a checkout that has the pin file (Slice 694 part E)
+  assert.equal(add(worktree, '9', 'saved').status, 0);
+  assert.equal(run(worktree, 'check', []).status, 0);
+  const primary = newRoot();
+  fs.mkdirSync(path.join(primary, '.git'));
+  fs.mkdirSync(path.join(primary, 'content', 'dino', '.git'), { recursive: true });
+  fs.writeFileSync(path.join(primary, 'content.lock'), 'x\n');
+  const refused = add(primary, '9', 'saved');
+  assert.equal(fs.existsSync(logPath(primary)), false);
+  const plain = newRoot();   // a folder that merely ends in content/dino, with a .git but no pin file beside it, is not a pulled clone: it counts as a checkout
+  fs.mkdirSync(path.join(plain, 'content', 'dino', '.git'), { recursive: true });
+  fs.mkdirSync(path.join(plain, '.git'));
+  assert.equal(add(plain, '9', 'saved').status, 1);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stdout, /REFUSED/);
+  assert.equal(fs.existsSync(logPath(primary)), false);
+});
+
 test('a relative -LogFolder is judged against the PowerShell location, not the process folder (review #4)', { skip }, () => {
   const primary = newRoot();
   fs.mkdirSync(path.join(primary, '.git'));
@@ -197,7 +219,7 @@ test('a relative -LogFolder is judged against the PowerShell location, not the p
   assert.match(result.stdout + result.stderr, /REFUSED/);
 });
 
-test('-LogFolder logs into the work folder, not docs/books; inside a primary checkout it is refused (Slice 614)', { skip }, () => {
+test('-LogFolder logs into the work folder, not content/dino; inside a primary checkout it is refused (Slice 614)', { skip }, () => {
   const root = newRoot();
   const work = path.join(newRoot(), 'work');
   const result = run(root, 'add', ['-Page', 'cover', '-Event', 'saved', '-LogFolder', work]);

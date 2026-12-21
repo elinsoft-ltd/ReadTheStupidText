@@ -100,5 +100,11 @@
   { "shot": "shot-PadBook", "flow": "store-tablet", "label": "Tablet book page (Slice 648 part F)", "mock": "PadBook.dc.html", "frame": "PadBook" },
   { "shot": "shot-PadPreview", "flow": "store-tablet", "label": "Tablet free preview (Slice 648 part F)", "mock": "PadPreview.dc.html", "frame": "PadPreview" },
   { "shot": "shot-PadPreviewEnd", "flow": "store-tablet", "label": "Tablet end of the preview pop-up (Slice 648 part F)", "mock": "PadPreviewEnd.dc.html", "frame": "PadPreviewEnd" },
-  { "shot": "shot-PadPlans", "flow": "store-tablet", "label": "Tablet Dino Plus page (Slice 648 part F)", "mock": "PadPlans.dc.html", "frame": "PadPlans" }
+  { "shot": "shot-PadPlans", "flow": "store-tablet", "label": "Tablet Dino Plus page (Slice 648 part F)", "mock": "PadPlans.dc.html", "frame": "PadPlans" },
+  { "shot": "shot-DuoMain", "flow": "store-fold", "label": "Fold-out phone store home, two panes (Slice 648 part F)", "mock": "DuoMain.dc.html", "frame": "DuoMain" },
+  { "shot": "shot-DuoAllBooks", "flow": "store-fold", "label": "Fold-out phone All books with the filters open (Slice 648 part F)", "mock": "DuoAllBooks.dc.html", "frame": "DuoAllBooks" },
+  { "shot": "shot-DuoBook", "flow": "store-fold", "label": "Fold-out phone book page in the right pane (Slice 648 part F)", "mock": "DuoMain.dc.html", "frame": "DuoMain" },
+  { "shot": "shot-DuoPreview", "flow": "store-fold", "label": "Fold-out phone free preview (Slice 648 part F)", "mock": "DuoPreview.dc.html", "frame": "DuoPreview" },
+  { "shot": "shot-DuoPreviewEnd", "flow": "store-fold", "label": "Fold-out phone end of the preview in the right pane (Slice 648 part F)", "mock": "DuoPreviewEnd.dc.html", "frame": "DuoPreviewEnd" },
+  { "shot": "shot-DuoPlans", "flow": "store-fold", "label": "Fold-out phone Dino Plus page (Slice 648 part F)", "mock": "DuoPlans.dc.html", "frame": "DuoPlans" }
 ]

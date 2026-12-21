@@ -110,8 +110,12 @@ onFlowComplete:
     visible:
       id: ReadingPreviewChip
     timeout: 60000
+# Paused at once (Slice 648 F3, as store-tablet.yaml): the test book has no sound, so its 2 pages read through in about 9 s (silent pieces) and the end sheet opened by itself (phone-size run, 2026-12-20 21:06). Even paused at once the first page can already have moved on (21:25 run: chip on 2 of 2 when the pause landed), so the chip is checked for "of 2" only; the swipe below makes it 2 of 2 either way.
+- tapOn:
+    text: "Pause"
+    waitToSettleTimeoutMs: 300
 - assertVisible:
-    text: "Free preview.*1 of 2"
+    text: "Free preview.*[12] of 2"
 - assertVisible:
     id: ReadingSurface
 # Slice 648 E4 (review 1): the chip and "next" follow the page on screen. A swipe to the last page moves the chip to 2 of 2 at once, and next there opens the sheet (never pulls the screen back).

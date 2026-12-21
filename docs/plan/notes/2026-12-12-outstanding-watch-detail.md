@@ -2,10 +2,6 @@
 
 Moved verbatim for size; plan.md keeps a shortened line linking here.
 
-## Slice 435
-
-- **Watch (Slice 435, closed): 40 of 60 read-aloud videos still to upload.** x-marks-the-treasure from fa (10), gingerbread-man (15), three-little-pigs (15) wait on YouTube's upload limit for the dino channel (stopped x-marks-the-treasure/fa 2026-12-09 about 11:21Z; no API reads the limit). The old work folder youtube-work is gone, so a run re-renders each video, fine. Check by trying, from a worktree on current origin/main: `node tools/dino/promo/youtube/run.mjs --yes --out D:/ReadTheStupidText-worktrees/youtube-work --book all --lang all` (lists the channel's uploads first and skips what is up; exit 2 = limit not reset; all unlisted), or detached: `pwsh -NoProfile -File D:\ClaudeSkills\skills\run-all-waves\start-detached.ps1 -Repo D:\ReadTheStupidText -Command "node tools/dino/promo/youtube/run.mjs --book x-marks-the-treasure,gingerbread-man,three-little-pigs --lang all --yes"`. Page to look: https://studio.youtube.com/channel/UC1UhTkgJzx8G_nXlPcrHySQ/videos/upload. When it exits 0, read each video back, add ids to docs/plan/notes/2026-12-08-youtube-upload-ids.md (the `qrcode` package must be installed in the worktree first; a dry run stopped on it on 2026-12-12).
-
 ## Slice 461
 
 - Watch (Slice 461, release fired 2026-12-09, data not yet meaningful; unfired by its own date on 2026-12-12, newest tag dino-v1.139.3): the shelf highlight shipped in dino-v1.138.0 (published 2026-12-09T16:07Z; 1.138.1 at 22:01Z; Slice 461 PR #1649, merge ee8bd41d8 is in both tags). Read only once users have had the build a few days (not before about 2026-12-13): Ninjalog `index=dino_usage`, count sessions with `event=book_opened` within 120 s of `onboarding_done` (baseline 15 of 21, 19-26 Nov) and the share leaving right after `corner_store` (baseline 5 of 9); the shelf-highlight own `ui` event was NOT built, so use tap `shelf:play` plus `intro_ended` (docs/analytics/dino-session-queries.md); filter to version >= 1.138.0; write the result in docs/plan/slices/461-dino-after-onboarding-next-book-and-store.md.

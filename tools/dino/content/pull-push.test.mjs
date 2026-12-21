@@ -248,6 +248,103 @@ test('push uploads only new fingerprints with If-None-Match, lists them, pushes 
     assert.equal(prs[0].branch, 'content/test');
 });
 
+test('push puts the Slice line in the PR body, closes the older pull request of that slice only, and a failed close still writes the lock (Slice 696)', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeFileSync(join(dir, 'b1', 'pictures', 'p3.jpg'), 'picture three');
+    const open = [{ number: 7, url: 'https://x.invalid/pull/7', body: 'Slice: 664e' }, { number: 8, url: 'https://x.invalid/pull/8', body: 'Slice: 664f' }];
+    const calls = [];
+    const gh = (args) => {
+        calls.push(args);
+        if (args[1] === 'list') return JSON.stringify(open);
+        if (args[1] === 'view') return JSON.stringify({ body: 'Slice: 664e' });
+        throw new Error('close denied');
+    };
+    const prs = [];
+    const result = await runPush(options({ slice: '664e' }), { client: store.bucket, gh, openPr: (pr) => { prs.push(pr); return 'https://x.invalid/pull/9'; } }, quiet);
+    assert.equal(result.pushed, true);
+    assert.match(prs[0].body, /^Slice: 664e$/m);
+    assert.deepEqual(calls.filter((c) => c[1] === 'close').map((c) => c[2]), ['7']);
+    assert.equal(parseLock(readFileSync(lock, 'utf8')), result.commit);
+});
+
+test('push with no slice id (other branch) has no Slice line and calls no gh; --no-pr closes nothing (Slice 696)', async () => {
+    const { store, dir, options } = await pulledForPush();
+    writeFileSync(join(dir, 'b1', 'pictures', 'p3.jpg'), 'picture three');
+    const gh = () => assert.fail('gh must not be called');
+    const prs = [];
+    await runPush(options({}), { client: store.bucket, gh, publicBranch: 'main', openPr: (pr) => { prs.push(pr); return 'https://x.invalid/pull/9'; } }, quiet);
+    assert.doesNotMatch(prs[0].body, /Slice:/);
+    writeFileSync(join(dir, 'b1', 'pictures', 'p4.jpg'), 'picture four');
+    await runPush(options({ slice: '1a', branch: 'content/two' }, ['no-pr']), { client: store.bucket, gh, openPr: () => assert.fail('no PR') }, quiet);
+});
+
+test('a malformed --slice is refused before the client, the branch or the lock is touched (Slice 696 #1)', async () => {
+    const { store, lock, options } = await pulledForPush();
+    for (const bad of ['664E', 'x y', '']) {
+        await assert.rejects(runPush(options({ slice: bad }), { client: store.bucket, openPr: () => assert.fail('no PR') }, quiet), /--slice must be a slice id/);
+    }
+    assert.equal(store.bucket.calls.put.length, 0);
+    assert.equal(readFileSync(lock, 'utf8').trim(), store.commit);
+});
+
+test('a reused open PR without the Slice line gets it added, the body kept byte for byte; another slice line is never replaced and closes nothing (Slice 696 #2)', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeFileSync(join(dir, 'b1', 'pictures', 'p3.jpg'), 'picture three');
+    const edits = [];
+    const closes = [];
+    const old = 'Pushed with content.mjs push.\r\n\r\nCommit abc.';
+    const ghFor = (body, editFails = false) => (args) => {
+        if (args[1] === 'list') return JSON.stringify([{ number: 7, url: 'https://x.invalid/pull/7', body: 'Slice: 664e' }]);
+        if (args[1] === 'view') return JSON.stringify({ body });
+        if (args[1] === 'edit') { if (editFails) throw new Error('edit denied'); edits.push(args[args.indexOf('--body') + 1]); return ''; }
+        closes.push(args[2]);
+        return '';
+    };
+    const openPr = () => 'https://x.invalid/pull/9';
+    const result = await runPush(options({ slice: '664e' }), { client: store.bucket, gh: ghFor(old), openPr }, quiet);
+    assert.deepEqual(edits, [`${old}\n\nSlice: 664e\n`]);
+    assert.deepEqual(closes, ['7']);
+    assert.equal(parseLock(readFileSync(lock, 'utf8')), result.commit);
+
+    writeFileSync(join(dir, 'b1', 'pictures', 'p4.jpg'), 'picture four');
+    edits.length = 0; closes.length = 0;
+    await runPush(options({ slice: '664e', branch: 'content/two' }), { client: store.bucket, gh: ghFor('Slice: 664f\nrest'), openPr }, quiet);
+    assert.deepEqual([edits, closes], [[], []]);
+
+    writeFileSync(join(dir, 'b1', 'pictures', 'p5.jpg'), 'picture five');
+    const failed = await runPush(options({ slice: '664e', branch: 'content/three' }), { client: store.bucket, gh: ghFor(old, true), openPr }, quiet);
+    assert.deepEqual(closes, []);
+    assert.equal(parseLock(readFileSync(lock, 'utf8')), failed.commit);
+});
+
+test('JSON from gh that is not a list only warns; the lock is still written (Slice 696 #3)', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeFileSync(join(dir, 'b1', 'pictures', 'p3.jpg'), 'picture three');
+    const gh = (args) => (args[1] === 'view' ? JSON.stringify({ body: 'Slice: 664e' }) : 'null');
+    const result = await runPush(options({ slice: '664e' }), { client: store.bucket, gh, openPr: () => 'https://x.invalid/pull/9' }, quiet);
+    assert.equal(parseLock(readFileSync(lock, 'utf8')), result.commit);
+});
+
+test('the slice id comes from the branch of the worktree holding content.lock, not the process cwd; a detached head gives none (Slice 696 #4)', async () => {
+    const { store, dir, options } = await pulledForPush();
+    const wt = fresh('public');
+    mkdirSync(wt);
+    git(wt, 'init', '-q', '-b', 'feat/s777');
+    git(wt, 'commit', '-q', '--allow-empty', '-m', 'init');
+    const lock = join(wt, 'content.lock');
+    writeFileSync(lock, `${store.commit}\n`);
+    writeFileSync(join(dir, 'b1', 'pictures', 'p3.jpg'), 'picture three');
+    const prs = [];
+    const gh = (args) => (args[1] === 'list' ? '[]' : JSON.stringify({ body: 'Slice: 777' }));
+    await runPush(options({ lock }), { client: store.bucket, gh, openPr: (pr) => { prs.push(pr); return 'https://x.invalid/pull/9'; } }, quiet);
+    assert.match(prs[0].body, /^Slice: 777$/m);
+
+    git(wt, 'checkout', '-q', '--detach');
+    writeFileSync(join(dir, 'b1', 'pictures', 'p4.jpg'), 'picture four');
+    await runPush(options({ lock, branch: 'content/two' }), { client: store.bucket, gh: () => assert.fail('no gh'), openPr: (pr) => { prs.push(pr); return 'https://x.invalid/pull/10'; } }, quiet);
+    assert.doesNotMatch(prs[1].body, /Slice:/);
+});
+
 test('push with nothing changed makes no commit, no PR and leaves the lock alone', async () => {
     const { store, lock, options } = await pulledForPush();
     const prs = [];

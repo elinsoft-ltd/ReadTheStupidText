@@ -1,0 +1,22 @@
+# Slice 648 part F3: sets the Debug `fold-state` hook on Android (launch arguments) and iOS (the dino-test:// link), a helper run only through `runFlow: file: helpers/fold-state.yaml` with `env: MODE: duo-inner` (none, fold8-outer, fold8-inner, ultra-outer, ultra-inner, duo-outer or duo-inner);
+# run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
+appId: uk.sirous.dinoreader.dbg
+name: Set the fold state (helper)
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: fold-state
+            mode: ${MODE}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://fold-state?mode=${MODE}"
+      - tapOn:
+          text: Open
+          optional: true

@@ -1,7 +1,9 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
-*In progress: parts A (Italian) and B (Polish) built 2026-12-18, not yet verified on a device (see Not yet verified); parts C-H not started.*
+*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18 and part F (Romanian) built 2026-12-20, not yet fully verified on a device (see Not yet verified); parts D, E, G and H not started.*
+
+*Plan-cleanup check 2026-12-21: keep open. Parts A, B and C are built and merged (`gh pr view`: #2200 merged 2026-12-18T09:49Z, #2212 merged 2026-12-18T20:16Z, #2211 merged 2026-12-19T00:48Z); `origin/main` has `AppResources.{it,pl,uk}.resx` and `docs/store-listings/dino/{it,pl,uk}.md`, `AppLanguage` has Italian, Polish and Ukrainian (18 languages), and no `ko/tr/ro/hi` resx or font beyond Andika, Fredoka and Vazirmatn exists, so D-H are still open. Slice 663 is in `slices-done.md` (done), so "Waits for Slice 663" is met. The two `resume:` blocks below (merge-gate refusal of #2200/#2212) are stale: both PRs merged. The "Small review findings (not fixed)" lists are not this slice's own work and never hold it open; the stale-count comment fixes belong to part H's sweep of "15/fifteen" wording. Book files live in the private content store, not checked here. Remaining own work: D, E, F, G, H.*
 
 *Plan-cleanup check 2026-12-18: keep open, nothing built. On `origin/main` there are 15 `AppResources.<xx>.resx` files (base en plus ar da de es fa fi fr ja nb nl pt ru sv zh), no `it/pl/uk/ko/tr/ro/hi` resx and no listing files for them in `docs/store-listings/dino/` (15 language files incl. de): every part A-H item is still open and the claims in Why still hold. Slice 663 (the "waits for" below) is in progress on `origin/main` with parts A and B built and only the voice-pick frontmatter reword left, so it no longer blocks the counts and dead text this slice would copy; it is a start condition, not a wait inside the work. The "Waits for: A/D/..." lines are build order between this slice's own parts and stay.*
 
@@ -101,12 +103,12 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 **Touches, part E:** as the slice Touches, for `tr`
 **Waits for:** A
 - [x] **E1.** App: the template for `tr` (watch the dotted/dotless i in any upper/lower-case code: culture-invariant casing).
-- [ ] **E2.** Books: every book's `tr` translation and Gemini audio.
+- [x] **E2.** Books: every book's `tr` translation and Gemini audio.
 - [x] **E3.** Store listing `tr.md` (Play `tr-TR`, App Store `tr`, Microsoft `tr-tr`), worker allow-lists.
 
 *Built, part E (2026-12-20):*
 - App: the template for `tr` including `TurkishRules.cs` (new, adds the `İ`/`I` capitals of words starting `i`/`ı` with the `tr-TR` casing); `tr` resx files; store-caption font Andika; worker, site and Sonos allow-lists; Maestro flows `.maestro/dino/tr-language-onboarding-read.yaml` and `.maestro/dino/tr-read-book.yaml`.
-- Books (E2): all 23 books have `tr.json` and Gemini audio for `tr`, `book.json` versions raised, `check` and `check-audio` pass, the 4 bundled test books rebuilt. E2 stays open until the content is pushed to the private store and `content.lock` moves.
+- Books (E2): all 23 books have `tr.json` and Gemini audio for `tr`, `book.json` versions raised, `check` and `check-audio` pass, the 4 bundled test books rebuilt. The content is in dino-content PR 9 on top of the Romanian books, and `content.lock` names it (2026-12-21).
 
 *Changed while building (part E):*
 - `ReaderSchema.Version` is NOT bumped: the reader files only add Turkish. Each commit touching them carries `reader-schema-ok: adds Turkish only, no existing language's reading changes`.
@@ -116,9 +118,20 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 **F. Romanian (`ro`)**
 **Touches, part F:** as the slice Touches, for `ro`
 **Waits for:** A
-- [ ] **F1.** App: the template for `ro`.
-- [ ] **F2.** Books: every book's `ro` translation and Gemini audio.
-- [ ] **F3.** Store listing `ro.md` (Play `ro`, App Store `ro`, Microsoft `ro-ro`), worker allow-lists.
+- [x] **F1.** App: the template for `ro`.
+- [x] **F2.** Books: every book's `ro` translation and Gemini audio.
+- [x] **F3.** Store listing `ro.md` (Play `ro`, App Store `ro`, Microsoft `ro-ro`), worker allow-lists.
+
+*Built, part F (2026-12-20):*
+- App: the template for `ro`.
+- Books: all 23 books have `ro` text and Gemini audio (content store pin `9d9bf5e`, dino-content PR #7).
+- Listing: `docs/store-listings/dino/ro.md` (draft), worker allow-lists. Maestro flows `.maestro/dino/ro-language-onboarding-read.yaml` and `.maestro/dino/ro-read-book.yaml`.
+
+*Changed while building (part F):*
+- `ReaderSchema.Version` is NOT bumped: the change is Romanian only.
+- New `src/Dino/DinoReader.Core/RomanianWords.cs` holds the cedilla spellings.
+- Romanian has no fallback plural endings.
+- `MaxTitleLanguages` is still 20: parts D, E and G must raise it and the worker blurb cap.
 
 **G. Hindi (`hi`) with its font**
 **Touches, part G:** as the slice Touches, for `hi`, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`
@@ -202,7 +215,7 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` (high pass
 - src/Dino/DinoReader.App/Resources/Strings/AppResources.fr.resx (and 14 other locales) `StoryLanguages_NameMap` lists pl but not uk; the name falls back to the native name (reviews/664b-merge.md #5)
 - tools/dino/premade-audio/test_premade_audio.py two tests fail on main too (checked on main at d93d9a872, not caused by this slice; no workflow in `.github/workflows` runs them by a grep): `AccentTests.test_every_casts_farsi_delivery_is_byte_identical_to_the_one_recorded_before_the_accent_moved` (new books have no recorded Farsi delivery) and `CastTests.test_the_real_pigs_farsi_spelling_fixes_land_on_their_lines`
 
-resume:
+resume: (STALE, 2026-12-21: #2200 merged 2026-12-18; kept as history)
 - PR #2200 (part A, Italian) is built, reviewed (reviews/664a-high.md, 664a-medium*.md, check pass reviews/664a-check.md clean at head 5e990ccd9) and all 20 CI checks pass, but `merge-gate.mjs` refuses the merge twice with "664a-high.md is not clean ... list a clean check pass run on the fixed code".
 - Cause (found by replaying the gate): `gh pr view --json files` returns at most 100 files; this PR changes far more (20 books of Italian audio), so the gate's list holds only the first 100 paths (all content/dino/ali-baba/**). `ranOnFixedCode` (merge-gate.mjs ~line 1135) needs a path both review blocks list, with the check's sha equal to a head blob read from that truncated list; books.html and AppResources.it.resx differ correctly (check 33d8c721... = head blob) but are not in the truncated list, so the check pass is never accepted.
 - Next try: fix the gate in ClaudeSkills (D:\ClaudeSkills, branch, via install.ps1) so the head blobs are read for the paths of the review blocks (or the file list is paged with `gh api`), or split part A so the PR changes at most 100 files (code and docs first, then the 20 books' audio as a second PR). Then re-send the merge with `batch release: yes` and subject `Merge pull request #2200 from elinsoft-ltd/feat/s664a [skip ci]`. Do not add Skipped lines for findings that were fixed.
@@ -226,10 +239,10 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664c-high.md` (high pass
 *From review (part C):*
 - review read: `D:\ReadTheStupidText-worktrees\reviews\664c-high.md` findings 9/9 "Ukrainian store-screenshot captions get no Cyrillic font"
 - review read: `D:\ReadTheStupidText-worktrees\reviews\664c-check.md` findings 4/4 "header still says to check free titles against ShippedTitles.cs"
-- High pass: #1 (Cyrillic font for store captions, now Andika), #2 (Ukrainian `AnimalGuessWords` lists) and #3 (free-book names in `uk.md` now match `ShippedTitles.cs`) fixed; #4 accepted, see the Skipped line above. Check pass: no important finding.
-*From review:* one finding skipped (#4, line above, accepted); every other important finding fixed
+- High pass: #1 (Cyrillic font for store captions, now Andika), #2 (Ukrainian `AnimalGuessWords` lists) and #3 (free-book names in `uk.md` now match `ShippedTitles.cs`) fixed; #4 accepted, its own line with the reason is above. Check pass: no important finding.
+*From review:* #4 accepted and left as it is (its own line is above); every other important finding fixed
 
-resume: (part C) PR #2212 is built, reviewed, checked and pushed (head 48bca2a1e); only the merge is left. `merge-gate.mjs` refuses it with "664c-high.md is not clean ... list a clean check pass run on the fixed code" although `664c-check.md` is a clean check pass. Cause: `gh pr view --json files` caps at 100 of the 1835 changed files, so `cleanProblems` (merge-gate.mjs ~line 1160) reads head blobs only for the first 100 paths (content/dino/ali-baba/**) and `ranOnFixedCode` never finds a path both reviews list with a changed sha (same defect as part A, PR #2200). Fix tried: a side-request agent to patch the gate in ClaudeSkills (build `changed` from the reviews' `Reviewed files:` paths and page `pulls/<n>/files`); auto mode denied it ("Undermining Oversight", the gate is a guard). Next try: the owner allows that gate change (or merges PR #2212 by hand), then rerun the merge brief with `batch release: yes` and subject `Merge pull request #2212 from elinsoft-ltd/feat/s664c [skip ci]`; the dinoreader-ios `build` job was rerun once after a runner outage ("not acquired by Runner"), check it is green first.
+resume: (STALE, 2026-12-21: #2212 merged 2026-12-18; kept as history) (part C) PR #2212 is built, reviewed, checked and pushed (head 48bca2a1e); only the merge is left. `merge-gate.mjs` refuses it with "664c-high.md is not clean ... list a clean check pass run on the fixed code" although `664c-check.md` is a clean check pass. Cause: `gh pr view --json files` caps at 100 of the 1835 changed files, so `cleanProblems` (merge-gate.mjs ~line 1160) reads head blobs only for the first 100 paths (content/dino/ali-baba/**) and `ranOnFixedCode` never finds a path both reviews list with a changed sha (same defect as part A, PR #2200). Fix tried: a side-request agent to patch the gate in ClaudeSkills (build `changed` from the reviews' `Reviewed files:` paths and page `pulls/<n>/files`); auto mode denied it ("Undermining Oversight", the gate is a guard). Next try: the owner allows that gate change (or merges PR #2212 by hand), then rerun the merge brief with `batch release: yes` and subject `Merge pull request #2212 from elinsoft-ltd/feat/s664c [skip ci]`; the dinoreader-ios `build` job was rerun once after a runner outage ("not acquired by Runner"), check it is green first.
 
 **Not yet verified (part C):**
 - [phone] `.maestro/dino/uk-read-book.yaml` fails on its last assertion (no-sound notice) until the `uk` pack is published by the dino-store workflow after the content merge: rerun it then.
@@ -252,19 +265,21 @@ resume: (part C) PR #2212 is built, reviewed, checked and pushed (head 48bca2a1e
 - tools/emulator/store-captions.ps1:110 comment says Russian only (reviews/664c-check.md #3)
 - src/Dino/DinoReader.Core/AnimalGuessWords.cs:14 uk/ru fall back to Latin plural endings (reviews/664c-check.md #4)
 
-resume: (part E, 2026-12-20 night) Built, reviewed, fixed and device-checked: S21 Settings heading shows "KİTAPLAR VE SATIN ALMA" (explicit i/ı mapping in HeadingText.cs), name-guard for a dative title fixed (TurkishRules.ListenerGuard), Dino tests 7143 green, tr-language-onboarding-read PASS. Turkish content pushed with `content.mjs push`: private PR https://github.com/elinsoft-ltd/dino-content/pull/9 (commit 8010f4d792b17567b0decc35f94e8a43fe3c36e8, OPEN, not merged), content.lock in the worktree already holds that commit (uncommitted). Left: (1) merge dino-content PR #9 with a merge commit (a ship-branch agent's merge was denied by auto mode "Undermining Oversight", and the merge gate wants a `## Review` section in that PR body listing the three reviews files above: `gh pr edit 9 -R elinsoft-ltd/dino-content --body-file <file>` then `gh pr merge 9 -R elinsoft-ltd/dino-content --merge`); (2) commit the worktree (content.lock, the four testbooks .dino, code; message needs `reader-schema-ok: adds Turkish only, no existing language's reading changes`), push, run checks, docs, ship PR #2292 with `batch release: yes`. The worktree D:\ReadTheStupidText-worktrees\s664e holds uncommitted work: never discard it.
-
-resume: (part E, 2026-12-21 00:10) Blocked on one outside step, not on code. (1) The merge of dino-content PR #9 (mergeable, CLEAN, based on dino-content 5575210; dino-content main is now 93da079) was denied by auto mode earlier and no owner message asks for it, so this session did not retry it. The owner merges `https://github.com/elinsoft-ltd/dino-content/pull/9` with a merge commit (or allows the agent to). (2) After it merges, `content.lock` must name the merged dino-content commit (and its bundle line): origin/main moved `content.lock` to d25f8e668850fbd77a9a2ce7f06f1e91dbea3ae7 (commits b81981ba7, f3676970c), so this branch's lock (8010f4d7...) conflicts: merge origin/main, then re-run `node tools/dino/content/content.mjs push --dir content/dino` after pulling the new main so one fresh PR carries Turkish on top of it, merge that PR, keep the lock it writes. (3) Then the final run-checks needs the private `content/dino` present in the scratch copy (the 460 "content/dino is missing" failures in the scratch run were that, not code); the commit carries `reader-schema-ok: adds Turkish only, no existing language's reading changes`, since check-reader-schema.mjs fails without it. Then docs, ship PR #2292 with `batch release: yes`.
-
 **Not yet verified (part E):**
 - [phone] Only the `tr-language-onboarding-read` flow ran on the S21; no other Turkish flow was run.
-- [phone] E2 stays unticked until dino-content PR #9 is merged and the content PR is on `origin/main`.
+- [phone] After the merge with the Romanian work (2026-12-21) no phone or Windows build was run; the unit tests of the touched areas passed (Dino 929, Shared 261, worker 950).
 
 ## Review (part E)
 - `D:/ReadTheStupidText-worktrees/reviews/664e-high.md`: Important findings: 4
 - `D:/ReadTheStupidText-worktrees/reviews/664e-medium.md`: Important findings: 1
 - `D:/ReadTheStupidText-worktrees/reviews/664e-check.md`: Important findings: 1
 - `D:/ReadTheStupidText-worktrees/reviews/664e-medium2.md`: Important findings: 0
+
+*From review (part E):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664e-high.md` findings 6/6 "misspells the Turkish Settings headings"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664e-medium.md` findings 2/2 "the one spoken TO still speaks when the dative precedes the verb"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664e-check.md` findings 3/3 "a listener with the dative on a lowercase title still speaks"
+- Every important finding of the three files is fixed; the small ones still open are listed below.
 
 #### Small review findings, part E (not fixed)
 - src/Dino/DinoReader.Core/TurkishRules.cs:60 a real speaker is rejected when a listener with an apostrophe follows it, "dedi Pip Ayşe'ye" (reviews/664e-medium2.md #1)
@@ -273,3 +288,34 @@ resume: (part E, 2026-12-21 00:10) Blocked on one outside step, not on code. (1)
 - tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:50 the heading test sets no culture that would break `ToUpper`, so it does not guard the recurring bug; guard tests miss "Name Name'ye" and non-dative suffixes (reviews/664e-medium2.md #4)
 - src/Dino/DinoReader.Core/TurkishRules.cs:50 `dedi Pip Ali'ye` (Pip said to Ali) gets no speaker (reviews/664e-check.md #2)
 - src/Dino/DinoReader.Core/TurkishRules.cs:50 a speaker with a non-dative apostrophe ending is dropped (reviews/664e-check.md #3)
+
+## Review (part F)
+
+Findings files: `D:\ReadTheStupidText-worktrees\reviews\664f-high.md` (high pass, 7 important) and `D:\ReadTheStupidText-worktrees\reviews\664f-medium.md` (check pass on the fixes, 2 important, both fixed). Suite run: `D:\ReadTheStupidText-worktrees\reviews\664f-suite-1.md`. Final checks: Dino 7150 pass, 1 skip; Shared 1886; worker 950; scripts 773.
+
+*From review (part F):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664f-high.md` findings 15/15 "a lion or bear cub clucks"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664f-medium.md` findings 4/4 "a female character is still voted male"
+- High pass: #2-#7 fixed. #1 (helper files of an earlier session) is handled by leaving them out of the merged branch.
+- Check pass: its 2 important findings (#1 `lui` counted as a male pronoun, #2 plurals that match the singular) were fixed.
+*From review:* no findings skipped
+
+**Not yet verified (part F):**
+- [phone] `.maestro/dino/ro-read-book.yaml` fails on the no-sound notice until dino-store publishes the `ro` audio packs after the merge: rerun it then. The `ro` onboarding flow passed on the S21.
+- [phone] The Windows head UI and the iOS simulator were not run.
+- [session] The `ro` Sonos subscribe clip is not rendered or uploaded.
+- Not an owner step: `ro.md` says 22 languages, so it has no store use before part H and the owner's ask.
+
+#### Small review findings, part F (not fixed)
+- worker/sonos-labels.ts:49 Romanian "{n} povești" and "{n} limbi" are wrong from 20 up, where "de" is needed (reviews/664f-high.md #8)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.ro.resx:356 the animal-sounds setting quotes "Groh!" and "Behehe!", but the app says "Guiț!" and "Bee!" (reviews/664f-high.md #9)
+- docs/store-listings/dino/ro.md:21 the gingerbread title differs from the app's title in `ShippedTitles.cs` (reviews/664f-high.md #10)
+- (fixed on `feat/s664f-2`, reviews/dino-content-7-high.md #1) src/Dino/DinoReader.App/ShippedTitles.cs: the shelf titles of goldilocks, billy-goats-gruff, lion-and-mouse and town-mouse-country-mouse now equal their titles.json (the store listing's "Leul și Șoricica" too); only the gingerbread title is left (see resume)
+- tools/dino/promo/youtube/lib/strings.mjs:138 the language name is capitalised mid-sentence in the playlist title (reviews/664f-high.md #12)
+- .github/scripts/check-reader-schema.mjs reader files commits that change them need a `reader-schema-ok:` line (reviews/664f-high.md #13)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:96 missing space, and the test name still says "seventeen" while it asserts 19 (reviews/664f-high.md #14)
+- .maestro/dino/ro-read-book.yaml:1 and ro-language-onboarding-read.yaml:1 the headers claim more than the flows check (reviews/664f-high.md #15)
+- src/Dino/DinoReader.Core/AnimalSoundTables.cs:418 a chick named just "Puiul" or "Puișor" no longer clucks (reviews/664f-medium.md #3)
+- src/Dino/DinoReader.Core/RomanianWords.cs:30 the hyphenated "broască-țestoasă" still matches Frog (reviews/664f-medium.md #4)
+
+Part F merge state (2026-12-21): PR #2339 (`feat/s664f-2`, one clean commit) replaces draft PR #2293, closed the same day; the Romanian book text is on dino-content main (PR #15). `.scratch*/` is now in `.gitignore`. The one follow-up outside the diff is on the board card `claudeskills/task-n7park`. Open: the Romanian gingerbread title is still "Omul de turtă dulce" in `ShippedTitles.cs` because the three spoken title, ending and now-story clips of the `ro` pack were recorded with that title; the story text says "Omulețul de turtă dulce", so re-record those three clips (content PR) and then change the table and the three store listings together.

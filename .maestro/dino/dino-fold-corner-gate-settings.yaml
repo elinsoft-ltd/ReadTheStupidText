@@ -1,10 +1,11 @@
-# Slice 403 items 6, 7, 9 (mocks DI1-DI3, DI8): on a foldable's inner screen the corner is the 230 rail with the shelf's four columns (one grid in both lock states, Slice 418; review 1 #1), Settings runs its groups in two columns (one on the Ultra's) and the grown-ups' gate is
+# Slice 648 F3 (D4): the grown-ups' corner on a foldable's inner screen is now the phone's bottom bar on every tab (the 230 rail stays on the kids' shelf only), so the corner marker reads chrome=bar columns=4 (the shelf's one grid in both lock states, as on main).
+# Slice 403 items 6, 7, 9 (mocks DI1-DI3, DI8): on a foldable's inner screen the corner had the shelf's four columns (one grid in both lock states, Slice 418; review 1 #1), Settings runs its groups in two columns (one on the Ultra's) and the grown-ups' gate is
 # one centred card with its ring off the crease. Run on an AVD of the Fold8 inner size (`new-avd.ps1 -Fold RTST_Fold8-inner`); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable).
 # The check fails against the old behaviour: before this slice the corner showed the tablet's four columns and Settings one column, and no [Fold] line was written.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK fold-state ok fold8-inner
 # expect-log: HOOK enter-grown-up ok
-# expect-log: [Redesign] corner tab=books chrome=rail railWidth=230 columns=4
+# expect-log: [Redesign] corner tab=books chrome=bar railWidth=0 columns=4
 # expect-log: [Fold] settings columns=2
 # expect-log: [Fold] gate book=open
 appId: uk.sirous.dinoreader.dbg

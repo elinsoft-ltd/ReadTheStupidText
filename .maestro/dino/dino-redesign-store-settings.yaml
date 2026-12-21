@@ -11,6 +11,10 @@
 # Slice 648 F2 (review 1 #4): this flow also runs on RTST_Tablet (shot-T2-store), where the corner keeps the bottom bar sideways, so `corner tab=settings chrome=rail` is not expected here any more; the phone's rail on the Settings tab is proved by dino-landscape-settings.yaml.
 # expect-log: [Redesign] settings page=ReadingSpeedPage hosted=true
 # expect-log: [Redesign] settings page=list hosted=false
+# Slice 690 item 3: a tab that is drawn stops laying out. The settled line is written once no layout event came for 400 ms after the tab was drawn (never while the page keeps laying itself out): it is the loop detector.
+# This flow also runs on RTST_Tablet, which keeps the bottom bar sideways, so rail settled lines live in dino-landscape-store.yaml (phone); here the passes=1280 expect-no-log is the guard on both devices.
+# The count line is a second guard: the Store tab's one-off apply of its 17 rows reached at most passes=640 and ended (largest finite burst in the logs), the loop passed 1280 (about 11.6 s) and 2560 (about 21.5 s). `passes=1280` is the lowest report above the finite bursts, and a prefix of any larger one.
+# expect-no-log: [Layout] slow page=GalleryPage passes=1280
 appId: uk.sirous.dinoreader.dbg
 name: Store and Settings are tabs of the corner and a Settings page opens inside with a back arrow
 # Runs after the flow pass or fail, so a failure never leaves the next flow sideways.
@@ -99,8 +103,7 @@ onFlowComplete:
     id: GrownUpBack
 - assertNotVisible:
     id: GrownUpDoneReadingSpeedPage
-- assertVisible:
-    id: LockChip
+# The chip's row is hidden beside a rail by design (ShelfPageRules.RailTitleRowShown), so no chip assert is made here.
 - assertVisible:
     id: GalleryStore
 # The back arrow returns to the list; the rail stays.

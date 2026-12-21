@@ -13,6 +13,8 @@
 
 *Plan-cleanup check 2026-12-12 (21:24 run): verdict keep open. `git log origin/main --since=2026-12-12` on `AudioPackStore.cs`, `ClipMisses.cs` and `StoryVoicing.cs` is empty; `git grep "Slice 572" origin/main -- src tools tests` is empty; no pack-hash compare script under `tools/dino/` (only `BookBuilder` pack builders). Items 1-4 still unbuilt own work. Newest tag `dino-v1.139.3` carries no 572 fix; the item 5 Watch line stays in Outstanding work.*
 
+*Plan-cleanup 2026-12-21 (Watch result, read 2026-12-18 from `dino_usage` since 2026-12-14): 0 premade-audio fallbacks over 38 `read_voice` reads on 1.140.x (1.140.4 24, 1.140.10 11, 1.140.2 3; 0 `fallback` rows `premade%` on 1.14x builds). Old builds still dominate (1.136.5 47, 1.136.0 21 reads in the last 5 days). The item 5 Watch is done.*
+
 *Built, merged as PR #1969 (a1be87e) and #1972 (79a3892): the log line, the offline compare script, the live compare (item 1), the item 2 and 3 findings and item 4's analytics row are built or done and ticked below; item 5 is not this slice's work (Watch line).*
 
 *Changed while building (index pass, 2026-12-13):* the merged PR's Touches line lacked `AudioPackUsage.cs`, `UsageEvent.cs`, `worker/CLAUDE.md`, `worker/events.test.mjs` and two test files (`ClipMissesTests.cs`, `UsageEventTests.cs`); the Touches line below now lists them. Finding: version 99.0.0 test rows sit in production `dino_usage`; needs its own slice (none written yet).

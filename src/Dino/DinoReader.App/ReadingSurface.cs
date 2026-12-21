@@ -63,6 +63,7 @@ public sealed class ReadingSurface : Border
 	private bool _stacked;
 	private bool _previewWords;
 	private bool _previewSplit;
+	private bool _previewCover;
 	private FoldLayout.SpreadColumns? _spread;
 	private double _cardTop; // dp the text card is lowered under the tablet title (ReadingPage decides it, with the title's visibility)
 	private readonly Label _error = new()
@@ -162,6 +163,19 @@ public sealed class ReadingSurface : Border
 		}
 
 		_previewSplit = on;
+		_laidOutFor = default;
+		RestartResizeTimer();
+	}
+
+	/// <summary>Slice 648 F3 (board DuoPreview): the free preview on two panes draws the picture over the whole left pane, edge to edge, cropped to fill (object-fit cover, 38 % down); a change lays the pages out again. The reading screen of an open book keeps its fitted picture.</summary>
+	public void SetPreviewCover(bool on)
+	{
+		if (on == _previewCover)
+		{
+			return;
+		}
+
+		_previewCover = on;
 		_laidOutFor = default;
 		RestartResizeTimer();
 	}
@@ -477,7 +491,7 @@ public sealed class ReadingSurface : Border
 		if (content.Scans is { } book && PictureTextBook.IsPictureTextBook(book.Pages))
 		{
 			return new PictureTextPages(content.Text, book.Pages, content.Sentences, book.ResolveImage, content.Font, theme,
-				content.RightToLeft, sentence => SentenceTapped?.Invoke(this, sentence), e => OnSwiped(this, e), DrawnMode == ReadingMode.PictureAndText, book.TextInPictures, _sideways, _controls, _cardTop, _stacked, _previewWords, _previewSplit);
+				content.RightToLeft, sentence => SentenceTapped?.Invoke(this, sentence), e => OnSwiped(this, e), DrawnMode == ReadingMode.PictureAndText, book.TextInPictures, _sideways, _controls, _cardTop, _stacked, _previewWords, _previewSplit, _previewCover);
 		}
 
 		return content.Scans is { } scans
@@ -595,10 +609,43 @@ public sealed class OpenBookWords : Grid
 	{
 		// Third pass (wave 2026-11-27): the words stay at the drawn 24 and a long page or a large font scale scrolls. The swipes sit on this container, not on the ScrollView: a recognizer on the ScrollView never fired on the Fold8 AVD (device run 2026-11-27, check 4 #1).
 		_scroll = new ScrollView { Orientation = ScrollOrientation.Vertical, Padding = new Thickness(FoldLayout.OpenBookPageInset, 0), Content = _label };
+		_label.HandlerChanged += (_, _) => FitLinePitch(); // a new native view starts with MAUI's spacing: the panel's is put on again (a known pitch at once)
+		_panel = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, Content = _scroll };
 		BackgroundColor = Colors.Transparent;
 		GestureRecognizers.Add(BuildSwipe(SwipeDirection.Left));
 		GestureRecognizers.Add(BuildSwipe(SwipeDirection.Right));
-		Children.Add(_scroll);
+		Children.Add(_panel);
+	}
+
+	private readonly Border _panel;
+	private bool _previewPanel;
+	private double _wordSize = FoldLayout.OpenBookWordsSize;
+
+	/// <summary>
+	/// Slice 648 F3 (board DuoPreview): in the free preview on two panes the words stand in a white panel (radius 18, padding 18, 16 from the sides, 8 from the header), left aligned at 21 with line height 1.55, scrolling with the sentence being read.
+	/// Off, they are the open book's own centred words at 24.
+	/// </summary>
+	public void SetPreviewPanel(bool on)
+	{
+		if (on == _previewPanel)
+		{
+			return;
+		}
+
+		_previewPanel = on;
+		_pitchGeneration++; // a read chain started before this change exits
+		_wordSize = on ? StoreLayout.DuoPreviewWords : FoldLayout.OpenBookWordsSize;
+		_panel.StrokeShape = new RoundRectangle { CornerRadius = on ? StoreLayout.DuoPreviewPanelRadius : 0 };
+		_panel.Padding = on ? new Thickness(StoreLayout.DuoPreviewPanelPadding) : default;
+		_panel.Margin = on ? new Thickness(StoreLayout.DuoPreviewPanelSide, 8, StoreLayout.DuoPreviewPanelSide, 0) : default;
+		_panel.BackgroundColor = on ? _theme?.TextCard ?? Colors.White : Colors.Transparent;
+		_scroll.Padding = on ? default : new Thickness(FoldLayout.OpenBookPageInset, 0);
+		_label.FontSize = _wordSize;
+		_label.LineHeight = on ? StoreLayout.DuoPreviewLineHeight : FoldLayout.OpenBookLineSpacing;
+		RestoreNativeSpacing(); // off: the open book's own spacing, set natively too
+		_label.HorizontalTextAlignment = on ? TextAlignment.Start : TextAlignment.Center;
+		_label.MinimumHeightRequest = LabelMinimumHeight(Height); // the panel's padding changed with no size change, so the label's floor is worked out again here
+		Rebuild(keepScroll: true); // a fold or unfold in the middle of a long page keeps the place; the marked sentence is scrolled back into view by ApplyMarks
 	}
 
 	/// <summary>A tap on a sentence of the words (review 2 #1): the same event the surface raises, so the page starts the read there.</summary>
@@ -626,10 +673,15 @@ public sealed class OpenBookWords : Grid
 	public void SetTheme(ReadingTheme theme)
 	{
 		_theme = theme;
+		if (_previewPanel)
+		{
+			_panel.BackgroundColor = theme.TextCard; // the preview's words panel follows the day or night card
+		}
+
 		_label.TextColor = theme.ReadText; // review 2 #9: recolour only; a rebuild would drop the tap recognizers and scroll to the top
 		foreach (Span span in _spans)
 		{
-			span.TextColor = theme.ReadText;
+			span.TextColor = _previewPanel ? PreviewInkOf(theme, false) : theme.ReadText; // ApplyMarks below sets the read ones of the preview
 		}
 
 		ApplyMarks();
@@ -659,10 +711,14 @@ public sealed class OpenBookWords : Grid
 	/// <summary>The words as one string, for the Debug hook log.</summary>
 	public string PlainText => _label.FormattedText?.ToString() ?? string.Empty;
 
-	private void Rebuild()
+	private void Rebuild(bool keepScroll = false)
 	{
 		_spans.Clear();
-		_ = _scroll.ScrollToAsync(0, 0, false); // a page turn (or a new content or theme) starts at the top
+		if (!keepScroll)
+		{
+			Sirous.Reading.Application.BackgroundWork.Run(FallbackArea.Ui, () => _scroll.ScrollToAsync(0, 0, false), FallbackReason.TapFailed); // a page turn (or a new content or theme) starts at the top
+		}
+
 		if (_content is not { } content || _theme is not { } theme || _range is not { } range)
 		{
 			_label.FormattedText = null;
@@ -682,6 +738,7 @@ public sealed class OpenBookWords : Grid
 
 		_label.FormattedText = text;
 		ApplyMarks();
+		FitLinePitch();
 		if (NeedsDescription)
 		{
 			SemanticProperties.SetDescription(_label, PlainText); // Slice 205: a FormattedText label can have an empty UI Automation name on Windows; TalkBack and VoiceOver read the text itself
@@ -691,8 +748,160 @@ public sealed class OpenBookWords : Grid
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
-		_label.MinimumHeightRequest = Math.Max(0, height); // a short page sits centred in the row; a long one or a large font scale grows past it and scrolls
+		_label.MinimumHeightRequest = LabelMinimumHeight(height);
 	}
+
+	// A short page sits centred in the row; a long one or a large font scale grows past it and scrolls.
+	private double LabelMinimumHeight(double height)
+	{
+		return Math.Max(0, height - (_previewPanel ? 8 + (2 * StoreLayout.DuoPreviewPanelPadding) : 0));
+	}
+
+	// Slice 648 F3 (D6): MAUI's LineHeight multiplies the font's own line height (Andika's is about 1.6 em), so 1.55 drew lines 52 dp apart. The board's lines are 21 x 1.55 = 32.55 apart: the font's own pitch is read once per font and size from
+	// the platform's layout of this label (the multiplier it is drawn at divided out), cached, and the multiplier set to reach the board's pitch. A cached pitch is applied at once; with none, the first read comes after the label has a native layout
+	// (a few tries, as PictureTextPages does), and nothing is read again for that font and size, so there is no loop.
+	private static readonly Dictionary<string, double> NaturalPitch = [];
+
+	private string PitchKey => $"{_label.FontFamily}:{_wordSize}";
+
+	private void FitLinePitch()
+	{
+		if (!_previewPanel)
+		{
+			return;
+		}
+
+		if (NaturalPitch.TryGetValue(PitchKey, out double known))
+		{
+			SetPitchMultiplier(known);
+			return;
+		}
+
+		QueuePitchRead();
+	}
+
+	private void SetPitchMultiplier(double naturalPitch)
+	{
+		ApplyMultiplier(StoreLayout.DuoLineHeightFor(naturalPitch, 1));
+	}
+
+	// Proven on the Fold8 emulator (log: "words pitch=50.29 ... fits=False" after Label.LineHeight went 1.55 to 1.003): a label holding FormattedText does not redraw when only Label.LineHeight changes, and a Span.LineHeight on top of the
+	// TextView's own spacing acted on it twice (41.71). So the multiplier goes on Label.LineHeight and, at once, on the native view itself (Android TextView.SetLineSpacing, iOS paragraph style LineHeightMultiple); no span carries one.
+	private bool _nativeSpacing;
+
+	private void ApplyMultiplier(double multiplier)
+	{
+		if (Math.Abs(_label.LineHeight - multiplier) > 0.005)
+		{
+			_label.LineHeight = multiplier;
+		}
+
+		_nativeSpacing = true;
+		TextLineSources.Platform.SetLineSpacing(_label, multiplier);
+	}
+
+	// The open book's own spacing comes back natively when the panel goes off, and a new native view (handler change) gets the panel's one again.
+	private void RestoreNativeSpacing()
+	{
+		if (_nativeSpacing)
+		{
+			_nativeSpacing = _previewPanel;
+			TextLineSources.Platform.SetLineSpacing(_label, _label.LineHeight);
+		}
+	}
+
+	// Review 5 #1: a read chain carries its generation (and the multiplier it wrote) in its own closure. Every SetPreviewPanel change and every new chain bumps the generation, so an older chain exits on its own and never writes NaturalPitch;
+	// a new chain is never dropped because an older one is pending.
+	private int _pitchGeneration;
+
+	private void QueuePitchRead()
+	{
+		int generation = ++_pitchGeneration;
+		string key = PitchKey;
+		_label.Dispatcher.DispatchDelayed(TimeSpan.Zero, () => CalibrateNative(key, generation));
+	}
+
+	// Review 4 #1: the native view may be drawn at another multiplier than Label.LineHeight (a fold in the middle of a page), so a known one is written natively first and read only on a later try, once the label has laid out again.
+	private void CalibrateNative(string key, int generation)
+	{
+		if (!PitchChainLive(key, generation))
+		{
+			return;
+		}
+
+		double calibration = _label.LineHeight;
+		_nativeSpacing = true;
+		TextLineSources.Platform.SetLineSpacing(_label, calibration);
+		QueuePitchRetry(key, generation, calibration, 1);
+	}
+
+	private bool PitchChainLive(string key, int generation) => generation == _pitchGeneration && _previewPanel && key == PitchKey;
+
+	private void QueuePitchRetry(string key, int generation, double calibration, int attempt)
+	{
+		_label.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(PitchRetryMs), () => ReadPitch(key, generation, calibration, attempt));
+	}
+
+	private void ReadPitch(string key, int generation, double calibration, int attempt)
+	{
+		if (!PitchChainLive(key, generation))
+		{
+			return;
+		}
+
+		var read = _label.Width > 0 && calibration > 0 ? TextLineSources.Platform.Read(_label) : null;
+		if (read is { Count: > 1 } && LinePitch(read) > 0)
+		{
+			double natural = LinePitch(read) / calibration; // the pitch at a multiplier of 1, from the multiplier written natively just before
+			NaturalPitch[key] = natural;
+			SetPitchMultiplier(natural);
+			QueuePitchCheck(key, LinePitch(read), 0);
+		}
+		else if (attempt < PitchRetries)
+		{
+			QueuePitchRetry(key, generation, calibration, attempt + 1);
+		}
+	}
+
+	// The distance from one line's top to the next, not Height / Count: Android does not scale the first line's top, so the average (34.73 at a multiplier of 1.003, 50.29 at 1.55) is not the pitch the eye sees (the font's 34.7 x 1.55 = 53.8).
+	private static double LinePitch(TextLines read) => (read.Top(read.Count - 1) - read.Top(0)) / (read.Count - 1);
+
+	// The drawn pitch is read again on the label's next layout: a few short retries until it differs from the old one (or the tries run out), then the marker is written once. No correction.
+	private void QueuePitchCheck(string key, double oldPitch, int attempt)
+	{
+		_label.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(PitchRetryMs), () =>
+		{
+			if (!_previewPanel || key != PitchKey)
+			{
+				return;
+			}
+
+			double drawn = TextLineSources.Platform.Read(_label) is { Count: > 1 } read ? LinePitch(read) : 0;
+			if (attempt < PitchRetries && (drawn <= 0 || Math.Abs(drawn - oldPitch) < 0.5))
+			{
+				QueuePitchCheck(key, oldPitch, attempt + 1);
+				return;
+			}
+
+			bool fits = Math.Abs(drawn - StoreLayout.DuoPreviewLinePitch) <= 1;
+			PitchLog($"words pitch={drawn:0.##} multiplier={_label.LineHeight:0.###} {(fits ? "fits=True" : "fits=False")}");
+		});
+	}
+
+	private static void PitchLog(string line)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Preview] {line}"); // the store-fold flow's expect-log marker (RTST-TEST tag)
+#endif
+		Debug.WriteLine($"Dino Reader preview {line}");
+	}
+
+	private const int PitchRetries = 8;
+	private const int PitchRetryMs = 80;
+
+	// Slice 648 F3 (board DuoPreview): in the preview's words panel the sentences already read are #6f6884 (the night card's own muted colour at night), the one being read and the ones to come are ink.
+	private static Color PreviewInkOf(ReadingTheme theme, bool alreadyRead) =>
+		!alreadyRead ? theme.Ink : theme.IsBedtime ? theme.ReadText : Color.FromArgb(StoreLayout.DuoPreviewReadInk);
 
 	// Only the highlight changes while the page is read: the span (and its tap) stays, so a touch in progress survives the next sentence starting.
 	private void ApplyMarks()
@@ -707,7 +916,50 @@ public sealed class OpenBookWords : Grid
 			int sentence = range.First + i;
 			bool on = _marked >= 0 && sentence >= _marked && sentence <= Math.Max(_marked, _lastMarked);
 			_spans[i].BackgroundColor = on ? theme.TextHighlight : Colors.Transparent;
+			if (_previewPanel)
+			{
+				_spans[i].TextColor = PreviewInkOf(theme, _marked >= 0 && sentence < _marked); // board DuoPreview: read #6f6884, the current and the coming ink
+			}
 		}
+
+		if (_previewPanel)
+		{
+			KeepNativeSpacing();
+			ScrollMarkIntoView(range.First);
+		}
+	}
+
+	// Review 4 #3 (iOS): a changed span makes MAUI rebuild the attributed text (its mapper runs on this thread, so the rebuild is done by now), which can drop the paragraph style set natively; once the pitch is known the multiplier goes on again.
+	// A platform that already has the value does nothing (Android's TextView keeps it; iOS compares the paragraph style).
+	private void KeepNativeSpacing()
+	{
+		if (_nativeSpacing && NaturalPitch.ContainsKey(PitchKey))
+		{
+			TextLineSources.Platform.SetLineSpacing(_label, _label.LineHeight);
+		}
+	}
+
+	// Slice 648 F3 (D6): the words panel scrolls with the sentence being read. A label has no position for a span, so the place is estimated from the characters before the marked sentence; nothing moves while it is already in view.
+	private void ScrollMarkIntoView(int firstSentence)
+	{
+		int index = _marked - firstSentence;
+		double viewport = _scroll.Height;
+		double total = _label.Height;
+		if (index < 0 || index >= _spans.Count || viewport <= 0 || total <= viewport)
+		{
+			return;
+		}
+
+		int before = _spans.Take(index).Sum(s => s.Text?.Length ?? 0);
+		int all = Math.Max(1, _spans.Sum(s => s.Text?.Length ?? 0));
+		double y = total * before / all;
+		if (y >= _scroll.ScrollY && y <= _scroll.ScrollY + (viewport * 0.6))
+		{
+			return;
+		}
+
+		var target = Math.Max(0, y - (viewport * 0.25));
+		Sirous.Reading.Application.BackgroundWork.Run(FallbackArea.Ui, () => _scroll.ScrollToAsync(0, target, true), FallbackReason.TapFailed);
 	}
 
 	private TapGestureRecognizer BuildSentenceTap(int sentence)
@@ -721,7 +973,7 @@ public sealed class OpenBookWords : Grid
 	{
 		SentenceSpan span = content.Sentences[sentence];
 		string piece = content.Text.Substring(span.Start, Math.Min(span.Length, content.Text.Length - span.Start));
-		var word = new Span { Text = piece + (spaceAfter ? " " : string.Empty), TextColor = theme.ReadText, BackgroundColor = Colors.Transparent, FontFamily = content.Font, FontSize = FoldLayout.OpenBookWordsSize };
+		var word = new Span { Text = piece + (spaceAfter ? " " : string.Empty), TextColor = _previewPanel ? PreviewInkOf(theme, false) : theme.ReadText, BackgroundColor = Colors.Transparent, FontFamily = content.Font, FontSize = _wordSize };
 		word.GestureRecognizers.Add(BuildSentenceTap(sentence));
 		return word;
 	}

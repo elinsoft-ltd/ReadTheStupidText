@@ -69,10 +69,16 @@ try {
     Assert-Equal 'frame-info: navigation bar' 48 $bars.NavPx
 } finally { Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue }
 
+# The committed frame-info.json files live in this repo (not the marketing repo, Slice 694 part B) and are read from there.
+$repoInfo = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'docs\store-listings\screenshots\dino\phone'
+Assert-Equal 'the repo keeps the phone frame-info.json' $true (Test-Path (Join-Path $repoInfo 'frame-info.json'))
+Assert-Equal 'the repo frame-info is read, not the form default' $true ((Get-FrameBars $repoInfo 'phone').StatusPx -gt 0)
+
 # The data file: every Dino shot has a caption in every listing language that passes the rules; English is the note's text.
 $captions = Get-Content (Join-Path $PSScriptRoot '..\..\docs\store-listings\screenshots\captions.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $expected = [ordered]@{ '1-picture' = 'Picture books, read aloud'; '2-voices' = 'A different voice for every character'; '3-record' = 'Record your voice. Be the wolf.'; '4-language' = 'Stories in 15 languages'; '5-shelf' = 'New books on the shelf'; '6-ages' = 'For ages 1 to 9. No ads.' }
 foreach ($k in $expected.Keys) { Assert-Equal "caption $k" $expected[$k] (Get-CaptionLine $captions 'dino' $k 'en') }
+$listingLangs = 'en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'uk', 'zh'
 $listingLangs = 'en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'tr', 'uk', 'zh'
 foreach ($lang in $listingLangs) { foreach ($k in $expected.Keys) { Assert-Equal "caption $k in $lang passes the rules" '' (Test-CaptionLine ([string]$captions.dino.$k.$lang)) } }
 Assert-Throws 'a missing language fails' { Get-CaptionLine $captions 'dino' '1-picture' 'xx' }
@@ -82,6 +88,7 @@ foreach ($lang in $listingLangs) { foreach ($k in $expected.Keys) { Assert-Capti
 Assert-Equal 'Fredoka has no Cyrillic (the reason Russian uses Andika)' ([string]$captions.dino.'1-picture'.ru -replace ' |,', '' | ForEach-Object { ($_.ToCharArray() | Select-Object -Unique) -join '' }) (Get-MissingGlyphsInFile (Join-Path $FontFolder 'Fredoka-Medium.ttf') ([string]$captions.dino.'1-picture'.ru -replace ' |,', ''))
 Assert-Equal 'Russian uses Andika' 'Andika-Regular.ttf' (Get-CaptionFontFile 'ru')
 Assert-Equal 'Ukrainian uses Andika' 'Andika-Regular.ttf' (Get-CaptionFontFile 'uk')
+Assert-Equal 'Romanian uses Andika' 'Andika-Regular.ttf' (Get-CaptionFontFile 'ro')
 Assert-Equal 'Turkish uses Andika' 'Andika-Regular.ttf' (Get-CaptionFontFile 'tr')
 Assert-Throws 'a missing glyph fails' { Assert-CaptionGlyphs 'en' ([string][char]0x044F) }
 Assert-Throws 'a missing glyph in a system font fails' { Assert-CaptionGlyphs 'zh' ([string][char]0xE000) }
