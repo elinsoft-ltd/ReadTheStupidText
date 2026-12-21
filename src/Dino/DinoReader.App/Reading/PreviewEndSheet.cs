@@ -40,6 +40,7 @@ internal sealed class PreviewEndSheet : Grid
 
 	private readonly Border _card;
 	private VerticalStackLayout _content = null!; // set by NewCard, which the constructor runs first
+	private readonly List<Border> _faces = []; // the drawn faces of the big buttons: in two panes their sides are narrower so the Dino Plus line keeps the star beside its words on one line (D7, board DuoPreviewEnd)
 	private Border _grabber = null!;
 	private bool _popup;
 	private RoundRectangle _cardShape = null!;
@@ -50,6 +51,7 @@ internal sealed class PreviewEndSheet : Grid
 		IsVisible = false;
 		ZIndex = 10;
 		var scrim = new BoxView { Color = Scrim, AutomationId = "PreviewEndClose" };
+		_scrim = scrim;
 		SemanticProperties.SetDescription(scrim, AppResources.Preview_Close);
 		var dismiss = new TapGestureRecognizer();
 		dismiss.Tapped += (_, _) => Dismissed?.Invoke(); // no-tap-count: closing the sheet is navigation; the choices are counted as preview_end_choice
@@ -61,9 +63,38 @@ internal sealed class PreviewEndSheet : Grid
 		DinoFonts.ApplyBoldTree(this);
 	}
 
+	private BoxView _scrim = null!; // set by the constructor
+	private ScrollView _scroll = null!; // set by NewCard
+	private bool _twoPane;
+
+	/// <summary>
+	/// Slice 648 F3 (D7, board DuoPreviewEnd): on two panes the picture stays in the left pane, darkened (the scrim covers the left pane only, 45 % black), and the choices replace the right pane's content: no pop-up and no sheet, padding 22 and 24, centred in height.
+	/// The sheet then spans the page's two columns (the left <paramref name="leftWidth"/> wide); Back and a tap on the dark picture close it as the phone's scrim does.
+	/// </summary>
+	public void SetTwoPane(bool two, double leftWidth)
+	{
+		_twoPane = two;
+		ColumnDefinitions = two ? [new ColumnDefinition(new GridLength(Math.Max(1, leftWidth))), new ColumnDefinition(GridLength.Star)] : [];
+		Grid.SetColumn(_scrim, 0);
+		Grid.SetColumnSpan(_scrim, two ? 1 : 2);
+		Grid.SetColumn(_card, two ? 1 : 0);
+		Grid.SetColumnSpan(_card, two ? 1 : 2);
+		_scrim.Color = two ? Color.FromRgba(0, 0, 0, StoreLayout.DuoEndPictureDim) : Scrim;
+		Shape();
+	}
+
 	// A bottom sheet (at most 520 wide, centred) on a phone; a centred 460 pop-up with all four corners round on a tablet (Slice 648 F2, board PadPreviewEnd). A turn of the device re-shapes it where it stands.
 	private void Shape()
 	{
+		if (_twoPane)
+		{
+			ShapeTwoPane();
+			return;
+		}
+
+		_scroll.VerticalOptions = LayoutOptions.Start;
+		ShapeButtonFaces(StoreLayout.SheetButtonPadX);
+		_card.HorizontalOptions = LayoutOptions.Center; // two panes made it Fill
 		bool popup = false;
 		double popupWidth = SheetMaxWidth;
 		if (Width > 0 && Height > 0)
@@ -82,6 +113,29 @@ internal sealed class PreviewEndSheet : Grid
 		_card.MaximumHeightRequest = Height > 0 ? Height : double.PositiveInfinity; // the card never outgrows the page, so its ScrollView has a height to scroll in
 	}
 
+	private void ShapeTwoPane()
+	{
+		_popup = false;
+		_card.WidthRequest = -1;
+		_card.HorizontalOptions = LayoutOptions.Fill;
+		_card.VerticalOptions = LayoutOptions.Fill;
+		_cardShape.CornerRadius = new CornerRadius(0);
+		_grabber.IsVisible = false;
+		_scroll.VerticalOptions = LayoutOptions.Center; // centred in the pane's height; a short window still scrolls
+		_content.Padding = new Thickness(StoreLayout.DuoEndPadX, StoreLayout.DuoEndPadY);
+		_card.MaximumHeightRequest = double.PositiveInfinity;
+		ShapeButtonFaces(StoreLayout.DuoEndButtonPadX);
+	}
+
+	private void ShapeButtonFaces(double sides)
+	{
+		Thickness padding = new(sides, 8);
+		foreach (Border face in _faces.Where(f => f.Padding != padding))
+		{
+			face.Padding = padding;
+		}
+	}
+
 	/// <summary>The grown-up chose one of the three ways on; the page closes the preview and acts.</summary>
 	public event Action<PreviewEndChoice>? Chosen;
 
@@ -94,7 +148,7 @@ internal sealed class PreviewEndSheet : Grid
 	{
 		Shape(); // the size may have changed while the sheet was hidden
 		IsVisible = true;
-		PreviewStore.Mark($"end sheet shape={(_popup ? "popup" : "sheet")} width={_card.WidthRequest:0}"); // Debug: a tablet's flow proves the centred pop-up from this
+		PreviewStore.Mark($"end sheet shape={(_twoPane ? "twopane" : _popup ? "popup" : "sheet")} width={_card.WidthRequest:0}"); // Debug: a tablet's flow proves the centred pop-up from this
 	}
 
 	public void Close() => IsVisible = false;
@@ -121,7 +175,7 @@ internal sealed class PreviewEndSheet : Grid
 			StrokeShape = _cardShape,
 			VerticalOptions = LayoutOptions.End,
 			HorizontalOptions = LayoutOptions.Center,
-			Content = new ScrollView { Content = content, Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Start }, // Start, not Fill: a Fill ScrollView takes the whole height it is offered (the card filled the page, no scrim to tap); Start sizes it to its content, capped by the card's MaximumHeightRequest, so a landscape phone or large text still scrolls and Buy stays reachable
+			Content = _scroll = new ScrollView { Content = content, Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Start }, // Start, not Fill: a Fill ScrollView takes the whole height it is offered (the card filled the page, no scrim to tap); Start sizes it to its content, capped by the card's MaximumHeightRequest, so a landscape phone or large text still scrolls and Buy stays reachable
 		};
 	}
 
@@ -162,7 +216,7 @@ internal sealed class PreviewEndSheet : Grid
 		var face = new Border
 		{
 			MinimumHeightRequest = ButtonHeight,
-			Padding = new Thickness(18, 8),
+			Padding = new Thickness(StoreLayout.SheetButtonPadX, 8),
 			BackgroundColor = fill,
 			StrokeThickness = 0,
 			StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
@@ -171,6 +225,7 @@ internal sealed class PreviewEndSheet : Grid
 			InputTransparent = true,
 		};
 		AutomationProperties.SetIsInAccessibleTree(face, false);
+		_faces.Add(face);
 		var press = new Button { AutomationId = automationId, BackgroundColor = Colors.Transparent, TextColor = Colors.Transparent, BorderWidth = 0, Padding = 0, CornerRadius = (int)ButtonRadius };
 		SemanticProperties.SetDescription(press, text);
 		press.Clicked += (_, _) => Chosen?.Invoke(choice); // no-tap-count: counted as preview_end_choice by the page

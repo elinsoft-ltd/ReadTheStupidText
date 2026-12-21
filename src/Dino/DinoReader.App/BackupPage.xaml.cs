@@ -74,7 +74,7 @@ public partial class BackupPage : ContentPage, IGrownUpPage, ICornerSubPage
 
 		_windowSize = new Size(width, height);
 		// The page lives in the content column (right of the rail, inside its margins), so it is that width, not the window's, that decides.
-		double column = CornerLayout.ContentWidth(CornerLayout.CornerChromeOf(width, height, DesktopTips.IsWindows, FoldState.Screen.IsFoldable), width); // Slice 648 F2: a tablet's corner has no rail, so the column is the window less the content's sides
+		double column = CornerLayout.ContentWidth(CornerLayout.CornerChromeOf(width, height, DesktopTips.IsWindows, FoldState.Screen), width); // Slice 648 F2: a tablet's corner has no rail, so the column is the window less the content's sides
 		bool sideBySide = TabletPageLayout.BackupSideBySide(width, height) && SettingsLayout.BackupCardsFit(column);
 		if (sideBySide != _sideBySide)
 		{

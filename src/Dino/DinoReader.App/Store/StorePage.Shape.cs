@@ -21,7 +21,7 @@ public partial class StorePage
 		_contentWidth = contentWidth;
 		if (windowWidth > 0 && windowHeight > 0)
 		{
-			StoreSizes next = StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen);
+			StoreSizes next = StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
 			if (next != _sizes)
 			{
 				StoreSizes before = _sizes;
@@ -30,6 +30,7 @@ public partial class StorePage
 			}
 
 			ReshapeOpenSheets(); // a turn or resize can change the window without changing the sizes record (834x1194 to 1194x834), so the open pop-ups follow the window every time
+			SyncRightPane(); // Slice 648 F3: a fold or unfold shows the same open state in the other shape: the first book appears in the right pane, or goes
 		}
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] store content={contentWidth:0} window={windowWidth:0} rows={_allRows.Count} shape={_sizes.Shape.ToString().ToLowerInvariant()} columns={_sizes.AllBooksColumns} themes={_sizes.ThemeColumns} popups={_sizes.PopupSheets}");
@@ -45,6 +46,7 @@ public partial class StorePage
 		ApplyFilterPanelMode(before);
 		ApplyBookPageSizes();
 		ApplyPlusSizes();
+		ApplyPanes();
 	}
 
 	// An open filter or member pop-up takes its width and scroll cap from the window as it is now. They write only WidthRequest and MaximumHeightRequest of their own card, never a size read back from the pop-up, so no layout loop.
@@ -249,6 +251,11 @@ public partial class StorePage
 		PlusColumnStack.Padding = new Thickness(_sizes.PlusSide, _sizes.PlusTop, _sizes.PlusSide, 28);
 		PlusColumnStack.MaximumWidthRequest = _sizes.PlusTwoColumns ? double.PositiveInfinity : _sizes.PlusColumn + (2 * _sizes.PlusSide);
 		PlacePlusPlans(_sizes);
+		PlacePlusScroll(false);
+		if (_sizes.IsTwoPane)
+		{
+			PlacePlusTwoPanes(); // Slice 648 F3 (board DuoPlans): after the Windows placement, which it widens to the two panes
+		}
 	}
 
 	private const double WindowsPlusLeftSpacing = 16;
@@ -259,6 +266,8 @@ public partial class StorePage
 	private void PlacePlusPlans(StoreSizes s)
 	{
 		bool two = s.PlusTwoColumns;
+		PlusColumnStack.ColumnDefinitions[0].Width = GridLength.Star; // two panes give it the left pane's width (PlacePlusTwoPanes)
+		PlusLeft.Padding = Thickness.Zero;
 		PlusColumnStack.ColumnDefinitions[1].Width = two ? new GridLength(s.PlusPlansColumn) : new GridLength(0);
 		PlusColumnStack.ColumnSpacing = two ? s.PlusColumnGap : 0;
 		PlusColumnStack.RowSpacing = two ? 0 : PlusColumnSpacing;
@@ -271,6 +280,16 @@ public partial class StorePage
 	// The member sheet: a bottom sheet on the phone, a centred pop-up with all corners round on a tablet; its content scrolls when the window is shorter than it.
 	private void ShapeMemberSheet()
 	{
+		if (_sizes.IsTwoPane)
+		{
+			ShapeMemberPane();
+			return;
+		}
+
+		Grid.SetColumn(MemberSheetView, 0);
+		Grid.SetColumnSpan(MemberSheetView, 3);
+		MemberScrim.IsVisible = true;
+		MemberColumn.MaximumWidthRequest = MemberColumnMax;
 		bool popup = _sizes.PopupSheets;
 		MemberSheetCard.VerticalOptions = popup ? LayoutOptions.Center : LayoutOptions.End;
 		MemberSheetCard.HorizontalOptions = popup ? LayoutOptions.Center : LayoutOptions.Fill;
@@ -282,6 +301,24 @@ public partial class StorePage
 		{
 			_memberScroll.MaximumHeightRequest = Math.Max(MemberSheetScrollFloor, StoreLayout.SheetScrollMax(StoreRoot.Height, MemberSheetScrollShare, MemberSheetScrollFloor) - MemberSheetPadding);
 		}
+	}
+
+	private const double MemberColumnMax = 520;
+
+	// Slice 648 F3 (D8): in two panes the member sheet is the right pane with the same content and its Close link: no scrim, no grabber, square corners, scrolling when the pane is shorter than it.
+	private void ShapeMemberPane()
+	{
+		Grid.SetColumn(MemberSheetView, 2);
+		Grid.SetColumnSpan(MemberSheetView, 1);
+		MemberScrim.IsVisible = false;
+		MemberSheetCard.VerticalOptions = LayoutOptions.Fill;
+		MemberSheetCard.HorizontalOptions = LayoutOptions.Fill;
+		MemberSheetCard.WidthRequest = -1;
+		MemberSheetShape.CornerRadius = new CornerRadius(0);
+		MemberGrabber.IsVisible = false;
+		MemberColumn.MaximumWidthRequest = double.PositiveInfinity;
+		HostMemberColumn(true);
+		_memberScroll.MaximumHeightRequest = Math.Max(MemberSheetScrollFloor, StoreRoot.Height - MemberSheetPadding);
 	}
 
 	// Only the tablet's pop-up scrolls. Every other shape keeps the 520 column directly in the card, centred as it was on origin/main (a Fill view with a maximum width inside a ScrollView is not centred).

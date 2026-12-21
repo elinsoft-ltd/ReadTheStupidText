@@ -12,7 +12,7 @@ namespace DinoReader;
 /// </summary>
 public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> storyPages, IReadOnlyList<SentenceSpan> sentences,
 	Func<string?, string?> resolveImage, string font, ReadingTheme theme, bool rightToLeft, Action<int> onSentence,
-	Action<SwipedEventArgs> onSwipe, bool wordsOver, bool textInPictures, bool sideways, ControlsPlacement controls, double cardTop, bool stacked = false, bool previewWords = false, bool previewSplit = false) : IPageRenderer
+	Action<SwipedEventArgs> onSwipe, bool wordsOver, bool textInPictures, bool sideways, ControlsPlacement controls, double cardTop, bool stacked = false, bool previewWords = false, bool previewSplit = false, bool previewCover = false) : IPageRenderer
 {
 	private const double SplitPanelCorner = 18; // Slice 648 F1 (WinPreview): the split preview's words panel: radius 18, padding 24, 24 px words
 	private static readonly Thickness SplitPanelPadding = new(24, 24);
@@ -323,7 +323,8 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		if (slot.Image is not null)
 		{
 			var margin = new Thickness(UprightPictureSide, UprightPictureTop, UprightPictureSide, 0);
-			grid.Add(!IsPictureOnly(slot) ? CoverPicture(slot.Image, slot.Aspect, margin) : PictureCard(slot.Image, margin));
+			bool cover = previewCover && IsPictureOnly(slot); // Slice 648 F3 (DuoPreview): the picture fills the whole left pane, no margin, no radius
+			grid.Add(!IsPictureOnly(slot) ? CoverPicture(slot.Image, slot.Aspect, margin) : cover ? PreviewCoverPicture(slot.Image, slot.Aspect, StoreLayout.DuoPreviewPictureRadius) : PictureCard(slot.Image, margin));
 		}
 
 		if (HasText(slot))
@@ -488,7 +489,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	};
 
 	// Slice 648 F1 (WinPreview): the split preview's picture fills its box (radius 18), cropped to fill and held 38% down what overflows, as the board's object-fit cover / 50% 38%.
-	private static Border PreviewCoverPicture(string file, double aspect)
+	private static Border PreviewCoverPicture(string file, double aspect, double radius = StoreLayout.PreviewPictureRadius)
 	{
 		var image = new Image { Source = ImageSource.FromFile(file), Aspect = Aspect.AspectFill, InputTransparent = true };
 		AbsoluteLayout.SetLayoutFlags(image, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
@@ -504,7 +505,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		return new Border
 		{
 			StrokeThickness = 0,
-			StrokeShape = new RoundRectangle { CornerRadius = StoreLayout.PreviewPictureRadius },
+			StrokeShape = new RoundRectangle { CornerRadius = radius },
 			InputTransparent = true,
 			Content = host,
 		};

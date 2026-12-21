@@ -113,6 +113,7 @@ public partial class StorePage
 		int visit = ++_plusVisit;
 		PlusPage.IsVisible = true;
 		SyncCoveredPages();
+		SyncRightPane(); // Slice 648 F3: the Plus page covers both panes, the right pane's first book gives way
 		RefreshPlusPage();
 		_ = BackgroundWork.Run(FallbackArea.Store, () => ReadPlusPricesAsync(visit), FallbackReason.StoreFailed); // joins a read that is running; a price already there makes it quick
 	}
@@ -127,6 +128,7 @@ public partial class StorePage
 		_plusOpen = false;
 		PlusPage.IsVisible = false;
 		SyncCoveredPages();
+		SyncRightPane();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[DinoPlus] page closed");
 #endif
@@ -346,9 +348,9 @@ public partial class StorePage
 			return true;
 		}
 
-		if (_bookOpen)
+		if (_bookOpen && !_peek)
 		{
-			CloseBookPage();
+			GoBackFromBook(); // Slice 648 F3: in two panes Back returns to the book before this one
 			return true;
 		}
 
