@@ -47,6 +47,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 664: Dino: seven new languages, parts E (Turkish) and F (Romanian) ([slice](slices/664-dino-seven-new-languages.md))
+- [phone] Part E: only the `tr-language-onboarding-read` flow ran on the S21; no other Turkish flow was run.
+- [phone] Part E: after the merge with the Romanian work (2026-12-21) no phone or Windows build was run; the unit tests of the touched areas passed.
+- [phone] Part F: `.maestro/dino/ro-read-book.yaml` fails on the no-sound notice until dino-store publishes the `ro` audio packs after the merge: rerun it then. The `ro` onboarding flow passed on the S21.
+- [phone] Part F: the Windows head UI and the iOS simulator were not run.
+- [session] Part F: the `ro` Sonos subscribe clip is not rendered or uploaded.
+
 ### Slice 690: Dino: the Books, Store and Settings tabs held sideways stop redrawing ([slice](slices/690-dino-sideways-layout-never-settles.md))
 - [phone] `dino-redesign-store-settings` three passes in a row on the Android emulator (one pass so far, after the final flow edit); no `passes=1280` or higher line may appear.
 - [phone] `dino-landscape-store` on the emulator: it should write `tab settled tab=store chrome=rail` and no `passes=1280`.

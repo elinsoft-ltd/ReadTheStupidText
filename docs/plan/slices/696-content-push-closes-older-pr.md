@@ -1,7 +1,7 @@
 ### Slice 696 — A newer content push closes the same slice's older content pull request
 **Product:** Dino
 
-*Built 2026-12-21 (PR #2330), not merged; the live check and the contentLock refusal are not yet verified (see Not yet verified).*
+*Built 2026-12-21, merged as PR #2330 (ad4db03d7) on 2026-12-21; the live check and the contentLock refusal are not yet verified (see Not yet verified).*
 
 **Touches:** `tools/dino/content/push.mjs`, `tools/dino/content/content.mjs`, `tools/dino/content/supersede.mjs` (new), `tools/dino/content/supersede.test.mjs` (new), `tools/dino/content/pull-push.test.mjs`, `.claude/merge-gate.json`, `.github/CLAUDE.md`
 

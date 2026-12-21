@@ -1,7 +1,9 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
-*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18 and part F (Romanian) built 2026-12-20, not yet fully verified on a device (see Not yet verified); parts D, E, G and H not started.*
+*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; parts E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21, not yet fully verified on a device (see Not yet verified); part D (Korean) has only a claim, draft PR #2291 open; parts G and H not started.*
+
+*State of the pull requests, read with `gh pr view` 2026-12-21: #2339 (part F, Romanian) MERGED (57fed6ab8), dino-content #15 MERGED (0a98fcfd0), `release-dino` run 50820204566 success; #2293 (the first part F attempt) CLOSED unmerged, replaced by #2339; #2292 (part E, Turkish) MERGED (c9c26c914), dino-content #9 MERGED (fc094d60b); #2291 (part D, Korean) OPEN, draft, claim only. Next session starts with part D, whose work so far is only in the worktree `D:\ReadTheStupidText-worktrees\s664d` (not committed): never remove that worktree before it is saved.*
 
 *Plan-cleanup check 2026-12-21: keep open. Parts A, B and C are built and merged (`gh pr view`: #2200 merged 2026-12-18T09:49Z, #2212 merged 2026-12-18T20:16Z, #2211 merged 2026-12-19T00:48Z); `origin/main` has `AppResources.{it,pl,uk}.resx` and `docs/store-listings/dino/{it,pl,uk}.md`, `AppLanguage` has Italian, Polish and Ukrainian (18 languages), and no `ko/tr/ro/hi` resx or font beyond Andika, Fredoka and Vazirmatn exists, so D-H are still open. Slice 663 is in `slices-done.md` (done), so "Waits for Slice 663" is met. The two `resume:` blocks below (merge-gate refusal of #2200/#2212) are stale: both PRs merged. The "Small review findings (not fixed)" lists are not this slice's own work and never hold it open; the stale-count comment fixes belong to part H's sweep of "15/fifteen" wording. Book files live in the private content store, not checked here. Remaining own work: D, E, F, G, H.*
 
@@ -114,6 +116,7 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 - `ReaderSchema.Version` is NOT bumped: the reader files only add Turkish. Each commit touching them carries `reader-schema-ok: adds Turkish only, no existing language's reading changes`.
 - `PackConstants.NaturallyReadable` excludes `tr` until a voice pack exists.
 - `tr.md` says 22 languages: it must not go to a store before part H and the owner's ask that turn.
+- `ShippedTitles.cs` also gets the right Chinese title of "The Town Mouse and the Country Mouse" ("城里老鼠和乡下老鼠"; main had the tortoise-and-hare title "龟兔赛跑" copied by mistake): an unrequested fix that is correct (reviews/664e-check-3.md #6).
 
 **F. Romanian (`ro`)**
 **Touches, part F:** as the slice Touches, for `ro`
@@ -274,11 +277,13 @@ resume: (STALE, 2026-12-21: #2212 merged 2026-12-18; kept as history) (part C) P
 - `D:/ReadTheStupidText-worktrees/reviews/664e-medium.md`: Important findings: 1
 - `D:/ReadTheStupidText-worktrees/reviews/664e-check.md`: Important findings: 1
 - `D:/ReadTheStupidText-worktrees/reviews/664e-medium2.md`: Important findings: 0
+- `D:/ReadTheStupidText-worktrees/reviews/664e-check-3.md`: Important findings: 0, 8 small (check pass 3, the Turkish branch after the merge of the Romanian work)
 
 *From review (part E):*
 - review read: `D:\ReadTheStupidText-worktrees\reviews\664e-high.md` findings 6/6 "misspells the Turkish Settings headings"
 - review read: `D:\ReadTheStupidText-worktrees\reviews\664e-medium.md` findings 2/2 "the one spoken TO still speaks when the dative precedes the verb"
 - review read: `D:\ReadTheStupidText-worktrees\reviews\664e-check.md` findings 3/3 "a listener with the dative on a lowercase title still speaks"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664e-check-3.md` findings 8/8 "the Turkish stop-word list holds"; all 8 small, none promoted here: they are now items in Slice 633 item 20, except #6 (the Chinese town-mouse title), written in the part E notes above.
 - Every important finding of the three files is fixed; the small ones still open are listed below.
 
 #### Small review findings, part E (not fixed)
