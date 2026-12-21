@@ -1,7 +1,7 @@
 ### Slice 699 — The tests to run are chosen from one list of folders and files, on the PC and in CI
 **Product:** Shared
 
-*Planned.*
+*In progress: parts A (PR 2351), B (PR 2352) and D (PR 2353) merged 2026-12-21; part C is planned and waits for Slice 697 and for ClaudeSkills Slice 559 part F.*
 
 *Cleanup check 2026-12-21: keep open, not started. PR #2340 merged 2026-12-21T11:59Z (`gh pr view 2340`), so that start condition is met. Still open: ClaudeSkills Slice 559 is planned and `skills/test-map/` is not on its `origin/main`; Slice 697 is planned, not started. `.github/scripts/test-map.mjs` and `.claude/test-map.json` are not on `origin/main`. The *Why* claims hold: `$testRules` and the added-suite rule are in `tools/test-targets.ps1`, `testSuites()` and `LINKED_TEST_FILES` in `ship-targets.mjs` (lines 312, 298), `tests.yml:100` runs `ship-targets.mjs --local --tests`.*
 
@@ -37,7 +37,7 @@ Desk decisions (decided by this session, 2026-12-21, and told to the owner in ch
 - The first add and replace lines in part D are this session's proposal from the code, not the owner's choice. The owner said which kinds of file they mean, not which files; each line carries its reason and the owner can change any of them in the list.
 - Device and desktop checks named by an add line are recorded like any other group. They run on the PC (emulator or desktop VM); CI shows them as "needs a PC run" and does not fail on them.
 
-**A. The list and the program, with every tracked file covered** (in progress, wave 2026-12-21, draft PR)
+**A. The list and the program, with every tracked file covered** (merged 2026-12-21, PR 2351)
 **Touches, part A:** `.claude/test-map.json` (new), `.github/scripts/test-map.mjs` (new), `.github/scripts/test-map-copy.test.mjs` (new), `.github/CLAUDE.md`
 **Waits for:** none
 
@@ -61,9 +61,7 @@ Desk decisions (decided by this session, 2026-12-21, and told to the owner in ch
 - [x] **A4.** "No tests" lines for `**/*.md`, `docs/**`, `docs/store-listings/**` and the other paths that reach no test today. `test-map.mjs check` exits 0 on `main`.
 
   #### From review
-  Small review findings (not fixed) (part A) (`reviews/s699a-high.md`):
-  - Skipped #6 (`reviews/s699a-high.md`): "`.claude/test-map.json:22` `tests/Shared/Shared.Windows.Tests/**` picks `shared-windows-tests` only." - small: CI's `sharedtests` group also runs `Shared.Tests` there; `$testRules` agrees with the map; decide in part C.
-  - Skipped #7 (`reviews/s699a-high.md`): "`.claude/test-map.json:42-45` `worker-node` is limited to `worker/**`, `site/**` and root config files, but `site-checks.yml` has only `paths-ignore`" - small: narrower than CI on purpose (the point of the slice); a Worker test reading a file outside `worker/` and `site/` would not be picked.
+  Small review findings (not fixed) (part A): 2 lines, moved to docs/plan/small-findings.md (`reviews/s699a-high.md`).
   - #8 (the A3 record resting on a wrong reading of `dinoreader.yml`) is fixed above with findings 1 and 2.
 
   ## Review (part A)
@@ -71,7 +69,7 @@ Desk decisions (decided by this session, 2026-12-21, and told to the owner in ch
   - Check pass: D:/ClaudeSkills-worktrees/reviews/s699a-medium.md (0 important).
   - Suite: D:/ClaudeSkills-worktrees/reviews/s699a-suite.md (792 node tests pass, `test-map.mjs check` exit 0).
 
-**B. The PC uses the list** (built, wave 2026-12-21, draft PR; B1 to B3 done, in review)
+**B. The PC uses the list** (merged 2026-12-21, PR 2352)
 **Touches, part B:** `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `tests/CLAUDE.md`, `CLAUDE.md`
 **Waits for:** A
 
@@ -85,15 +83,7 @@ Premise check, 2026-12-21 (read from `origin/main`; decided by this session, not
 - [x] **B3.** `tools/test-test-targets.ps1` covers the new `-Checks` output.
 
   #### From review
-  Small review findings (not fixed) (part B) (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`):
-  - Skipped #2 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:130 a file name with a comma is split by pick" - small: only widens the selection; `pick` splits on commas and `test-map.mjs` stays a byte copy.
-  - Skipped #3 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-test-targets.ps1:25 the self-test hard-codes the list's commands, and CI does not run it when the list changes" - small, not promoted by the coordinator: the `tools-selftests.yml` trigger edit is part C's file, so it is decided there.
-  - Skipped #4 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:131 the pick-failure fallback has no self-test and is narrower than its note says" - small: the self-test half is added with finding 1; a malformed list is a real error and stays one.
-  - Skipped #5 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:134 a picked group with no `command` prints an empty line" - small: no such group exists today (the picked commands are now filtered for empties anyway).
-  - Skipped #6 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-targets.ps1:122 Windows PowerShell 5.1 reads the list and node's JSON without UTF-8" - small: all ASCII today.
-  - Skipped #10 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/CLAUDE.md:28 the `-Checks` sentence became a run-on rule" - small: wording only.
-  - Skipped #11 (`D:/ClaudeSkills-worktrees/reviews/s699b-high.md`): "tools/test-test-targets.ps1:61 a dropped self-test case: a `content/dino` book file" - small, not promoted by the coordinator: no real change set holds such a path because that folder is git-ignored since Slice 675.
-  - Found while running the checks (decided nothing, for part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` today because the folder is git-ignored, so an edit there picks every group - small.
+  Small review findings (not fixed) (part B): 8 lines, moved to docs/plan/small-findings.md (reviews in `D:/ClaudeSkills-worktrees/reviews/s699b-high.md`).
 
   ## Review (part B)
   - High review: D:/ClaudeSkills-worktrees/reviews/s699b-high.md (1 important, fixed; the rest small, listed above).
@@ -102,14 +92,18 @@ Premise check, 2026-12-21 (read from `origin/main`; decided by this session, not
 
 **C. CI uses the list**
 **Touches, part C:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/pr-gate.yml`
-**Waits for:** A
+**Waits for:** A (merged), Slice 697, and ClaudeSkills Slice 559 part F (the manual-group marker; see the corrections below)
+
+Corrections found while building parts B and D (2026-12-21, text only; the C items below are not rewritten):
+- C1 must also read each group's `command` from `.claude/test-map.json`, as `tools/test-targets.ps1` now does (`pick` prints groups, not commands).
+- The desktop-VM groups `desktop-open-book` and `desktop-page-turn` must not run in CI (they need the Hyper-V VM). A new part F of the ClaudeSkills test-map slice (Slice 559) adds a manual-group marker; part C waits for it, and `.github/scripts/test-map.mjs` must be re-copied after that part.
 
 - [ ] **C1.** `tests.yml`'s `select` job runs `test-map.mjs pick` instead of `ship-targets.mjs --local --tests` (line 100). `testSuites()` and `LINKED_TEST_FILES` leave `ship-targets.mjs`; its release planning stays.
 - [ ] **C2.** `dinoreader.yml` and the `scope` job of `tools-selftests.yml` take their run/skip decision from the same `pick` output. Their `paths:` lists stay only as a coarse trigger, and `ship-targets.test.mjs` checks them against the list instead of against `GROUPS`.
 - [ ] **C3.** `pr-gate.yml` gets a `test-map check` step: a pull request with a file no line matches fails, naming the file.
 - [ ] **C4.** Tests in `ship-targets.test.mjs`: a store-text-only change picks no group; a `content.lock`-only change picks what Slice 697 defines; a `DinoReader.Core` change picks `dino-tests` and `shared-tests`.
 
-**D. First add and replace lines** (in progress, wave 2026-12-21, draft PR)
+**D. First add and replace lines** (merged 2026-12-21, PR 2353; D2's `content/dino/**` line not built, see D2)
 **Touches, part D:** `.claude/test-map.json` (new), `tools/test-test-targets.ps1`
 **Waits for:** A
 
@@ -147,7 +141,4 @@ Premise check, 2026-12-21 (read from `origin/main`; decided by this session, not
 - Important finding left (decision for the owner; a program change in ClaudeSkills is needed): the two desktop-VM groups join the "unknown file selects every group" fallback (`test-map.mjs:135`), so an unmapped file would select `Invoke-DesktopTest.ps1`, which needs the Hyper-V VM. The fix would be a group marker that opts a group out of the fallback.
 - Small, done: the `why` text on the `PlaybackSteps` line was reworded.
 
-Small review findings (not fixed) (part D) (`D:/ClaudeSkills-worktrees/reviews/s699d-medium.md`):
-- Small finding 1: The `content/dino/**` gap: no `none` line can exist (`check` fails a line that matches no tracked file), so an edit there still picks every group (see D2).
-- Small finding 2: `tools/test-test-targets.ps1:33` no self-test asserts the four new add lines.
-- Small finding 3: `DinoReader.Tests` does not reference `DinoReader.App`, so no test compiles the registration files; a typo in an `AddTransient` line passes the text-reading tests. Whether the App builds are chosen outside test groups (`test-targets.ps1 -Checks` prints the Dino builds) is not confirmed here.
+Small review findings (not fixed) (part D): 3 lines, moved to docs/plan/small-findings.md.
