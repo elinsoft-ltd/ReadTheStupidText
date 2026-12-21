@@ -1,7 +1,7 @@
 ### Slice 690 — Dino: the Books, Store and Settings tabs held sideways stop redrawing once they are drawn
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 **Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/LockBar.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/dino-redesign-store-settings.yaml`
 
