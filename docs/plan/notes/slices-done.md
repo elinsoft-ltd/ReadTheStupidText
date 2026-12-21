@@ -479,6 +479,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 651 | Dino iOS: the Record intro does not leave after the tap, sideways | built, merged #2134, #2138, #2315, #2316, #2322; cause was an iOS UIKit thread access, fixed in parts 3 and 4; `ios-landscape-record` passed in iOS sim run 50749100031, Android emulator fine | #2134, #2138, #2315, #2316, #2322 | | [651](../slices/651-dino-ios-record-intro-does-not-leave.md) |
 | 696 | Dino: a newer content push closes the same slice's older content pull request | built, merged #2330 (2026-12-21, [skip ci]); all 5 items; the live check and the contentLock refusal are in `docs/plan/unverified.md` | #2330 | | [696](../slices/696-content-push-closes-older-pr.md) |
 | 694 | Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite) | built (parts A-E and B5; `tools/dino/promo/youtube` deleted, the owner dropped the 60-video YouTube upload 2026-12-21) | #2302, #2304, #2303, #2307, #2324, #2340 | | [694](../slices/694-marketing-out-of-public-repo.md) |
+| 690 | Dino: the Books, Store and Settings tabs held sideways stop redrawing once they are drawn | built, merged #2327 (2026-12-21; device repeat runs and the iPhone simulator run in unverified.md) | #2327 | | [690](../slices/690-dino-sideways-layout-never-settles.md) |
 
 ## Shared
 
