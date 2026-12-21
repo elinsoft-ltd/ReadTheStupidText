@@ -47,6 +47,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 665: Dino: reorder mode, half-second hold drags, quick swipe scrolls ([slice](slices/665-dino-reorder-hold-to-drag-swipe-scrolls.md))
+- [cloud] iOS simulator run of `dinoreader-ios-sim.yml` with the updated reorder flow (the sim hook never reaches the long-press recogniser, so it checks only the quick swipe). Merged with [skip ci] (#2323), so the build is not live until a merge to main without it.
+- [owner] **You:** on your iPhone with a TestFlight build made after that merge, open the shelf, turn on reorder mode, hold a book still for half a second, then drag it: it should start moving; a quick swipe on a book should scroll the shelf and move nothing. Direct link: https://testflight.apple.com/v1/app/6825053435
+- [owner] **You:** on a real Windows PC with the new Dino build, focus a book in reorder mode and hold Space for half a second: the cover lifts; a shorter press does nothing.
+- [phone] The new quick-swipe checks were not run against the pre-change build, so they are not shown to fail on the old behaviour.
+
 ### Slice 648: Dino: store redesign ([slice](slices/648-dino-store-redesign.md))
 - [phone] Part B: the whole `subscription` flow needs about 11-12 minutes on the S21, over the 10-minute cap: it ran to the 3x tab-switch repeat after the "See plans" step with no failure; everything after it (child-shelf lock, trial/grace/expired, offline banner, big-shelf, main-stall) was not reached on this build.
 - [cloud] Part B: iOS compile and the iOS flows (`dino-plus-page.yaml` on iOS, `subscription`) were not run (no Mac); the CI iOS run does them.
@@ -226,7 +232,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 561: Dino: the iOS checks that need no real iPhone run on the simulator ([slice](slices/561-dino-ios-checks-on-the-simulator.md))
 - [cloud] Not yet proven on the simulator: the drag drop slot (`swipe` moves nothing on iOS 27.2), the 1x default (the assert also matches the option label), the Farsi half of the line reader, and the pictures and looks the passed-lines paragraph names.
-- [cloud] The sideways Record page: `ios-landscape-record` failed twice (Slice 651).
 - [cloud] Two picture sizes on an iPad: run 49440984394 proves the high-res size was chosen, not that the pictures were installed.
 - [session] The iPad reorder layer's empty left band (run 49414156210, shot `ios-reorder-layer`) was not compared with the mock.
 - [cloud] The intro wizard and first run held sideways on an iPhone: no iOS flow.

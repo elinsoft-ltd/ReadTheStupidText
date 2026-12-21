@@ -475,6 +475,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 648 | Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts) | built (checks in unverified.md) | #2181, #2262, #2271, #2274, #2275, #2278, #2280, #2289 | | [648-dino-store-redesign.md](../slices/648-dino-store-redesign.md) |
 | 688 | Dino: a book's spoken title, ending and "now, the story" line can have a reading-only spelling (first use: Good Enough Farsi «کافی خوب») | built (tooling #2249, the owner's pick and clips live with #2282) | #2249, #2282 | | [688](../slices/688-dino-spoken-piece-reading-spelling.md) |
 | 689 | Dino: the big-shelf test hook lists its pretend books, so the iPhone subscription-end check can pass | built (flows only; PR #2309) | #2309 | | [689](../slices/689-dino-big-shelf-hook-lists-its-books.md) |
+| 665 | Dino: reorder mode, half-second hold drags, quick swipe scrolls | built, merged #2323 (911d63ac3, [skip ci], so not live until a merge without it); all 5 items; S21 `reorder-drag` PASS; three checks in unverified.md | #2323 | | [665](../slices/665-dino-reorder-hold-to-drag-swipe-scrolls.md) |
+| 651 | Dino iOS: the Record intro does not leave after the tap, sideways | built, merged #2134, #2138, #2315, #2316, #2322; cause was an iOS UIKit thread access, fixed in parts 3 and 4; `ios-landscape-record` passed in iOS sim run 50749100031, Android emulator fine | #2134, #2138, #2315, #2316, #2322 | | [651](../slices/651-dino-ios-record-intro-does-not-leave.md) |
 
 ## Shared
 
