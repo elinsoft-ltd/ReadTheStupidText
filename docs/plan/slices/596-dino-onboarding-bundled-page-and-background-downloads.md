@@ -3,6 +3,8 @@
 
 *Planned 2026-12-10.*
 
+*Plan cleanup check 2026-12-21 (origin/main b41d3e09d): keep open, still not started. `git grep -w -e DownloadPlan -e CoverProgress -e shelf_arrived origin/main -- src worker` finds nothing; no `onboarding-sample` under `Resources/Raw`; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; `gh pr list --state open --search "596 OR onboarding"` is empty. All 11 work items open, own work, no outside wait. The kill-criterion Watch cannot fire (no event, no release carries the slice).*
+
 *Plan cleanup check 2026-12-18 (origin/main 583b9cf71): keep open, still not started. `git grep -w DownloadPlan` finds only `MusicDownloadPlan` (Slice 656, a different thing); no `CoverProgress` or `shelf_arrived` in `src`/`worker`; no `onboarding-sample` file; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; no 596 branch, no open 596 PR. All work items are own work; the kill-criterion Watch in plan.md cannot fire yet.*
 
 *Plan cleanup check 2026-12-16, later pass (origin/main ca26fbade): keep open, unchanged. Still no `DownloadPlan`, `CoverProgress` or `shelf_arrived` in `src`/`worker`, no `onboarding-sample` file, `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`, no open onboarding PR, no 596 branch. The plan.md line 149 Watch is correct and cannot fire yet.*

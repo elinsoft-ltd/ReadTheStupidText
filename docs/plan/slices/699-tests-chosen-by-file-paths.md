@@ -3,9 +3,11 @@
 
 *Planned.*
 
+*Cleanup check 2026-12-21: keep open, not started. PR #2340 merged 2026-12-21T11:59Z (`gh pr view 2340`), so that start condition is met. Still open: ClaudeSkills Slice 559 is planned and `skills/test-map/` is not on its `origin/main`; Slice 697 is planned, not started. `.github/scripts/test-map.mjs` and `.claude/test-map.json` are not on `origin/main`. The *Why* claims hold: `$testRules` and the added-suite rule are in `tools/test-targets.ps1`, `testSuites()` and `LINKED_TEST_FILES` in `ship-targets.mjs` (lines 312, 298), `tests.yml:100` runs `ship-targets.mjs --local --tests`.*
+
 **Touches:** `.claude/test-map.json` (new), `.github/scripts/test-map.mjs` (new), `.github/scripts/test-map-copy.test.mjs` (new), `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/pr-gate.yml`, `.github/CLAUDE.md`, `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `tests/CLAUDE.md`, `CLAUDE.md`
 
-**Starts after:** ClaudeSkills Slice 559 parts A and B (the program this slice copies). Part C also starts after Slice 697 (edits `ship-targets.mjs` and `tests.yml` for content-only pull requests) and PR #2340 (edits `tools-selftests.yml`); parallel-check, 2026-12-21.
+**Starts after:** ClaudeSkills Slice 559 parts A and B (the program this slice copies). Part C also starts after Slice 697 (edits `ship-targets.mjs` and `tests.yml` for content-only pull requests) and PR #2340 (edits `tools-selftests.yml`; merged 2026-12-21, met); parallel-check, 2026-12-21.
 
 **Untried:** none
 

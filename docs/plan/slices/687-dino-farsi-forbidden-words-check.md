@@ -3,7 +3,9 @@
 
 *Planned.*
 
-**Touches:** `tools/dino/DinoReader.BookBuilder/BookCommands.cs`, `tests/Dino/DinoReader.Tests/FarsiGlossaryTests.cs`, `docs/books/fa-forbidden.json` (new), `docs/books/fa-glossary.md`, `.claude/agents/dino-story-writer.md`
+*Check 2026-12-21 (plan-cleanup): verdict keep open, no own-work item built. On `origin/main`, `BookCommands.GlossaryProblems` (line 358) still knows only the Slice 490 vowel table, no `fa-forbidden` file exists, and `FarsiGlossaryTests.cs` has no forbidden-word test. Path correction: `docs/books/` is gone and guarded (Slice 694 part C), so everywhere below `docs/books/fa-glossary.md` means `.claude/skills/create-dino-story/fa-glossary.md` (the «شالاپ» row is line 95, «بحری» line 77, «شرشر» line 130) and the new file is `.claude/skills/create-dino-story/fa-forbidden.json`. Book files live in the private store (`content/dino/<stem>/translations/`, not in the repo); `Books.All` reads them, so `allowedIn` is filled from that folder on the build day. No outside waits.*
+
+**Touches:** `tools/dino/DinoReader.BookBuilder/BookCommands.cs`, `tests/Dino/DinoReader.Tests/FarsiGlossaryTests.cs`, `.claude/skills/create-dino-story/fa-forbidden.json` (new), `.claude/skills/create-dino-story/fa-glossary.md`, `.claude/agents/dino-story-writer.md`
 
 **Source.** Owner, 2026-12-18, on the second review of the older books: "are you adding the words and sentences I correct to the skill and the glossarry? why is it not updated everywhere? I just corrected شلپ شلپ شلپ! on 3 different books", then, told that nothing checks a book against the glossary's forbidden words: "what the absolute fuck?! add the fucking slice to the plan".
 
