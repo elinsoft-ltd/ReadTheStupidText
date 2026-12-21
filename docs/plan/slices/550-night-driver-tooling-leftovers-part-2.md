@@ -1,7 +1,7 @@
 # Slice 550 — Night-driver tooling leftovers, part 2 (items marked "ClaudeSkills work" of Slice 538)
 **Product:** Shared
 
-*Built 2026-12-17 in ClaudeSkills `feat/s550` and, for items 82, 55 and 81, 2026-12-18 in the second build `feat/s550b` (ashkansirous/ClaudeSkills#789, ready to merge), not yet verified on a real night.*
+*Built 2026-12-17 in ClaudeSkills `feat/s550` and, for items 82, 55 and 81, 2026-12-18 in the second build `feat/s550b` (ashkansirous/ClaudeSkills#789, MERGED 2026-12-18T04:18Z, read live 2026-12-21; the old "finish the uncommitted edits in worktree s550b" resume line is stale), not yet verified on a real night.*
 
 *Plan cleanup check 2026-12-18: keep open, part 1 merged, part 2 in flight. Live: `gh pr view 2149` MERGED 2026-12-17T19:56Z (ClaudeSkills PR #781, `git log origin/main` shows 252e890, 582441f); `store-publish-guard.mjs:729-730` now has the `--help`/`--version` pass (item 51 DONE, the 12-16 "item 51 open" notes are stale); `limit-reset.mjs` is on ClaudeSkills main. Remaining own work is Outstanding work items 82, 55, 81: ClaudeSkills draft PR #789 (`feat/s550b`, "Slice 550 part 2") is OPEN, commit 5fa37fe, worktree `D:\ClaudeSkills-worktrees\s550b` has uncommitted edits to `run-all-waves.ps1` and `driver-550b.test.mjs`. The worktree `s550` named above is gone. No outside wait; finish PR #789 (local suite, review, ship).*
 
