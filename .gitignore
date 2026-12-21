@@ -81,6 +81,8 @@ node_modules/
 
 # Scratch work folder (Slice 154: venv, audio, review answers); never committed
 /tmp/
+# Agents' helper folders (Slice 664f); never committed
+.scratch*/
 
 # Slice 675: the Dino books are a pull of the private content store (content.mjs pull), never part of this repo
 /content/dino/
