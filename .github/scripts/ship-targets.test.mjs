@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { SKIP_NOTICE, TEST_TRACKS } from './play-upload.mjs';
-import { CONTENT_MARKDOWN, GROUPS, contentChecks, IGNORED_PATTERNS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, testSuites } from './ship-targets.mjs';
+import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
 const CONTENT_DIR = fileURLToPath(new URL('../../content/dino/', import.meta.url));
@@ -133,64 +133,48 @@ test('a tests-only change builds and ships nothing', () => {
     assert.deepEqual(targetsOf(['tests/Rtst/ReadTheStupidText.Tests/X.cs']), NONE);
 });
 
-// Slice 368: tests.yml runs the shared suite (tests/Shared/Shared.Tests) and RTST's own (tests/Rtst/ReadTheStupidText.Tests); testSuites picks which.
+// Slice 699 part C4: which tests a change needs is decided by `.claude/test-map.json` (read by test-map.mjs `pick`), and tests.yml and dinoreader.yml run the jobs of the picked groups.
+// These cases run the same program on the same list the workflows run. suiteOutputs names the job of each group (shared, sharedwindows, dinotests, dinocontent).
+const jobsFor = (files) => suiteOutputs(pickGroups(files));
+const NO_JOBS = { shared: false, sharedwindows: false, dinotests: false, dinocontent: false };
+
 const SUITE_CASES = [
-    ['a shared engine file (Application) selects both suites', ['src/Shared/Sirous.Reading.Application/Reading/X.cs'], { shared: true, rtst: true }],
-    ['Domain selects both', ['src/Shared/Sirous.Reading.Domain/X.cs'], { shared: true, rtst: true }],
-    ['Documents selects both', ['src/Shared/Sirous.Reading.Documents/X.cs'], { shared: true, rtst: true }],
-    ['Infrastructure selects both', ['src/Shared/Sirous.Reading.Infrastructure/Reading/X.cs'], { shared: true, rtst: true }],
-    ['Mobile.Shared root code selects both', [`${S}/PackDownloadHost.cs`], { shared: true, rtst: true }],
-    // The repo-wide guards (FallbackGuardTests, SherpaVersionPinTests) live in Shared.Tests and scan all of src/.
-    ['a tray change selects both suites (the guards scan it)', ['src/Rtst/ReadTheStupidText.Windows.Tray/Input/X.cs'], { shared: true, rtst: true }],
-    ['an App change selects both suites', ['src/Rtst/ReadTheStupidText.App/X.xaml.cs'], { shared: true, rtst: true }],
-    ['the RTST phone app selects both suites', [`${M}/ReaderPage.xaml.cs`], { shared: true, rtst: true }],
-    ['the Android packaging props select both suites (SherpaVersionPinTests reads them)', ['src/Shared/AndroidSherpaPackaging.props'], { shared: true, rtst: true }],
-    ['the pin checker selects the shared suite only (SherpaVersionPinTests runs it)', ['.github/scripts/check-sherpa-pins.mjs'], { shared: true, rtst: false }],
-    ['packs.yml (holds a sherpa-onnx pin) selects the shared suite only', ['.github/workflows/packs.yml'], { shared: true, rtst: false }],
-    ['the sound-words requirements (a sherpa-onnx pin) select the shared suite only', ['tools/dino/sound-words-test/requirements.txt'], { shared: true, rtst: false }],
-    ['Dino app code selects the shared suite only (the guards scan it)', ['src/Dino/DinoReader.App/X.cs'], { shared: true, rtst: false }],
-    ['TestFakes.cs (linked into both test projects) selects both', ['tests/Shared/Shared.Tests/TestFakes.cs'], { shared: true, rtst: true }],
-    ['TranslationFakes.cs (linked) selects both', ['tests/Shared/Shared.Tests/TranslationFakes.cs'], { shared: true, rtst: true }],
-    ['MainThreadStub.cs (linked) selects both', ['tests/Shared/Shared.Tests/MainThreadStub.cs'], { shared: true, rtst: true }],
-    ['a change to RTST tests only selects only the RTST suite', ['tests/Rtst/ReadTheStupidText.Tests/X.cs'], { shared: false, rtst: true }],
-    ['a change to the shared tests only selects only the shared suite', ['tests/Shared/Shared.Tests/X.cs'], { shared: true, rtst: false }],
-    ['a change to the shared Windows tests only selects only the shared suite (Slice 615)', ['tests/Shared/Shared.Windows.Tests/X.cs'], { shared: true, rtst: false }],
-    ['Dino Reader tests alone select neither .NET suite here (dinoreader.yml owns them)', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], { shared: false, rtst: false }],
-    ['Markdown selects nothing', ['src/Shared/Sirous.Reading.Application/CLAUDE.md'], { shared: false, rtst: false }],
-    ['an unknown range selects both', null, { shared: true, rtst: true }],
+    ['a store-text-only change picks no group', ['docs/store-listings/dino/en-US.md', 'docs/store-listings/play/dino/en-GB/title.txt'], NO_JOBS],
+    ['a content.lock-only change picks only the orphan-clip job (Slice 697), never the full suites', ['content.lock'], { ...NO_JOBS, dinocontent: true }],
+    ['content.lock with a plan file still picks only that job', ['content.lock', 'docs/plan/slices/1-x.md'], { ...NO_JOBS, dinocontent: true }],
+    ['a DinoReader.Core change picks dino-tests and both shared groups', ['src/Dino/DinoReader.Core/X.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
+    ['Dino app code picks dino-tests and the shared groups (the guards scan it)', ['src/Dino/DinoReader.App/X.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
+    ['a change to the Dino tests alone picks dino-tests only', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], { ...NO_JOBS, dinotests: true }],
+    ['a change to the shared tests picks both shared groups', ['tests/Shared/Shared.Tests/X.cs'], { ...NO_JOBS, shared: true, sharedwindows: true }],
+    ['a change to the shared Windows tests picks only shared-windows-tests', ['tests/Shared/Shared.Windows.Tests/X.cs'], { ...NO_JOBS, sharedwindows: true }],
+    ['the pin checker picks the shared groups', ['.github/scripts/check-sherpa-pins.mjs'], { ...NO_JOBS, shared: true, sharedwindows: true }],
+    ['a file the list does not know picks every group (fail closed)', ['zzz-unknown-top-level-folder/x.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: true }],
+    ['Markdown picks nothing', ['src/Shared/Sirous.Reading.Application/CLAUDE.md'], NO_JOBS],
+    ['a git-ignored book file picks nothing (its line is optional, Slice 699 part C)', ['content/dino/a/audio/fa/x.m4a'], NO_JOBS],
 ];
 
 for (const [name, files, expected] of SUITE_CASES) {
-    test(`testSuites: ${name}`, () => {
-        assert.deepEqual(testSuites(files), expected);
+    test(`test list: ${name}`, () => {
+        assert.deepEqual(jobsFor(files), expected);
     });
 }
 
-// Slice 697: a new book pin (content.lock) runs tests.yml's `dino-content` job and nothing else of the suites; a mixed change still runs it.
-const CONTENT_CASES = [
-    ['content.lock alone selects the content job', ['content.lock'], true],
-    ['content.lock with a glossary file selects it', ['content.lock', 'docs/plan/slices/1-x.md'], true],
-    ['content.lock with app code selects it too', ['content.lock', 'src/Dino/DinoReader.App/X.cs'], true],
-    ['a clip file path alone does not (a book change is a pin)', ['content/dino/a/audio/fa/x.m4a'], false],
-    ['Dino tests alone do not (dinoreader.yml owns them)', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], false],
-    ['Markdown does not', ['README.md'], false],
-    ['an unknown range selects it (fail closed)', null, true],
-];
+test('the desktop VM groups are manual: a Core file names them but no job starts them', () => {
+    const picked = pickGroups(['src/Dino/DinoReader.Core/PlaybackSteps.cs']);
+    assert.deepEqual(picked.groups.filter((entry) => entry.manual).map((entry) => entry.group), ['desktop-open-book', 'desktop-page-turn']);
+    assert.deepEqual(Object.keys(jobsFor(['zzz-unknown-top-level-folder/x.cs'])).sort(), Object.keys(JOB_GROUPS).sort());
+    const unknown = pickGroups(['zzz-unknown-top-level-folder/x.cs']).groups.map((entry) => entry.group);
+    assert.equal(unknown.some((group) => group.startsWith('desktop-')), false, 'an unknown file must not select a manual (VM) group');
+});
 
-for (const [name, files, expected] of CONTENT_CASES) {
-    test(`contentChecks: ${name}`, () => {
-        assert.deepEqual(contentChecks(files), { dinocontent: expected });
-    });
-}
-
-test('contentChecks: a content.lock-only change selects neither .NET suite and ships no app (Slice 697)', () => {
-    assert.deepEqual(testSuites(['content.lock']), { shared: false, rtst: false });
+test('a content.lock-only change ships no app (Slice 697)', () => {
     assert.equal(targetsOf(['content.lock']).dinoapp, false);
 });
 
-test('--tests prints shared and rtst for a file list on standard input', () => {
-    const out = execFileSync('node', [fileURLToPath(new URL('./ship-targets.mjs', import.meta.url)), '--local', '--tests', '--stdin'], { input: 'tests/Rtst/ReadTheStupidText.Tests/X.cs\n', encoding: 'utf8' });
-    assert.equal(out.trim(), 'shared=false\nrtst=true\ndinocontent=false');
+test('--pick-outputs names the jobs of the groups a pick printed on standard input', () => {
+    const pick = JSON.stringify(pickGroups(['tests/Shared/Shared.Windows.Tests/X.cs']));
+    const out = execFileSync('node', [fileURLToPath(new URL('./ship-targets.mjs', import.meta.url)), '--pick-outputs'], { input: pick, encoding: 'utf8' });
+    assert.equal(out.trim(), 'shared=false\nsharedwindows=true\ndinotests=false\ndinocontent=false');
 });
 
 test('force_all, a major bump and a missing base tag submit to the Store', () => {
@@ -376,10 +360,7 @@ const PR_TARGETS = {
     'dinoreader-android.yml': ['core', 'dinoapp', 'sharedroot', 'dinorelease'],
     'dinoreader-ios.yml': ['core', 'dinoios', 'sharedroot', 'dinorelease'],
     'dinoreader-windows.yml': ['core', 'dinowin', 'sharedroot', 'dinorelease'],
-    // tests.yml holds the shared suite (it gates the Dino builds, and testSuites() selects it for every Dino group, so a Dino-only PR must start this workflow) and RTST's suite (hand-run only since Slice 507).
-    'tests.yml': ['core', 'documents', 'sharedtests', 'dinocontentlock', 'sherpapins', 'sharedroot', 'dinoapp', 'dinoios', 'dinowin', 'dinorelease'],
-    // dinoreader.yml is Dino's suite: it runs for every Dino target (core is in each of them).
-    'dinoreader.yml': ['core', 'dinoreader', 'dinoapp', 'dinoios', 'dinowin', 'sharedroot', 'dinorelease'],
+    // Slice 699 part C2: tests.yml and dinoreader.yml are not here: their paths are a coarse trigger checked against the test list (the test after this loop).
 };
 
 for (const [file, groups] of Object.entries(PR_TARGETS)) {
@@ -391,6 +372,41 @@ for (const [file, groups] of Object.entries(PR_TARGETS)) {
         IGNORED_PATTERNS.forEach((pattern) => expected.add(`!${pattern}`));
         assert.equal(new Set(actual).size, actual.length, `${file}: duplicate path entries`);
         assert.deepEqual([...new Set(actual)].sort(), [...expected].sort());
+    });
+}
+
+// Slice 699 part C2: the pull_request.paths of a workflow whose jobs read the test list are only a coarse trigger, but they must not be narrower than the list:
+// a file the list sends to one of the workflow's groups must start the workflow, or its job never runs (the old derivation from GROUPS checked the same thing).
+// `select` then asks the list which jobs run. Needs git (the tracked files); the paths are GitHub's (the last matching pattern decides).
+const LIST_WORKFLOWS = {
+    'tests.yml': ['shared-tests', 'shared-windows-tests', 'dino-content'],
+    'dinoreader.yml': ['dino-tests'],
+    'tools-selftests.yml': ['tools-selftests'],
+};
+const LIST_REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
+
+function trackedFilesPicked() {
+    const files = execFileSync('git', ['-C', LIST_REPO_ROOT, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\0').filter(Boolean);
+    const dir = mkdtempSync(join(tmpdir(), 'testmap-'));
+    try {
+        writeFileSync(join(dir, 'files.txt'), files.join('\n'));
+        const json = execFileSync('node', [fileURLToPath(new URL('./test-map.mjs', import.meta.url)), 'pick', '--json', '--root', LIST_REPO_ROOT, '--files-from', join(dir, 'files.txt')], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+        return JSON.parse(json).groups;
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+for (const [file, groups] of Object.entries(LIST_WORKFLOWS)) {
+    test(`${file}: pull_request.paths start the workflow for every file the test list sends to ${groups.join(', ')} (Slice 699 C2)`, () => {
+        const paths = readPullRequestPaths(file);
+        const own = `.github/workflows/${file}`;
+        const missed = new Set();
+        for (const entry of trackedFilesPicked().filter((picked) => groups.includes(picked.group))) {
+            // src/Rtst/** is on the list only for the repo-wide guards that scan src/; RTST is dropped (Slice 507, 616) and its pull requests start no workflow on purpose.
+            for (const path of entry.files) if (path !== own && !path.startsWith('src/Rtst/') && !pushRuns(paths, path)) missed.add(path);
+        }
+        assert.deepEqual([...missed].sort(), [], `${file} would not start for these files although the list picks ${groups.join(' or ')} for them: add a path to its pull_request.paths, or change their line in .claude/test-map.json`);
     });
 }
 
@@ -494,11 +510,11 @@ test('parseCommits splits messages from their changed files', () => {
 test('parseLocalArgs reads --local, --base and --files, defaulting the base to origin/main', () => {
     const { repoRoot, ...plain } = parseLocalArgs(['--local']);
     assert.ok(repoRoot);
-    assert.deepEqual(plain, { local: true, files: false, stdin: false, tests: false, base: 'origin/main' });
+    assert.deepEqual(plain, { local: true, files: false, stdin: false, pickOutputs: false, base: 'origin/main' });
     const { repoRoot: explicit, ...withFlags } = parseLocalArgs(['--local', '--base', 'main', '--files', '--repo-root', 'X']);
     assert.equal(explicit, 'X');
-    assert.deepEqual(withFlags, { local: true, files: true, stdin: false, tests: false, base: 'main' });
-    assert.equal(parseLocalArgs(['--local', '--tests']).tests, true);
+    assert.deepEqual(withFlags, { local: true, files: true, stdin: false, pickOutputs: false, base: 'main' });
+    assert.equal(parseLocalArgs(['--pick-outputs']).pickOutputs, true);
     assert.equal(parseLocalArgs([]).local, false);
 });
 

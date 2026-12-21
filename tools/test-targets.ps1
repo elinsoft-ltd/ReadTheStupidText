@@ -117,10 +117,10 @@ $buildCommands = [ordered]@{
     'dino-windows' = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-windows10.0.19041.0 -p:IncludeAndroid=false -p:Platform=x64'
 }
 
-# Every group's command, in the list's own order: what an unknown file selects (the program's rule: unknown selects everything).
+# Every group's command, in the list's own order: what an unknown file selects (the program's rule: unknown selects everything except a `manual` group, a check that needs a PC run, Slice 699 part C).
 function Get-AllTestCommands {
     $list = Get-Content -Raw -LiteralPath $testMapList | ConvertFrom-Json
-    return @($list.groups.PSObject.Properties | Where-Object { $_.Value.command } | ForEach-Object { $_.Value.command })
+    return @($list.groups.PSObject.Properties | Where-Object { $_.Value.command -and -not $_.Value.manual } | ForEach-Object { $_.Value.command })
 }
 
 # The test lines for these files: @{ Commands = <the picked groups' commands>; Note = <a line to say, or $null> }.

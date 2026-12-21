@@ -8,8 +8,9 @@
     "worker-node": { "command": "node --test \"worker/*.test.mjs\"" },
     "tools-node": { "command": "node --test \"tools/**/*.test.mjs\" \".claude/skills/**/*.test.mjs\" tests/skill-size.test.mjs" },
     "tools-selftests": { "command": "pwsh -NoProfile -File tools/run-selftests-ci-form.ps1" },
-    "desktop-open-book": { "command": "pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book" },
-    "desktop-page-turn": { "command": "pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn" }
+    "dino-content": { "command": "dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class \"DinoReader.Tests.AudioClipManifestTests\"" },
+    "desktop-open-book": { "manual": true, "command": "pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book" },
+    "desktop-page-turn": { "manual": true, "command": "pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn" }
   },
   "rules": [
     { "path": "**/*.md", "none": true, "why": "Markdown reaches no test (ship-targets IGNORED_PATTERNS); a SKILL.md has its own line below" },
@@ -60,10 +61,12 @@
     { "path": "wrangler.jsonc", "run": ["worker-node"] },
     { "path": "wrangler.workers-dev.jsonc", "run": ["worker-node"] },
 
-    { "path": "content.lock", "run": ["dino-tests"] },
+    { "path": "content.lock", "run": ["dino-content"] },
+    { "path": "content/dino/**", "none": true, "optional": true, "why": "git-ignored since Slice 675 (the books live in the private content store); the pin content.lock has its own line, and tools-selftests.yml's scope job passes the book paths a pin moved here" },
     { "path": "global.json", "run": ["dino-tests", "shared-tests", "shared-windows-tests"] },
     { "path": "Directory.Build.props", "run": ["dino-tests", "shared-tests", "shared-windows-tests", "scripts-node"] },
     { "path": "*.slnx", "run": ["dino-tests", "shared-tests", "shared-windows-tests"] },
+    { "path": "ReadTheStupidText.Rtst.slnx", "none": true, "why": "RTST's solution: RTST is dropped (root CLAUDE.md, Slice 616) and no Dino or shared project is in it" },
     { "path": "GitVersion.yml", "run": ["dino-tests", "shared-tests", "shared-windows-tests", "scripts-node"] },
     { "path": "GitVersion.dino.yml", "run": ["dino-tests", "shared-tests", "shared-windows-tests", "scripts-node"] },
     { "path": ".gitattributes", "run": ["dino-tests", "shared-tests", "shared-windows-tests", "scripts-node"] },
@@ -94,8 +97,8 @@
     { "path": ".github/workflows/tools-selftests.yml", "run": ["tools-selftests", "scripts-node"] },
     { "path": ".github/scripts/find-release.sh", "run": ["dino-tests", "shared-tests", "shared-windows-tests", "scripts-node"] },
     { "path": ".github/scripts/ship-targets.mjs", "run": ["dino-tests", "shared-tests", "shared-windows-tests", "scripts-node"] },
-    { "path": ".github/scripts/check-reader-schema*.mjs", "run": ["scripts-node", "tools-selftests"] },
-    { "path": ".github/actions/dino-content/**", "run": ["scripts-node", "tools-selftests"] },
+    { "path": ".github/scripts/check-reader-schema*.mjs", "run": ["scripts-node"] },
+    { "path": ".github/actions/dino-content/**", "run": ["scripts-node"] },
 
     { "path": ".claude/**", "none": true, "why": "Claude config (agents, settings, merge gate) reaches no test; site-checks ignores .claude" },
     { "path": ".claude/store-writes.json", "run": ["scripts-node"] },
