@@ -52,6 +52,7 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\ShelfScrollPlan.cs" Link="Linked\ShelfScrollPlan.cs" />
     <!-- Slice 400 item 3: the Debug per-page layout trace's burst counting, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\LayoutPassTally.cs" Link="Linked\LayoutPassTally.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\LayoutSourceTally.cs" Link="Linked\LayoutSourceTally.cs" />
     <!-- Slice 452: the sound-pill hook's state and percent parsing, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\SoundPillHookPlan.cs" Link="Linked\SoundPillHookPlan.cs" />
     <!-- Slice 647: the fake-purchases and fake-subscription hooks' launch-argument names, plain .NET. -->
