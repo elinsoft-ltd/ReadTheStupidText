@@ -93,11 +93,7 @@ Build and run commands: RTST tray in `src/Rtst/ReadTheStupidText.App/CLAUDE.md`,
 
 xUnit v3, three projects (details in `tests/CLAUDE.md`). A test whose subject only the RTST App, `Windows.Tray` or RTST `Mobile` reaches stays in `ReadTheStupidText.Tests`; anything Dino can reach goes in `Shared.Tests`. (Slice 368)
 
-```bash
-dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj
-dotnet test tests/Rtst/ReadTheStupidText.Tests/ReadTheStupidText.Tests.csproj
-dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj
-```
+Run `node .github/scripts/test-map.mjs run`; it picks the tests, skips what already passed and writes the record the merge check reads.
 
 - Capture `PackDownloadLog` through `PackDownloadLog.CaptureScope`, never by setting the static `Sink` (process-wide; parallel tests leak into it). (Slice 388)
 - A `catch` in `src/` either reports a fallback (a call with a `FallbackArea.` argument) or has `// no-fallback: <reason>` as the first line inside its brace. `FallbackGuardTests` enforces it with a per-file baseline, `tests/Shared/Shared.Tests/FallbackGuardBaseline.txt`, that may only go down: lower a file's number when you mark or instrument a catch. (Slice 273)
