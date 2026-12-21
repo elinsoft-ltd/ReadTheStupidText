@@ -8,11 +8,11 @@ per batch. The owner says in chat what to change (book and page number); each fi
 ticked when the owner says the book is fine.
 
 Each page is built only from what the repo already holds (`story.md`, `translations/fa.json`, `pictures/`, `cover.jpg`,
-`back-cover.jpg`, the Farsi clips of `audio/fa/` joined per page, and `docs/books/<stem>/original.md` where it exists).
+`back-cover.jpg`, the Farsi clips of `audio/fa/` joined per page, and `content/dino/<stem>/original.md` where it exists).
 Nothing is drawn, recorded or translated for it. A later batch's page is built when the batch before it is done, so it
 shows the fixes already made.
 
-**No source notes:** 17 of the 20 books have no `docs/books/<stem>/original.md`, so "what differs from the original"
+**No source notes:** 17 of the 20 books have no `content/dino/<stem>/original.md`, so "what differs from the original"
 cannot be shown for them; their pages say so. Only Ali Baba, Golbaghali Kitten and Destination Seagull Island have one.
 
 | Batch | Book | Stem | Kind | Ages | Out since | Source notes | Review page | Reviewed |

@@ -35,6 +35,8 @@ export const MOVED_MARKETING_PATHS = [
     '.claude/skills/ad-builder', '.claude/skills/dino-reel', '.claude/skills/summary-of-the-day',
     // Slice 694 part B: the store pictures and header art, and the store-landscape trailer project.
     'docs/store-listings/screenshots', 'docs/store-listings/creative', 'tools/dino/promo/store-landscape',
+    // Slice 694 part B5: the YouTube read-aloud tool is retired (owner, 2026-12-21); the marketing repo keeps a copy.
+    'tools/dino/promo/youtube',
 ];
 /**
  * Files that stay here although they sit in a moved folder: the three dino-icon.png files the icon tools write (make-icons.mjs, icon-files.json),

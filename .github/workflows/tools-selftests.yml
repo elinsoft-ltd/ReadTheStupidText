@@ -397,16 +397,6 @@ jobs:
       - name: CI-form runner self-test (${{ matrix.shell }})
         run: ./tools/test-run-selftests-ci-form.ps1
 
-      # Slice 473 item 1: the Dino YouTube renderer/uploader's own tests (offline: no Chrome, ffmpeg, key or network) and the Python ones of make_voice.py / batch_voice.py. Once, on the pwsh leg (bash, so a failing command fails the step).
-      - name: Dino YouTube tooling self-tests
-        if: matrix.shell == 'pwsh'
-        shell: bash
-        working-directory: tools/dino/promo/youtube
-        run: |
-          npm ci
-          node --test "*.test.mjs"
-          python -I -W error -m unittest discover -s . -p "test_*.py"
-
       # Slice 613 item 3: the cloud-session .NET SDK installer's branching (stub curl and docker, no network). Once, on the pwsh leg.
       - name: Cloud .NET SDK hook self-tests
         if: matrix.shell == 'pwsh'
