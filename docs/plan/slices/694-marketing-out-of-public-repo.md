@@ -1,7 +1,7 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
-*In progress (wave 2026-12-20), draft PR.* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D merged (#2307); all merged 2026-12-20. Part E (small findings of A-D) built 2026-12-21, not merged yet; E5 verified with a real picture. Slice stays in progress for B5 only.
+*In progress (wave 2026-12-20), draft PR.* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D merged (#2307); all merged 2026-12-20. Part E (small findings of A-D) merged as PR #2324 (90d259a6d) on 2026-12-21; E5 verified with a real picture. Slice stays in progress for B5 only.
 
 **Touches:** see each part.
 
