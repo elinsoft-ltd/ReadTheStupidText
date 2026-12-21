@@ -30,7 +30,9 @@ $scriptsNode = 'node --test ".github/scripts/*.test.mjs"'
 $workerNode = 'node --test "worker/*.test.mjs"'
 $toolsNode = 'node --test "tools/**/*.test.mjs" ".claude/skills/**/*.test.mjs" tests/skill-size.test.mjs'
 $toolsSelftests = 'pwsh -NoProfile -File tools/run-selftests-ci-form.ps1'
-$allGroups = @($dinoTests, $sharedTests, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $toolsSelftests)   # the list's own order: what an unknown or unreadable change prints
+$desktopOpenBook = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book'   # Slice 699 part D: desktop checks
+$desktopPageTurn = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn'
+$allGroups = @($dinoTests, $sharedTests, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $toolsSelftests, $desktopOpenBook, $desktopPageTurn)   # the list's own order: what an unknown or unreadable change prints
 
 # Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
 function Assert-NoRtst([string]$Name, [string[]]$Files) {
