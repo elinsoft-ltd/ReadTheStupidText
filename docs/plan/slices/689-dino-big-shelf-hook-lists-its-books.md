@@ -1,7 +1,7 @@
 ### Slice 689 — Dino: the big-shelf test hook lists its pretend books, so the iPhone subscription-end check can pass
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 **Touches:** `src/Dino/DinoReader.App/Testing/DinoTestCommands.BigShelf.cs`, `.maestro/dino/ios-subscription-flip.yaml`, `.maestro/dino/ios-reorder-big-shelf.yaml`, `.maestro/dino/ios-store-prices-retry.yaml`, `.maestro/dino/dino-plus-page.yaml`, `.maestro/dino/store-not-for-sale.yaml`, `.maestro/dino/ios-store-not-for-sale.yaml` (new), `tools/phone/checks/reorder-frames.ps1`
 
