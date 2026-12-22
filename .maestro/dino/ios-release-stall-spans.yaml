@@ -74,7 +74,7 @@ name: iOS Release spans, Store tab and two background returns
       id: GalleryLock
     timeout: 120000
 - runFlow:
-    file: helpers/pass-grown-up-gate.yaml
+    file: helpers/pass-grown-up-gate-ios.yaml
 # A Release build shows the one-time menu tip over the shelf after the first unlock; its scrim would swallow the Store tap, so close it first.
 - extendedWaitUntil:
     visible:
@@ -112,7 +112,7 @@ name: iOS Release spans, Store tab and two background returns
       - waitForAnimationToEnd:
           timeout: 5000
       - runFlow:
-          file: helpers/pass-grown-up-gate.yaml
+          file: helpers/pass-grown-up-gate-ios.yaml
       - tapOn:
           point: "50%,95%"
           waitToSettleTimeoutMs: 300

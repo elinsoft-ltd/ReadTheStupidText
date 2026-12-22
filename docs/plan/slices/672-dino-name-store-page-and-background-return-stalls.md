@@ -28,3 +28,5 @@ resume: (2026-12-22, housekeeping 8) the slice session ended with exit code 1 be
 - Skipped #5 (`reviews/s672-high.md`): "release_spans=true is accepted with the default flow, which needs test hooks a Release build lacks." - small, not promoted
 - Skipped #6 (`reviews/s672-high.md`): "An Android measuring build still includes google-services.json." - small, not promoted (a non-Debug Android build with DinoStallSpans is now refused by the finding 2 fix)
 - Skipped #7 (`reviews/s672-high.md`): "Comments still say Debug only for code that now compiles into the Release measuring build." - small, not promoted
+- Skipped #2 (`reviews/s672-gate-ios-medium-2.md`): "The sum regex /[0-9]+/g sums every number in the copied text, not exactly two (fork finding 3)." - small, not promoted
+- Skipped #3 (`reviews/s672-gate-ios-medium-2.md`): "The hold-step wait and question regex are English-only (fork finding 2)." - small, not promoted
