@@ -98,6 +98,9 @@ Per-language part template (parts A-G): each part, for its language `<xx>` (Slic
 **D. Korean (`ko`) with its font**
 **Touches, part D:** as the slice Touches, for `ko`, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`
 **Waits for:** A
+
+resume: (part D, 2026-12-21) another live session is working in `D:\ReadTheStupidText-worktrees\s664d` (branch `feat/s664d`, PR #2291 draft; last local commit fd825b0df, a merge of `origin/main`, with uncommitted files). Do not touch that worktree or branch from another session; do not remove it before its work is pushed.
+
 - [ ] **D1.** Bundle Noto Sans KR (OFL) and register it in `MauiProgram.cs` next to Fredoka, Andika and Vazirmatn; the reader, store pages and covers pick it for Korean text on Android, iOS and Windows (context7 for MAUI font registration first).
 - [ ] **D2.** App: the template for `ko`.
 - [ ] **D3.** Books: every book's `ko` translation and Gemini audio.
@@ -109,6 +112,8 @@ Per-language part template (parts A-G): each part, for its language `<xx>` (Slic
 - [x] **E1.** App: the template for `tr` (watch the dotted/dotless i in any upper/lower-case code: culture-invariant casing).
 - [x] **E2.** Books: every book's `tr` translation and Gemini audio.
 - [x] **E3.** Store listing `tr.md` (Play `tr-TR`, App Store `tr`, Microsoft `tr-tr`), worker allow-lists.
+
+resume: (part E, 2026-12-21) nothing is left uncommitted: PR #2292 and dino-content PR #9 are merged, and the `review read:` lines are under *Review (part E)*. What is left is *Not yet verified (part E)*; the small findings are planned in Slice 704 part E.
 
 *Built, part E (2026-12-20):*
 - App: the template for `tr` including `TurkishRules.cs` (new, adds the `İ`/`I` capitals of words starting `i`/`ı` with the `tr-TR` casing); `tr` resx files; store-caption font Andika; worker, site and Sonos allow-lists; Maestro flows `.maestro/dino/tr-language-onboarding-read.yaml` and `.maestro/dino/tr-read-book.yaml`.
@@ -288,6 +293,7 @@ resume: (STALE, 2026-12-21: #2212 merged 2026-12-18; kept as history) (part C) P
 - Every important finding of the three files is fixed; the small ones still open are listed below.
 
 #### Small review findings, part E (not fixed)
+Planned in Slice 704 part E (2026-12-21), with the banner date and the cut tab label.
 - src/Dino/DinoReader.Core/TurkishRules.cs:60 a real speaker is rejected when a listener with an apostrophe follows it, "dedi Pip Ayşe'ye" (reviews/664e-medium2.md #1)
 - src/Dino/DinoReader.Core/TurkishRules.cs:60 the apostrophe branch blocks every apostrophe suffix, not only the dative, and the title branch rejects a name that ends in a title plus a/e (reviews/664e-medium2.md #2)
 - src/Dino/DinoReader.App/HeadingText.cs:15 only `tr` gets the hand i/ı mapping; Azerbaijani and Crimean Tatar share the pairs (reviews/664e-medium2.md #3)
