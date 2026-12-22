@@ -32,10 +32,37 @@ Owner, 2026-12-21, on whether this code needs a decision before it goes: "if the
 **Touches, part B:** `src/Shared/Sirous.Reading.Application/Images/Ocr/TextRegions.cs`, `src/Shared/Sirous.Reading.Application/Images/Ocr/RegionClass.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `tests/Shared/Shared.Tests/TextRegionsTests.cs`, `tests/Shared/Shared.Tests/HighlightCheckTextTests.cs`, `tests/Shared/Shared.Tests/FarsiDropAcceptanceTests.cs`, `tests/Dino/DinoReader.Tests/LocalizedUiClickTests.cs`, `tests/Dino/DinoReader.Tests/LeanSharedSwitchesTests.cs`, `tests/Dino/DinoReader.Tests/AudioClipManifestTests.cs`
 **Waits for:** none
 
-- [ ] **B1.** `TextRegions` with `TextRegionsTests` (6); `RegionClass` goes too if only `TextRegions` uses it.
-- [ ] **B2.** `LocalizedUiClickTests` (3): its key list is empty (`LocalizedUiClickTests.cs:9`) and so is `ClickWorded` (`AppResources.cs:62`). Delete the tests, the empty set and the branch at `AppResources.cs:45` that reads it.
-- [ ] **B3.** `FarsiDropAcceptanceTests` (1): it returns at once unless `RTST_FA_PACK_DIR` is set (lines 50-54) and nothing sets it. Delete. `HighlightCheckTextTests` (5): it guards the text of a phone check that exists only for RTST. Delete. `LeanSharedSwitchesTests.cs:31` and `:52` (2 methods, 8 rows): they guard only the RTST phone project. Delete those two methods.
-- [ ] **B4.** `AudioClipManifestTests.cs:79` (`ABookInTheStillToCleanList_StillHasAnOrphan_SoTheListOnlyShrinks`): read `BooksStillWithOrphans`; if it is empty, delete this test and the list, and make `EveryClipFile_HasAManifestEntry` check every book.
+- [x] **B1.** `TextRegions` with `TextRegionsTests` (6); `RegionClass` goes too if only `TextRegions` uses it.
+- [x] **B2.** `LocalizedUiClickTests` (3): its key list is empty (`LocalizedUiClickTests.cs:9`) and so is `ClickWorded` (`AppResources.cs:62`). Delete the tests, the empty set and the branch at `AppResources.cs:45` that reads it.
+- [x] **B3.** `FarsiDropAcceptanceTests` (1): it returns at once unless `RTST_FA_PACK_DIR` is set (lines 50-54) and nothing sets it. Delete. `HighlightCheckTextTests` (5): it guards the text of a phone check that exists only for RTST. Delete. `LeanSharedSwitchesTests.cs:31` and `:52` (2 methods, 8 rows): they guard only the RTST phone project. Delete those two methods.
+- [x] **B4.** `AudioClipManifestTests.cs:79` (`ABookInTheStillToCleanList_StillHasAnOrphan_SoTheListOnlyShrinks`): read `BooksStillWithOrphans`; if it is empty, delete this test and the list, and make `EveryClipFile_HasAManifestEntry` check every book.
+
+*Changed while building (part B):*
+- Deleted `TextRegions.cs`, `RegionClass.cs` (only `TextRegions` used it), `TextRegionsTests`, `LocalizedUiClickTests`, `FarsiDropAcceptanceTests` and `HighlightCheckTextTests`.
+- `AppResources.cs` lost `ClickWorded`, `ClickSuffix` and the branch that read them.
+- `LeanSharedSwitchesTests` lost the two RTST methods and their helper.
+- `BooksStillWithOrphans` was empty: `AudioClipManifestTests` lost the list and its test, and the remaining test is renamed `EveryClipFile_HasAManifestEntry`.
+- Test method counts (`git grep -c -E '^\s*\[(Fact|Theory)\b' -- tests/<project>`, summed): `DinoReader.Tests` 3896 before, 3890 after; `Shared.Tests` 1176 before, 1164 after.
+- `ReadTheStupidText.slnx` builds with 0 errors; the `test-map.mjs run` exit was 0 (record `D:/ReadTheStupidText-worktrees/reviews/s702b-tests.json`).
+- No device check: removing an empty-set branch changes nothing a user sees.
+
+## Review
+
+`D:/ReadTheStupidText-worktrees/reviews/s702b-high.md`: Important findings: 0.
+
+`D:/ReadTheStupidText-worktrees/reviews/s702b-check.md` (level medium): 0 important, 2 small, none fixed.
+
+*From review (part B):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s702b-high.md` findings 2/2 "this change deletes that test class"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s702b-high.md`): "The folder rule still says `LocalizedUiClickTests` covers every feature string set" - `src/Dino/DinoReader.App/CLAUDE.md` is in part A's Touches, and small findings are not fixed in the PR that found them.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s702b-high.md`): "Comments still describe the removed `...Click` twins" - outside part B's Touches, and small findings are not fixed in the PR that found them.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s702b-check.md` findings 2/2 "which this branch deletes"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s702b-check.md`): "The folder rule still names `LocalizedUiClickTests`" - rated small, not fixed here.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s702b-check.md`): "still describe the removed `...Click` twins" - rated small, not fixed here.
+
+#### Small review findings (not fixed)
+- src/Dino/DinoReader.App/CLAUDE.md:118 the folder rule still names `LocalizedUiClickTests`, which part B deleted (reviews/s702b-high.md #1)
+- src/Dino/DinoReader.App/App.xaml.cs:36 this comment and the older comments in `AppResources*.resx` still describe the removed `...Click` twins (reviews/s702b-high.md #2)
 
 **Not in this slice.**
 - The test classes of shared code that only RTST reaches (about 165 tests by the audit's estimate: updates, voice pack setup, OCR, documents, speech): the RTST code stays in the repo (root `CLAUDE.md`), so its tests stay. Slice 699 part E stops them running for Dino changes.

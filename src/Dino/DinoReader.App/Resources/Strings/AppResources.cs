@@ -40,9 +40,9 @@ public static partial class AppResources
 
 	private static string Lookup(ResourceManager set, string key, CultureInfo culture) => set.GetString(key, culture) ?? key;
 
-	// On the Windows head a worded-for-desktop string is read from its twin: "...Click" for the tap hints, "...Windows" for a hint that names the keyboard (Slice 235 part C).
+	// On the Windows head a hint that names the keyboard is read from its "...Windows" twin (Slice 235 part C).
 	private static string DesktopKey(string key) =>
-		ClickWorded.Contains(key) ? key + ClickSuffix : KeyboardWorded.Contains(key) ? key + KeyboardSuffix : key;
+		KeyboardWorded.Contains(key) ? key + KeyboardSuffix : key;
 
 	private const string KeyboardSuffix = "Windows";
 
@@ -50,16 +50,10 @@ public static partial class AppResources
 	private static readonly HashSet<string> KeyboardWorded = [nameof(Speed_Sub)];
 
 	/// <summary>
-	/// True on the Windows head (set once at start-up, Slice 235 part B): a few hints say "Tap" on a phone and "Click" at a desktop window. Each has a second string named
-	/// <c>&lt;key&gt;Click</c>, written out in every language, which the plain property returns when this is on. False everywhere else, so phones and tablets read what they always did.
+	/// True on the Windows head (set once at start-up, Slice 235 part B): a hint that names the keyboard has a second string named <c>&lt;key&gt;Windows</c>, written out in every
+	/// language, which the plain property returns when this is on. False everywhere else, so phones and tablets read what they always did.
 	/// </summary>
 	public static bool UseClickWording { get; set; }
-
-	private const string ClickSuffix = "Click";
-
-	// The strings that say "Tap" and have a "...Click" twin; <see cref="Get"/> swaps to the twin when <see cref="UseClickWording"/> is on.
-	// Slice 418: none now (the corner's note went with the corner; the mock's Windows frames keep "Tap to lock").
-	private static readonly HashSet<string> ClickWorded = [];
 
 	/// <summary>The string for <paramref name="key"/> in <paramref name="culture"/> (a story's language, say), falling back to English.</summary>
 	public static string For(string key, CultureInfo culture) => Lookup(Manager, key, culture);
