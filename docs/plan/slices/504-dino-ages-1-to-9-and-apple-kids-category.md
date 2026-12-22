@@ -34,7 +34,7 @@ The owner then decided Dino is for children aged **1 to 9** (was 3 to 9) and agr
 - Sonos builds "Ages 3–5" from the per-book range (`worker/sonos.ts:264`, `worker/sonos-labels.ts:110`).
 - Third-party SDKs: only Play App Update and Play Billing (`DinoReader.App.csproj:173,175`); crash reports and usage counts are our own Worker. Purchases sit behind `GrownUpGate` (Slice 346). Not traced call by call: the Launcher calls in `AndroidPurchases.cs:114,116`, `IosPurchases.cs:122,203`, `WindowsPurchases.cs:79,223`, `StorePage.xaml.cs:599,602`, and `SonosLinkPage.xaml.cs:165` (opened from a Sonos link code, `App.xaml.cs:110-116`).
 - Places that say 3-9: 8 lines in `.claude` agents and skills, the Dino store listing files (App Store, Play, Microsoft, subscriptions, about 11 language files in digits; `ja` and `ar` need a by-hand read), `captions.json:89` (screenshot 6, asserted by `tools/emulator/test-store-captions.ps1:70`), `site/dino/index.html:8,119,121`, `site/dino/privacy.html:32`, Sonos service text (Slice 283:211) and shelves (Slice 437), the LinkedIn post draft.
-- Google Play's target-audience age groups are not recorded in the repo: read them in Play Console before item 6.
+- Google Play target audience (read in Play Console 2026-12-21): "5 and under", "6-8" and "9-12" selected; managed publishing off; Closed testing Alpha 1.149.0 in review.
 
 ## Work
 
@@ -58,13 +58,13 @@ The owner then decided Dino is for children aged **1 to 9** (was 3 to 9) and agr
   - [x] 8a. App Store, done on the owner's "go" (2026-12-05 ~21:30Z): age rating `kidsAgeBand` FIVE_AND_UNDER (Made for Kids); the 1-to-9 promo text and description in all 16 locales, read back equal; version 1.137.2 renamed 1.137.3 with build 20261205.204816 attached; review submission b4e2d2c3-c545-48c5-850a-01fbf1143bf5 submitted 22:00:42Z, version WAITING_FOR_REVIEW; the old rejected submission 86dc1e04 is now COMPLETE.
   - [x] 8b. Google Play, done on the same go: edit committed with ERROR_IF_IN_REVIEW (nothing was in review; production is 1.136.0), full description pushed to all 17 locales, read back 17/17 equal. The 11 repo listing files under `docs/store-listings/dino/` still said "3 TO 9"; fixed in this branch (`fix/s504-listing-ages`).
   - moved out: 8c. (MOVED OUT 2026-12-08 to a Watch line; does not hold this slice) Microsoft: not written. Draft 1152921505702585470 is in Certification and a write would replace it. *Watch:* once that certification ends, push the 1-to-9 text to Partner Center (only on the owner's own message that turn).
-  - moved out: 8d. (MOVED OUT 2026-12-08 to Outstanding work; does not hold this slice) Owner steps (below, *Not yet verified*): the reply on the rejection thread and the Play target audience; the API has no endpoint for either.
+  - moved out: 8d. (MOVED OUT 2026-12-08 to Outstanding work; does not hold this slice) Owner steps (below, *Not yet verified*): the reply on the rejection thread and the Play target audience; the API has no endpoint for either. Play target audience done: read in Play Console 2026-12-21, "5 and under", "6-8" and "9-12" were already selected; nothing changed, saved or sent.
   - Screenshots were not pushed; they await the shot 6 retake (item 7c, in *Not yet verified*).
   - Note: `docs/store-listings/dino/de.md`'s App Store description says "Dino Book Reader" while the live listing says "Dino"; not pushed, follow-up. All non-English store text is machine-written, no native read.
 
 ## Part B. Run it and get the results (added 2026-12-21; the slice is done only when the retaken screenshots are checked and pushed)
 
-Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply and the Play target audience, owner steps) stay as they are in plan.md.
+Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply, owner step; the Play target audience is done, 2026-12-21) stay as they are in plan.md.
 
 - [ ] B1. Run the four flows that call `lock-countdown mode=hide`: `store-shot-phone` and `store-shot-tablet` through `tools/emulator/store-screenshots.ps1` (Android emulator or the S21), `store-shot-ios-6-ages` and `store-shot-ios-duo-6-ages` on macOS CI (`gh workflow run dinoreader-ios-sim.yml` for the iPhone 6.9" and iPad 13" shot 6, and `-f duo_store_shots=true` for Duo). **Verify:** each run's id and conclusion, the four shot 6 PNGs listed with sizes, and the log line `HOOK lock-countdown ok hide` quoted from each run.
 - [ ] B2. Retake shot 6 for phone, tablet, iphone-6.9 and ipad-13 and look at each PNG. **Verify:** every file viewed; no "Unlocked" seconds anywhere in it (one line per file in this slice).
@@ -112,7 +112,7 @@ Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply and t
 
 #### Open lines
 
-- Store pushes: App Store text and Play text done 2026-12-05 (item 8a, 8b). Not done: Microsoft text (8c, Watch below), Play target audience and screenshots.
+- Store pushes: App Store text and Play text done 2026-12-05 (item 8a, 8b). Not done: Microsoft text (8c, Watch below) and screenshots. Play target audience done: read in Play Console 2026-12-21, "5 and under", "6-8" and "9-12" were already selected; nothing changed, saved or sent.
 - Apple "Made for Kids" and band "5 and under": set (8a). The reply on the rejection thread is an owner step (below).
 - iOS resubmitted as 1.137.3 (8a); Apple REJECTED it (read 2026-12-09, submission b4e2d2c3 UNRESOLVED_ISSUES); follow-up moved to a proposed new slice, see the 2026-12-09 note.
 - Screenshots with the new caption "For ages 1 to 9. No ads." are not re-rendered: Part B, B3.
@@ -125,7 +125,7 @@ Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply and t
 - [owner] Kids-category sentence on `site/dino/privacy.html` (5.1.4 wording not checked); `ja`, `ar`, `fa` store text read by hand.
 - [owner] Store writes and live read-back (item 8): App Store and Google Play text read back equal (8a, 8b); Apple's review answer is open (WAITING_FOR_REVIEW); Microsoft not written (8c).
 - [owner] (a) Reply on the rejection thread https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/86dc1e04-fbc5-4db2-b774-89ba0823f880 saying: Kids category, age band 5 and under, and 1.137.3 adds the parental gates (the API has no endpoint). Goes to `docs/plan/unverified.md` as a `**You:**` line in the index pass.
-- [owner] (b) Play Console App content > Target audience set to include ages under 5 and 5-8 (no Publisher API endpoint): https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview . Goes to `docs/plan/unverified.md` as a `**You:**` line in the index pass.
+- (b) Play Console App content > Target audience (no Publisher API endpoint), done: read in Play Console 2026-12-21, "5 and under", "6-8" and "9-12" were already selected; nothing changed, saved or sent (Claude in the owner's Chrome, at the owner's request).
 - [owner] `de.md` App Store description says "Dino Book Reader", live says "Dino"; all non-English store text is machine-written with no native read.
 
 - Done 2026-12-06: the Sonos portal Service Summary (en-US, Localization Resources of the sandbox integration "Dino Book Reader") now reads "Gentle picture-book stories for children aged 1 to 9, read aloud with a voice for every character." and saved; the Service Description and Promo name no ages (Claude in the owner's Chrome).

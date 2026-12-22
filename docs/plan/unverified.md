@@ -47,6 +47,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 697: Dino: a content-only pull request runs the clip checks ([slice](slices/697-dino-content-only-pr-skips-clip-orphan-test.md))
+- [chrome] The `dino-content` job has not run in CI yet; check it after merge on the first pull request that changes `content.lock`.
+- [chrome] A scratch PR that adds one stray clip file and changes only `content.lock` fails the content check (needs a real PR after merge; not run).
+
 ### Slice 664: Dino: seven new languages, parts E (Turkish) and F (Romanian) ([slice](slices/664-dino-seven-new-languages.md))
 - [phone] Part E: only the `tr-language-onboarding-read` flow ran on the S21; no other Turkish flow was run.
 - [phone] Part E: after the merge with the Romanian work (2026-12-21) no phone or Windows build was run; the unit tests of the touched areas passed.
@@ -61,6 +65,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The lock badge's drawn position and tap target at several real tile sizes (placement is 22% of the cover height as before; only `LockBadgePlacementTests` covers it).
 - [phone] The item 4 `LockChip` step beyond that one run.
 - [phone] `.maestro/dino/dino-landscape-settings.yaml` line 67 asserts `LockChip` with a sub page open sideways and should fail on a phone rail (use `GalleryLock`; outside the slice's Touches, not edited, not run).
+
+### Slice 689: Dino: the big-shelf test hook lists its pretend books ([slice](slices/689-dino-big-shelf-hook-lists-its-books.md))
+- [cloud] `.maestro/dino/ios-store-not-for-sale.yaml` on the iOS simulator: run 50706496081 failed (429 s, log inconclusive, app launch 4.4 min) and one rerun, 50708924190, passed. It was called a simulator flake; the cause is not proven.
 
 ### Slice 665: Dino: reorder mode, half-second hold drags, quick swipe scrolls ([slice](slices/665-dino-reorder-hold-to-drag-swipe-scrolls.md))
 - [cloud] iOS simulator run of `dinoreader-ios-sim.yml` with the updated reorder flow (the sim hook never reaches the long-press recogniser, so it checks only the quick swipe). Merged with [skip ci] (#2323), so the build is not live until a merge to main without it.
@@ -139,6 +146,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] No cream safe-area strips at top and bottom on the iPhone 11 Pro Max simulator, and the lock overlay inset is right (item 4).
 - [cloud] The app follows a system light/dark change on the iOS simulator run in CI: toggle the appearance, the app switches (item 7, `IosSystemTheme`).
 - [cloud] Toggling system appearance in the iOS simulator makes the app follow (item 7).
+- [owner] **You:** create one routine on the claude-b account for cloud builds (optional) | open https://claude.ai/code/routines, New routine, Default environment, any name, Save, never run it
 
 ### Slice 666: Dino: a sold book opens only if bought or subscribed, old shelf copies included ([slice](slices/666-dino-paid-books-need-purchase.md))
 - [phone] Seagull ownership after launch and after Restore purchases on the Play test account (the debug package cannot reach it).
@@ -262,6 +270,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Items 2 and 3, iOS part: the iOS simulator CI run (or a device) reading the `[Start]` lines and the `[Main]` `since=setup` stall lines in `layout-trace.log`, and a Release number for iOS. The S21 part is done (see the slice's Findings). A later session reads the CI run. (live check 2026-12-13: unreachable: the simulator job log prints no `[Start]` or `since=setup` lines, run 49101136167)
 
 ### Slice 572: Dino: store books fall back from pre-made audio in production ([slice](slices/572-dino-premade-audio-fallbacks-in-production.md))
+- [session] **Watch** (restored 2026-12-21 by Slice 700; it closes only at zero fallbacks): the fix is in dino-v1.139.4 (PRs #1969, #1972). `dino_usage` read with `analytics-query` on 2026-12-21, app 1.139.4 and later, last 14 days: `read_voice` 249 (weighted), `premade_audio` fallbacks 10, all on 1.140.4 and all `premade_audio:no_pack`. Not met: rerun the query (token and account: docs/plan/notes/2026-12-13-outstanding-detail.md) and find why those reads had no pack. All 10 `premade_audio` fallbacks came from one session (Android, UK, Farsi interface, two Farsi books, version 1.140.4, 2026-12-19 00:23 to 00:27 UTC).
 - [session] Item 1: en `61bb25b8` (paid; the pack answers 402 without an entitlement) was not compared; the other seven named packs were.
 - [phone] Item 4: `missedPosition` on a real fallback row (a build with this change, a mismatching read, then `double11` read back with `analytics-query` on a `premade_audio` fallback row) is only covered by unit and Worker tests, not by a device or live row; the `StoryVoicing.ReportVoiceUsed` -> `ReadingCounts` wiring has no test of its own. The Worker change goes live by the normal deploy pipeline; the app part with the next release. (live check 2026-12-16: unreachable: `dino_usage` holds 114 `premade_audio` fallback rows in 14 days, all with `double9`/`double10`, but `double11` (missed position) is 0 on all of them, so no row with a real missed position was seen)
 

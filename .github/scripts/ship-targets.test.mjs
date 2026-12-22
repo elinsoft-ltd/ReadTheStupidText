@@ -144,6 +144,12 @@ const SUITE_CASES = [
     ['content.lock with a plan file still picks only that job', ['content.lock', 'docs/plan/slices/1-x.md'], { ...NO_JOBS, dinocontent: true }],
     ['a DinoReader.Core change picks dino-tests and both shared groups', ['src/Dino/DinoReader.Core/X.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
     ['Dino app code picks dino-tests and the shared groups (the guards scan it)', ['src/Dino/DinoReader.App/X.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
+    // Slice 699 part E: these pick area groups, not the whole projects; CI still runs the whole projects for them until part F.
+    ...[
+        'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs',
+        'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs',
+        'src/Dino/DinoReader.App/MauiProgram.cs',
+    ].map((file) => [`an area or startup file starts the Dino and shared jobs: ${file}`, [file], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }]),
     ['a change to the Dino tests alone picks dino-tests only', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], { ...NO_JOBS, dinotests: true }],
     ['a change to the shared tests picks both shared groups', ['tests/Shared/Shared.Tests/X.cs'], { ...NO_JOBS, shared: true, sharedwindows: true }],
     ['a change to the shared Windows tests picks only shared-windows-tests', ['tests/Shared/Shared.Windows.Tests/X.cs'], { ...NO_JOBS, sharedwindows: true }],
@@ -378,10 +384,12 @@ for (const [file, groups] of Object.entries(PR_TARGETS)) {
 // Slice 699 part C2: the pull_request.paths of a workflow whose jobs read the test list are only a coarse trigger, but they must not be narrower than the list:
 // a file the list sends to one of the workflow's groups must start the workflow, or its job never runs (the old derivation from GROUPS checked the same thing).
 // `select` then asks the list which jobs run. Needs git (the tracked files); the paths are GitHub's (the last matching pattern decides).
+// Each workflow with the rule that says which picked groups start one of its jobs (JOB_GROUPS, so area groups count too, Slice 699 part E).
+const startsAny = (...jobs) => (group) => jobs.some((job) => JOB_GROUPS[job](group));
 const LIST_WORKFLOWS = {
-    'tests.yml': ['shared-tests', 'shared-windows-tests', 'dino-content'],
-    'dinoreader.yml': ['dino-tests'],
-    'tools-selftests.yml': ['tools-selftests'],
+    'tests.yml': startsAny('shared', 'sharedwindows', 'dinocontent'),
+    'dinoreader.yml': startsAny('dinotests'),
+    'tools-selftests.yml': (group) => group.startsWith('tools-selftests-'),
 };
 const LIST_REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -404,16 +412,16 @@ function trackedFilesPicked() {
     }
 }
 
-for (const [file, groups] of Object.entries(LIST_WORKFLOWS)) {
-    test(`${file}: pull_request.paths start the workflow for every file the test list sends to ${groups.join(', ')} (Slice 699 C2)`, () => {
+for (const [file, startsWorkflow] of Object.entries(LIST_WORKFLOWS)) {
+    test(`${file}: pull_request.paths start the workflow for every file the test list sends to its jobs (Slice 699 C2)`, () => {
         const paths = readPullRequestPaths(file);
         const own = `.github/workflows/${file}`;
         const missed = new Set();
-        for (const entry of trackedFilesPicked().filter((picked) => groups.includes(picked.group))) {
+        for (const entry of trackedFilesPicked().filter((picked) => startsWorkflow(picked.group))) {
             // src/Rtst/** is on the list only for the repo-wide guards that scan src/; RTST is dropped (Slice 507, 616) and its pull requests start no workflow on purpose.
             for (const path of entry.files) if (path !== own && !path.startsWith('src/Rtst/') && !pushRuns(paths, path)) missed.add(path);
         }
-        assert.deepEqual([...missed].sort(), [], `${file} would not start for these files although the list picks ${groups.join(' or ')} for them: add a path to its pull_request.paths, or change their line in .claude/test-map.json`);
+        assert.deepEqual([...missed].sort(), [], `${file} would not start for these files although the list picks one of its jobs' groups for them: add a path to its pull_request.paths, or change their line in .claude/test-map.json`);
     });
 }
 

@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+// Slice 699 part E2: holds the area groups of the test list (the groups whose command filters one .NET test project by class) to the source.
+//   (no flag)   print each area group's source files and test classes; exit 1 on a problem
+//   --write     add to the area groups the classes problems (b) and (c) name, then check again
+// Fails when (a) a test class of DinoReader.Tests is in no area group, (b) a test class names a type declared in a source file under
+// src/, or the file itself, and the file's line does not run that class, or (c) a test class that reads source files is not in
+// dino-scanners. One step only: what a type uses in turn is not followed. It also fails when a filter value matches no test class
+// (the runner would report zero tests), or when a quoted filter value is glued to the next argument.
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
+import { LIST_PATH, lineKind, readList, resolveFile, trackedFiles } from './test-map.mjs';
+
+export const PROJECTS = { dino: 'tests/Dino/DinoReader.Tests/', shared: 'tests/Shared/Shared.Tests/' };
+/** The project whose every test class must be in an area group (check a). */
+const COVERED_PROJECT = PROJECTS.dino;
+const SOURCE_ROOT = 'src/';
+const SKIPPED_SOURCE = 'src/Rtst/';
+const FILTER = /--filter(-not)?-class "([^"]+)"/g;
+/** A quoted filter value with no space after it: the shell joins it and the next argument into one value. */
+const GLUED_FILTER = /--filter[\w-]* "[^"]*"(?=\S)/g;
+const TYPE_DECLARATION =/\b(?:class|interface|enum|struct|record(?:\s+(?:class|struct))?)\s+([A-Z]\w*)/;
+const TEST_ATTRIBUTE = /^\s*\[(?:\w+)?(?:Fact|Theory)\b/m;
+
+/** A comment, a raw string, a verbatim string, a plain string or a char; groups 1, 3 and 4 hold the `$` signs of a string. */
+const PROSE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(\$*)("{3,})[\s\S]*?\2|(\$*@\$*)"(?:""|[^"])*"|(\$*)"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'/g;
+
+/** The expressions of an interpolated string, which are code: what follows as many `{` as the string has `$`, up to the next brace. */
+function holes(literal, dollars) {
+    const text = dollars === 1 ? literal.replaceAll('{{', ' ') : literal;
+    const hole = new RegExp(`\\{{${dollars}}([^{}]*)`, 'g');
+    return [...text.matchAll(hole)].map((m) => stripProse(m[1])).join(' ');
+}
+
+/** C# without comments and string or char literals, so a name in prose or in a path is not a use of a type. Interpolation holes stay. */
+export function stripProse(text) {
+    return text.replace(PROSE, (literal, raw, _quotes, verbatim, plain) => {
+        const dollars = (raw ?? verbatim ?? plain ?? '').split('$').length - 1;
+        return dollars ? ` ${holes(literal, dollars)} ` : ' ';
+    });
+}
+
+/** C# without comments only: the strings stay, so the files a test reads are still named. */
+const stripComments = (text) => text.replace(PROSE, (literal) => (literal.startsWith('//') || literal.startsWith('/*') ? ' ' : literal));
+
+/** The area group that holds every class reading source files as text: their asserts can break on any edit of what they read. */
+const SCANNER_GROUP = 'dino-scanners';
+/** A test reads source as text: it builds a path under src, or goes through the reading screen's source helper. */
+const READS_SOURCE = /"src["\/\\]|\bReadingSources\./;
+
+/** The top-level types of one file: a nested type is reached through its outer type. */
+export function declaredTypes(code) {
+    const blockNamespace = /^\s*namespace\s+[\w.]+\s*$/m.test(code) || /^\s*namespace\s+[\w.]+\s*\{/m.test(code);
+    const indent = blockNamespace ? /^(?: {4}|\t)?(?=\S)/ : /^(?=\S)/;
+    const names = code.split(/\r?\n/).filter((line) => indent.test(line)).map((line) => line.match(TYPE_DECLARATION)?.[1]);
+    return [...new Set(names.filter(Boolean))];
+}
+
+const namespaceOf = (code) => code.match(/^\s*namespace\s+([\w.]+)/m)?.[1] ?? '';
+
+/** Test classes of one project: full name -> the code and raw text of every file that declares a part of it. */
+export function testClasses(files, read, project) {
+    const classes = new Map();
+    for (const file of files.filter((f) => f.startsWith(project) && f.endsWith('.cs'))) {
+        const raw = read(file);
+        const code = stripProse(raw);
+        for (const name of declaredTypes(code)) {
+            const full = `${namespaceOf(code)}.${name}`;
+            const entry = classes.get(full) ?? { project, code: '', raw: '', hasTests: false };
+            entry.code += code;
+            entry.raw += raw;
+            entry.hasTests ||= TEST_ATTRIBUTE.test(code) && new RegExp(`\\b(?:class|record)\\s+${name}\\b`).test(code);
+            classes.set(full, entry);
+        }
+    }
+    return new Map([...classes].filter(([, entry]) => entry.hasTests));
+}
+
+export const matchesClass = (pattern, name) => {
+    const start = pattern.startsWith('*');
+    const end = pattern.endsWith('*');
+    const text = pattern.slice(start ? 1 : 0, end ? -1 : undefined);
+    if (start && end) return name.includes(text);
+    if (start) return name.endsWith(text);
+    return end ? name.startsWith(text) : name === text;
+};
+
+/** The class filter of a group's command, or null for a group that is not an area group (a whole project, a script). */
+export function filterOf(command) {
+    const project = Object.values(PROJECTS).find((p) => command?.includes(`dotnet test ${p}`));
+    const found = [...(command ?? '').matchAll(FILTER)];
+    if (!project || !found.length) return null;
+    return { project, excluding: Boolean(found[0][1]), patterns: found.map((m) => m[2]) };
+}
+
+export function classesIn(filter, classes) {
+    const names = [...classes].filter(([, c]) => c.project === filter.project).map(([name]) => name);
+    return names.filter((name) => filter.patterns.some((p) => matchesClass(p, name)) !== filter.excluding);
+}
+
+/** What each group of the list runs, as far as test classes go: an area group its classes, a whole-project group every class. */
+function groupContents(list, classes) {
+    const contents = new Map();
+    for (const [group, { command }] of Object.entries(list.groups)) {
+        const filter = filterOf(command);
+        if (filter) contents.set(group, new Set(classesIn(filter, classes)));
+        else {
+            const project = Object.values(PROJECTS).find((p) => command?.startsWith(`dotnet test ${p}`));
+            if (project) contents.set(group, new Set([...classes].filter(([, c]) => c.project === project).map(([name]) => name)));
+        }
+    }
+    return contents;
+}
+
+const groupsOfLine = (line) => (lineKind(line) === 'none' ? [] : line[lineKind(line)]);
+
+/** For each source file: the groups its lines run. */
+function sourceLines(list, files) {
+    const sources = files.filter((f) => f.startsWith(SOURCE_ROOT) && !f.startsWith(SKIPPED_SOURCE) && f.endsWith('.cs'));
+    return new Map(sources.map((file) => {
+        const resolved = resolveFile(list.rules, file);
+        if (resolved.unknown) return [file, null]; // an unknown file runs every group
+        return [file, { groups: resolved.lines.flatMap(groupsOfLine) }];
+    }));
+}
+
+/** Shared.Tests references no Dino project and links no Dino file, so a shared class naming a Dino type means its own type of that name. */
+const canCompile = (project, file) => !(project === PROJECTS.shared && file.startsWith('src/Dino/'));
+
+const identifiers = (code) =>new Set(code.match(/\b[A-Za-z_]\w*\b/g) ?? []);
+
+/**
+ * Every (b) violation: a class that names a file's type, or the file itself, and is not run by the file's groups.
+ * A type counts only where the class can compile it; a file name counts in any project, since a scanner reads the file as text.
+ */
+function missedClasses(list, files, read, classes) {
+    const contents = groupContents(list, classes);
+    const names = [...classes].map(([name, c]) => ({ name, project: c.project, used: identifiers(c.code), text: stripComments(c.raw) }));
+    const missed = [];
+    for (const [file, line] of sourceLines(list, files)) {
+        if (!line) continue;
+        const types = declaredTypes(stripProse(read(file)));
+        const base = posix.basename(file);
+        const fileName = new RegExp(`\\b${base.replace(/\./g, '\\.')}`);
+        for (const { name, project, used, text } of names) {
+            const type = canCompile(project, file) ? types.find((t) => used.has(t)) : undefined;
+            const named = type ?? (fileName.test(text) ? base : null);
+            if (named && !line.groups.some((g) => contents.get(g)?.has(name))) missed.push({ file, name, named, groups: line.groups });
+        }
+    }
+    return missed;
+}
+
+/** Every (c) violation: a Dino test class that reads source as text and is not in the scanner group, in a list that has one. */
+function unscanned(list, classes) {
+    const filter = filterOf(list.groups[SCANNER_GROUP]?.command);
+    if (!filter) return [];
+    const held = new Set(classesIn(filter, classes));
+    return [...classes]
+        .filter(([name, c]) => c.project === COVERED_PROJECT && name.endsWith('Tests') && !held.has(name) && READS_SOURCE.test(stripComments(c.raw)))
+        .map(([name]) => name);
+}
+
+export function areaProblems(list, files, read) {
+    const classes = new Map(Object.values(PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
+    const filters = Object.entries(list.groups).map(([group, g]) => [group, filterOf(g.command)]).filter(([, f]) => f);
+    const stale = filters.flatMap(([group, f]) => f.patterns
+        .filter((p) => ![...classes].some(([name, c]) => c.project === f.project && matchesClass(p, name)))
+        .map((p) => `group ${group}: the filter ${p} matches no test class`));
+    const glued = Object.entries(list.groups).flatMap(([group, g]) => (g.command?.match(GLUED_FILTER) ?? [])
+        .map((found) => `group ${group}: ${found} is glued to the next argument`));
+    const covered = new Set(filters.filter(([, f]) => !f.excluding).flatMap(([, f]) => classesIn(f, classes)));
+    const ungrouped = [...classes].filter(([name, c]) => c.project === COVERED_PROJECT && !covered.has(name)).map(([name]) => `${name} is in no area group`);
+    const missed = missedClasses(list, files, read, classes)
+        .map((m) => `${m.name} names ${m.named} of ${m.file}, but its line (${m.groups.join(', ') || 'no tests'}) does not run that class`);
+    const readers = unscanned(list, classes).map((name) => `${name} reads source files, but is not in ${SCANNER_GROUP}`);
+    return [...glued, ...stale, ...ungrouped, ...missed, ...readers];
+}
+
+/** The class lists --write adds: each missed class goes to the first area group of the file's line that filters its project. */
+export function additions(list, files, read) {
+    const classes = new Map(Object.values(PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
+    const added = new Map();
+    for (const { name, groups } of missedClasses(list, files, read, classes)) {
+        const target = groups.filter((g) => {
+            const filter = filterOf(list.groups[g]?.command);
+            return filter && !filter.excluding && filter.project === classes.get(name).project;
+        }).at(0);
+        const already = groups.some((g) => added.get(g)?.has(name));
+        if (target && !already) added.set(target, (added.get(target) ?? new Set()).add(name));
+    }
+    const readers = unscanned(list, classes);
+    if (readers.length) added.set(SCANNER_GROUP, new Set([...(added.get(SCANNER_GROUP) ?? []), ...readers]));
+    return added;
+}
+
+function write(path, list, files, read) {
+    let text = readFileSync(path, 'utf8');
+    for (const [group, names] of additions(list, files, read)) {
+        const before = list.groups[group].command;
+        const after = before + [...names].sort().map((n) => ` --filter-class "${n}"`).join('');
+        text = text.replace(JSON.stringify(before), () => JSON.stringify(after));
+        console.log(`added to ${group}: ${[...names].sort().join(', ')}`);
+    }
+    writeFileSync(path, text);
+}
+
+function report(list, files, read) {
+    const classes = new Map(Object.values(PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
+    const lines = sourceLines(list, files);
+    for (const [group, { command }] of Object.entries(list.groups)) {
+        const filter = filterOf(command);
+        if (!filter) continue;
+        const sources = [...lines].filter(([, line]) => line?.groups.includes(group)).map(([file]) => file);
+        const names = classesIn(filter, classes).map((n) => n.slice(n.lastIndexOf('.') + 1));
+        console.log(`${group}: ${sources.length} source files, ${names.length} test classes\n  files: ${sources.join(', ')}\n  classes: ${names.join(', ')}`);
+    }
+}
+
+export function main(argv, root = resolve(fileURLToPath(new URL('../..', import.meta.url)))) {
+    const path = resolve(root, LIST_PATH);
+    const files = trackedFiles(root);
+    const cache = new Map();
+    const read = (file) => cache.get(file) ?? cache.set(file, readFileSync(resolve(root, file), 'utf8')).get(file);
+    if (argv.includes('--write')) write(path, readList(path), files, read);
+    const list = readList(path);
+    report(list, files, read);
+    const problems = areaProblems(list, files, read);
+    for (const p of problems) console.log(p);
+    if (problems.length) console.log(`${problems.length} problem(s) in ${LIST_PATH}`);
+    return problems.length ? 1 : 0;
+}
+
+if (isEntryPoint(import.meta.url)) process.exitCode = main(process.argv.slice(2));
