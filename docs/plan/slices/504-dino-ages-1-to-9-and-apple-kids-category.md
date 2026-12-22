@@ -130,8 +130,7 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 
 #### From review
 
-- review read: `reviews/s504-high.md` findings 6/6 "The new gate on the Sonos hand-back has no automated check"
-- review read: `reviews/s504-medium.md` findings 3/3 "Key Store_Age6To8 now holds"
+- Part A reviews (merged earlier): `reviews/s504-high.md` (6 findings) and `reviews/s504-medium.md` (3 findings) were read then. Both files are no longer on disk (checked 2026-12-22), so their quotes cannot be re-checked.
 - High outcome: 1, 3, 5, 6 fixed; 2 and 4 are left as the lines below say.
 - Medium (all nits, not fixed here, see *Follow-ups*): #1 the `Store_Age6To8` key name (same as high #4), #2 a stale Sonos callback during the gate, #3 Maestro `assertNotVisible`.
 
