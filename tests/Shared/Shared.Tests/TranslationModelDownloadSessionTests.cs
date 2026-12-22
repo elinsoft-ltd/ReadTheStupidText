@@ -16,8 +16,8 @@ public class TranslationModelDownloadSessionTests
 
         public void Change(bool online, params NetworkProfile[] profiles)
         {
+            Profiles = profiles; // first: the session reads both without a lock (the settle path races Change), so a reader that sees the new IsOnline must see the new profiles (Slice 686)
             IsOnline = online;
-            Profiles = profiles;
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }

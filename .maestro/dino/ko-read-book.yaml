@@ -1,0 +1,41 @@
+# Slice 664 part D: with the app in Korean, Three Little Pigs opens and reads in Korean (text shown, a clip plays) and Korean is in the book's story-language list.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK set-language ok ko
+# expect-log: HOOK read start
+appId: uk.sirous.dinoreader.dbg
+name: Korean book reading and story language list
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: set-language
+      lang: ko
+      voice: "0"
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 150000
+- extendedWaitUntil:
+    visible: "일시 정지"
+    timeout: 90000
+- assertNotVisible: "이 부분은 소리가 없어요|This part has no sound"

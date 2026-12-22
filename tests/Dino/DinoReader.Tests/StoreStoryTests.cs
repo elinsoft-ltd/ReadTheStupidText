@@ -142,50 +142,38 @@ public sealed class StoreStoryTests : IDisposable
         }
     }
 
-    public static TheoryData<string> Languages() => new(UiLanguage.Supported);
-
-    // The Lion and the Mouse (Slice 156): the book suggests the Friendly Giant for the Lion and the Squeaky Mouse for the Mouse ("her supper"). The mouse voice is a boy in
-    // English and Farsi, so there the suggestion clashes on gender and her traits pick a girl's young, squeaky voice instead.
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void TheLionAndTheMouse_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    // Each book's characters are stored with a gender. It does not depend on the language since the on-device voice rosters went (Slice 663a), so each book is checked once.
+    [Fact]
+    public void TheLionAndTheMouse_StoresEachCharacterWithItsGender()
     {
-        AssertEachIsPlayedByTheirGender(StoreBuilder.Build(Books.SpecOf("lion-and-mouse")), language, new Dictionary<string, Gender>
+        AssertEachIsStoredWithItsGender(StoreBuilder.Build(Books.SpecOf("lion-and-mouse")), new Dictionary<string, Gender>
         {
             ["Lion"] = Gender.Male, ["Mouse"] = Gender.Female,
         });
     }
 
-    // The roster's duckling voices are one gender per language, so the book chooses each voice (StarterVoices, Slice 156: mummy, piglet, bunny, bee, knight) with the gender, and Duckling
-    // and Dilly are ducks again. The app casts a language other than the story's afresh, carrying the animal settings and the book's choices; the story's language keeps its cast.
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void TheUglyDuckling_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    [Fact]
+    public void TheUglyDuckling_StoresEachCharacterWithItsGender()
     {
-        AssertEachIsPlayedByTheirGender(StoreBuilder.Build(Books.SpecOf("ugly-duckling")), language, new Dictionary<string, Gender>
+        AssertEachIsStoredWithItsGender(StoreBuilder.Build(Books.SpecOf("ugly-duckling")), new Dictionary<string, Gender>
         {
             ["Mother Duck"] = Gender.Female, ["Dilly"] = Gender.Female, ["Hen"] = Gender.Female, ["Duckling"] = Gender.Male, ["Swan"] = Gender.Male,
         });
     }
 
-    // Every roster's bear voices (bear, big bear, cub) are men's, so the builder stores Mama Bear as no animal (StarterAnimals): she is cast by gender, a woman's voice.
-    // Papa Bear and Baby Bear keep their bear voices and growl; Baby Bear is a boy cub ("he forgot to shut the door").
-    // Mum has no line, so the cast is exactly these four (the helper fails on any other character).
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void Goldilocks_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    // Baby Bear is a boy cub ("he forgot to shut the door"). Mum has no line, so the cast is exactly these four (the helper fails on any other character).
+    [Fact]
+    public void Goldilocks_StoresEachCharacterWithItsGender()
     {
-        AssertEachIsPlayedByTheirGender(StoreBuilder.Build(Books.SpecOf("goldilocks")), language, new Dictionary<string, Gender>
+        AssertEachIsStoredWithItsGender(StoreBuilder.Build(Books.SpecOf("goldilocks")), new Dictionary<string, Gender>
         {
             ["Goldilocks"] = Gender.Female, ["Mama Bear"] = Gender.Female, ["Papa Bear"] = Gender.Male, ["Baby Bear"] = Gender.Male,
         });
     }
 
-    // The Little Red Hen (Slices 121, 156): the roster's kitten and duckling voices are girls in most languages but boys in Farsi, Spanish and Portuguese. The book
-    // chooses each voice (StarterVoices: mummy, puppy, kitten, jester) with the gender, so Cat and Duck keep their animals and a suggestion of the wrong gender falls to the traits.
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void TheLittleRedHen_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    // The Little Red Hen (Slices 121, 156).
+    [Fact]
+    public void TheLittleRedHen_StoresEachCharacterWithItsGender()
     {
         var expected = new Dictionary<string, Gender>
         {
@@ -193,14 +181,12 @@ public sealed class StoreStoryTests : IDisposable
         };
 
         Story story = StoreBuilder.Build(Books.SpecOf("little-red-hen"));
-        AssertEachIsPlayedByTheirGender(story, language, expected);
+        AssertEachIsStoredWithItsGender(story, expected);
     }
 
-    // The Town Mouse and the Country Mouse (Slice 121): Town Mouse is "she" and Country Mouse "he", so the two friends sound different in every language (the
-    // stored English genders are checked too, since every other language is cast from them). Both are mice again since Slice 156: the book suggests bee and piglet.
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void TheTownMouseAndTheCountryMouse_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    // The Town Mouse and the Country Mouse (Slice 121): Town Mouse is "she" and Country Mouse "he", so the two friends sound different.
+    [Fact]
+    public void TheTownMouseAndTheCountryMouse_StoresEachCharacterWithItsGender()
     {
         Story story = StoreBuilder.Build(Books.SpecOf("town-mouse-country-mouse"));
         var expected = new Dictionary<string, Gender>
@@ -209,14 +195,12 @@ public sealed class StoreStoryTests : IDisposable
         };
 
         Assert.Equal(expected.Keys.Order(), story.Cast.Select(m => m.Name).Order());
-        Assert.All(story.Cast, m => Assert.True(m.Gender == expected[m.Name], $"{m.Name} is stored as {m.Gender}"));
-        AssertEachIsPlayedByTheirGender(story, language, expected);
+        AssertEachIsStoredWithItsGender(story, expected);
     }
 
     // X Marks the Treasure! (Slice 121): Kathryn, Izzy and Pancake Polly are girls, the Seagull is a "she" with no animal word the guesser knows, Billy is a boy.
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void XMarksTheTreasure_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    [Fact]
+    public void XMarksTheTreasure_StoresEachCharacterWithItsGender()
     {
         var expected = new Dictionary<string, Gender>
         {
@@ -224,15 +208,13 @@ public sealed class StoreStoryTests : IDisposable
         };
 
         Story story = StoreBuilder.Build(Books.SpecOf("x-marks-the-treasure"));
-        AssertEachIsPlayedByTheirGender(story, language, expected);
+        AssertEachIsStoredWithItsGender(story, expected);
     }
 
     // The Elves and the Shoemaker (Slice 121): two and two, the shoemaker Hans and the elf Nob are "he", his wife Greta and the elf Nib "she"; none is an
-    // animal. The book suggests knight, mummy, bee and piglet (Slice 156), which every language's roster has, so each keeps a voice of their gender (the stored
-    // English genders are checked too, since every other language is cast from them).
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void TheElvesAndTheShoemaker_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    // animal.
+    [Fact]
+    public void TheElvesAndTheShoemaker_StoresEachCharacterWithItsGender()
     {
         var expected = new Dictionary<string, Gender>
         {
@@ -241,15 +223,12 @@ public sealed class StoreStoryTests : IDisposable
 
         Story story = StoreBuilder.Build(Books.SpecOf("elves-and-shoemaker"));
         Assert.Equal(expected.Keys.Order(), story.Cast.Select(m => m.Name).Order());
-        Assert.All(story.Cast, m => Assert.True(m.Gender == expected[m.Name], $"{m.Name} is stored as {m.Gender}"));
-        AssertEachIsPlayedByTheirGender(story, language, expected);
+        AssertEachIsStoredWithItsGender(story, expected);
     }
 
-    // The Three Billy Goats Gruff (Slice 156): the three brothers and the Troll are all "he", so each gets a man's or boy's voice in every language (the book suggests
-    // piglet, knight, giant and troll; Farsi has no troll, so its Troll is matched by traits). The stored English genders are checked too.
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void TheThreeBillyGoatsGruff_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    // The Three Billy Goats Gruff (Slice 156): the three brothers and the Troll are all "he".
+    [Fact]
+    public void TheThreeBillyGoatsGruff_StoresEachCharacterWithItsGender()
     {
         var expected = new Dictionary<string, Gender>
         {
@@ -258,15 +237,12 @@ public sealed class StoreStoryTests : IDisposable
 
         Story story = StoreBuilder.Build(Books.SpecOf("billy-goats-gruff"));
         Assert.Equal(expected.Keys.Order(), story.Cast.Select(m => m.Name).Order());
-        Assert.All(story.Cast, m => Assert.True(m.Gender == expected[m.Name], $"{m.Name} is stored as {m.Gender}"));
-        AssertEachIsPlayedByTheirGender(story, language, expected);
+        AssertEachIsStoredWithItsGender(story, expected);
     }
 
-    // The Gingerbread Man starter (also a store story) is a boy, so he must get a male voice in every language; Granny, the Cow and the Horse are "she",
-    // Grandpa and the Fox "he" (the stored English genders are checked too, since every other language is cast from them).
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void TheGingerbreadMan_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    // The Gingerbread Man starter (also a store story) is a boy; Granny, the Cow and the Horse are "she", Grandpa and the Fox "he".
+    [Fact]
+    public void TheGingerbreadMan_StoresEachCharacterWithItsGender()
     {
         Story story = StarterBuilder.Build(Books.IdOf("gingerbread-man"), "The Gingerbread Man", Books.Folder("gingerbread-man").Text!, 1);
         var expected = new Dictionary<string, Gender>
@@ -275,15 +251,12 @@ public sealed class StoreStoryTests : IDisposable
         };
 
         Assert.Equal(expected.Keys.Order(), story.Cast.Select(m => m.Name).Order());
-        Assert.All(story.Cast, m => Assert.True(m.Gender == expected[m.Name], $"{m.Name} is stored as {m.Gender}"));
-        AssertEachIsPlayedByTheirGender(story, language, expected);
+        AssertEachIsStoredWithItsGender(story, expected);
     }
 
-    // The Tortoise and the Hare starter (also a store story): the Hare, Owl and Hedgehog are "he", the Tortoise, Squirrel and Frog "she", three of each, and each
-    // must get a voice of that gender in every language (the stored English genders are checked too, since every other language is cast from them).
-    [Theory]
-    [MemberData(nameof(Languages))]
-    public void TheTortoiseAndTheHare_GivesEachCharacterAVoiceOfTheirGender_InEveryLanguagesRoster(string language)
+    // The Tortoise and the Hare starter (also a store story): the Hare, Owl and Hedgehog are "he", the Tortoise, Squirrel and Frog "she", three of each.
+    [Fact]
+    public void TheTortoiseAndTheHare_StoresEachCharacterWithItsGender()
     {
         Story story = StarterBuilder.Build(Books.IdOf("tortoise-and-hare"), "The Tortoise and the Hare", Books.Folder("tortoise-and-hare").Text!, 0);
         var expected = new Dictionary<string, Gender>
@@ -292,18 +265,15 @@ public sealed class StoreStoryTests : IDisposable
         };
 
         Assert.Equal(expected.Keys.Order(), story.Cast.Select(m => m.Name).Order());
-        Assert.All(story.Cast, m => Assert.True(m.Gender == expected[m.Name], $"{m.Name} is stored as {m.Gender}"));
-        AssertEachIsPlayedByTheirGender(story, language, expected);
+        AssertEachIsStoredWithItsGender(story, expected);
     }
 
-    // Casts the story the way the app does in that language (a language other than the story's is cast afresh, carrying the animal settings, edits and the book's voice choices; the story's
-    // language keeps its cast) and checks that each character's roster character has the expected gender.
-    private static void AssertEachIsPlayedByTheirGender(Story story, string language, IReadOnlyDictionary<string, Gender> expected)
+    private static void AssertEachIsStoredWithItsGender(Story story, IReadOnlyDictionary<string, Gender> expected)
     {
         foreach (CastMember member in story.Cast)
         {
-            Assert.True(expected.ContainsKey(member.Name), $"{language}: the cast has {member.Name}, which this test has no expected gender for");
-            Assert.True(member.Gender == expected[member.Name], $"{language}: {member.Name} is stored as {member.Gender}");
+            Assert.True(expected.ContainsKey(member.Name), $"the cast has {member.Name}, which this test has no expected gender for");
+            Assert.True(member.Gender == expected[member.Name], $"{member.Name} is stored as {member.Gender}");
         }
     }
 

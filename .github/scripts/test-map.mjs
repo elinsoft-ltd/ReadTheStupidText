@@ -5,9 +5,9 @@
 //   pick  [--base origin/main] [--files a,b] [--list <path>] [--json]   what a change needs
 //   check [--list <path>]                                                the list covers every tracked file
 // Part B adds `run` and `verify` by adding entries to COMMANDS below.
-import { readFileSync, realpathSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync, renameSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -73,6 +73,7 @@ const isText = (v) => typeof v === 'string' && v.trim() !== '';
 function groupProblems(name, group) {
   const kinds = ['command', 'picker'].filter((k) => k in (group ?? {}));
   if (kinds.length !== 1 || !isText(group[kinds[0]])) return [`group ${name}: needs exactly one non-empty "command" or "picker" (the two allowed keys; "manual", "why" and the like do not count)`];
+  if ('github' in group && !(isText(group.github?.workflow) && isText(group.github?.job))) return [`group ${name}: "github" needs a non-empty "workflow" (the workflow file's path) and "job" (the job name as GitHub shows it)`];
   return [];
 }
 
@@ -146,8 +147,62 @@ function kindOf(list, name) {
   return 'picker' in (list.groups?.[name] ?? {}) ? 'picker' : 'command';
 }
 
+// ---- the GitHub job a group names (Slice 567b B1) ----
+// Jobs of a workflow file, read by indentation (no YAML library: this file has no dependencies).
+const indentOf = (line) => line.length - line.trimStart().length;
+const isBlank = (line) => !line.trim() || line.trimStart().startsWith('#');
+const yamlText = (value) => /^(["'])(.*?)\1/.exec(value)?.[2] ?? value.replace(/\s+#.*$/, '').trim();
+
+export function workflowJobs(text) {
+  const lines = String(text).split(/\r?\n/).filter((l) => !isBlank(l));
+  const start = lines.findIndex((l) => /^jobs:\s*(#.*)?$/.test(l));
+  if (start < 0) return [];
+  const jobs = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!indentOf(line)) break;
+    if (!jobs.length || indentOf(line) <= jobs[0].indent) jobs.push({ id: line.trim().split(':')[0], indent: indentOf(line), lines: [] });
+    else jobs[jobs.length - 1].lines.push(line);
+  }
+  return jobs.map(readJob);
+}
+
+function readJob({ id, lines }) {
+  const own = lines.length ? indentOf(lines[0]) : 0;
+  const nameLine = lines.find((l) => indentOf(l) === own && l.trim().startsWith('name:'));
+  const block = lines.filter((l) => l !== nameLine).join('\n');
+  const matrix = /^\s*matrix:/m.test(block);
+  return { id, label: nameLine ? yamlText(nameLine.trim().slice('name:'.length).trim()) : id, block, matrix, dynamic: /fromJSON\s*\(/i.test(block) };
+}
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const hasValue = (block, value) => new RegExp(`(^|[\\s\\[{,:'"-])${escapeRegex(value)}($|[\\s\\]},'"#])`, 'm').test(block);
+
+// The matrix values `wanted` carries for this job: [] for an exact plain name, null when the name is not this job's.
+function matrixValues(job, wanted) {
+  if (job.label.includes('${{')) {
+    const pattern = job.label.split(/\$\{\{.*?\}\}/).map(escapeRegex).join('(.+?)');
+    return new RegExp(`^${pattern}$`).exec(wanted)?.slice(1) ?? null;
+  }
+  if (!job.matrix) return wanted === job.label ? [] : null;
+  if (!wanted.startsWith(`${job.label} (`) || !wanted.endsWith(')')) return null;
+  return wanted.slice(job.label.length + 2, -1).split(', ');
+}
+
+export function namesJob(job, wanted) {
+  const values = matrixValues(job, wanted);
+  return !!values && (job.dynamic || values.every((v) => hasValue(job.block, v)));
+}
+
+function githubProblems(list, tracked, readText) {
+  return Object.entries(list.groups ?? {}).filter(([, g]) => g?.github).flatMap(([name, { github }]) => {
+    if (!tracked.includes(github.workflow)) return [`group ${name}: the workflow ${github.workflow} does not exist`];
+    if (workflowJobs(readText(github.workflow)).some((job) => namesJob(job, github.job))) return [];
+    return [`group ${name}: no job "${github.job}" in ${github.workflow} (a matrix job is named with its value, as in "build (x64)")`];
+  });
+}
+
 // ---- check ----
-export function check(list, tracked) {
+export function check(list, tracked, readText = () => '') {
   const problems = listProblems(list);
   if (problems.length && !Array.isArray(list?.rules)) return problems;
   const rules = list.rules;
@@ -155,7 +210,7 @@ export function check(list, tracked) {
   for (const file of tracked) if (resolveFile(rules, file).unknown) problems.push(`no line matches the file ${file}`);
   for (const l of rules) if (isText(l.path) && l.optional !== true && !tracked.some((f) => matches(l.path, f))) problems.push(`the line ${l.path} matches no tracked file`);
   for (const g of groupNames(list)) if (!used.has(g)) problems.push(`no line uses the group ${g}`);
-  return problems;
+  return [...problems, ...githubProblems(list, tracked, readText)];
 }
 
 // ---- git ----
@@ -228,7 +283,7 @@ function cmdPick(argv, io) {
 
 function cmdCheck(argv, io) {
   const opts = parseArgs(argv);
-  const problems = check(readList(opts.list), trackedFiles(opts.root));
+  const problems = check(readList(opts.list), trackedFiles(opts.root), (file) => readFileSync(join(opts.root, file), 'utf8'));
   for (const p of problems) io.out(p);
   if (problems.length) io.out(`${problems.length} problem(s) in ${LIST_PATH}`);
   return problems.length ? 1 : 0;
@@ -291,9 +346,10 @@ function printTests(opts, list, result, files, io) {
 }
 
 // ---- run and verify (Slice 559 part B) ----
-// The record: <worktree>/../reviews/<worktree name>-tests.json (+ .md twin). Per group: exit code, ms, and a hash of the
-// files that feed it (every file whose resolved lines name the group, plus the group's optional `tests` globs). The hash
-// is built from git blob ids, so `verify --head <sha>` recomputes the same value from the commit alone.
+// The record: <worktree>/../reviews/<worktree name>-tests.json (+ .md twin), written after every group. Per group: exit
+// code, ms, the head and time of that group's own run, and a hash of the files that feed it (every file whose resolved
+// lines name the group, plus the group's optional `tests` globs). The hash is built from git blob ids, so
+// `verify --head <sha>` recomputes the same value from the commit alone.
 export const GROUP_TIMEOUT_MS = 10 * 60 * 1000;
 export const FILE_TIMEOUT_MS = 20 * 60 * 1000; // run-suite.mjs gives each test file 20 minutes; a group gets that per test file
 export const groupTimeoutMs = (testCount) => Math.max(GROUP_TIMEOUT_MS, testCount * FILE_TIMEOUT_MS);
@@ -374,14 +430,252 @@ function runCommand(root, def, files, tmpDir) {
 const tailOf = (text, n = 40) => text.split(/\r?\n/).slice(-n).join('\n');
 
 export function recordMarkdown(record) {
-  const rows = Object.entries(record.groups).map(([g, r]) => `- ${g}: exit ${r.exit}, ${r.ms} ms, hash ${r.hash.slice(0, 12)}${r.skipped ? ' (passed earlier, files unchanged)' : ''}`);
+  const ranAt = (r) => (r.head ? `, ran at head ${r.head.slice(0, 12)} on ${r.at}` : '');
+  const rows = Object.entries(record.groups).map(([g, r]) => `- ${g}: exit ${r.exit}, ${r.ms} ms, hash ${r.hash.slice(0, 12)}${ranAt(r)}${r.skipped ? ' (passed earlier, files unchanged)' : ''}`);
   return `# Tests run by test-map.mjs\n\nhead ${record.head}, written ${record.at}\n\n${rows.join('\n') || '- no groups ran'}\n`;
 }
 
-function writeRecord(file, record) {
+// Written to a sibling temp file and renamed over the target, so a run killed during a write leaves the earlier record whole.
+function writeAtomic(file, text, fsOps) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    fsOps.writeFileSync(tmp, text);
+    renameRetrying(tmp, file, fsOps);
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
+}
+
+// Windows refuses a rename over a file another program holds open without delete sharing.
+const HELD_CODES = ['EPERM', 'EACCES', 'EBUSY'];
+const RENAME_WAITS_MS = [50, 100, 200, 400];
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+function renameRetrying(from, to, fsOps) {
+  for (const wait of RENAME_WAITS_MS) {
+    try {
+      return fsOps.renameSync(from, to);
+    } catch (error) {
+      if (!HELD_CODES.includes(error.code)) throw error;
+      sleepSync(wait);
+    }
+  }
+  return fsOps.renameSync(from, to);
+}
+
+// A record that stays held is warned about, not thrown: the run goes on and the next save writes every group again.
+export function writeRecord(file, record, fsOps = { writeFileSync, renameSync }, warn = console.error) {
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify(record, null, 2));
-  writeFileSync(file.replace(/\.json$/, '.md'), recordMarkdown(record));
+  try {
+    writeAtomic(file, JSON.stringify(record, null, 2), fsOps);
+    writeAtomic(file.replace(/\.json$/, '.md'), recordMarkdown(record), fsOps);
+  } catch (error) {
+    if (!HELD_CODES.includes(error.code)) throw error;
+    warn(`test-map: the record was not saved (${error.code}, another program holds it open): ${file}`);
+  }
+}
+
+// ---- the run log (Slice 564a): one line per `run`, beside the record ----
+export const NOT_COUNTED = 'not counted';
+export const RAN = 'ran';
+export const PASSED_EARLIER = 'passed earlier';
+export const LEFT_TO_GITHUB = 'left to GitHub';
+// The summary lines `node --test` and `dotnet test` print (the slice file, A1). A chain of commands prints one per command.
+const CASE_LINES = [/^ℹ tests (\d+)\r?\nℹ suites /gm, /^Test run summary:.*\r?\n[ \t]+total: (\d+)/gm];
+
+export function countCases(output) {
+  const found = CASE_LINES.flatMap((line) => [...output.matchAll(line)].map((m) => Number(m[1])));
+  return found.length ? found.reduce((sum, n) => sum + n, 0) : NOT_COUNTED;
+}
+
+export const runLogPath = (recordFile) => `${recordFile.replace(/\.json$/, '')}.log.jsonl`;
+
+// One line per run, found again by its id and replaced, so a run stopped partway has its finished groups on record.
+// Returns the line's number, or null when the log can't be written (the run itself still counts).
+function writeRunLog(file, entry, warn) {
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
+    const own = lines.findIndex((l) => l.startsWith(`{"id":"${entry.id}"`));
+    const at = own < 0 ? lines.length : own;
+    lines[at] = JSON.stringify(entry);
+    writeAtomic(file, `${lines.join('\n')}\n`, { writeFileSync, renameSync });
+    return at + 1;
+  } catch (error) {
+    warn(`test-map: the run log was not written (${error.code ?? error.message}): ${file}`);
+    return null;
+  }
+}
+
+const unrunRow = (group, status, exit) => ({ group, status, exit, seconds: 0, commands: 0, cases: 0 });
+
+export function runTotals(rows, ms) {
+  const ran = rows.filter((r) => r.status === RAN);
+  const counted = ran.filter((r) => r.cases !== NOT_COUNTED);
+  const uncounted = ran.length - counted.length;
+  const sum = counted.reduce((total, r) => total + r.cases, 0);
+  const note = uncounted ? ` (${uncounted} group(s) ${NOT_COUNTED})` : '';
+  const cases = uncounted && !counted.length ? `test cases ${NOT_COUNTED}` : `${sum} test cases${note}`;
+  return `this run: ${ran.length} group(s) run, ${rows.length - ran.length} skipped, ${cases}, ${(ms / 60000).toFixed(1)} minutes`;
+}
+
+// `finished` stays false in the line of a run that was stopped or threw.
+function logRun(opts, run, file, io, finished) {
+  const entry = { id: run.id, at: new Date(run.started).toISOString(), head: headSha(opts.root), how: run.how, finished, groups: run.rows };
+  return writeRunLog(runLogPath(file), entry, io.err);
+}
+
+function reportRun(opts, run, file, io) {
+  const number = logRun(opts, run, file, io, true);
+  io.out(`record: ${file}`);
+  io.out(`run ${number ?? '(not logged)'} for this folder`);
+  io.out(runTotals(run.rows, Date.now() - run.started));
+}
+
+const howStarted = (argv) => ['--group', '--base'].find((flag) => argv.includes(flag)) ?? 'plain';
+
+// ---- GitHub's finished jobs (Slice 567b B2 to B4; what a job looks like: the slice file, part A1) ----
+// One budget for every call of one command, under the merge gate's 15 s, so an unreachable GitHub is answered here as
+// "can't be read" rather than cut off by the gate.
+export const GH_BUDGET_MS = 9000;
+const FAILED_CONCLUSIONS = ['failure', 'timed_out'];
+const COMPLETED = 'completed';
+
+const runGh = (args, { cwd, timeout }) => execFileSync('gh', args, { cwd, encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+
+function budgetedGh(root, gh) {
+  const end = Date.now() + GH_BUDGET_MS;
+  return (args) => {
+    const left = end - Date.now();
+    if (left <= 0) throw new Error(`no answer within ${GH_BUDGET_MS} ms`);
+    return gh(args, { cwd: root, timeout: left });
+  };
+}
+
+// Every page of a list endpoint; --jq prints one JSON object per line. gh fills {owner}/{repo} from the cwd's repository.
+const ghItems = (call, route, jq) => call(['api', '--paginate', `repos/{owner}/{repo}/${route}`, '--jq', jq]).split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+
+const ghError = (e) => String(e.stderr || e.message).trim().split(/\r?\n/)[0];
+
+// A re-run run is read with every attempt: GitHub's default shows the latest only, which may have reached no verdict.
+function runJobs(call, run) {
+  const all = run.run_attempt > 1 ? 'filter=all&' : '';
+  return ghItems(call, `actions/runs/${run.id}/jobs?${all}per_page=100`, '.jobs[] | {name, status, conclusion, html_url, run_attempt}');
+}
+
+const namedJobs = (run, job) => run.jobs.filter((j) => j.name === job)
+  .map((j) => ({ ...j, runId: run.id, attempt: j.run_attempt ?? run.run_attempt ?? 1, event: run.event, runDone: run.status === COMPLETED }));
+const newestFirst = (jobs) => [...jobs].sort((a, b) => b.runId - a.runId || b.attempt - a.attempt);
+const hasFailed = (j) => FAILED_CONCLUSIONS.includes(j.conclusion);
+
+// The job that speaks for one attempt, over ALL its jobs of that name: a failed one, else a success only when all succeeded.
+const attemptVerdict = (jobs) => jobs.find(hasFailed) ?? (jobs.every((j) => j.conclusion === 'success') ? jobs[0] : undefined);
+
+// The newest attempt per event that reached a verdict: a later skipped or cancelled run or attempt does not hide it.
+function verdicts(jobs) {
+  const byEvent = new Map();
+  for (const j of newestFirst(jobs)) {
+    if (byEvent.has(j.event)) continue;
+    const verdict = attemptVerdict(jobs.filter((o) => o.runId === j.runId && o.attempt === j.attempt));
+    if (verdict) byEvent.set(j.event, verdict);
+  }
+  return [...byEvent.values()];
+}
+
+// A finished run adds nothing when newer runs of its workflow and event already gave every named job a verdict.
+function isAnswered(read, run, lines) {
+  if (run.status !== COMPLETED) return false;
+  const newer = read.filter((r) => r.path === run.path && r.event === run.event);
+  return lines.filter((l) => l.workflow === run.path).every((l) => verdicts(newer.flatMap((r) => namedJobs(r, l.job))).length > 0);
+}
+
+// The head's runs of the named workflows, newest first, each with its jobs. One `gh` call per run shares the time
+// budget, so a run that cannot change the answer is not read.
+function headRuns(call, sha, lines) {
+  const runs = ghItems(call, `actions/runs?head_sha=${sha}&per_page=100`, '.workflow_runs[] | {id, path, event, status, run_attempt}')
+    .map((r) => ({ ...r, path: String(r.path).split('@')[0] }))
+    .filter((r) => lines.some((l) => l.workflow === r.path))
+    .sort((a, b) => b.id - a.id);
+  const read = [];
+  for (const run of runs) {
+    if (!isAnswered(read, run, lines)) read.push({ ...run, jobs: runJobs(call, run) });
+  }
+  return read;
+}
+
+// state: success | failed | running | missing | the conclusion of a job that reached no verdict (skipped, cancelled, neutral).
+// A `needs:` job appears late, so a run still going counts as running when it does not list the job yet, and also when the
+// job succeeded in it: a second job of that name may still come. A failed job reads as failed at once.
+export function jobState(runs, { workflow, job }) {
+  const own = runs.filter((r) => r.path === workflow);
+  const jobs = own.flatMap((r) => namedJobs(r, job));
+  const decided = verdicts(jobs);
+  const failed = decided.find(hasFailed);
+  if (failed) return { state: 'failed', url: failed.html_url };
+  const open = jobs.find((j) => j.status !== COMPLETED);
+  const pending = own.find((r) => r.status !== COMPLETED && !namedJobs(r, job).some((j) => j.attempt === (r.run_attempt ?? 1)));
+  const early = decided.find((j) => !j.runDone);
+  if (open || pending || early) return { state: 'running', url: (open ?? early)?.html_url };
+  if (decided.length) return { state: 'success', url: decided[0].html_url };
+  const last = newestFirst(jobs).find((j) => j.conclusion !== 'success'); // never a sibling's success for an undecided group
+  return last ? { state: last.conclusion ?? 'missing', url: last.html_url } : { state: 'missing' };
+}
+
+// group name -> {state, url, ...the github line}; {state: 'unreadable', error} when GitHub does not answer.
+export function githubStates(list, names, sha, root, gh = runGh) {
+  const named = names.filter((n) => list.groups?.[n]?.github);
+  if (!named.length) return new Map();
+  const line = (n) => list.groups[n].github;
+  try {
+    const runs = headRuns(budgetedGh(root, gh), sha, named.map(line));
+    return new Map(named.map((n) => [n, { ...line(n), ...jobState(runs, line(n)) }]));
+  } catch (e) {
+    return new Map(named.map((n) => [n, { ...line(n), state: 'unreadable', error: ghError(e) }]));
+  }
+}
+
+const jobLabel = (s) => `GitHub job "${s.job}" (${s.workflow})`;
+const jobLink = (s) => (s.url ? ` ${s.url}` : '');
+
+// Starts the line printed before a wait on `gh`; the merge gate leaves that line out of its refusal.
+export const ASKING_GITHUB = 'asking GitHub';
+
+// States in which GitHub has the group: it is running there or has answered for this commit.
+const GITHUB_HAS_IT = ['success', 'failed', 'running'];
+
+// The branch has an open pull request: without one everything runs on the PC.
+function hasPullRequest(root, gh) {
+  const branch = git(root, 'rev-parse', '--abbrev-ref', 'HEAD')[0];
+  if (branch === 'HEAD') return false;
+  return JSON.parse(budgetedGh(root, gh)(['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number', '--limit', '1'])).length > 0;
+}
+
+// The groups GitHub runs for this head, so `run` leaves them out. Only a group whose files equal the commit's (GitHub never
+// saw an uncommitted edit). Inside a GitHub job nothing is left out: that job is the one running the group.
+function leftToGitHub(opts, list, groups, hashes, io) {
+  const named = groups.filter((g) => list.groups[g.group].github);
+  if (opts.group || !named.length || (io.env ?? process.env).GITHUB_ACTIONS === 'true') return new Map();
+  const committed = hashesFor(list, named, commitBlobs(opts.root, 'HEAD'));
+  const same = named.filter((g) => committed.get(g.group) === hashes.get(g.group)).map((g) => g.group);
+  if (!same.length) return new Map();
+  const gh = io.gh ?? runGh;
+  io.out(`${ASKING_GITHUB} which groups it runs...`);
+  try {
+    if (!hasPullRequest(opts.root, gh)) return new Map();
+  } catch (e) {
+    io.out(`GitHub can't be read (${ghError(e)}): every group runs here`);
+    return new Map();
+  }
+  const states = githubStates(list, same, headSha(opts.root), opts.root, gh);
+  for (const [name, s] of states) if (s.state === 'unreadable') io.out(`${name}: GitHub can't be read (${s.error}): it runs here`);
+  return new Map([...states].filter(([, s]) => GITHUB_HAS_IT.includes(s.state)));
+}
+
+// Returns false for a job that already failed, so `run` does not end green over it.
+function reportGitHubRun(name, s, io) {
+  io.out(`${name}: GitHub runs this, ${jobLabel(s)} is ${s.state === 'success' ? 'passed' : s.state}${jobLink(s)}`);
+  return s.state !== 'failed';
 }
 
 // The host lock of run-suite.mjs is optional: this file is copied to repos that do not have it, and then runs unlocked.
@@ -405,7 +699,7 @@ async function cmdRun(argv, io) {
     return 4;
   }
   try {
-    return runGroups(opts, list, io);
+    return runGroups(opts, list, io, howStarted(argv));
   } finally {
     lock.release();
   }
@@ -424,7 +718,28 @@ function nothingReason(files, picked) {
   return manualNote(picked) || 'every changed file has a "no tests" line';
 }
 
-function runGroups(opts, list, io) {
+// The groups the whole branch needs, whatever this run was narrowed to: the committed head (what `verify` reads) and the
+// working tree, both against the trunk. null when that diff can't be read.
+function branchGroups(list, root) {
+  try {
+    git(root, 'rev-parse', '--verify', '--quiet', `${DEFAULT_BASE}^{commit}`);
+    const files = [...headFiles(root, DEFAULT_BASE, 'HEAD'), ...changedFiles(root, DEFAULT_BASE)];
+    return pick(list, [...new Set(files)]).groups;
+  } catch {
+    return null;
+  }
+}
+
+// A group that neither the branch, the diff's pick nor this run names keeps no line: its old result would show beside a
+// passing run. With no branch diff to go by, every line stays.
+function dropUnpicked(groups, branch, picked, run) {
+  if (!branch) return groups;
+  const named = new Set([...branch, ...picked, ...run].map((g) => g.group));
+  return Object.fromEntries(Object.entries(groups).filter(([name]) => named.has(name)));
+}
+
+function runGroups(opts, list, io, how) {
+  const run = { id: randomUUID(), started: Date.now(), how, rows: [] };
   const files = opts.files ?? changedFiles(opts.root, opts.base);
   let result = pick(list, files);
   const picked = result;
@@ -432,34 +747,56 @@ function runGroups(opts, list, io) {
   const hashes = hashesFor(list, result.groups, workingBlobs(opts.root));
   const file = opts.record ?? recordPath(opts.root);
   const record = readRecord(file);
-  record.groups ??= {};
+  record.groups = dropUnpicked(record.groups ?? {}, branchGroups(list, opts.root), picked.groups, result.groups);
+  logRun(opts, run, file, io, false);
+  const onGitHub = leftToGitHub(opts, list, result.groups, hashes, io);
   const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
+  const save = () => {
+    record.head = headSha(opts.root);
+    record.at = new Date().toISOString();
+    writeRecord(file, record, undefined, io.err);
+  };
   let failed = 0;
   try {
-    for (const g of result.groups) failed += runOneGroup(opts, list, g, hashes.get(g.group), record, files, tmpDir, io) ? 0 : 1;
+    for (const g of result.groups) {
+      const job = onGitHub.get(g.group);
+      if (job) {
+        const ok = reportGitHubRun(g.group, job, io);
+        run.rows.push(unrunRow(g.group, LEFT_TO_GITHUB, ok ? 0 : 1));
+        failed += ok ? 0 : 1;
+        continue;
+      }
+      const row = runOneGroup(opts, list, g, hashes.get(g.group), record, files, tmpDir, io);
+      run.rows.push(row);
+      failed += row.exit === 0 ? 0 : 1;
+      save(); // after every group, so a run stopped partway keeps what it had
+      logRun(opts, run, file, io, false);
+    }
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
   if (!result.groups.length) io.out(`nothing to run: ${nothingReason(files, picked)}`);
-  record.head = git(opts.root, 'rev-parse', 'HEAD')[0];
-  record.at = new Date().toISOString();
-  writeRecord(file, record);
-  io.out(`record: ${file}`);
+  // Nothing ran here (no groups, or all left to GitHub): the record is still written.
+  if (result.groups.every((g) => onGitHub.has(g.group))) save();
+  reportRun(opts, run, file, io);
   return failed ? 1 : 0;
 }
 
-// Returns true when the group is covered (skipped or passed).
+const headSha = (root) => git(root, 'rev-parse', 'HEAD')[0];
+
+// Returns the group's run-log row; exit 0 means covered (skipped or passed).
 function runOneGroup(opts, list, g, hash, record, files, tmpDir, io) {
   if (isCovered(record, g.group, hash, g.files)) {
     io.out(`${g.group}: passed earlier, files unchanged`);
     record.groups[g.group] = { ...record.groups[g.group], skipped: true };
-    return true;
+    return unrunRow(g.group, PASSED_EARLIER, 0);
   }
+  const head = headSha(opts.root);
   const r = runCommand(opts.root, list.groups[g.group], files, tmpDir);
-  record.groups[g.group] = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort() };
+  record.groups[g.group] = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString() };
   io.out(`${g.group}: ${r.exit === 0 ? 'passed' : `FAILED (exit ${r.exit})`} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
-  return r.exit === 0;
+  return { group: g.group, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail) };
 }
 
 function headFiles(root, base, head) {
@@ -467,7 +804,18 @@ function headFiles(root, base, head) {
   return gitZ(root, 'diff', '--name-only', '--no-renames', '-z', mergeBase, head).sort();
 }
 
-// The one check the merge gate and CI both call: exit 0 only when the record covers every group the head's diff needs.
+// What GitHub's state says about a required group: `passed` covers it, `blocked` refuses it whatever the PC record holds,
+// neither leaves it to the PC record (no job line, or the job did not run here: missing, skipped, cancelled, neutral).
+function githubVerdict(name, s) {
+  if (!s) return {};
+  if (s.state === 'success') return { passed: true, note: `${name}: passed on GitHub, ${jobLabel(s)}${jobLink(s)}` };
+  if (s.state === 'failed') return { blocked: true, note: `${name}: ${jobLabel(s)} failed:${jobLink(s)} (a PC pass does not replace it)` };
+  if (s.state === 'running') return { blocked: true, note: `${name}: ${jobLabel(s)} is still running, not a pass${jobLink(s)}` };
+  if (s.state === 'unreadable') return { blocked: true, note: `${name}: GitHub can't be read (${s.error}), so ${jobLabel(s)} is not counted as covered` };
+  return { note: `${name}: ${jobLabel(s)} is ${s.state}, not a pass` };
+}
+
+// The one check the merge gate and CI both call: exit 0 only when GitHub or the record covers every group the head's diff needs.
 function cmdVerify(argv, io) {
   const opts = parseArgs(argv);
   if (!opts.head) throw new Error('verify needs --head <sha>');
@@ -477,15 +825,23 @@ function cmdVerify(argv, io) {
   const result = pick(list, opts.files ?? headFiles(opts.root, opts.base, opts.head));
   const manual = result.groups.filter((g) => g.manual);
   const required = result.groups.filter((g) => !g.manual);
+  // GitHub matches full commit ids only: a short id or HEAD would read every job as missing.
+  const head = git(opts.root, 'rev-parse', '--verify', `${opts.head}^{commit}`)[0];
+  if (required.some((g) => list.groups[g.group].github)) io.out(`${ASKING_GITHUB} about the jobs of ${head}...`);
+  const states = githubStates(list, required.map((g) => g.group), head, opts.root, io.gh ?? runGh);
+  const verdict = new Map(required.map((g) => [g.group, githubVerdict(g.group, states.get(g.group))]));
   const hashes = hashesFor(list, required, commitBlobs(opts.root, opts.head));
-  const missing = missingGroups(readRecord(opts.record ?? recordPath(opts.root)), required, hashes);
+  const unrecorded = missingGroups(readRecord(opts.record ?? recordPath(opts.root)), required, hashes);
+  const uncovered = required.map((g) => g.group).filter((n) => verdict.get(n).blocked || (!verdict.get(n).passed && unrecorded.includes(n)));
   for (const g of manual) io.out(`${g.group}: ${PC_RUN} (not required here)`);
-  if (!missing.length) {
+  if (!uncovered.length) {
+    for (const v of verdict.values()) if (v.passed) io.out(v.note);
     io.out(`verified: ${required.length} group(s) covered for ${opts.head}`);
     return 0;
   }
-  io.out(`missing or stale test groups for ${opts.head}: ${missing.join(', ')}`);
-  io.out(`run them with: node ${fileURLToPath(import.meta.url)} run --base ${opts.base}`);
+  io.out(`missing or stale test groups for ${opts.head}: ${uncovered.join(', ')}`);
+  for (const n of uncovered) if (verdict.get(n).note) io.out(verdict.get(n).note);
+  if (uncovered.some((n) => !verdict.get(n).blocked)) io.out(`run them with: node ${fileURLToPath(import.meta.url)} run --base ${opts.base}`);
   return 1;
 }
 

@@ -333,31 +333,7 @@ public static class IntroSteps
     /// <summary>The retired store step (Slice 261): no longer shown, but apps released before it still send <c>store:tried</c>, so the Worker keeps accepting the name.</summary>
     public const string Store = "store";
 
-    /// <summary>How many steps the intro had before Slice 228 put <see cref="Places"/> and <see cref="Read"/> in front.</summary>
-    private const int LegacyCount = 4;
-    private const int StepsAdded = 2;
-    private const int SixStepCount = 6;
-    private const int StoreIndexInSix = 2;
-    private const int NotRunning = -1;
-
     private static readonly string[] Order = [Places, Read, Record, Languages];
-
-    /// <summary>The step an intro saved before Slice 228 (4 steps: store, record, add, languages) resumes at in today's four: the store step lands on record, the add step on languages; -1 when that saved value was not a step.</summary>
-    public static int FromLegacy(int legacyIndex) => legacyIndex >= 0 && legacyIndex < LegacyCount ? FromSixSteps(legacyIndex + StepsAdded) : NotRunning;
-
-    /// <summary>The step an intro saved by a six-step build (Slice 228 to 260: places, read, store, record, add, languages) resumes at: the store step lands on record, later steps move one place back, and the add step (Slice 278) lands on languages; -1 when that saved value was not a step.</summary>
-    public static int FromSixSteps(int savedIndex)
-    {
-        if (savedIndex < 0 || savedIndex >= SixStepCount)
-        {
-            return NotRunning;
-        }
-
-        return Clamp(savedIndex <= StoreIndexInSix ? savedIndex : savedIndex - 1);
-    }
-
-    /// <summary>A saved step made valid: -1 (not running) stays, any other negative value is not a step (-1), and a value past the last step resumes at the last step. A step saved by a five-step build (add at 3, languages at 4) therefore lands on languages (Slice 278).</summary>
-    public static int Clamp(int saved) => saved < 0 ? NotRunning : Math.Min(saved, Order.Length - 1);
 
     public static int Count => Order.Length;
 

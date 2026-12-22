@@ -67,7 +67,9 @@ internal static class TestBooks
 
 	private static async Task ImportOneAsync(StoreClient store, string name)
 	{
-		StoreItem item = await TestStore.FindAsync(name) ?? throw new InvalidOperationException($"No test book {name}");
+		StoreItem item = name == TestStore.ThanksBookName
+			? await TestStore.ThanksBookAsync()
+			: await TestStore.FindAsync(name) ?? throw new InvalidOperationException($"No test book {name}");
 		DownloadOutcome outcome = await store.DownloadAsync(item, new Progress<double>(), CancellationToken.None);
 		if (outcome != DownloadOutcome.Done)
 		{

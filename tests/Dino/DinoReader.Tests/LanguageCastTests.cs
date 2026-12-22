@@ -46,7 +46,7 @@ public sealed class LanguageCastTests : IDisposable
     [Fact]
     public void CastIn_TreatsAnUnsupportedStoryLanguageAsEnglish()
     {
-        Story story = Make() with { Language = "ko" };
+        Story story = Make() with { Language = "el" };
 
         Assert.True(story.HasCastIn("en"));
         Assert.Same(story.Cast, story.CastIn("en"));
@@ -114,28 +114,13 @@ public sealed class LanguageCastTests : IDisposable
     [Fact]
     public void AnEntryForTheLanguageAnUnsupportedStoryResolvesTo_IsDropped()
     {
-        Story story = Make() with { Language = "ko" };
+        Story story = Make() with { Language = "el" };
         JsonNode json = JsonNode.Parse(StoryJson.Serialize(story.WithCastIn("fa", Farsi)))!;
         json["LanguageCasts"]!.AsObject()["en"] = json["LanguageCasts"]!["fa"]!.DeepClone();
 
         Story back = StoryJson.Deserialize(json.ToJsonString());
 
         Assert.Equal(["fa"], back.LanguageCasts!.Keys);
-    }
-
-    [Fact]
-    public void AnEditedThenRevertedDraft_KeepsTheOtherLanguagesCasts()
-    {
-        var draft = new StoryDraft(Make().WithCastIn("fa", Farsi));
-        StoryPage original = draft.Pages[0];
-
-        draft.Pages[0] = new StoryPage("Another text.");
-        Assert.True(draft.RecastNeeded);
-        Assert.Null(draft.Current.LanguageCasts);
-
-        draft.Pages[0] = original;
-        Assert.False(draft.RecastNeeded);
-        Assert.Equal(Farsi, draft.Current.CastIn("fa"));
     }
 
     [Fact]

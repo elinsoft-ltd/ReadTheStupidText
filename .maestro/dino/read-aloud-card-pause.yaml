@@ -1,0 +1,68 @@
+# Slice 686 item 10 (Slice 477): Pause tapped on the read-aloud notification pauses the read. The book plays, Home leaves the app (no page on screen), the flow pulls down the notification shade and taps the card's Pause.
+# Not covered: the tap on a stale card whose service died (ReadAloudService.HandleControl's fresh-service path); Android removes the card with the process, so a flow cannot make one.
+# Offline store, so every piece is a silent beat (no pack) and the book reads for about 99 s, long enough to reach the card. A media card needs no notification permission.
+# To see it fail against the old behaviour: with no card there is no Pause in the shade, and without the remote Pause wiring "[ReadAloud] lock-screen pause" is never written.
+# expect-log: HOOK test-store ok offline
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK read start
+# expect-log: [ReadAloud] service foreground
+# expect-log: [ReadAloud] lock-screen pause
+# expect-log: [ReadAloud] card Paused
+# expect-log: [ReadAloud] service paused-card
+appId: uk.sirous.dinoreader.dbg
+name: Pause on the read-aloud notification pauses the read
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, side languages, installed audio packs, a stored shelf order); fine here: skip-first-run puts the four test books back and no audio pack may be installed beforehand, so that every piece is a silent beat.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 30000
+- pressKey: Home
+# Pull the notification shade down from inside the status bar (a swipe from y=0 left the home screen showing).
+- swipe:
+    start: "50%, 1%"
+    end: "50%, 90%"
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 15000
+- tapOn: Pause
+# The card now offers Play.
+- extendedWaitUntil:
+    visible: Play
+    timeout: 15000
+- pressKey: Back
+# Back in the app, the page shows Play too.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+- assertVisible: Play

@@ -234,47 +234,6 @@ public class UsageEventTests
         Assert.Contains($"STORY_LANGUAGE_WHERE = [\"{UsageDetail.LanguagesFromIntro}\", \"{UsageDetail.LanguagesFromSettings}\"]", source);
     }
 
-    [Theory]
-    [InlineData(0, 2)]
-    [InlineData(1, 2)]
-    [InlineData(2, 3)]
-    [InlineData(3, 3)]
-    [InlineData(-1, -1)]
-    [InlineData(4, -1)]
-    public void An_intro_saved_with_four_steps_resumes_at_the_same_step_in_the_four_without_the_store_and_add(int saved, int expected)
-    {
-        Assert.Equal(expected, IntroSteps.FromLegacy(saved));
-        Assert.Equal("record", IntroSteps.NameAt(IntroSteps.FromLegacy(0)));
-        Assert.Equal("languages", IntroSteps.NameAt(IntroSteps.FromLegacy(3)));
-    }
-
-    [Theory]
-    [InlineData(0, 0)]
-    [InlineData(1, 1)]
-    [InlineData(2, 2)]
-    [InlineData(3, 2)]
-    [InlineData(4, 3)]
-    [InlineData(5, 3)]
-    [InlineData(-1, -1)]
-    [InlineData(6, -1)]
-    public void An_intro_saved_with_six_steps_drops_the_store_and_add_steps_and_lands_a_saved_add_step_on_languages(int saved, int expected)
-    {
-        Assert.Equal(expected, IntroSteps.FromSixSteps(saved));
-    }
-
-    [Theory]
-    [InlineData(0, 0)]
-    [InlineData(3, 3)]
-    [InlineData(4, 3)]
-    [InlineData(5, 3)]
-    [InlineData(99, 3)]
-    [InlineData(-1, -1)]
-    [InlineData(-7, -1)]
-    public void A_saved_step_outside_the_list_is_clamped_to_a_valid_step_and_minus_one_stays_and_a_five_step_add_or_languages_lands_on_languages(int saved, int expected)
-    {
-        Assert.Equal(expected, IntroSteps.Clamp(saved));
-    }
-
     [Fact]
     public void The_Worker_lists_exactly_the_intro_steps_the_app_can_name()
     {

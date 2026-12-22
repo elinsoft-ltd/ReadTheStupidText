@@ -12,9 +12,10 @@ public static class OwnScript
 	public static Label InOwnScript(Label label)
 	{
 		label.FlowDirection = UiFlow.ForText(label.Text);
-		if (label.FlowDirection == FlowDirection.RightToLeft)
+		string font = DinoFonts.ForText(label.Text, string.Empty);
+		if (font.Length > 0)
 		{
-			label.FontFamily = DinoFonts.Persian;
+			label.FontFamily = font;
 		}
 
 		return label;

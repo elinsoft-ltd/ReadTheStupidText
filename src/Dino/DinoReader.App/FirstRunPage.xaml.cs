@@ -335,7 +335,7 @@ public partial class FirstRunPage : ContentPage
 			Text = name,
 			FontSize = 16,
 			FontAttributes = FontAttributes.Bold,
-			FontFamily = rtl ? DinoFonts.Persian : DinoFonts.Ui,
+			FontFamily = DinoFonts.ForText(name, DinoFonts.Ui),
 			FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
 			VerticalOptions = LayoutOptions.Center,
 			LineBreakMode = LineBreakMode.TailTruncation,

@@ -203,7 +203,8 @@ function Find-FlowFiles([string]$FlowDir, [string]$Flow) {
     $name = Get-FlowName $Flow
     $own = @(Get-ChildItem $FlowDir -Filter '*.yaml' -File -ErrorAction SilentlyContinue)
     # Slice 291: a store-shot-* flow (the iOS ones sit beside the other flows; the Android ones in needs-file/) runs by name only, never in a whole-folder run.
-    if (-not $name) { return @($own | Where-Object { $_.BaseName -notlike 'store-shot-*' } | Sort-Object Name) }
+    # Slice 703 C4: the same for reel-* (recording flows) and ios-* (the callers are the Android runners; dino-test:// links are registered on iOS only).
+    if (-not $name) { return @($own | Where-Object { $_.BaseName -notmatch '^(store-shot|reel|ios)-' } | Sort-Object Name) }
     $hit = @($own | Where-Object { $_.BaseName -eq $name })
     if ($hit.Count -eq 0) { $hit = @(Get-ChildItem (Join-Path $FlowDir 'needs-file') -Filter '*.yaml' -File -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -eq $name }) }
     return $hit

@@ -1,0 +1,52 @@
+### Slice 707 — The test picker here follows ClaudeSkills Slices 567, 560 and 564: GitHub's passes count, one test run at a time, junk files select nothing, every run is logged
+**Product:** Shared
+
+*Planned (new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits).*
+
+**Untried:** none
+
+**Touches:** `.github/scripts/test-map.mjs`, `.claude/test-map.json`, `tests/CLAUDE.md`, `docs/plan/unverified.md`, `docs/plan/slices/700-night-2026-12-20-1341-follow-ups.md`
+
+**Migrations:** none
+
+**Starts after:** part A: ClaudeSkills Slice 567 parts A and B and Slice 560 part A (changed 2026-12-22, owner ask: part A does not wait for Slice 564). Part B: ClaudeSkills Slice 564 parts A, B, C, D and G (A to C and G change the program this repo copies; G, added 2026-12-22, keeps a branch's test passes when `main` is merged into it; D adds the refusal of a whole test project typed by hand). Slices 703 (parts A2, A3), 704 (D2) and 705 (A2, B2) edit `.claude/test-map.json` too: whichever merges later rebases and runs `test-map.mjs check` again.
+
+**Why.** `.github/scripts/test-map.mjs` is a byte copy of the owner's `skills/test-map/test-map.mjs` (the same git blob, 93772394, on both repos' `origin/main`, read 2026-12-22), and `.github/scripts/test-map-copy.test.mjs:13-20` fails on this PC whenever the two differ. ClaudeSkills Slice 564 changes the program, from the owner's answers of 2026-12-22 after the night 2026-12-21-2247 (read that morning; run counts are from a text search of the session transcripts and are approximate):
+
+- The picker was started 5 to 12 times per slice here (498: 12, 699e and 699f: 8 each), and the record keeps only the last result per group, so nobody could say how many test cases a slice ran.
+- A file no list line matches selects every group. This repo's list already has hand-written lines for that (`**/*.md` is `none`, `.claude/test-map.json:42`; `s3.log` is `none`, `:157`).
+- Agents typed a whole test project by hand (`dotnet test`) about 15 times in the two 664d sessions. ClaudeSkills Slice 564 part D refuses that in a repo with the list; three written instructions here still tell an agent to do it (item B5).
+- Two slices here tested on the PC at the same time, because this repo has the program but not the lock file ClaudeSkills has, and GitHub's passes were not accepted (night 2026-12-21-2247; ClaudeSkills Slices 560 and 567).
+
+**Decisions.** The owner's answers are quoted in ClaudeSkills Slice 564 (`docs/plan/slices/564-test-runs-junk-files-hand-typed-tests-run-log.md` there).
+
+- Markdown and `.txt` files carry no behaviour here, so the list does not set `textNeedsTests`; the owner: "For normal projects, .md and .text files as well".
+- A list line that names a file, a file-name pattern or a file type still wins over the new file-type rule (ClaudeSkills Slice 564 decision 6), so `.claude/skills/*/SKILL.md` (`.claude/test-map.json:188`) keeps running a test. Put to the owner 2026-12-22 with that case; owner: "yes to both".
+- That line runs the whole `tools-node` group for a skill-file edit, when the test that reads those files is `tests/skill-size.test.mjs` (a size cap per skill). Narrow it to that test; put to the owner 2026-12-22 in the same message; owner: "yes to both".
+
+**A. The copy that counts GitHub's passes and tests one run at a time**
+**Touches, part A:** `.github/scripts/test-map.mjs`, `tests/CLAUDE.md`
+**Waits for:** none
+
+- [ ] **A1.** Copy the program from ClaudeSkills when its Slice 567 parts A and B and Slice 560 part A have merged (earlier for one of them if the copy test is red). `test-map-copy.test.mjs` passes. No group names a GitHub job yet (Slice 705 part B adds those), so the tests picked stay the same.
+- [ ] **A2.** Shown here with real runs: two `run`s in two worktrees of this repo do not overlap and the second prints its place in the line; a `run` stopped after its first group and started again prints "passed earlier" for it.
+- [ ] **A3.** `tests/CLAUDE.md`: one line that a run may wait in line for another slice's tests and is never stopped and started again for that.
+
+**B. The copy that follows ClaudeSkills Slice 564**
+**Touches, part B:** `.github/scripts/test-map.mjs`, `.claude/test-map.json`, `tests/CLAUDE.md`, `docs/plan/unverified.md`, `docs/plan/slices/700-night-2026-12-20-1341-follow-ups.md`
+**Waits for:** A
+
+- [ ] **B1.** Copy the program from ClaudeSkills after its Slice 564 parts A, B, C and G have merged (one copy when all four are in, or one per part if a part merges alone and the copy test is red). `test-map-copy.test.mjs` passes.
+- [ ] **B2.** Read every list line that names a picture, a video, a log or a text file and keep each one a test really reads (`.claude/skills/*/SKILL.md`, `site/dino/icon.png`, `docs/store-listings/screenshots/dino/play-feature-graphic.png`, `tools/dino/icon/old-icon-hashes.txt` and the like). Remove the lines the rule now covers (`**/*.md`, `s3.log`) only when `test-map.mjs check` and `pick` give the same answer without them; write here which lines went.
+- [ ] **B3.** The `.claude/skills/*/SKILL.md` line runs a new group that holds only `tests/skill-size.test.mjs`, not `tools-node`. First read which tests of `tools-node` read a skill's `SKILL.md` (a search of the test sources, written here); any other one found joins the new group. The `test_map` drift test and `check` stay green.
+- [ ] **B4.** `tests/CLAUDE.md`: one line each for the run log (`<worktrees>/reviews/<worktree>-tests.log.jsonl`), the file types that select nothing, "a second start waits for the running one", and "a whole test project is run by its group name, `node .github/scripts/test-map.mjs run --group <name>`, never typed".
+- [ ] **B5.** The three written instructions that type a whole test project are reworded to name the group and `run --group`: the `[cloud]` check of `docs/plan/unverified.md` (line 315 on 2026-12-22: "runs `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`"), the baseline runs in `tests/CLAUDE.md`, and Slice 700 item 11. No check is dropped: each still runs the same tests.
+- [ ] **B6.** Measured and written here, before and after the copy: `test-map.mjs pick --files` for (a) one stray `tmp.log` beside one changed `Store*.cs` file, (b) `site/dino/icon.png`, (c) one new `.png` under `docs/store-listings/screenshots/` that no line names, (d) one `.claude/skills/<name>/SKILL.md`. Expected after: (a) only the store file's groups, (b) the same groups as before, (c) no group, (d) only the skill-size group.
+
+**Verification.**
+
+- `node .github/scripts/test-map.mjs run --group scripts-node` passes on this PC with `test-map-copy.test.mjs` in it.
+- `node .github/scripts/test-map.mjs check` exits 0.
+- Item A2's two real runs.
+- Item B6's four before and after results.
+- One real `test-map.mjs run` in a slice worktree writes a line to the run log with test-case counts for a `dotnet test` group and a `node --test` group.

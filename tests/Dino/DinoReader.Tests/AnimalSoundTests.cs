@@ -332,14 +332,4 @@ public class AnimalSoundTests
         Assert.True(StoryJson.Deserialize(StoryJson.Serialize(story)).AnimalSoundsOn);
         Assert.False(StoryJson.Deserialize(StoryJson.Serialize(story with { AnimalSoundsOn = false })).AnimalSoundsOn);
     }
-
-    [Fact]
-    public void TheDraft_CarriesTheAnimalSoundsSwitch()
-    {
-        Story story = Story.NewOwnBook(Guid.NewGuid().ToString("N"), "en", DateTimeOffset.UnixEpoch, 0);
-        var draft = new StoryDraft(story) { AnimalSoundsOn = false };
-
-        Assert.False(draft.Current.AnimalSoundsOn);
-        Assert.True(new StoryDraft(story).Current.AnimalSoundsOn);
-    }
 }

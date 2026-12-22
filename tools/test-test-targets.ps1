@@ -35,8 +35,8 @@ $dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj 
 # Slice 699 part E: the area groups' commands are long class lists, so they are read from the list by name.
 $testList = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') | ConvertFrom-Json
 function Get-GroupCommand([string]$Group) { return $testList.groups.$Group.command }
-# The self-tests run as one group per folder (the emulator folder as three) and shell, because one group passed the 10-minute cap; in the order pick prints them.
-$toolsSelftests = @('desktop-vm', 'emulator-build', 'emulator-lint', 'emulator-rest', 'phone', 'root' | ForEach-Object{ Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" })
+# The self-tests run as one group per folder (the emulator folder as five, the phone folder as two) and shell, because one group passed the 10-minute cap; in the order pick prints them.
+$toolsSelftests = @('desktop-vm', 'emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'root' | ForEach-Object{ Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" })
 $sharedDino = Get-GroupCommand 'shared-dino'
 $dinoScanners = Get-GroupCommand 'dino-scanners'
 $sharedGuards = Get-GroupCommand 'shared-guards'   # the Shared.Tests classes that scan src/: they run with every area group
@@ -87,8 +87,12 @@ $lintFlows = 'pwsh -NoProfile -Command ./tools/emulator/lint-flows.ps1'
 $lintSelfTest = 'pwsh -NoProfile -Command ./tools/emulator/test-lint-flows.ps1'
 $contactSheet = 'pwsh -NoProfile -Command ./tools/emulator/test-contact-sheet.ps1'
 $selfTests = @($lintFlows, $lintSelfTest, $contactSheet)
-Assert-Lines 'Slice 376 item 4: a flow edit names the flow lint and the self-tests, no build' @('.maestro/dino/back-cover.yaml') (@($toolsSelftests) + $selfTests)
-Assert-Lines 'Slice 376 item 4: an RTST flow edit names them too' @('.maestro/rtst/speed.yaml') (@($toolsSelftests) + $selfTests)
+# Slice 708: a flow picks only the self-test groups that read it, in the order pick prints them.
+function Get-SelftestCommands([string[]]$Folders) { return @($Folders | ForEach-Object { Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" }) }
+$dinoFlowSelftests = Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest')
+$rtstFlowSelftests = Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'phonerun')
+Assert-Lines 'Slice 376 item 4: a flow edit names the flow lint and the self-tests, no build' @('.maestro/dino/back-cover.yaml') (@($dinoFlowSelftests) + $selfTests)
+Assert-Lines 'Slice 376 item 4: an RTST flow edit names them too' @('.maestro/rtst/speed.yaml') (@($rtstFlowSelftests) + $selfTests)
 Assert-Lines 'Slice 376 item 4: a manifest edit names them' @('tools/emulator/screenshot-frames.json') (@($toolsNode) + $toolsSelftests + $selfTests)
 Assert-Lines 'Slice 376 item 8: a lint fixture names them' @('tools/emulator/fixtures/lint/shot-listed.yaml') (@($toolsNode) + $toolsSelftests + $selfTests)
 Assert-Lines 'Slice 376 item 8: the lint self-test names them' @('tools/emulator/test-lint-flows.ps1') (@($toolsNode) + $toolsSelftests + $selfTests)
@@ -102,7 +106,7 @@ Assert-Lines 'Slice 635 item 65: a slice file names the public-name check' @('do
 Assert-Lines 'Slice 675 part D: a new pin (content.lock) names only the orphan-clip test (Slice 697) and the public-name check, never the full Dino suite' @('content.lock') @($dinoContent, $publicName)
 Assert-Lines 'Slice 635 item 65: a Worker source file names the Worker tests and the public-name check' @('worker/sonos.ts') @($workerNode, $publicName)
 Assert-Lines 'Slice 635 item 65: the check itself names the tool tests, the self-tests and the public-name check' @('tools/dino/check-public-name.mjs') (@($toolsNode) + $toolsSelftests + @($publicName))
-Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') (@($toolsSelftests) + $selfTests + @($publicName))
+Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') (@($dinoFlowSelftests) + $selfTests + @($publicName))
 Assert-Lines 'Slice 635 item 65: a non-Dino store-listing file names no public-name check' @('docs/store-listings/other/notes.txt') @()
 Assert-Lines 'a shared build input names every Dino build and the Dino, shared and script tests' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $dinoTests, $scriptsNode, $sharedTests, $sharedWinTests)
 Assert-Lines 'an unreadable change names every Dino build, every test group and every self-check' @('*') (@($dinoAndroid, $dinoWindows) + $allGroups + $selfTests + @($publicName))

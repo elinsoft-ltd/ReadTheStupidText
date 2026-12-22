@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="RateReminder_Title" xml:space="preserve"><value>다른 부모님도 Dino를 찾을 수 있게 도와주세요</value></data>
+  <data name="RateReminder_Body" xml:space="preserve"><value>Dino는 아주 작은 팀이 만들어요. {0}에 남겨 주신 평가는 다른 부모님이 Dino를 찾는 데 도움이 돼요.</value></data>
+  <data name="RateReminder_Rate" xml:space="preserve"><value>Dino 평가하기</value></data>
+  <data name="RateReminder_NotNow" xml:space="preserve"><value>나중에</value></data>
+  <data name="RateReminder_Never" xml:space="preserve"><value>다시 묻지 않기</value></data>
+  <data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data>
+  <data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data>
+  <data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>
+</root>

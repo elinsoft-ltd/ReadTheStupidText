@@ -1,0 +1,58 @@
+# Slice 686 item 10 (Slice 506): a Japanese read plays from the real pre-made audio pack. Slice 506 fixed pieces that found no clip because the sentences split differently in ja and zh; the premade-audio-* flows use the Farsi pack only.
+# fetch-audio-pack (Debug only) downloads the live ja pack of The Three Little Pigs, so the flow needs the network. The test book's ja text is the live book's, so the three sentences of page 1 each have a clip.
+# To see it fail against the old behaviour: a piece whose text the pack does not confirm is shown silently, so its "premade clip plays (sentence n)" line is never written.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fetch-audio-pack ok
+# expect-log: pieces have a clip
+# expect-log: [AudioPack] premade clip plays (sentence 0)
+# expect-log: [AudioPack] premade clip plays (sentence 1)
+# expect-log: [AudioPack] premade clip plays (sentence 2)
+# expect-no-log: premade clip could not play
+appId: uk.sirous.dinoreader.dbg
+name: A Japanese book plays its real pre-made audio pack
+# Runs after the flow pass or fail, so a failure never leaves the app in Japanese for the flows that wait on English labels.
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: set-language
+        lang: en
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books) so that skip-first-run applies the language; fine here: it puts the four test books back and the flow fetches its own pack.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: ja
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fetch-audio-pack
+      id: three-little-pigs
+      lang: ja
+# The download runs in the background; the open-book hook waits for it to finish before opening the book.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "1"
+      play: page
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 150000
+# The Play button describes itself as Pause while the read is Playing.
+- extendedWaitUntil:
+    visible: "Pause|一時停止"
+    timeout: 90000
+# play=page stops once page 1 is read: the clips of its sentences have all played by then (checked by expect-log).
+- extendedWaitUntil:
+    notVisible: "Pause|一時停止"
+    timeout: 60000
+- assertVisible:
+    id: ReadingSurface

@@ -1,7 +1,7 @@
 ### Slice 699 — The tests to run are chosen from one list of folders and files, on the PC and in CI
 **Product:** Shared
 
-*In progress: parts A (PR 2351), B (PR 2352), D (PR 2353) and C (PR 2356) merged 2026-12-21 (`git log origin/main`: merge commit f37e24559 for PR 2356). Parts E and F planned 2026-12-21 (new, from the test audit): the list still picked whole test projects, so one changed app file ran 5,057 test methods. Part E merged (PR 2363); part F built (PR 2370), the CI check of a store-file-only pull request is still owed.*
+*Built: parts A (PR 2351), B (PR 2352), D (PR 2353) and C (PR 2356) merged 2026-12-21 (`git log origin/main`: merge commit f37e24559 for PR 2356). Parts E and F planned 2026-12-21 (new, from the test audit): the list still picked whole test projects, so one changed app file ran 5,057 test methods. Part E merged (PR 2363); part F merged as PR #2370 (9f63e123f); the CI check of a store-file-only pull request is still owed.*
 
 *Cleanup check 2026-12-21: keep open, not started. PR #2340 merged 2026-12-21T11:59Z (`gh pr view 2340`), so that start condition is met. Still open: ClaudeSkills Slice 559 is planned and `skills/test-map/` is not on its `origin/main`; Slice 697 is planned, not started. `.github/scripts/test-map.mjs` and `.claude/test-map.json` are not on `origin/main`. The *Why* claims hold: `$testRules` and the added-suite rule are in `tools/test-targets.ps1`, `testSuites()` and `LINKED_TEST_FILES` in `ship-targets.mjs` (lines 312, 298), `tests.yml:100` runs `ship-targets.mjs --local --tests`.*
 
@@ -221,18 +221,14 @@ Session decision (2026-12-22, part E): the CI job `selftests` of `tools-selftest
 - Skipped #3 (`reviews/699e-check.md`): "This help text and" - small and not promoted; the `.github/CLAUDE.md` wording belongs to the index pass; left open.
 
 #### Small review findings (not fixed) (part E)
-- `.claude/test-map.json:61` a mixed diff runs the same tests twice (whole project plus its area groups), and an unknown file picks every area group on top of the full suites (reviews/699e-high.md #6).
-- `.github/scripts/test-map-areas.mjs:26` a type used in an interpolation hole after a nested string literal is still dropped (reviews/699e-medium.md #2).
-- `.claude/test-map.json:185` a change to only the list does not run `test-map-selftests.test.mjs` (reviews/699e-check.md #1).
-- `.claude/test-map.json:21` `tools-selftests-phone-pwsh` took 555 s of the 600 s group cap (reviews/699e-check.md #2).
-- `tools/test-targets.ps1:15` the help text still names the removed group `tools-selftests`, and `.github/CLAUDE.md` still describes the single self-test run (reviews/699e-check.md #3).
+- 5 lines, moved to docs/plan/small-findings.md
 
 ## Review (part E)
 
 - `D:/ReadTheStupidText-worktrees/reviews/699e-high.md` (high): 5 important, all fixed; 1 small, left.
 - `D:/ReadTheStupidText-worktrees/reviews/699e-medium.md` (check pass): 0 important; 2 small, the glued-filter one fixed, 1 left.
 - `D:/ReadTheStupidText-worktrees/reviews/699e-check.md` (check pass): 0 important; 3 small, left.
-- No device check applies (tooling and CI only). No workflow has run these changes in CI yet. Part F remains.
+- No device check applies (tooling and CI only). When part E was reviewed, no workflow had run these changes in CI and part F was still to build (it merged as PR #2370).
 
 **F. CI runs the area groups, and the whole suite still runs before a release**
 **Touches, part F:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/CLAUDE.md`
@@ -260,11 +256,7 @@ Session decision (2026-12-22, part E): the CI job `selftests` of `tools-selftest
 - Skipped #1 (`reviews/699f-check.md`): "A later `shared-windows-*` area group would go to the Ubuntu `shared` job, not `shared-windows`." - small and not promoted; left open.
 
 #### Small review findings (not fixed) (part F)
-- `.github/scripts/ship-targets.mjs:337` a broken group command merges green and fails a later, unrelated PR (reviews/699f-high.md #2).
-- `.github/scripts/ship-targets.mjs:570` a PR touching many areas can run longer than the whole project did (reviews/699f-high.md #3).
-- `.github/scripts/ship-targets.test.mjs:214` no test holds that a failed group command fails the step (reviews/699f-high.md #4).
-- `.github/CLAUDE.md:140` the new rule is written as slice history inside one very long paragraph (reviews/699f-high.md #5).
-- `.github/scripts/ship-targets.mjs:304` a later `shared-windows-*` area group would go to the Ubuntu `shared` job, not `shared-windows` (reviews/699f-check.md #1).
+- 5 lines, moved to docs/plan/small-findings.md
 
 ## Review (part F)
 

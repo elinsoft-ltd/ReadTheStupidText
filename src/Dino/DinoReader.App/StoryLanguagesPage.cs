@@ -226,7 +226,7 @@ public sealed class StoryLanguagePicker : ContentView
 			Text = LanguageNames.NativeName(code),
 			FontSize = OnboardingNameSize,
 			FontAttributes = FontAttributes.Bold,
-			FontFamily = rtl ? DinoFonts.Persian : DinoFonts.Ui,
+			FontFamily = DinoFonts.ForText(LanguageNames.NativeName(code), DinoFonts.Ui),
 			FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
 		});
 		if (main)
@@ -274,7 +274,7 @@ public sealed class StoryLanguagePicker : ContentView
 			Text = LanguageNames.NativeName(code),
 			FontSize = NameSize,
 			FontAttributes = code == Set.Main || sideTicked ? FontAttributes.Bold : FontAttributes.None,
-			FontFamily = rtl ? DinoFonts.Persian : DinoFonts.Ui,
+			FontFamily = DinoFonts.ForText(LanguageNames.NativeName(code), DinoFonts.Ui),
 			FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
 		});
 		if (sideTicked)
@@ -597,7 +597,7 @@ public sealed class DropLanguageSheet : ContentPage
 			Text = LanguageNames.NativeName(language),
 			FontSize = 15,
 			FontAttributes = picked ? FontAttributes.Bold : FontAttributes.None,
-			FontFamily = rtl ? DinoFonts.Persian : DinoFonts.Ui,
+			FontFamily = DinoFonts.ForText(LanguageNames.NativeName(language), DinoFonts.Ui),
 			FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
 			VerticalOptions = LayoutOptions.Center,
 		};

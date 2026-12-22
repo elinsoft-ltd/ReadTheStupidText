@@ -102,16 +102,6 @@ public sealed class CallStackTreeCapTests
     }
 
     [Fact]
-    public void TheOldCapCutTheStoredTreeBeforeTheHeavyBranch()
-    {
-        string pretty = Pretty(StoredHang());
-
-        string oldCap = pretty[..Cap];
-
-        Assert.DoesNotContain("HEAVY", oldCap); // the 189-sample part was beyond the cut: no view was named
-    }
-
-    [Fact]
     public void TheHeavyBranchComesFirstAndFitsTheCap()
     {
         string pretty = Pretty(StoredHang());
