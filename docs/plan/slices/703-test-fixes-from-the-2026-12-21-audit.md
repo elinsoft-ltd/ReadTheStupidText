@@ -68,7 +68,7 @@ Android and iOS: C1 and C2 edit the Android flows and their iOS twins named in t
 - `test-map.mjs run` exit 0 on the rerun (after `content/dino` was pulled); `check-flow-ids` tests 14 of 14 pass.
 - `check-flow-ids --all` still exits 1 with 67 missing ids, the same count as before the change; none is under `notVisible`.
 
-*From review:* both passes found 0 important findings.
+*From review:* all three passes found 0 important findings.
 - review read: `reviews/703c-high.md` findings 6/6 "Three ids the app still builds are exempt from the absence check."
 - review read: `reviews/703c-check.md` findings 0/0 "Title row with LockChip is hidden beside an open Settings page"
 - Skipped #1 (`reviews/703c-high.md`): "Three ids the app still builds are exempt" - small; only important findings go to a fix pass, so none ran for it.
@@ -78,6 +78,8 @@ Android and iOS: C1 and C2 edit the Android flows and their iOS twins named in t
 - #5 (the deleted flow did more than C5 says): recorded under *Changed while building*.
 - Skipped #6 (`reviews/703c-high.md`): "The part C Touches line does not list" - the Touches line is left as planned; the extra file is recorded under *Changed while building*.
 - Check pass: no findings to apply or skip.
+- review read: `reviews/703c-check2.md` findings 1/1 "the Arabic and Farsi twins still assert LockChip with a Settings page open."
+- Skipped #1 (`reviews/703c-check2.md`): "the Arabic and Farsi twins still assert LockChip" - small, not fixed: the defect was there before this change and neither twin flow is among part C's files. Still open, listed under *Small review findings*.
 - Suite run (`reviews/703c-suite.md`): first run exit 1, rerun exit 0.
 
 **Not in this slice.**
@@ -103,3 +105,4 @@ Android and iOS: C1 and C2 edit the Android flows and their iOS twins named in t
 - tools/phone/check-flow-ids.mjs:112 An absence check on a removed id passes when a comment or a `.md` file under `src` still names it (reviews/703c-high.md #2)
 - tools/phone/check-flow-ids.mjs:83 Ids built in code are reported MISSING although the app builds them (there before this change) (reviews/703c-high.md #3)
 - docs/plan/slices/703-test-fixes-from-the-2026-12-21-audit.md:48 The part C Touches line does not list `tools/emulator/test-activity.ps1` (reviews/703c-high.md #6)
+- .maestro/dino/dino-landscape-settings-ar.yaml:75 and .maestro/dino/dino-landscape-settings-fa.yaml:75 Open: both still assert the hidden `LockChip` with a Settings page open, so they should fail on a correct build (read from code, neither flow was run); the same `GalleryLock` swap as in `dino-landscape-settings.yaml` fixes them (reviews/703c-check2.md #1)
