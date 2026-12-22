@@ -51,7 +51,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] The `dino-content` job has not run in CI yet; check it after merge on the first pull request that changes `content.lock`.
 - [chrome] A scratch PR that adds one stray clip file and changes only `content.lock` fails the content check (needs a real PR after merge; not run).
 
-### Slice 664: Dino: seven new languages, parts E (Turkish) and F (Romanian) ([slice](slices/664-dino-seven-new-languages.md))
+### Slice 664: Dino: seven new languages, parts D (Korean), E (Turkish) and F (Romanian) ([slice](slices/664-dino-seven-new-languages.md))
+- [cloud] Part D: the iOS simulator was not run: no screenshot with the Korean font.
+- [phone] Part D: the Windows head was not run: no screenshot with the Korean font.
+- [session] Part D: the Korean audio, including the re-recorded clips, was not listened to (not an owner step: the owner reviews only Farsi and English).
+- [phone] Part D: `.maestro/dino/ko-read-book.yaml` fails on its no-sound assertion until the `ko` audio pack is published: rerun it then.
 - [phone] Part E: only the `tr-language-onboarding-read` flow ran on the S21; no other Turkish flow was run.
 - [phone] Part E: after the merge with the Romanian work (2026-12-21) no phone or Windows build was run; the unit tests of the touched areas passed.
 - [phone] Part F: `.maestro/dino/ro-read-book.yaml` fails on the no-sound notice until dino-store publishes the `ro` audio packs after the merge: rerun it then. The `ro` onboarding flow passed on the S21.
