@@ -1,7 +1,7 @@
 ### Slice 695 — Dino: Farsi reads a speaker line written before its quote in the right place, and book titles come from the book
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 *Plan-cleanup check 2026-12-21: keep open, nothing built, no outside waits. `origin/main` still has `ReaderSchema.Version = 1`, no page-break handling in `SpeakerFirst.cs`/`SegmentSentenceSplitter.cs` (last touched by Slice 491 and the language slices), and `ShippedTitles.cs` still holds the old rows (X Marks the Treasure! fa «ایکس یعنی گنج!», line 302; Freddy fa already reads «فردی و دمپایی روفرشی», line 322). No PR for items 1-4 exists. The Added-2026-12-21 owner question (drop a repeated speaker line across a page turn) is not a wait: it stays out of the build until the owner answers, listed as an Outstanding line in the index.*
 
