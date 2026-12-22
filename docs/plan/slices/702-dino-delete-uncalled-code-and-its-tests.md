@@ -48,10 +48,15 @@ Owner, 2026-12-21, on whether this code needs a decision before it goes: "if the
 
 `D:/ReadTheStupidText-worktrees/reviews/s702b-high.md`: Important findings: 0.
 
+`D:/ReadTheStupidText-worktrees/reviews/s702b-check.md` (level medium): 0 important, 2 small, none fixed.
+
 *From review (part B):*
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s702b-high.md` findings 2/2 "this change deletes that test class"
 - Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s702b-high.md`): "The folder rule still says `LocalizedUiClickTests` covers every feature string set" - `src/Dino/DinoReader.App/CLAUDE.md` is in part A's Touches, and small findings are not fixed in the PR that found them.
 - Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s702b-high.md`): "Comments still describe the removed `...Click` twins" - outside part B's Touches, and small findings are not fixed in the PR that found them.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s702b-check.md` findings 2/2 "which this branch deletes"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s702b-check.md`): "The folder rule still names `LocalizedUiClickTests`" - rated small, not fixed here.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s702b-check.md`): "still describe the removed `...Click` twins" - rated small, not fixed here.
 
 #### Small review findings (not fixed)
 - src/Dino/DinoReader.App/CLAUDE.md:118 the folder rule still names `LocalizedUiClickTests`, which part B deleted (reviews/s702b-high.md #1)
