@@ -1,0 +1,47 @@
+### Slice 709 — Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes
+**Product:** Dino
+
+*Planned (new 2026-12-22, owner ask; no outside waits).*
+
+**Untried:** none
+
+**Touches:** `src/Dino/DinoReader.Core/NewBooksPush.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs`, `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.NewBooksPush.cs`, `src/Dino/DinoReader.App/Resources/Strings/Features/NewBooksPush*.resx`, `.maestro/dino/notify-ask-*.yaml`, `.maestro/dino/ios-notify-ask-unlock.yaml`, `tests/Dino/DinoReader.Tests/**`
+
+**Migrations:** none
+
+**Overlaps:** Slice 701 part C (same page and controller, new words and layout). Either can go first; the second one keeps this slice's rule.
+
+**Why.** Owner, 2026-12-22: "stop showing the wait when we record that people want to enable notification and then they actually set the settings so step 3 can happen behind the scenes" (dictated; "weight" read as "wait"). Step 3 is the app asking Firebase to join the new-books topic.
+
+Seen in Ninjalog, 2026-12-22 (`dino_usage`, session `082f9f2f0af0d2b5a4a2dc610b1f898a`, Android 13, 1.140.4, first launch, slow connection): the voice step was skipped at 442 s, the app went to the background at 456 s, and neither `notifications:tried` nor `intro_ended` was sent. `store_no_network` was reported at 432 s. The log does not say whether Yes was tapped, so the wait is a possible cause here, not a proven one.
+
+**Code facts** (read on `origin/main` c7e135d, 2026-12-22)
+
+- `OnboardingNotifyPage.YesAsync` runs all of `NewBooksPushController.TurnOnAsync` behind the wait overlay, with `canCancel: false`. The answer is counted and the page moves on only when it returns.
+- `TurnOnAsync` asks the phone for permission, then awaits `NewBooksPushSync.TurnOnAsync`: save the yes, `EnableAsync`, `SubscribeAsync`. The subscribe waits up to `NewBooksPushPlatform.CallTimeout`, 15 s.
+- The result of the join is not used: a failed join is logged, and the page moves on the same way.
+- The yes is saved only after `_gate` is taken, so another push call still running (a start-up join, a clean-up after a no) holds it back too. A no is saved before the gate (`Request(PushChoice.No)`).
+- A yes with no topic is already joined at the next start (`StartAsync`), and when the Settings switch is read (`ReadSwitchAsync`).
+- "Not now" already does its push work in the background.
+- The Settings switch (`NewBooksPushCard.ApplyBusyAsync`) calls the same `TurnOnAsync` and stays disabled with a spinner until the join ends.
+
+**The rule.** After a yes, the grown-up waits only for the phone's own permission pop-up. As soon as it is answered, the answer is saved and counted and the screen moves on. Turning the service on and joining the topic run in the background. No wait overlay or spinner is shown for them.
+
+**Work items**
+
+- [ ] **1.** `NewBooksPushSync`: a yes is saved at once, under `_state`, before the gate, as a no is. That covers a yes the phone allows and one it blocks. Enable and join stay behind the gate. The last answer still wins: a no after a yes leaves no topic, a yes after a no ends joined.
+- [ ] **2.** `NewBooksPushController.TurnOnAsync`: returns the switch state once the permission is answered and the yes is saved, and starts the enable and join through `BackgroundWork.Run`. The join holds no grown-up lock (`LockHolds` covers the permission pop-up only).
+- [ ] **3.** `OnboardingNotifyPage` (last setup step and first unlock): no wait overlay on Yes. `_busy` still stops a second tap. `notify_ask` is counted when the permission is answered, so someone who leaves right after is counted. A blocked phone still shows the "off in your phone's settings" page, and its OK does not wait for a join either.
+- [ ] **4.** Settings switch: it shows on as soon as the permission is answered, with no spinner for the join. Off does not wait for the topic to be left or the token to be deleted.
+- [ ] **5.** A join that fails or times out keeps the yes and is tried again at the next start, as today. Nothing is shown to the grown-up.
+- [ ] **6.** Remove what nothing uses any more: the page's `WaitController` and `WaitOverlay`, and the string `NewBooksPush_Waiting` in every language.
+- [ ] **7.** Tests, with a push service whose join never finishes: the yes is saved and the call returns; a yes behind a stalled start-up call is saved at once; a no during the stalled join ends with no topic; a yes during a stalled clean-up ends joined; the next start joins after a failed join. Tests that expect the yes to wait for the gate are changed to the new rule.
+- [ ] **8.** Flows: `NewBooksPushFake` gains a mode where permission is allowed and the join stalls. A scripted flow taps Yes in it and expects the shelf within 3 s, with no wait overlay.
+
+**Verification**
+
+- `node .github/scripts/test-map.mjs run` is green.
+- Android, Debug build: the stalled-join flow passes in onboarding; Yes, Not now and the blocked phone still work in onboarding and at first unlock.
+- iOS simulator: `ios-notify-ask-unlock` passes.
+- S21, a build with push, network off: Yes, Allow, and the shelf opens at once. With the network back and the app restarted, the topic is joined.
+- Ninjalog after release: `notify_ask` with `onboarding:yes_allowed` is followed by `intro_ended` within about 1 s, on slow connections too.
