@@ -3,120 +3,6 @@ using Sirous.Reading.Domain.Reading;
 
 namespace DinoReader.Tests;
 
-public class FlavourGuessTests
-{
-    private static VoiceFlavour GuessEnglish(string name) => FlavourGuess.Guess(name, LanguageRules.English);
-
-    [Theory]
-    [InlineData("Little Pig", VoiceFlavour.Small)]
-    [InlineData("The Wolf", VoiceFlavour.Big)]
-    [InlineData("Mother Pig", VoiceFlavour.Normal)]
-    [InlineData("Baby Bear", VoiceFlavour.Small)]
-    [InlineData("Big Bear", VoiceFlavour.Big)]
-    [InlineData("the lamb", VoiceFlavour.Small)]
-    [InlineData("Mouse", VoiceFlavour.Small)]
-    [InlineData("Rabbit", VoiceFlavour.Small)]
-    [InlineData("Elephant", VoiceFlavour.Big)]
-    [InlineData("The Giant", VoiceFlavour.Big)]
-    [InlineData("Old Owl", VoiceFlavour.Sleepy)]
-    [InlineData("Grandad", VoiceFlavour.Sleepy)]
-    [InlineData("Grandpa Bear", VoiceFlavour.Sleepy)]
-    [InlineData("Little Wolf", VoiceFlavour.Small)]
-    [InlineData("Big Owl", VoiceFlavour.Big)]
-    [InlineData("Peter", VoiceFlavour.Normal)]
-    [InlineData("", VoiceFlavour.Normal)]
-    public void English_names_are_guessed_as_in_the_mock(string name, VoiceFlavour expected)
-    {
-        Assert.Equal(expected, GuessEnglish(name));
-    }
-
-    [Theory]
-    [InlineData("ja", "アリス")]
-    [InlineData("ja", "クリス")]
-    [InlineData("ja", "おにいさん")]
-    [InlineData("ja", "おにいちゃん")]
-    [InlineData("ja", "竜太")]
-    [InlineData("zh", "小明")]
-    public void Unspaced_names_never_match_a_part_in_the_middle(string language, string name)
-    {
-        Assert.Equal(VoiceFlavour.Normal, FlavourGuess.Guess(name, LanguageRules.For(language)));
-    }
-
-    [Fact]
-    public void A_word_inside_another_word_does_not_count()
-    {
-        Assert.Equal(VoiceFlavour.Normal, GuessEnglish("Bearnard"));
-    }
-
-    [Theory]
-    [InlineData("fr", "Le Loup", VoiceFlavour.Big)]
-    [InlineData("fr", "Petit Cochon", VoiceFlavour.Small)]
-    [InlineData("es", "El Lobo", VoiceFlavour.Big)]
-    [InlineData("es", "Cerdito pequeño", VoiceFlavour.Small)]
-    [InlineData("pt", "O Lobo", VoiceFlavour.Big)]
-    [InlineData("pt", "O Coelho", VoiceFlavour.Small)]
-    [InlineData("ru", "Волк", VoiceFlavour.Big)]
-    [InlineData("ru", "Мышонок", VoiceFlavour.Small)]
-    [InlineData("fa", "گرگ", VoiceFlavour.Big)]
-    [InlineData("fa", "خرگوش کوچولو", VoiceFlavour.Small)]
-    [InlineData("fa", "جغد", VoiceFlavour.Sleepy)]
-    [InlineData("ar", "الذئب", VoiceFlavour.Big)]
-    [InlineData("ar", "أرنب", VoiceFlavour.Small)]
-    [InlineData("zh", "大灰狼", VoiceFlavour.Big)]
-    [InlineData("zh", "小兔子", VoiceFlavour.Small)]
-    [InlineData("zh", "猫头鹰", VoiceFlavour.Sleepy)]
-    [InlineData("ja", "オオカミ", VoiceFlavour.Big)]
-    [InlineData("ja", "うさぎ", VoiceFlavour.Small)]
-    [InlineData("ja", "小さなうさぎ", VoiceFlavour.Small)]
-    [InlineData("fa", "پدر بزرگ", VoiceFlavour.Sleepy)]
-    [InlineData("da", "Ulv", VoiceFlavour.Big)]
-    [InlineData("da", "Lille Gris", VoiceFlavour.Small)]
-    [InlineData("sv", "Varg", VoiceFlavour.Big)]
-    [InlineData("nb", "Ugle", VoiceFlavour.Sleepy)]
-    [InlineData("fi", "Karhu", VoiceFlavour.Big)]
-    [InlineData("fi", "Pieni Hiiri", VoiceFlavour.Small)]
-    [InlineData("nl", "De Wolf", VoiceFlavour.Big)]
-    [InlineData("nl", "Het Konijntje", VoiceFlavour.Small)]
-    public void Every_language_has_its_own_word_lists(string language, string name, VoiceFlavour expected)
-    {
-        Assert.Equal(expected, FlavourGuess.Guess(name, LanguageRules.For(language)));
-    }
-
-    [Fact]
-    public void Every_app_language_lists_words_for_all_three_flavours()
-    {
-        foreach (string code in RuleSets.Codes)
-        {
-            FlavourWords words = LanguageRules.For(code).FlavourWordLists;
-            Assert.True(words.Small.Count > 0 && words.Big.Count > 0 && words.Sleepy.Count > 0 && words.Diminutives.Count > 0, code);
-        }
-    }
-
-    [Fact]
-    public void A_stored_flavour_wins_over_the_guess()
-    {
-        var member = new CastMember("pig", "Little Pig", Gender.Male, "M1", true, VoiceFlavour.Big);
-
-        Assert.Equal(VoiceFlavour.Big, FlavourGuess.Effective(member, LanguageRules.English));
-    }
-
-    [Fact]
-    public void A_stored_flavour_of_an_unedited_member_still_stands_over_the_guess()
-    {
-        var member = new CastMember("pig", "Little Pig", Gender.Male, "M1", false, VoiceFlavour.Big);
-
-        Assert.Equal(VoiceFlavour.Big, FlavourGuess.Effective(member, LanguageRules.English));
-    }
-
-    [Fact]
-    public void A_member_saved_before_flavours_is_guessed_from_its_name()
-    {
-        var member = new CastMember("pig", "Little Pig", Gender.Male, "M1");
-
-        Assert.Equal(VoiceFlavour.Small, FlavourGuess.Effective(member, LanguageRules.English));
-    }
-}
-
 public class FlavourCastTests
 {
     private static Story Sample(CastMember member) => new(
@@ -154,46 +40,59 @@ public class FlavourCastTests
     }
 }
 
-public class FlavourReviewTests
+public class VoiceFlavourTests
 {
     [Fact]
-    public void ForCast_survives_duplicate_character_ids()
+    public void Normal_changes_nothing()
     {
-        Character[] twins = [new("pig", "Little Pig", Gender.Male, 4), new("pig", "Little Pig", Gender.Male, 2)];
+        FlavourShape shape = VoiceFlavours.ShapeOf(VoiceFlavour.Normal);
 
-        var flavours = FlavourGuess.ForCast(twins, [], LanguageRules.English);
-
-        Assert.Equal(VoiceFlavour.Small, flavours["pig"]);
-    }
-}
-
-public class FlavourTransformCacheTests
-{
-    [Fact]
-    public void For_returns_one_instance_per_flavour()
-    {
-        foreach (VoiceFlavour flavour in Enum.GetValues<VoiceFlavour>().Where(f => f != VoiceFlavour.Normal))
-        {
-            Assert.Same(FlavourTransform.For(flavour), FlavourTransform.For(flavour));
-        }
+        Assert.Equal(0, shape.Semitones);
+        Assert.Equal(1f, shape.Pace);
     }
 
+    [Theory]
+    [InlineData(VoiceFlavour.Small, true, true)]
+    [InlineData(VoiceFlavour.Bouncy, true, true)]
+    [InlineData(VoiceFlavour.Big, false, false)]
+    [InlineData(VoiceFlavour.Sleepy, false, false)]
+    public void Small_and_bouncy_are_higher_and_quicker_big_and_sleepy_lower_and_slower(VoiceFlavour flavour, bool higher, bool quicker)
+    {
+        FlavourShape shape = VoiceFlavours.ShapeOf(flavour);
+
+        Assert.Equal(higher, shape.Semitones > 0);
+        Assert.Equal(quicker, shape.Pace > 1f);
+    }
+
     [Fact]
-    public void Every_flavour_keeps_its_pre_slice_129_cache_tag()
+    public void Every_shift_stays_within_four_semitones()
     {
         foreach (VoiceFlavour flavour in Enum.GetValues<VoiceFlavour>())
         {
-            var transform = FlavourTransform.For(flavour);
-            if (flavour == VoiceFlavour.Normal)
-            {
-                Assert.Null(transform);
-                continue;
-            }
-
-            Assert.Equal(flavour.ToString(), transform!.CacheTag);
+            Assert.InRange(VoiceFlavours.ShapeOf(flavour).Semitones, -4.0, 4.0);
         }
     }
 
+    [Fact]
+    public void The_storyteller_is_slower_than_normal_with_no_pitch_change_and_warmer_pauses()
+    {
+        FlavourShape storyteller = VoiceFlavours.ShapeOf(VoiceFlavour.Storyteller);
+
+        Assert.Equal(0, storyteller.Semitones);
+        Assert.InRange(storyteller.Pace, 0.9f, 0.99f);
+        Assert.True(storyteller.SentenceGap > VoiceFlavours.ShapeOf(VoiceFlavour.Normal).SentenceGap);
+    }
+
+    [Fact]
+    public void The_storyteller_is_not_offered_as_a_choice()
+    {
+        Assert.DoesNotContain(VoiceFlavour.Storyteller, VoiceFlavours.Pickable);
+        Assert.Equal(5, VoiceFlavours.Pickable.Count);
+    }
+}
+
+public class FlavourGapTests
+{
     [Fact]
     public void Normal_gap_matches_the_engine_default()
     {

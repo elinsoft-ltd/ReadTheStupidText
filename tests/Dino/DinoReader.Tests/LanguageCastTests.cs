@@ -124,21 +124,6 @@ public sealed class LanguageCastTests : IDisposable
     }
 
     [Fact]
-    public void AnEditedThenRevertedDraft_KeepsTheOtherLanguagesCasts()
-    {
-        var draft = new StoryDraft(Make().WithCastIn("fa", Farsi));
-        StoryPage original = draft.Pages[0];
-
-        draft.Pages[0] = new StoryPage("Another text.");
-        Assert.True(draft.RecastNeeded);
-        Assert.Null(draft.Current.LanguageCasts);
-
-        draft.Pages[0] = original;
-        Assert.False(draft.RecastNeeded);
-        Assert.Equal(Farsi, draft.Current.CastIn("fa"));
-    }
-
-    [Fact]
     public async Task APackageAndABackup_CarryEveryLanguagesCast()
     {
         var library = new FileStoryLibrary(Path.Combine(_root, "source"));

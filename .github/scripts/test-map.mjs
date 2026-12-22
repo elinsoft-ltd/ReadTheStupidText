@@ -5,7 +5,7 @@
 //   pick  [--base origin/main] [--files a,b] [--list <path>] [--json]   what a change needs
 //   check [--list <path>]                                                the list covers every tracked file
 // Part B adds `run` and `verify` by adding entries to COMMANDS below.
-import { readFileSync, realpathSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync, renameSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -291,9 +291,10 @@ function printTests(opts, list, result, files, io) {
 }
 
 // ---- run and verify (Slice 559 part B) ----
-// The record: <worktree>/../reviews/<worktree name>-tests.json (+ .md twin). Per group: exit code, ms, and a hash of the
-// files that feed it (every file whose resolved lines name the group, plus the group's optional `tests` globs). The hash
-// is built from git blob ids, so `verify --head <sha>` recomputes the same value from the commit alone.
+// The record: <worktree>/../reviews/<worktree name>-tests.json (+ .md twin), written after every group. Per group: exit
+// code, ms, the head and time of that group's own run, and a hash of the files that feed it (every file whose resolved
+// lines name the group, plus the group's optional `tests` globs). The hash is built from git blob ids, so
+// `verify --head <sha>` recomputes the same value from the commit alone.
 export const GROUP_TIMEOUT_MS = 10 * 60 * 1000;
 export const FILE_TIMEOUT_MS = 20 * 60 * 1000; // run-suite.mjs gives each test file 20 minutes; a group gets that per test file
 export const groupTimeoutMs = (testCount) => Math.max(GROUP_TIMEOUT_MS, testCount * FILE_TIMEOUT_MS);
@@ -374,14 +375,50 @@ function runCommand(root, def, files, tmpDir) {
 const tailOf = (text, n = 40) => text.split(/\r?\n/).slice(-n).join('\n');
 
 export function recordMarkdown(record) {
-  const rows = Object.entries(record.groups).map(([g, r]) => `- ${g}: exit ${r.exit}, ${r.ms} ms, hash ${r.hash.slice(0, 12)}${r.skipped ? ' (passed earlier, files unchanged)' : ''}`);
+  const ranAt = (r) => (r.head ? `, ran at head ${r.head.slice(0, 12)} on ${r.at}` : '');
+  const rows = Object.entries(record.groups).map(([g, r]) => `- ${g}: exit ${r.exit}, ${r.ms} ms, hash ${r.hash.slice(0, 12)}${ranAt(r)}${r.skipped ? ' (passed earlier, files unchanged)' : ''}`);
   return `# Tests run by test-map.mjs\n\nhead ${record.head}, written ${record.at}\n\n${rows.join('\n') || '- no groups ran'}\n`;
 }
 
-function writeRecord(file, record) {
+// Written to a sibling temp file and renamed over the target, so a run killed during a write leaves the earlier record whole.
+function writeAtomic(file, text, fsOps) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    fsOps.writeFileSync(tmp, text);
+    renameRetrying(tmp, file, fsOps);
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
+}
+
+// Windows refuses a rename over a file another program holds open without delete sharing.
+const HELD_CODES = ['EPERM', 'EACCES', 'EBUSY'];
+const RENAME_WAITS_MS = [50, 100, 200, 400];
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+function renameRetrying(from, to, fsOps) {
+  for (const wait of RENAME_WAITS_MS) {
+    try {
+      return fsOps.renameSync(from, to);
+    } catch (error) {
+      if (!HELD_CODES.includes(error.code)) throw error;
+      sleepSync(wait);
+    }
+  }
+  return fsOps.renameSync(from, to);
+}
+
+// A record that stays held is warned about, not thrown: the run goes on and the next save writes every group again.
+export function writeRecord(file, record, fsOps = { writeFileSync, renameSync }, warn = console.error) {
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify(record, null, 2));
-  writeFileSync(file.replace(/\.json$/, '.md'), recordMarkdown(record));
+  try {
+    writeAtomic(file, JSON.stringify(record, null, 2), fsOps);
+    writeAtomic(file.replace(/\.json$/, '.md'), recordMarkdown(record), fsOps);
+  } catch (error) {
+    if (!HELD_CODES.includes(error.code)) throw error;
+    warn(`test-map: the record was not saved (${error.code}, another program holds it open): ${file}`);
+  }
 }
 
 // The host lock of run-suite.mjs is optional: this file is copied to repos that do not have it, and then runs unlocked.
@@ -434,19 +471,29 @@ function runGroups(opts, list, io) {
   const record = readRecord(file);
   record.groups ??= {};
   const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
+  const save = () => {
+    record.head = headSha(opts.root);
+    record.at = new Date().toISOString();
+    writeRecord(file, record, undefined, io.err);
+  };
   let failed = 0;
   try {
-    for (const g of result.groups) failed += runOneGroup(opts, list, g, hashes.get(g.group), record, files, tmpDir, io) ? 0 : 1;
+    for (const g of result.groups) {
+      failed += runOneGroup(opts, list, g, hashes.get(g.group), record, files, tmpDir, io) ? 0 : 1;
+      save(); // after every group, so a run stopped partway keeps what it had
+    }
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
-  if (!result.groups.length) io.out(`nothing to run: ${nothingReason(files, picked)}`);
-  record.head = git(opts.root, 'rev-parse', 'HEAD')[0];
-  record.at = new Date().toISOString();
-  writeRecord(file, record);
+  if (!result.groups.length) {
+    io.out(`nothing to run: ${nothingReason(files, picked)}`);
+    save();
+  }
   io.out(`record: ${file}`);
   return failed ? 1 : 0;
 }
+
+const headSha = (root) => git(root, 'rev-parse', 'HEAD')[0];
 
 // Returns true when the group is covered (skipped or passed).
 function runOneGroup(opts, list, g, hash, record, files, tmpDir, io) {
@@ -455,8 +502,9 @@ function runOneGroup(opts, list, g, hash, record, files, tmpDir, io) {
     record.groups[g.group] = { ...record.groups[g.group], skipped: true };
     return true;
   }
+  const head = headSha(opts.root);
   const r = runCommand(opts.root, list.groups[g.group], files, tmpDir);
-  record.groups[g.group] = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort() };
+  record.groups[g.group] = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString() };
   io.out(`${g.group}: ${r.exit === 0 ? 'passed' : `FAILED (exit ${r.exit})`} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
   return r.exit === 0;

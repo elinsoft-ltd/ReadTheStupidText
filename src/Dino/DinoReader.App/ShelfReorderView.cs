@@ -8,7 +8,7 @@ namespace DinoReader;
 /// The shelf's reorder mode (Slice 264, mock Batch 47 frames 173 to 176): a state of the gallery, drawn as a layer over it with its own ink bar (Cancel left, "Reorder", Done), a hint, and the books in a grid
 /// that wiggle. Nothing is selected first (Slice 628): a drag of any book (a touch held still for half a second, then moved, on Android and iOS, Slice 665; a plain mouse drag on Windows) shows the spot it would land in, lit, while the
 /// others slide to make room. It works on an in-memory order and owns nothing stored: Done hands the order to the page, which is the only thing that saves; Cancel and closing save nothing.
-/// Positions are computed by <see cref="ShelfOrderGrid"/> and the move by <see cref="ShelfOrder.MoveBefore"/>; the layout never mirrors.
+/// Positions are computed by <see cref="ShelfOrderGrid"/> and the move by <see cref="ShelfOrder.MoveToSlot"/>; the layout never mirrors.
 /// </summary>
 internal sealed class ShelfReorderView : Grid
 {

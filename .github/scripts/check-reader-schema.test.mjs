@@ -44,7 +44,7 @@ test('the line excuses only its own commit, and nothing uncommitted', () => {
 
 test('the split, clip-key and speaker files behind the listed ones are guarded too', () => {
   const names = ['SegmentTextLocator', 'RecordSplit', 'RecordSplitBook', 'RecordSplitWalk', 'NameExtractor', 'StoryNames', 'AttributionRun',
-    'CharacterAliases', 'GenderGuesser', 'NarrationSubjects', 'ScriptLanguageGuesser', 'SegmentKind', 'StoryClipKey', 'StoryPackage'];
+    'CharacterAliases', 'GenderGuesser', 'NarrationSubjects','SegmentKind', 'StoryClipKey', 'StoryPackage'];
   for (const name of names) {
     assert.equal(problems(change({ changed: [`src/Dino/DinoReader.Core/${name}.cs`] })).length, 1, name);
   }

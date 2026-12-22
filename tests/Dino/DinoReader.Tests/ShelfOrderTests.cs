@@ -19,18 +19,6 @@ public sealed class ShelfOrderTests : IDisposable
         [new StoryPage("Text.")], [], CoverStyle.Colour, 0, "F1", SourceId: StoryIds.New()); // a store book: the library never lists an own one (Slice 278 A3)
 
     [Fact]
-    public void FiveDroppedBeforeThreeGivesOneTwoFiveThreeFourSix() =>
-        Assert.Equal(["1", "2", "5", "3", "4", "6"], ShelfOrder.MoveBefore(["1", "2", "3", "4", "5", "6"], "5", "3"));
-
-    [Fact]
-    public void DroppingWithNoTargetPutsTheBookLast() =>
-        Assert.Equal(["2", "3", "1"], ShelfOrder.MoveBefore(["1", "2", "3"], "1", null));
-
-    [Fact]
-    public void DroppingOnItselfChangesNothing() =>
-        Assert.Equal(["1", "2", "3"], ShelfOrder.MoveBefore(["1", "2", "3"], "2", "2"));
-
-    [Fact]
     public void NewBooksComeFirstThenStoredOrderAndGoneIdsAreDropped()
     {
         string[] shelf = ["new1", "b", "new2", "a"];
