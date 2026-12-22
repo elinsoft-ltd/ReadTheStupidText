@@ -1257,6 +1257,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 654: Feedback loop 2026-12-15-0131 leftovers ([slice](slices/654-feedback-loop-2026-12-15-0131-leftovers.md))
+- [cloud] Not live: the new date on `site/dino/privacy.html` from PR #2367 merged with `[skip ci]`; Workers Builds skips it until a Workers Builds run of `main` (deploy hook, retry or a merge without the marker) succeeds.
+
 ### Slice 668: Night 2026-12-16-1650 follow-ups ([slice](slices/668-feedback-loop-2026-12-16-1650.md))
 - [session] After the board deploy, Slice 480 shows in Planned (it was planned in plan.md but listed as done by the board on 2026-12-17; Slice 138 D1/D2); read the live card (Slice 674 item 8).
 - [phone] `tools/phone/run-flows.ps1` per-flow logcat (saved in a `finally` block) has not run on a phone.
