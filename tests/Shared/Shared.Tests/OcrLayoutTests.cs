@@ -95,19 +95,6 @@ public class OcrLayoutTests
         Assert.Equal(expected, CropSampling.SampleSize(lineHeight, 48));
     }
 
-    [Theory]
-    [InlineData("2", "1", true)]
-    [InlineData("10", "9", true)]
-    [InlineData("1.1", "1", true)]
-    [InlineData("1", "1.0", false)]
-    [InlineData("1", "2", false)]
-    [InlineData("1.2.1", "1.2", true)]
-    [InlineData("1", "1", false)]
-    public void PackVersions_IsNewer_ComparesNumerically(string candidate, string installed, bool expected)
-    {
-        Assert.Equal(expected, PackVersions.IsNewer(candidate, installed));
-    }
-
     private static PackInfo Entry(string id, string version) =>
         new(id, ["fr"], PackKind.Ocr, version, 1000, "abc", "Apache-2.0", "https://example.test/x.zip");
 

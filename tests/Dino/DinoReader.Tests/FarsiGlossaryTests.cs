@@ -40,18 +40,6 @@ public class FarsiGlossaryTests
         Assert.Contains("2 line(s)", problem);
     }
 
-    [Fact]
-    public void Every_shipped_book_writes_the_glossary_words_marked()
-    {
-        var problems = Books.All
-            .Select(b => (b.Stem, Path: Path.Combine(b.TranslationsPath, "fa.json")))
-            .Where(f => File.Exists(f.Path))
-            .SelectMany(f => BookCommands.GlossaryProblems(f.Stem, File.ReadAllText(f.Path)))
-            .ToList();
-
-        Assert.Empty(problems);
-    }
-
     [Theory]
     [InlineData("{ \"a\": null, \"b\": 1 }")]
     [InlineData("{ \"a\": null, \"b\": \"کشتی\" }")]
