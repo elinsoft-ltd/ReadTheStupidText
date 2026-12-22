@@ -1,6 +1,6 @@
 # Slice 498 — Dino: the new app icon everywhere (app, stores, site, promo media)
 **Product:** Dino
-**Status:** reopened 2026-12-21, NOT BUILT as a whole: the icon files, tooling and store pages are built, but the Windows Start tile, taskbar and splash, the Android themed icon, the `dino_wait` overlay and the iOS in-app pages and 1024 icon were never run. Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
+**Status:** reopened 2026-12-21, In progress, NOT BUILT as a whole: the icon files, tooling and store pages are built; of Part B, B3 passed on the S21 (2026-12-22), but B1 (Windows Start tile, taskbar, splash) and B2 (Android themed icon) are not done and B4 (iOS in-app pages, 1024 icon) is only partly done. Part B's tooling and hook merged as PR #2366 (3bd4cad8c). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
 
 
 *Plan-cleanup check 2026-12-08 (G1): side finding VM `dino-onboarding-keys` is stale: Slice 531's full 13-check VM run passed 2026-12-07 (exit 0), so no rerun is owed. Microsoft Store read live (`partner-center-read.yml` run 48095445611): pending submission 1152921505702640925 (Certification), lastPublished 1152921505702619079 (Published); submission 1152921505702582975 is no longer pending and draft Submission 120 is not listed by the API. Play review cannot be read by API; stays a Watch line. Verdict unchanged: close.*
@@ -13,7 +13,7 @@
 
 **Top priority:** the next wave builds this before any promo or YouTube slice. Slices 435 and 473 carry `**Starts after:** Slice 498`.
 
-**Touches:** `docs/store-listings/screenshots/dino/play-feature-graphic.png`, `src/Dino/Branding/dino-icon-full.png` (new), `tools/dino/icon/` (new), `src/Dino/DinoReader.App/Platforms/Android/Resources/mipmap-*/ic_launcher*`, `src/Dino/DinoReader.App/Platforms/iOS/Resources/Assets.xcassets/AppIcon.appiconset/*`, `src/Dino/DinoReader.App/Platforms/Windows/Assets/*.png`, `src/Dino/DinoReader.App/Resources/Images/dino_icon.png`, `src/Dino/DinoReader.App/Resources/Images/dino_wait.png`, `site/dino/icon.png`, `docs/DEPLOYING.md`, `tools/dino/promo/store/assets/images/dino-icon.png`, `tools/dino/promo/linkedin/*/assets/images/dino-icon.png`, `tools/dino/promo/store/variants/*`, `tests/Dino/DinoReader.Tests/` (an icon check), `src/Dino/DinoReader.App/CLAUDE.md`, `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md`, `src/Dino/DinoReader.App/DinoReader.App.csproj` (comments only), `src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest` (comment only), `.github/workflows/dinoreader.yml` (path filter), this file., `tools/desktop-vm/checks/` (a new icon-capture check), `tools/desktop-vm/Invoke-DesktopTest.ps1`, `src/Dino/DinoReader.App/Testing/` (a Debug hook that shows the `dino_wait` overlay), `.maestro/dino/` (flows for the hook and the themed icon)
+**Touches:** `docs/store-listings/screenshots/dino/play-feature-graphic.png`, `src/Dino/Branding/dino-icon-full.png` (new), `tools/dino/icon/` (new), `src/Dino/DinoReader.App/Platforms/Android/Resources/mipmap-*/ic_launcher*`, `src/Dino/DinoReader.App/Platforms/iOS/Resources/Assets.xcassets/AppIcon.appiconset/*`, `src/Dino/DinoReader.App/Platforms/Windows/Assets/*.png`, `src/Dino/DinoReader.App/Resources/Images/dino_icon.png`, `src/Dino/DinoReader.App/Resources/Images/dino_wait.png`, `site/dino/icon.png`, `docs/DEPLOYING.md`, `tools/dino/promo/store/assets/images/dino-icon.png`, `tools/dino/promo/linkedin/*/assets/images/dino-icon.png`, `tools/dino/promo/store/variants/*`, `tests/Dino/DinoReader.Tests/*` (an icon check, the wait hook test), `src/Dino/DinoReader.App/CLAUDE.md`, `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md`, `src/Dino/DinoReader.App/DinoReader.App.csproj` (comments only), `src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest` (comment only), `.github/workflows/dinoreader.yml` (path filter), `.claude/test-map.json`, this file., `tools/desktop-vm/checks/dino-icon-capture.ps1` (a new icon-capture check), `tools/desktop-vm/Invoke-DesktopTest.ps1`, `src/Dino/DinoReader.App/Testing/DinoTestCommands*.cs`, `src/Dino/DinoReader.App/Testing/DinoWaitHookPlan.cs` (a Debug hook that shows the `dino_wait` overlay), `.maestro/dino/dino-wait-overlay.yaml`, `.maestro/dino/needs-file/themed-icon-s21.yaml` (flows for the hook and the themed icon), `tools/emulator/screenshot-frames.json` (the new flows' screenshots)
 
 ## The new icon
 
@@ -45,9 +45,13 @@ The picture is not in git yet: the plan PR stays docs-only, so item 1 adds it, c
 No store push item: the store pages for the icon are done (item 9).
 
 - [ ] B1. Add a VM check to `tools/desktop-vm/checks/` (registered in `Invoke-DesktopTest.ps1`) that captures the Windows Start tile, the taskbar icon and the splash of the packaged Dino app, then run it on the VM. **Verify:** `Invoke-DesktopTest.ps1 -App dino -Check <name>` exit 0, the three PNGs written (paths quoted), and each viewed: the new dino shows, not the old "Book hug" tile.
+  - *2026-12-22: NOT done. The check is built (`tools/desktop-vm/checks/dino-icon-capture.ps1`: numbered splash frames `dino-icon-splash-NN.png` plus taskbar and Start pictures; the Start search types "Dino"). The VM was not started: free memory was 3.7-5.6 GB, under the 8 GB gate.*
 - [ ] B2. Android themed (monochrome) icon on the S21: turn themed icons on (Wallpaper and style; there is no adb route, so use `tools/phone` UI automation or `uiautomator`) and screenshot the launcher. **Verify:** the screenshot shows the monochrome dino tinted by the theme, not a blank or the full-colour icon; the file path is quoted. If no automated route turns themed icons on, say exactly which step failed and what was tried.
-- [ ] B3. Add a Debug test hook (`src/Dino/DinoReader.App/Testing/`) that shows the `dino_wait` hop overlay (BackupPage and FirstBooksPage), with a unit test, then run it. **Verify:** the log line `HOOK dino-wait ok` and a screenshot of each page's overlay showing the new picture (not stretched), paths quoted.
+  - *2026-12-22: NOT done, failed twice. The flow is built (`.maestro/dino/needs-file/themed-icon-s21.yaml`); the colour-palette master switch must be on before the themed-icons row works (the flow does that and restores it). Step 8 cannot find Dino because the Maestro swipe (step 7) does not open the One UI app drawer; `adb shell input swipe 540 1680 540 600 250` by hand does. Resume: let a phone script do the swipe and the screenshot instead of Maestro (a redesign, not another gesture tweak).*
+- [x] B3. Add a Debug test hook (`src/Dino/DinoReader.App/Testing/`) that shows the `dino_wait` hop overlay (BackupPage and FirstBooksPage), with a unit test, then run it. **Verify:** the log line `HOOK dino-wait ok` and a screenshot of each page's overlay showing the new picture (not stretched), paths quoted.
+  - *Done 2026-12-22: PASS on the S21 (R3CR30FQT0V), log `HOOK dino-wait ok` for both pages; `D:/ReadTheStupidText-worktrees/reviews/498-shots/b3/dino-wait-first-books.png` and `dino-wait-backup.png` in the same folder show the new dino. Built: the Debug hook `dino-wait`, `.maestro/dino/dino-wait-overlay.yaml` and a unit test. The picture renders about 270x229, probably the hop animation (not confirmed).*
 - [ ] B4. iOS in-app pages and the 1024 icon without alpha, from the CI iOS job: `gh workflow run dinoreader-ios-sim.yml` (pipeline) and read the in-app pages in its screenshots; check `AppIcon-1024-light.png` has no alpha channel. **Verify:** run id and `conclusion: success`; the pages viewed (list them); `magick identify -format "%[channels]" AppIcon-1024-light.png` prints `srgb` with no `a` (output quoted).
+  - *2026-12-22: partly done. `AppIcon-1024-light.png` has no alpha (PNG colour type 2, no `tRNS`; read from the file because `magick` is not installed). The iOS sim workflow was NOT dispatched: `main-shell-guard` refused the command in the wave coordinator session. Left: run `gh workflow run dinoreader-ios-sim.yml -f "flows=.maestro/dino/ios-onboarding-phone.yaml .maestro/dino/ios-status-bar-icons.yaml"` from a non-wave session and view the pages.*
 
 ## Verification
 
@@ -64,6 +68,8 @@ No store push item: the store pages for the icon are done (item 9).
 - `dino_wait.png` is drawn at 512 px (`make-icons.mjs` `WAIT_SIDE`; `icon-files.json`, `expected-sizes.txt` and the README agree), not the old 1024, because `HoppingImage` draws it at 84 dp (336 px at xxxhdpi) and 256 px would blur.
 - The `Package.appxmanifest` comment names the `SPLASH_BACKGROUND` constant in `make-icons.mjs`.
 - Test added: `ThePlayFeatureGraphic_Is1024By500` in `DinoIconFilesTests`.
+- Part B (2026-12-22): also 3 new entries in `tools/emulator/screenshot-frames.json`.
+- Part B test note: the `test-map` tools self-tests hit their 600 s limit and gave no result (already planned as Slice 705).
 
 ## From review
 
@@ -72,6 +78,13 @@ High pass (`review-high.md`) and medium pass (`review-medium.md`), both at the w
 - High: findings 1 to 7 applied or checked as listed in its *Fixes* block (lossless PNG options; `dino_wait` smaller; feature graphic hash and size; `expected-sizes.txt` with an exact count of 75; CLAUDE.md, csproj and manifest comments; `dinoreader.yml` path filter; `creative/dino` has no icon).
 - Medium: findings 1 (`dino_wait` 512), 2 (README), 4 (manifest comment) and 5 (feature graphic size test) applied; finding 6 (keep the videos tracked) is the Watch line below.
 - Skipped #3 (`reviews/498-icon-medium.md`): "Accept and note, or palette-quantise flat-colour art." - accepted, not fixed: the 75 outputs total about 12 MB because every PNG is kept lossless on purpose (palette quantising is lossy, and sharp's `effort` option switches it on).
+
+Part B passes (2026-12-22), findings files in `D:/ReadTheStupidText-worktrees/reviews/`:
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/498-partb-high.md findings 6/6 "Cancel on the hook-shown overlay only greys itself out; nothing hides the overlay." Important findings 1 and 2 fixed; small 3-6 listed below.
+- review read: D:/ReadTheStupidText-worktrees/reviews/498-partb-check.md findings 1/1 "the search text is sent as soon as a Start host is in front, so early keys could be lost" Small 1 listed below.
+- review read: D:/ReadTheStupidText-worktrees/reviews/498-partb-check-2.md findings 3/3 "The restore asserts both switches are off, including one the flow never turned on." Important finding 1 fixed; small 2 and 3 listed below.
+- review read: D:/ReadTheStupidText-worktrees/reviews/498-partb-check-3.md findings 0/0 "each step 8 restore assert (lines 67-88) now runs only under its own flag" No findings.
 
 ## Device results
 
@@ -92,6 +105,17 @@ High pass (`review-high.md`) and medium pass (`review-medium.md`), both at the w
 
 - Every Dino icon copy is made by `tools/dino/icon/make-icons.mjs` from `src/Dino/Branding/dino-icon-full.png`: never hand-edit one; re-run the script after replacing the source. (Slice 498: docs/plan/slices/498-dino-new-app-icon-everywhere.md) Already in `src/Dino/DinoReader.App/CLAUDE.md:24` in this worktree, so nothing to add.
 
+#### For CLAUDE.md (lifted 2026-12-22)
+
+- `src/Dino/DinoReader.App/Testing/CLAUDE.md` should list the Debug hook `dino-wait [mode=show|off]`, which holds the `dino_wait` overlay on the Backup or first-books page. (Slice 498: docs/plan/slices/498-dino-new-app-icon-everywhere.md)
+
 #### Not yet verified
 
-- The four open checks (Windows tile, taskbar and splash; Android themed icon; `dino_wait` overlay; iOS in-app pages and 1024 icon alpha) moved into Part B (2026-12-21), items B1-B4.
+- B1: the Windows Start tile, taskbar icon and splash on the desktop VM (the VM was not started: not enough free memory).
+- B2: the Android themed icon on the S21 (the flow fails at step 8; needs a phone script for the drawer swipe and screenshot).
+- B4: the iOS in-app pages from `dinoreader-ios-sim.yml` (not dispatched). The 1024 icon's missing alpha is checked.
+- B3: whether the `dino_wait` picture rendering about 270x229 is only the hop animation (not confirmed).
+
+#### Small review findings (not fixed)
+
+- 7 lines, moved to docs/plan/small-findings.md

@@ -50,6 +50,12 @@ onFlowComplete:
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd:
     timeout: 5000
+# Slice 646 item 5: set-language builds a new shelf page, and its tiles show before its header and tabs are placed. Wait for the Lock tab, so the shot is not taken in between;
+# a failure here means the tabs never came (the app log's [Shelf] lines say why).
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 30000
 - takeScreenshot: ios-insets-shelf-portrait
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd:

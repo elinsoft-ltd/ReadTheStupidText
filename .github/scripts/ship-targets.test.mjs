@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { SKIP_NOTICE, TEST_TRACKS } from './play-upload.mjs';
-import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
+import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, groupCommands, groupOutputs, matchesPattern, newestAppTag,parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
 const CONTENT_DIR = fileURLToPath(new URL('../../content/dino/', import.meta.url));
@@ -144,12 +144,12 @@ const SUITE_CASES = [
     ['content.lock with a plan file still picks only that job', ['content.lock', 'docs/plan/slices/1-x.md'], { ...NO_JOBS, dinocontent: true }],
     ['a DinoReader.Core change picks dino-tests and both shared groups', ['src/Dino/DinoReader.Core/X.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
     ['Dino app code picks dino-tests and the shared groups (the guards scan it)', ['src/Dino/DinoReader.App/X.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }],
-    // Slice 699 part E: these pick area groups, not the whole projects; CI still runs the whole projects for them until part F.
+    // Slice 699 parts E and F: these pick area groups and shared-guards, so no shared Windows job.
     ...[
         'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs',
         'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs',
         'src/Dino/DinoReader.App/MauiProgram.cs',
-    ].map((file) => [`an area or startup file starts the Dino and shared jobs: ${file}`, [file], { shared: true, sharedwindows: true, dinotests: true, dinocontent: false }]),
+    ].map((file) => [`an area or startup file starts the Dino and shared jobs: ${file}`, [file], { shared: true, sharedwindows: false, dinotests: true, dinocontent: false }]),
     ['a change to the Dino tests alone picks dino-tests only', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], { ...NO_JOBS, dinotests: true }],
     ['a change to the shared tests picks both shared groups', ['tests/Shared/Shared.Tests/X.cs'], { ...NO_JOBS, shared: true, sharedwindows: true }],
     ['a change to the shared Windows tests picks only shared-windows-tests', ['tests/Shared/Shared.Windows.Tests/X.cs'], { ...NO_JOBS, sharedwindows: true }],
@@ -180,8 +180,65 @@ test('a content.lock-only change ships no app (Slice 697)', () => {
 test('--pick-outputs names the jobs of the groups a pick printed on standard input', () => {
     const pick = JSON.stringify(pickGroups(['tests/Shared/Shared.Windows.Tests/X.cs']));
     const out = execFileSync('node', [fileURLToPath(new URL('./ship-targets.mjs', import.meta.url)), '--pick-outputs'], { input: pick, encoding: 'utf8' });
-    assert.equal(out.trim(), 'shared=false\nsharedwindows=true\ndinotests=false\ndinocontent=false');
+    assert.equal(out.trim(), 'shared=false\nsharedwindows=true\ndinotests=false\ndinocontent=false\nshared_groups=\ndinotests_groups=');
 });
+
+// Slice 699 part F3: the groups each job runs, from the real list. An empty string means the job runs its whole project.
+const GROUP_CASES = [
+    ['a store file runs the store group and the scanners', 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs', 'dino-scanners dino-store', 'shared-guards'],
+    ['PurchasesRegistration.cs runs the scanners and its narrow group', 'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs', 'dino-scanners dino-wiring', 'shared-guards'],
+    ['MauiProgram.cs runs the scanners and its narrow group', 'src/Dino/DinoReader.App/MauiProgram.cs', 'dino-scanners dino-wiring', 'shared-guards'],
+    ['an unmatched app file runs the whole Dino suite', 'src/Dino/DinoReader.App/X.cs', '', 'shared-dino'],
+    ['a shared file runs both whole projects', 'src/Shared/Sirous.Reading.Application/X.cs', '', ''],
+    ['a file the list does not know runs both whole projects', 'zzz-unknown-top-level-folder/x.cs', '', ''],
+];
+
+const sortedWords = (text) => text.split(' ').sort().join(' ');
+
+for (const [name, file, dino, shared] of GROUP_CASES) {
+    test(`test groups: ${name}`, () => {
+        const outputs = groupOutputs(pickGroups([file]));
+        assert.deepEqual([sortedWords(outputs.dinotests_groups), sortedWords(outputs.shared_groups)], [dino, shared]);
+    });
+}
+
+test('a picked group runs the list\'s own command in Release', () => {
+    const list = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude/test-map.json', import.meta.url)), 'utf8')).groups;
+    assert.deepEqual(groupCommands('dinotests', ['dino-store', 'dino-scanners']), [
+        `${list['dino-store'].command} --configuration Release`,
+        `${list['dino-scanners'].command} --configuration Release`,
+    ]);
+    assert.equal(groupCommands('shared', ['shared-guards', 'shared-dino']).length, 2);
+});
+
+test('running groups fails rather than run less: no names, an unknown name or another job\'s group', () => {
+    assert.throws(() => groupCommands('dinotests', []), /no test groups/);
+    assert.throws(() => groupCommands('dinotests', ['dino-nothing']), /dino-nothing/);
+    assert.throws(() => groupCommands('dinotests', ['shared-guards']), /shared-guards/);
+    assert.throws(() => groupCommands('nojob', ['dino-store']), /nojob/);
+    const script = fileURLToPath(new URL('./ship-targets.mjs', import.meta.url));
+    assert.throws(() => execFileSync('node', [script, '--run-groups', 'dinotests'], { env: { ...process.env, TEST_GROUPS: '' }, stdio: 'ignore' }));
+});
+
+test('a new shared area group is run by the shared job, and every dotnet test group of the list has a job', () => {
+    const picked = { groups: [{ group: 'shared-guards' }, { group: 'shared-packs' }] };
+    assert.equal(groupOutputs(picked).shared_groups, 'shared-guards shared-packs');
+    const list = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude/test-map.json', import.meta.url)), 'utf8')).groups;
+    const orphans = Object.entries(list)
+        .filter(([, group]) => !group.manual && group.command.startsWith('dotnet test '))
+        .filter(([name]) => !Object.values(JOB_GROUPS).some((startsJob) => startsJob(name)));
+    assert.deepEqual(orphans.map(([name]) => name), []);
+});
+
+for (const [file, job] of [['tests.yml', 'shared'], ['dinoreader.yml', 'dinotests']]) {
+    test(`${file}: the whole project runs unless a successful select named groups`, () => {
+        const text = readFileSync(fileURLToPath(new URL(`../workflows/${file}`, import.meta.url)), 'utf8').replaceAll('\r\n', '\n');
+        assert.ok(text.includes(`      ${job}_groups: \${{ steps.pick.outputs.${job}_groups }}\n`), 'select does not pass the groups on');
+        assert.ok(text.includes(`if: needs.select.result != 'success' || needs.select.outputs.${job}_groups == ''\n`), 'no whole-project step');
+        assert.ok(text.includes(`if: needs.select.result == 'success' && needs.select.outputs.${job}_groups != ''\n`), 'no picked-groups step');
+        assert.ok(text.includes(`run: node .github/scripts/ship-targets.mjs --run-groups ${job}\n`), 'the picked groups do not run from the list');
+    });
+}
 
 test('force_all, a major bump and a missing base tag submit to the Store', () => {
     assert.equal(targetsOf([], { forceAll: true }).windowsstore, true);
@@ -525,11 +582,12 @@ test('parseCommits splits messages from their changed files', () => {
 test('parseLocalArgs reads --local, --base and --files, defaulting the base to origin/main', () => {
     const { repoRoot, ...plain } = parseLocalArgs(['--local']);
     assert.ok(repoRoot);
-    assert.deepEqual(plain, { local: true, files: false, stdin: false, pickOutputs: false, base: 'origin/main' });
+    assert.deepEqual(plain, { local: true, files: false, stdin: false, pickOutputs: false, runGroups: null, base: 'origin/main' });
     const { repoRoot: explicit, ...withFlags } = parseLocalArgs(['--local', '--base', 'main', '--files', '--repo-root', 'X']);
     assert.equal(explicit, 'X');
-    assert.deepEqual(withFlags, { local: true, files: true, stdin: false, pickOutputs: false, base: 'main' });
+    assert.deepEqual(withFlags, { local: true, files: true, stdin: false, pickOutputs: false, runGroups: null, base: 'main' });
     assert.equal(parseLocalArgs(['--pick-outputs']).pickOutputs, true);
+    assert.equal(parseLocalArgs(['--run-groups', 'shared']).runGroups, 'shared');
     assert.equal(parseLocalArgs([]).local, false);
 });
 
@@ -911,7 +969,7 @@ test('dino-store.yml runs for every new book pin and workflow_dispatch, and has 
 });
 
 // Slice 675: the books are not in the checkout, so a step that reads content/dino before the job's first fetch fails (2026-12-19: "Read the live store state" ran first and no book could reach the store).
-const READS_BOOKS = /publish-store-books\.mjs|DinoReader\.BookBuilder|DinoReader\.Tests|store-products\.mjs|check-public-name\.mjs|compare-live-store\.mjs/;
+const READS_BOOKS = /--run-groups dinotests|publish-store-books\.mjs|DinoReader\.BookBuilder|DinoReader\.Tests|store-products\.mjs|check-public-name\.mjs|compare-live-store\.mjs/;
 
 const runStepsOf = (job) => job.split(/\n(?= {6}- )/).slice(1).map((step) => step.split('\n').filter((line) => !line.trim().startsWith('#')).join('\n'));
 
@@ -932,7 +990,7 @@ test('no workflow job reads the books before it has fetched them', () => {
 });
 
 // Slice 675: these read each book's version on main with `content.mjs show`, which needs the read key in the step's own env (2026-12-19: the suite had none, and the first release run after the books left this repo failed).
-const READS_MAIN_VERSIONS = /dotnet test \S*DinoReader\.Tests|DinoReader\.BookBuilder .*-- check$/m;
+const READS_MAIN_VERSIONS = /dotnet test \S*DinoReader\.Tests|--run-groups dinotests|DinoReader\.BookBuilder .*-- check$/m;
 
 test('every step that reads the books as they are on main has the content store read key', () => {
     let checked = 0;

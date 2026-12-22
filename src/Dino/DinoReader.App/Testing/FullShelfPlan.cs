@@ -62,6 +62,18 @@ internal sealed record FullShelfPlan(IReadOnlyList<StoreItem> Download)
 		return new FullShelfPlan(download);
 	}
 
+	/// <summary>
+	/// Records every book of the shelf (the <see cref="BookIds"/> and the test books) as bought through <paramref name="record"/>: since Slice 666 a sold book that is not bought is hidden from the child's shelf, so
+	/// without it the imported paid books never show. Done before the downloads: a later download's "from before" record never takes a bought one back (<see cref="BookUnlockRecords.Merge"/>).
+	/// </summary>
+	public static void RecordAsBought(IEnumerable<string> testBookIds, Action<string, BookUnlock> record)
+	{
+		foreach (string id in BookIds.Concat(testBookIds))
+		{
+			record(id, BookUnlock.Bought);
+		}
+	}
+
 	/// <summary>What the done marker holds: the plan's book ids, so a marker written for another list of books never ends a call <c>ok already</c>.</summary>
 	public static string MarkerText => string.Join(",", BookIds.Order(StringComparer.Ordinal));
 

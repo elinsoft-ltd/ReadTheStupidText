@@ -54,8 +54,9 @@
  * ship-targets.test.mjs parses the workflows and fails on any drift.
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const MOBILE = 'src/Rtst/ReadTheStupidText.Mobile/';
@@ -292,22 +293,53 @@ export function shipTargets({ changedFiles, bump, forceAll = false }) {
  * this only names the job for each group. A file the list does not know picks every group, so every job runs (fail closed). Slice 697: content.lock picks
  * only `dino-content` (the orphan-clip test), never the full suites.
  *
- * Slice 699 part E: a change to Dino code picks area groups (`dino-store`, `dino-scanners`, ...) in place of the whole projects. CI still runs the whole
- * projects for it (part F narrows that), so an area group starts the Dino job and both shared jobs.
+ * Slice 699 part E: a change to Dino code picks area groups (`dino-store`, `dino-scanners`, ...) in place of the whole projects.
+ * Part F: the jobs run those groups' own commands (see groupOutputs and `--run-groups`). The list names the shared group each area needs
+ * (`shared-guards`), so an area group starts no shared job by itself.
  */
 const isDinoArea = (group) => group.startsWith('dino-') && group !== 'dino-tests' && group !== 'dino-content';
 
 export const JOB_GROUPS = {
-    shared: (group) => group === 'shared-tests' || group === 'shared-dino' || group === 'shared-guards' || isDinoArea(group),
-    sharedwindows: (group) => group === 'shared-windows-tests' || isDinoArea(group),
+    // By prefix, so an area group added to the list later is run, never silently dropped.
+    shared: (group) => group.startsWith('shared-') && group !== 'shared-windows-tests',
+    sharedwindows: (group) => group === 'shared-windows-tests',
     dinotests: (group) => group === 'dino-tests' || isDinoArea(group),
     dinocontent: (group) => group === 'dino-content',
 };
 
+// The group that is its job's whole test project: when it is picked, the job runs the whole project and no narrower group.
+const WHOLE_GROUPS = { shared: 'shared-tests', dinotests: 'dino-tests' };
+
+const pickedGroupNames = (pickResult) => (pickResult?.groups ?? []).map((entry) => entry.group);
+
 /** One boolean per job of tests.yml and dinoreader.yml, from the JSON `test-map.mjs pick --json` printed. */
 export function suiteOutputs(pickResult) {
-    const picked = (pickResult?.groups ?? []).map((entry) => entry.group);
+    const picked = pickedGroupNames(pickResult);
     return Object.fromEntries(Object.entries(JOB_GROUPS).map(([job, startsJob]) => [job, picked.some(startsJob)]));
+}
+
+/** `shared_groups` and `dinotests_groups`: the narrow groups the job runs, space separated. Empty means the job runs its whole project. */
+export function groupOutputs(pickResult) {
+    const picked = pickedGroupNames(pickResult);
+    return Object.fromEntries(Object.entries(WHOLE_GROUPS).map(([job, whole]) =>
+        [`${job}_groups`, picked.includes(whole) ? '' : picked.filter(JOB_GROUPS[job]).join(' ')]));
+}
+
+// The workflows test a Release build; the commands of the list name no configuration.
+const CI_CONFIGURATION = '--configuration Release';
+
+/** The command CI runs for each named group of one job: the list's own, plus the CI configuration. Throws rather than run less than asked. */
+export function groupCommands(job, names, repoRoot = DEFAULT_REPO_ROOT) {
+    if (!WHOLE_GROUPS[job] || names.length === 0) throw new Error(`ship-targets: no test groups to run for job '${job}'`);
+    const { groups } = JSON.parse(readFileSync(join(repoRoot, '.claude', 'test-map.json'), 'utf8'));
+    return names.map((name) => {
+        const command = groups[name]?.command;
+        // A `&&` chain would get the configuration on its last part only.
+        if (!JOB_GROUPS[job](name) || !command?.startsWith('dotnet test ') || command.includes('&&')) {
+            throw new Error(`ship-targets: '${name}' is not a single 'dotnet test' group of job '${job}'`);
+        }
+        return `${command} ${CI_CONFIGURATION}`;
+    });
 }
 
 /** The picked groups for a file list, from the repo's own list and program (what the workflows run, so tests read the same answer). */
@@ -515,6 +547,7 @@ export function parseLocalArgs(argv) {
         files: argv.includes('--files'),
         stdin: argv.includes('--stdin'),
         pickOutputs: argv.includes('--pick-outputs'),
+        runGroups: argv.includes('--run-groups') ? argv[argv.indexOf('--run-groups') + 1] ?? '' : null,
         base: baseIndex >= 0 && argv[baseIndex + 1] ? argv[baseIndex + 1] : DEFAULT_LOCAL_BASE,
     };
 }
@@ -522,9 +555,27 @@ export function parseLocalArgs(argv) {
 /**
  * Slice 699 part C: `node test-map.mjs pick --json | node ship-targets.mjs --pick-outputs` prints one boolean per job (shared, sharedwindows, dinotests, dinocontent)
  * and appends them to $GITHUB_OUTPUT: tests.yml's and dinoreader.yml's `select` jobs. It is a pipe, never a file list, so the list decides and this only names jobs.
+ * Part F adds `shared_groups` and `dinotests_groups` (groupOutputs).
  */
 function mainPickOutputs() {
-    writeOutputs(suiteOutputs(JSON.parse(readFileSync(0, 'utf8'))));
+    const picked = JSON.parse(readFileSync(0, 'utf8'));
+    writeOutputs({ ...suiteOutputs(picked), ...groupOutputs(picked) });
+}
+
+/**
+ * Slice 699 part F: `TEST_GROUPS="a b" node ship-targets.mjs --run-groups <job>` runs those groups' commands from the list, as test-map.mjs does
+ * (repo root, default shell). All run even after a failure; any failure fails the step. No time cap here: the job's own limit applies.
+ */
+function mainRunGroups({ runGroups: job, repoRoot }) {
+    const names = (process.env.TEST_GROUPS ?? '').split(/\s+/).filter(Boolean);
+    const failed = groupCommands(job, names, repoRoot).filter((command) => {
+        console.log(`> ${command}`);
+        return spawnSync(command, { cwd: repoRoot, shell: true, stdio: 'inherit' }).status !== 0;
+    });
+    if (failed.length > 0) {
+        console.error(`ship-targets: ${failed.length} test command(s) failed:\n${failed.join('\n')}`);
+        process.exitCode = 1;
+    }
 }
 
 function mainLocal({ base, files, stdin, repoRoot }) {
@@ -541,6 +592,7 @@ function mainLocal({ base, files, stdin, repoRoot }) {
 function main() {
     const local = parseLocalArgs(process.argv.slice(2));
     if (local.pickOutputs) return mainPickOutputs();
+    if (local.runGroups !== null) return mainRunGroups(local);
     if (local.local) return mainLocal(local);
     writeOutputs(shipTargetsPerProduct({ plans: plansFromEnv(process.env), forceAll: process.env.FORCE_ALL === 'true' }));
 }
