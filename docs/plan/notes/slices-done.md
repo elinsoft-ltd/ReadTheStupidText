@@ -479,11 +479,13 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 690 | Dino: the Books, Store and Settings tabs held sideways stop redrawing once they are drawn | built, merged #2327 (2026-12-21; device repeat runs and the iPhone simulator run in unverified.md) | #2327 | | [690](../slices/690-dino-sideways-layout-never-settles.md) |
 | 697 | Dino: a content-only pull request runs the clip checks, and a Farsi re-record leaves no orphan clips | built, merged #2355 (2026-12-21); the `clip_manifest.py` delete was dropped; two checks in unverified.md | #2355 | | [697](../slices/697-dino-content-only-pr-skips-clip-orphan-test.md) |
 | 620 | Dino: onboarding gets a "Music" step between Listen and Your voice (story over music, on/off switch, loudness; steps become 6) | dropped 2026-12-21 (owner: no music step, music only plays in playlists; superseded by Slice 701; nothing built) | | | [620](../slices/620-dino-onboarding-music-step.md) |
+| 646 | Dino iOS: seven simulator bugs found by Slice 561 | built, merged #2140, #2360 (2026-12-22); items 5 and 6 not reproduced on the simulator, log lines added; screenshots for items 1-4 and 7 and one owner step in unverified.md | #2140, #2360 | | [646](../slices/646-dino-ios-sim-bugs-from-561.md) |
 
 ## Shared
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 699 | The tests to run are chosen from one list of folders and files, on the PC and in CI | built, merged 2026-12-22 (parts A-F); the store-only pull request check in CI is in unverified.md | #2351, #2352, #2353, #2356, #2363, #2370 | — | [699-tests-chosen-by-file-paths.md](../slices/699-tests-chosen-by-file-paths.md) |
 | 595 | Feedback loop 2026-12-09-0923: repo tooling and test leftovers (selftests timeout, accent test list, lock flow, orphan allowlist, lint-flows, expect-crash, review leftovers) | built, merged 2026-12-15; Worker and Shared.Application changes not live until the batched release; checks in unverified.md | #2051 | — | [595-feedback-loop-2026-12-09-0923-leftovers.md](../slices/595-feedback-loop-2026-12-09-0923-leftovers.md) |
 | 645 | Feedback loop 2026-12-14-1531: night-start, resume and guard tooling leftovers | built, merged 2026-12-14; one check not run | #2045, ClaudeSkills #729 | — | [645-feedback-loop-2026-12-14-1531-tooling-leftovers.md](../slices/645-feedback-loop-2026-12-14-1531-tooling-leftovers.md) |
 | 644 | crash-logs agent (Haiku) and skill: phone crash reports, installed version, TestFlight state | built, merged 2026-12-14 | #2041 | — | [644-crash-logs-agent.md](../slices/644-crash-logs-agent.md) |
