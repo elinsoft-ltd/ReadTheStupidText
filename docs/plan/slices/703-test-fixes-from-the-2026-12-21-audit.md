@@ -1,7 +1,7 @@
 ### Slice 703 — Test fixes from the audit: Romanian captions unchecked, tests no workflow runs, repeated tests, device checks that cannot fail
 **Product:** Shared
 
-*In progress: part B built 2026-12-22 (not merged); the slice is not built until every part is (no outside waits).*
+*In progress: part B merged as PR #2388 (36adac975), part C merged as PRs #2385 (e969ca2c1) and #2389 (8c2084e08), 2026-12-22; part A is open; the slice is not built until every part is (no outside waits).*
 
 **Untried:** none
 
@@ -59,9 +59,7 @@ Each line below is the audit's finding; read the two places it names before dele
 - #4 (`reviews/s703b-high.md`, the kept test and the counts were not yet written here): recorded above.
 
 #### Small review findings (not fixed)
-- tests/Dino/DinoReader.Tests/StoreStoryTests.cs:271 Five gender facts pass when a character is missing from the cast (reviews/s703b-high.md #1)
-- .github/scripts/play-upload.test.mjs:162 The caller regex misses a step written as `- run: node ...` (reviews/s703b-high.md #2)
-- .claude/test-map.json:10 A local test-map run no longer catches a lost campaign domain or workers-dev drift; accepted as CI-only coverage (reviews/s703b-high.md #3)
+- 3 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 - None for part B: only test files changed, nothing to check on a device.
@@ -116,15 +114,11 @@ Android and iOS: C1 and C2 edit the Android flows and their iOS twins named in t
 - B: `node .github/scripts/test-map.mjs run` passes; this file records the test counts before and after for `DinoReader.Tests`, `Shared.Tests`, the Worker tests and `.github/scripts`.
 - C: `node --test tools/phone/check-flow-ids.test.mjs` passes; `node tools/phone/check-flow-ids.mjs --all` names no `notVisible` id outside the allow list; the changed flows run once on the emulator (Android) and in one `dinoreader-ios-sim` run (iOS), or go to `docs/plan/unverified.md` when a run is not reached.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-22)
 - `tools/CLAUDE.md`: a whole-folder flow run (`Find-FlowFiles`, `tools/emulator/common.ps1`) leaves out `ios-*`, `reel-*` and `store-shot-*`; they run by name. `tools/phone/check-flow-ids.mjs` also checks ids under `notVisible`: an id removed on purpose, or built in a way the script cannot follow, goes in its `ALLOWED_ABSENT_IDS`. (Slice 703: docs/plan/slices/703-test-fixes-from-the-2026-12-21-audit.md)
 
 #### Not yet verified
 - [session] iOS: `ios-onboarding-phone` and `ios-store-settings-restore` were not run; they need one `dinoreader-ios-sim` run.
 
 #### Small review findings (not fixed)
-- tools/phone/check-flow-ids.mjs:44 Three ids the app still builds are exempt from the absence check (reviews/703c-high.md #1)
-- tools/phone/check-flow-ids.mjs:112 An absence check on a removed id passes when a comment or a `.md` file under `src` still names it (reviews/703c-high.md #2)
-- tools/phone/check-flow-ids.mjs:83 Ids built in code are reported MISSING although the app builds them (there before this change) (reviews/703c-high.md #3)
-- docs/plan/slices/703-test-fixes-from-the-2026-12-21-audit.md:48 The part C Touches line does not list `tools/emulator/test-activity.ps1` (reviews/703c-high.md #6)
-- .maestro/dino/dino-landscape-settings-ar.yaml:75 and .maestro/dino/dino-landscape-settings-fa.yaml:75 Open: both still assert the hidden `LockChip` with a Settings page open, so they should fail on a correct build (read from code, neither flow was run); the same `GalleryLock` swap as in `dino-landscape-settings.yaml` fixes them (reviews/703c-check2.md #1)
+- 5 lines, moved to docs/plan/small-findings.md

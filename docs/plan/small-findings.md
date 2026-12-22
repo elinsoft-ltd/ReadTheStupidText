@@ -63,3 +63,24 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - content/dino/red-riding-hood/translations/ko.json:64 the Wolf switches to polite speech mid-scene (reviews/664d-content.md #6)
 - content/dino/three-little-pigs/audio/ko/manifest.json:657 the sneeze clip is 9.9 s with about ten sound bursts, unconfirmed by ear (reviews/664d-content.md #7)
 - content/dino/good-enough/audio/ko/manifest.json:387 the "어어!" clip is 0.28 s and may be cut off, unconfirmed by ear (reviews/664d-content.md #8)
+
+### Slice 686: Night 2026-12-18-0330 follow-ups
+- .maestro/dino/subscription-renew.yaml:1 split flow unrun at review time; ran on the S21 afterwards, iOS simulator not run (reviews/686-medium.md #1)
+- .maestro/dino/subscription.yaml:3 header comment (lines 3-5, 23) still says this flow renews and checks the offline notice; `onFlowComplete` still resets `fake-offline` (reviews/686-medium.md #2)
+- .maestro/dino/shelf-reorder.yaml:56 checks only the 2nd title after Done and stale comments remain ("Before: ...", "the tortoise is now 2nd") (reviews/686-medium.md #3)
+- docs/plan/slices/686-night-2026-12-18-0330-follow-ups.md:10 Touches line and run-checks result missing at review time; Touches widened above, checks recorded above (reviews/686-medium.md #4)
+- worker/stories.ts:98 nothing forces the Worker cap and `StoreCatalog.MaxTitleLanguages` equal (reviews/686-medium.md #5)
+- docs/plan/slices/686-night-2026-12-18-0330-follow-ups.md:18 the merge resolution dropped main's 2026-12-21 correction to item 9 (`docs/plan/small-findings.md` exists and holds no 673 entry) (reviews/686-item10.md #2)
+- .maestro/dino/first-book-slow-link.yaml:40 the two live-store flows pick the second book by a fixed card index (reviews/686-item10.md #3)
+- .maestro/dino/read-aloud-card-pause.yaml:48 the comment reads as if the 1% start made the shade open; the flow still fails (reviews/686-item10-device.md #1)
+- .maestro/dino/read-aloud-card-pause.yaml:53 the Back that closes the shade runs only on success, so a later failure leaves it down (reviews/686-item10-device.md #3)
+
+### Slice 703: Test fixes from the 2026-12-21 audit
+- tests/Dino/DinoReader.Tests/StoreStoryTests.cs:271 Five gender facts pass when a character is missing from the cast (reviews/s703b-high.md #1)
+- .github/scripts/play-upload.test.mjs:162 The caller regex misses a step written as `- run: node ...` (reviews/s703b-high.md #2)
+- .claude/test-map.json:10 A local test-map run no longer catches a lost campaign domain or workers-dev drift; accepted as CI-only coverage (reviews/s703b-high.md #3)
+- tools/phone/check-flow-ids.mjs:44 Three ids the app still builds are exempt from the absence check (reviews/703c-high.md #1)
+- tools/phone/check-flow-ids.mjs:112 An absence check on a removed id passes when a comment or a `.md` file under `src` still names it (reviews/703c-high.md #2)
+- tools/phone/check-flow-ids.mjs:83 Ids built in code are reported MISSING although the app builds them (there before this change) (reviews/703c-high.md #3)
+- docs/plan/slices/703-test-fixes-from-the-2026-12-21-audit.md:48 The part C Touches line does not list `tools/emulator/test-activity.ps1` (reviews/703c-high.md #6)
+- .maestro/dino/dino-landscape-settings-ar.yaml:75 and .maestro/dino/dino-landscape-settings-fa.yaml:75 Open: both still assert the hidden `LockChip` with a Settings page open, so they should fail on a correct build (read from code, neither flow was run); the same `GalleryLock` swap as in `dino-landscape-settings.yaml` fixes them (reviews/703c-check2.md #1)
