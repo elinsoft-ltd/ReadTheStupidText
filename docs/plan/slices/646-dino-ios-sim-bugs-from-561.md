@@ -39,8 +39,7 @@ Android and iOS are the same app: each fix checks Android shows the same screen 
 
 - Reviews: `D:/ReadTheStupidText-worktrees/reviews/646-high.md` (high pass: 4 important findings, all fixed) and `D:/ReadTheStupidText-worktrees/reviews/646-medium.md` (medium check pass on the fixes: 1 important finding fixed, 4 small skipped, listed under From review).
 - Items 5 and 6: `D:/ReadTheStupidText-worktrees/reviews/646-2-medium.md` (1 important finding fixed, finding 2 promoted and fixed, 3 small not fixed) and `D:/ReadTheStupidText-worktrees/reviews/646-2-check.md` (check pass: 0 important, 3 small).
-
-resume: all work and reviews are done, PR #2360 is ready and its GitHub checks were green on 9d20dca71; only the merge is left. The merge gate wants a local `tools-selftests` pass for the head (`node D:/ClaudeSkills/skills/test-map/test-map.mjs run --base origin/main` in the worktree), which was cut at its 600 s cap each time while other sessions built: run it when no other session is building. Then add `D:/ReadTheStupidText-worktrees/reviews/646-2-check-testmap.md` (0 findings, the synced `test-map.mjs`) to the PR `## Review`, delete this note and merge.
+- `D:/ReadTheStupidText-worktrees/reviews/646-2-check-testmap.md` (0 findings, the synced `test-map.mjs`).
 
 **Touches:** `src/Dino/DinoReader.App/FirstBooksPage.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `.maestro/dino/ios-onboarding-phone.yaml`, `.maestro/dino/ios-insets-shelf-corner.yaml`, `.github/workflows/dinoreader-ios-sim.yml`, `.github/scripts/test-map.mjs`
 
@@ -59,7 +58,7 @@ resume: all work and reviews are done, PR #2360 is ready and its GitHub checks w
 
 #### Note
 
-- `.github/scripts/test-map.mjs` was synced from the installed test-map skill (the drift test failed). The local `tools-selftests` did not finish (cut at 600 s while waiting for a quiet machine; `test-phone-lib` hit another session's emulator lease). `dino-tests`, `shared-tests`, `shared-windows-tests` and `scripts-node` passed.
+- `.github/scripts/test-map.mjs` was synced from the installed test-map skill (the drift test failed). After merging `origin/main` (2026-12-22) the local test-map run passed in full, `tools-selftests` included (`reviews/s646-2-tests.json`).
 
 #### Not yet verified
 
