@@ -1,6 +1,6 @@
 # Slice 498 — Dino: the new app icon everywhere (app, stores, site, promo media)
 **Product:** Dino
-**Status:** reopened 2026-12-21, In progress, NOT BUILT as a whole: the icon files, tooling and store pages are built; of Part B, B3 passed on the S21 (2026-12-22), but B1 (Windows Start tile, taskbar, splash) and B2 (Android themed icon) are not done and B4 (iOS in-app pages, 1024 icon) is only partly done. Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
+**Status:** reopened 2026-12-21, In progress, NOT BUILT as a whole: the icon files, tooling and store pages are built; of Part B, B3 passed on the S21 (2026-12-22), but B1 (Windows Start tile, taskbar, splash) and B2 (Android themed icon) are not done and B4 (iOS in-app pages, 1024 icon) is only partly done. Part B's tooling and hook merged as PR #2366 (3bd4cad8c). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
 
 
 *Plan-cleanup check 2026-12-08 (G1): side finding VM `dino-onboarding-keys` is stale: Slice 531's full 13-check VM run passed 2026-12-07 (exit 0), so no rerun is owed. Microsoft Store read live (`partner-center-read.yml` run 48095445611): pending submission 1152921505702640925 (Certification), lastPublished 1152921505702619079 (Published); submission 1152921505702582975 is no longer pending and draft Submission 120 is not listed by the API. Play review cannot be read by API; stays a Watch line. Verdict unchanged: close.*
@@ -105,7 +105,7 @@ Part B passes (2026-12-22), findings files in `D:/ReadTheStupidText-worktrees/re
 
 - Every Dino icon copy is made by `tools/dino/icon/make-icons.mjs` from `src/Dino/Branding/dino-icon-full.png`: never hand-edit one; re-run the script after replacing the source. (Slice 498: docs/plan/slices/498-dino-new-app-icon-everywhere.md) Already in `src/Dino/DinoReader.App/CLAUDE.md:24` in this worktree, so nothing to add.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-22)
 
 - `src/Dino/DinoReader.App/Testing/CLAUDE.md` should list the Debug hook `dino-wait [mode=show|off]`, which holds the `dino_wait` overlay on the Backup or first-books page. (Slice 498: docs/plan/slices/498-dino-new-app-icon-everywhere.md)
 
@@ -118,10 +118,4 @@ Part B passes (2026-12-22), findings files in `D:/ReadTheStupidText-worktrees/re
 
 #### Small review findings (not fixed)
 
-- .maestro/dino/needs-file/themed-icon-s21.yaml:84 `Dino.*` matches the store app and the dev app alike, so the screenshot may show either (reviews/498-partb-high.md #3)
-- .maestro/dino/needs-file/themed-icon-s21.yaml:7 the only restore is `onFlowComplete`, which does not run when the phone runner kills Maestro at its time budget (reviews/498-partb-high.md #4)
-- .maestro/dino/needs-file/themed-icon-s21.yaml:76 unconfirmed: Home may be pressed before the palette change is applied (reviews/498-partb-high.md #5)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.DinoWait.cs:33 Cancel on the hook-shown overlay only greys itself out; nothing hides the overlay (reviews/498-partb-high.md #6)
-- tools/desktop-vm/checks/dino-icon-capture.ps1:103 unconfirmed: early Start search keys could be lost and the check would still pass (reviews/498-partb-check.md #1)
-- .maestro/dino/needs-file/themed-icon-s21.yaml:137 step 5 taps Apply even when neither switch was changed (reviews/498-partb-check-2.md #2)
-- .maestro/dino/needs-file/themed-icon-s21.yaml:33 the changed flags are set at the switch tap, before Apply, so the restore assumes the change was saved (reviews/498-partb-check-2.md #3)
+- 7 lines, moved to docs/plan/small-findings.md
