@@ -49,19 +49,19 @@ public static class SpeakerFirst
     /// <paramref name="storyLanguage"/>, joined speaker first for <paramref name="spokenLanguage"/> using only the pieces there are (no new translation, no new clip); the same list for any other language.
     /// </summary>
     public static IReadOnlyList<SplitSegment> Join(
-        IReadOnlyList<SplitSegment> translated, string? spokenLanguage, string? storyLanguage, string sourceText, IReadOnlyList<SentenceSpan> sentences)
+        IReadOnlyList<SplitSegment> translated, string? spokenLanguage, string? storyLanguage, string sourceText, IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts = null)
     {
         if (!Regroups(spokenLanguage, storyLanguage, translated: true))
         {
             return translated;
         }
 
-        return Apply(translated, Plan(translated, spokenLanguage, sourceText, sentences), markTags: true, sourceText);
+        return Apply(translated, Plan(translated, spokenLanguage, sourceText, sentences, pageStarts), markTags: true, sourceText);
     }
 
     /// <summary>The story's own pieces in the order <see cref="Join"/> reads them in <paramref name="language"/> (texts untouched), so the animal sounds count a line the way the read hears it.</summary>
-    public static IReadOnlyList<SplitSegment> JoinedSourceOrder(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences) =>
-        Applies(language) ? Apply(pieces, Plan(pieces, language, sourceText, sentences), markTags: false) : pieces;
+    public static IReadOnlyList<SplitSegment> JoinedSourceOrder(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts = null) =>
+        Applies(language) ? Apply(pieces, Plan(pieces, language, sourceText, sentences, pageStarts), markTags: false) : pieces;
 
     /// <summary>Whether a table value holds an action part after its saying part (<see cref="ActionMarker"/>).</summary>
     public static bool HasActionMark(string? value) => value is not null && value.Contains(ActionMarker);
@@ -115,51 +115,61 @@ public static class SpeakerFirst
         return (outTranslated, outSource);
     }
 
-    /// <summary>The new order of the pieces: every index once, a tag first before the quote it belongs to. Identity when the language does not put the speaker first.</summary>
-    public static IReadOnlyList<Move> Plan(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences) =>
-        Scan(pieces, language, sourceText, sentences, null);
+    /// <summary>
+    /// The new order of the pieces: every index once, a tag first before the quote it belongs to, except the tags of a repeated speaker line dropped across a page turn (<see cref="DialogueLine.TagsDropped"/>), which are left out.
+    /// Identity when the language does not put the speaker first. <paramref name="pageStarts"/> are the story text offsets where each page starts (<see cref="Story.PageStarts"/>); null means the text has no page turn.
+    /// </summary>
+    public static IReadOnlyList<Move> Plan(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts = null) =>
+        Scan(pieces, language, sourceText, sentences, null, pageStarts);
 
     /// <summary>
     /// The highlight sentence of each piece, in the order <see cref="Join"/> plays them (Slice 491): a piece of a regrouped line takes the sentence of the line's first piece in that order (its tag), the
     /// sentence a written line is shown under (<see cref="TranslatedStoryBuilder"/>), so the sentences never decrease; any other piece keeps the sentence holding its source start.
     /// </summary>
-    public static IReadOnlyList<int> HighlightSentences(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences)
+    public static IReadOnlyList<int> HighlightSentences(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts = null)
     {
         var lines = new List<DialogueLine>();
-        List<Move> order = Scan(pieces, language, sourceText, sentences, lines);
+        List<Move> order = Scan(pieces, language, sourceText, sentences, lines, pageStarts);
         var lineSentence = new Dictionary<int, int>();
         foreach (DialogueLine line in lines)
         {
-            int shown = StorySentences.IndexAt(sentences, pieces[line.Tags[0]].Segment.SourceStart);
+            int shown = StorySentences.IndexAt(sentences, pieces[line.FirstHeard].Segment.SourceStart);
             line.Pieces.ToList().ForEach(i => lineSentence[i] = shown);
         }
 
         return order.Select(m => lineSentence.TryGetValue(m.Index, out int s) ? s : StorySentences.IndexAt(sentences, pieces[m.Index].Segment.SourceStart)).ToList();
     }
 
-    /// <summary>One quote with its dialogue tag (Slice 491): the source indexes of its tag pieces and quote pieces, and whether the join puts the tag first (<see cref="Regrouped"/>) or leaves the line as written, quote first.</summary>
-    public sealed record DialogueLine(IReadOnlyList<int> Tags, IReadOnlyList<int> Quotes, bool Regrouped)
+    /// <summary>
+    /// One quote with its dialogue tag (Slice 491): the source indexes of its tag pieces and quote pieces, and whether the join puts the tag first (<see cref="Regrouped"/>) or leaves the line as written, quote first.
+    /// <paramref name="TagsDropped"/> (Slice 695): the tag repeats the speaker line the page before ended with, so the join leaves it out: it is not heard or shown, and a written-line entry (tag plus quote) is not shown for the line.
+    /// The pieces and key of the line stay the source's, so a table entry still matches it.
+    /// </summary>
+    public sealed record DialogueLine(IReadOnlyList<int> Tags, IReadOnlyList<int> Quotes, bool Regrouped, bool TagsDropped = false)
     {
+        /// <summary>The first piece of the line the join plays: its first tag, or its first quote when the tags are dropped.</summary>
+        public int FirstHeard => TagsDropped ? Quotes[0] : Tags[0];
+
         /// <summary>Every piece of the line in the order the story has them (a regrouped line's pieces lie side by side in the source).</summary>
         public IReadOnlyList<int> Pieces => [.. Quotes.Concat(Tags).Order()];
     }
 
     /// <summary>Every quote that has a tag finishing its sentence, in story order: the lines the book must write whole, speaker first (<see cref="WrittenLines"/>). Empty when the language does not put the speaker first.</summary>
-    public static IReadOnlyList<DialogueLine> Lines(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences)
+    public static IReadOnlyList<DialogueLine> Lines(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts = null)
     {
         var lines = new List<DialogueLine>();
-        Scan(pieces, language, sourceText, sentences, lines);
+        Scan(pieces, language, sourceText, sentences, lines, pageStarts);
         return lines;
     }
 
-    private static List<Move> Scan(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences, List<DialogueLine>? lines)
+    private static List<Move> Scan(IReadOnlyList<SplitSegment> pieces, string? language, string sourceText, IReadOnlyList<SentenceSpan> sentences, List<DialogueLine>? lines, IReadOnlyList<int>? pageStarts)
     {
         var moves = new List<Move>(pieces.Count);
         int i = 0;
         while (i < pieces.Count)
         {
             i = Applies(language) && sentences.Count > 0
-                ? AddGroup(moves, pieces, i, sourceText, sentences, lines)
+                ? AddGroup(moves, pieces, i, sourceText, sentences, lines, pageStarts)
                 : AddPlain(moves, i, i);
         }
 
@@ -177,36 +187,36 @@ public static class SpeakerFirst
     }
 
     // A quote (its pieces, then the tag that finishes its sentence, whatever the tag says, and whichever sentence the quote began in) is regrouped; any other piece stays where it is (Slice 491, way chosen 2026-11-30).
-    private static int AddGroup(List<Move> moves, IReadOnlyList<SplitSegment> pieces, int first, string text, IReadOnlyList<SentenceSpan> sentences, List<DialogueLine>? lines)
+    private static int AddGroup(List<Move> moves, IReadOnlyList<SplitSegment> pieces, int first, string text, IReadOnlyList<SentenceSpan> sentences, List<DialogueLine>? lines, IReadOnlyList<int>? pageStarts)
     {
         if (pieces[first].Segment.Kind != SegmentKind.Quote)
         {
             return AddPlain(moves, first, first);
         }
 
-        int quoteEnd = SameSpeakerEnd(pieces, first, text);
-        int tagEnd = TagEnd(pieces, quoteEnd, sentences, text);
-        if (tagEnd == quoteEnd || IntroducesNextQuote(pieces, tagEnd, first, text))
+        int quoteEnd = SameSpeakerEnd(pieces, first, pageStarts);
+        int tagEnd = TagEnd(pieces, quoteEnd, sentences, pageStarts);
+        if (tagEnd == quoteEnd || IntroducesNextQuote(pieces, tagEnd, first, text, pageStarts))
         {
             return AddPlain(moves, first, quoteEnd);
         }
 
-        return AddRegrouped(moves, pieces, first, quoteEnd, tagEnd, text, sentences, lines);
+        return AddRegrouped(moves, pieces, first, quoteEnd, tagEnd, text, sentences, lines, pageStarts);
     }
 
     // The tags in front, the quotes after them: "A," said Pim, "B," said Pim reads «Pim said, Pim said: A B», every piece kept.
-    private static int AddRegrouped(List<Move> moves, IReadOnlyList<SplitSegment> pieces, int first, int quoteEnd, int tagEnd, string text, IReadOnlyList<SentenceSpan> sentences, List<DialogueLine>? lines)
+    private static int AddRegrouped(List<Move> moves, IReadOnlyList<SplitSegment> pieces, int first, int quoteEnd, int tagEnd, string text, IReadOnlyList<SentenceSpan> sentences, List<DialogueLine>? lines, IReadOnlyList<int>? pageStarts)
     {
         int tagSentence = StorySentences.IndexAt(sentences, pieces[quoteEnd + 1].Segment.SourceStart);
         var tags = new List<int>(Enumerable.Range(quoteEnd + 1, tagEnd - quoteEnd));
         var quotes = new List<int>(Enumerable.Range(first, quoteEnd - first + 1));
         int last = tagEnd;
-        while (EndsWithComma(pieces[last].Segment, text) && FollowingQuote(pieces, last, first, text) is { } next)
+        while (EndsWithComma(pieces[last].Segment, text) && FollowingQuote(pieces, last, first, pageStarts) is { } next)
         {
-            int nextEnd = SameSpeakerEnd(pieces, next, text);
+            int nextEnd = SameSpeakerEnd(pieces, next, pageStarts);
             quotes.AddRange(Enumerable.Range(next, nextEnd - next + 1));
             last = nextEnd;
-            int secondTag = TagEnd(pieces, nextEnd, sentences, text);
+            int secondTag = TagEnd(pieces, nextEnd, sentences, pageStarts);
             if (secondTag == nextEnd || StorySentences.IndexAt(sentences, pieces[nextEnd + 1].Segment.SourceStart) != tagSentence)
             {
                 break;
@@ -217,7 +227,8 @@ public static class SpeakerFirst
         }
 
         (List<int> front, List<int> action) = OrderTags(tags, pieces);
-        if (RepeatsSpeakerAcrossPage(pieces, first, tags, text))
+        bool dropped = RepeatsSpeakerAcrossPage(pieces, first, tags, text, pageStarts);
+        if (dropped)
         {
             front = [];
         }
@@ -225,7 +236,7 @@ public static class SpeakerFirst
         moves.AddRange(front.Select(k => new Move(k, EndsWithColon: k == front[^1])));
         moves.AddRange(quotes.Select(k => new Move(k)));
         moves.AddRange(action.Select(k => new Move(k)));
-        lines?.Add(new DialogueLine(tags, quotes, Regrouped: true));
+        lines?.Add(new DialogueLine(tags, quotes, Regrouped: true, TagsDropped: dropped));
         return last + 1;
     }
 
@@ -238,11 +249,11 @@ public static class SpeakerFirst
     }
 
     // The quote of the same speaker that follows the tag directly, or null.
-    private static int? FollowingQuote(IReadOnlyList<SplitSegment> pieces, int tagEnd, int first, string text)
+    private static int? FollowingQuote(IReadOnlyList<SplitSegment> pieces, int tagEnd, int first, IReadOnlyList<int>? pageStarts)
     {
         int next = tagEnd + 1;
         bool follows = next < pieces.Count
-            && !PageBreakBetween(pieces, tagEnd, next, text)
+            && !PageBreakBetween(pieces, tagEnd, next, pageStarts)
             && pieces[next].Segment.Kind == SegmentKind.Quote
             && pieces[next].Segment.CharacterId == pieces[first].Segment.CharacterId;
         return follows ? next : null;
@@ -256,11 +267,11 @@ public static class SpeakerFirst
 
     // The last quote piece of the same speaker that follows without anything between.
     // A page turn stops it (Slice 695): the next page's quote is a line of its own.
-    private static int SameSpeakerEnd(IReadOnlyList<SplitSegment> pieces, int first, string text)
+    private static int SameSpeakerEnd(IReadOnlyList<SplitSegment> pieces, int first, IReadOnlyList<int>? pageStarts)
     {
         int end = first;
         while (end + 1 < pieces.Count && pieces[end + 1].Segment.Kind == SegmentKind.Quote && pieces[end + 1].Segment.CharacterId == pieces[first].Segment.CharacterId
-            && !PageBreakBetween(pieces, end, end + 1, text))
+            && !PageBreakBetween(pieces, end, end + 1, pageStarts))
         {
             end++;
         }
@@ -270,11 +281,11 @@ public static class SpeakerFirst
 
     // The narration pieces that finish the quote's own sentence are its dialogue tag (the same rule the animal sounds use).
     // A page turn ends the sentence (Slice 695): a narration piece on the next page is never this quote's tag.
-    private static int TagEnd(IReadOnlyList<SplitSegment> pieces, int quoteEnd, IReadOnlyList<SentenceSpan> sentences, string text)
+    private static int TagEnd(IReadOnlyList<SplitSegment> pieces, int quoteEnd, IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts)
     {
         int sentence = StorySentences.IndexAt(sentences, pieces[quoteEnd].Segment.SourceEnd - 1);
         int last = quoteEnd;
-        while (sentence >= 0 && last + 1 < pieces.Count && pieces[last + 1].Segment.Kind == SegmentKind.Narration && pieces[last + 1].Segment.SourceStart < sentences[sentence].End && !PageBreakBetween(pieces, last, last + 1, text))
+        while (sentence >= 0 && last + 1 < pieces.Count && pieces[last + 1].Segment.Kind == SegmentKind.Narration && pieces[last + 1].Segment.SourceStart < sentences[sentence].End && !PageBreakBetween(pieces, last, last + 1, pageStarts))
         {
             last++;
         }
@@ -282,20 +293,16 @@ public static class SpeakerFirst
         return last;
     }
 
-    // Whether the story text between the end of piece <paramref name="a"/> and the start of piece <paramref name="b"/> holds a page break.
-    private static bool PageBreakBetween(IReadOnlyList<SplitSegment> pieces, int a, int b, string text)
-    {
-        int from = Math.Min(pieces[a].Segment.SourceEnd, text.Length);
-        int to = Math.Clamp(pieces[b].Segment.SourceStart, from, text.Length);
-        return text.AsSpan(from, to - from).Contains(Story.PageSeparator.AsSpan(), StringComparison.Ordinal);
-    }
+    // Whether a page starts between piece <paramref name="a"/> and piece <paramref name="b"/>: a real page boundary of the story (Story.PageStarts), never a blank line inside one page (paragraphs are blank-line separated too).
+    internal static bool PageBreakBetween(IReadOnlyList<SplitSegment> pieces, int a, int b, IReadOnlyList<int>? pageStarts) =>
+        pageStarts is not null && pageStarts.Any(p => p > pieces[a].Segment.SourceEnd && p <= pieces[b].Segment.SourceStart);
 
     // Slice 695: a tag ending with a continuing mark, followed by the opening quote of another speaker, is the tag of the quote after it: it stays where it is written.
-    private static bool IntroducesNextQuote(IReadOnlyList<SplitSegment> pieces, int tagEnd, int first, string text)
+    private static bool IntroducesNextQuote(IReadOnlyList<SplitSegment> pieces, int tagEnd, int first, string text, IReadOnlyList<int>? pageStarts)
     {
         Segment tag = pieces[tagEnd].Segment;
         int next = tagEnd + 1;
-        if (!EndsWithComma(tag, text) || next >= pieces.Count || pieces[next].Segment.Kind != SegmentKind.Quote || PageBreakBetween(pieces, tagEnd, next, text))
+        if (!EndsWithComma(tag, text) || next >= pieces.Count || pieces[next].Segment.Kind != SegmentKind.Quote || PageBreakBetween(pieces, tagEnd, next, pageStarts))
         {
             return false;
         }
@@ -304,19 +311,19 @@ public static class SpeakerFirst
     }
 
     // Slice 695 (owner 2026-12-21): the same speaker goes on talking on the next page with the very same speaker line (Jack pages 5 and 6), so that page starts with the words and no second speaker line.
-    private static bool RepeatsSpeakerAcrossPage(IReadOnlyList<SplitSegment> pieces, int first, List<int> tags, string text) =>
+    private static bool RepeatsSpeakerAcrossPage(IReadOnlyList<SplitSegment> pieces, int first, List<int> tags, string text, IReadOnlyList<int>? pageStarts) =>
         first > 0
         && pieces[first - 1].Segment.Kind == SegmentKind.Quote
         && pieces[first - 1].Segment.CharacterId == pieces[first].Segment.CharacterId
-        && PageBreakBetween(pieces, first - 1, first, text)
+        && PageBreakBetween(pieces, first - 1, first, pageStarts)
         && tags.All(k => !pieces[k].ActionPart)
-        && LastTagOnPreviousPage(pieces, first, text) is { } before
+        && LastTagOnPreviousPage(pieces, first, pageStarts) is { } before
         && Collapse(string.Concat(tags.Select(k => pieces[k].Segment.Text + " "))).Trim(TagStops.ToCharArray()) == before;
 
     // The speaker line the previous page ended with (its last narration piece, trimmed of its stop), or null when that page has none.
-    private static string? LastTagOnPreviousPage(IReadOnlyList<SplitSegment> pieces, int first, string text)
+    private static string? LastTagOnPreviousPage(IReadOnlyList<SplitSegment> pieces, int first, IReadOnlyList<int>? pageStarts)
     {
-        for (int k = first - 1; k >= 0 && (k == first - 1 || !PageBreakBetween(pieces, k, k + 1, text)); k--)
+        for (int k = first - 1; k >= 0 && (k == first - 1 || !PageBreakBetween(pieces, k, k + 1, pageStarts)); k--)
         {
             if (pieces[k].Segment.Kind == SegmentKind.Narration)
             {

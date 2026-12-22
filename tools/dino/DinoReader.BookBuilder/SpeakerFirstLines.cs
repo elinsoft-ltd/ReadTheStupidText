@@ -43,7 +43,7 @@ internal static class SpeakerFirstLines
         IReadOnlyList<SentenceSpan> spans = StorySentences.Build(story.Text, rules, breaks);
         AttributionResult resolved = StoryCast.Resolve(new SpeakerAttributor(rules).Attribute(story.Text, new StorySegmenter(rules).Split(story.Text, breaks)), story.Cast);
         IReadOnlyList<SplitSegment> source = StoryPieces.Split(story, resolved, spans, 0);
-        return new BookLines(book.Stem, language, source, SpeakerFirst.Lines(source, language, story.Text, spans), table);
+        return new BookLines(book.Stem, language, source, SpeakerFirst.Lines(source, language, story.Text, spans, story.PageStarts()), table);
     }
 
     /// <summary>The whole line the pieces make (what the join and the page showed), or null when a piece it needs has no translation in the table.</summary>

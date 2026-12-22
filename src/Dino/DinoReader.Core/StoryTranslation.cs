@@ -52,13 +52,13 @@ public static class StoryTranslation
     public static async Task<IReadOnlyList<SplitSegment>> TranslateJoinedAsync(
         IReadOnlyList<SplitSegment> pieces, PieceTranslator translate, string? spokenLanguage, string? storyLanguage, string sourceText, IReadOnlyList<SentenceSpan> sentences,
         CancellationToken cancellationToken, int maxParallel = DefaultParallelism, IReadOnlyDictionary<string, string>? writtenLines = null,
-        Action<string>? writtenLineMissed = null)
+        Action<string>? writtenLineMissed = null, IReadOnlyList<int>? pageStarts = null)
     {
         IReadOnlyList<SplitSegment> translated = await TranslateAsync(pieces, translate, cancellationToken, maxParallel);
-        IReadOnlyList<SplitSegment> joined = SpeakerFirst.Join(translated, spokenLanguage, storyLanguage, sourceText, sentences);
+        IReadOnlyList<SplitSegment> joined = SpeakerFirst.Join(translated, spokenLanguage, storyLanguage, sourceText, sentences, pageStarts);
         return writtenLines is null || !SpeakerFirst.Regroups(spokenLanguage, storyLanguage, translated: true)
             ? joined
-            : WrittenLines.Apply(pieces, joined, SpeakerFirst.Lines(pieces, spokenLanguage, sourceText, sentences), writtenLines, writtenLineMissed);
+            : WrittenLines.Apply(pieces, joined, SpeakerFirst.Lines(pieces, spokenLanguage, sourceText, sentences, pageStarts), writtenLines, writtenLineMissed);
     }
 
     // Lets the pieces that were cancelled by the first fault finish, so none of their exceptions goes unobserved.

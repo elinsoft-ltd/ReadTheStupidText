@@ -419,6 +419,21 @@ public class ReadingModesTests
         Assert.All(pieces, p => Assert.Equal(p.Segment.Text, text.Substring(p.TextStart, p.Segment.Text.Length)));
     }
 
+    // Slice 695 review finding 3: a piece that runs over a real page turn is cut at the page start; a paragraph break inside a page is not a cut.
+    [Fact]
+    public void A_page_start_cuts_a_piece_but_a_paragraph_break_inside_a_page_does_not()
+    {
+        string text = "Said Freddy, no\n\nI know\n\nmore";
+        Segment whole = new(SegmentKind.Narration, text, 0, text.Length);
+        IReadOnlyList<SentenceSpan> one = [new SentenceSpan(0, text.Length)];
+
+        IReadOnlyList<SplitSegment> turned = SegmentSentenceSplitter.Split([whole], text, one, [0, text.IndexOf("I know", StringComparison.Ordinal)]);
+        IReadOnlyList<SplitSegment> paragraphs = SegmentSentenceSplitter.Split([whole], text, one, [0]);
+
+        Assert.Equal(["Said Freddy, no", "I know\n\nmore"], turned.Select(p => p.Segment.Text));
+        Assert.Single(paragraphs);
+    }
+
     [Fact]
     public void Splitting_a_quote_keeps_its_opening_mark_on_the_first_piece_and_its_end_on_the_last()
     {
