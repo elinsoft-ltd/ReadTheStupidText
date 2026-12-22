@@ -62,6 +62,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\OpenLinkPlan.cs" Link="Linked\OpenLinkPlan.cs" />
     <!-- Slice 504 item 7b: the lock-countdown hook's mode parsing and the chip's held-back words, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\CountdownHidePlan.cs" Link="Linked\CountdownHidePlan.cs" />
+    <!-- Slice 498: the dino-wait hook's mode parsing, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\DinoWaitHookPlan.cs" Link="Linked\DinoWaitHookPlan.cs" />
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\AppResources.resx" Link="Linked\AppResources.resx" LogicalName="DinoReader.Resources.Strings.AppResources.resources" />
     <!-- The own-books cleanup's decision and failure handling (Slice 278 A3): plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\OwnBooksCleanupRun.cs" Link="Linked\OwnBooksCleanupRun.cs" />
