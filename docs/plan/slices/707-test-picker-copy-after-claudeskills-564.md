@@ -9,7 +9,7 @@
 
 **Migrations:** none
 
-**Starts after:** part A: ClaudeSkills Slice 567 parts A and B and Slice 560 part A (changed 2026-12-22, owner ask: part A does not wait for Slice 564). Part B: ClaudeSkills Slice 564 parts A, B, C, D and G (A to C and G change the program this repo copies; G, added 2026-12-22, keeps a branch's test passes when `main` is merged into it; D adds the refusal of a whole test project typed by hand). Slices 703 (parts A2, A3), 704 (D2) and 705 (A2, B2) edit `.claude/test-map.json` too: whichever merges later rebases and runs `test-map.mjs check` again.
+**Starts after:** part C: none. Part A: ClaudeSkills Slice 567 parts A and B and Slice 560 part A (changed 2026-12-22, owner ask: part A does not wait for Slice 564). Part B: ClaudeSkills Slice 564 parts A, B, C, D and G (A to C and G change the program this repo copies; G, added 2026-12-22, keeps a branch's test passes when `main` is merged into it; D adds the refusal of a whole test project typed by hand). Slices 703 (parts A2, A3), 704 (D2) and 705 (A2, B2) edit `.claude/test-map.json` too: whichever merges later rebases and runs `test-map.mjs check` again.
 
 **Why.** `.github/scripts/test-map.mjs` is a byte copy of the owner's `skills/test-map/test-map.mjs` (the same git blob, 93772394, on both repos' `origin/main`, read 2026-12-22), and `.github/scripts/test-map-copy.test.mjs:13-20` fails on this PC whenever the two differ. ClaudeSkills Slice 564 changes the program, from the owner's answers of 2026-12-22 after the night 2026-12-21-2247 (read that morning; run counts are from a text search of the session transcripts and are approximate):
 
@@ -42,6 +42,17 @@
 - [ ] **B4.** `tests/CLAUDE.md`: one line each for the run log (`<worktrees>/reviews/<worktree>-tests.log.jsonl`), the file types that select nothing, "a second start waits for the running one", and "a whole test project is run by its group name, `node .github/scripts/test-map.mjs run --group <name>`, never typed".
 - [ ] **B5.** The three written instructions that type a whole test project are reworded to name the group and `run --group`: the `[cloud]` check of `docs/plan/unverified.md` (line 315 on 2026-12-22: "runs `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`"), the baseline runs in `tests/CLAUDE.md`, and Slice 700 item 11. No check is dropped: each still runs the same tests.
 - [ ] **B6.** Measured and written here, before and after the copy: `test-map.mjs pick --files` for (a) one stray `tmp.log` beside one changed `Store*.cs` file, (b) `site/dino/icon.png`, (c) one new `.png` under `docs/store-listings/screenshots/` that no line names, (d) one `.claude/skills/<name>/SKILL.md`. Expected after: (a) only the store file's groups, (b) the same groups as before, (c) no group, (d) only the skill-size group.
+
+**C. Test runner, workflow and startup files run only their own tests**
+**Touches, part C:** `.claude/test-map.json`, `.github/scripts/test-map-areas.test.mjs`
+**Waits for:** none
+
+Owner, 2026-12-22: "changing a test runner, is as changing start file or main. My rule clearly was that changing these files should only cause unit tests of them to run". The rule is from 2026-12-21 (Slice 699 part E), and there it reached only `MauiProgram.cs` and `Registration/*.cs`. ClaudeSkills got the same fix in its Slice 559 part H.
+
+- [ ] **C1.** `.github/scripts/ship-targets.mjs`, `.github/workflows/tests.yml` and every other workflow and CI script line that names `dino-tests`, `shared-tests` or `shared-windows-tests` runs `scripts-node` only, plus a small group holding just the tests that read that file by name where such tests exist. `.github/workflows/tools-selftests.yml` and `tools/test-targets.ps1` run their own self-tests, not all 18 self-test groups.
+- [ ] **C2.** `src/Dino/DinoReader.App/App.xaml.cs` is read for behaviour first: what is wiring follows the `MauiProgram.cs` line; if it holds behaviour, the tests of that behaviour are named one by one.
+- [ ] **C3.** A test fails when a line for a file under `.github/` names a whole test project.
+- [ ] **C4.** Measured with `pick --files`, before (2026-12-22): `tools/test-targets.ps1` 19 groups, `tools-selftests.yml` 19, `ship-targets.mjs` 4, `tests.yml` 4, `App.xaml.cs` 3. After: written here.
 
 **Verification.**
 
