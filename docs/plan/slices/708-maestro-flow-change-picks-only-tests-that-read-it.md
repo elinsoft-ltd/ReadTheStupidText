@@ -1,7 +1,7 @@
 ### Slice 708 — A changed Maestro flow runs only the self-tests that read it
 **Product:** Shared
 
-*Built 2026-12-22, checks passed, not merged; no device test (tooling only).*
+*Built 2026-12-22, merged as PR #2394 (cb3c23a65), checks passed; no device test (tooling only).*
 
 **Untried:** none
 
@@ -93,6 +93,4 @@ Read on `origin/main`, 2026-12-22:
 
 #### Small review findings (not fixed)
 
-- .claude/test-map.json:204 (pre-existing) A flow edit picks no .NET or Node test group, though several tests read real flows. (reviews/s708-medium.md #2)
-- .github/scripts/test-map-selftests.test.mjs:83 Nothing checks the narrow lines against what the self-tests actually read; the cases repeat the hand-written table. (reviews/s708-medium.md #3)
-- .github/scripts/test-map-selftests.test.mjs:65 A narrow `.maestro` line can drop the flow-lint groups without a test noticing. (reviews/s708-medium.md #4)
+- 3 lines, moved to docs/plan/small-findings.md
