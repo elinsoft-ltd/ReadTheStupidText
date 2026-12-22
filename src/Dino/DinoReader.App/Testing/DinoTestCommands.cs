@@ -83,6 +83,11 @@ internal static partial class DinoTestCommands
 			return SetLanguage(command);
 		}
 
+		if (command.Name == DinoWaitHookPlan.Name)
+		{
+			return DinoWaitHook(command);
+		}
+
 		if (command.Name == StageBookUpdateName)
 		{
 			_ = StageBookUpdateAsync(command.Get(IdKey, string.Empty), command.Flag(ForceKey));
