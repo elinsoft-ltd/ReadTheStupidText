@@ -26,8 +26,9 @@ test("nothing valid, or not an object, is null", () => {
 });
 
 test("the count is capped", () => {
-  const many = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`a${String.fromCharCode(97 + (i % 26))}`, `t${i}`]));
-  assert.ok(Object.keys(parseTitles(many)).length <= 20);
+  const letter = (n) => String.fromCharCode(97 + n);
+  const many = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`${letter(Math.floor(i / 26))}${letter(i % 26)}`, `t${i}`]));
+  assert.equal(Object.keys(parseTitles(many)).length, 40);
 });
 
 test("a meta without titles still parses and lists titles as null", () => {

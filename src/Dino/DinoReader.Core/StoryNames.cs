@@ -8,7 +8,8 @@ namespace DinoReader.Core;
 /// when corroborated (see <see cref="NameExtractor.ForStory"/>); runs of two or more words
 /// are always names.
 /// </summary>
-internal sealed class StoryNames(string text, IReadOnlyList<NameMatch> all, HashSet<string> known, string edge = @"\b", string? endEdge = null)
+internal sealed class StoryNames(string text, IReadOnlyList<NameMatch> all, HashSet<string> known, string edge = @"\b", string? endEdge = null,
+    Func<string, string?>? shape = null)
 {
     private readonly ConcurrentDictionary<string, IReadOnlyList<int>> _occurrences = new();
 
@@ -16,6 +17,9 @@ internal sealed class StoryNames(string text, IReadOnlyList<NameMatch> all, Hash
 
     /// <summary>Accepted names in the story, with absolute positions, sorted by position.</summary>
     public IReadOnlyList<NameMatch> All { get; } = all;
+
+    /// <summary>A name read from a snippet, in the form this story knows it (Korean 민준이 is 민준).</summary>
+    public string Canonical(string name) => shape?.Invoke(name) ?? name;
 
     public bool Accepts(string name) =>
         name.Contains(' ') || known.Contains(name.ToLowerInvariant());

@@ -69,8 +69,8 @@ internal sealed class SpeakerTagParser
     {
         if (!_verbAtEnd.IsMatch(sentence)) return null;
         // The guard also applies here: in "Pip'e dedi" the name before the verb is the listener.
-        var speakers = _names.Find(sentence).Where(n => story.Accepts(n.Name) && _nameGuard.IsMatch(sentence, n.End));
-        foreach (var name in speakers) return new SpeakerTag(name.Name, Gender.Unknown);
+        var speakers = _names.Find(sentence).Where(n => story.Accepts(story.Canonical(n.Name)) && _nameGuard.IsMatch(sentence, n.End));
+        foreach (var name in speakers) return new SpeakerTag(story.Canonical(name.Name), Gender.Unknown);
         var pronoun = _pronoun.Match(sentence);
         return pronoun.Success ? PronounTag(pronoun.Value, _verbAtEnd.Match(sentence).Value) : null;
     }
@@ -79,6 +79,7 @@ internal sealed class SpeakerTagParser
     {
         if (!match.Success) return null;
         var name = match.Groups["n"].Success ? _names.Normalize(match.Groups["n"].Value) : null;
+        if (name is not null) name = story.Canonical(name);
         if (name is not null) return story.Accepts(name) ? new SpeakerTag(name, Gender.Unknown) : null;
         var pronoun = match.Groups["p"].Success ? match.Groups["p"].Value : match.Groups["n"].Value;
         return PronounTagOrNull(pronoun, match.Value);

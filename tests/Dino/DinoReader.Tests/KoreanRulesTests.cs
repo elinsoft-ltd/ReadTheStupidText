@@ -28,6 +28,106 @@ public class KoreanRulesTests
     }
 
     [Theory]
+    [InlineData("“안녕.”라고 토끼가 큰 소리로 말했어요.")]
+    [InlineData("“안녕.”라고 웃으면서 말했어요.")]
+    [InlineData("“안녕.” 이렇게 말했어요.")]
+    [InlineData("“안녕.” 같이 말했어요.")]
+    [InlineData("“안녕.”라고 토끼에게 말했어요.")]
+    [InlineData("“안녕.” 할머니한테 말했어요.")]
+    [InlineData("“안녕.” 토끼 할머니께 말했어요.")]
+    public void An_adverbial_or_a_listener_is_not_a_speaker(string text)
+    {
+        Assert.Empty(Speakers(text));
+    }
+
+    [Theory]
+    [InlineData("“안녕.”라고 토끼 할머니가 말했어요.", "토끼 할머니")]
+    [InlineData("“안녕.” 곰 아저씨는 말했어요.", "곰 아저씨")]
+    [InlineData("“안녕.”라고 아기 곰이 말했어요.", "아기 곰")]
+    [InlineData("“야옹.” 고양이 말했어요.", "고양이")]
+    [InlineData("“안녕.” 거북이 아저씨가 말했어요.", "거북이 아저씨")]
+    [InlineData("“안녕.” 호랑이 말했어요.", "호랑이")]
+    [InlineData("“안녕.” 포도가 말했어요.", "포도")]
+    [InlineData("“안녕.” 원숭이가 말했어요.", "원숭이")]
+    [InlineData("“안녕.” 민준이가 말했어요.", "민준")]
+    [InlineData("“안녕.” 서윤이는 말했어요.", "서윤")]
+    public void A_whole_name_is_read(string text, string name)
+    {
+        Assert.Equal([name], Speakers(text));
+    }
+
+    [Theory]
+    [InlineData("“안녕.” 민준이가 말했어요.\n“응.” 민준은 대답했어요.", "민준")]
+    [InlineData("“안녕.” 지훈이가 말했어요.\n“응.” 지훈은 대답했어요.", "지훈")]
+    public void One_child_is_one_character(string text, string name)
+    {
+        Assert.Equal([name], Speakers(text));
+    }
+
+    [Fact]
+    public void An_animal_and_its_parent_are_two_characters()
+    {
+        Assert.Equal(["토끼", "토끼 엄마"], Speakers("“안녕.” 토끼가 말했어요.\n\n“응.” 토끼 엄마가 말했어요."));
+    }
+
+    [Theory]
+    [InlineData("“어쩌지?” 속으로는 생각했어요.")]
+    [InlineData("“좋아.” 이번에는 말했어요.")]
+    public void A_word_without_a_subject_particle_is_no_new_character(string text)
+    {
+        Assert.Empty(Speakers(text));
+    }
+
+    [Theory]
+    [InlineData("“안녕.” 하은 말했어요.", "하은")]
+    [InlineData("“안녕.” 할아버지 농부가 말했어요.", "할아버지 농부")]
+    public void A_table_name_and_a_leading_title_are_kept(string text, string name)
+    {
+        Assert.Equal([name], Speakers(text));
+    }
+
+    [Fact]
+    public void A_listener_with_a_title_does_not_give_the_line_to_the_animal()
+    {
+        LanguageRules rules = LanguageRules.For("ko");
+        const string text = "“안녕.” 토끼가 말했어요.\n\n아침이 왔어요.\n\n토끼 할머니께 말했어요, “잘 잤어요?”";
+
+        var result = new SpeakerAttributor(rules).Attribute(text, new StorySegmenter(rules).Split(text));
+
+        Assert.Null(result.Segments.Single(s => s.Text.Contains("잘 잤어요")).CharacterId);
+    }
+
+    [Theory]
+    [InlineData("토끼 할머니", Gender.Female)]
+    [InlineData("서윤", Gender.Female)]
+    [InlineData("곰 아저씨", Gender.Male)]
+    public void A_title_after_the_name_gives_the_gender(string name, Gender gender)
+    {
+        Assert.Equal(gender, new GenderGuesser(LanguageRules.For("ko")).Guess(name, name + "가 왔어요."));
+    }
+
+    [Theory]
+    [InlineData("토끼 민준이가 웃었어요.")]
+    [InlineData("민준이라는 토끼가 살았어요.")]
+    [InlineData("민준, 토끼였어요.")]
+    public void The_animal_is_guessed_past_particles_and_copulas(string text)
+    {
+        var found = AnimalGuess.Guess([new Character("m", "민준", Gender.Male, 10)], text, "ko");
+
+        Assert.Equal(AnimalKind.Rabbit, found["m"]);
+    }
+
+    [Fact]
+    public void A_Korean_group_is_guessed_from_the_plural()
+    {
+        Character[] characters = [new("m", "민준", Gender.Male, 10), new("s", "서윤", Gender.Female, 10)];
+
+        var found = AnimalGuess.Guess(characters, "토끼들, 민준과 서윤이가 웃었어요.", "ko");
+
+        Assert.All(characters, c => Assert.Equal(AnimalKind.Rabbit, found[c.Id]));
+    }
+
+    [Theory]
     [InlineData("안녕", true)]
     [InlineData("abc 토끼", true)]
     [InlineData("hello", false)]
