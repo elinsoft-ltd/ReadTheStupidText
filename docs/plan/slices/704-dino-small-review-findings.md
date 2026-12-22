@@ -166,3 +166,5 @@
 - The Dino tests pass with `content/dino` pulled.
 
 resume: 2026-12-22T14:31:01.750Z work saved after exit code 1: 10 uncommitted file(s) committed and pushed to feat/s704b; read the diff against origin/main and continue from the ledger stage.
+
+resume: 2026-12-22 session slice-704b exited with code 1 after the owner parked Slice 704. Part B is built and reviewed; the last test run was red (tools-node 10-minute limit; tools/emulator/test-no-build.ps1 in Windows PowerShell). Do not start until the owner says Slice 704 goes on.
