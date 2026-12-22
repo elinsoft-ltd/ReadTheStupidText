@@ -158,3 +158,6 @@
 **Verification**
 - Each fixed line has a test or a flow step that fails without the fix; each line left is closed with its reason here.
 - The Dino tests pass with `content/dino` pulled.
+
+resume: 2026-12-22T14:32:26.502Z work saved after exit code 1: 0 uncommitted file(s) committed and pushed to feat/s704e; read the diff against origin/main and continue from the ledger stage.
+Reason: session slice-704e exited with code 1 after the owner parked Slice 704; part E is partly built, not reviewed or tested. Do not start until the owner says Slice 704 goes on.
