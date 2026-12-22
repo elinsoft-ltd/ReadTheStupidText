@@ -1,9 +1,7 @@
 ### Slice 697 — A content-only pull request runs the Dino clip checks, and a Farsi re-record leaves no orphan clips
 **Product:** Dino
 
-*Built 2026-12-21 (PR merge pending); the `dino-content` job has not run in CI yet.*
-
-*Plan-cleanup check 2026-12-21: keep open, nothing built. On `origin/main`, `ship-targets.mjs` line 224 still lists `content.lock` as a store-book change only (`git grep content.lock origin/main -- .github/scripts/ship-targets.mjs`), so gap 1 is real. `clip_manifest.py` has `drop_stale` (line 109) but no PR or commit names Slice 697. All three items are own work; no outside waits. Slice 699 part C starts after this slice.*
+*Built 2026-12-21, merged as PR #2355 (59f6660a8); the `dino-content` job has not been seen to run in CI.*
 
 **Touches:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/CLAUDE.md`, `.claude/skills/farsi-review-book/SKILL.md`, `tools/dino/premade-audio/clip_manifest.py` (read first; touch only if the re-record path is there)
 
@@ -42,7 +40,4 @@ Already written in `.github/CLAUDE.md` ("A book pin runs the orphan-clip test", 
 #### Small review findings (not fixed)
 - The real source of the Farsi orphan clips is unproven: `drop_stale` already deletes changed entries' clips, and no re-record on the PC was reproduced. The CI guard (item 1) is what stops them reaching `main`. A stray-clip scratch-PR check was not run (above).
 - (the `clip_manifest.py` review findings, medium #1/#2 and high #1, no longer apply: that change was dropped)
-- .github/workflows/tests.yml:128 scratch-PR check of the `dino-content` stub-clip assumption not run (reviews/697-medium.md #3)
-- .github/scripts/ship-targets.mjs:335 `const appTagPattern =(prefix)` lost its space (reviews/697-medium.md #4)
-- .claude/skills/farsi-review-book/SKILL.md:59 incident paragraph spliced into step 6 (reviews/697-medium.md #6)
-- .github/scripts/ship-targets.test.mjs:10 `contentChecks` out of order in the import list (reviews/697-medium.md #7)
+- 4 lines, moved to docs/plan/small-findings.md
