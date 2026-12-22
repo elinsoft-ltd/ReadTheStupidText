@@ -61,7 +61,7 @@ public class StoreListingRulesTests
     [Fact]
     public void WantedPacks_AreTheListingsPacksForTheFamilyLanguagesOnly()
     {
-        StoreItem item = new("a", "A", "en", 1, 1, 5, 3, null, "https://x/a", Audio: new Dictionary<string, AudioPackInfo> { ["en"] = new(1, 10, "u"), ["fr"] = new(1, 10, "u"), ["fa"] = new(1, 10, "u") });
+        StoreItem item = new("a", "A", "en", 1, 1, 5, 3, null, "https://x/a", Audio: new Dictionary<string, AudioPackInfo> { ["en"] = CurrentReader.Pack(1, 10, "u"), ["fr"] = CurrentReader.Pack(1, 10, "u"), ["fa"] = CurrentReader.Pack(1, 10, "u") });
 
         Assert.Equal(["fr"], AudioPackDue.For(item, ["fr", "de"]).Select(d => d.Language)); // the same call StoreClient.WantedPacks makes (Slice 267 owns its cases)
     }

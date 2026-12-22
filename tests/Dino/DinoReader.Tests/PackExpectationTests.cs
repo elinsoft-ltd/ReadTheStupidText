@@ -9,7 +9,7 @@ public sealed class PackExpectationTests
 
     private static StoreItem Listed(params string[] packLanguages)
     {
-        var audio = packLanguages.ToDictionary(l => l, _ => new AudioPackInfo(1, 1000, "https://x/p.zip"));
+        var audio = packLanguages.ToDictionary(l => l, _ => CurrentReader.Pack(1, 1000, "https://x/p.zip"));
         return new StoreItem("pigs", "Pigs", "en", 1, 1, 5, 3, null, "https://x/pigs", Audio: audio.Count == 0 ? null : audio);
     }
 

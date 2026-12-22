@@ -271,11 +271,11 @@ public sealed class FirstBookSwitchTests
     [Fact]
     public void TheListingCarriesTheQuickPackage_AndAnAudioPackHasNoQuickCopy()
     {
-        const string json = """
+        string json = $$$$"""
             {"stories":[
               {"id":"7d0e5a4e000040008000000000000001","title":"A","language":"en","schemaVersion":1,"version":2,"downloadUrl":"/d?v=2","bytes":3000000,"hdDownloadUrl":"/d?v=2&size=hd","hdBytes":10000000,
                "quickDownloadUrl":"/d?v=2&size=quick","quickBytes":330000,
-               "audio":{"en":{"version":3,"bytes":1660000,"url":"/a/en?v=3"},"fa":{"version":1,"bytes":900000,"url":"/a/fa?v=1"}}},
+               "audio":{"en":{"version":3,"bytes":1660000,"url":"/a/en?v=3"{{{{CurrentReader.Fields}}}}},"fa":{"version":1,"bytes":900000,"url":"/a/fa?v=1"{{{{CurrentReader.Fields}}}}}}},
               {"id":"7d0e5a4e000040008000000000000002","title":"B","language":"en","schemaVersion":1,"version":1,"downloadUrl":"/d","quickDownloadUrl":"  ","quickBytes":-4}
             ]}
             """;
@@ -289,7 +289,7 @@ public sealed class FirstBookSwitchTests
         Assert.Equal(3_000_000, full.BytesFor(PictureSize.Standard));
         Assert.Equal(10_000_000, full.BytesFor(PictureSize.High));
         AudioPackInfo en = full.AudioIn("en")!;
-        Assert.Equal(new AudioPackInfo(3, 1_660_000, "/a/en?v=3"), en); // Slice 463 item 6: a quick book fetches the standard pack
+        Assert.Equal(CurrentReader.Pack(3, 1_660_000, "/a/en?v=3"), en); // Slice 463 item 6: a quick book fetches the standard pack
 
         StoreItem none = items[1];
         Assert.False(none.HasQuick);
