@@ -25,12 +25,35 @@ name: iOS Release spans, Store tab and two background returns
       - extendedWaitUntil:
           visible: ".*Step 3 of 5.*"
           timeout: 60000
+      # One book (The Three Little Pigs) is already ticked and Continue needs two; the card order can differ, so the count label decides what else to tap.
       - tapOn:
-          id: FirstBookCard-1
+          id: FirstBookCard-0
           waitToSettleTimeoutMs: 300
+      # Card 0 was the ticked book and is now unticked: tick it again.
+      - runFlow:
+          when:
+            visible: "Pick 2 books to start"
+          commands:
+            - tapOn:
+                id: FirstBookCard-0
+                waitToSettleTimeoutMs: 300
+      - runFlow:
+          when:
+            visible: "Pick 1 more"
+          commands:
+            - tapOn:
+                id: FirstBookCard-1
+                waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: ".*2 picked.*"
+          timeout: 15000
       - tapOn:
           id: FirstBooksContinue
           waitToSettleTimeoutMs: 300
+      # The first book downloads before step 4.
+      - extendedWaitUntil:
+          visible: ".*Step [4-5] of 5.*"
+          timeout: 300000
       - repeat:
           times: 45
           while:
@@ -52,6 +75,20 @@ name: iOS Release spans, Store tab and two background returns
     timeout: 120000
 - runFlow:
     file: helpers/pass-grown-up-gate.yaml
+# A Release build shows the one-time menu tip over the shelf after the first unlock; its scrim would swallow the Store tap, so close it first.
+- extendedWaitUntil:
+    visible:
+      id: ShelfMenuTipGotIt
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: ShelfMenuTipGotIt
+    commands:
+      - tapOn:
+          id: ShelfMenuTipGotIt
+          waitToSettleTimeoutMs: 800
 # The tab bar by position (Store 50% across, 95% down): on the CI simulator the tab ids report COMPLETED without switching (runs 49655704929, 49667454904).
 - tapOn:
     point: "50%,95%"
