@@ -8,6 +8,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
   never the English or Arabic spelling (Sinbad is «سَندباد», Sandbād).
 - **Words** are everyday Farsi, never an Arabic or bookish word a child doesn't say. A word the owner corrects goes
   in the words table with the word it replaces.
+- **A word forbidden in every book** also gets an entry in `fa-forbidden.json` in the same round (the book check reads that file, not this one).
 
 ## Names
 
@@ -115,7 +116,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | roll (a ball) | قِل داد (with its vowel mark) | an unmarked «قل» | unmarked the voice may read ghol; it must be ghel (destination-seagull-island, 2026-12-15) |
 | vegetable stew | خورش سبزیجات | خورش سبزی | «خورش سبزی» reads as ghormeh sabzi; the owner meant a vegetable stew (destination-seagull-island, 2026-12-15) |
 | Destination ... (a title) | سفر به ... («سفر به جزیره‌ی مُرغای دریایی») | مقصد | «مقصد» is a word a child doesn't say (destination-seagull-island, 2026-12-15) |
-| scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شالاپ («کف کف کف، شالاپ شالاپ شالاپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
+| scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شالاپ («کف کف کف، شالاپ شالاپ شالاپ») | سابید، می‌سابه، بساب، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
 | clay pot (a jug of mud) | تُنگ، تُنگِ گِلی (with the vowel marks) | an unmarked «تنگ» or «گلی» | unmarked «تنگ» reads tang (narrow) and «گل» reads gol (a flower); it must be tong and gel (fisherman-and-jinni, 2026-12-17) |
 | clay bowl (carrying the fish) | کاسه‌ی گِلی | an unmarked «گلی» | as above (fisherman-and-jinni, 2026-12-17) |
 | lead lid | درِ سُربی | an unmarked «سربی» | unmarked it can read sarbi (fisherman-and-jinni, 2026-12-17) |
