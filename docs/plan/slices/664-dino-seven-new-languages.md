@@ -326,3 +326,13 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664f-high.md` (high pass
 - src/Dino/DinoReader.Core/RomanianWords.cs:30 the hyphenated "broască-țestoasă" still matches Frog (reviews/664f-medium.md #4)
 
 Part F merge state (2026-12-21): PR #2339 (`feat/s664f-2`, one clean commit) replaces draft PR #2293, closed the same day; the Romanian book text is on dino-content main (PR #15). `.scratch*/` is now in `.gitignore`. The one follow-up outside the diff is on the board card `claudeskills/task-n7park`. Open: the Romanian gingerbread title is still "Omul de turtă dulce" in `ShippedTitles.cs` because the three spoken title, ending and now-story clips of the `ro` pack were recorded with that title; the story text says "Omulețul de turtă dulce", so re-record those three clips (content PR) and then change the table and the three store listings together.
+
+## Part D, stopped 2026-12-22 (two strikes, draft PR #2291)
+
+resume: Built and pushed on `feat/s664d`, not merged. Two fix rounds did not clear Korean name reading in pasted text; the check pass (`reviews/664d-medium.md`, 3 important) still finds: adverbs ending in 이 become characters (곰곰이, 빙긋이), a listener with 는/도 (할머니에게도) voices the animal, and a speaker outside the tables tagged with 은/는 (농부는) gets no voice. Do not patch word lists again. Redesign `KoreanNames.IsName`: an unknown word counts as a name only when the whole story shows it with at least two different name particles (이/가 and 은/는/도/에게), which an adverb never does; a table noun or title counts as now. Cover listener endings followed by 는/도/만.
+
+Done so far (do not redo): D1-D4 code, all 23 books' Korean text and audio (dino-content PR #16, not merged, not reviewed per `gate.md` section 6), reviews `664d-high.md` and `664d-check.md` fixed, checks in `reviews/664d-suite.md` (rerun after the redesign). S21 (USB, debug build): onboarding flow passed; reading page renders Korean with no tofu; `ko-read-book` fails only on the no-sound assertion (the `ko` audio pack is not published yet). After the redesign: medium check pass, checks, docs (small findings from the three review files, Not yet verified), content review and merge, ship.
+
+Found on the way, not from this part: on the S21's upright reading page the caption card cuts the next line through the middle, in English too (seen on The Gingerbread Man with the sound pill shown). It needs its own slice.
+
+Not yet verified (part D): iOS simulator and Windows head (no screenshot with the font), Korean audio not listened to, store listing `ko.md` is a draft.
