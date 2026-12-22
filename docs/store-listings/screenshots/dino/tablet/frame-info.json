@@ -1,5 +1,5 @@
 {
-  "wmSize": "1440x2672",
   "navBarPx": 64,
-  "statusBarPx": 48
+  "statusBarPx": 48,
+  "wmSize": "1440x2672"
 }
