@@ -60,11 +60,12 @@ onFlowComplete:
 - assertVisible:
     id: GrownUpBack
 - assertNotVisible:
-    id: GrownUpDoneAnimalSoundsPage
+    id: GrownUpDone
 - assertNotVisible:
     id: SettingsReadingSpeedRow
+# The content title row and its LockChip are hidden beside an open page (Slice 648 D, ShelfUiPass.cs:103-105); the rail's lock row stays.
 - assertVisible:
-    id: LockChip
+    id: GalleryLock
 # Rotate upright: the same page stays open, now above the tab bar.
 - setOrientation: PORTRAIT
 - extendedWaitUntil:

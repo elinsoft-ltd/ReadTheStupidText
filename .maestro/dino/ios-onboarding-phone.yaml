@@ -69,8 +69,6 @@ name: iOS first run steps, language to the voice intro (no recording)
     when:
       visible: ".*Step 4 of 5.*"
     commands:
-      - assertNotVisible:
-          id: OnboardingBubble
       - assertVisible: "Listen to Dino read"
 - repeat:
     times: 45

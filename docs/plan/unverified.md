@@ -1088,7 +1088,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (Windows PC):** Real mouse hover on a real PC. (2026-12-06 VM run: a hovered book lifts, `dino-desktop-polish` passed; tooltip text is not checked by any script.)
 
 ### Slice 268: Dino: remove "Show original text" from grown-up mode ([slice](slices/268-dino-remove-show-original-text.md))
-- [phone] **Device:** The new flow `book-sheet-no-original.yaml` was not shown failing on the old build. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** A book saved with the old flag on, read on a device. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 267: Dino bugs: books on the shelf keep the old voice; the first-run buttons overlap ([slice](slices/267-dino-old-voice-and-wizard-buttons.md))
@@ -1274,6 +1273,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 703: Test fixes from the audit ([slice](slices/703-test-fixes-from-the-2026-12-21-audit.md))
+- [session] Part C, iOS: run `ios-onboarding-phone` and `ios-store-settings-restore` in one `dinoreader-ios-sim` run.
 
 ### Slice 699: The tests to run are chosen from one list of folders and files ([slice](slices/699-tests-chosen-by-file-paths.md))
 - [session] After merge: open a scratch pull request that changes only one Dino store file, read in its checks that the store group and `dino-scanners` ran and nothing else from `DinoReader.Tests`, close it.

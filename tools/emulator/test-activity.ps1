@@ -174,6 +174,10 @@ function Test-FlowSelection {
         Assert-Equal '-Flow finds a needs-file flow by name' 'gamma' (@(Find-FlowFiles $root 'gamma')[0].BaseName)
         Assert-Equal '-Flow finds a needs-file flow by path' 'gamma' (@(Find-FlowFiles $root '.maestro/dino/needs-file/gamma.yaml')[0].BaseName)
         Assert-Equal 'an unknown name finds nothing' 0 @(Find-FlowFiles $root 'nope').Count
+        # Slice 703 C4: the runners that use Find-FlowFiles are Android ones, so a whole-folder run leaves out the iOS flows, the recording flows and the store shots; each still runs by name.
+        foreach ($name in 'ios-shelf.yaml', 'reel-pigs.yaml', 'store-shot-phone.yaml') { Set-Content (Join-Path $root $name) 'appId: x' }
+        Assert-Equal 'no -Flow: ios-*, reel-* and store-shot-* are left out' 'alpha,beta' ((Find-FlowFiles $root '' | ForEach-Object { $_.BaseName }) -join ',')
+        Assert-Equal 'ios-*, reel-* and store-shot-* still run by name' 'ios-shelf,reel-pigs,store-shot-phone' (('ios-shelf', 'reel-pigs', 'store-shot-phone' | ForEach-Object { (Find-FlowFiles $root $_).BaseName }) -join ',')
     } finally { Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
