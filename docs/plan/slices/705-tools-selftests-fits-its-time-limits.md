@@ -27,7 +27,7 @@
 - [ ] **A2.** Split the group (several test-map groups, or one per shell) so each part finishes well under 600 s locally. Update the `.claude/test-map.json` lines and keep the `test_map` drift test green. No step is dropped. (First split done by Slice 699 part E; open for the groups A1 finds too slow.)
 - [ ] **A3.** Split the CI job (preferred) or raise its limit, so the `powershell` leg has headroom. (Limit raised to 25 minutes by Slice 699 part E; read A1's GitHub times before splitting further.)
 - [ ] **A4.** Prove it: a local test-map run passes and the CI job is green, with the times quoted here.
-- [ ] **A5.** Then PR #2314 can be merged by its own slice session. (PR #2360 merged 2026-12-22 06:50Z.)
+- [x] **A5.** Then PR #2314 can be merged by its own slice session. (PR #2360 merged 2026-12-22 06:50Z.) (done 2026-12-22: PR #2314 merged, 1b2063c9a.)
 
 **B. GitHub's passes are used, so the PC does not repeat them**
 **Touches, part B:** `.claude/test-map.json`, `.github/workflows/tools-selftests.yml`, `tests/CLAUDE.md`
