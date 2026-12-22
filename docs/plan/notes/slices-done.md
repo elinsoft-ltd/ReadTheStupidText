@@ -34,13 +34,13 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 27 | File upload: plain text (.txt) | built | — | — | [27-file-upload-plain-text.md](../slices/27-file-upload-plain-text.md) |
 | 28 | File upload: PDF | built | — | — | [28-file-upload-pdf.md](../slices/28-file-upload-pdf.md) |
 | 29 | File upload: DOCX | built | — | — | [29-file-upload-docx.md](../slices/29-file-upload-docx.md) |
-| 30 | MAUI Android scaffold + type-to-read (smallest E2E) | built | — | — | [30-maui-android-scaffold-type-to-read.md](../slices/30-maui-android-scaffold-type-to-read.md) |
+| 30 | MAUI Android scaffold + type-to-read (smallest E2E) | built; partly checked (2026-12-21 plan cleanup, not item by item) | — | — | [30-maui-android-scaffold-type-to-read.md](../slices/30-maui-android-scaffold-type-to-read.md) |
 | 31 | Neural voice on Android (sherpa-onnx + Supertonic-3) | built | — | #29270 | [31-neural-voice-on-android.md](../slices/31-neural-voice-on-android.md) |
 | 32 | Camera capture → OCR → read | built | — | — | [32-camera-capture-ocr-read.md](../slices/32-camera-capture-ocr-read.md) |
 | 33 | File upload: .txt/.pdf/.docx (reused) | built | — | — | [33-file-upload.md](../slices/33-file-upload.md) |
 | 35 | Fix the stuck elapsed/total read-through timer | built | — | — | [35-fix-the-stuck-elapsed-total-read.md](../slices/35-fix-the-stuck-elapsed-total-read.md) |
 | 36 | Disk-backed audio chunks | built | — | — | [36-disk-backed-audio-chunks.md](../slices/36-disk-backed-audio-chunks.md) |
-| 37 | Reading text box: window, toggle, whole-chunk highlight | built | — | — | [37-reading-text-box-window-toggle-whole.md](../slices/37-reading-text-box-window-toggle-whole.md) |
+| 37 | Reading text box: window, toggle, whole-chunk highlight | built; partly checked (2026-12-21 plan cleanup: 10 of about 40 items) | — | — | [37-reading-text-box-window-toggle-whole.md](../slices/37-reading-text-box-window-toggle-whole.md) |
 | 38 | Reading text box: zoom + fit-to-box pagination | built | — | — | [38-reading-text-box-zoom-fit-to.md](../slices/38-reading-text-box-zoom-fit-to.md) |
 | 43 | Store listing refresh (9 languages) | built | #174 | — | [43-store-listing-refresh.md](../slices/43-store-listing-refresh.md) |
 | 45 | Android: document scanner into the editor | built | #189 | — | [45-android-document-scanner.md](../slices/45-android-document-scanner.md) |
@@ -52,15 +52,15 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 52 | PaddleOCR per language (Android) | built | #203 | — | [52-paddleocr-per-language.md](../slices/52-paddleocr-per-language.md) |
 | 53 | Android: localized UI and RTL | built | #194 | — | [53-localized-ui-rtl.md](../slices/53-localized-ui-rtl.md) |
 | 54 | Android: on-device translation | built | #199 | — | [54-on-device-translation.md](../slices/54-on-device-translation.md) |
-| 55 | iOS gets the Batch 9 features | built | #207 | — | [55-ios-batch9-features.md](../slices/55-ios-batch9-features.md) |
-| 56 | Windows: packs, first-run language, head start | built | #204 | — | [56-windows-packs-language-headstart.md](../slices/56-windows-packs-language-headstart.md) |
+| 55 | iOS gets the Batch 9 features | built; partly checked (2026-12-21 plan cleanup: 4 of about 70 items) | #207 | — | [55-ios-batch9-features.md](../slices/55-ios-batch9-features.md) |
+| 56 | Windows: packs, first-run language, head start | built; partly checked (2026-12-21 plan cleanup: 4 of 33 items) | #204 | — | [56-windows-packs-language-headstart.md](../slices/56-windows-packs-language-headstart.md) |
 | 57 | Windows: localized UI and translation | built | #217 | — | [57-windows-localization-translation.md](../slices/57-windows-localization-translation.md) |
 | 75 | Windows translation engine | built | — | #223 | [75-windows-translation-engine.md](../slices/75-windows-translation-engine.md) |
 | 81 | A language change in Settings downloads that language's voice | built | #239 | | [81-language-change-starts-voice-download.md](../slices/81-language-change-starts-voice-download.md) |
 | 82 | The phone voice reads in the text's language, and is only offered when it can | built | #243 | | [82-phone-voice-reads-the-texts-language.md](../slices/82-phone-voice-reads-the-texts-language.md) |
 | 83 | Scan replaces the text, like Paste and File | built | #245 | | [83-scan-replaces-the-text.md](../slices/83-scan-replaces-the-text.md) |
 | 84 | Scan reads the page in the page's script, whatever the app language | built | #246 | | [84-ocr-follows-the-page-not-the-app-language.md](../slices/84-ocr-follows-the-page-not-the-app-language.md) |
-| 85 | The layout never mirrors; only text flows by its own direction | built | #247 | | [85-no-layout-mirroring.md](../slices/85-no-layout-mirroring.md) |
+| 85 | The layout never mirrors; only text flows by its own direction | built; partly checked (2026-12-21 plan cleanup, not item by item) | #247 | | [85-no-layout-mirroring.md](../slices/85-no-layout-mirroring.md) |
 | 86 | RTST scan reads with line geometry | built | #248 | | [86-rtst-scan-line-geometry.md](../slices/86-rtst-scan-line-geometry.md) |
 | 87 | A scan in a script with no reader asks the page's language and downloads it | built | #253 | | [87-scan-downloads-the-page-language-pack.md](../slices/87-scan-downloads-the-page-language-pack.md) |
 | 88 | The Windows desktop layout never mirrors; only text flows by its own direction | built | #254 | | [88-desktop-no-layout-mirroring.md](../slices/88-desktop-no-layout-mirroring.md) |
@@ -477,6 +477,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 696 | Dino: a newer content push closes the same slice's older content pull request | built, merged #2330 (2026-12-21, [skip ci]); all 5 items; the live check and the contentLock refusal are in `docs/plan/unverified.md` | #2330 | | [696](../slices/696-content-push-closes-older-pr.md) |
 | 694 | Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite) | built (parts A-E and B5; `tools/dino/promo/youtube` deleted, the owner dropped the 60-video YouTube upload 2026-12-21) | #2302, #2304, #2303, #2307, #2324, #2340 | | [694](../slices/694-marketing-out-of-public-repo.md) |
 | 690 | Dino: the Books, Store and Settings tabs held sideways stop redrawing once they are drawn | built, merged #2327 (2026-12-21; device repeat runs and the iPhone simulator run in unverified.md) | #2327 | | [690](../slices/690-dino-sideways-layout-never-settles.md) |
+| 697 | Dino: a content-only pull request runs the clip checks, and a Farsi re-record leaves no orphan clips | built, merged #2355 (2026-12-21); the `clip_manifest.py` delete was dropped; two checks in unverified.md | #2355 | | [697](../slices/697-dino-content-only-pr-skips-clip-orphan-test.md) |
+| 620 | Dino: onboarding gets a "Music" step between Listen and Your voice (story over music, on/off switch, loudness; steps become 6) | dropped 2026-12-21 (owner: no music step, music only plays in playlists; superseded by Slice 701; nothing built) | | | [620](../slices/620-dino-onboarding-music-step.md) |
 
 ## Shared
 

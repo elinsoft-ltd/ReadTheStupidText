@@ -291,18 +291,23 @@ export function shipTargets({ changedFiles, bump, forceAll = false }) {
  * Slice 699 part C: which workflow job a test group of `.claude/test-map.json` starts. The list decides what a change needs (`test-map.mjs pick --json`);
  * this only names the job for each group. A file the list does not know picks every group, so every job runs (fail closed). Slice 697: content.lock picks
  * only `dino-content` (the orphan-clip test), never the full suites.
+ *
+ * Slice 699 part E: a change to Dino code picks area groups (`dino-store`, `dino-scanners`, ...) in place of the whole projects. CI still runs the whole
+ * projects for it (part F narrows that), so an area group starts the Dino job and both shared jobs.
  */
+const isDinoArea = (group) => group.startsWith('dino-') && group !== 'dino-tests' && group !== 'dino-content';
+
 export const JOB_GROUPS = {
-    shared: 'shared-tests',
-    sharedwindows: 'shared-windows-tests',
-    dinotests: 'dino-tests',
-    dinocontent: 'dino-content',
+    shared: (group) => group === 'shared-tests' || group === 'shared-dino' || group === 'shared-guards' || isDinoArea(group),
+    sharedwindows: (group) => group === 'shared-windows-tests' || isDinoArea(group),
+    dinotests: (group) => group === 'dino-tests' || isDinoArea(group),
+    dinocontent: (group) => group === 'dino-content',
 };
 
 /** One boolean per job of tests.yml and dinoreader.yml, from the JSON `test-map.mjs pick --json` printed. */
 export function suiteOutputs(pickResult) {
-    const picked = new Set((pickResult?.groups ?? []).map((entry) => entry.group));
-    return Object.fromEntries(Object.entries(JOB_GROUPS).map(([job, group]) => [job, picked.has(group)]));
+    const picked = (pickResult?.groups ?? []).map((entry) => entry.group);
+    return Object.fromEntries(Object.entries(JOB_GROUPS).map(([job, startsJob]) => [job, picked.some(startsJob)]));
 }
 
 /** The picked groups for a file list, from the repo's own list and program (what the workflows run, so tests read the same answer). */
