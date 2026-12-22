@@ -715,7 +715,9 @@ public partial class FirstBooksPage : ContentPage, IDinoKeyTarget
 			await gate.WaitAsync(cancel);
 			try
 			{
-				card.SetCover(await _store.CoverPathAsync(card.Item, cancel));
+				string? path = await _store.CoverPathAsync(card.Item, cancel);
+				card.SetCover(path);
+				LogCover(card.Item, path);
 			}
 			finally
 			{
@@ -731,6 +733,14 @@ public partial class FirstBooksPage : ContentPage, IDinoKeyTarget
 			DinoFallbacks.Report(Sirous.Reading.Application.Usage.FallbackArea.Store, Sirous.Reading.Application.Usage.FallbackReason.StoreFailed); // Slice 275: the cover stays a tinted block; the book itself is unaffected
 			Debug.WriteLine($"Dino Reader first-books cover failed: {ex.Message}");
 		}
+	}
+
+	// Debug-only marker (Slice 646 item 6): why a picker card is blank - the list names no cover (listed=no), or the named cover could not be read (file=no).
+	private static void LogCover(StoreItem item, string? path)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[FirstBooks] cover listed={(item.CoverUrl is null ? "no" : "yes")} file={(path is null ? "no" : "yes")} id={item.Id}");
+#endif
 	}
 
 	// Debug-only marker a flow reads: the page state, how many books are ticked and how many are on the shelf.
