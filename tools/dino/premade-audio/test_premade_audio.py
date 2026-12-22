@@ -291,11 +291,13 @@ class CastTests(unittest.TestCase):
         self.assertEqual(-1, args.variants)
         cast = checked(self.spoken_cast({"kind": "title", "lang": "fa", "say": "ignored"}), self.SPOKEN_DUMP)
         with tempfile.TemporaryDirectory() as tmp:
-            generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast, tmp, pacing.Pacer(pacing.UsageLog(os.path.join(tmp, "u.json")), 0, 0, 0),
+            transport = FakeTransport()
+            generator = generate.Generator(Gemini(environ=KEY, transport=transport), cast, tmp, pacing.Pacer(pacing.UsageLog(os.path.join(tmp, "u.json")), 0, 0, 0),
                                            "book", "fa", generate.FORMAT_WAV, readonly=True, log=lambda *_: None)
-            piece = next(s for s in self.SPOKEN_DUMP if s["index"] == args.variants)
-            summary = generate.render_variants(generator, piece, args.say)
-            self.assertEqual(2, summary.rendered)
+            self.assertEqual(generate.EXIT_OK, generate.run_variants(args, generator, self.SPOKEN_DUMP))  # finds the piece by its negative index
+            self.assertEqual(["a", "b"], [json.loads(r.body)["input"][0]["content"][0]["text"] for r in transport.requests])  # each variant's say, not the cast's
+            variants = os.path.join(tmp, generate.VARIANTS_FOLDER, "-1")
+            self.assertEqual(2, len(os.listdir(variants)))
             self.assertFalse(os.path.exists(os.path.join(tmp, "manifest.json")))
 
     def test_a_line_with_direction_and_say_keeps_its_direction_in_other_languages(self):

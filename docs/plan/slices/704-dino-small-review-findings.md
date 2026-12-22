@@ -64,16 +64,18 @@
   - `LayoutPassTrace.cs:91` the settled check uses one static last-event time shared by all pages (same file, #4)
 
 **B. Book builder, publishing scripts and the site**
-**Touches, part B:** `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs`, `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/prepare-story-pictures.ps1`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/tools-selftests.yml`, `site/dino/privacy.html`
+**Touches, part B:** `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs`, `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/prepare-story-pictures.ps1`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/tools-selftests.yml`, `site/dino/privacy.html`, `tests/Dino/DinoReader.Tests/AudioAlignmentTests.cs`
 **Waits for:** none
 
-- [ ] **B1.** Spoken-line spelling (Slice 688):
+- [x] **B1.** Spoken-line spelling (Slice 688):
   - `AudioAlignment.cs:191` the cast path is rebuilt as `<audio folder>/../../audio-cast.json` (reviews/s688-high.md #2), with magic strings where constants exist (#4)
   - `AudioAlignment.cs:206` `SpokenSaysIn` throws on a non-string `say` (#3)
   - `test_premade_audio.py:289` the variants test does not test its name (#5)
   - `docs/plan/slices/688-dino-spoken-piece-reading-spelling.md:30` the "fail on main" line was unchecked, since confirmed on `origin/main` (#6; nothing to build)
   - `AudioCoverage.cs:102` an empty-string manifest `say` is reported stale (reviews/s688-medium.md #1)
-- [ ] **B2.** Inside pictures (Slice 693):
+  - Built (2026-12-22): #3, #4, #5 and the empty `say` are fixed. #2 stays: `ProblemsOf` builds that folder from the same `book.Dir` as `<book>/audio/<lang>`, so no production caller can get another cast file. #6 had nothing to build.
+  - Tests for #3 and the empty `say` are in `AudioAlignmentTests.cs`; both failed with the fix reverted.
+- [x] **B2.** Inside pictures (Slice 693):
   - `publish-store-books.mjs:279` `putMissingInside` never replaces an existing bucket picture, so a same-version book with a redrawn page 1-3 keeps the old one (reviews/s693-medium.md #1)
   - `prepare-story-pictures.ps1:75` the `continue` branch of `Save-InsideAvailable` is dead; every normal run re-encodes pages 1-3 (same file, #5)
   - `publish-store-books.mjs:311` a persistent 401/403/429/5xx from the live check counts as "present" with a warning only (reviews/s693-medium-2.md #1)
@@ -82,7 +84,11 @@
   - `publish-store-books.mjs:273` `insideExists` defaults to `packageExists`, so a caller passing none re-puts every picture (#4)
   - `publish-store-books.test.mjs:438` no test pins main's order (a dry run sends no HEAD request or put) (#5)
   - `tools-selftests.yml:91` `inside/` is missing from the picture-only exemption (reviews/dino-content-6-high.md #1)
-- [ ] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1).
+  - Closed, s693-medium #1 stays: a redrawn page changes the book's content hash, so the book is built as a higher version and all three inside pictures are uploaded again.
+  - Closed, s693-medium #5 stays: the `continue` is reached only by a book of fewer than 3 pages, and re-encoding on every run keeps the small copies current (the script's comments now say so).
+  - Closed, s693-medium-2 #2 stays: the Worker on `main` has `heldInside` (Slice 648 A3), and a repeated put of the same bytes would be harmless.
+  - Fixed: a live check where no request gets 200 or 404 now fails the run, every picture is tried and each failure named, `insideExists` defaults to "there", a test pins that a dry run makes no request, and `inside/` is exempt.
+- [x] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1). Fixed: reworded.
 
 **C. Scripted device checks**
 **Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml`
@@ -158,3 +164,5 @@
 **Verification**
 - Each fixed line has a test or a flow step that fails without the fix; each line left is closed with its reason here.
 - The Dino tests pass with `content/dino` pulled.
+
+resume: 2026-12-22T14:31:01.750Z work saved after exit code 1: 10 uncommitted file(s) committed and pushed to feat/s704b; read the diff against origin/main and continue from the ledger stage.
