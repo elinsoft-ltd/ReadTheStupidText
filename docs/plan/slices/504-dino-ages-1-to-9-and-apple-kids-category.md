@@ -1,6 +1,6 @@
 # Slice 504 — Dino: for ages 1 to 9, in Apple's Kids category, and the iOS resubmission
 **Product:** Dino
-**Status:** in progress (Part B), reopened 2026-12-21: Part B was run on 2026-12-22 and no item of B1-B6 meets its Verify yet (see *Part B results*). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
+**Status:** in progress (Part B), reopened 2026-12-21: Part B was run on 2026-12-22 (merged as PR #2365, 2d846bde1) and no item of B1-B6 meets its Verify yet (see *Part B results*). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
 
 resume: rerun `store-screenshots.yml -f app=dino -f device=ipad-13 -f media=shots`, then render the iPad captions, then close the review finding about the missing iPad shot and merge https://github.com/elinsoft-ltd/dino-marketing/pull/8; fix the iOS Sonos link flow (error 115).
 
@@ -160,11 +160,7 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 
 #### Small review findings (not fixed)
 
-- .github/scripts/ios-sim-boot.sh:93 a fall back to an older iOS runtime raises no `::warning::` (reviews/s504d-medium.md #1)
-- .github/scripts/ios-sim-boot.sh:8 the header does not mention the runtime fallback (reviews/s504d-medium.md #2)
-- .github/scripts/ios-sim-boot.test.mjs:25 plain `bash` fails from PowerShell on this PC (reviews/s504d-medium.md #3)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.FullShelf.cs:47 the `ok already` path does not redraw a shelf on screen (reviews/s504d-medium.md #4)
-- docs/store-listings/screenshots/dino/phone/frame-info.json:2 both `frame-info.json` files changed in key order only (reviews/s504d-medium.md #5)
+- 5 lines, moved to docs/plan/small-findings.md
 
 ## Review
 
