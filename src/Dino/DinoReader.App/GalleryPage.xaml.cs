@@ -289,6 +289,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			{
 				ApplyShapeOnce();
 				left &= ~UiWork.Chrome;
+				LogChromeState("chrome-applied"); // a shelf-pass line may say pending on a healthy page: this one shows the header and tabs were placed later
 			}
 
 			left = RebuildTabs(left);
@@ -301,6 +302,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		finally
 		{
 			_pending.Restore(left);
+			if ((left & UiWork.Chrome) != UiWork.None)
+			{
+				LogChromeState("chrome-waits");
+			}
+
 			if (_replayWanted) // a handler event during the chrome: decided now that the unfinished bits are back in the record
 			{
 				_replayWanted = false;
@@ -373,10 +379,21 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The shelf bits are given back (as a forced rebuild) unless the rebuild was applied, so the next pass of any kind rebuilds, even a check-only one.
 	// Slice 556: the decisions (skip a check, give the bits back, silent teardown cancel) are Core's ShelfRebuildPass. A cancel with the page alive is an HttpClient timeout or a cancelled inner wait (Slice 317 item 6),
 	// a real failure, reported like any other; an HttpClient timeout is never silent, handler or not.
-	private Task RunShelfPassAsync(UiWork taken) =>
-		new ShelfRebuildPass(_pending, () => Handler is not null,
+	private async Task RunShelfPassAsync(UiWork taken)
+	{
+		await new ShelfRebuildPass(_pending, () => Handler is not null,
 			() => ShelfRefreshRule.ShouldRebuild(_shelfLanguage, _shelfTitleLanguage, LanguageChoice.Current(), ShelfTitleLanguage(), _pageAppeared),
 			RebuildShelfAsync, ReportShelfRefreshFailure).RunAsync(taken);
+		LogChromeState("shelf-pass");
+	}
+
+	// Debug-only marker (Slice 646 item 5: a shelf shot without header and tabs): whether this page's header and tabs were placed (chrome=applied) when the shelf was filled, and why a chrome pass waited.
+	private void LogChromeState(string when)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Shelf] {when} chrome={(_shapeKey is null ? "pending" : "applied")} items={_items.Count} handler={(Handler is null ? "no" : "yes")} window={_windowSize.Width:0}x{_windowSize.Height:0}");
+#endif
+	}
 
 	private static void ReportShelfRefreshFailure(Exception ex)
 	{

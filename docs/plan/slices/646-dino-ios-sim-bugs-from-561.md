@@ -39,7 +39,7 @@ Android and iOS are the same app: each fix checks Android shows the same screen 
 
 - Reviews: `D:/ReadTheStupidText-worktrees/reviews/646-high.md` (high pass: 4 important findings, all fixed) and `D:/ReadTheStupidText-worktrees/reviews/646-medium.md` (medium check pass on the fixes: 1 important finding fixed, 4 small skipped, listed under From review).
 
-**Touches:** `src/Dino/DinoReader.App/` (pages, Platforms/iOS), `src/Shared/Sirous.Reading.Mobile.Shared/` (SystemTheme)
+**Touches:** `src/Dino/DinoReader.App/` (pages, Platforms/iOS), `src/Shared/Sirous.Reading.Mobile.Shared/` (SystemTheme), `.maestro/dino/`, `.github/workflows/dinoreader-ios-sim.yml`
 
 #### From review
 
