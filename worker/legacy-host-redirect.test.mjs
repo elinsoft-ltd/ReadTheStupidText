@@ -43,13 +43,6 @@ test("serveAsset answers the moved pages with a 301 to the Elinsoft page, before
   assert.ok(moved < at("env.ASSETS.fetch("), "before the assets");
 });
 
-test("the 301 carries the Elinsoft location, and /privacy is not redirected", () => {
-  const response = Response.redirect(legacyHostRedirect(LEGACY_DINO_HOST, "/"), LEGACY_REDIRECT_STATUS);
-  assert.equal(response.status, 301);
-  assert.equal(response.headers.get("location"), "https://elinsoft.co.uk/dino");
-  assert.equal(legacyHostRedirect(LEGACY_DINO_HOST, "/privacy"), null);
-});
-
 test("printed-book links forward to the Elinsoft page in one hop in both wrangler configs", () => {
   for (const file of ["../wrangler.jsonc", "../wrangler.workers-dev.jsonc"]) {
     const text = readFileSync(new URL(file, import.meta.url), "utf8");

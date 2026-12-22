@@ -143,12 +143,6 @@ public class BackCoverThanksTests
     }
 
     [Fact]
-    public void Every_starter_keeps_the_hash_it_was_stamped_with()
-    {
-        Assert.All(Books.Starters, book => Assert.Equal(book.Info.ContentHash, BookHash.Of(book)));
-    }
-
-    [Fact]
     public void Check_refuses_a_thanks_with_an_unknown_language_a_blank_sentence_or_no_english()
     {
         BookInfo info = Books.Folder("lion-and-mouse").Info;

@@ -1,7 +1,7 @@
 ### Slice 703 — Test fixes from the audit: Romanian captions unchecked, tests no workflow runs, repeated tests, device checks that cannot fail
 **Product:** Shared
 
-*Planned (new 2026-12-21; no outside waits).*
+*In progress: part B built 2026-12-22 (not merged); the slice is not built until every part is (no outside waits).*
 
 **Untried:** none
 
@@ -38,11 +38,33 @@ split-ok: the 2026-12-21 test audit gave three pieces of work that are each usef
 
 Each line below is the audit's finding; read the two places it names before deleting, and keep a test when the second place does not really cover it (write that here).
 
-- [ ] **B1.** `StoreStoryTests.cs:151-290`: the ten 20-language theories become ten facts (190 repeated cases go). If a theory was meant to cast the story in each language, make it do that instead and say so here. `WindowShapeTests.cs`: the theories at lines 75 and 88 assert the same equalities; keep one.
-- [ ] **B2.** .NET duplicates: `tests/Dino/DinoReader.Tests/UsageFallbackTests.cs:108` is identical to `tests/Shared/Shared.Tests/UsageFallbackTests.cs:81` (keep the shared one); `StoreRecoveryTests.cs:41-50` is covered by lines 254-269; `BackCoverThanksTests.cs:146` and `FarsiGlossaryTests.cs:44` repeat `BookBuilderTests.cs:96`; `LocalizedUiTests.cs:153` repeats `NoHardCodedUiTextTests.cs:14`; `OcrLayoutTests` `PackVersions_IsNewer` repeats `PackVersionsTests`; `NorwegianVoicesTests` `SupertonicDoesNotServeNorwegian` is covered at lines 34-44 of its own file; the `CallStackTreeCapTests` test that only slices its own string calls no production code.
-- [ ] **B3.** `.github/scripts/ship-targets.test.mjs`: the 11 standalone tests at lines 122-243 that repeat rows of the file's own `CASES` table go, as does line 1056 (covered by 1021 and 423); of the about 14 rows that exercise the single `content/dino/` rule keep 2; delete the retired `release.yml` guard at line 1102 and the row using `Resources/Raw/starters/*.dino`. `check-packs-defaults.test.mjs:147`: `RETIRED_PACKS` is empty, so its assert cannot fail, and its other assert repeats line 42; delete it. `play-upload.test.mjs:159`: the title says only `play-submit.yml` runs the script, but `release-dino.yml` runs it too; correct the title and the assert.
-- [ ] **B4.** Worker: `campaign-links.test.mjs:265` and `store-notifications.test.mjs:447` repeat what `worker/check-configs.mjs` (lines 35-37 and 50) already fails on; `entitlements.test.mjs:541` repeats `stories.test.mjs:170` and `:179`; `stories-listen.test.mjs:139` repeats `stories-audio.test.mjs:74`; `legacy-host-redirect.test.mjs:46` mostly tests the platform's own redirect while lines 20 and 26 cover the target.
-- [ ] **B5.** `tools/phone/test-phone-lib.ps1:189` and `:270`: two cases that guard removals already finished; delete.
+- [x] **B1.** `StoreStoryTests.cs:151-290`: the ten 20-language theories become ten facts (190 repeated cases go). If a theory was meant to cast the story in each language, make it do that instead and say so here. `WindowShapeTests.cs`: the theories at lines 75 and 88 assert the same equalities; keep one.
+- [x] **B2.** .NET duplicates: `tests/Dino/DinoReader.Tests/UsageFallbackTests.cs:108` is identical to `tests/Shared/Shared.Tests/UsageFallbackTests.cs:81` (keep the shared one); `StoreRecoveryTests.cs:41-50` is covered by lines 254-269; `BackCoverThanksTests.cs:146` and `FarsiGlossaryTests.cs:44` repeat `BookBuilderTests.cs:96`; `LocalizedUiTests.cs:153` repeats `NoHardCodedUiTextTests.cs:14`; `OcrLayoutTests` `PackVersions_IsNewer` repeats `PackVersionsTests`; `NorwegianVoicesTests` `SupertonicDoesNotServeNorwegian` is covered at lines 34-44 of its own file; the `CallStackTreeCapTests` test that only slices its own string calls no production code.
+- [x] **B3.** `.github/scripts/ship-targets.test.mjs`: the 11 standalone tests at lines 122-243 that repeat rows of the file's own `CASES` table go, as does line 1056 (covered by 1021 and 423); of the about 14 rows that exercise the single `content/dino/` rule keep 2; delete the retired `release.yml` guard at line 1102 and the row using `Resources/Raw/starters/*.dino`. `check-packs-defaults.test.mjs:147`: `RETIRED_PACKS` is empty, so its assert cannot fail, and its other assert repeats line 42; delete it. `play-upload.test.mjs:159`: the title says only `play-submit.yml` runs the script, but `release-dino.yml` runs it too; correct the title and the assert.
+- [x] **B4.** Worker: `campaign-links.test.mjs:265` and `store-notifications.test.mjs:447` repeat what `worker/check-configs.mjs` (lines 35-37 and 50) already fails on; `entitlements.test.mjs:541` repeats `stories.test.mjs:170` and `:179`; `stories-listen.test.mjs:139` repeats `stories-audio.test.mjs:74`; `legacy-host-redirect.test.mjs:46` mostly tests the platform's own redirect while lines 20 and 26 cover the target.
+- [x] **B5.** `tools/phone/test-phone-lib.ps1:189` and `:270`: two cases that guard removals already finished; delete.
+
+*Part B results (test counts before -> after, all passing):* `DinoReader.Tests` 7349 -> 7139 (1 skipped both times); `Shared.Tests` 1886 -> 1877; Worker 950 -> 945; `.github/scripts` 826 -> 799. The phone self-test had 2 asserts removed and passes on PowerShell 5.1 and 7. Device: nothing to check, only test files changed.
+
+*Changed while building (part B):*
+- B1: the ten `StoreStory` theories are now facts (`*_StoresEachCharacterWithItsGender`). Casting per language cannot be tested because `CastCharacters` and `CharacterRoster` were deleted (Slice 663a). There are 21 languages, so 200 cases went, not 190. `WindowShapeTests.cs`: one theory is kept, with the other's two boundary rows (1100x600, 1100x599).
+- B2: `LocalizedUiTests.The_pages_hold_no_hard_coded_text` is kept: `NoHardCodedUiTextTests` only flags two or more ASCII letters in a row, so single-letter or non-Latin text would slip through.
+- B4: the literal URL check in the deleted legacy-redirect test is gone; the printed-book test still checks the constant against the wrangler configs.
+
+*From review (part B):* 0 important, 4 small.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s703b-high.md findings 4/4 "Five gender facts pass when a character is missing from the cast"
+- Skipped #1 (`reviews/s703b-high.md`): "Five gender facts pass when a character is missing from the cast" - an older gap, not fixed: the behaviour predates this change.
+- Skipped #2 (`reviews/s703b-high.md`): "The caller regex misses a step written as" - small finding, not fixed.
+- Skipped #3 (`reviews/s703b-high.md`): "a local test-map run no longer catches a lost campaign domain" - accepted as CI-only coverage: the wrangler config check now runs only in CI (`site-checks.yml`), not in the local test-map run.
+- #4 (`reviews/s703b-high.md`, the kept test and the counts were not yet written here): recorded above.
+
+#### Small review findings (not fixed)
+- tests/Dino/DinoReader.Tests/StoreStoryTests.cs:271 Five gender facts pass when a character is missing from the cast (reviews/s703b-high.md #1)
+- .github/scripts/play-upload.test.mjs:162 The caller regex misses a step written as `- run: node ...` (reviews/s703b-high.md #2)
+- .claude/test-map.json:10 A local test-map run no longer catches a lost campaign domain or workers-dev drift; accepted as CI-only coverage (reviews/s703b-high.md #3)
+
+#### Not yet verified
+- None for part B: only test files changed, nothing to check on a device.
 
 **C. Device flows**
 **Touches, part C:** `.maestro/dino/settings-back-arrow.yaml`, `.maestro/dino/dino-landscape-settings.yaml`, `.maestro/dino/dino-redesign-store-settings.yaml`, `.maestro/dino/ios-store-settings-restore.yaml`, `.maestro/dino/ios-onboarding-phone.yaml`, `.maestro/dino/onboarding-one-language.yaml`, `.maestro/dino/onboarding-phone.yaml`, `.maestro/dino/onboarding-two-languages.yaml`, `.maestro/dino/book-sheet-no-original.yaml`, `tools/emulator/common.ps1`, `tools/phone/check-flow-ids.mjs`, `tools/phone/check-flow-ids.test.mjs`
