@@ -24,10 +24,10 @@ public static class MauiProgram
 
 	public static MauiApp CreateMauiApp()
 	{
-#if DEBUG
-#if ANDROID || IOS
+#if DINO_STALL_SPANS && (ANDROID || IOS)
 		DinoReader.Testing.MainThreadStallTrace.Start(); // Slice 631 item 1: first of all, so the stall meter's first window holds the app object's build too (not on Windows: the tick posts to a main thread that does not exist yet there; the Debug hooks start it later)
 #endif
+#if DEBUG
 		DinoReader.Testing.StartupMarks.Mark("CreateMauiApp.Begin");
 #endif
 		// Slice 227: first of all, so even a crash during start-up leaves a pending report; it follows the grown-up's usage switch.
@@ -38,6 +38,7 @@ public static class MauiProgram
 		UiCulture.Apply(UiCulture.Resolve(preferredCulture));
 		TextFlowHandlers.Register();
 		var builder = MauiApp.CreateBuilder();
+		DinoReader.Testing.StallSpanProbe.Start(builder); // Slice 672: nothing unless built with DINO_STALL_SPANS
 		builder
 			.UseMauiApp<DinoApp>()
 			.ConfigureFonts(fonts =>
