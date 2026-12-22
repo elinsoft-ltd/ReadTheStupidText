@@ -62,7 +62,13 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 
 	/// <summary>The font of the title under the cover (Slice 323): Vazirmatn for a Farsi or Arabic title, as on the reading page, else the UI font of the screens. It follows the title's own direction, not the app language.
 	/// The label's direction follows its own text through <c>TextFlowHandlers</c>.</summary>
-	public string TitleFont => TitleIsRightToLeft ? DinoFonts.Persian : DinoFonts.Ui;
+	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
+
+	/// <summary>The font of a left-to-right generated cover's title: Andika Bold, or Noto Sans KR for Korean (Slice 664 D1).</summary>
+	public string CoverFont => DinoFonts.ForText(Title, DinoFonts.ReadingBold);
+
+	/// <summary>Andika Bold carries its weight in the file; Noto Sans KR takes the Bold attribute.</summary>
+	public FontAttributes CoverWeight => CoverFont == DinoFonts.Korean ? FontAttributes.Bold : FontAttributes.None;
 
 	private const float TintTowardsWhite = 0.7f;
 
@@ -84,7 +90,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// named here fails <c>StoryTileShownKeyGuardTests</c>. <see cref="Story"/> is covered by the story's hash; <see cref="Mode"/> by <see cref="CornerKey"/>, which the shelf compares apart.</summary>
 	public string ShownKey => string.Join('|',
 		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
-		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont,
+		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont, CoverFont, CoverWeight,
 		MoreHint, HasYourVoice, YourVoiceLabel);
 
 	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).

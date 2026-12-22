@@ -1,7 +1,7 @@
 ### Slice 699 — The tests to run are chosen from one list of folders and files, on the PC and in CI
 **Product:** Shared
 
-*In progress: parts A (PR 2351), B (PR 2352), D (PR 2353) and C (PR 2356) merged 2026-12-21 (`git log origin/main`: merge commit f37e24559 for PR 2356). Parts E and F planned 2026-12-21 (new, from the test audit): the list still picks whole test projects, so one changed app file runs 5,057 test methods.*
+*Built: parts A (PR 2351), B (PR 2352), D (PR 2353) and C (PR 2356) merged 2026-12-21 (`git log origin/main`: merge commit f37e24559 for PR 2356). Parts E and F planned 2026-12-21 (new, from the test audit): the list still picked whole test projects, so one changed app file ran 5,057 test methods. Part E merged (PR 2363); part F merged as PR #2370 (9f63e123f); the CI check of a store-file-only pull request is still owed.*
 
 *Cleanup check 2026-12-21: keep open, not started. PR #2340 merged 2026-12-21T11:59Z (`gh pr view 2340`), so that start condition is met. Still open: ClaudeSkills Slice 559 is planned and `skills/test-map/` is not on its `origin/main`; Slice 697 is planned, not started. `.github/scripts/test-map.mjs` and `.claude/test-map.json` are not on `origin/main`. The *Why* claims hold: `$testRules` and the added-suite rule are in `tools/test-targets.ps1`, `testSuites()` and `LINKED_TEST_FILES` in `ship-targets.mjs` (lines 312, 298), `tests.yml:100` runs `ship-targets.mjs --local --tests`.*
 
@@ -169,20 +169,103 @@ It is correct. Read on `origin/main` 8d74e0cb5 on 2026-12-21 with `node .github/
 
 Facts the design rests on (read 2026-12-21): `src/Dino/DinoReader.App` has 171 `.cs` files in its root folder and `src/Dino/DinoReader.Core` 268 of 283, and `tests/Dino/DinoReader.Tests` 305 of 308, so folders alone cannot pick an area today; areas are picked by file-name pattern (`Store*.cs`, `Subscription*.cs`, `Shelf*.cs`, `Usage*.cs` ...). The audit's reports (`docs/plan/notes/2026-12-21-test-audit.md`) give every Dino test file a kind and an area: 45 store and purchase, 37 shelf, 22 reading and playback, 22 usage, 22 book format, 20 packs, 16 voices, 16 languages, 14 recording, 11 music, and smaller ones. Part D1 confirmed `--filter-class "<full class name>"`, repeatable, zero matches exits 8; a class name may start or end with `*` (read from the runner package, not yet run).
 
-- [ ] **E1.** One real run on the PC settles the filter form for a group of many classes: `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.Store*"` (a wildcard), and a run that leaves classes out (`--filter-not-class`) for the shared suite. Write the commands, counts and exit codes here; the groups below use the form that worked.
-- [ ] **E2.** `.github/scripts/test-map-areas.mjs` (new, with tests) prints for each area group the source files and the test classes in it, and fails when (a) a test class of `DinoReader.Tests` is in no group, or (b) a test class names a type declared in a source file whose line does not run that class's group. It reads type names from the source; it does not follow references further than one step. `node .github/scripts/test-map-areas.mjs` exits 0 on the finished list and runs in the `scripts-node` group.
-- [ ] **E3.** Groups in `.claude/test-map.json`: `dino-scanners` (the classes that read source or repo files as text: `NoSpeechEngineTests`, `SilentButtonGuardTests`, `LifecycleSubscriptionTests`, `AutomationIdAssignmentTests`, `UsagePlaybackTests`, `NewBooksPushTests`, `NoHardCodedUiTextTests`, `PreviewShelfGuardTests`, and any other the audit marks `scanner`), and one group per area, starting with the three largest (store and purchase, shelf, reading and playback) and adding the rest while E2 stays green. Lines: a file-name pattern per area under `src/Dino/DinoReader.App/**` and `src/Dino/DinoReader.Core/**` runs its area group plus `dino-scanners`. A file no pattern matches keeps today's line (the whole suite), so nothing loses tests by not being listed.
-- [ ] **E4.** Replace lines for `src/Dino/DinoReader.App/Registration/*.cs` and `src/Dino/DinoReader.App/MauiProgram.cs`: `dino-scanners` plus a narrow group of the test classes that name the file (`PreviewShelfGuardTests` and `StoreFreeFirstTests` for `PreviewRegistration.cs` and `PagesRegistration.cs`, found in D3; E2 lists the rest). Each line carries its reason. No shared group runs for them.
-- [ ] **E5.** A Dino app or Core change stops running the classes of `Shared.Tests` that test code only RTST reaches (the audit's two shared reports list them as "RTST-only subject": updates, voice pack setup, OCR, documents, speech, translation download; about 165 tests in one half and about 22 classes in the other, an estimate from type-name searches). A group `shared-dino` is `Shared.Tests` without those classes, and the `src/Dino/**` lines name it instead of `shared-tests`. A change under `src/Shared/**` still runs all of `shared-tests`. E2's check (b) covers the shared classes too.
-- [ ] **E6.** `tools/test-test-targets.ps1` and `tests/CLAUDE.md` follow the new groups. Measured and written here, with `test-map.mjs pick` and the test counts of the picked groups, before and after, for the three files named above (today 5,057 each), plus the wall time of `test-map.mjs run` for the purchase file before and after.
+- [x] **E1.** One real run on the PC settles the filter form for a group of many classes: `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.Store*"` (a wildcard), and a run that leaves classes out (`--filter-not-class`) for the shared suite. Write the commands, counts and exit codes here; the groups below use the form that worked.
+- [x] **E2.** `.github/scripts/test-map-areas.mjs` (new, with tests) prints for each area group the source files and the test classes in it, and fails when (a) a test class of `DinoReader.Tests` is in no group, or (b) a test class names a type declared in a source file whose line does not run that class's group. It reads type names from the source; it does not follow references further than one step. `node .github/scripts/test-map-areas.mjs` exits 0 on the finished list and runs in the `scripts-node` group.
+- [x] **E3.** Groups in `.claude/test-map.json`: `dino-scanners` (the classes that read source or repo files as text: `NoSpeechEngineTests`, `SilentButtonGuardTests`, `LifecycleSubscriptionTests`, `AutomationIdAssignmentTests`, `UsagePlaybackTests`, `NewBooksPushTests`, `NoHardCodedUiTextTests`, `PreviewShelfGuardTests`, and any other the audit marks `scanner`), and one group per area, starting with the three largest (store and purchase, shelf, reading and playback) and adding the rest while E2 stays green. Lines: a file-name pattern per area under `src/Dino/DinoReader.App/**` and `src/Dino/DinoReader.Core/**` runs its area group plus `dino-scanners`. A file no pattern matches keeps today's line (the whole suite), so nothing loses tests by not being listed.
+- [x] **E4.** Replace lines for `src/Dino/DinoReader.App/Registration/*.cs` and `src/Dino/DinoReader.App/MauiProgram.cs`: `dino-scanners` plus a narrow group of the test classes that name the file (`PreviewShelfGuardTests` and `StoreFreeFirstTests` for `PreviewRegistration.cs` and `PagesRegistration.cs`, found in D3; E2 lists the rest). Each line carries its reason. No shared group runs for them.
+- [x] **E5.** A Dino app or Core change stops running the classes of `Shared.Tests` that test code only RTST reaches (the audit's two shared reports list them as "RTST-only subject": updates, voice pack setup, OCR, documents, speech, translation download; about 165 tests in one half and about 22 classes in the other, an estimate from type-name searches). A group `shared-dino` is `Shared.Tests` without those classes, and the `src/Dino/**` lines name it instead of `shared-tests`. A change under `src/Shared/**` still runs all of `shared-tests`. E2's check (b) covers the shared classes too.
+- [x] **E6.** `tools/test-test-targets.ps1` and `tests/CLAUDE.md` follow the new groups. Measured and written here, with `test-map.mjs pick` and the test counts of the picked groups, before and after, for the three files named above (today 5,057 each), plus the wall time of `test-map.mjs run` for the purchase file before and after.
+
+**Part E results (2026-12-22).**
+
+E1, the filter forms (both work, content pulled into the worktree first):
+- `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.Store*"`: 794 of 794 passed, exit 0, 16.6 s.
+- `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj`: 1886 of 1886, exit 0.
+- The same with `--filter-not-class "ReadTheStupidText.Tests.UpdateTests" --filter-not-class "ReadTheStupidText.Tests.Ocr*"`: 1801 passed, exit 0 (85 left out). The namespace is `ReadTheStupidText.Tests`; a wrong one leaves nothing out and still exits 0.
+
+E6, the three files, `test-map.mjs pick` before (`origin/main` list) and after, with the counts of the picked groups (test cases; groups may share classes):
+
+| File | Before | After |
+|---|---|---|
+| `Platforms/Android/Purchases/AndroidPurchases.cs` | `dino-tests` 7267 + `shared-tests` 1886 + `shared-windows-tests` 3 = 9156 | `dino-store` 1815 + `dino-scanners` 941 + `shared-guards` 79 = 2835 |
+| `Registration/PurchasesRegistration.cs` | 9156 | `dino-wiring` 21 + `dino-scanners` 941 + `shared-guards` 79 = 1041 |
+| `MauiProgram.cs` | 9156 | `dino-wiring` 21 + `dino-scanners` 941 + `shared-guards` 79 = 1041 |
+
+For the purchase file, warm build, same PC: before 325 s (`test-map.mjs run`), after 40 s (its three groups' commands run one by one). `shared-dino` alone runs 1291 of the 1886 shared cases. `DinoReader.Tests` (7267) and `Shared.Tests` (1886) totals are unchanged by this part.
+
+Every area group passed when run alone. `dino-reading` (385 s), `dino-voices` (325 s) and `dino-languages` (340 s) are slow: a change in those areas saves little time.
+
+CI stays as it was (added to part E, outside its Touches: `.github/scripts/ship-targets.mjs` and its test). `JOB_GROUPS` now says per job which picked groups start it: `dinotests` for `dino-tests` or any Dino area group (`dino-scanners` and `dino-wiring` included), `shared` for `shared-tests`, `shared-dino` or any Dino area group, `sharedwindows` for `shared-windows-tests` or any Dino area group; `dino-content` counts for none of the three. So CI runs the whole projects for a Dino file, as before. Checked over all 4367 tracked files, old list and mapping against new: no `tests.yml` or `dinoreader.yml` job and no `tools-selftests` pick was lost. `tools-selftests.yml` greps its own group and needed no change. `ship-targets.test.mjs` has three new cases (a store file, `PurchasesRegistration.cs`, `MauiProgram.cs`), and its `pull_request.paths` test reads the same `JOB_GROUPS`.
+
+Open for part F:
+- F1 runs the picked groups' own commands and so ends the whole-project rule above; it also decides whether area and registration files keep running the shared jobs (E4 says they run no shared group on the PC).
+- `.github/CLAUDE.md` ("CI reads the same list") still describes one group per job.
+
+Session decision (2026-12-22, part E review): the `Shared.Tests` classes that scan `src/` as text (`FallbackGuardTests`, `AsyncGuardTests`, `Crashes.UncleanFollowUpTests`) form the group `shared-guards`, which every area line and both registration and startup lines run. They are scanners, so E4's (and F3's) "no shared group" means no whole shared project. Also from that review: every class that reads source files is in `dino-scanners`, naming a file counts on every line, the whole-project and scanner groups carry a `tests` glob so an area file change makes their pass out of date, and the area check runs on every pull request (`pr-gate.yml`, job `test-map-check`).
+
+Session decision (2026-12-22, part E): the single group `tools-selftests` passed the 10-minute group cap (exit 124), so it is now twelve groups (the emulator folder alone takes about 755 s in Windows PowerShell 5.1, so it is three: `tools-selftests-emulator-build-<shell>` with `-Only build`, `-emulator-lint-<shell>` with `-Only lint-flows.ps1`, `-emulator-rest-<shell>` chaining one `-Only` call per other script with `&&`; the other folders are one group per shell: `tools-selftests-<folder>-<shell>` for `desktop-vm`, `phone` and `root` (`tools/test-*.ps1`) in `pwsh` and `powershell`, each `run-selftests-ci-form.ps1 -Shell <shell> -Only ./tools/<folder>/`, root: `./tools/test-`). Every line that ran the old group runs all twelve, the cap and the self-tests are unchanged, and `.github/scripts/test-map-selftests.test.mjs` fails when a workflow step is in no group (or two) for a shell. `tools-selftests.yml`'s `scope` job now greps the prefix (CI itself runs the workflow steps as before).
+
+Session decision (2026-12-22, part E): the CI job `selftests` of `tools-selftests.yml` has a 25-minute limit (was 15): its `powershell` leg was cancelled at 15m05s on PR 2363, and successful runs took 8 to 15 minutes.
+
+*Changed while building:* the self-test group was split because one group passed `test-map.mjs`'s 10-minute cap. The closest of the new groups to the cap is `tools-selftests-phone-pwsh`: 555 s of 600 s (Windows PowerShell: 98 s; the cause of the difference was not checked).
+
+#### From review
+- review read: D:/ReadTheStupidText-worktrees/reviews/699e-high.md findings 6/6 "On the PC, area, Registration and MauiProgram files run no Shared source guard."
+- review read: D:/ReadTheStupidText-worktrees/reviews/699e-medium.md findings 2/2 "command lacks a space in"
+- review read: D:/ReadTheStupidText-worktrees/reviews/699e-check.md findings 3/3 "A change to only the test list does not run"
+- Applied: `reviews/699e-high.md` #1 to #5 (all important), and `reviews/699e-medium.md` #1 (the two class filters glued together in `dino-other`).
+- Skipped #6 (`reviews/699e-high.md`): "A mixed diff runs the same tests twice (whole project plus its filtered area groups); an unknown file picks every area group on top of the full suites and `verify` requires them all." - small and not promoted; left open.
+- Skipped #2 (`reviews/699e-medium.md`): "A type used in an interpolation hole after a nested string literal is still dropped: the plain-string pattern ends the literal at the first inner quote (`$"{string.Join(", ", Foo.Names)}"`)." - small and not promoted; left open.
+- Skipped #1 (`reviews/699e-check.md`): "A change to only the test list does not run" - small and not promoted: a guard gap, no self-test is dropped now; left open.
+- Skipped #2 (`reviews/699e-check.md`): "took 555 s of the 600 s group cap in the recorded run" - small and not promoted; left open.
+- Skipped #3 (`reviews/699e-check.md`): "This help text and" - small and not promoted; the `.github/CLAUDE.md` wording belongs to the index pass; left open.
+
+#### Small review findings (not fixed) (part E)
+- 5 lines, moved to docs/plan/small-findings.md
+
+## Review (part E)
+
+- `D:/ReadTheStupidText-worktrees/reviews/699e-high.md` (high): 5 important, all fixed; 1 small, left.
+- `D:/ReadTheStupidText-worktrees/reviews/699e-medium.md` (check pass): 0 important; 2 small, the glued-filter one fixed, 1 left.
+- `D:/ReadTheStupidText-worktrees/reviews/699e-check.md` (check pass): 0 important; 3 small, left.
+- No device check applies (tooling and CI only). When part E was reviewed, no workflow had run these changes in CI and part F was still to build (it merged as PR #2370).
 
 **F. CI runs the area groups, and the whole suite still runs before a release**
 **Touches, part F:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/CLAUDE.md`
 **Waits for:** E
 
-- [ ] **F1.** `dinoreader.yml`'s `test` job and `tests.yml`'s `shared` job run the picked groups' commands from the list (today each runs its whole project when its output is true): `ship-targets.mjs --pick-outputs` passes the picked group names, and the job runs each one's `command`. A pull request that changes one store file runs the store group and `dino-scanners` only.
-- [ ] **F2.** The whole of `DinoReader.Tests` and `Shared.Tests` still runs once before a release is cut from `main`: read `release-dino.yml` and the workflows it calls and write here which job does it; if none does, add it to the release run (not to pull requests). This is what catches a test the area lines missed.
-- [ ] **F3.** Tests in `ship-targets.test.mjs` on the real list: a store file picks the store group and `dino-scanners`; `PurchasesRegistration.cs` and `MauiProgram.cs` pick `dino-scanners` and their narrow group and no shared group; an unmatched app file picks the whole suite; a `src/Shared/**` file picks all of `shared-tests`.
+- [x] **F1.** `dinoreader.yml`'s `test` job and `tests.yml`'s `shared` job run the picked groups' commands from the list (today each runs its whole project when its output is true): `ship-targets.mjs --pick-outputs` passes the picked group names, and the job runs each one's `command`. A pull request that changes one store file runs the store group and `dino-scanners` only.
+- [x] **F2.** The whole of `DinoReader.Tests` and `Shared.Tests` still runs once before a release is cut from `main`: read `release-dino.yml` and the workflows it calls and write here which job does it; if none does, add it to the release run (not to pull requests). This is what catches a test the area lines missed.
+- [x] **F3.** Tests in `ship-targets.test.mjs` on the real list: a store file picks the store group and `dino-scanners`; `PurchasesRegistration.cs` and `MauiProgram.cs` pick `dino-scanners` and their narrow group and no shared group; an unmatched app file picks the whole suite; a `src/Shared/**` file picks all of `shared-tests`.
+
+*Built (part F).*
+- `ship-targets.mjs --pick-outputs` also prints `shared_groups` and `dinotests_groups`; the new `--run-groups <job>` runs each named group's `command` from the list (repo root, default shell, as `test-map.mjs` does) with `--configuration Release` added, all of them even after a failure, with no 10-minute cap. Each job has two steps: the whole project (unchanged command) unless a successful `select` named groups, else the named groups. An empty value means the whole project: its whole group was picked (`dino-tests`, `shared-tests`), `select` did not succeed, or the run is not a pull request.
+- Area and registration files: `shared` runs only `shared-guards` for them and `shared-windows` no longer starts (no test there reads Dino files). This ends part E's "CI stays as it was". An unmatched `DinoReader.App` or `DinoReader.Core` file now runs `shared-dino` in place of the whole `Shared.Tests`, and still `shared-windows`, because the list says so.
+- **F2 answer:** the release run already runs both whole projects, so nothing was added. `release-dino.yml` job `shared` calls `release-shared.yml`, whose `shared-test` job calls `tests.yml` (`suite: shared`: the whole `Shared.Tests` and `Shared.Windows.Tests`) and whose `dinoreader` job calls `dinoreader.yml` (the whole `DinoReader.Tests`). Both run for every Dino app target, `release-draft` needs `shared-test` to succeed and `dinoreader` not to fail, and in a push or hand run `select` is skipped, which takes the whole-project step.
+- Not yet verified in CI: no workflow has run the picked-groups step. This pull request changes workflow files, which picks the whole projects, so the Verification line's "one pull request that changes only a store file" is owed to the first such pull request. Locally `--run-groups` passed in Release for `shared-guards` (79 cases) and `dino-wiring` (21 cases).
+- `StoreClientQuickSwitchWiringTests.TheGrownUpsOwnCancel_IsNotASwitch` failed once (expected Cancelled, got QuickSwitched); its class then passed 9/9 and the full `dino-tests` rerun passed. No .NET code changed. That first `dino-tests` run took 599.8 s of the 600 s group cap.
+
+#### From review (part F)
+- review read: D:/ReadTheStupidText-worktrees/reviews/699f-high.md findings 5/5 "A broken group command merges green and fails a later, unrelated PR."
+- review read: D:/ReadTheStupidText-worktrees/reviews/699f-check.md findings 1/1 "area group would go to the Ubuntu"
+- Applied: `reviews/699f-high.md` #1 (the `shared` job now matches every `shared-*` group except `shared-windows-tests`).
+- Skipped #2 (`reviews/699f-high.md`): "A broken group command merges green and fails a later, unrelated PR." - small and not promoted; left open.
+- Skipped #3 (`reviews/699f-high.md`): "A PR touching many areas can run longer than the whole project did." - small and not promoted; left open.
+- Skipped #4 (`reviews/699f-high.md`): "No test holds that a failed group command fails the step." - small and not promoted; left open.
+- Skipped #5 (`reviews/699f-high.md`): "The new rule is written as slice history inside one very long paragraph." - small and not promoted; left open.
+- Skipped #1 (`reviews/699f-check.md`): "A later `shared-windows-*` area group would go to the Ubuntu `shared` job, not `shared-windows`." - small and not promoted; left open.
+
+#### Small review findings (not fixed) (part F)
+- 5 lines, moved to docs/plan/small-findings.md
+
+## Review (part F)
+
+- `D:/ReadTheStupidText-worktrees/reviews/699f-high.md` (high): 1 important, fixed; 4 small, left.
+- `D:/ReadTheStupidText-worktrees/reviews/699f-check.md` (check pass): 0 important; 1 small, left.
+- No device check applies (CI only). Checks: `test-map.mjs run`, control-chars, line-endings and actionlint exit 0.
+
+#### Not yet verified
+- [session] After merge: open a scratch pull request that changes only one Dino store file, read in its checks that the store group and `dino-scanners` ran and nothing else from `DinoReader.Tests`, close it.
 
 **Verification.**
 - Parts E and F: `node .github/scripts/test-map.mjs check` and `node .github/scripts/test-map-areas.mjs` exit 0; `node --test .github/scripts/test-map-areas.test.mjs .github/scripts/ship-targets.test.mjs` pass; the E6 numbers are in this file; one pull request that changes only a store file shows in its checks that the store group and the scanners ran and nothing else from `DinoReader.Tests`.

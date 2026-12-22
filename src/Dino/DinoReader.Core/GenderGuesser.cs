@@ -30,6 +30,8 @@ public sealed class GenderGuesser
             .Select(w => w.TrimEnd('.')).ToArray();
         if (words.Length == 0) return Gender.Unknown;
         var byTitle = FromTitle(words[0]);
+        // A Korean title follows the name (토끼 할머니).
+        if (byTitle == Gender.Unknown && _rules.NameSuffix.Length > 0) byTitle = FromTitle(words[^1]);
         if (byTitle != Gender.Unknown) return byTitle;
         var byName = FromFirstName(words.SkipWhile(IsTitle).ToArray());
         if (byName != Gender.Unknown) return byName;

@@ -33,6 +33,7 @@ internal static class AnimalAgeWords
         AppLanguage.Ukrainian => "мама, мати, тато, батько, бабуся, дідусь, дід, великий, велика, старий, стара, пані, пан",
         AppLanguage.Romanian => "doamna, domnul, mama, mami, tata, tati, bunica, bunicul, moș, mare, bătrân, bătrână, regina, regele",
         AppLanguage.Turkish => "anne, baba, anneanne, babaanne, dede, nine, büyükanne, büyükbaba, amca, teyze, bay, bayan, kral, kraliçe, büyük, yaşlı, koca",
+        AppLanguage.Korean => "엄마, 아빠, 어머니, 아버지, 할머니, 할아버지, 아주머니, 아저씨, 부인, 큰, 커다란, 늙은, 왕, 여왕",
         _ => "mrs, mr, mister, mother, mama, mummy, mum, mom, father, papa, daddy, dad, grandma, grandpa, granny, grandmother, grandfather, old, big, great, lady, queen, king",
     };
 

@@ -27,8 +27,8 @@ test("nothing valid, or not an object, is null", () => {
 
 const languageKeys = (count) => Array.from({ length: count }, (_, i) => `${String.fromCharCode(97 + Math.floor(i / 26))}${String.fromCharCode(97 + (i % 26))}`);
 
-test("the count is capped at 40 languages", () => {
-  const many = Object.fromEntries(languageKeys(60).map((key, i) => [key, `t${i}`]));
+test("the count is capped", () => {
+  const many = Object.fromEntries(languageKeys(50).map((key, i) => [key, `t${i}`]));
   assert.equal(Object.keys(parseTitles(many)).length, 40);
 });
 

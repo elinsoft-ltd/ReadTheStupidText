@@ -1,9 +1,9 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
-*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; parts E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21, not yet fully verified on a device (see Not yet verified); part D (Korean) has only a claim, draft PR #2291 open; parts G and H not started.*
+*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; parts E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21, not yet fully verified on a device (see Not yet verified); part D (Korean) built 2026-12-22, merged as PR #2291 (beeef3a73), not yet fully verified (see Not yet verified (part D)); parts G and H not started.*
 
-*State of the pull requests, read with `gh pr view` 2026-12-21: #2339 (part F, Romanian) MERGED (57fed6ab8), dino-content #15 MERGED (0a98fcfd0), `release-dino` run 50820204566 success; #2293 (the first part F attempt) CLOSED unmerged, replaced by #2339; #2292 (part E, Turkish) MERGED (c9c26c914), dino-content #9 MERGED (fc094d60b); #2291 (part D, Korean) OPEN, draft, claim only. Next session starts with part D, whose work so far is only in the worktree `D:\ReadTheStupidText-worktrees\s664d` (not committed): never remove that worktree before it is saved.*
+*State of the pull requests, read with `gh pr view` 2026-12-21: #2339 (part F, Romanian) MERGED (57fed6ab8), dino-content #15 MERGED (0a98fcfd0), `release-dino` run 50820204566 success; #2293 (the first part F attempt) CLOSED unmerged, replaced by #2339; #2292 (part E, Turkish) MERGED (c9c26c914), dino-content #9 MERGED (fc094d60b); #2291 (part D, Korean) MERGED (beeef3a73) and dino-content #16 (Korean books) MERGED (c427533), both 2026-12-22.*
 
 *Plan-cleanup check 2026-12-21: keep open. Parts A, B and C are built and merged (`gh pr view`: #2200 merged 2026-12-18T09:49Z, #2212 merged 2026-12-18T20:16Z, #2211 merged 2026-12-19T00:48Z); `origin/main` has `AppResources.{it,pl,uk}.resx` and `docs/store-listings/dino/{it,pl,uk}.md`, `AppLanguage` has Italian, Polish and Ukrainian (18 languages), and no `ko/tr/ro/hi` resx or font beyond Andika, Fredoka and Vazirmatn exists, so D-H are still open. Slice 663 is in `slices-done.md` (done), so "Waits for Slice 663" is met. The two `resume:` blocks below (merge-gate refusal of #2200/#2212) are stale: both PRs merged. The "Small review findings (not fixed)" lists are not this slice's own work and never hold it open; the stale-count comment fixes belong to part H's sweep of "15/fifteen" wording. Book files live in the private content store, not checked here. Remaining own work: D, E, F, G, H.*
 
@@ -99,12 +99,18 @@ Per-language part template (parts A-G): each part, for its language `<xx>` (Slic
 **Touches, part D:** as the slice Touches, for `ko`, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`
 **Waits for:** A
 
-resume: (part D, 2026-12-21) another live session is working in `D:\ReadTheStupidText-worktrees\s664d` (branch `feat/s664d`, PR #2291 draft; last local commit fd825b0df, a merge of `origin/main`, with uncommitted files). Do not touch that worktree or branch from another session; do not remove it before its work is pushed.
+- [x] **D1.** Bundle Noto Sans KR (OFL) and register it in `MauiProgram.cs` next to Fredoka, Andika and Vazirmatn; the reader, store pages and covers pick it for Korean text on Android, iOS and Windows (context7 for MAUI font registration first).
+- [x] **D2.** App: the template for `ko`.
+- [x] **D3.** Books: every book's `ko` translation and Gemini audio. (All 23 books, on dino-content PR #16; `content.lock` names its head f8f5429.)
+- [x] **D4.** Store listing `ko.md` (Play `ko-KR`, App Store `ko`, Microsoft `ko-kr`), worker allow-lists. (`ko.md` is a draft; nothing is pushed to a store.)
 
-- [ ] **D1.** Bundle Noto Sans KR (OFL) and register it in `MauiProgram.cs` next to Fredoka, Andika and Vazirmatn; the reader, store pages and covers pick it for Korean text on Android, iOS and Windows (context7 for MAUI font registration first).
-- [ ] **D2.** App: the template for `ko`.
-- [ ] **D3.** Books: every book's `ko` translation and Gemini audio.
-- [ ] **D4.** Store listing `ko.md` (Play `ko-KR`, App Store `ko`, Microsoft `ko-kr`), worker allow-lists.
+*Built, part D (2026-12-22):*
+- App: the template for `ko` including `KoreanRules.cs`, `KoreanNames.cs` and `Hangul.cs` (new); the `ko` resx files; iOS `ko.lproj/InfoPlist.strings` and `Info.plist`; Windows `Package.appxmanifest` resource; Noto Sans KR (`NotoSansKR-Regular.otf`, `Licenses/OFL-NotoSansKR.txt`, registered in `MauiProgram.cs`); worker and Sonos allow-lists.
+- Books: all 23 books have `ko.json` and Gemini audio for `ko`.
+- Listing: `docs/store-listings/dino/ko.md` (draft). Maestro flows `.maestro/dino/ko-language-onboarding-read.yaml` and `.maestro/dino/ko-read-book.yaml`.
+
+*Changed while building (part D):*
+- The store title-language cap went from 20 to 40 (`StoreCatalog.cs`, `worker/stories.ts`).
 
 **E. Turkish (`tr`)**
 **Touches, part E:** as the slice Touches, for `tr`
@@ -331,3 +337,44 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664f-high.md` (high pass
 - src/Dino/DinoReader.Core/RomanianWords.cs:30 the hyphenated "broască-țestoasă" still matches Frog (reviews/664f-medium.md #4)
 
 Part F merge state (2026-12-21): PR #2339 (`feat/s664f-2`, one clean commit) replaces draft PR #2293, closed the same day; the Romanian book text is on dino-content main (PR #15). `.scratch*/` is now in `.gitignore`. The one follow-up outside the diff is on the board card `claudeskills/task-n7park`. Open: the Romanian gingerbread title is still "Omul de turtă dulce" in `ShippedTitles.cs` because the three spoken title, ending and now-story clips of the `ro` pack were recorded with that title; the story text says "Omulețul de turtă dulce", so re-record those three clips (content PR) and then change the table and the three store listings together.
+
+## Part D: Korean name reading (PR #2291)
+
+Name rule (pasted Korean text): an unknown word is a name only when the whole story shows it with a particle of both groups (이/가 and 은/는/도/에게); a table noun or title counts as before. Limit: an unknown name seen with a single particle group gets no character voice.
+
+third review: the name check was redesigned after two fix rounds failed; the redesign has its own review and check pass (`reviews/664d-medium2.md`, `664d-medium3.md`).
+
+Found on the way, not from this part: on the S21's upright reading page the caption card cuts the next line through the middle, in English too (seen on The Gingerbread Man with the sound pill shown). It is planned as Slice 706.
+
+## Review (part D)
+
+- `D:/ReadTheStupidText-worktrees/reviews/664d-high.md`: Important findings: 6 (fixed)
+- `D:/ReadTheStupidText-worktrees/reviews/664d-check.md`: Important findings: 5 (fixed)
+- `D:/ReadTheStupidText-worktrees/reviews/664d-medium.md`: Important findings: 3 (answered by the name redesign)
+- `D:/ReadTheStupidText-worktrees/reviews/664d-medium2.md`: Important findings: 2 (check pass on the redesign, fixed)
+- `D:/ReadTheStupidText-worktrees/reviews/664d-medium3.md`: Important findings: 0
+- `D:/ReadTheStupidText-worktrees/reviews/664d-content.md`: Important findings: 2 (the Korean book text, fixed)
+- `D:/ReadTheStupidText-worktrees/reviews/664d-content-check.md`: Important findings: 0 (content head f8f5429, dino-content PR #16)
+
+Suite run: `D:/ReadTheStupidText-worktrees/reviews/664d-suite.md`; after the name redesign and the content fix every test-map group exits 0 (one `lint-pwsh` timing check failed once under load and passed on rerun; Linux-only tests not run).
+
+*From review (part D):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664d-high.md` findings 9/9 "Korean titles follow the name, but only a leading title is accepted."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664d-check.md` findings 7/7 "An animal and its parent are merged into one character."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664d-medium.md` findings 5/5 "Adverbs ending in 이 still become made-up characters."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664d-medium2.md` findings 3/3 "Adverbs from 없다/같다 adjectives still become characters."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664d-medium3.md` findings 2/2 "this is a heuristic limit."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664d-content.md` findings 8/8 "The Woodcutter calls her"
+- `664d-content-check.md` has no findings.
+- Skipped #3 (`reviews/664d-medium2.md`): "아직 was removed from NonNameWords although it is not an 이 adverb; it takes 도 and 은, and "아직이?" would supply the subject group." - small finding, listed and not fixed in the PR that found it
+
+**Not yet verified (part D):**
+- [phone] The iOS simulator and the Windows head were not run: no screenshot with the Korean font on either.
+- [owner] The Korean audio was not listened to, including the re-recorded clips.
+- [phone] `.maestro/dino/ko-read-book.yaml` fails on its no-sound assertion until the `ko` audio pack is published: rerun it then.
+- Not an owner step: `ko.md` is a draft written to the 22-language state, so it has no store use before part H and the owner's ask.
+
+Done on a device: on the S21 (debug build) the onboarding flow passed and the reading page renders Korean with no tofu. That run was before the name redesign, which only changes name detection in pasted text.
+
+#### Small review findings, part D (not fixed)
+- 14 lines, moved to docs/plan/small-findings.md

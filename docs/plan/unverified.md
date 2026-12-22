@@ -57,7 +57,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] The `dino-content` job has not run in CI yet; check it after merge on the first pull request that changes `content.lock`.
 - [chrome] A scratch PR that adds one stray clip file and changes only `content.lock` fails the content check (needs a real PR after merge; not run).
 
-### Slice 664: Dino: seven new languages, parts E (Turkish) and F (Romanian) ([slice](slices/664-dino-seven-new-languages.md))
+### Slice 664: Dino: seven new languages, parts D (Korean), E (Turkish) and F (Romanian) ([slice](slices/664-dino-seven-new-languages.md))
+- [cloud] Part D: the iOS simulator was not run: no screenshot with the Korean font.
+- [phone] Part D: the Windows head was not run: no screenshot with the Korean font.
+- [session] Part D: the Korean audio, including the re-recorded clips, was not listened to (not an owner step: the owner reviews only Farsi and English).
+- [phone] Part D: `.maestro/dino/ko-read-book.yaml` fails on its no-sound assertion until the `ko` audio pack is published: rerun it then.
 - [phone] Part E: only the `tr-language-onboarding-read` flow ran on the S21; no other Turkish flow was run.
 - [phone] Part E: after the merge with the Romanian work (2026-12-21) no phone or Windows build was run; the unit tests of the touched areas passed.
 - [phone] Part F: `.maestro/dino/ro-read-book.yaml` fails on the no-sound notice until dino-store publishes the `ro` audio packs after the merge: rerun it then. The `ro` onboarding flow passed on the S21.
@@ -152,6 +156,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] No cream safe-area strips at top and bottom on the iPhone 11 Pro Max simulator, and the lock overlay inset is right (item 4).
 - [cloud] The app follows a system light/dark change on the iOS simulator run in CI: toggle the appearance, the app switches (item 7, `IosSystemTheme`).
 - [cloud] Toggling system appearance in the iOS simulator makes the app follow (item 7).
+- [owner] **You:** create one routine on the claude-b account for cloud builds (optional) | open https://claude.ai/code/routines, New routine, Default environment, any name, Save, never run it
 
 ### Slice 666: Dino: a sold book opens only if bought or subscribed, old shelf copies included ([slice](slices/666-dino-paid-books-need-purchase.md))
 - [phone] Seagull ownership after launch and after Restore purchases on the Play test account (the debug package cannot reach it).
@@ -263,7 +268,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] Two picture sizes on an iPad: run 49440984394 proves the high-res size was chosen, not that the pictures were installed.
 - [session] The iPad reorder layer's empty left band (run 49414156210, shot `ios-reorder-layer`) was not compared with the mock.
 - [cloud] The intro wizard and first run held sideways on an iPhone: no iOS flow.
-- [cloud] The locked portrait shelf header and Lock tab, the blank picker covers and the voice-intro art: seen on batch 11 shots, not rerun or checked (Slice 646).
 - [cloud] The first-run pages after the voice intro: not shot.
 - [owner] Batch 4 lines 676/677 (Slice 323): the Vazirmatn font look is a person's read.
 
@@ -562,6 +566,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Write-result design W1-W4 on a device: on the S21 and an iPhone, the tombstone write (`SecureStorage.SetAsync(key, "")`) must not throw on the iOS Keychain (if it does, removal rests on Remove alone, which is still correct); no log line `sonos pending claim kept` after a normal link. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
+- [session] iPad 13 shot 6 retake and iPad 13 captions (`store-screenshots.yml -f app=dino -f device=ipad-13 -f media=shots`).
+- [session] Sonos link gate on the iOS simulator: link screen, refused gate, "Try again", passing case (`openLink` gave `LSApplicationWorkspaceErrorDomain` 115).
+- [session] The Duo video step (`RECORDING_FAILED`).
+- [chrome] App Store review or draft state and the Play tracks before the screenshot push: https://appstoreconnect.apple.com/apps/6825053435/distribution , https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
+- [phone] **You:** the device test linked Dino to your Sonos household; remove it in the Sonos app if unwanted (your call: an agent removes it on the S21 only when you ask).
 - [session] **For the owner (console and account steps):** Not an owner step (2026-12-18): the session asks in chat when the text is ready, and the owner only says go. Slice 504 Microsoft text (item 8c): App Store (8a) and Play (8b) were written on the owner's "go" of 2026-12-05 ~21:30Z; draft 120 was deleted on 2026-12-06 and Dino 1.137.8 is live in the Microsoft Store, so the Microsoft 1-to-9 text now waits only on the owner's own message that turn ([Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview)).
 
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
@@ -579,6 +588,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 498: Dino: the new app icon everywhere ([slice](slices/498-dino-new-app-icon-everywhere.md))
 - [owner] ~~**You:** after installing Dino 1.138.x or later on your iPhone, does the home-screen icon show the new picture?~~ Done 2026-12-16: owner, "504 yes". Old line: after installing Dino 1.138.x or later on your iPhone, does the home-screen icon show the new picture? You reported on 2026-12-11 it was still the old one; the IPA holds the new icon, so it may be the phone's icon cache (a restart usually clears it). If it is still old, Slice 621 item 34 looks further.
+- [session] B1: the Windows Start tile, taskbar icon and splash on the desktop VM (the VM was not started: not enough free memory).
+- [phone] B2: the Android themed icon on the S21 (the flow fails at step 8; needs a phone script for the drawer swipe and screenshot).
+- [cloud] B4: the iOS in-app pages from `dinoreader-ios-sim.yml` (not dispatched). The 1024 icon's missing alpha is checked.
+- [phone] B3: whether the `dino_wait` picture rendering about 270x229 is only the hop animation (not confirmed).
 
 ### Slice 496: Dino: a live preview page while a book is drawn, with Accept and Reject ([slice](slices/496-dino-live-picture-preview-page.md))
 - [session] One Accept and one Reject clicked by a test run, read, acted on and cleared, and a real publish of the page with the Artifact tool, including that the open page picks up a republished `data.json` within 30 s and that a click lands in the `db` store. Run by the coordinator on the next book drawn. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
@@ -1261,6 +1274,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 699: The tests to run are chosen from one list of folders and files ([slice](slices/699-tests-chosen-by-file-paths.md))
+- [session] After merge: open a scratch pull request that changes only one Dino store file, read in its checks that the store group and `dino-scanners` ran and nothing else from `DinoReader.Tests`, close it.
 
 ### Slice 668: Night 2026-12-16-1650 follow-ups ([slice](slices/668-feedback-loop-2026-12-16-1650.md))
 - [session] After the board deploy, Slice 480 shows in Planned (it was planned in plan.md but listed as done by the board on 2026-12-17; Slice 138 D1/D2); read the live card (Slice 674 item 8).

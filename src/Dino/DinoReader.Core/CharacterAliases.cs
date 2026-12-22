@@ -27,7 +27,8 @@ internal static class CharacterAliases
     {
         if (shortName.Contains(' ') || !longName.Contains(' ')) return false;
         var words = longName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return Equal(words[0], shortName) || Equal(words[^1], shortName);
+        // Korean puts the head last: 토끼 엄마 is the mother, not the rabbit.
+        return Equal(words[^1], shortName) || (Equal(words[0], shortName) && !Hangul.Contains(longName));
     }
 
     private static bool Equal(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

@@ -17,19 +17,33 @@ set -euo pipefail
 NAME="${SIM_DEVICE_NAME:-rtst-sim}"
 ERR_FILE="$(mktemp)"
 
-# The newest available iOS runtime's identifier (the line ends `... - com.apple.CoreSimulator.SimRuntime.iOS-26-5`).
+# The available iOS runtimes' identifiers in `simctl list` order (each line ends `... - com.apple.CoreSimulator.SimRuntime.iOS-26-5`).
+ios_runtimes() {
+  xcrun simctl list runtimes available | grep -E '^iOS ' \
+    | sed -E 's/.* - (com\.apple\.CoreSimulator\.SimRuntime\.[^ ]+)$/\1/' || true
+}
+
+# The newest general iOS runtime.
 # Slice 404: some runner images also list a runtime built for one device (`SimRuntime.iOS-27-2-iPhone19-4`) after the
-# general one; it refuses every other device type, so only ids that end in the version numbers count.
+# general one; it refuses every other device type, so only ids that end in the version numbers count here.
 newest_ios_runtime() {
   local ids general
-  ids="$(xcrun simctl list runtimes available | grep -E '^iOS ' \
-    | sed -E 's/.* - (com\.apple\.CoreSimulator\.SimRuntime\.[^ ]+)$/\1/' || true)"
+  ids="$(ios_runtimes)"
   general="$(echo "$ids" | grep -E '\.SimRuntime\.iOS-[0-9]+(-[0-9]+)*$' | tail -n 1 || true)"
   if [ -z "$general" ]; then
     echo "::error::no general iOS runtime on this image; runtimes found: ${ids:-none}" >&2
     return 1
   fi
   echo "$general"
+}
+
+# Slice 504: the runtimes to try in turn: the newest general one, then every other one, newest first. The iPhone Duo is refused by
+# the newest general runtime (iOS-27-2) and is listed only under other runtimes (iOS 27.1, or a one-device 27.2).
+runtimes_to_try() {
+  local newest
+  newest="$(newest_ios_runtime)" || return 1
+  echo "$newest"
+  ios_runtimes | grep -vxF "$newest" | sed '1!G;h;$!d' || true
 }
 
 # Plain iPhones (no Pro, Plus, Max, Air) in `simctl list devicetypes` order, which is oldest first: the oldest
@@ -69,12 +83,20 @@ create_simulator() {
   return 1
 }
 
-RUNTIME="$(newest_ios_runtime)"
-echo "runtime: $RUNTIME" >&2
+RUNTIMES="$(runtimes_to_try)"
+echo "runtimes the image has:" >&2
+xcrun simctl list runtimes available >&2 || true
 echo "device types the image has:" >&2
 xcrun simctl list devicetypes | grep -E '^(iPhone|iPad) ' >&2 || true
 
-UDID="$(create_simulator "$RUNTIME")"
+UDID=""
+for runtime in $RUNTIMES; do
+  echo "runtime: $runtime" >&2
+  if UDID="$(create_simulator "$runtime")"; then
+    break
+  fi
+done
+[ -n "$UDID" ] || exit 1
 if [ -n "${SIM_BEFORE_BOOT_SCRIPT:-}" ]; then
   bash "$SIM_BEFORE_BOOT_SCRIPT" "$UDID" >&2 || echo "::warning::$SIM_BEFORE_BOOT_SCRIPT failed on $UDID before its first boot; the boot goes on" >&2
 fi

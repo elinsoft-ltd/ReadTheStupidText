@@ -83,6 +83,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       dinotests: ${{ steps.pick.outputs.dinotests }}
+      dinotests_groups: ${{ steps.pick.outputs.dinotests_groups }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -123,12 +124,23 @@ jobs:
           r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
 
       # Slice 675: one test runs `BookBuilder check` itself, so it reads each book's version on main from the content store and needs the read key too.
+      # Slice 699 part F: the whole project, unless a successful `select` named narrower groups (fail closed: a release, a hand run and a red `select` run it all).
       - name: Run Dino Reader core tests
+        if: needs.select.result != 'success' || needs.select.outputs.dinotests_groups == ''
         env:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
         run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release
+
+      - name: Run the picked Dino test groups
+        if: needs.select.result == 'success' && needs.select.outputs.dinotests_groups != ''
+        env:
+          TEST_GROUPS: ${{ needs.select.outputs.dinotests_groups }}
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+        run: node .github/scripts/ship-targets.mjs --run-groups dinotests
 
       # Slice 157: a book changed without a version bump, or a committed starter is stale, fails here.
       # Slice 675: `check` reads a book's version on main through `content.mjs show` (the read key below; node and its packages are set up by the step above) once the merge base no longer tracks content/dino.

@@ -24,7 +24,7 @@
                                HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" />
             <Label Text="{Binding Title}" IsVisible="{Binding ShowRtlCoverTitle}" FontFamily="{Binding RtlCoverFont}" FontSize="18" FontAttributes="Bold"
                    TextColor="#2b2540" LineHeight="1.35" HorizontalTextAlignment="Center" VerticalOptions="Center" Margin="12" FlowDirection="RightToLeft" />
-            <Label Text="{Binding Title}" IsVisible="{Binding ShowLatinCoverTitle}" FontFamily="AndikaBold" FontSize="18"
+            <Label Text="{Binding Title}" IsVisible="{Binding ShowLatinCoverTitle}" FontFamily="{Binding CoverFont}" FontAttributes="{Binding CoverWeight}" FontSize="18"
                    TextColor="White" LineHeight="1.2" HorizontalTextAlignment="Center" VerticalOptions="Center" Margin="12" />
         </Grid>
     </Border>

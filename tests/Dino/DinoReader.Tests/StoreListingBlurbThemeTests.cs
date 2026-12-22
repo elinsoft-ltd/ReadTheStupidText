@@ -105,14 +105,13 @@ public sealed class StoreListingBlurbThemeTests : IDisposable
     }
 
     [Fact]
-    public void More_than_the_cap_of_blurb_languages_are_refused_because_the_worker_stops_at_the_cap()
+    public void More_than_forty_blurb_languages_are_refused_because_the_worker_stops_at_forty()
     {
-        int cap = StoreCatalog.MaxTitleLanguages;
-        var atCap = Enumerable.Range(0, cap).ToDictionary(i => i == 0 ? "en" : $"{(char)('a' + i / 26)}{(char)('a' + i % 26)}", _ => "x");
-        Assert.Empty(StoreValidation.ListingProblems(Book(blurbs: atCap, themes: ["funny"])));
+        var forty = Enumerable.Range(0, 40).ToDictionary(i => i == 0 ? "en" : $"{(char)('a' + i / 26)}{(char)('a' + i % 26)}", _ => "x");
+        Assert.Empty(StoreValidation.ListingProblems(Book(blurbs: forty, themes: ["funny"])));
 
-        atCap["zz"] = "x";
-        Assert.Contains($"at most {cap} languages", Assert.Single(StoreValidation.ListingProblems(Book(blurbs: atCap, themes: ["funny"]))));
+        forty["zz"] = "x";
+        Assert.Contains("at most 40 languages", Assert.Single(StoreValidation.ListingProblems(Book(blurbs: forty, themes: ["funny"]))));
     }
 
     [Fact]

@@ -20,8 +20,9 @@ const FONTS = {
     vazirmatn: { family: 'Vazirmatn', file: join(HERE, 'assets', 'fonts', 'Vazirmatn.ttf') },
     yugothic: { family: 'CapJa', file: join(WINDOWS_FONTS, 'YuGothB.ttc'), fullName: 'Yu Gothic UI Semibold' },
     yahei: { family: 'CapZh', file: join(WINDOWS_FONTS, 'msyh.ttc'), fullName: 'Microsoft YaHei UI' },
+    malgun: { family: 'CapKo', file: join(WINDOWS_FONTS, 'malgun.ttf'), fullName: 'Malgun Gothic' },
 };
-const LANGUAGE_FONT = { ru: 'andika', pl: 'andika', ro: 'andika', tr: 'andika', uk: 'andika', ar: 'vazirmatn', ja: 'yugothic', zh: 'yahei' };
+const LANGUAGE_FONT = { ru: 'andika', pl: 'andika', ro: 'andika', tr: 'andika', uk: 'andika', ar: 'vazirmatn', ja: 'yugothic', zh: 'yahei', ko: 'malgun' };
 const RIGHT_TO_LEFT = new Set(['ar']);
 
 export function loadPreviewCaptions(file = CAPTIONS_FILE) {
