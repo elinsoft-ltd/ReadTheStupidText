@@ -45,10 +45,10 @@ name: Pause on the read-aloud notification pauses the read
     visible: Pause
     timeout: 30000
 - pressKey: Home
-# Pull the notification shade down from the top edge.
+# Pull the notification shade down from inside the status bar (a swipe from y=0 left the home screen showing).
 - swipe:
-    start: "50%, 0%"
-    end: "50%, 80%"
+    start: "50%, 1%"
+    end: "50%, 90%"
 - extendedWaitUntil:
     visible: Pause
     timeout: 15000
