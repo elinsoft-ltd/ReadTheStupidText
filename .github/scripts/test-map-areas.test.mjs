@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { additions, areaProblems, classesIn, declaredTypes, filterOf, matchesClass, stripProse, testClasses, PROJECTS } from './test-map-areas.mjs';
+import { hashesFor, LIST_PATH, readList, resolveFile, trackedFiles } from './test-map.mjs';
+
+const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const DINO = PROJECTS.dino;
+const SHARED = PROJECTS.shared;
+const run = (project, ...names) => `dotnet test ${project}X.csproj ${names.map((n) => `--filter-class "${n}"`).join(' ')}`;
+const testFile = (name, body, namespace = 'DinoReader.Tests') => `namespace ${namespace};\n\npublic class ${name}\n{\n    [Fact]\n    public void Works() { ${body} }\n}\n`;
+const source = (type) => `namespace DinoReader.Core;\n\npublic static class ${type}\n{\n}\n`;
+
+/** A tiny repo: one store source file, one other source file, and the Dino test classes. */
+function repo(classes, extra = {}) {
+    const files = {
+        'src/Dino/DinoReader.Core/StoreThing.cs': source('StoreThing'),
+        'src/Dino/DinoReader.Core/Other.cs': source('Other'),
+        ...Object.fromEntries(Object.entries(classes).map(([name, body]) => [`${DINO}${name}.cs`, testFile(name, body)])),
+        ...extra,
+    };
+    return { files: Object.keys(files), read: (f) => files[f] };
+}
+
+const list = (lines, groups) => ({
+    groups: Object.fromEntries(Object.entries(groups).map(([g, command]) => [g, { command }])),
+    rules: [{ path: 'src/**', run: ['all'] }, ...lines],
+});
+const groups = (areaNames) => ({ all: `dotnet test ${DINO}X.csproj`, 'dino-store': run(DINO, ...areaNames) });
+const storeLine = { path: 'src/Dino/**/Store*.cs', run: ['dino-store'] };
+
+test('a finished list has no problems', () => {
+    const { files, read } = repo({ StoreTests: 'StoreThing.Go();' });
+    assert.deepEqual(areaProblems(list([storeLine], groups(['DinoReader.Tests.Store*'])), files, read), []);
+});
+
+test('a test class in no area group is named', () => {
+    const { files, read } = repo({ StoreTests: '', LonelyTests: '' });
+    const problems = areaProblems(list([storeLine], groups(['DinoReader.Tests.Store*'])), files, read);
+    assert.deepEqual(problems, ['DinoReader.Tests.LonelyTests is in no area group']);
+});
+
+test('a class that names a type of a file whose line does not run it is named', () => {
+    const { files, read } = repo({ StoreTests: '', ShelfTests: 'StoreThing.Go();' });
+    const two = { ...groups(['DinoReader.Tests.Store*']), 'dino-shelf': run(DINO, 'DinoReader.Tests.Shelf*') };
+    const problems = areaProblems(list([storeLine], two), files, read);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /ShelfTests names StoreThing of src\/Dino\/DinoReader\.Core\/StoreThing\.cs/);
+    assert.deepEqual([...additions(list([storeLine], two), files, read).get('dino-store')], ['DinoReader.Tests.ShelfTests']);
+});
+
+test('a name in a comment or a string is not a use of the type', () => {
+    const { files, read } = repo({ StoreTests: '', ShelfTests: '// StoreThing\n var s = "StoreThing";' });
+    const two = { ...groups(['DinoReader.Tests.Store*']), 'dino-shelf': run(DINO, 'DinoReader.Tests.Shelf*') };
+    assert.deepEqual(areaProblems(list([storeLine], two), files, read), []);
+});
+
+test('a class that only names the file counts too, on a replace line and on a folder line', () => {
+    const { files, read } = repo({ StoreTests: '', PathTests: 'Read("StoreThing.cs");' });
+    const two = { ...groups(['DinoReader.Tests.Store*']), 'dino-path': run(DINO, 'DinoReader.Tests.PathTests') };
+    const replace = { path: 'src/Dino/DinoReader.Core/StoreThing.cs', only: ['dino-store'], why: 'x' };
+    for (const line of [replace, storeLine]) {
+        assert.match(areaProblems(list([line], two), files, read)[0], /PathTests names StoreThing\.cs/);
+    }
+});
+
+test('a file name in a comment is not a read of the file', () => {
+    const { files, read } = repo({ StoreTests: '', PathTests: '// see StoreThing.cs' });
+    const two = { ...groups(['DinoReader.Tests.Store*']), 'dino-path': run(DINO, 'DinoReader.Tests.PathTests') };
+    assert.deepEqual(areaProblems(list([storeLine], two), files, read), []);
+});
+
+test('a shared class that names a Dino file is missed when the line does not run it', () => {
+    const shared = { [`${SHARED}ATests.cs`]: testFile('ATests', 'Read("StoreThing.cs");', 'ReadTheStupidText.Tests') };
+    const { files, read } = repo({ StoreTests: '' }, shared);
+    const problems = areaProblems(list([storeLine], groups(['DinoReader.Tests.Store*'])), files, read);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /ATests names StoreThing\.cs/);
+});
+
+test('a class that reads source files, directly or through ReadingSources, must be a scanner', () => {
+    const classes = { StoreTests: '', PathTests: 'Read("src", "x");', PageTests: 'ReadingSources.Page();', ScanTests: '' };
+    const { files, read } = repo(classes);
+    const wanted = list([storeLine], {
+        ...groups(['DinoReader.Tests.Store*', 'DinoReader.Tests.P*']),
+        'dino-scanners': run(DINO, 'DinoReader.Tests.ScanTests'),
+    });
+    assert.deepEqual(areaProblems(wanted, files, read).map((p) => p.split(' ')[0]).sort(),
+        ['DinoReader.Tests.PageTests', 'DinoReader.Tests.PathTests']);
+    assert.equal(additions(wanted, files, read).get('dino-scanners').size, 2);
+});
+
+test('the code in an interpolation hole stays, the text around it goes', () => {
+    const code = stripProse('var a = $$"""{ "Gone": "{{Kept.One}}" }"""; var b = $"Lost {Kept.Two(\'x\')} {{Braced}}"; var c = @$"{Kept.Three}";');
+    for (const name of ['One', 'Two', 'Three']) assert.ok(code.includes(`Kept.${name}`), name);
+    for (const name of ['Gone', 'Lost', 'Braced']) assert.ok(!code.includes(name), name);
+});
+
+test('a shared class cannot compile a Dino file, so it is never missed there', () => {
+    const shared = { [`${SHARED}ATests.cs`]: testFile('ATests', 'StoreThing.Go();', 'ReadTheStupidText.Tests') };
+    const { files, read } = repo({ StoreTests: '' }, shared);
+    assert.deepEqual(areaProblems(list([storeLine], groups(['DinoReader.Tests.Store*'])), files, read), []);
+});
+
+test('a filter that matches no test class is named', () => {
+    const { files, read } = repo({ StoreTests: '' });
+    const problems = areaProblems(list([storeLine], groups(['DinoReader.Tests.Store*', 'DinoReader.Tests.Gone*'])), files, read);
+    assert.deepEqual(problems, ['group dino-store: the filter DinoReader.Tests.Gone* matches no test class']);
+});
+
+test('a quoted filter value glued to the next argument is named', () => {
+    const { files, read } = repo({ StoreTests: '', ShelfTests: '' });
+    const command = run(DINO, 'DinoReader.Tests.Store*', 'DinoReader.Tests.Shelf*').replace('" --filter', '"--filter');
+    const problems = areaProblems(list([storeLine], { all: `dotnet test ${DINO}X.csproj`, 'dino-store': command }), files, read);
+    assert.deepEqual(problems, ['group dino-store: --filter-class "DinoReader.Tests.Store*" is glued to the next argument']);
+});
+
+test('filters are read from the command, and leaving classes out inverts them', () => {
+    assert.equal(filterOf(`dotnet test ${DINO}X.csproj`), null);
+    assert.equal(filterOf('node --test "a/*.mjs"'), null);
+    const out = filterOf(`dotnet test ${SHARED}X.csproj --filter-not-class "N.A"`);
+    assert.deepEqual(out, { project: SHARED, excluding: true, patterns: ['N.A'] });
+    const classes = new Map([['N.A', { project: SHARED }], ['N.B', { project: SHARED }]]);
+    assert.deepEqual(classesIn(out, classes), ['N.B']);
+    assert.ok(matchesClass('*Usage*', 'N.StoreUsageTests'));
+    assert.ok(!matchesClass('N.Store*', 'N.UsageTests'));
+});
+
+test('only top-level types count, and only classes with tests', () => {
+    assert.deepEqual(declaredTypes(stripProse('namespace A;\npublic record Outer\n{\n    public class Inner;\n}\n')), ['Outer']);
+    const { files, read } = repo({ StoreTests: '' }, { [`${DINO}Helper.cs`]: 'namespace DinoReader.Tests;\nclass Helper { }\n' });
+    assert.deepEqual([...testClasses(files, read, DINO).keys()], ['DinoReader.Tests.StoreTests']);
+});
+
+const realList = () => readList(resolve(ROOT, LIST_PATH));
+
+test('the real list: every Dino test class is in a group and no line skips a class that names its file', () => {
+    const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
+    assert.deepEqual(areaProblems(realList(), trackedFiles(ROOT), read), []);
+});
+
+test('the real list: a registration or startup file runs the scanners and its own tests only', () => {
+    const { rules } = realList();
+    for (const file of ['src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs', 'src/Dino/DinoReader.App/MauiProgram.cs']) {
+        assert.deepEqual(resolveFile(rules, file).lines.flatMap((l) => l.only ?? l.run), ['dino-wiring', 'dino-scanners', 'shared-guards'], file);
+    }
+    const store = resolveFile(rules, 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs');
+    assert.deepEqual(store.lines.flatMap((l) => l.run), ['dino-store', 'dino-scanners', 'shared-guards']);
+});
+
+test('the real list: every line that runs the Dino scanners runs the Shared source guards', () => {
+    const { rules, groups: named } = realList();
+    const scanned = rules.map((r) => r.only ?? r.run ?? []).filter((names) => names.includes('dino-scanners'));
+    assert.ok(scanned.length);
+    for (const names of scanned) assert.ok(names.includes('shared-guards'), names.join());
+    for (const guard of ['FallbackGuardTests', 'AsyncGuardTests', 'Crashes.UncleanFollowUpTests']) {
+        assert.ok(filterOf(named['shared-guards'].command).patterns.includes(`ReadTheStupidText.Tests.${guard}`), guard);
+    }
+});
+
+test('the real list: a change in an area file makes a whole-project pass out of date', () => {
+    const file = 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs';
+    const whole = ['dino-tests', 'shared-tests', 'shared-dino', 'shared-guards', 'dino-scanners'].map((group) => ({ group }));
+    const hashes = (sha) => hashesFor(realList(), whole, new Map([[file, sha]]));
+    for (const { group } of whole) assert.notEqual(hashes('1').get(group), hashes('2').get(group), group);
+});
+
+test('the area check runs on every pull request', () => {
+    const gate = readFileSync(resolve(ROOT, '.github/workflows/pr-gate.yml'), 'utf8');
+    const job = gate.slice(gate.indexOf('\n  test-map-check:'), gate.indexOf('\n  all-checks:'));
+    assert.match(job, /run: node \.github\/scripts\/test-map-areas\.mjs\r?\n/);
+});
+
+test('the real list: no command is too long for the Windows shell', () => {
+    for (const [group, { command }] of Object.entries(realList().groups)) assert.ok((command ?? '').length < 8000, group);
+});

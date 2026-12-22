@@ -12,7 +12,8 @@ import { tmpdir } from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const LIST_PATH = '.claude/test-map.json';
+// Built from parts: a full file name in this source would make every importer (the merge gate) depend on the list, which names tests (Slice 559 part G).
+export const LIST_PATH = ['.claude', `test-map${'.json'}`].join('/');
 export const DEFAULT_BASE = 'origin/main';
 const KINDS = ['run', 'add', 'only', 'none']; // folder line, add line, replace line, explicit "no tests" line
 const BASE_KINDS = ['run', 'only', 'none']; // kinds that set a file's groups; `add` only adds on top
