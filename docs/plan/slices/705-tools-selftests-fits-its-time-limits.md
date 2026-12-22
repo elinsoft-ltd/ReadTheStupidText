@@ -1,7 +1,7 @@
 ### Slice 705 — The tools self-tests fit inside their time limits, and GitHub's passes are used so the PC does not repeat them
 **Product:** Shared
 
-*Planned (new 2026-12-22; facts read 2026-12-22; part B added the same day, owner ask; no outside waits).*
+*In progress (new 2026-12-22; part B added the same day, owner ask; no outside waits): part A items A3 and A4 merged as PR #2384 (21d9e6906), A5 done (#2314); open A1, A2 (need a PC with no other test run) and part B.*
 
 **Untried:** none
 
@@ -84,6 +84,6 @@
 - This slice's own PR can use the split groups on its branch.
 - One test run at a time on the PC is ClaudeSkills Slice 560 part A; it reaches this repo with Slice 707 part A.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-22)
 
 - `.github/CLAUDE.md`: the tools self-tests are 18 `test-map` groups, not 12. (Slice 705: docs/plan/slices/705-tools-selftests-fits-its-time-limits.md)

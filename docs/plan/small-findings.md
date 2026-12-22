@@ -84,3 +84,14 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - tools/phone/check-flow-ids.mjs:83 Ids built in code are reported MISSING although the app builds them (there before this change) (reviews/703c-high.md #3)
 - docs/plan/slices/703-test-fixes-from-the-2026-12-21-audit.md:48 The part C Touches line does not list `tools/emulator/test-activity.ps1` (reviews/703c-high.md #6)
 - .maestro/dino/dino-landscape-settings-ar.yaml:75 and .maestro/dino/dino-landscape-settings-fa.yaml:75 Open: both still assert the hidden `LockChip` with a Settings page open, so they should fail on a correct build (read from code, neither flow was run); the same `GalleryLock` swap as in `dino-landscape-settings.yaml` fixes them (reviews/703c-check2.md #1)
+
+### Slice 702: Dino: delete the code nothing calls, together with its tests
+- `src/Dino/DinoReader.App/CLAUDE.md:90` The rewritten rule names the removed Grown-ups pill for `ChipRoom`, which measures the "Unlocked" chip (`reviews/702a-high.md` #1)
+- `src/Dino/DinoReader.Core/FlavourWords.cs:9` Doc comments here and in `AnimalGuessAge.cs:8` still point to the deleted `FlavourGuess` (`reviews/702a-high.md` #2)
+- `src/Dino/DinoReader.Core/LanguageRules.cs:64` `FlavourWords` and every language's word list are now unread data (`reviews/702a-high.md` #3)
+- `src/Dino/DinoReader.Core/PageDraft.cs:34` `PageDraft`/`PageReading` now have callers only in tests, and some of their tests went with `StoryDraftTests.cs` (`reviews/702a-high.md` #4)
+- `src/Dino/DinoReader.Core/VoiceFlavour.cs:61` `VoiceFlavours.ShapeOf` and `FlavourShape` have no caller in `src`; only tests use them (`reviews/702a-high.md` #5)
+- `src/Dino/DinoReader.Core/Story.cs:113` `Story.NewOwnBook` has no caller and no test (`reviews/702a-high.md` #6)
+- `.github/scripts/check-reader-schema.mjs:24` Missing space where `ScriptLanguageGuesser` was removed; same at `check-reader-schema.test.mjs:47` (`reviews/702a-high.md` #7)
+- `.github/scripts/test-map.mjs:420` `run` can exit 0 and print the record path although the record was not saved (`reviews/702a-check.md` #1)
+- `.github/scripts/test-map.mjs:464` `runGroups` is 31 lines, over the 3-30 line method rule (`reviews/702a-check.md` #2)
