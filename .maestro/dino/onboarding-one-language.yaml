@@ -51,8 +51,6 @@ name: First run with one language, no language bar and Continue waking at the pa
     timeout: 60000
 - assertNotVisible:
     id: OnboardingLanguage-en
-- assertNotVisible:
-    id: OnboardingBubble
 - takeScreenshot: shot-N4d-one-language
 # The page has been read when the speaker chip is gone and the log line above is written; replay plays it again.
 - extendedWaitUntil:

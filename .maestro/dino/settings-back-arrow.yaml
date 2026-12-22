@@ -38,7 +38,7 @@ name: Settings, the back arrow goes up one level and there is no Done
 - assertNotVisible:
     id: GrownUpBack
 - assertNotVisible:
-    id: GrownUpDoneSettingsPage
+    id: GrownUpDone
 - assertVisible:
     id: LockChip
 - assertVisible:
@@ -52,7 +52,7 @@ name: Settings, the back arrow goes up one level and there is no Done
 - assertVisible:
     id: GrownUpBack
 - assertNotVisible:
-    id: GrownUpDoneReadingSpeedPage
+    id: GrownUpDone
 - assertVisible:
     id: LockChip
 - assertVisible:

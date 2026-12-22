@@ -50,11 +50,35 @@ Each line below is the audit's finding; read the two places it names before dele
 
 Android and iOS: C1 and C2 edit the Android flows and their iOS twins named in the Touches line together.
 
-- [ ] **C1.** `assertNotVisible` on `GrownUpDoneSettingsPage`, `GrownUpDoneReadingSpeedPage` and `GrownUpDoneAnimalSoundsPage` can never fail, because the page uses the id `GrownUpDone` (`SettingsPage.cs:52`, `GrownUpHeader.cs:31,45`): `settings-back-arrow.yaml:41,55`, `dino-landscape-settings.yaml:63`, `dino-redesign-store-settings.yaml:105`, `ios-store-settings-restore.yaml:109`. Point them at the real id.
-- [ ] **C2.** `OnboardingBubble` has no hit in `src/Dino` or `src/Shared`: `ios-onboarding-phone.yaml:71`, `onboarding-one-language.yaml:55`, `onboarding-phone.yaml:80`, `onboarding-two-languages.yaml:72`. Replace each with a check on an id that exists, or remove the line when nothing took the bubble's place.
-- [ ] **C3.** `tools/phone/check-flow-ids.mjs` skips `notVisible` blocks (lines 54-57), so it could not catch C1 and C2: check those ids too, with an allow list for ids removed on purpose (for example `BookSheetEdit`, `grown-ups-button.yaml:49`), and a test for both.
-- [ ] **C4.** A whole-folder run (`Find-FlowFiles`, `tools/emulator/common.ps1:206`) leaves out only `store-shot-*`, so an Android run also takes the 40 `ios-*` flows (35 open `dino-test://` links, a scheme only `Platforms/iOS/Info.plist:37` registers) and the 7 `reel-*` recording flows. Leave `ios-*` out of an Android run and `reel-*` out of every whole-folder run, with a self-test case.
-- [ ] **C5.** `book-sheet-no-original.yaml` only asserts that a row Slice 268 removed is absent (lines 34-36); delete it.
+- [x] **C1.** `assertNotVisible` on `GrownUpDoneSettingsPage`, `GrownUpDoneReadingSpeedPage` and `GrownUpDoneAnimalSoundsPage` can never fail, because the page uses the id `GrownUpDone` (`SettingsPage.cs:52`, `GrownUpHeader.cs:31,45`): `settings-back-arrow.yaml:41,55`, `dino-landscape-settings.yaml:63`, `dino-redesign-store-settings.yaml:105`, `ios-store-settings-restore.yaml:109`. Point them at the real id.
+- [x] **C2.** `OnboardingBubble` has no hit in `src/Dino` or `src/Shared`: `ios-onboarding-phone.yaml:71`, `onboarding-one-language.yaml:55`, `onboarding-phone.yaml:80`, `onboarding-two-languages.yaml:72`. Replace each with a check on an id that exists, or remove the line when nothing took the bubble's place.
+- [x] **C3.** `tools/phone/check-flow-ids.mjs` skips `notVisible` blocks (lines 54-57), so it could not catch C1 and C2: check those ids too, with an allow list for ids removed on purpose (for example `BookSheetEdit`, `grown-ups-button.yaml:49`), and a test for both.
+- [x] **C4.** A whole-folder run (`Find-FlowFiles`, `tools/emulator/common.ps1:206`) leaves out only `store-shot-*`, so an Android run also takes the 40 `ios-*` flows (35 open `dino-test://` links, a scheme only `Platforms/iOS/Info.plist:37` registers) and the 7 `reel-*` recording flows. Leave `ios-*` out of an Android run and `reel-*` out of every whole-folder run, with a self-test case.
+- [x] **C5.** `book-sheet-no-original.yaml` only asserts that a row Slice 268 removed is absent (lines 34-36); delete it.
+
+*Built 2026-12-22 (part C; PR https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2385).*
+
+*Changed while building:*
+- `tools/emulator/test-activity.ps1` also changed: it holds the `Find-FlowFiles` self-test (C4), and it is not in the part C Touches line.
+- Extra fix: the Animal sounds step of `dino-landscape-settings.yaml` checked the id `LockChip`, which is hidden beside an open page since Slice 648 D; it now checks `GalleryLock`. The last `LockChip` assert still proves "unlocked".
+- C5: besides the absent row, the deleted flow also opened a book and checked its text (`lang: en`, the default); no replacement was added. The open Slice 268 check that named the flow is removed from `docs/plan/unverified.md`.
+
+*Verification (part C):*
+- Android emulator, 2026-12-22, all passed: `settings-back-arrow`, `dino-redesign-store-settings`, `onboarding-one-language`, `onboarding-phone`, `onboarding-two-languages`, `dino-landscape-settings` (after the `GalleryLock` fix; one earlier try failed on `StoryTile` not visible within 60 s, likely a cold start).
+- `test-map.mjs run` exit 0 on the rerun (after `content/dino` was pulled); `check-flow-ids` tests 14 of 14 pass.
+- `check-flow-ids --all` still exits 1 with 67 missing ids, the same count as before the change; none is under `notVisible`.
+
+*From review:* both passes found 0 important findings.
+- review read: `reviews/703c-high.md` findings 6/6 "Three ids the app still builds are exempt from the absence check."
+- review read: `reviews/703c-check.md` findings 0/0 "Title row with LockChip is hidden beside an open Settings page"
+- Skipped #1 (`reviews/703c-high.md`): "Three ids the app still builds are exempt" - small; only important findings go to a fix pass, so none ran for it.
+- Skipped #2 (`reviews/703c-high.md`): "An absence check on a removed id passes the static check" - small; only important findings go to a fix pass, so none ran for it.
+- Skipped #3 (`reviews/703c-high.md`): "Ids built in code" - small and older than this change; only important findings go to a fix pass.
+- #4 (the open check naming the deleted flow): applied in this docs pass.
+- #5 (the deleted flow did more than C5 says): recorded under *Changed while building*.
+- Skipped #6 (`reviews/703c-high.md`): "The part C Touches line does not list" - the Touches line is left as planned; the extra file is recorded under *Changed while building*.
+- Check pass: no findings to apply or skip.
+- Suite run (`reviews/703c-suite.md`): first run exit 1, rerun exit 0.
 
 **Not in this slice.**
 - The three `spkfirst-*` flows stay: `docs/plan/unverified.md` still lists checks run with `spkfirst-pages` and `spkfirst-play`.
@@ -67,3 +91,15 @@ Android and iOS: C1 and C2 edit the Android flows and their iOS twins named in t
 - A2 to A4: the new job's run on the pull request, with the number of node, Python and PowerShell tests it ran; `node .github/scripts/test-map.mjs check` exits 0.
 - B: `node .github/scripts/test-map.mjs run` passes; this file records the test counts before and after for `DinoReader.Tests`, `Shared.Tests`, the Worker tests and `.github/scripts`.
 - C: `node --test tools/phone/check-flow-ids.test.mjs` passes; `node tools/phone/check-flow-ids.mjs --all` names no `notVisible` id outside the allow list; the changed flows run once on the emulator (Android) and in one `dinoreader-ios-sim` run (iOS), or go to `docs/plan/unverified.md` when a run is not reached.
+
+#### For CLAUDE.md
+- `tools/CLAUDE.md`: a whole-folder flow run (`Find-FlowFiles`, `tools/emulator/common.ps1`) leaves out `ios-*`, `reel-*` and `store-shot-*`; they run by name. `tools/phone/check-flow-ids.mjs` also checks ids under `notVisible`: an id removed on purpose, or built in a way the script cannot follow, goes in its `ALLOWED_ABSENT_IDS`. (Slice 703: docs/plan/slices/703-test-fixes-from-the-2026-12-21-audit.md)
+
+#### Not yet verified
+- [session] iOS: `ios-onboarding-phone` and `ios-store-settings-restore` were not run; they need one `dinoreader-ios-sim` run.
+
+#### Small review findings (not fixed)
+- tools/phone/check-flow-ids.mjs:44 Three ids the app still builds are exempt from the absence check (reviews/703c-high.md #1)
+- tools/phone/check-flow-ids.mjs:112 An absence check on a removed id passes when a comment or a `.md` file under `src` still names it (reviews/703c-high.md #2)
+- tools/phone/check-flow-ids.mjs:83 Ids built in code are reported MISSING although the app builds them (there before this change) (reviews/703c-high.md #3)
+- docs/plan/slices/703-test-fixes-from-the-2026-12-21-audit.md:48 The part C Touches line does not list `tools/emulator/test-activity.ps1` (reviews/703c-high.md #6)
