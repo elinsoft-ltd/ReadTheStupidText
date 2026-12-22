@@ -4,6 +4,13 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`).
 
+### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission
+- .github/scripts/ios-sim-boot.sh:93 a fall back to an older iOS runtime raises no `::warning::` (reviews/s504d-medium.md #1)
+- .github/scripts/ios-sim-boot.sh:8 the header does not mention the runtime fallback (reviews/s504d-medium.md #2)
+- .github/scripts/ios-sim-boot.test.mjs:25 plain `bash` fails from PowerShell on this PC (reviews/s504d-medium.md #3)
+- src/Dino/DinoReader.App/Testing/DinoTestCommands.FullShelf.cs:47 the `ok already` path does not redraw a shelf on screen (reviews/s504d-medium.md #4)
+- docs/store-listings/screenshots/dino/phone/frame-info.json:2 both `frame-info.json` files changed in key order only (reviews/s504d-medium.md #5)
+
 ### Slice 498: Dino: the new app icon everywhere
 - .maestro/dino/needs-file/themed-icon-s21.yaml:84 `Dino.*` matches the store app and the dev app alike, so the screenshot may show either (reviews/498-partb-high.md #3)
 - .maestro/dino/needs-file/themed-icon-s21.yaml:7 the only restore is `onFlowComplete`, which does not run when the phone runner kills Maestro at its time budget (reviews/498-partb-high.md #4)
