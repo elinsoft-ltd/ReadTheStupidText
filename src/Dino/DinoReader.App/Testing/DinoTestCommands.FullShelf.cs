@@ -11,7 +11,7 @@ namespace DinoReader.Testing;
 /// Slice 404: <c>full-shelf</c> puts 12 books on the shelf (the four test books plus the eight of <see cref="FullShelfPlan.BookIds"/>, Decision 3), for the store pictures: a shelf or book shot never shows four lonely covers. Free books come from the live store through the
 /// store client's own download. The Worker refuses a paid book without a real receipt, so a paid book is imported from its package in <c>&lt;app data&gt;/full-shelf/&lt;id&gt;.dino</c> (the package the store upload already made, fetched
 /// by <c>.github/scripts/fetch-shelf-packages.mjs</c> and copied onto the device by the store-shot script; never built, Decision 5) through the test store's <c>testfile:</c> address: it lands as any store book does, with its real cover, and no receipt is faked. The hook switches the test store
-/// off while it runs (it wants the live list) and puts the mode back at the end. It waits for the books <c>skip-first-run</c> started, checks every paid book's package is there, and only then puts the books on the shelf one at a time (the pinned last book at the end; the test books stay as they are). It writes <see cref="FullShelfPlan.DoneMarker"/> when every book landed, and a later call ends <c>ok already</c> (a retried shot). Outcome: <c>HOOK full-shelf ok &lt;n&gt;</c> (n books fetched or already there), <c>HOOK full-shelf book &lt;id&gt; missing-package</c> then <c>failed ...</c> (nothing cleared), <c>failed ...</c>
+/// off while it runs (it wants the live list) and puts the mode back at the end. It records every shelf book as bought on the device, so none is locked (Slice 666). It waits for the books <c>skip-first-run</c> started, checks every paid book's package is there, and only then puts the books on the shelf one at a time (the pinned last book at the end; the test books stay as they are). It writes <see cref="FullShelfPlan.DoneMarker"/> when every book landed, and a later call ends <c>ok already</c> (a retried shot). Outcome: <c>HOOK full-shelf ok &lt;n&gt;</c> (n books fetched or already there), <c>HOOK full-shelf book &lt;id&gt; missing-package</c> then <c>failed ...</c> (nothing cleared), <c>failed ...</c>
 /// (offline, empty list, or a book that did not land, with how many did) or <c>fault ...</c>. A flow calls it after <c>skip-first-run</c>.
 /// </summary>
 internal static partial class DinoTestCommands
@@ -43,6 +43,8 @@ internal static partial class DinoTestCommands
 			{
 				ShowShelfSale();
 			}
+
+			await OwnShelfAsync(); // before any download, and before "ok already" too
 
 			if (MarkerMatchesPlan())
 			{
@@ -93,6 +95,14 @@ internal static partial class DinoTestCommands
 		BookSales sales = services.GetRequiredService<BookSales>();
 		sales.ForcedEnabled = true;
 		sales.Purchases.MarkStale();
+	}
+
+	// Slice 666: a sold book that is not bought is hidden from the child's shelf; the device keeps a "bought" record for each shelf book (no receipt, no store call).
+	private static async Task OwnShelfAsync()
+	{
+		SubscriptionStore records = IPlatformApplication.Current!.Services.GetRequiredService<BookSales>().Purchases.Subscription;
+		FullShelfPlan.RecordAsBought(await TestBookIdsAsync(), records.RecordUnlock);
+		Log($"{FullShelfName} shelf books recorded bought");
 	}
 
 	// The live store's readable books, or null (after logging why) when it did not answer.
