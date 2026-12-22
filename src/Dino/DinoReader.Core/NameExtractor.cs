@@ -133,13 +133,13 @@ internal sealed class NameExtractor
         {
             var group = m.Groups["n"];
             var name = Trim(group.Value, stems).Name;
-            if (name is not null && LooksNamed(name, story, group.Index + group.Length)) known.Add(name.ToLowerInvariant());
+            if (name is not null && LooksNamed(name, story)) known.Add(name.ToLowerInvariant());
         }
     }
 
     // Korean adverbials stand before a speech verb as a name would (큰 소리로 말했어요), so a tag alone does not vouch for a word.
-    private bool LooksNamed(string name, string story, int end) =>
-        _rules.NameSuffix.Length == 0 || KoreanNames.IsName(name, story, end, _rules);
+    private bool LooksNamed(string name, string story) =>
+        _rules.NameSuffix.Length == 0 || KoreanNames.IsName(name, story, _rules);
 
     private bool StartsSentence(string story, int index)
     {

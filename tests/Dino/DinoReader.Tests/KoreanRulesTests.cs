@@ -79,6 +79,65 @@ public class KoreanRulesTests
     }
 
     [Theory]
+    [InlineData("“어쩌지?” 곰곰이 생각했어요.")]
+    [InlineData("“안녕.” 빙긋이 웃었어요.")]
+    [InlineData("“안녕.” 방긋이 웃었어요.")]
+    [InlineData("“안녕.” 나직이 말했어요.")]
+    [InlineData("“안녕.” 똑같이 말했어요.")]
+    [InlineData("“안녕.” 나직이 말했어요.\n\n“응.” 나직이 대답했어요.\n\n“그래.” 나직이 속삭였어요.")]
+    public void An_adverb_ending_in_i_is_no_character(string text)
+    {
+        Assert.Empty(Speakers(text));
+    }
+
+    [Theory]
+    [InlineData("농부")]
+    [InlineData("마녀")]
+    public void An_unknown_name_shown_with_both_particle_groups_speaks(string name)
+    {
+        Assert.Equal([name], Speakers($"{name}가 밭에 갔어요.\n\n“누구냐?” {name}는 말했어요."));
+    }
+
+    [Fact]
+    public void An_unknown_name_shown_with_one_particle_group_has_no_voice()
+    {
+        Assert.Empty(Speakers("“누구냐?” 농부는 말했어요."));
+    }
+
+    [Theory]
+    [InlineData("“안녕.” 힘없이 말했어요.\n\n힘없는 토끼가 누워 있었어요.")]
+    [InlineData("“안녕.” 똑같이 말했어요.\n\n똑같은 모자였어요.")]
+    [InlineData("“다 씻었어.” 깨끗이 말했어요.\n\n“깨끗이도 씻었네!”")]
+    [InlineData("“안녕.” 나직이 말했어요.\n\n나직이는 말고 크게 해.")]
+    public void An_adverb_whose_other_form_is_in_the_story_is_no_character(string text)
+    {
+        Assert.Empty(Speakers(text));
+    }
+
+    [Fact]
+    public void An_unknown_name_with_a_bare_i_subject_and_a_plain_topic_speaks()
+    {
+        Assert.Equal(["춘향"], Speakers("“안녕.” 춘향이 말했어요.\n“응.” 춘향은 대답했어요."));
+    }
+
+    [Theory]
+    [InlineData("토끼 할머니에게도 말했어요, “잘 잤어요?”")]
+    [InlineData("토끼 할머니한테는 말했어요, “잘 잤어요?”")]
+    [InlineData("토끼 할머니께만 말했어요, “잘 잤어요?”")]
+    [InlineData("할머니에게는 말했어요, “잘 잤어요?”")]
+    [InlineData("“잘 잤어요?” 토끼에게도 말했어요.")]
+    public void A_listener_followed_by_a_particle_is_not_voiced_by_the_animal(string line)
+    {
+        LanguageRules rules = LanguageRules.For("ko");
+        var text = $"“안녕.” 토끼가 말했어요.\n\n아침이 왔어요.\n\n{line}";
+
+        var result = new SpeakerAttributor(rules).Attribute(text, new StorySegmenter(rules).Split(text));
+
+        Assert.Null(result.Segments.Single(s => s.Text.Contains("잘 잤어요")).CharacterId);
+        Assert.Equal(["토끼"], result.Characters.Select(c => c.Name));
+    }
+
+    [Theory]
     [InlineData("“안녕.” 하은 말했어요.", "하은")]
     [InlineData("“안녕.” 할아버지 농부가 말했어요.", "할아버지 농부")]
     public void A_table_name_and_a_leading_title_are_kept(string text, string name)

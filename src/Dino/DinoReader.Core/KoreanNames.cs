@@ -12,6 +12,15 @@ internal static class KoreanNames
     private const string NicknameSuffix = "이";
     // Not the topic (은, 는) or "too" (도) particle: an adverbial carries those as well (속으로는).
     private const string SubjectParticles = "께서는|께서|이|가";
+    // The two particle groups an unknown word must show to be a name. One word+이 form can be read both ways (깨끗이 as
+    // 깨끗+이, 깨끗이도 as 깨끗+nickname 이+도), so next to a nickname topic the subject must be one of the strong forms.
+    private const string SubjectGroup = "께서|이|가";
+    private const string StrongSubjects = "께서|이가";
+    private const string OtherGroup = "께서는|은|는|도|에게(?:" + ListenerTails + ")?";
+    // Adverbs of these adjectives (힘없이, 똑같이) take 은 as well (힘없는, 똑같은), so both groups prove nothing.
+    private static readonly string[] AdjectiveStemEndings = ["없", "같"];
+    // What may follow a listener ending (할머니에게도, 토끼한테는).
+    private const string ListenerTails = "는|도|만";
     private const char FirstSyllable = '가';
     private const char LastSyllable = '힣';
     private const int FinalConsonants = 28;
@@ -55,7 +64,7 @@ internal static class KoreanNames
         var word = $@"(?:[\p{{L}}‌]*?(?:{whole})|[\p{{L}}‌]+?){end}";
         var known = TagPatterns.Alternation(names.Concat(rules.MaleTitles).Concat(rules.FemaleTitles));
         var second = $@"(?:(?:{known}){end}|{word}(?=(?:{SubjectParticles})(?![\p{{L}}‌])))";
-        var listener = $@"(?:(?:{nouns}|{leads})[ \t]+)?[\p{{L}}‌]+?(?:{TagPatterns.Alternation(ListenerEndings)})(?![\p{{L}}‌])";
+        var listener = $@"(?:(?:{nouns}|{leads})[ \t]+)?[\p{{L}}‌]+?(?:{TagPatterns.Alternation(ListenerEndings)})(?:{ListenerTails})?(?![\p{{L}}‌])";
         return $@"\b(?:{listener}|(?:{nouns})[ \t]+(?:{titles}){end}|(?:{leads})[ \t]+(?!{TagPatterns.Verb(rules)}){second}|{word})";
     }
 
@@ -63,14 +72,36 @@ internal static class KoreanNames
     public static string[]? Shape(string[] words, LanguageRules rules, IReadOnlySet<string>? stems)
     {
         var last = words[^1];
-        if (ListenerEndings.Any(e => last.EndsWith(e, StringComparison.Ordinal))) return null;
+        if (IsListener(last)) return null;
         return [.. words[..^1], Stem(last, stems)];
     }
 
-    /// <summary>Whether a tagged word is a name: a known noun, title or name, or a word that carries a subject particle where it was tagged.</summary>
-    public static bool IsName(string name, string story, int end, LanguageRules rules) =>
-        IsNoun(name[(name.LastIndexOf(' ') + 1)..], rules)
-        || Regex.IsMatch(story[end..], $@"^(?:{SubjectParticles})(?!\p{{L}})");
+    /// <summary>
+    /// Whether a tagged word is a name: a known noun, title or name, or a word the story shows with a particle of both groups
+    /// (농부가 and 농부는). An unknown name seen with one group only is not one.
+    /// </summary>
+    public static bool IsName(string name, string story, LanguageRules rules)
+    {
+        var word = name[(name.LastIndexOf(' ') + 1)..];
+        return IsNoun(word, rules) || IsShownAsName(word, story);
+    }
+
+    private static bool IsShownAsName(string word, string story)
+    {
+        if (AdjectiveStemEndings.Any(e => word.EndsWith(e, StringComparison.Ordinal))) return false;
+        // The colloquial 이 may stand between a name and its particle (지훈이는).
+        var nicknamed = EndsInConsonant(word) ? word + NicknameSuffix : null;
+        if (IsShownWith(word, OtherGroup, story))
+            return IsShownWith(word, SubjectGroup, story) || (nicknamed is not null && IsShownWith(nicknamed, SubjectGroup, story));
+        return nicknamed is not null && IsShownWith(nicknamed, OtherGroup, story)
+            && (IsShownWith(word, StrongSubjects, story) || IsShownWith(nicknamed, "께서", story));
+    }
+
+    private static bool IsShownWith(string word, string particles, string story) =>
+        Regex.IsMatch(story, $@"(?<!\p{{L}}){Regex.Escape(word)}(?:{particles})(?!\p{{L}})");
+
+    private static bool IsListener(string word) =>
+        ListenerEndings.Any(e => Regex.IsMatch(word, $"{e}(?:{ListenerTails})?$"));
 
     private static bool IsNoun(string word, LanguageRules rules) =>
         Nouns.Value.Contains(word) || rules.MaleTitles.Contains(word) || rules.FemaleTitles.Contains(word)
