@@ -165,6 +165,7 @@ Started 20:44 with the VM on C: (60.3 GB free). Log: `Free-memory check ok: need
 
 - tools/desktop-vm/_common.ps1:45 `Get-TopMemoryUsers` adds WorkingSet64, so shared pages count several times and the "largest users" figures can read high (reviews/673-5-medium.md #3)
 - tools/desktop-vm/_common.ps1:1 the runner's admin-only copy is stale until `Register-ElevatedRunner.ps1` runs again (reviews/673-5-medium.md #6; recorded as the resume step)
+- The five `reviews/673-medium.md` small findings (reboot wait, README stall claim, `$UpdateOnlyDesktopTimeoutMin`, source-text regex check, update budget) moved to the tooling backlog in Slice 95 (Slice 686).
 - tools/desktop-vm/New-TestVm.ps1:1096 `New-CleanFromBoot` boots many minutes after the shrink's one memory check, with no check; memory lost in that window fails the boot (reviews/673-5-check-2.md #9; by design, a recovery path never refuses)
 - tools/desktop-vm/New-TestVm.ps1:1236 the shrink skip text says the host "could not start the VM again" and ends "run it again; the VM was not started and nothing was changed", though nothing was started and the refresh is already published (reviews/673-5-check-2.md #7, reviews/673-5-check-3.md #2)
 - tools/desktop-vm/_common.ps1:82 the check reads `FreePhysicalMemory` (free list only, not the standby cache), so it may refuse a start that would work (reviews/673-5-check-3.md #1)
@@ -172,11 +173,6 @@ Started 20:44 with the VM on C: (60.3 GB free). Log: `Free-memory check ok: need
 - tools/desktop-vm/_common.ps1:67 the failure is a bare `throw` of a string, so the plain line arrives inside PowerShell's multi-line error block (reviews/673-5-check-3.md #4)
 - tools/desktop-vm/test-refresh-memory.ps1:33 the wiring checks read source text (and `Get-FunctionBody` ignores its `$Next` argument); no run of `Update-CleanImage` with stubs shows "throw, no state change, lock released" (reviews/673-5-check-3.md #5, reviews/673-5-check-2.md #8)
 
-- tools/desktop-vm/New-TestVm.ps1:50 only the reboot wait changed (30 -> 90); the slice is not done until the elevated refresh reads EXIT 0 (reviews/673-medium.md #1)
-- tools/desktop-vm/README.md:67 the claim that a dead guest ends through the 25 min stall watch is wrong when the guest CPU is busy (reviews/673-medium.md #2)
-- tools/desktop-vm/New-TestVm.ps1:65 `$UpdateOnlyDesktopTimeoutMin` stays at 15 min for the desktop-only wait (reviews/673-medium.md #3)
-- tools/desktop-vm/test-update-poll.ps1:53 the new check reads the source text with a regex; a rename gives an empty match and a misleading failure (reviews/673-medium.md #4)
-- tools/desktop-vm/New-TestVm.ps1:50 a long reboot wait can use most of the default 120 min update budget (reviews/673-medium.md #5)
 
 #### Not yet verified
 

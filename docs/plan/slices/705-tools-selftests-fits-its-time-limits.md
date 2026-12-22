@@ -27,7 +27,7 @@
 - [ ] **A2.** Split the group (several test-map groups, or one per shell) so each part finishes well under 600 s locally. Update the `.claude/test-map.json` lines and keep the `test_map` drift test green. No step is dropped. (First split done by Slice 699 part E; open for the groups A1 finds too slow.)
 - [x] **A3.** Split the CI job (preferred) or raise its limit, so the `powershell` leg has headroom. (Limit raised to 25 minutes by Slice 699 part E; read A1's GitHub times before splitting further.)
 - [x] **A4.** Prove it: a local test-map run passes and the CI job is green, with the times quoted here.
-- [ ] **A5.** Then PR #2314 can be merged by its own slice session. (PR #2360 merged 2026-12-22 06:50Z.)
+- [x] **A5.** Then PR #2314 can be merged by its own slice session. (PR #2360 merged 2026-12-22 06:50Z.) (done 2026-12-22: PR #2314 merged, 1b2063c9a.)
 
 *Measured 2026-12-22 (part A build).* **GitHub:** the step times of five recent runs (51067934901, 51047936326, 51031229814, 50992116605, 50954444543), in seconds. **PC** (i9-11950H, 16 threads): one pass of `Invoke-CiStep` per step, 14:35Z-15:42Z by the PC clock, **never with the PC free**: other sessions' test runs were going the whole time (processor load 100% for most of it), so A1's "no other test run going" is not met.
 

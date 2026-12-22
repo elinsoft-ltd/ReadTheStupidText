@@ -61,11 +61,21 @@ test('review: no origin/main to diff against is a one-line exit 2, not a stack t
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test('a notVisible block, a regex, a system id and a sentinel are not looked up', () => {
-  const flow = ['- assertNotVisible:', '    id: GoneNow', '- tapOn:', '    id: android:id/button2', '- tapOn:', '    text: "Get.*"', '- extendedWaitUntil:', '    visible:', '      id: PackNeverShown'].join('\n');
+test('a text under notVisible, a regex, a system id and a sentinel are not looked up', () => {
+  const flow = ['- assertNotVisible:', '    text: Gone words', '- assertNotVisible: Gone scalar', '- tapOn:', '    id: android:id/button2', '- tapOn:', '    text: "Get.*"', '- extendedWaitUntil:', '    visible:', '      id: PackNeverShown'].join('\n');
   const result = checkFlow(flow, CORPUS);
   assert.deepEqual(result.missing, []);
   assert.equal(result.skipped, 3);
+});
+
+test('an id under notVisible that no code defines is missing, since that check can never fail (Slice 703 C3)', () => {
+  const flow = ['- assertNotVisible:', '    id: GrownUpDoneSettingsPage', '- extendedWaitUntil:', '    notVisible:', '      id: GoneNow', '    timeout: 5000', '- assertNotVisible:', '    id: StoryTile'].join('\n');
+  assert.deepEqual(checkFlow(flow, CORPUS).missing.map((e) => [e.value, e.line]), [['GrownUpDoneSettingsPage', 2], ['GoneNow', 5]]);
+});
+
+test('an id removed on purpose passes under notVisible only', () => {
+  assert.deepEqual(checkFlow('- assertNotVisible:\n    id: BookSheetEdit\n', CORPUS).missing, []);
+  assert.deepEqual(checkFlow('- assertVisible:\n    id: BookSheetEdit\n', CORPUS).missing.map((e) => e.value), ['BookSheetEdit']);
 });
 
 test('text matching ignores case and curly quotes', () => {

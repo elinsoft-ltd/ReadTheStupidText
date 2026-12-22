@@ -68,8 +68,6 @@ name: First run with two story languages, the listen step plays once with no lan
     timeout: 60000
 - assertNotVisible:
     id: OnboardingLanguage-sv
-- assertNotVisible:
-    id: OnboardingBubble
 - assertVisible: "Every character has its own voice, and Dino reads with feeling."
 - takeScreenshot: shot-N4a-two-languages
 # Continue wakes when the page ends (it is dim while it plays); tapping it until the voice step shows.

@@ -115,6 +115,14 @@ public sealed class StoreListingBlurbThemeTests : IDisposable
     }
 
     [Fact]
+    public void Twenty_two_blurb_languages_are_all_kept_and_none_is_refused()
+    {
+        Assert.True(StoreCatalog.MaxTitleLanguages >= 22);
+        var twentyTwo = Enumerable.Range(0, 22).ToDictionary(i => i == 0 ? "en" : $"{(char)('a' + i / 26)}{(char)('a' + i % 26)}", _ => "x");
+        Assert.Empty(StoreValidation.ListingProblems(Book(blurbs: twentyTwo, themes: ["funny"])));
+    }
+
+    [Fact]
     public void A_key_the_worker_lower_cases_and_trims_is_not_refused_and_counts_as_english()
     {
         Assert.Empty(StoreValidation.ListingProblems(Book(blurbs: new() { [" EN "] = "x", ["PT-BR"] = "y" }, themes: ["funny"])));

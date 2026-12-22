@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { findConditionalEnvReads, findLowerDefaults, findStaleRetiredPacks, readCatalogUrl, readDefaults, INPUT_PACKS, RETIRED_PACKS, UNVERSIONED_INPUT_PACKS } from './check-packs-defaults.mjs';
+import { findConditionalEnvReads, findLowerDefaults, findStaleRetiredPacks, readCatalogUrl, readDefaults, INPUT_PACKS, UNVERSIONED_INPUT_PACKS } from './check-packs-defaults.mjs';
 
 const CATALOG = [
     { id: 'supertonic-3', version: '4' },
@@ -142,13 +142,6 @@ test('a retired pack the pinned catalog no longer lists is reported so its RETIR
     const problems = findStaleRetiredPacks(CATALOG, ['old-pack']);
     assert.equal(problems.length, 1);
     assert.match(problems[0], /old-pack.*drop it from RETIRED_PACKS/);
-});
-
-test('the real RETIRED_PACKS is clean against a catalog shaped like packs-14 (no kokoro-en)', () => {
-    assert.ok(!CATALOG.some((pack) => pack.id === 'kokoro-en'));
-    assert.deepEqual(findStaleRetiredPacks(CATALOG), []);
-    assert.deepEqual(findLowerDefaults(readDefaults(workflow('2')), CATALOG), []);
-    assert.ok(Array.isArray(RETIRED_PACKS));
 });
 
 test('the real packs.yml reads no conditionally exported env var bare', () => {

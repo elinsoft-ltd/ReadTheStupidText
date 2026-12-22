@@ -33,9 +33,9 @@ name: Cancelling a real first-book download closes it off the UI thread
     visible:
       id: FirstBooksPicker
     timeout: 30000
-# Continue is disabled below two ticks (FirstBooks.CanContinue) and only the Hot book (card 0) is ticked at the start (log: ticked=1), so tick one more or the tap does nothing.
+# Continue is disabled below two ticks (FirstBooks.CanContinue) and only Three Little Pigs is ticked at the start (log: ticked=1), card 1 in the live order of 2026-12-21, so tick card 0 as well: tapping card 1 would untick it.
 - tapOn:
-    id: FirstBookCard-1
+    id: FirstBookCard-0
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: FirstBooksContinue

@@ -102,7 +102,7 @@ onFlowComplete:
 - assertVisible:
     id: GrownUpBack
 - assertNotVisible:
-    id: GrownUpDoneReadingSpeedPage
+    id: GrownUpDone
 # The chip's row is hidden beside a rail by design (ShelfPageRules.RailTitleRowShown), so no chip assert is made here.
 - assertVisible:
     id: GalleryStore

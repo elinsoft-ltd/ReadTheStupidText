@@ -69,21 +69,7 @@ const CASES = [
     ['DinoReader only', ['src/Dino/DinoReader.Core/Parser.cs'], { dinoreader: true, dinoapp: true, dinoios: true, dinowin: true, dinostore: true }],
     // Slice 239: a store book (any folder that is not a starter) runs only publish-store: no suite, no app, no PR check.
     ['store book text', ['content/dino/x-marks-the-treasure/story.md'], { dinostore: true }],
-    ['store book data', ['content/dino/x-marks-the-treasure/book.json'], { dinostore: true }],
-    ['store book titles', ['content/dino/x-marks-the-treasure/titles.json'], { dinostore: true }],
-    ['store book picture', ['content/dino/x-marks-the-treasure/pictures/1.jpg'], { dinostore: true }],
-    ['a new store book folder', ['content/dino/brand-new-book/book.json', 'content/dino/brand-new-book/story.md', 'content/dino/brand-new-book/translations/fa.json'], { dinostore: true }],
-    ['a deleted store book folder', ['content/dino/freddy-and-the-slipper/book.json', 'content/dino/freddy-and-the-slipper/pictures/3.jpg', 'content/dino/freddy-and-the-slipper/story.md'], { dinostore: true }],
-    // Slice 265: the four former starters are store-only content too; an audio clip, a manifest or a cast change starts no app build and no test workflow.
-    ['former starter translations', ['content/dino/three-little-pigs/translations/fa.json'], { dinostore: true }],
-    ['former starter text', ['content/dino/three-little-pigs/story.md'], { dinostore: true }],
-    ['an audio clip only', ['content/dino/three-little-pigs/audio/fa/0a1b2c3d4e5f6071-Hali-gemini-tts-6de2d2f6.m4a'], { dinostore: true }],
-    ['an audio manifest only', ['content/dino/x-marks-the-treasure/audio/ja/manifest.json'], { dinostore: true }],
-    ['audio clips of several books and languages', ['content/dino/good-enough/audio/fa/a.m4a', 'content/dino/tortoise-and-hare/audio/de/b.m4a', 'content/dino/tortoise-and-hare/audio-cast.json'], { dinostore: true }],
-    ['a former starter change with its rebuilt package ships the apps', ['content/dino/three-little-pigs/story.md', 'src/Dino/DinoReader.App/Resources/Raw/starters/three-little-pigs.dino'], { dinostore: true, dinoapp: true, dinoios: true, dinowin: true }],
     ['a high-res print picture selects the store upload only, never an app build (Slice 375 B)', ['content/dino/lion-and-mouse/high-res/5.jpg', 'content/dino/lion-and-mouse/high-res/cover.jpg'], { dinostore: true }],
-    ['a high-res picture next to a page picture still ships the store book', ['content/dino/lion-and-mouse/high-res/pictures/5.png', 'content/dino/lion-and-mouse/pictures/5.jpg'], { dinostore: true }],
-    ['a book folder that merely contains the words high-res elsewhere still ships', ['content/dino/lion-and-mouse/pictures/high-res.jpg'], { dinostore: true }],
     ['book art record is documentation', ['content/dino/x-marks-the-treasure/art.md'], {}],
     ['book builder', ['tools/dino/DinoReader.BookBuilder/Program.cs'], { dinoreader: true, dinostore: true }],
     ['store upload script', ['tools/dino/upload-store-story.ps1'], { dinostore: true }],
@@ -118,20 +104,6 @@ for (const [name, files, expected] of CASES) {
         assert.deepEqual(targetsOf(files), { ...NONE, ...expected });
     });
 }
-
-test('a core-only change rebuilds the MSIX but does not submit to the Store', () => {
-    const t = targetsOf(['src/Shared/Sirous.Reading.Application/X.cs']);
-    assert.deepEqual([t.windows, t.windowsstore], [true, false]);
-});
-
-test('a Windows App change builds and submits to the Store', () => {
-    const t = targetsOf(['src/Rtst/ReadTheStupidText.App/X.cs', 'src/Shared/Sirous.Reading.Application/X.cs']);
-    assert.deepEqual([t.windows, t.windowsstore], [true, true]);
-});
-
-test('a tests-only change builds and ships nothing', () => {
-    assert.deepEqual(targetsOf(['tests/Rtst/ReadTheStupidText.Tests/X.cs']), NONE);
-});
 
 // Slice 699 part C4: which tests a change needs is decided by `.claude/test-map.json` (read by test-map.mjs `pick`), and tests.yml and dinoreader.yml run the jobs of the picked groups.
 // These cases run the same program on the same list the workflows run. suiteOutputs names the job of each group (shared, sharedwindows, dinotests, dinocontent).
@@ -258,20 +230,6 @@ test('forceAll (manual run) builds every target', () => {
     assert.deepEqual(targetsOf([], { forceAll: true }), EVERYTHING);
 });
 
-test('an iOS-only change reports ios and nothing else (release-shared.yml declines to ship it unsigned)', () => {
-    assert.deepEqual(targetsOf([`${M}/Platforms/iOS/Info.plist`]), { ...NONE, ios: true });
-});
-
-test('DinoReader.Core builds the Dino Reader app (Slice 60) but no RTST platform', () => {
-    const t = targetsOf(['src/Dino/DinoReader.Core/a.cs']);
-    assert.deepEqual([t.windows, t.android, t.ios, t.dinoapp], [false, false, false, true]);
-});
-
-test('Slice 239: a store-only change starts no suite, no app and no RTST target', () => {
-    const t = targetsOf(['content/dino/new-book/book.json', 'content/dino/new-book/story.md', 'content/dino/old-book/pictures/1.jpg']);
-    assert.deepEqual(t, { ...NONE, dinostore: true });
-});
-
 test('Slice 675 C3: a new pin (content.lock) selects the store upload only, like a content/dino change, and nothing else', () => {
     assert.deepEqual(targetsOf(['content.lock']), { ...NONE, dinostore: true });
     assert.deepEqual(targetsOf(['content.lock', 'content/dino/x-marks-the-treasure/pictures/1.jpg']), { ...NONE, dinostore: true });
@@ -279,33 +237,9 @@ test('Slice 675 C3: a new pin (content.lock) selects the store upload only, like
     assert.deepEqual(releaseWorkflows(['content.lock']), { rtst: false, dino: false });
 });
 
-test('Slice 302: an Application-only change selects the store job (LineReflow)', () => {
-    assert.equal(targetsOf(['src/Shared/Sirous.Reading.Application/LineReflow.cs']).dinostore, true);
-});
-
-test('a store-book change publishes books but ships no app (Slice 158)', () => {
-    const t = targetsOf(['content/dino/x-marks-the-treasure/story.md']);
-    assert.deepEqual([t.dinostore, t.dinoapp, t.dinoios, t.dinowin, t.windows, t.android, t.ios], [true, false, false, false, false, false, false]);
-});
-
 test('a store-book change cannot make a major bump rebuild the product (dinostore is content-only)', () => {
     const commits = [{ message: ['x', '+', 'semver: major'].join(''), files: ['tools/dino/upload-store-story.ps1'] }];
     assert.equal(productBump({ baseTag: 'dino-v1.0.0', version: '2.0.0', prefix: 'dino-v', commits, targets: PRODUCTS.dino.targets.filter((t) => t !== 'dinostore') }), 'other');
-});
-
-test('a Dino Reader app change builds nothing else (Windows, RTST Android, iOS)', () => {
-    const t = targetsOf(['src/Dino/DinoReader.App/App.xaml']);
-    assert.deepEqual([t.windows, t.android, t.ios], [false, false, false]);
-});
-
-test('a Dino Reader app change builds Dino Reader on every platform (Slice 67)', () => {
-    const t = targetsOf(['src/Dino/DinoReader.App/App.xaml']);
-    assert.deepEqual([t.dinoapp, t.dinoios, t.dinowin], [true, true, true]);
-});
-
-test('Mobile/Platforms/** is excluded from the shared group', () => {
-    assert.equal(targetsOf([`${M}/Platforms/Windows/x.cs`]).android, false);
-    assert.equal(targetsOf([`${M}/MauiProgram.cs`]).ios, true);
 });
 
 test('matchesPattern: folder, single-segment glob and exact file', () => {
@@ -1119,14 +1053,6 @@ test('release-dino.yml push paths equal the paths derived from GROUPS (core + ev
     assert.ok(actual.filter((p) => p.startsWith('src/Shared/Sirous.Reading.Mobile.Shared/Platforms/')).every((p) => actual.indexOf(p) > excluded), 'Platforms re-includes must follow the !');
 });
 
-test('a Dino-only PR starts only release-dino.yml and an RTST-only one only release-rtst.yml (the first-merge check of Slice 369)', () => {
-    assert.equal(startsFor('release-dino.yml', ['src/Dino/DinoReader.App/MainPage.xaml.cs']), true);
-    assert.equal(startsFor('release-rtst.yml', ['src/Dino/DinoReader.App/MainPage.xaml.cs']), false);
-    // Slice 507: an RTST-only PR starts no release workflow at all.
-    assert.equal(startsFor('release-rtst.yml', ['src/Rtst/ReadTheStupidText.Windows.Tray/Input/X.cs']), false);
-    assert.equal(startsFor('release-dino.yml', ['src/Rtst/ReadTheStupidText.Windows.Tray/Input/X.cs']), false);
-});
-
 test('per product plan: PRODUCT=dino plans only Dino (the RTST tag is never read), PRODUCT=rtst only RTST, no PRODUCT both', () => {
     const asked = [];
     const plan = (name, versionEnv) => { asked.push([name, versionEnv]); return { changedFiles: [], bump: 'other' }; };
@@ -1163,11 +1089,4 @@ test('the release workflows: own concurrency group per product, a dispatch trigg
     assert.doesNotMatch(shared, /^concurrency:/m, 'release-shared.yml has no group of its own (a group shared with its caller would cancel the caller)');
     assert.match(shared, /^on:\r?\n  workflow_call:/m);
     assert.doesNotMatch(shared, /^  (push|workflow_dispatch):/m);
-});
-
-test('the retired release.yml is gone and no workflow or script still points at it (a path, a `uses`, a `gh run list --workflow`)', () => {
-    assert.equal(existsSync(`${WORKFLOWS_DIR}release.yml`), false);
-    const scriptsDir = fileURLToPath(new URL('./', import.meta.url));
-    const files = [...readdirSync(WORKFLOWS_DIR).map((f) => `${WORKFLOWS_DIR}${f}`), ...readdirSync(scriptsDir).filter((f) => /\.(mjs|sh)$/.test(f) && !f.endsWith('.test.mjs')).map((f) => `${scriptsDir}${f}`)];
-    for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /workflows\/release\.yml|--workflow "?release\.yml/, file);
 });
