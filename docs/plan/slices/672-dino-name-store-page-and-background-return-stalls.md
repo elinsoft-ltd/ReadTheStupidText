@@ -1,7 +1,7 @@
 ### Slice 672 — Dino: name the 700 to 1600 ms main-thread stalls on the Store page and after a background return, in a Release build
 **Product:** Dino
 
-*Planned 2026-12-18 (plan-cleanup, from Slice 606 stalls a and b); not started.*
+*In progress (claimed).*
 
 *Plan-cleanup check 2026-12-21: keep open. No waits and no outside events. Read on origin/main: `git grep DidBecomeActive -- src/Dino` finds nothing, so the finer spans of item 1 are not built; `MainThreadSpans` is used in StorePage (9 hits) and GalleryPage (24), so the base spans exist. All three items are own work and still open.*
 
