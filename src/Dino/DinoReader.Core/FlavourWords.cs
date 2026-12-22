@@ -77,6 +77,13 @@ public sealed record FlavourWords(
         "великий, велетень")
         .With("буркотун, буркотунка, відьма, гоблін, краб, баба яга", "лисиця, лис, кіт, кішка, змія, привид, шпигун", "фея, ельф, коник, цвіркун");
 
+    public static FlavourWords Korean { get; } = Of(
+        "양, 생쥐, 쥐, 토끼, 새, 병아리, 고양이, 강아지, 개구리, 꿀벌, 벌, 나비, 다람쥐",
+        "늑대, 곰, 거인, 코끼리, 도깨비, 트롤, 용, 하마, 고래, 황소, 큰, 커다란",
+        "부엉이, 올빼미, 할아버지, 할머니, 거북이, 거북, 나무늘보",
+        "아기, 꼬마, 새끼, 작은, 조그만",
+        "큰, 커다란, 거인")
+        .With("투덜이, 마녀, 도깨비, 게", "여우, 고양이, 뱀, 유령, 스파이", "요정, 엘프, 귀뚜라미");
     public static FlavourWords Romanian { get; } = Of(
         "miel, mielușel, șoarece, șoricel, iepure, iepuraș, pasăre, păsărică, pui, puișor, rățușcă, rață, pisoi, pisicuță, cățel, cățeluș, broască, broscuță, albină, albinuță, fluture, veveriță, purceluș",
         "lup, urs, uriaș, elefant, căpcăun, trol, dragon, hipopotam, balenă, taur, mare",

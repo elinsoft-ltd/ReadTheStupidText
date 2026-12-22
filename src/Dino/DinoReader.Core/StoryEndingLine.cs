@@ -30,6 +30,7 @@ public static class StoryEndingLine
         ["it"] = "E questa era la storia di {0}.",
         ["pl"] = "I to była historia o {0}.",
         ["uk"] = "І це була історія про {0}.",
+        ["ko"] = "이것이 {0} 이야기였어요.",
         ["ro"] = "Și aceasta a fost povestea {0}.",
         ["tr"] = "Bu, {0} adlı masaldı.",
     };
@@ -54,6 +55,7 @@ public static class StoryEndingLine
         ["it"] = "Ora, la storia di {0}.",
         ["pl"] = "Teraz: historia o {0}.",
         ["uk"] = "Тепер історія про {0}.",
+        ["ko"] = "이번에는 {0} 이야기예요.",
         ["ro"] = "Acum, povestea {0}.",
         ["tr"] = "Şimdi sırada {0} masalı.",
     };

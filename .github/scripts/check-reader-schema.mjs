@@ -19,7 +19,7 @@ export const READER_SET = [
   ...[
     'ArabicMarks', 'ArabicRules', 'AttributionRun', 'BundledTranslations', 'CharacterAliases', 'ChineseRules', 'ClipMisses',
     'DanishRules', 'DashDialogue', 'DutchRules', 'EnglishRules', 'FarsiRules', 'FinnishRules', 'FrenchRules', 'GenderGuesser',
-    'GermanRules', 'ItalianRules', 'JapaneseRules', 'LanguageRules', 'LineBreaks', 'NameExtractor', 'NarrationSubjects', 'NorwegianRules',
+    'GermanRules', 'Hangul', 'ItalianRules', 'JapaneseRules', 'KoreanRules', 'LanguageRules', 'LineBreaks', 'NameExtractor', 'NarrationSubjects', 'NorwegianRules',
     'ParagraphBreak', 'PolishRules', 'PortugueseRules', 'PremadeAudio', 'RecordSplit', 'RecordSplitBook', 'RecordSplitWalk', 'RuleSets',
     'RomanianRules', 'RussianRules', 'ScriptLanguageGuesser', 'Segment', 'SegmentKind', 'SegmentSentenceSplitter', 'SegmentSlicer',
     'SegmentTextLocator', 'SentenceBoundaries', 'SentenceSpan', 'SpanishRules', 'SpeakerAttributor', 'SpeakerFirst',

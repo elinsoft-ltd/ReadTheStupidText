@@ -22,7 +22,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	private readonly AppConfigClient _config;
 	private CancellationTokenSource? _capTimer;
 	private NavigationPage? _navigation;
-	private bool _rtlFontsApplied;
+	private string? _uiScriptFont;
 	private bool _launchCounted;
 	private readonly CancellationTokenSource _bookUpdateCancel = new();
 	private bool _bookUpdateStarted;
@@ -35,7 +35,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 #if WINDOWS
 		DinoReader.Resources.Strings.AppResources.UseClickWording = true; // Slice 235 part B: a desktop window says "click", not "tap"
 #endif
-		ApplyRightToLeftFonts();
+		ApplyScriptFonts();
 		_services = services;
 		_config = config;
 		services.GetRequiredService<PictureSizeSource>().InitializeDevice(); // Slice 375 C: the display is read once here, on the main thread, never blocking later
@@ -349,16 +349,17 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		return navigation;
 	}
 
-	// The Farsi UI font is written into the shared styles once, before the first page that needs it is built.
-	private void ApplyRightToLeftFonts()
+	// The language's own UI font (Farsi/Arabic, Korean) is written into the shared styles before the pages of that language are built.
+	private void ApplyScriptFonts()
 	{
-		if (_rtlFontsApplied || !UiCulture.IsRightToLeft)
+		string? family = UiCulture.IsRightToLeft ? DinoFonts.Persian
+			: DinoFonts.IsKorean(DinoReader.Resources.Strings.AppResources.Culture.Name) ? DinoFonts.Korean
+			: null;
+		if (family != _uiScriptFont)
 		{
-			return;
+			DinoFonts.UseForUi(Resources, family);
+			_uiScriptFont = family;
 		}
-
-		DinoFonts.UseForRightToLeftUi(Resources);
-		_rtlFontsApplied = true;
 	}
 
 	/// <summary>
@@ -369,7 +370,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	public void RebuildRoot()
 	{
 		UiCulture.Apply(LanguageChoice.Preferred());
-		ApplyRightToLeftFonts();
+		ApplyScriptFonts();
 		if (Windows.FirstOrDefault() is not { } window)
 		{
 			return;
@@ -508,7 +509,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	public void ReplaceRoot(Page root)
 	{
 		UiCulture.Apply(LanguageChoice.Preferred());
-		ApplyRightToLeftFonts();
+		ApplyScriptFonts();
 		if (Windows.FirstOrDefault() is not { } window)
 		{
 			return;

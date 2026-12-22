@@ -16,6 +16,7 @@ public class LanguageRulesTests
     [InlineData("uk", "«")]
     [InlineData("tr", "“")]
     [InlineData("ja", "「")]
+    [InlineData("ko", "“")]
     public void For_picks_the_rules_by_the_primary_language_subtag(string language, string opening)
     {
         Assert.Equal(opening[0], LanguageRules.For(language).CurlyOpenQuote);
@@ -26,7 +27,7 @@ public class LanguageRulesTests
     [InlineData("")]
     [InlineData("en")]
     [InlineData("en-GB")]
-    [InlineData("ko")]
+    [InlineData("el")]
     public void For_falls_back_to_english(string? language)
     {
         Assert.Same(LanguageRules.English, LanguageRules.For(language));
@@ -136,7 +137,8 @@ public class LanguageRulesTests
     [Theory]
     [InlineData("pt-BR", "pt")]
     [InlineData("fa_IR", "fa")]
-    [InlineData("ko", "en")]
+    [InlineData("el", "en")]
+    [InlineData("ko-KR", "ko")]
     [InlineData("it", "it")]
     [InlineData("pl", "pl")]
     [InlineData("ro", "ro")]

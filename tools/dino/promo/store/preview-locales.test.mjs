@@ -51,6 +51,7 @@ test('the caption font and direction follow store-captions.ps1: Andika for Russi
     assert.deepEqual(captionStyle('ar'), { fontKey: 'vazirmatn', family: 'Vazirmatn', dir: 'rtl' });
     assert.equal(captionStyle('ja').family, 'CapJa');
     assert.equal(captionStyle('zh').family, 'CapZh');
+    assert.equal(captionStyle('ko').family, 'CapKo');
     const ar = previewVariables(data, 'ar');
     assert.equal(ar.dir, 'rtl');
     assert.equal(ar.capFont, 'Vazirmatn');
