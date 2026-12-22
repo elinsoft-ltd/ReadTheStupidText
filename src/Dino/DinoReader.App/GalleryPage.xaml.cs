@@ -2213,7 +2213,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (locksOn is { } lockDate)
 		{
 			OfflineBannerTitle.Text = AppResources.Sub_OfflineTitle;
-			OfflineBannerBody.Text = AppResources.Format(AppResources.Sub_OfflineBody, SubscriptionAccess.FormatLockDate(lockDate, System.Globalization.CultureInfo.CurrentUICulture));
+			OfflineBannerBody.Text = AppResources.Format(AppResources.Sub_OfflineBody, SubscriptionAccess.FormatLockDate(lockDate, AppResources.Culture));
 		}
 
 #if DEBUG
