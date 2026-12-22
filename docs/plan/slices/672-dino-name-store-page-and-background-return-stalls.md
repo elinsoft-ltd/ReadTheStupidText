@@ -16,6 +16,8 @@
 
 **Android and iOS.** Shared code; a number on both.
 
+resume: (2026-12-22, housekeeping 8) the slice session ended with exit code 1 before the merge; the owner had parked the slice the same day (PR #2387), so no session starts it until the owner says so. Built and reviewed work is on feat/s672, draft PR #2372; left: items 2 and 3 (a passing iOS simulator measuring run, then read the numbers).
+
 #### From review
 - Skipped #3 (`reviews/s672-high.md`): "A release_spans run reports "The trace ran: no slow page." although page watching is compiled out of Release." - small, not promoted
 - Skipped #4 (`reviews/s672-high.md`): "A measuring run passes this step when the app data container cannot be read." - small, not promoted
