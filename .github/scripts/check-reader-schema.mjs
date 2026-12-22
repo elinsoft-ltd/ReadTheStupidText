@@ -21,7 +21,7 @@ export const READER_SET = [
     'DanishRules', 'DashDialogue', 'DutchRules', 'EnglishRules', 'FarsiRules', 'FinnishRules', 'FrenchRules', 'GenderGuesser',
     'GermanRules', 'Hangul', 'ItalianRules', 'JapaneseRules', 'KoreanRules', 'LanguageRules', 'LineBreaks', 'NameExtractor', 'NarrationSubjects', 'NorwegianRules',
     'ParagraphBreak', 'PolishRules', 'PortugueseRules', 'PremadeAudio', 'RecordSplit', 'RecordSplitBook', 'RecordSplitWalk', 'RuleSets',
-    'RomanianRules', 'RussianRules', 'ScriptLanguageGuesser', 'Segment', 'SegmentKind', 'SegmentSentenceSplitter', 'SegmentSlicer',
+    'RomanianRules', 'RussianRules','Segment', 'SegmentKind', 'SegmentSentenceSplitter', 'SegmentSlicer',
     'SegmentTextLocator', 'SentenceBoundaries', 'SentenceSpan', 'SpanishRules', 'SpeakerAttributor', 'SpeakerFirst',
     'SpeakerTagParser', 'Story', 'StoryCast', 'StoryClipKey', 'StoryEndingLine', 'StoryJson', 'StoryNames', 'StoryPackage',
     'StoryPackageReader', 'StoryPieces', 'StorySegmenter', 'StorySentences', 'StoryTranslation', 'SwedishRules', 'TagPatterns',

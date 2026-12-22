@@ -15,9 +15,6 @@ public static class ReorderPan
     /// </summary>
     public static double ThresholdFor(double platformSlopDp) => Math.Max(ThresholdDp, platformSlopDp);
 
-    /// <summary>True when the finger has moved far enough from where it touched down to start a drag.</summary>
-    public static bool StartsDrag(double dx, double dy, double thresholdDp = ThresholdDp) => dx * dx + dy * dy >= thresholdDp * thresholdDp;
-
     /// <summary>
     /// The finger's position on the grid surface: where the dragged cover sat on it (<paramref name="coverX"/>, <paramref name="coverY"/>) plus where inside the cover the finger touched,
     /// plus how far the finger has moved on screen since the drag began, plus how far the grid has scrolled since then (the surface moves up under a finger that stays put).
