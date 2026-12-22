@@ -30,6 +30,7 @@ public static class ShippedTitles
 			["ru"] = "Три поросёнка",
 			["sv"] = "De tre små grisarna",
 			["uk"] = "Троє поросят",
+			["ko"] = "아기 돼지 삼 형제",
 			["zh"] = "三只小猪",
 		},
 		["The Gingerbread Man"] = new(StringComparer.Ordinal)
@@ -50,6 +51,7 @@ public static class ShippedTitles
 			["ru"] = "Пряничный человечек",
 			["sv"] = "Pepparkaksgubben",
 			["uk"] = "Пряниковий Чоловічок",
+			["ko"] = "진저브레드맨",
 			["zh"] = "姜饼人",
 		},
 		["The Tortoise and the Hare"] = new(StringComparer.Ordinal)
@@ -70,6 +72,7 @@ public static class ShippedTitles
 			["ru"] = "Черепаха и заяц",
 			["sv"] = "Sköldpaddan och haren",
 			["uk"] = "Черепаха і заєць",
+			["ko"] = "토끼와 거북이",
 			["zh"] = "龟兔赛跑",
 		},
 		["Good Enough"] = new(StringComparer.Ordinal)
@@ -90,6 +93,7 @@ public static class ShippedTitles
 			["ru"] = "Достаточно хорошо",
 			["sv"] = "Bra nog",
 			["uk"] = "Достатньо добре",
+			["ko"] = "이만하면 충분해",
 			["zh"] = "已经足够好",
 		},
 		["The Lion and the Mouse"] = new(StringComparer.Ordinal)
@@ -110,6 +114,7 @@ public static class ShippedTitles
 			["ru"] = "Лев и мышонок",
 			["sv"] = "Lejonet och musen",
 			["uk"] = "Лев і Миша",
+			["ko"] = "사자와 생쥐",
 			["zh"] = "狮子和小老鼠",
 		},
 		["Goldilocks and the Three Bears"] = new(StringComparer.Ordinal)
@@ -130,6 +135,7 @@ public static class ShippedTitles
 			["ru"] = "Златовласка и три медведя",
 			["sv"] = "Guldlock och de tre björnarna",
 			["uk"] = "Золотовласка і троє ведмедів",
+			["ko"] = "골디락스와 곰 세 마리",
 			["zh"] = "金发姑娘和三只熊",
 		},
 		["Little Red Riding Hood"] = new(StringComparer.Ordinal)
@@ -150,6 +156,7 @@ public static class ShippedTitles
 			["ru"] = "Красная Шапочка",
 			["sv"] = "Rödluvan",
 			["uk"] = "Червона Шапочка",
+			["ko"] = "빨간 모자",
 			["zh"] = "小红帽",
 		},
 		["The Ugly Duckling"] = new(StringComparer.Ordinal)
@@ -170,6 +177,7 @@ public static class ShippedTitles
 			["ru"] = "Гадкий утёнок",
 			["sv"] = "Den fula ankungen",
 			["uk"] = "Гидке каченя",
+			["ko"] = "미운 아기 오리",
 			["zh"] = "丑小鸭",
 		},
 		["The Little Red Hen"] = new(StringComparer.Ordinal)
@@ -190,6 +198,7 @@ public static class ShippedTitles
 			["ru"] = "Маленькая красная курочка",
 			["sv"] = "Den lilla röda hönan",
 			["uk"] = "Руда курочка",
+			["ko"] = "꼬마 빨간 암탉",
 			["zh"] = "小红母鸡",
 		},
 		["The Three Billy Goats Gruff"] = new(StringComparer.Ordinal)
@@ -210,6 +219,7 @@ public static class ShippedTitles
 			["ru"] = "Три козлёнка Груфф",
 			["sv"] = "De tre bockarna Bruse",
 			["uk"] = "Три козлики Груф",
+			["ko"] = "그러프 염소 삼 형제",
 			["zh"] = "三只山羊嘎啦嘎啦",
 		},
 		["Jack and the Beanstalk"] = new(StringComparer.Ordinal)
@@ -230,6 +240,7 @@ public static class ShippedTitles
 			["ru"] = "Джек и бобовый стебель",
 			["sv"] = "Jack och bönstjälken",
 			["uk"] = "Джек і бобове стебло",
+			["ko"] = "잭과 콩나무",
 			["zh"] = "杰克和豆茎",
 		},
 		["The Town Mouse and the Country Mouse"] = new(StringComparer.Ordinal)
@@ -250,6 +261,7 @@ public static class ShippedTitles
 			["ru"] = "Городская мышь и деревенская мышь",
 			["sv"] = "Stadsmusen och lantmusen",
 			["uk"] = "Міська мишка і сільська мишка",
+			["ko"] = "도시 쥐와 시골 쥐",
 			["zh"] = "龟兔赛跑",
 		},
 		["The Elves and the Shoemaker"] = new(StringComparer.Ordinal)
@@ -270,6 +282,7 @@ public static class ShippedTitles
 			["ru"] = "Эльфы и сапожник",
 			["sv"] = "Tomtarna och skomakaren",
 			["uk"] = "Ельфи та швець",
+			["ko"] = "요정과 구두장이",
 			["zh"] = "小精灵和鞋匠",
 		},
 		// Delisted from the store but kept for installed copies: readers who downloaded it keep their translated titles.
@@ -291,6 +304,7 @@ public static class ShippedTitles
 			["ru"] = "Сказка о кролике Питере",
 			["sv"] = "Sagan om Pelle Kanin",
 			["uk"] = "Історія кролика Пітера",
+			["ko"] = "피터 래빗 이야기",
 			["zh"] = "彼得兔的故事",
 		},
 		["X Marks the Treasure!"] = new(StringComparer.Ordinal)
@@ -311,6 +325,7 @@ public static class ShippedTitles
 			["ru"] = "Крестик — вот где сокровище!",
 			["sv"] = "X markerar skatten!",
 			["uk"] = "Де Х, там і скарб!",
+			["ko"] = "X 표시에 보물이 있어!",
 			["zh"] = "X 标记宝藏！",
 		},
 		["Freddy and the Slipper"] = new(StringComparer.Ordinal)
@@ -331,6 +346,7 @@ public static class ShippedTitles
 			["ru"] = "Фредди и тапочек",
 			["sv"] = "Freddy och tofflan",
 			["uk"] = "Фредді і капець",
+			["ko"] = "프레디와 슬리퍼",
 			["zh"] = "弗雷迪和拖鞋",
 		},
 	};

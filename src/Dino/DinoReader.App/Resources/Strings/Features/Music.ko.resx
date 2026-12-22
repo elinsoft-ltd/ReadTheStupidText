@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Music_Title" xml:space="preserve"><value>배경 음악</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>모든 재생목록이 함께 쓰는 목록이에요. 재생목록마다 켜거나 끌 수 있어요.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>작게</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>보통</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>크게</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>미리듣기 · {0} / {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>{0} 일시 정지</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>이전 곡</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>다음 곡</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>10초 뒤로</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>10초 앞으로</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>{0} 사용</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>음악 크기</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>가운데 눈금이 Dino의 기본값이에요. 목소리가 항상 더 크게 들려요.</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>곡이 끝나면</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>다음 곡 재생</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>같은 곡 반복</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>반복할 곡</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>재생목록</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>Dino의 목록으로 되돌리기</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>전체 재생목록 · {0}곡</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>음악 출처</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>{0} 옮기기</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>{0} 재생</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>{0} 반복</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>다운로드 대기 중</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>다운로드 중 {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>아직 받지 못해서 다시 시도하는 중</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>음악 목록을 가져오는 중…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>음악 목록을 가져오지 못했어요. 앱을 다시 열거나 인터넷이 연결되면 다시 시도해요.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>어떤 음악</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Dino 음악과 내 음악</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>내 음악만</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>내 음악 추가</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>휴대전화의 오디오 파일을 {0}개까지 넣을 수 있어요. 새로 넣으려면 하나를 빼세요.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>내 음악</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>{0} 빼기</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>이 음악을 뺄까요?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>빼기</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>파일이 너무 커요({0} MB 초과). MP3나 M4A 파일을 사용하세요.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>MP3, M4A 또는 WAV 파일을 선택하세요.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino가 이 파일을 재생할 수 없어요.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>이미 내 음악이 {0}개 있어요. 새로 넣으려면 하나를 빼세요.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>음악을 추가하는 중…</value></data>
+</root>

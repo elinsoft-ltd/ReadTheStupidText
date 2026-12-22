@@ -12,6 +12,10 @@ internal static class TagPatterns
     public static string Boundary(LanguageRules rules) =>
         rules.Script == ScriptStyle.Unspaced ? "" : @"\b";
 
+    /// <summary>Where a name ends: a word edge, also before the particle a language sticks to it (<see cref="LanguageRules.NameSuffix"/>).</summary>
+    public static string NameEnd(LanguageRules rules) =>
+        rules.NameSuffix.Length == 0 ? Boundary(rules) : $@"(?=(?:{rules.NameSuffix})?(?!\p{{L}}))";
+
     /// <summary>Any one of the speech verbs (case-insensitive, longest first), with the optional prefix such as Arabic "wa-".</summary>
     public static string Verb(LanguageRules rules) =>
         $"(?:{rules.VerbPrefix}(?i:{Alternation(rules.SpeechVerbs)})){Boundary(rules)}";

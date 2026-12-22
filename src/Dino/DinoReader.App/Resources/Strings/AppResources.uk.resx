@@ -264,8 +264,8 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} з {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Поки нічого</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Торкнися, щоб спробувати ще раз</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:англійська,fa:перська,fr:французька,es:іспанська,pt:португальська,zh:китайська,ar:арабська,ru:російська,ja:японська,da:данська,fi:фінська,sv:шведська,nb:норвезька,nl:нідерландська,de:німецька,it:італійська,pl:польська,uk:українська</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:англійська,fa:перська,fr:французька,es:іспанська,pt:португальська,zh:китайська,ar:арабська,ru:російська,ja:японська,da:данська,fi:фінська,sv:шведська,nb:норвезька,nl:нідерландська,de:німецька,it:італійська,pl:польська,uk:українська,ko:корейська</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: не вдалося отримати слова.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Почати запис</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Довгі сторінки поділено на частини, щоб слова завжди вміщалися на екрані.</value></data>

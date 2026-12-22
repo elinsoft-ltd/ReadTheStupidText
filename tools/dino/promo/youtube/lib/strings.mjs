@@ -3,7 +3,7 @@
 // no "buy", "download now" or price. Written by Claude, not read by a native speaker: the owner's
 // native-speaker read of the first non-English video is a step in the slice's Not yet verified.
 
-export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk', 'zh'];
+export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk', 'zh'];
 export const RTL_LANGUAGES = ['ar', 'fa'];
 
 /** Keys: name = the language in itself; grownUps = the closing line (spoken and shown); ai = credit line; kids = "read-aloud story for kids" (title suffix and thumbnail tag);
@@ -96,6 +96,14 @@ export const STRINGS = {
     kids: 'こどものための よみきかせ',
     intro: 'きいて、いっしょによもう: {title}。よまれている文が光ります。',
     playlist: '{name}のDino Readerおはなし',
+  },
+  ko: {
+    name: '한국어',
+    grownUps: '어른들께: Dino 앱에는 더 많은 이야기가 있어요. 어떤 등장인물이든 내 목소리로 녹음할 수 있어요.',
+    ai: '그림과 목소리는 AI로 만들었어요.',
+    kids: '아이들을 위한 읽어 주는 이야기',
+    intro: '듣고 함께 읽어요: {title}. 읽는 문장이 밝게 빛나요.',
+    playlist: '{name} Dino Reader 이야기',
   },
   nb: {
     name: 'Norsk',

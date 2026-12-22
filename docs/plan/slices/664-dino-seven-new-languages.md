@@ -242,3 +242,5 @@ resume: (part C) PR #2212 is built, reviewed, checked and pushed (head 48bca2a1e
 - tests/Dino/DinoReader.Tests/AnimalGuessWordsUkrainianTests.cs:9 test checks one word per list only (reviews/664c-check.md #2)
 - tools/emulator/store-captions.ps1:110 comment says Russian only (reviews/664c-check.md #3)
 - src/Dino/DinoReader.Core/AnimalGuessWords.cs:14 uk/ru fall back to Latin plural endings (reviews/664c-check.md #4)
+
+resume: (664d, housekeeping 1, 2026-12-20) slice session slice-664d ended with exit code 1 on a Claude usage limit while at stage `building`. The work is only staged in worktree `s664d` (about 97 files): `origin/feat/s664d` holds just the claim commit 5eb59a90b, so the earlier "committed and pushed" note was wrong. Next: read `git diff --cached` in that worktree, finish the build, then the review gate.

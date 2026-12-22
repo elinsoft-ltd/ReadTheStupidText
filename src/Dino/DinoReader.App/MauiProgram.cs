@@ -48,6 +48,7 @@ public static class MauiProgram
 				fonts.AddFont("Andika-Regular.ttf", DinoFonts.Reading);
 				fonts.AddFont("Andika-Bold.ttf", DinoFonts.ReadingBold);
 				fonts.AddFont("Vazirmatn.ttf", DinoFonts.Persian);
+				fonts.AddFont("NotoSansKR-Regular.otf", DinoFonts.Korean);
 			});
 
 #if IOS

@@ -81,7 +81,7 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public string Title => ShippedTitles.ShownInStore(Item, LanguageChoice.Current());
 
 	/// <summary>Titles in Farsi and Arabic are set in Vazirmatn and run right to left, as the mock's Farsi row does.</summary>
-	public string TitleFont => TextDirection.StartsRightToLeft(Title) ? DinoFonts.Persian : DinoFonts.Ui;
+	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
 
 	/// <summary>The detail line, "Ages 5–8 · 7 min" (Slice 397, mock SB1): the age range leads the length (each part is left out when the server gave none).</summary>
 	public string Detail => StoreText.Detail(Item);

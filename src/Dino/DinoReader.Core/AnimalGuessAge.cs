@@ -30,7 +30,8 @@ internal static class AnimalAgeWords
         AppLanguage.German => "frau, herr, mutter, mama, mutti, vater, papa, vati, oma, opa, großmutter, großvater, groß, große, großer, alt, alte, alter",
         AppLanguage.Italian => "signora, signore, signor, madre, mamma, papà, padre, babbo, nonna, nonno, grande, grosso, grossa, vecchio, vecchia",
         AppLanguage.Polish => "pani, pan, matka, mama, mamusia, ojciec, tata, tatuś, babcia, dziadek, duży, duża, wielki, wielka, stary, stara",
-        AppLanguage.Ukrainian => "мама, мати, тато, батько, бабуся, дідусь, дід, великий, велика, старий, стара, пані, пан",
+        AppLanguage.Korean => "엄마, 아빠, 어머니, 아버지, 할머니, 할아버지, 아주머니, 아저씨, 부인, 큰, 커다란, 늙은, 왕, 여왕",
+        AppLanguage.Ukrainian => "мама,мати, тато, батько, бабуся, дідусь, дід, великий, велика, старий, стара, пані, пан",
         _ => "mrs, mr, mister, mother, mama, mummy, mum, mom, father, papa, daddy, dad, grandma, grandpa, granny, grandmother, grandfather, old, big, great, lady, queen, king",
     };
 

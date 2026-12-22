@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>무료 책</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>무료로 읽어 보세요</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>추천</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>이달의 새 책</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>아이들이 좋아해요</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Dino 친구들이 읽고 또 읽어요</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>부모님이 가장 많이 산 책</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>주제별로 보기</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>잠자리</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>동물</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>재미있는 이야기</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>옛이야기</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>짧은 이야기</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>모두 보기</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>{0}개 모두 보기</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>필터 추가</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>책 필터</value></data><data name="StoreHome_FilterPanelTitle" xml:space="preserve"><value>필터</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>모두 지우기</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>주제</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>나이</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>가격</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>책 {0}권 보기</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>책 1권 보기</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>책 {0}권</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>책 1권</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>내 책장에 없는 책</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>이 필터에 맞는 책이 없어요. 하나를 지우면 더 볼 수 있어요.</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>필터 지우기: {0}</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, 켜짐</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, 꺼짐</value></data>
+</root>

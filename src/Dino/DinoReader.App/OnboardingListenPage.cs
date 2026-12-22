@@ -288,7 +288,7 @@ internal sealed class OnboardingListenChrome : Grid
 	public void SetBookTitle(string title, string language)
 	{
 		_bookTitle.Text = title;
-		_bookTitle.FontFamily = DinoFonts.IsRightToLeft(language) ? DinoFonts.Persian : DinoFonts.Ui;
+		_bookTitle.FontFamily = DinoFonts.ForText(title, DinoFonts.Ui);
 		_bookTitle.FlowDirection = DinoFonts.IsRightToLeft(language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 	}
 

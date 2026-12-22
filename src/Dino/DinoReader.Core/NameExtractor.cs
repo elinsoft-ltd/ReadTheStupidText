@@ -43,7 +43,10 @@ internal sealed class NameExtractor
     // name list or a speech tag vouches for it. A title may lead ("Mr Rabbit") unless a verb follows it.
     private static string CaselessPattern(LanguageRules rules)
     {
-        const string word = @"[\p{L}‌]+";
+        // Korean particles stick to the name (토끼가), so the name ends where a particle and the word's edge begin.
+        var word = rules.NameSuffix.Length == 0
+            ? @"[\p{L}‌]+"
+            : $@"[\p{{L}}‌]+?(?=(?:{rules.NameSuffix})?(?![\p{{L}}‌]))";
         var titles = TagPatterns.Alternation(rules.MaleTitles.Concat(rules.FemaleTitles));
         if (titles.Length == 0) return $@"\b{word}";
         return $@"\b(?:(?:{titles})[ \t]+(?!{TagPatterns.Verb(rules)}))?{word}";
@@ -100,7 +103,7 @@ internal sealed class NameExtractor
         var accepted = candidates
             .Where(c => c.Name.Contains(' ') || known.Contains(c.Name.ToLowerInvariant()))
             .ToList();
-        return new StoryNames(story, accepted, known, TagPatterns.Boundary(_rules));
+        return new StoryNames(story, accepted, known, TagPatterns.Boundary(_rules), TagPatterns.NameEnd(_rules));
     }
 
     // Without capitals every word looks like a name, so a caseless run only counts through the name tables or a speech tag.

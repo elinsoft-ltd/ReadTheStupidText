@@ -48,6 +48,7 @@ public static class ScriptLanguageGuesser
         AppLanguage? language = counts.Dominant switch
         {
             Script.Cyrillic => counts.Ukrainian > counts.RussianOnly ? AppLanguage.Ukrainian : AppLanguage.Russian,
+            Script.Hangul => AppLanguage.Korean,
             Script.Arabic => counts.Farsi > counts.ArabicOnly ? AppLanguage.Persian : AppLanguage.Arabic,
             Script.Cjk => counts.Kana >= (counts.Kana + counts.Han) * KanaShare && counts.Kana > 0 ? AppLanguage.Japanese : AppLanguage.Chinese,
             _ => GuessLatin(sample),
@@ -67,18 +68,18 @@ public static class ScriptLanguageGuesser
 
     private static HashSet<string> Words(string list) => new(list.Split(' '));
 
-    private enum Script { Latin, Cyrillic, Arabic, Cjk }
+    private enum Script { Latin, Cyrillic, Arabic, Cjk, Hangul }
 
     private sealed class ScriptCounts
     {
-        public int Latin, Cyrillic, Arabic, Han, Kana, Farsi, ArabicOnly, Ukrainian, RussianOnly;
+        public int Latin, Cyrillic, Arabic, Han, Kana, Hangul, Farsi, ArabicOnly, Ukrainian, RussianOnly;
 
         public ScriptCounts(string sample)
         {
             foreach (char c in sample.Where(char.IsLetter)) Add(c);
         }
 
-        public int Letters => Latin + Cyrillic + Arabic + Han + Kana;
+        public int Letters => Latin + Cyrillic + Arabic + Han + Kana + Hangul;
 
         public Script Dominant
         {
@@ -86,6 +87,7 @@ public static class ScriptLanguageGuesser
             {
                 int cjk = Han + Kana;
                 int max = Math.Max(Math.Max(Latin, Cyrillic), Math.Max(Arabic, cjk));
+                if (Hangul > max) return Script.Hangul;
                 if (max == Cyrillic) return Script.Cyrillic;
                 if (max == Arabic) return Script.Arabic;
                 return max == cjk ? Script.Cjk : Script.Latin;
@@ -98,6 +100,7 @@ public static class ScriptLanguageGuesser
             else if (c is >= '؀' and <= 'ۿ' or >= 'ݐ' and <= 'ݿ') AddArabic(c);
             else if (c is >= '぀' and <= 'ヿ') Kana++;
             else if (c is >= '㐀' and <= '鿿') Han++;
+            else if (DinoReader.Core.Hangul.IsHangul(c)) Hangul++;
             else if (c < 'ɐ') Latin++;
         }
 

@@ -14,6 +14,7 @@ public class LanguageRulesTests
     [InlineData("pl", "„")]
     [InlineData("uk", "«")]
     [InlineData("ja", "「")]
+    [InlineData("ko", "“")]
     public void For_picks_the_rules_by_the_primary_language_subtag(string language, string opening)
     {
         Assert.Equal(opening[0], LanguageRules.For(language).CurlyOpenQuote);
@@ -24,7 +25,7 @@ public class LanguageRulesTests
     [InlineData("")]
     [InlineData("en")]
     [InlineData("en-GB")]
-    [InlineData("ko")]
+    [InlineData("el")]
     public void For_falls_back_to_english(string? language)
     {
         Assert.Same(LanguageRules.English, LanguageRules.For(language));
@@ -134,7 +135,8 @@ public class LanguageRulesTests
     [Theory]
     [InlineData("pt-BR", "pt")]
     [InlineData("fa_IR", "fa")]
-    [InlineData("ko", "en")]
+    [InlineData("el", "en")]
+    [InlineData("ko-KR", "ko")]
     [InlineData("it", "it")]
     [InlineData("pl", "pl")]
     [InlineData("uk", "uk")]
@@ -170,6 +172,7 @@ public class LanguageRulesTests
     [InlineData("ذهب الولد إلى الحديقة وشاهد قطة كبيرة هناك.", "ar")]
     [InlineData("小明去了花园，看到一只大猫。", "zh")]
     [InlineData("太郎は庭へ行って、大きな猫を見ました。", "ja")]
+    [InlineData("소년은 정원에 가서 큰 고양이를 보았어요.", "ko")]
     public void The_script_and_common_words_tell_the_language(string text, string expected)
     {
         Assert.Equal(expected, ScriptLanguageGuesser.Guess(text));
