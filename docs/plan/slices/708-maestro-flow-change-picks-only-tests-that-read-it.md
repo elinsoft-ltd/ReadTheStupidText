@@ -1,7 +1,7 @@
 ### Slice 708 — A changed Maestro flow runs only the self-tests that read it
 **Product:** Shared
 
-*Planned (new 2026-12-22, owner ask during night 2026-12-21-2247; no outside waits).*
+*In progress (claimed).*
 
 **Untried:** none
 
