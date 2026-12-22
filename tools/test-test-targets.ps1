@@ -35,8 +35,8 @@ $dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj 
 # Slice 699 part E: the area groups' commands are long class lists, so they are read from the list by name.
 $testList = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') | ConvertFrom-Json
 function Get-GroupCommand([string]$Group) { return $testList.groups.$Group.command }
-# The self-tests run as one group per folder (the emulator folder as three) and shell, because one group passed the 10-minute cap; in the order pick prints them.
-$toolsSelftests = @('desktop-vm', 'emulator-build', 'emulator-lint', 'emulator-rest', 'phone', 'root' | ForEach-Object{ Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" })
+# The self-tests run as one group per folder (the emulator folder as five, the phone folder as two) and shell, because one group passed the 10-minute cap; in the order pick prints them.
+$toolsSelftests = @('desktop-vm', 'emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'root' | ForEach-Object{ Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" })
 $sharedDino = Get-GroupCommand 'shared-dino'
 $dinoScanners = Get-GroupCommand 'dino-scanners'
 $sharedGuards = Get-GroupCommand 'shared-guards'   # the Shared.Tests classes that scan src/: they run with every area group

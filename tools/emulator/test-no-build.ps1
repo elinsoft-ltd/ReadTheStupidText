@@ -48,7 +48,9 @@ try {
         $out = (& $engine -NoProfile -File (Join-Path $PSScriptRoot $case.Script) @($case.Args) 2>&1 | Out-String)
         Assert-Equal "$($case.Name): exit code" $script:EmulatorExitCacheMissed $LASTEXITCODE
         Assert-Equal "$($case.Name): prints the miss line" $true ($out -match 'cache missed for dino, key [0-9a-f]{12}: run install-debug\.ps1 -BuildOnly first')
-        Assert-Equal "$($case.Name): quick (no build)" $true ($sw.Elapsed.TotalSeconds -lt 180)
+        # Not a speed check: the exit code and the miss line above prove that no build ran. This only guards against a real build or a hang.
+        # run-flows lints every flow before it looks in the cache (about 190 s of its 195 s under Windows PowerShell 5.1 on a busy PC). 420 s stays under the runner's 600 s step cap.
+        Assert-Equal "$($case.Name): no real build or hang" $true ($sw.Elapsed.TotalSeconds -lt 420)
     }
     # -Rebuild with -NoBuild is a contradiction: refused at once with exit 6, even when the cache holds the build.
     $out = (& $engine -NoProfile -File (Join-Path $PSScriptRoot 'install-debug.ps1') -App dino -Rebuild -NoBuild 2>&1 | Out-String)
