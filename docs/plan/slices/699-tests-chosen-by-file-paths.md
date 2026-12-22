@@ -205,6 +205,8 @@ Session decision (2026-12-22, part E review): the `Shared.Tests` classes that sc
 
 Session decision (2026-12-22, part E): the single group `tools-selftests` passed the 10-minute group cap (exit 124), so it is now twelve groups (the emulator folder alone takes about 755 s in Windows PowerShell 5.1, so it is three: `tools-selftests-emulator-build-<shell>` with `-Only build`, `-emulator-lint-<shell>` with `-Only lint-flows.ps1`, `-emulator-rest-<shell>` chaining one `-Only` call per other script with `&&`; the other folders are one group per shell: `tools-selftests-<folder>-<shell>` for `desktop-vm`, `phone` and `root` (`tools/test-*.ps1`) in `pwsh` and `powershell`, each `run-selftests-ci-form.ps1 -Shell <shell> -Only ./tools/<folder>/`, root: `./tools/test-`). Every line that ran the old group runs all twelve, the cap and the self-tests are unchanged, and `.github/scripts/test-map-selftests.test.mjs` fails when a workflow step is in no group (or two) for a shell. `tools-selftests.yml`'s `scope` job now greps the prefix (CI itself runs the workflow steps as before).
 
+Session decision (2026-12-22, part E): the CI job `selftests` of `tools-selftests.yml` has a 25-minute limit (was 15): its `powershell` leg was cancelled at 15m05s on PR 2363, and successful runs took 8 to 15 minutes.
+
 *Changed while building:* the self-test group was split because one group passed `test-map.mjs`'s 10-minute cap. The closest of the new groups to the cap is `tools-selftests-phone-pwsh`: 555 s of 600 s (Windows PowerShell: 98 s; the cause of the difference was not checked).
 
 #### From review
