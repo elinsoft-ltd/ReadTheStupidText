@@ -1,7 +1,7 @@
 ### Slice 702 — Dino: delete the code nothing calls, together with its tests
 **Product:** Dino
 
-*In progress (new 2026-12-21; no outside waits): part A built 2026-12-22, part B planned.*
+*Built 2026-12-22, merged: part A as PR #2390 (9d6405f8e), part B as PR #2392 (ddeccf318).*
 
 **Untried:** none
 
@@ -61,8 +61,7 @@ Owner, 2026-12-21, on whether this code needs a decision before it goes: "if the
 - Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s702b-check.md`): "still describe the removed `...Click` twins" - rated small, not fixed here.
 
 #### Small review findings (not fixed)
-- src/Dino/DinoReader.App/CLAUDE.md:118 the folder rule still names `LocalizedUiClickTests`, which part B deleted (reviews/s702b-high.md #1)
-- src/Dino/DinoReader.App/App.xaml.cs:36 this comment and the older comments in `AppResources*.resx` still describe the removed `...Click` twins (reviews/s702b-high.md #2)
+- 2 lines, moved to docs/plan/small-findings.md
 
 **Not in this slice.**
 - The test classes of shared code that only RTST reaches (about 165 tests by the audit's estimate: updates, voice pack setup, OCR, documents, speech): the RTST code stays in the repo (root `CLAUDE.md`), so its tests stay. Slice 699 part E stops them running for Dino changes.
@@ -108,12 +107,4 @@ Kept: `PictureTextBook.SortNaturally` has a caller (`tools/dino/DinoReader.BookB
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/CLAUDE.md:90` The rewritten rule names the removed Grown-ups pill for `ChipRoom`, which measures the "Unlocked" chip (`reviews/702a-high.md` #1)
-- `src/Dino/DinoReader.Core/FlavourWords.cs:9` Doc comments here and in `AnimalGuessAge.cs:8` still point to the deleted `FlavourGuess` (`reviews/702a-high.md` #2)
-- `src/Dino/DinoReader.Core/LanguageRules.cs:64` `FlavourWords` and every language's word list are now unread data (`reviews/702a-high.md` #3)
-- `src/Dino/DinoReader.Core/PageDraft.cs:34` `PageDraft`/`PageReading` now have callers only in tests, and some of their tests went with `StoryDraftTests.cs` (`reviews/702a-high.md` #4)
-- `src/Dino/DinoReader.Core/VoiceFlavour.cs:61` `VoiceFlavours.ShapeOf` and `FlavourShape` have no caller in `src`; only tests use them (`reviews/702a-high.md` #5)
-- `src/Dino/DinoReader.Core/Story.cs:113` `Story.NewOwnBook` has no caller and no test (`reviews/702a-high.md` #6)
-- `.github/scripts/check-reader-schema.mjs:24` Missing space where `ScriptLanguageGuesser` was removed; same at `check-reader-schema.test.mjs:47` (`reviews/702a-high.md` #7)
-- `.github/scripts/test-map.mjs:420` `run` can exit 0 and print the record path although the record was not saved (`reviews/702a-check.md` #1)
-- `.github/scripts/test-map.mjs:464` `runGroups` is 31 lines, over the 3-30 line method rule (`reviews/702a-check.md` #2)
+- 9 lines, moved to docs/plan/small-findings.md
