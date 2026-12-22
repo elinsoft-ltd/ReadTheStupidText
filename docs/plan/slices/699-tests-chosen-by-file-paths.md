@@ -1,7 +1,7 @@
 ### Slice 699 — The tests to run are chosen from one list of folders and files, on the PC and in CI
 **Product:** Shared
 
-*In progress: parts A (PR 2351), B (PR 2352), D (PR 2353) and C (PR 2356) merged 2026-12-21 (`git log origin/main`: merge commit f37e24559 for PR 2356). Parts E and F planned 2026-12-21 (new, from the test audit): the list still picked whole test projects, so one changed app file ran 5,057 test methods. Part E built 2026-12-22, not merged; part F remains.*
+*In progress: parts A (PR 2351), B (PR 2352), D (PR 2353) and C (PR 2356) merged 2026-12-21 (`git log origin/main`: merge commit f37e24559 for PR 2356). Parts E and F planned 2026-12-21 (new, from the test audit): the list still picked whole test projects, so one changed app file ran 5,057 test methods. Part E merged (PR 2363); part F built (PR 2370), the CI check of a store-file-only pull request is still owed.*
 
 *Cleanup check 2026-12-21: keep open, not started. PR #2340 merged 2026-12-21T11:59Z (`gh pr view 2340`), so that start condition is met. Still open: ClaudeSkills Slice 559 is planned and `skills/test-map/` is not on its `origin/main`; Slice 697 is planned, not started. `.github/scripts/test-map.mjs` and `.claude/test-map.json` are not on `origin/main`. The *Why* claims hold: `$testRules` and the added-suite rule are in `tools/test-targets.ps1`, `testSuites()` and `LINKED_TEST_FILES` in `ship-targets.mjs` (lines 312, 298), `tests.yml:100` runs `ship-targets.mjs --local --tests`.*
 
@@ -238,9 +238,42 @@ Session decision (2026-12-22, part E): the CI job `selftests` of `tools-selftest
 **Touches, part F:** `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/CLAUDE.md`
 **Waits for:** E
 
-- [ ] **F1.** `dinoreader.yml`'s `test` job and `tests.yml`'s `shared` job run the picked groups' commands from the list (today each runs its whole project when its output is true): `ship-targets.mjs --pick-outputs` passes the picked group names, and the job runs each one's `command`. A pull request that changes one store file runs the store group and `dino-scanners` only.
-- [ ] **F2.** The whole of `DinoReader.Tests` and `Shared.Tests` still runs once before a release is cut from `main`: read `release-dino.yml` and the workflows it calls and write here which job does it; if none does, add it to the release run (not to pull requests). This is what catches a test the area lines missed.
-- [ ] **F3.** Tests in `ship-targets.test.mjs` on the real list: a store file picks the store group and `dino-scanners`; `PurchasesRegistration.cs` and `MauiProgram.cs` pick `dino-scanners` and their narrow group and no shared group; an unmatched app file picks the whole suite; a `src/Shared/**` file picks all of `shared-tests`.
+- [x] **F1.** `dinoreader.yml`'s `test` job and `tests.yml`'s `shared` job run the picked groups' commands from the list (today each runs its whole project when its output is true): `ship-targets.mjs --pick-outputs` passes the picked group names, and the job runs each one's `command`. A pull request that changes one store file runs the store group and `dino-scanners` only.
+- [x] **F2.** The whole of `DinoReader.Tests` and `Shared.Tests` still runs once before a release is cut from `main`: read `release-dino.yml` and the workflows it calls and write here which job does it; if none does, add it to the release run (not to pull requests). This is what catches a test the area lines missed.
+- [x] **F3.** Tests in `ship-targets.test.mjs` on the real list: a store file picks the store group and `dino-scanners`; `PurchasesRegistration.cs` and `MauiProgram.cs` pick `dino-scanners` and their narrow group and no shared group; an unmatched app file picks the whole suite; a `src/Shared/**` file picks all of `shared-tests`.
+
+*Built (part F).*
+- `ship-targets.mjs --pick-outputs` also prints `shared_groups` and `dinotests_groups`; the new `--run-groups <job>` runs each named group's `command` from the list (repo root, default shell, as `test-map.mjs` does) with `--configuration Release` added, all of them even after a failure, with no 10-minute cap. Each job has two steps: the whole project (unchanged command) unless a successful `select` named groups, else the named groups. An empty value means the whole project: its whole group was picked (`dino-tests`, `shared-tests`), `select` did not succeed, or the run is not a pull request.
+- Area and registration files: `shared` runs only `shared-guards` for them and `shared-windows` no longer starts (no test there reads Dino files). This ends part E's "CI stays as it was". An unmatched `DinoReader.App` or `DinoReader.Core` file now runs `shared-dino` in place of the whole `Shared.Tests`, and still `shared-windows`, because the list says so.
+- **F2 answer:** the release run already runs both whole projects, so nothing was added. `release-dino.yml` job `shared` calls `release-shared.yml`, whose `shared-test` job calls `tests.yml` (`suite: shared`: the whole `Shared.Tests` and `Shared.Windows.Tests`) and whose `dinoreader` job calls `dinoreader.yml` (the whole `DinoReader.Tests`). Both run for every Dino app target, `release-draft` needs `shared-test` to succeed and `dinoreader` not to fail, and in a push or hand run `select` is skipped, which takes the whole-project step.
+- Not yet verified in CI: no workflow has run the picked-groups step. This pull request changes workflow files, which picks the whole projects, so the Verification line's "one pull request that changes only a store file" is owed to the first such pull request. Locally `--run-groups` passed in Release for `shared-guards` (79 cases) and `dino-wiring` (21 cases).
+- `StoreClientQuickSwitchWiringTests.TheGrownUpsOwnCancel_IsNotASwitch` failed once (expected Cancelled, got QuickSwitched); its class then passed 9/9 and the full `dino-tests` rerun passed. No .NET code changed. That first `dino-tests` run took 599.8 s of the 600 s group cap.
+
+#### From review (part F)
+- review read: D:/ReadTheStupidText-worktrees/reviews/699f-high.md findings 5/5 "A broken group command merges green and fails a later, unrelated PR."
+- review read: D:/ReadTheStupidText-worktrees/reviews/699f-check.md findings 1/1 "area group would go to the Ubuntu"
+- Applied: `reviews/699f-high.md` #1 (the `shared` job now matches every `shared-*` group except `shared-windows-tests`).
+- Skipped #2 (`reviews/699f-high.md`): "A broken group command merges green and fails a later, unrelated PR." - small and not promoted; left open.
+- Skipped #3 (`reviews/699f-high.md`): "A PR touching many areas can run longer than the whole project did." - small and not promoted; left open.
+- Skipped #4 (`reviews/699f-high.md`): "No test holds that a failed group command fails the step." - small and not promoted; left open.
+- Skipped #5 (`reviews/699f-high.md`): "The new rule is written as slice history inside one very long paragraph." - small and not promoted; left open.
+- Skipped #1 (`reviews/699f-check.md`): "A later `shared-windows-*` area group would go to the Ubuntu `shared` job, not `shared-windows`." - small and not promoted; left open.
+
+#### Small review findings (not fixed) (part F)
+- `.github/scripts/ship-targets.mjs:337` a broken group command merges green and fails a later, unrelated PR (reviews/699f-high.md #2).
+- `.github/scripts/ship-targets.mjs:570` a PR touching many areas can run longer than the whole project did (reviews/699f-high.md #3).
+- `.github/scripts/ship-targets.test.mjs:214` no test holds that a failed group command fails the step (reviews/699f-high.md #4).
+- `.github/CLAUDE.md:140` the new rule is written as slice history inside one very long paragraph (reviews/699f-high.md #5).
+- `.github/scripts/ship-targets.mjs:304` a later `shared-windows-*` area group would go to the Ubuntu `shared` job, not `shared-windows` (reviews/699f-check.md #1).
+
+## Review (part F)
+
+- `D:/ReadTheStupidText-worktrees/reviews/699f-high.md` (high): 1 important, fixed; 4 small, left.
+- `D:/ReadTheStupidText-worktrees/reviews/699f-check.md` (check pass): 0 important; 1 small, left.
+- No device check applies (CI only). Checks: `test-map.mjs run`, control-chars, line-endings and actionlint exit 0.
+
+#### Not yet verified
+- [session] After merge: open a scratch pull request that changes only one Dino store file, read in its checks that the store group and `dino-scanners` ran and nothing else from `DinoReader.Tests`, close it.
 
 **Verification.**
 - Parts E and F: `node .github/scripts/test-map.mjs check` and `node .github/scripts/test-map-areas.mjs` exit 0; `node --test .github/scripts/test-map-areas.test.mjs .github/scripts/ship-targets.test.mjs` pass; the E6 numbers are in this file; one pull request that changes only a store file shows in its checks that the store group and the scanners ran and nothing else from `DinoReader.Tests`.

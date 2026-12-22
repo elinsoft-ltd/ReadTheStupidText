@@ -93,6 +93,7 @@ jobs:
     outputs:
       shared: ${{ steps.pick.outputs.shared }}
       sharedwindows: ${{ steps.pick.outputs.sharedwindows }}
+      shared_groups: ${{ steps.pick.outputs.shared_groups }}
       dinocontent: ${{ steps.pick.outputs.dinocontent }}
     steps:
       - name: Checkout
@@ -166,8 +167,16 @@ jobs:
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
 
+      # Slice 699 part F: the whole project, unless a successful `select` named narrower groups (fail closed: a release, a hand run and a red `select` run it all).
       - name: Run shared unit tests
+        if: needs.select.result != 'success' || needs.select.outputs.shared_groups == ''
         run: dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj --configuration Release
+
+      - name: Run the picked shared test groups
+        if: needs.select.result == 'success' && needs.select.outputs.shared_groups != ''
+        env:
+          TEST_GROUPS: ${{ needs.select.outputs.shared_groups }}
+        run: node .github/scripts/ship-targets.mjs --run-groups shared
 
   # Slice 615: the small part that needs Infrastructure's Windows target (the WinRT readers, ClipboardReader, the sherpa-onnx native load on
   # Windows). Selected and gating exactly like `shared`: release-shared.yml's `shared-test` needs every job of this workflow to succeed.
