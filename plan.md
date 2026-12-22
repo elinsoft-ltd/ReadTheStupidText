@@ -44,6 +44,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 672 | Dino: name the 700 to 1600 ms main-thread stalls on the Store page and after a background return, in a Release build | parked: outside: the owner says when it goes on (owner, 2026-12-22: "If by 16.45 they were still running, park them"; since 2026-12-22); built and reviewed, saved unmerged in draft PR #2372; lacks a passing iOS simulator measuring run | | | [672](docs/plan/slices/672-dino-name-store-page-and-background-return-stalls.md) |
 | 704 | Dino: the small review findings left open since Slice 664 | parked: outside: the owner says when it goes on (owner, 2026-12-22: "park 704"; since 2026-12-22); parts B and E have saved, unmerged work in draft PRs #2375 and #2380; part A waits for Slice 702 part A | | | [704](docs/plan/slices/704-dino-small-review-findings.md) |
 | 706 | Dino: the caption card on the upright reading page cuts the next line in half | planned (new 2026-12-22; no outside waits) | | | [706](docs/plan/slices/706-dino-reading-page-caption-card-cuts-next-line.md) |
+| 709 | Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes | planned (new 2026-12-22, owner ask; no outside waits; same page as Slice 701 part C) | | | [709](docs/plan/slices/709-dino-notify-yes-does-not-wait.md) |
 
 ### Notes
 
