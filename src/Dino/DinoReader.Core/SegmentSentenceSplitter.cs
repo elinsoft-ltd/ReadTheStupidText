@@ -35,7 +35,7 @@ public static class SegmentSentenceSplitter
     private static void AddPieces(List<SplitSegment> result, Segment segment, string story, IReadOnlyList<SentenceSpan> sentences)
     {
         int textStart = SegmentTextLocator.TextStart(story, segment);
-        List<int> cuts = IsExactSlice(story, segment, textStart) ? CutsIn(sentences, textStart, textStart + segment.Text.Length) : [];
+        List<int> cuts = IsExactSlice(story, segment, textStart) ? CutsIn(sentences, story, textStart, textStart + segment.Text.Length) : [];
         if (cuts.Count == 0)
         {
             result.Add(new SplitSegment(segment, textStart));
@@ -75,7 +75,7 @@ public static class SegmentSentenceSplitter
         && string.CompareOrdinal(story, textStart, segment.Text, 0, segment.Text.Length) == 0;
 
     // The sentence starts strictly inside the text range (the first sentence start at its edge is no cut).
-    private static List<int> CutsIn(IReadOnlyList<SentenceSpan> sentences, int from, int to)
+    private static List<int> CutsIn(IReadOnlyList<SentenceSpan> sentences, string story, int from, int to)
     {
         var cuts = new List<int>();
         for (int i = FirstStartAfter(sentences, from); i < sentences.Count && sentences[i].Start < to; i++)
@@ -83,7 +83,20 @@ public static class SegmentSentenceSplitter
             cuts.Add(sentences[i].Start);
         }
 
-        return cuts;
+        return cuts.Concat(PageStartsIn(story, from, to)).Distinct().Order().ToList();
+    }
+
+    // A page turn ends a sentence (Slice 695): where the text of a piece runs over one, the next page's words start a piece of their own.
+    private static IEnumerable<int> PageStartsIn(string story, int from, int to)
+    {
+        for (int at = story.IndexOf(Story.PageSeparator, from, to - from, StringComparison.Ordinal); at >= 0 && at < to; at = story.IndexOf(Story.PageSeparator, at + Story.PageSeparator.Length, Math.Max(0, to - at - Story.PageSeparator.Length), StringComparison.Ordinal))
+        {
+            int start = at + Story.PageSeparator.Length;
+            if (start > from && start < to)
+            {
+                yield return start;
+            }
+        }
     }
 
     private static int FirstStartAfter(IReadOnlyList<SentenceSpan> sentences, int position)

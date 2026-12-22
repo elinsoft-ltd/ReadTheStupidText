@@ -25,13 +25,21 @@
 **Added 2026-12-21 (owner, Jack and the Beanstalk page 5: "why it says twice that jack goft? it is the same person. 1 time is enough").** Page 5 reads «جَک گفت. سلام مُرغ کوچولو. جَک گفت. گم شدی؟»: the second speaker line is page 6's, pulled back over the page turn (item 2 puts it on page 6). Item 2's test also checks that page 5 holds one «جَک گفت.». **Decision (owner, 2026-12-21, run-all-waves start question): drop it.** When the same speaker goes on talking on the next page, that page starts straight with the words, with no second «جَک گفت.»; build it with item 2 and test it on page 6.
 
 **Work items**
-- [ ] 1. `SpeakerFirst`: a dialogue tag that ends with a continuing mark and is followed by an opening quote is the tag of the quote after it; it is never moved in front of the quote before it. Test with the Freddy page 11 line (expected order: asked Tummy, A clog?, A flip-flop?, Said Freddy, Oh!, Wait!, Now I know!).
-- [ ] 2. A page break ends the sentence: no piece of the next page shares a sentence with the page before, in the splitter and in the join. Test with Freddy pages 6 and 7 and Jack pages 5 and 6.
+- [x] 1. `SpeakerFirst`: a dialogue tag that ends with a continuing mark and is followed by an opening quote is the tag of the quote after it; it is never moved in front of the quote before it. Test with the Freddy page 11 line (expected order: asked Tummy, A clog?, A flip-flop?, Said Freddy, Oh!, Wait!, Now I know!).
+- [x] 2. A page break ends the sentence: no piece of the next page shares a sentence with the page before, in the splitter and in the join. Test with Freddy pages 6 and 7 and Jack pages 5 and 6.
 - [ ] 3. Raise `ReaderSchema.Version`; update `SpeakerFirstBaseline.txt`; run `join-audio` for the books whose order changes (at least freddy-and-the-slipper and jack-and-the-beanstalk; `check-speaker-first` names the rest) and `check-audio` for them; save through the content store (`content.mjs push`).
-- [ ] 4. `ShippedTitles.ForBook`: the shelf shows a downloaded store book's title from the book's own titles (the installed listing's `titles`), the code table only for a book that has none; correct or drop the Farsi rows of the three books. Android and iOS and Windows share this code; one test on the title choice.
+- [x] 4. `ShippedTitles.ForBook`: the shelf shows a downloaded store book's title from the book's own titles (the installed listing's `titles`), the code table only for a book that has none; correct or drop the Farsi rows of the three books. Android and iOS and Windows share this code; one test on the title choice.
 
 **Verification**
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (SpeakerFirstTests, ReaderSchemaTests, the title test).
 - `dump-sentences freddy-and-the-slipper --lang fa`: page 6 holds one speaker line before «اممم... نه.», page 7 starts with «فِرِدی یواشکی گفت.» then «فهمیدم!», page 11 reads Tummy's two questions before «فِرِدی گفت،».
 - `check-audio freddy-and-the-slipper jack-and-the-beanstalk` prints no gap.
 - On a phone (Android and iOS), Freddy in Farsi: pages 6, 7 and 11 are heard in that order, and the shelf shows «فِرِدی و دمپایی روفرشی».
+
+**Not yet verified (cloud build, 2026-12-22)**
+- Item 3 is open: only the `ReaderSchema.Version` bump (1 to 2) is done, with its `tools/dino/reader-schema/versions.json` row (step 3 of the skill; a file outside the Touches line, needed by `check-reader-schema.mjs`). `SpeakerFirstBaseline.txt`, `join-audio`, `check-audio`, the compatibility lists and `content.mjs push` need the private book content (owner's PC).
+- The `dump-sentences` and phone checks above were not run (no book content, no device).
+- Item 2: the join and the splitter stop at a page turn (`SpeakerFirst`, `SegmentSentenceSplitter`); the sentence numbers `StorySentences.Build` hands out still run over a page turn (that file is not on the Touches line), so the highlight sentence of a piece after a turn may still equal the one before it.
+- Item 2 drop rule: the second speaker line of the next page is dropped only when the same speaker goes on and the line is the very same text as the previous page's last speaker line (Jack: "said Jack."); Freddy page 7 keeps "whispered Freddy.".
+- Item 4: the shelf and reading screen already take the book's own table first (`ShelfTitleChoice`, `StoryTranslator.TitleAsync`); the code table is the fallback. X Marks the Treasure! fa is now «ایکس جای گنج رو نشون می‌ده!»; Freddy's fa row was already right; Jack's fa row is unchanged (no corrected wording in the slice).
+- Cloud test run: the bump makes 72 more `DinoReader.Tests` fail (fixtures that list packs with schema version 1: AudioPackStoreTests, ShelfAudioPlanTests, FreePreviewTests, AudioPackDueTests and others); those files are outside the Touches line and are not changed. 280 tests fail with or without the change (private book content missing here).

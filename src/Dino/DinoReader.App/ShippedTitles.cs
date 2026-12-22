@@ -341,7 +341,7 @@ public static class ShippedTitles
 			["da"] = "X markerer skatten!",
 			["de"] = "Beim X liegt der Schatz!",
 			["es"] = "¡La X marca el tesoro!",
-			["fa"] = "ایکس یعنی گنج!",
+			["fa"] = "ایکس جای گنج رو نشون می‌ده!",
 			["fi"] = "X merkitsee aarteen paikan!",
 			["fr"] = "X marque le trésor !",
 			["it"] = "La X segna il tesoro!",

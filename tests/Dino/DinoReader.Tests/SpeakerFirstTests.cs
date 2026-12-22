@@ -33,6 +33,12 @@ public class SpeakerFirstTests
             return this;
         }
 
+        public Layout Page()
+        {
+            _text.Append("\n\n");
+            return this;
+        }
+
         public IReadOnlyList<SentenceSpan> Sentences(params int[] lastPieceOfEach)
         {
             var spans = new List<SentenceSpan>();
@@ -369,5 +375,55 @@ public class SpeakerFirstTests
 
         Assert.Equal(["Q1", "T.", "Q2"], Shown(Regroup(layout, language, 1, 2)));
         Assert.False(SpeakerFirst.Applies(language));
+    }
+
+    // Slice 695 item 1: Freddy and the Slipper page 11, `"A clog?" asked Tummy. "A flip-flop?" Said Freddy, "Oh! Wait! Now I know!`.
+    [Theory]
+    [InlineData(SpeakerFirst.Persian)]
+    [InlineData(SpeakerFirst.Arabic)]
+    public void A_tag_before_a_quote_of_another_speaker_stays_in_front_of_it(string language)
+    {
+        Layout layout = new Layout().Quote("T-A clog?", "A clog?", "Tummy").Tag("T-asked Tummy.", "asked Tummy.")
+            .Quote("T-A flip-flop?", "A flip-flop?", "Tummy").Tag("T-Said Freddy,", "Said Freddy,")
+            .Quote("T-Oh!", "Oh!", "Freddy").Quote("T-Wait!", "Wait!", "Freddy").Quote("T-Now I know!", "Now I know!", "Freddy");
+
+        IReadOnlyList<SplitSegment> result = Regroup(layout, language, 1, 3, 6);
+
+        Assert.Equal(["T-asked Tummy.", "T-A clog?", "T-A flip-flop?", "T-Said Freddy,", "T-Oh!", "T-Wait!", "T-Now I know!"], Texts(result));
+        Assert.Equal(["T-asked Tummy:", "T-A clog?", "T-A flip-flop?", "T-Said Freddy,", "T-Oh!", "T-Wait!", "T-Now I know!"], Shown(result));
+    }
+
+    // Slice 695 item 2: Freddy pages 6 and 7: the sentence that runs over the page turn.
+    [Fact]
+    public void A_page_turn_ends_the_sentence_so_no_tag_moves_across_it()
+    {
+        Layout layout = new Layout().Tag("T-Said Freddy,", "Said Freddy,").Quote("T-Er...", "Er...", "Freddy").Quote("T-not.", "not.", "Freddy").Page()
+            .Quote("T-I know!", "I know!", "Freddy").Tag("T-whispered Freddy.", "whispered Freddy.");
+
+        IReadOnlyList<SplitSegment> result = Regroup(layout, SpeakerFirst.Persian, 2, 4);
+
+        Assert.Equal(["T-Said Freddy,", "T-Er...", "T-not.", "T-whispered Freddy:", "T-I know!"], Shown(result));
+    }
+
+    // Slice 695, owner 2026-12-21: Jack pages 5 and 6, one «Jack said» when the same speaker goes on talking on the next page.
+    [Fact]
+    public void The_same_speaker_going_on_over_a_page_turn_gets_no_second_speaker_line()
+    {
+        Layout layout = new Layout().Quote("T-Hello little hen,", "Hello little hen,", "Jack").Tag("T-said Jack.", "said Jack.").Quote("T-Are you lost?", "Are you lost?", "Jack").Page()
+            .Quote("T-I think she lives up in the clouds,", "I think she lives up in the clouds,", "Jack").Tag("T-said Jack.", "said Jack.");
+
+        IReadOnlyList<SplitSegment> result = Regroup(layout, SpeakerFirst.Persian, 1, 2, 4);
+
+        Assert.Equal(["T-said Jack:", "T-Hello little hen,", "T-Are you lost?", "T-I think she lives up in the clouds,"], Shown(result));
+        Assert.Single(result, p => p.Segment.Text == "T-said Jack.");
+    }
+
+    [Fact]
+    public void A_new_speaker_after_a_page_turn_keeps_its_speaker_line()
+    {
+        Layout layout = new Layout().Quote("T-Hello,", "Hello,", "Jack").Tag("T-said Jack.", "said Jack.").Page()
+            .Quote("T-Hi,", "Hi,", "Hen").Tag("T-said Hen.", "said Hen.");
+
+        Assert.Equal(["T-said Jack:", "T-Hello,", "T-said Hen:", "T-Hi,"], Shown(Regroup(layout, SpeakerFirst.Persian, 1, 3)));
     }
 }

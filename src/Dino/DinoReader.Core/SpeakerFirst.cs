@@ -184,9 +184,9 @@ public static class SpeakerFirst
             return AddPlain(moves, first, first);
         }
 
-        int quoteEnd = SameSpeakerEnd(pieces, first);
-        int tagEnd = TagEnd(pieces, quoteEnd, sentences);
-        if (tagEnd == quoteEnd)
+        int quoteEnd = SameSpeakerEnd(pieces, first, text);
+        int tagEnd = TagEnd(pieces, quoteEnd, sentences, text);
+        if (tagEnd == quoteEnd || IntroducesNextQuote(pieces, tagEnd, first, text))
         {
             return AddPlain(moves, first, quoteEnd);
         }
@@ -201,12 +201,12 @@ public static class SpeakerFirst
         var tags = new List<int>(Enumerable.Range(quoteEnd + 1, tagEnd - quoteEnd));
         var quotes = new List<int>(Enumerable.Range(first, quoteEnd - first + 1));
         int last = tagEnd;
-        while (EndsWithComma(pieces[last].Segment, text) && FollowingQuote(pieces, last, first) is { } next)
+        while (EndsWithComma(pieces[last].Segment, text) && FollowingQuote(pieces, last, first, text) is { } next)
         {
-            int nextEnd = SameSpeakerEnd(pieces, next);
+            int nextEnd = SameSpeakerEnd(pieces, next, text);
             quotes.AddRange(Enumerable.Range(next, nextEnd - next + 1));
             last = nextEnd;
-            int secondTag = TagEnd(pieces, nextEnd, sentences);
+            int secondTag = TagEnd(pieces, nextEnd, sentences, text);
             if (secondTag == nextEnd || StorySentences.IndexAt(sentences, pieces[nextEnd + 1].Segment.SourceStart) != tagSentence)
             {
                 break;
@@ -217,6 +217,11 @@ public static class SpeakerFirst
         }
 
         (List<int> front, List<int> action) = OrderTags(tags, pieces);
+        if (RepeatsSpeakerAcrossPage(pieces, first, tags, text))
+        {
+            front = [];
+        }
+
         moves.AddRange(front.Select(k => new Move(k, EndsWithColon: k == front[^1])));
         moves.AddRange(quotes.Select(k => new Move(k)));
         moves.AddRange(action.Select(k => new Move(k)));
@@ -233,10 +238,11 @@ public static class SpeakerFirst
     }
 
     // The quote of the same speaker that follows the tag directly, or null.
-    private static int? FollowingQuote(IReadOnlyList<SplitSegment> pieces, int tagEnd, int first)
+    private static int? FollowingQuote(IReadOnlyList<SplitSegment> pieces, int tagEnd, int first, string text)
     {
         int next = tagEnd + 1;
         bool follows = next < pieces.Count
+            && !PageBreakBetween(pieces, tagEnd, next, text)
             && pieces[next].Segment.Kind == SegmentKind.Quote
             && pieces[next].Segment.CharacterId == pieces[first].Segment.CharacterId;
         return follows ? next : null;
@@ -249,10 +255,12 @@ public static class SpeakerFirst
     }
 
     // The last quote piece of the same speaker that follows without anything between.
-    private static int SameSpeakerEnd(IReadOnlyList<SplitSegment> pieces, int first)
+    // A page turn stops it (Slice 695): the next page's quote is a line of its own.
+    private static int SameSpeakerEnd(IReadOnlyList<SplitSegment> pieces, int first, string text)
     {
         int end = first;
-        while (end + 1 < pieces.Count && pieces[end + 1].Segment.Kind == SegmentKind.Quote && pieces[end + 1].Segment.CharacterId == pieces[first].Segment.CharacterId)
+        while (end + 1 < pieces.Count && pieces[end + 1].Segment.Kind == SegmentKind.Quote && pieces[end + 1].Segment.CharacterId == pieces[first].Segment.CharacterId
+            && !PageBreakBetween(pieces, end, end + 1, text))
         {
             end++;
         }
@@ -261,16 +269,62 @@ public static class SpeakerFirst
     }
 
     // The narration pieces that finish the quote's own sentence are its dialogue tag (the same rule the animal sounds use).
-    private static int TagEnd(IReadOnlyList<SplitSegment> pieces, int quoteEnd, IReadOnlyList<SentenceSpan> sentences)
+    // A page turn ends the sentence (Slice 695): a narration piece on the next page is never this quote's tag.
+    private static int TagEnd(IReadOnlyList<SplitSegment> pieces, int quoteEnd, IReadOnlyList<SentenceSpan> sentences, string text)
     {
         int sentence = StorySentences.IndexAt(sentences, pieces[quoteEnd].Segment.SourceEnd - 1);
         int last = quoteEnd;
-        while (sentence >= 0 && last + 1 < pieces.Count && pieces[last + 1].Segment.Kind == SegmentKind.Narration && pieces[last + 1].Segment.SourceStart < sentences[sentence].End)
+        while (sentence >= 0 && last + 1 < pieces.Count && pieces[last + 1].Segment.Kind == SegmentKind.Narration && pieces[last + 1].Segment.SourceStart < sentences[sentence].End && !PageBreakBetween(pieces, last, last + 1, text))
         {
             last++;
         }
 
         return last;
+    }
+
+    // Whether the story text between the end of piece <paramref name="a"/> and the start of piece <paramref name="b"/> holds a page break.
+    private static bool PageBreakBetween(IReadOnlyList<SplitSegment> pieces, int a, int b, string text)
+    {
+        int from = Math.Min(pieces[a].Segment.SourceEnd, text.Length);
+        int to = Math.Clamp(pieces[b].Segment.SourceStart, from, text.Length);
+        return text.AsSpan(from, to - from).Contains(Story.PageSeparator.AsSpan(), StringComparison.Ordinal);
+    }
+
+    // Slice 695: a tag ending with a continuing mark, followed by the opening quote of another speaker, is the tag of the quote after it: it stays where it is written.
+    private static bool IntroducesNextQuote(IReadOnlyList<SplitSegment> pieces, int tagEnd, int first, string text)
+    {
+        Segment tag = pieces[tagEnd].Segment;
+        int next = tagEnd + 1;
+        if (!EndsWithComma(tag, text) || next >= pieces.Count || pieces[next].Segment.Kind != SegmentKind.Quote || PageBreakBetween(pieces, tagEnd, next, text))
+        {
+            return false;
+        }
+
+        return pieces[next].Segment.CharacterId != pieces[first].Segment.CharacterId;
+    }
+
+    // Slice 695 (owner 2026-12-21): the same speaker goes on talking on the next page with the very same speaker line (Jack pages 5 and 6), so that page starts with the words and no second speaker line.
+    private static bool RepeatsSpeakerAcrossPage(IReadOnlyList<SplitSegment> pieces, int first, List<int> tags, string text) =>
+        first > 0
+        && pieces[first - 1].Segment.Kind == SegmentKind.Quote
+        && pieces[first - 1].Segment.CharacterId == pieces[first].Segment.CharacterId
+        && PageBreakBetween(pieces, first - 1, first, text)
+        && tags.All(k => !pieces[k].ActionPart)
+        && LastTagOnPreviousPage(pieces, first, text) is { } before
+        && Collapse(string.Concat(tags.Select(k => pieces[k].Segment.Text + " "))).Trim(TagStops.ToCharArray()) == before;
+
+    // The speaker line the previous page ended with (its last narration piece, trimmed of its stop), or null when that page has none.
+    private static string? LastTagOnPreviousPage(IReadOnlyList<SplitSegment> pieces, int first, string text)
+    {
+        for (int k = first - 1; k >= 0 && (k == first - 1 || !PageBreakBetween(pieces, k, k + 1, text)); k--)
+        {
+            if (pieces[k].Segment.Kind == SegmentKind.Narration)
+            {
+                return Collapse(pieces[k].Segment.Text).Trim(TagStops.ToCharArray());
+            }
+        }
+
+        return null;
     }
 
     private static bool EndsWithComma(Segment tag, string text)
