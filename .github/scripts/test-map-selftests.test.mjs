@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { pick } from './test-map.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const list = JSON.parse(read('.claude/test-map.json'));
@@ -60,12 +61,37 @@ test('only the known steps are left out of the local run', () => {
     assert.deepEqual(steps.filter((s) => s.skipped).map((s) => s.name), NOT_REPRODUCED);
 });
 
-test('a line that picks a self-test group picks all of them', () => {
+// Slice 708: a `.maestro/<folder>/...` line names only the groups whose scripts read that flow; the catch-all `.maestro/**` still names all.
+const isNarrowFlowLine = (line) => line.path.startsWith('.maestro/') && line.path !== '.maestro/**';
+
+test('a line that picks a self-test group picks all of them, except the lines of single flows', () => {
     const all = groups.map((g) => g.name).sort();
-    const picking = list.rules.filter((line) => (line.run ?? line.add ?? line.only ?? []).some((g) => g.startsWith(PREFIX)));
-    assert.ok(picking.length > 0);
+    const picking = list.rules.filter((line) => !isNarrowFlowLine(line) && (line.run ?? line.add ?? line.only ?? []).some((g) => g.startsWith(PREFIX)));
+    assert.ok(picking.some((line) => line.path === '.maestro/**'));
     for (const line of picking) {
         const picked = (line.run ?? line.add ?? line.only).filter((g) => g.startsWith(PREFIX)).sort();
         assert.deepEqual(picked, all, line.path);
     }
 });
+
+// Slice 708: what each changed flow picks, as folders of the groups ('emulator-lint' stands for its powershell and pwsh groups).
+const EVERY_FLOW = ['emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild'];
+const EVERY_FOLDER = ['desktop-vm', ...EVERY_FLOW, 'emulator-rest', 'phone', 'phonerun', 'root'];
+const picked = (file) => pick(list, [file]).groups.map((g) => g.group).filter((g) => g.startsWith(PREFIX)).sort();
+const inBothShells = (folders) => folders.flatMap((folder) => shells.map((shell) => `${PREFIX}${folder}-${shell}`)).sort();
+
+for (const [file, folders] of [
+    ['.maestro/dino/ios-release-stall-spans.yaml', [...EVERY_FLOW, 'emulator-rest']],
+    ['.maestro/dino/needs-file/store-shot-phone.yaml', [...EVERY_FLOW, 'emulator-rest']],
+    ['.maestro/dino/needs-file/themed-icon-s21.yaml', [...EVERY_FLOW, 'emulator-rest']],
+    ['.maestro/dino/subscription.yaml', [...EVERY_FLOW, 'emulator-rest', 'phonerun']],
+    ['.maestro/dino/helpers/ios-hook.yaml', [...EVERY_FLOW, 'phonerun']],
+    ['.maestro/dino/helpers/fold-state.yaml', EVERY_FLOW],
+    ['.maestro/rtst/first-run.yaml', [...EVERY_FLOW, 'phonerun']],
+    ['.maestro/new-folder/a.yaml', EVERY_FOLDER],
+    ['.maestro/dino/new-folder/a.yaml', EVERY_FOLDER],
+]) {
+    test(`a change of ${file} picks the self-test groups that read it`, () => {
+        assert.deepEqual(picked(file), inBothShells(folders));
+    });
+}
