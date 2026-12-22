@@ -9,7 +9,7 @@
 
 **Migrations:** none
 
-**Starts after:** ClaudeSkills Slice 564 parts A, B, C and D (A to C change the program this repo copies; D adds the refusal of a whole test project typed by hand). Slices 703 (parts A2, A3), 704 (D2) and 705 (item 2) edit `.claude/test-map.json` too: whichever merges later rebases and runs `test-map.mjs check` again.
+**Starts after:** ClaudeSkills Slice 564 parts A, B, C, D and G (A to C and G change the program this repo copies; G, added 2026-12-22, keeps a branch's test passes when `main` is merged into it; D adds the refusal of a whole test project typed by hand). Slices 703 (parts A2, A3), 704 (D2) and 705 (item 2) edit `.claude/test-map.json` too: whichever merges later rebases and runs `test-map.mjs check` again.
 
 **Why.** `.github/scripts/test-map.mjs` is a byte copy of the owner's `skills/test-map/test-map.mjs` (the same git blob, 93772394, on both repos' `origin/main`, read 2026-12-22), and `.github/scripts/test-map-copy.test.mjs:13-20` fails on this PC whenever the two differ. ClaudeSkills Slice 564 changes the program, from the owner's answers of 2026-12-22 after the night 2026-12-21-2247 (read that morning; run counts are from a text search of the session transcripts and are approximate):
 
@@ -25,7 +25,7 @@
 
 **Work items**
 
-- [ ] **1.** Copy the program from ClaudeSkills after its Slice 564 parts A, B and C have merged (one copy when all three are in, or one per part if a part merges alone and the copy test is red). `test-map-copy.test.mjs` passes.
+- [ ] **1.** Copy the program from ClaudeSkills after its Slice 564 parts A, B, C and G have merged (one copy when all four are in, or one per part if a part merges alone and the copy test is red). `test-map-copy.test.mjs` passes.
 - [ ] **2.** Read every list line that names a picture, a video, a log or a text file and keep each one a test really reads (`.claude/skills/*/SKILL.md`, `site/dino/icon.png`, `docs/store-listings/screenshots/dino/play-feature-graphic.png`, `tools/dino/icon/old-icon-hashes.txt` and the like). Remove the lines the rule now covers (`**/*.md`, `s3.log`) only when `test-map.mjs check` and `pick` give the same answer without them; write here which lines went.
 - [ ] **3.** The `.claude/skills/*/SKILL.md` line runs a new group that holds only `tests/skill-size.test.mjs`, not `tools-node`. First read which tests of `tools-node` read a skill's `SKILL.md` (a search of the test sources, written here); any other one found joins the new group. The `test_map` drift test and `check` stay green.
 - [ ] **4.** `tests/CLAUDE.md`: one line each for the run log (`<worktrees>/reviews/<worktree>-tests.log.jsonl`), the file types that select nothing, "a second start waits for the running one", and "a whole test project is run by its group name, `node .github/scripts/test-map.mjs run --group <name>`, never typed".
