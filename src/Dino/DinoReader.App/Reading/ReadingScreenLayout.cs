@@ -39,6 +39,11 @@ public partial class ReadingPage
 
 	private bool PreviewSplit => PreviewSplitAt(_layoutSize.Width, _layoutSize.Height);
 
+	// Slice 648 F3 (D6, D7): the free preview on an unfolded fold-out phone's two panes (the open book): picture left, header, words panel and controls right, the end choices replacing the right pane.
+	private bool PreviewDuo => _preview is not null && _book is not null && StoreLayout.PreviewIsTwoPane(_layoutSize.Width, _layoutSize.Height, FoldState.Screen);
+
+	private static readonly Thickness DuoHeaderPadding = new(8, 12, 14, 4);
+
 	private bool PreviewSplitAt(double contentWidth, double contentHeight) =>
 		PreviewRailShown && ReadingLayoutRules.PreviewSplitFor(contentWidth, contentHeight, windows: true, PictureTextBook.IsPictureTextBook(_shownPages));
 
@@ -130,6 +135,11 @@ public partial class ReadingPage
 		if (PreviewSplit)
 		{
 			return new Thickness(StoreLayout.PreviewSplitSide, SurfaceMargin.Top, StoreLayout.PreviewSplitSide, SurfaceMargin.Bottom);
+		}
+
+		if (PreviewDuo && !OnBackCoverPage)
+		{
+			return default; // Slice 648 F3 (DuoPreview): the picture fills the whole left pane, edge to edge
 		}
 
 		ReadingLayoutRules.SurfaceInsets inset = Stacked ? ReadingLayoutRules.StackedSurface : SideInsets();
@@ -249,22 +259,20 @@ public partial class ReadingPage
 	private void ApplyHeaderLayout()
 	{
 		bool floating = FloatingHeader;
-		bool split = PreviewSplit;
+		bool duo = PreviewDuo; // Slice 648 F3 (DuoPreview): the same single header row on the right pane, padding 12 14 4 8
+		bool split = PreviewSplit || duo;
 		bool compact = split; // the board's preview header: back arrow 44, the title 18 px filling the row, the pill at the right (padding 12/24/4/8)
 		bool noTitle = FloatingHeader;
-		Header.Padding = split ? PreviewHeaderPadding : DefaultHeaderPadding;
+		Header.Padding = PreviewSplit ? PreviewHeaderPadding : duo ? DuoHeaderPadding : DefaultHeaderPadding;
 		HeaderControls.IsVisible = !split;
-		if (_previewChip is not null)
-		{
-			Grid.SetColumn(_previewChip, split ? 2 : 1);
-			_previewChip.HorizontalOptions = split ? LayoutOptions.End : LayoutOptions.Start;
-		}
+		PlacePreviewTrailing(split);
 
 		Grid.SetRow(TitleLabel, compact ? 0 : 2);
 		Grid.SetColumn(TitleLabel, compact ? 1 : 0);
 		Grid.SetColumnSpan(TitleLabel, compact ? 1 : 3);
 		TitleLabel.IsVisible = !noTitle;
 		TitleLabel.FontSize = split ? PreviewHeaderTitleSize : compact ? CompactTitleSize : FullTitleSize;
+		ApplyDuoTitleWeight(duo);
 		TitleLabel.MaxLines = compact ? 1 : -1;
 		TitleLabel.LineBreakMode = compact ? LineBreakMode.TailTruncation : LineBreakMode.WordWrap;
 		TitleLabel.VerticalOptions = compact ? LayoutOptions.Center : LayoutOptions.Fill;
@@ -279,6 +287,80 @@ public partial class ReadingPage
 		Header.Margin = HeaderMargin();
 		ApplyHeading();
 		ApplyBackChip();
+	}
+
+	private const double PreviewTrailingSpacing = 8; // the same gap as HeaderControls
+
+	private HorizontalStackLayout? _previewTrailing;
+
+	// Slice 648 F1/F3 + 693 B3: the split and two-pane previews hide the other header controls but keep the story-language button, left of the "Free preview" chip at the right of the single header row. Leaving split puts both back (button first in HeaderControls, chip in column 1).
+	private void PlacePreviewTrailing(bool split)
+	{
+		if (_previewChip is null)
+		{
+			return;
+		}
+
+		if (!split)
+		{
+			RestorePreviewTrailing();
+			return;
+		}
+
+		_previewTrailing ??= new HorizontalStackLayout { Spacing = PreviewTrailingSpacing, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.End };
+		if (_previewTrailing.Parent is null)
+		{
+			Grid.SetColumn(_previewTrailing, 2);
+			Header.Children.Add(_previewTrailing);
+		}
+
+		MoveInto(_previewTrailing, _languageButton, 0);
+		MoveInto(_previewTrailing, _previewChip, 1);
+		_previewChip.HorizontalOptions = LayoutOptions.End;
+	}
+
+	private void RestorePreviewTrailing()
+	{
+		if (_previewTrailing?.Parent is null || _previewChip is null)
+		{
+			return;
+		}
+
+		MoveInto(HeaderControls, _languageButton, 0);
+		_previewTrailing.Remove(_previewChip);
+		Grid.SetColumn(_previewChip, 1);
+		_previewChip.HorizontalOptions = LayoutOptions.Start;
+		Header.Children.Add(_previewChip);
+		Header.Children.Remove(_previewTrailing);
+	}
+
+	private static void MoveInto(Layout target, View view, int index)
+	{
+		if (view.Parent == target)
+		{
+			return;
+		}
+
+		(view.Parent as Layout)?.Children.Remove(view);
+		target.Children.Insert(index, view);
+	}
+
+	private bool _titleSemiBold;
+
+	// Slice 648 F3 (DuoPreview, board: the title is 600): on two panes the title takes the SemiBold Fredoka face (the XAML's Bold attribute draws as the regular weight on Android). Every other layout keeps the XAML's own family and Bold, which a fold back restores.
+	private void ApplyDuoTitleWeight(bool duo)
+	{
+		if (duo)
+		{
+			DinoFonts.ApplyBold(TitleLabel);
+			_titleSemiBold = true;
+		}
+		else if (_titleSemiBold)
+		{
+			_titleSemiBold = false;
+			TitleLabel.ClearValue(Label.FontFamilyProperty);
+			TitleLabel.FontAttributes = FontAttributes.Bold;
+		}
 	}
 
 	// The chip's place: stacked, 12 dp in from the top left of the picture panel or the text card (frames 134, 135); text held sideways, the card's corner; sideways with a picture, the picture's corner.

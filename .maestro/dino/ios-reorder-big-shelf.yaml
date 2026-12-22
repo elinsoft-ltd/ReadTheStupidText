@@ -1,6 +1,6 @@
 # Slice 625 item 3: the iOS simulator twin of tools/phone/checks/reorder-drag.ps1 and reorder-frames.ps1: the reorder mode on a big shelf (24 copies of the test books on top of the four), the frames meter, then a drag of a top book and of a bottom book.
 # Maestro's swipe moves nothing on iOS 27.2 (Testing/CLAUDE.md, Slice 433), so the drags go through the Debug hook `reorder-drag`, which runs the tile's own drag callbacks. It does not prove the iOS pan gesture or the native finger position (the drag's line says source=offset); that is a real iPhone's job.
-# What fails this flow: the mode does not open, or after the top drag and Done the newest book ("Big shelf ready", slot 1 before) is still first. The bottom drag is not asserted here: dinoreader-ios-sim.yml fails its "Reorder log lines" step unless the hook log holds two `HOOK reorder-drag ok` lines with different orders (a run by hand reads the log). The tile positions and the `[Reorder] frames open=` numbers are log lines only: the unified log does not carry app output on iOS, they are in the app's data folder (Library/test-hook.log, which holds the HOOK, drag and frames lines; dinoreader-ios-sim.yml prints them in its "Reorder log lines" step).
+# Slice 665: a real drag now needs a 500 ms hold (UILongPressGestureRecognizer), which the hook does not exercise either; the hold itself is a real iPhone's job. What fails this flow: the mode does not open, or after the top drag and Done the newest book ("Big shelf ready", slot 1 before) is still first. The bottom drag is not asserted here: dinoreader-ios-sim.yml fails its "Reorder log lines" step unless the hook log holds two `HOOK reorder-drag ok` lines with different orders (a run by hand reads the log). The tile positions and the `[Reorder] frames open=` numbers are log lines only: the unified log does not carry app output on iOS, they are in the app's data folder (Library/test-hook.log, which holds the HOOK, drag and frames lines; dinoreader-ios-sim.yml prints them in its "Reorder log lines" step).
 # iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
 # expect-log: HOOK big-shelf ok 24
 # expect-log: HOOK shelf-reorder-move moved
@@ -45,9 +45,7 @@ name: iOS reorder mode on a big shelf, frames and drags from the top and the bot
 - extendedWaitUntil:
     visible: "My stories"
     timeout: 60000
-- extendedWaitUntil:
-    visible: "Good Enough"
-    timeout: 30000
+# Slice 689: no wait for a test book's title here: once the live listing is read (Slice 666) it may lock or hide "Good Enough" until the subscription below runs; the big-shelf hook waits for the test books itself (TestBooks.PendingAsync), and the copies it adds are listed by the hook.
 # A sold copy downloaded while a subscription runs is recorded as opened by it.
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
 - tapOn:

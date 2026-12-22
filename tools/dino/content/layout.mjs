@@ -19,7 +19,10 @@ export const BACKUP_BUCKET_NAME = 'dino-content-backup';
 export const BUNDLE_PREFIX = 'bundle/';
 export const BACKUP_TOKEN_VARIABLE = 'DINO_CONTENT_BACKUP_TOKEN';
 export const PRIVATE_REPO = 'elinsoft-ltd/dino-content';
-export const TEXT_EXTENSIONS = new Set(['.json', '.md']);
+// Slice 694 part E: `.jsonl` (the picture logs) stays text: rows are diffable in the private repo and reviewed there. Any push moves the private
+// repo's commit, so the app's pin only stays put when a log-only push is run with `--lock <a scratch copy of content.lock>` (the picture-log
+// docs say so); a book change pushes with the real `content.lock`.
+export const TEXT_EXTENSIONS = new Set(['.json', '.md', '.jsonl']);
 export const LFS_POINTER_HEADER = 'version https://git-lfs.github.com/spec/v1';
 export const LFS_POINTER_MAX_BYTES = 1024;
 

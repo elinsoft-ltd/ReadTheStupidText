@@ -13,7 +13,7 @@ Arabic is out of scope (user, 2026-10-27).
 ## Rules the user set (do not relax)
 
 - **Prefill.** Copy the user's answers from every earlier book's page, matched by the Farsi word, into the new page as done.
-  Names in `docs/books/fa-glossary.md` are prefilled the same way, from their "Sounds like" column.
+  Names in `.claude/skills/create-dino-story/fa-glossary.md` are prefilled the same way, from their "Sounds like" column.
   Only words never answered before show under "To check". "95% of the time they're pronounced the same; don't waste my time."
 - **Never accept a misaligned spelling.** A Finglish answer counts as checked only when `finglish_to_marks` lines it up with
   the word's letters. A misaligned one stays under "To check" with the problem shown.
@@ -56,7 +56,7 @@ Add a row when you publish a page and update it when its book merges (same PR as
 6. **Done.** Pull answers and choices, run `build_marks_list.py` and `apply_marks.py` to write
    `content/dino/<stem>/translations/fa.marks.json` and `fa.speak.json` (`fa.json` never changes), then
    `dotnet run --project tools/dino/DinoReader.BookBuilder --disable-build-servers -- stamp <stem>`, `-- build <stem>`, `-- check`,
-   `dotnet test tests/Dino/DinoReader.Tests` (FarsiMarksTests) and the Android build (`-p:IncludeWindows=false`). One line in the
+   `dotnet test tests/Dino/DinoReader.Tests` (FarsiMarksTests) and the Android build (`-p:IncludeWindows=false`). **Before `content.mjs push`, run the orphan-clip test** (`dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests"`): a re-record through `tools/dino/premade-audio` deletes the clip of every entry `drop_stale` drops, and `push` drops the deleted files from `files.json`; a clip left in `audio/fa` fails this test, so delete it and push again. The same test runs on every pull request that changes `content.lock` (`dino-content` job of `tests.yml`). (Slice 697: 111 orphan Farsi clips reached `main` in one day because nothing ran it.) One line in the
    Slice 154 file. Commit, PR (`--base main`, Summary + Test plan), merge when green with a merge commit (once `content/dino` is a pull of the private content store, the book files go with `node tools/dino/content/content.mjs push --dir content/dino` and the PR holds the new `content.lock`; Slice 675 part D). Store books then
    upload themselves (`publish-store` job); check its result.
 

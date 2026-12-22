@@ -28,7 +28,7 @@ public partial class StorePage
 	// no-tap-count (the book page's navigation): opening a card and going back are not counted controls; the actions on the page (Get, Buy) count as the card's pill did
 	private void OnBookBackClicked(object? sender, EventArgs e) // no-tap-count: see above
 	{
-		CloseBookPage();
+		GoBackFromBook(); // Slice 648 F3: in two panes Back returns to the book before this one
 	}
 
 	// event-handler: a button click; the work runs through BackgroundWork.Run
@@ -51,6 +51,7 @@ public partial class StorePage
 			return;
 		}
 
+		PromotePeek(row); // Slice 648 F3 review 3: Get or Buy on the right pane's first book makes it an opened one, so a fold during the download or the purchase keeps it
 		// Slice 648c review #2: the plan at the tap (after the grown-up check) is the one that draws the button now, so the press does what the label said; BuyAsync and GetAsync work from any row state (the replan after them corrects it).
 		switch (BookPagePlan.Choose(BookInputOf(row)).Tap)
 		{
@@ -64,22 +65,32 @@ public partial class StorePage
 	}
 
 	/// <summary>Opens the book page for <paramref name="row"/> (a card, or a card of the page's own rows).</summary>
-	private void OpenBookPage(StoreRow row)
+	private void OpenBookPage(StoreRow row, BookOpen kind = BookOpen.Tap)
 	{
 		_bookCancel?.Cancel();
 		_bookCancel = new CancellationTokenSource();
 		if (_bookRow is not null)
 		{
 			_bookRow.PropertyChanged -= OnBookRowChanged;
+			if (kind == BookOpen.Tap && _bookOpen && !_peek && !ReferenceEquals(_bookRow, row))
+			{
+				_bookTrail.Add(_bookRow); // Slice 648 F3 (D3): a book opened from this page's rows or from the home keeps the one on screen to go back to
+			}
 		}
 
 		_bookRow = row;
 		_bookOpen = true;
+		_peek = kind == BookOpen.Peek;
 		int visit = ++_bookVisit;
 		row.PropertyChanged += OnBookRowChanged;
 		WatchNetworkForPreview(); // Slice 648 E3 rule 7: the preview button follows the network while this page is open
 		SetPreviewFailed(false); // a failure of an earlier book's preview says nothing here
-		RecordBookPageOpened(row.Item); // Slice 648 E5b
+		if (kind == BookOpen.Tap)
+		{
+			RecordBookPageOpened(row.Item); // Slice 648 E5b: only a tap is an opening, never the right pane's first book or a Back
+		}
+
+		BookBackHost.IsVisible = !_peek;
 		BookPage.IsVisible = true;
 		SyncCoveredPages();
 		BackgroundWork.Run(FallbackArea.Store, () => BookScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
@@ -98,6 +109,8 @@ public partial class StorePage
 		}
 
 		_bookOpen = false;
+		_peek = false;
+		_bookTrail.Clear(); // a page that closes (Back on a phone, the end of a visit, "Back to the store") forgets the books before it
 		UnwatchNetworkForPreview();
 		_bookCancel?.Cancel();
 		if (_bookRow is not null)
@@ -115,6 +128,7 @@ public partial class StorePage
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[BookPage] closed");
 #endif
+		SyncRightPane(); // Slice 648 F3: in two panes the right pane shows the home's first book again (never from a left visit)
 	}
 
 	// A row's state changed (a download step, a replan): redraw once on the main thread, however many names the row raised.
@@ -184,6 +198,7 @@ public partial class StorePage
 
 		BookPagePlan plan = BookPagePlan.Choose(BookInputOf(row));
 		DrawBookMain(row, plan);
+		PlacePreviewButtons(plan.IncludedLine);
 		BookPreviewButton.IsVisible = plan.PreviewButton;
 		BookPlusButton.IsVisible = plan.DinoPlusButton;
 		BookPlusLabel.Text = BookPageText.PlusButton(plan.PlusMonthlyPrice);
@@ -192,6 +207,23 @@ public partial class StorePage
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} preview={plan.PreviewButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine}");
 #endif
+	}
+
+	// Slice 693 B1: "Listen to 2 pages free" comes first for a buyer (board 2) and below "Get for free" and its included line for a member. The buttons are one stack in the phone and the tablet layouts, so one move serves both.
+	private void PlacePreviewButtons(bool belowMain)
+	{
+		int included = BookButtons.Children.IndexOf(BookIncludedLine);
+		int at = BookButtons.Children.IndexOf(BookPreviewButton);
+		if (included < 0 || at < 0 || (belowMain ? at == included + 1 : at == 0))
+		{
+			return; // already in place (or the stack is not built)
+		}
+
+		BookButtons.Children.Remove(BookPreviewButton);
+		BookButtons.Children.Remove(BookPreviewFailed);
+		int index = belowMain ? BookButtons.Children.IndexOf(BookIncludedLine) + 1 : 0;
+		BookButtons.Children.Insert(index, BookPreviewButton);
+		BookButtons.Children.Insert(index + 1, BookPreviewFailed);
 	}
 
 	private void DrawBookMain(StoreRow row, BookPagePlan plan)

@@ -129,7 +129,6 @@ public class FoldLayoutTests
         Assert.Equal(3, LandscapeLayout.ShelfLayout(428, 613, DuoInner).Columns);
         Assert.Equal(2, LandscapeLayout.ShelfLayout(428, 613, UltraInner).Columns);
         Assert.Equal(1, SettingsLayout.SettingsColumns(428, FoldInner));
-        Assert.Equal(2, SettingsLayout.StoreColumns(850, 428, FoldInner));
         Assert.Null(FoldLayout.ShelfRailWidth(428, DuoInner));
     }
 
@@ -186,13 +185,6 @@ public class FoldLayoutTests
         { DuoInner, 867, 2 }, { FoldInner, 857, 2 }, { UltraInner, 800, 1 }, { DuoOuter, 433, 1 }, { UltraOuter, 411, 1 }, { FoldScreen.None, 867, 1 },
     };
 
-    [Fact]
-    public void The_inner_store_lists_books_in_one_column_even_when_wide()
-    {
-        Assert.Equal(1, SettingsLayout.StoreColumns(900, 867, DuoInner));
-        Assert.Equal(2, SettingsLayout.StoreColumns(900, 1100, FoldScreen.None));
-        Assert.Equal(1, SettingsLayout.StoreColumns(500, 800, FoldScreen.None));
-    }
 
     // Regression pins: the sizes the app has today, with no fold, give the answers origin/main gave.
     [Theory]

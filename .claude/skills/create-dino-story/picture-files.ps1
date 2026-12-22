@@ -2,7 +2,7 @@
 #   pwsh picture-files.ps1 -Verdict pass -Folder <out folder> -Candidate cand-5.jpg -Name <cover|page> -Stem <stem> [-Page <p>] [-Group g1]
 #        [-Reason "<why>"] [-PageCount <n>] [-Root <checkout>] [-BackupFolder <the brief's backup>] [-UserAskedRedo]
 #   -Candidate must be in -Folder (refused otherwise) and must not already be named <Name> (a FAILED line, no change).
-#   -Candidate is the file name from gemini-step's SAVED line (usually .jpg; it keeps its own extension, and the contact sheet only
+#   -Candidate is the file name from after-save.ps1's SAVED line (usually .jpg; it keeps its own extension, and the contact sheet only
 #   counts <Name>.jpg, so a non-jpg picture shows up in the "contact sheet waits for" part of the line).
 #   pass is refused when the book's art.md lists the page under "## Accepted by the user" and -UserAskedRedo is not given.
 #   pwsh picture-files.ps1 -Verdict fail -Folder <out folder> -Candidate cand-5.jpg -Stem <stem> -Page <p> -Reason "<what was wrong>"
@@ -23,14 +23,14 @@ param(
   [int]$PageCount = 0,
   [string]$HiresOf = '',
   [string]$Root = '',
-  [string]$BackupFolder = '',   # where a replaced picture is copied; pass the brief's `backup` (the same folder gemini-step save uses). Default <Folder>/previous
+  [string]$BackupFolder = '',   # where a replaced picture is copied; pass the brief's `backup` (the same folder after-save.ps1 uses). Default <Folder>/previous
   [switch]$UserAskedRedo   # only when the owner named this accepted page; otherwise a pass over an accepted page is refused
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 . (Join-Path $here 'accepted-pages.ps1')
 $checkout = (Resolve-Path (Join-Path $here '..\..\..')).Path   # this checkout, never the caller's folder
-if (-not $Root) { $Root = $checkout }   # -Root is only where the picture log's docs/books lives (a test seam)
+if (-not $Root) { $Root = $checkout }   # -Root is only where the picture log's content/dino lives (a test seam)
 
 function Stop-Files([string]$message, [int]$code = 1) { Write-Host $message; exit $code }
 
@@ -62,7 +62,7 @@ function Move-Aside([string]$target) {
   Copy-Item -LiteralPath $target -Destination $copy
 }
 
-# The book's "## Accepted by the user" list (its art.md, content/dino/<stem>/) is the same guard gemini-take-download.ps1 applies.
+# The book's "## Accepted by the user" list (its art.md, content/dino/<stem>/) is the same guard after-save.ps1 applies.
 function Assert-PageNotAccepted([string]$pictureName) {
   if ($UserAskedRedo) { return }
   if (-not $Stem) { Stop-Files 'FAILED: -Stem is required for pass (it finds the book''s accepted pages); only -UserAskedRedo skips that check' }

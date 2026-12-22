@@ -386,9 +386,9 @@ internal readonly record struct ReorderFinger(double SurfaceX, double SurfaceY, 
 
 #if ANDROID || IOS
 /// <summary>
-/// The touch drag of the reorder mode on Android and iOS (Slice 382): in edit mode a touch on a cover that moves past <see cref="ReorderPan.ThresholdDp"/> is a drag at once, with no hold (MAUI's DragGestureRecognizer is the
-/// system drag-and-drop there, which needs a long press). It is the platform's own touch, not a PanGestureRecognizer: that one reports totals relative to the cover, which moves under the finger, and loses the touch to the
-/// scroll view. A touch on a cover never scrolls the grid (the drag owns it; the grid still scrolls from between covers and by the edge scroll of a drag). A tap still reaches the tap recognizer.
+/// The touch drag of the reorder mode on Android and iOS (Slice 382, hold added by Slice 665): in edit mode a touch on a cover that stays within the touch slop for <see cref="ReorderHold.HoldMs"/> picks the cover up, and it then follows the
+/// finger in any direction; a touch that moves before that is a swipe: its vertical part scrolls the shelf and its sideways part does nothing. It is the platform's own touch, not a PanGestureRecognizer: that one reports totals relative to the cover,
+/// which moves under the finger, and loses the touch to the scroll view. Once a drag runs the grid does not scroll under the finger (it still scrolls by the edge scroll of a drag). A tap still reaches the tap recognizer.
 /// </summary>
 internal static class ReorderTouchPan
 {
@@ -408,6 +408,15 @@ internal static class ReorderTouchPan
 			attached?.Dispose();
 			attached = Connect(view, surface, scroll, callbacks);
 		};
+	}
+
+	// Debug builds only (Slice 665): the device checks read these lines (RTST-TEST tag) to see whether a touch became a swipe or a drag.
+	[System.Diagnostics.Conditional("DEBUG")]
+	private static void DebugLog(string line)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reorder] {line}");
+#endif
 	}
 
 	private static IDisposable? Connect(View view, View surface, View scroll, ReorderPanCallbacks callbacks)
@@ -443,6 +452,11 @@ internal static class ReorderTouchPan
 		private readonly View _scroll;
 		private float _rawX; // the tracked finger on the screen, in px, as of the last event
 		private float _rawY;
+		private float _localX; // where the touch landed inside the cover, in dp
+		private float _localY;
+		private bool _swiped; // the touch moved before the hold time: no drag this touch
+		private int _holdGeneration;
+		private long _holdStartedAt;
 
 		public AndroidPan(Android.Views.View native, View surface, View scroll, ReorderPanCallbacks callbacks)
 		{
@@ -503,7 +517,8 @@ internal static class ReorderTouchPan
 					_pointerId = ev.GetPointerId(0);
 					(_startX, _startY) = Raw(ev, 0);
 					(_rawX, _rawY) = (_startX, _startY);
-					HoldScroll();
+					(_localX, _localY) = (ev.GetX(0) / _density, ev.GetY(0) / _density);
+					StartHold();
 					break;
 				case Android.Views.MotionEventActions.Move:
 					Move(ev);
@@ -518,8 +533,40 @@ internal static class ReorderTouchPan
 			}
 		}
 
-		// The scroll view (every ancestor, as ViewGroup passes the request up) must not take the touch from the cover: neither before the threshold nor once the drag runs.
+		// Slice 665: the scroll view (every ancestor, as ViewGroup passes the request up) must not take the touch from the cover once the drag runs; before that it may, so a swipe scrolls the shelf.
 		private void HoldScroll() => _native.Parent?.RequestDisallowInterceptTouchEvent(true);
+
+		// Slice 665: a touch is a drag only after it stays within the slop for ReorderHold.HoldMs. The timer asks the same pure decision the moves do; a newer touch or an end bumps _holdGeneration, so a stale timer does nothing.
+		private void StartHold()
+		{
+			int generation = ++_holdGeneration;
+			_swiped = false;
+			_holdStartedAt = Environment.TickCount64;
+			_surface.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(ReorderHold.HoldMs), () => HoldElapsed(generation));
+		}
+
+		private void HoldElapsed(int generation)
+		{
+			if (generation != _holdGeneration || _dragging || _pointerId == NoPointer)
+			{
+				return;
+			}
+
+			double moved = Math.Sqrt(Math.Pow((_rawX - _startX) / _density, 2) + Math.Pow((_rawY - _startY) / _density, 2));
+			// The timer can fire a few ms before the wall clock shows HoldMs; it fired for the full hold, so only the movement is judged here.
+			if (ReorderHold.Decide(ReorderHold.HoldMs, moved, _thresholdDp) != ReorderHoldVerdict.Drag)
+			{
+				return;
+			}
+
+			_dragging = _callbacks.Began(_localX, _localY); // a refused begin (another drag runs) leaves the touch unhandled
+			(_startX, _startY) = (_rawX, _rawY); // the moves are measured from where the drag began
+			DebugLog($"touch hold {ReorderHold.HoldMs} ms reached: drag {(_dragging ? "starts" : "refused")}");
+			if (_dragging)
+			{
+				HoldScroll();
+			}
+		}
 
 		// The position of the tracked finger on the screen. API 29+ has GetRawX(index); below it RawX/RawY read pointer 0 only, so the other fingers are offset from it.
 		private static (float X, float Y) Raw(Android.Views.MotionEvent ev, int index) =>
@@ -541,23 +588,30 @@ internal static class ReorderTouchPan
 			double dy = (rawY - _startY) / _density;
 			if (!_dragging)
 			{
-				if (!ReorderPan.StartsDrag(dx, dy, _thresholdDp))
-				{
-					return;
-				}
-
-				_dragging = _callbacks.Began(ev.GetX(index) / _density, ev.GetY(index) / _density); // a refused begin (another drag runs) leaves the touch unhandled
-				_startX = rawX; // the moves are measured from where the drag began
-				_startY = rawY;
+				(_localX, _localY) = (ev.GetX(index) / _density, ev.GetY(index) / _density);
+				EndHoldIfSwipe(dx, dy);
 				return;
 			}
 
 			_callbacks.Moved(dx, dy);
 		}
 
+		// A move past the slop before the hold time is a swipe (Slice 665): the pending hold is dropped, the scroll view takes a vertical move and a sideways one does nothing.
+		private void EndHoldIfSwipe(double dxDp, double dyDp)
+		{
+			double moved = Math.Sqrt(dxDp * dxDp + dyDp * dyDp);
+			if (!_swiped && ReorderHold.Decide(Environment.TickCount64 - _holdStartedAt, moved, _thresholdDp) == ReorderHoldVerdict.Swipe)
+			{
+				_swiped = true;
+				_holdGeneration++;
+				DebugLog("touch moved before the hold: swipe, no drag");
+			}
+		}
+
 		private void End(bool cancelled)
 		{
 			_pointerId = NoPointer;
+			_holdGeneration++;
 			if (_dragging)
 			{
 				_dragging = false;
@@ -566,10 +620,10 @@ internal static class ReorderTouchPan
 		}
 	}
 #else
-	// A pan recognizer on the cover. The scroll view's own pan waits for it to fail, so a touch on a cover never scrolls the grid under the finger before the drag begins (the grid still scrolls from between covers).
+	// Slice 665: a long-press recognizer on the cover (MinimumPressDuration = ReorderHold.HoldSeconds). It begins only when the finger stays within AllowableMovement for that time and fails when it moves first, so the scroll view's own pan is not made to wait: a quick swipe scrolls the shelf, and once the press begins the drag follows the finger in any direction.
 	private sealed class IosPan : IDisposable
 	{
-		private readonly UIKit.UIPanGestureRecognizer _pan;
+		private readonly UIKit.UILongPressGestureRecognizer _pan;
 		private readonly UIKit.UIView _native;
 		private readonly ReorderPanCallbacks _callbacks;
 		private CoreGraphics.CGPoint _start;
@@ -586,10 +640,11 @@ internal static class ReorderTouchPan
 			_scroll = scroll;
 			_callbacks = callbacks;
 			callbacks.Finger = Finger;
-			_pan = new UIKit.UIPanGestureRecognizer(OnPan)
+			_pan = new UIKit.UILongPressGestureRecognizer(OnPan)
 			{
-				MaximumNumberOfTouches = 1,
-				ShouldBeRequiredToFailBy = (_, other) => other.View is UIKit.UIScrollView,
+				NumberOfTouchesRequired = 1,
+				MinimumPressDuration = ReorderHold.HoldSeconds,
+				AllowableMovement = (nfloat)ReorderPan.ThresholdDp,
 			};
 			native.AddGestureRecognizer(_pan);
 		}
@@ -614,7 +669,7 @@ internal static class ReorderTouchPan
 			End(cancelled: true);
 		}
 
-		private void OnPan(UIKit.UIPanGestureRecognizer pan)
+		private void OnPan(UIKit.UILongPressGestureRecognizer pan)
 		{
 			CoreGraphics.CGPoint inWindow = pan.LocationInView(null); // the window: it does not move with the cover
 			switch (pan.State)
@@ -624,6 +679,7 @@ internal static class ReorderTouchPan
 					CoreGraphics.CGPoint inCover = pan.LocationInView(_native);
 					if (_callbacks.Began(inCover.X, inCover.Y))
 					{
+						DebugLog($"touch hold {ReorderHold.HoldMs} ms reached: drag starts");
 						_began = true;
 						_disabledScroll = FindScroll(_native);
 						if (_disabledScroll is not null)

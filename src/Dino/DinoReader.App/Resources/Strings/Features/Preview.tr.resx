@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Turkish, machine draft, for native review -->
+  <data name="Preview_Button" xml:space="preserve"><value>2 sayfayı ücretsiz dinle</value></data>
+  <data name="Preview_Chip" xml:space="preserve"><value>Ücretsiz önizleme · {0} / {1}</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>Sonra ne olacak?</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>{0} masalının ücretsiz bölümü bu kadardı.</value></data>
+  <data name="Preview_Buy" xml:space="preserve"><value>Kitabın tamamını al · {0}</value></data>
+  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>Kitabın tamamını al</value></data>
+  <data name="Preview_Back" xml:space="preserve"><value>Mağazaya dön</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>Kapat</value></data>
+  <data name="Preview_Waiting" xml:space="preserve"><value>Ücretsiz önizleme alınıyor</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>Ücretsiz önizleme yüklenemedi. İnterneti kontrol edip yeniden deneyin.</value></data>
+</root>

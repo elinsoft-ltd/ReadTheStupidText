@@ -45,6 +45,8 @@ Starts 4 weeks after Slice 412's English App Store name and subtitle go live; fi
 
 *Plan cleanup 2026-12-18:* rechecked. Row 412 still closed (slices-done.md line 592, origin/main); start 2026-12-22 is 4 days away; last commit on `appstore.md` is Slice 504 (886b8219e, 2026-12-05, unrelated); read key `D:\secrets\dinoreader\SubscriptionKey_NU7V4JG9B5.p8` exists. All three items are own work and unstarted; item 3's submission is owner-asked (builder reports it as due). Verdict: keep open (not started).
 
+*Plan cleanup 2026-12-21:* rechecked. Row 412 still closed (slices-done.md line 610, origin/main); start 2026-12-22 is 1 day away; last commit on `appstore.md` is Slice 504 (72a514dae, 2026-12-05, unrelated); read key `D:\secrets\dinoreader\SubscriptionKey_NU7V4JG9B5.p8` exists. All three items are own work and unstarted; item 3's submission is owner-asked (builder reports it as due). Verdict: keep open (not started; startable from 2026-12-22).
+
 ## Work items
 
 1. [ ] Read App Store Connect search impressions and the search terms that brought views, GB and US

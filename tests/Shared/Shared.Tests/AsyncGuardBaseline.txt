@@ -35,7 +35,7 @@ src/Dino/DinoReader.App/Reading/ScreenAwakeAndWindow.cs 1
 src/Dino/DinoReader.App/Reading/StoryLanguageChoice.cs 1
 src/Dino/DinoReader.App/ReadingPage.xaml.cs 16
 src/Dino/DinoReader.App/ReadingSession.cs 1
-src/Dino/DinoReader.App/ReadingSurface.cs 5
+src/Dino/DinoReader.App/ReadingSurface.cs 4
 src/Dino/DinoReader.App/ShelfReorderView.cs 4
 src/Dino/DinoReader.App/SonosLinkPage.xaml.cs 1
 src/Dino/DinoReader.App/StoryLanguageButton.cs 1

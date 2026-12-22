@@ -147,8 +147,9 @@
         </DataTemplate>
     </ContentView.Resources>
 
-    <Grid x:Name="StoreRoot" RowDefinitions="Auto,*">
-        <ActivityIndicator x:Name="LoadingView" AutomationId="StoreLoading" Grid.Row="1" IsRunning="True" Color="{StaticResource Brand}" HorizontalOptions="Center"
+    <!-- Slice 648 F3: three columns, the second and third 0 wide except in two panes on an unfolded fold-out phone (Store/StorePage.Panes.cs): left pane, the 1 px pane line on the fold, right pane. Every page spans all three. -->
+    <Grid x:Name="StoreRoot" RowDefinitions="Auto,*" ColumnDefinitions="*,0,0">
+        <ActivityIndicator x:Name="LoadingView" AutomationId="StoreLoading" Grid.Row="1" Grid.ColumnSpan="3" IsRunning="True" Color="{StaticResource Brand}" HorizontalOptions="Center"
                            VerticalOptions="Center" />
 
         <!-- Slice 648 D1 (boards Main, MemberMain, phone layout): the store home. The Free books row, the HIGHLIGHTS label and its rows and BROWSE BY THEME tiles are built by the page from StoreHome (Store/StorePage.Home.cs) into HomeRows;
@@ -226,6 +227,8 @@
         </Grid>
 
         <!-- Slice 648 D1: the store's first line holds only the member's gold Dino Plus badge (board MemberMain) at the right; the boards draw no subtitle. With no badge the row is hidden and takes no height. -->
+        <!-- Slice 648 F3 (board DuoMain): in two panes the home's own "Store" title (24, padding 22 18 10) in the left pane; the gallery's header row steps aside there. -->
+        <Label x:Name="TwoPaneTitle" AutomationId="StoreTwoPaneTitle" Grid.Row="0" IsVisible="False" Padding="18,22,18,10" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
         <Grid x:Name="MemberBadgeRow" Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="18,4,18,2" IsVisible="{Binding Source={x:Reference MemberBadge}, Path=IsVisible}">
         <!-- Slice 648 part B (mock board 6): the member badge, right of the header while the subscription entitles (Trial, Active, Grace); it opens the member sheet. -->
         <Grid x:Name="MemberBadge" Grid.Column="2" IsVisible="False" VerticalOptions="Center">
@@ -243,7 +246,7 @@
         </Grid>
 
         <!-- Screen 22: offline, or the server cannot be reached. -->
-        <VerticalStackLayout x:Name="OfflineView" Grid.Row="1" IsVisible="False" Spacing="14" Padding="18,0,18,60" VerticalOptions="Center">
+        <VerticalStackLayout x:Name="OfflineView" Grid.Row="1" Grid.ColumnSpan="3" IsVisible="False" Spacing="14" Padding="18,0,18,60" VerticalOptions="Center">
             <Border WidthRequest="96" HeightRequest="96" BackgroundColor="White" StrokeThickness="0" HorizontalOptions="Center">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="48" />
@@ -262,7 +265,7 @@
         </VerticalStackLayout>
 
         <!-- Screen 23: nothing new (an empty list, or every entry too new for this app). A normal state, not an error. The way back to the shelf is the corner's coral pill, so there is no button here. -->
-        <VerticalStackLayout x:Name="EmptyView" AutomationId="StoreEmpty" Grid.Row="1" IsVisible="False" Spacing="14" Padding="18,0,18,60" VerticalOptions="Center">
+        <VerticalStackLayout x:Name="EmptyView" AutomationId="StoreEmpty" Grid.Row="1" Grid.ColumnSpan="3" IsVisible="False" Spacing="14" Padding="18,0,18,60" VerticalOptions="Center">
             <Border WidthRequest="96" HeightRequest="96" StrokeThickness="0" Opacity="0.9" HorizontalOptions="Center">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="26" />
@@ -278,12 +281,12 @@
         <!-- Slice 648 D2 (boards AllBooksNone, AllBooks, phone layout): All books, a full page over the home (cream, back at the left): one grid of every book in 2 columns, no groups, under a header of the back button, the title,
              the applied filter chips with "Add filter", the count line and the prices strips. A CollectionView with a header, so the grid scrolls and virtualises (a CollectionView inside a ScrollView does neither). It sits before the
              filter sheet and the book page, which open over it, so a book opened here closes back to this grid with its filters and its scroll position. The page fills it from the selection (Store/StorePage.AllBooks.cs). -->
-        <Grid x:Name="AllBooksPage" AutomationId="StoreAllBooksPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" ColumnDefinitions="*,0" BackgroundColor="#FFF6E6">
+        <Grid x:Name="AllBooksPage" AutomationId="StoreAllBooksPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" ColumnDefinitions="*,0" BackgroundColor="#FFF6E6">
             <!-- Slice 648 F1 (boards WinAllBooks, WinAllBooksNone): on Windows the filters are an always-open panel in the second column (no "Add filter", no sheet); it is hidden everywhere else and in a window too narrow for it. -->
             <Grid x:Name="FilterPanelView" AutomationId="StoreFilterPanel" Grid.Column="1" Grid.RowSpan="2" IsVisible="False" ColumnDefinitions="Auto,*" BackgroundColor="White" ZIndex="1">
-                <BoxView WidthRequest="1" Color="#ece4d4" InputTransparent="True" />
+                <BoxView x:Name="FilterPanelLine" WidthRequest="1" Color="#ece4d4" InputTransparent="True" />
                 <ScrollView Grid.Column="1" VerticalOptions="Fill">
-                    <VerticalStackLayout Padding="22" Spacing="18">
+                    <VerticalStackLayout x:Name="FilterPanelColumn" Padding="22" Spacing="18">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <Label x:Name="FilterPanelTitle" FontSize="20" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
                             <Grid x:Name="FilterPanelClearHost" Grid.Column="1" HeightRequest="44" Margin="0,-10" VerticalOptions="Center" IsVisible="False">
@@ -342,7 +345,7 @@
 
         <!-- Slice 648 D3 (board 1c): the filter sheet over All books, a bottom sheet on a scrim with a grabber; the page makes it a centred 520 wide pop-up on a wide screen (iPad). Groups HIGHLIGHTS, THEMES, AGE, PRICE of chips (off: white with a 2 px edge;
              on: dark with a tick), "Clear all" and the coral "Show N books" with the live count. The chips are the selection itself, so the grid behind changes as they are tapped. -->
-        <Grid x:Name="FilterSheetView" AutomationId="StoreFilterSheet" Grid.Row="0" Grid.RowSpan="2" IsVisible="False">
+        <Grid x:Name="FilterSheetView" AutomationId="StoreFilterSheet" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False">
             <BoxView Color="#80140E28">
                 <!-- no-tap-count: closing the filter sheet is navigation --><BoxView.GestureRecognizers><TapGestureRecognizer Tapped="OnFilterCloseTapped" /></BoxView.GestureRecognizers>
             </BoxView>
@@ -373,7 +376,7 @@
 
         <!-- Slice 648c (mock boards 2 and 6b, phone layout; the wide layouts are part F): the book page, a full page over the Store (cream, back at the left). Cover, badges, title, info, the buttons, the blurb,
              "Inside the book" and the two rows. It sits before the Dino Plus page, which opens over it and closes back to it, and before the member sheet. The page draws from BookPagePlan and the row it was opened for. -->
-        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
+        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
             <!-- Slice 648 D item 7 (board Book: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, never part of it, so it is always on screen. -->
             <Grid x:Name="BookBackHost" HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
                 <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
@@ -533,13 +536,13 @@
 
         <!-- Slice 648 part B (mock board 5): the Dino Plus page, a full page over the Store (cream, back at the left). Covers, headline, three benefits, Yearly (Best value) and Monthly with the store's own prices, Continue, Restore,
              Redeem a code, the renewal line and the Terms and Privacy links. It sits before RestoreResultView so the wait overlay and the restore message lie above it. -->
-        <Grid x:Name="PlusPage" AutomationId="StorePlusPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
+        <Grid x:Name="PlusPage" AutomationId="StorePlusPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
             <!-- Slice 648 D item 7 (board Plans: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, always on screen. -->
             <Grid x:Name="PlusBackHost" HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
                 <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                 <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button AutomationId="StorePlusBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnPlusBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
             </Grid>
-            <ScrollView Grid.Row="1">
+            <ScrollView x:Name="PlusScroll" Grid.Row="1">
                 <!-- Slice 648 F1 (board WinPlans): one column (the phone's and the tablet's) or, on Windows from a content column of 760, two: PlusLeft (covers, headline, benefits) and PlusRight (the plans column, 400 wide); StorePage.Shape.cs places the second. -->
                 <Grid x:Name="PlusColumnStack" Padding="22,0,22,28" RowDefinitions="Auto,Auto" ColumnDefinitions="*,0" RowSpacing="14" ColumnSpacing="0" MaximumWidthRequest="520">
                 <VerticalStackLayout x:Name="PlusLeft" Spacing="14">
@@ -638,8 +641,8 @@
         </Grid>
 
         <!-- Slice 648 part B (mock board 6a): the member sheet, a bottom sheet over a scrim. Plan, Renews on (hidden without a date), Books included, the store's manage button, Close. -->
-        <Grid x:Name="MemberSheetView" AutomationId="StoreMemberSheet" Grid.Row="0" Grid.RowSpan="2" IsVisible="False">
-            <BoxView Color="#80140E28">
+        <Grid x:Name="MemberSheetView" AutomationId="StoreMemberSheet" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False">
+            <BoxView x:Name="MemberScrim" Color="#80140E28">
                 <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><BoxView.GestureRecognizers><TapGestureRecognizer Tapped="OnMemberCloseTapped" /></BoxView.GestureRecognizers>
             </BoxView>
             <!-- Slice 648 F2: on a tablet a centred 520 pop-up with all corners round (the page sets it, Store/StorePage.Shape.cs); the content scrolls when the window is shorter than it (ShapeMemberSheet puts the column into a ScrollView only then; every other shape keeps it directly in the card, as before). -->
@@ -692,6 +695,9 @@
                 </VerticalStackLayout>
             </Border>
         </Grid>
+
+        <!-- Slice 648 F3 (D2): the 1 px line between the two panes of an unfolded fold-out phone, on the fold; nothing else is drawn across it. -->
+        <BoxView x:Name="PaneLine" AutomationId="StorePaneLine" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Color="#2b2540" IsVisible="False" InputTransparent="True" ZIndex="3" WidthRequest="1" HorizontalOptions="Center" />
 
         <!-- Slice 396 (mock RR2, RR3): the result of a restore, a dark message pinned above the tab bar (14 in from each side, 10 up) for 5 seconds, never at the end of a list. Restored: a green check; nothing found: an amber
              alert and the "Redeem a code" action inside the message. -->

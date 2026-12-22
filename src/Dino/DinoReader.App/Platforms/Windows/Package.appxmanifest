@@ -47,6 +47,8 @@
     <Resource Language="pl" />
     <Resource Language="uk" />
     <Resource Language="ko" />
+    <Resource Language="ro" />
+    <Resource Language="tr" />
   </Resources>
 
   <Applications>

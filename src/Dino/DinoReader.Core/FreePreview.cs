@@ -136,11 +136,16 @@ public static class PreviewCache
     }
 
     /// <summary>
-    /// Rule 2: the language the preview reads in is the one the normal reading screen opens a book that is not on the shelf in: the app's language (<c>StoryLanguages.Current().Main</c>), with no fallback to the book's own language.
-    /// The preview file carries every translation, so the page shows that language's text when the book has it (and the book's own text when it has none, as for a shelf book); the sound is fetched only when the list offers it
-    /// in that language (<see cref="Plan"/>), otherwise the phone's own voices read it, as for a shelf book without sound.
+    /// Rule 2 (Slice 693 B2): the language the preview reads in is the one the reading screen would open the book in: the child's remembered pick (<paramref name="pick"/>) when the preview has that language's sound,
+    /// else the app's language (<paramref name="appLanguage"/>, <c>StoryLanguages.Current().Main</c>), with no fallback to the book's own language. The preview file carries every translation, so the page shows that language's text
+    /// when the book has it; the sound is fetched only when the list offers it in that language (<see cref="Plan"/>).
     /// </summary>
-    public static string ReadingLanguage(StoreItem item, string appLanguage) => appLanguage;
+    public static string ReadingLanguage(StoreItem item, string appLanguage, string? pick = null) =>
+        !string.IsNullOrWhiteSpace(pick) && item.PreviewAudioIn(pick) is not null ? pick : appLanguage;
+
+    /// <summary>Slice 693 B3: the user's story languages the preview has sound in, in the user's order; the preview's language button shows when there are <see cref="LanguagePick.MinimumChoices"/> or more.</summary>
+    public static IReadOnlyList<string> SwitchableLanguages(StoreItem item, IEnumerable<string> storyLanguages) =>
+        [.. storyLanguages.Where(language => item.PreviewAudioIn(language) is not null)];
 
     /// <summary>Rule 7: the button needs the network, or a kept copy of this very listed version.</summary>
     public static bool Reachable(PreviewCacheRecord? kept, StoreItem item, bool online) => online || kept?.HoldsStoryOf(item) == true;
@@ -189,4 +194,64 @@ public static class StoreUsage
 
     private static string SnakeCase(string key) =>
         string.Concat(key.Select((letter, index) => index > 0 && char.IsUpper(letter) ? AgeSeparator.ToString() + char.ToLowerInvariant(letter) : char.ToLowerInvariant(letter).ToString()));
+}
+
+/// <summary>
+/// Slice 693 B3: the one owner of "a preview language switch is running". One switch at a time (<see cref="TryBegin"/> says no while one runs); the end sheet opening or the page leaving
+/// (<see cref="Interrupt"/>) drops the running switch and cancels its download; the sheet wins, so a switch that ends after it never reads behind it.
+/// </summary>
+public sealed class PreviewSwitchGate
+{
+    private CancellationTokenSource? _source;
+
+    /// <summary>A switch is running.</summary>
+    public bool Running => _source is not null;
+
+    /// <summary>The sound download of the running switch has not ended yet (the wait overlay and its Cancel belong to the switch only during this).</summary>
+    public bool Downloading { get; private set; }
+
+    /// <summary>The download ended (found, failed or cancelled); the switch itself runs on until <see cref="End"/>.</summary>
+    public void DownloadEnded() => Downloading = false;
+
+    /// <summary>Whether a read may start now: the switch was not dropped (the sheet opened, the page left) since it began.</summary>
+    public bool MayStartRead => !Interrupted;
+
+    /// <summary>The running switch was dropped by <see cref="Interrupt"/>: it keeps the old language and starts no read.</summary>
+    public bool Interrupted { get; private set; }
+
+    /// <summary>Starts a switch; false (and nothing changes) when one already runs. The token is cancelled by <see cref="Interrupt"/>.</summary>
+    public bool TryBegin(out CancellationToken token)
+    {
+        token = CancellationToken.None;
+        if (_source is not null)
+        {
+            return false;
+        }
+
+        _source = new CancellationTokenSource();
+        Interrupted = false;
+        Downloading = true;
+        token = _source.Token;
+        return true;
+    }
+
+    /// <summary>Drops the running switch and cancels its download; nothing to do when none runs.</summary>
+    public void Interrupt()
+    {
+        if (_source is null)
+        {
+            return;
+        }
+
+        Interrupted = true;
+        _source.Cancel();
+    }
+
+    /// <summary>The switch finished (whatever the result); the next may begin.</summary>
+    public void End()
+    {
+        _source?.Dispose();
+        _source = null;
+        Downloading = false;
+    }
 }

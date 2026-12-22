@@ -46,10 +46,12 @@ const LABELS: Readonly<Record<string, Labels>> = {
   nl: { bedtime: "Bedtijd: 10 minuten of minder", shortestFirst: "kortste eerst", playAll: "druk op afspelen voor alles", newStories: "Nieuwe verhalen", ages: "{a}–{b} jaar", free: "Gratis verhalen", all: "Alle verhalen, A–Z", others: "Andere talen", languages: "{n} talen", stories: "{n} verhalen", storiesOne: "1 verhaal", minutes: "{n} min", freeTag: "Gratis", paidTag: "In de Dino-app" },
   pl: { bedtime: "Pora spać: 10 minut lub mniej", shortestFirst: "najkrótsze na początku", playAll: "naciśnij odtwarzanie, aby posłuchać wszystkich", newStories: "Nowe bajki", ages: "{a}–{b} lat", free: "Bezpłatne bajki", all: "Wszystkie bajki, A–Z", others: "Inne języki", languages: "języki: {n}", stories: "bajki: {n}", storiesOne: "1 bajka", minutes: "{n} min", freeTag: "Bezpłatne", paidTag: "W aplikacji Dino" },
   pt: { bedtime: "Hora de dormir: 10 minutos ou menos", shortestFirst: "as mais curtas primeiro", playAll: "toque em reproduzir para todas", newStories: "Histórias novas", ages: "{a}–{b} anos", free: "Histórias grátis", all: "Todas as histórias, A–Z", others: "Outros idiomas", languages: "{n} idiomas", stories: "{n} histórias", storiesOne: "1 história", minutes: "{n} min", freeTag: "Grátis", paidTag: "No app Dino" },
+  ro: { bedtime: "Ora de culcare: 10 minute sau mai puțin", shortestFirst: "cele mai scurte întâi", playAll: "apasă redare pentru toate", newStories: "Povești noi", ages: "{a}–{b} ani", free: "Povești gratuite", all: "Toate poveștile, A–Z", others: "Alte limbi", languages: "{n} limbi", stories: "{n} povești", storiesOne: "1 poveste", minutes: "{n} min", freeTag: "Gratuit", paidTag: "În aplicația Dino" },
   ru: { bedtime: "На ночь: 10 минут или меньше", shortestFirst: "сначала короткие", playAll: "«Играть» — все", newStories: "Новые истории", ages: "{a}–{b} лет", free: "Бесплатные истории", all: "Все истории, А–Я", others: "Другие языки", languages: "Языков: {n}", stories: "Историй: {n}", minutes: "{n} мин", freeTag: "Бесплатно", paidTag: "В приложении Dino" },
   uk: { bedtime: "Час спати: 10 хвилин або менше", shortestFirst: "найкоротші спочатку", playAll: "натисніть «відтворити», щоб слухати всі", newStories: "Нові історії", ages: "{a}–{b} років", free: "Безкоштовні історії", all: "Усі історії, А–Я", others: "Інші мови", languages: "мов: {n}", stories: "історій: {n}", storiesOne: "1 історія", minutes: "{n} хв", freeTag: "Безкоштовно", paidTag: "У застосунку Dino" },
   ko: { bedtime: "잠자리: 10분 이내", shortestFirst: "짧은 것부터", playAll: "재생을 누르면 모두 듣기", newStories: "새 이야기", ages: "{a}–{b}세", free: "무료 이야기", all: "모든 이야기, 가나다순", others: "다른 언어", languages: "{n}개 언어", stories: "이야기 {n}개", storiesOne: "이야기 1개", minutes: "{n}분", freeTag: "무료", paidTag: "Dino 앱에서" },
   sv: { bedtime: "Läggdags: 10 minuter eller mindre", shortestFirst: "kortast först", playAll: "tryck spela för alla", newStories: "Nya berättelser", ages: "{a}–{b} år", free: "Gratis berättelser", all: "Alla berättelser, A–Ö", others: "Andra språk", languages: "{n} språk", stories: "{n} berättelser", storiesOne: "1 berättelse", minutes: "{n} min", freeTag: "Gratis", paidTag: "I Dino-appen" },
+  tr: { bedtime: "Uyku vakti: 10 dakika veya daha kısa", shortestFirst: "önce kısalar", playAll: "hepsi için oynat'a basın", newStories: "Yeni masallar", ages: "{a}–{b} yaş", free: "Ücretsiz masallar", all: "Tüm masallar, A–Z", others: "Diğer diller", languages: "{n} dil", stories: "{n} masal", storiesOne: "1 masal", minutes: "{n} dk", freeTag: "Ücretsiz", paidTag: "Dino uygulamasında" },
   zh: { bedtime: "睡前故事：10分钟以内", shortestFirst: "最短的在前", playAll: "点播放可播全部", newStories: "新故事", ages: "{a}–{b}岁", free: "免费故事", all: "所有故事（按拼音）", others: "其他语言", languages: "{n} 种语言", stories: "{n} 个故事", minutes: "{n}分钟", freeTag: "免费", paidTag: "在 Dino 应用中" },
 };
 
@@ -142,10 +144,12 @@ export const SUBSCRIBE_MESSAGES: Readonly<Record<string, string>> = {
   nl: "Dit verhaal staat in de Dino-app. Neem een abonnement in de Dino-app om het op Sonos te horen.",
   pl: "Ta bajka jest w aplikacji Dino. Wykup subskrypcję w aplikacji Dino, aby słuchać jej na Sonos.",
   pt: "Esta história está no app Dino. Assine no app Dino para ouvi-la no Sonos.",
+  ro: "Această poveste este în aplicația Dino. Abonează-te în aplicația Dino ca să o asculți pe Sonos.",
   ru: "Эта история есть в приложении Dino. Оформите подписку в приложении Dino, чтобы слушать её на Sonos.",
   uk: "Ця історія є в застосунку Dino. Оформіть підписку в застосунку Dino, щоб слухати її на Sonos.",
   ko: "이 이야기는 Dino 앱에 있어요. Sonos에서 들으려면 Dino 앱에서 구독하세요.",
   sv: "Den här berättelsen finns i Dino-appen. Prenumerera i Dino-appen för att höra den på Sonos.",
+  tr: "Bu masal Dino uygulamasında. Sonos'ta dinlemek için Dino uygulamasından abone olun.",
   zh: "这个故事在 Dino 应用里。请在 Dino 应用中订阅，即可在 Sonos 上收听。",
 };
 

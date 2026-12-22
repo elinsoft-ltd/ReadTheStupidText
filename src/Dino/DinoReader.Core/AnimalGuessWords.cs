@@ -13,6 +13,7 @@ internal static class AnimalGuessWords
     private static readonly string[] EnglishEndings = ["s", "es"];
     private static readonly string[] OtherEndings = ["s", "es", "en", "er", "ar", "ne", "n", "ner"];
     private static readonly string[] GermanEndings = ["e", "en", "n", "er", "s", "nen"];
+    private static readonly string[] TurkishEndings = ["ler", "lar"];
 
     // Plural forms English does not make with an ending, and the animal each belongs to.
     private static readonly Dictionary<string, AnimalKind> EnglishIrregularPlurals = new(StringComparer.OrdinalIgnoreCase)
@@ -24,6 +25,30 @@ internal static class AnimalGuessWords
     };
 
     private static readonly IReadOnlyDictionary<string, AnimalKind> NoIrregularPlurals = new Dictionary<string, AnimalKind>();
+
+    // Romanian plurals change the word itself (porc, porci; capră, capre) and no fallback ending finds them, so they are listed, with and without the article.
+    // "lei" alone is left out (it is also the money). "pisoi", "ponei" and "rățoi" are singular and plural alike: they are also
+    // entry names, so (like English "sheep") they make a group and still describe one character.
+    private static readonly IReadOnlyDictionary<string, AnimalKind> RomanianPlurals = PluralsOf(
+        (AnimalKind.Owl, "bufnițe bufnițele cucuvele cucuvelele huhurezi huhurezii"),
+        (AnimalKind.Rooster, "cocoși cocoșii cocoșei cocoșeii"),
+        (AnimalKind.Goat, "capre caprele iezi iezii iezișori iezișorii țapi țapii"),
+        (AnimalKind.Sheep, "oi oile miei mieii mielușei mielușeii berbeci berbecii oițe oițele"),
+        (AnimalKind.Cow, "vaci vacile viței vițeii tauri taurii boi boii văcuțe văcuțele"),
+        (AnimalKind.Cat, "pisici pisicile pisoi pisoii motani motanii pisicuțe pisicuțele mâțe mâțele"),
+        (AnimalKind.Dog, "câini câinii căței cățeii dulăi dulăii"),
+        (AnimalKind.Duck, "rațe rațele rățuște rățuștele boboci bobocii rățoi rățoii"),
+        (AnimalKind.Pig, "porci porcii purcei purceii purceluși purcelușii scroafe scroafele porcușori porcușorii"),
+        (AnimalKind.Hen, "găini găinile găinușe găinușele cloști cloștile"),
+        (AnimalKind.Horse, "cai caii căluți căluții mânji mânjii iepe iepele ponei poneii"),
+        (AnimalKind.Frog, "broaște broaștele broscuțe broscuțele mormoloci mormolocii brotaci brotacii"),
+        (AnimalKind.Mouse, "șoareci șoarecii șoricei șoriceii șoricuți șoricuții"),
+        (AnimalKind.Lion, "leii leoaice leoaicele"),
+        (AnimalKind.Bee, "albine albinele albinuțe albinuțele bondari bondarii"),
+        (AnimalKind.Wolf, "lupi lupii lupoaice lupoaicele lupișori lupișorii"),
+        (AnimalKind.Bird, "păsări păsările păsărele păsărelele vrăbii vrăbiile vrăbiuțe vrăbiuțele gaițe gaițele"),
+        (AnimalKind.Rabbit, "iepuri iepurii iepurași iepurașii"),
+        (AnimalKind.Bear, "urși urșii ursuleți ursuleții ursoaice ursoaicele"));
 
     // The word sets are built once per language: the guess runs on every cast render and story analysis.
     private static readonly ConcurrentDictionary<AppLanguage, HashSet<string>> LinkSets = new();
@@ -39,8 +64,15 @@ internal static class AnimalGuessWords
     /// <summary>The endings that make an animal word a plural in <paramref name="language"/>.</summary>
     public static string[] PluralEndings(string? language)
     {
-        AppLanguage which = Which(language);
-        return which == AppLanguage.English ? EnglishEndings : which == AppLanguage.German ? GermanEndings : OtherEndings;
+        return Which(language) switch
+        {
+            AppLanguage.English => EnglishEndings,
+            AppLanguage.German => GermanEndings,
+            // Its plurals are listed (RomanianPlurals); an ending would only find other words ("porcar", a swineherd).
+            AppLanguage.Romanian => [],
+            AppLanguage.Turkish => TurkishEndings,
+            _ => OtherEndings,
+        };
     }
 
     /// <summary>Whether the endings only ever make a plural (English "pigs"); elsewhere they can be a definite singular too (Swedish "grisen").</summary>
@@ -49,10 +81,21 @@ internal static class AnimalGuessWords
         return Which(language) == AppLanguage.English;
     }
 
-    /// <summary>The plural forms of <paramref name="language"/> that carry no ending, with their animal (English only).</summary>
+    /// <summary>The plural forms of <paramref name="language"/> that carry no ending, with their animal (English and Romanian).</summary>
     public static IReadOnlyDictionary<string, AnimalKind> IrregularPlurals(string? language)
     {
-        return Which(language) == AppLanguage.English ? EnglishIrregularPlurals : NoIrregularPlurals;
+        return Which(language) switch
+        {
+            AppLanguage.English => EnglishIrregularPlurals,
+            AppLanguage.Romanian => RomanianPlurals,
+            _ => NoIrregularPlurals,
+        };
+    }
+
+    private static Dictionary<string, AnimalKind> PluralsOf(params (AnimalKind Kind, string Words)[] rows)
+    {
+        return rows.SelectMany(row => Set(row.Words).Select(word => (Word: word, row.Kind)))
+            .ToDictionary(p => p.Word, p => p.Kind, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The single words that may stand between a name and its animal word (articles and "called").</summary>
@@ -69,6 +112,8 @@ internal static class AnimalGuessWords
             AppLanguage.Polish => "zwany zwana zwane o imieniu",
             AppLanguage.Ukrainian => "званий звана зване називався називалася",
             AppLanguage.Korean => "라는 이라는",
+            AppLanguage.Romanian => "un o numit numită",
+            AppLanguage.Turkish => "bir adlı isimli",
             AppLanguage.Danish => "en et den det kaldet",
             AppLanguage.Swedish => "en ett den det kallad",
             AppLanguage.Norwegian => "en et den det kalt",
@@ -91,6 +136,8 @@ internal static class AnimalGuessWords
             AppLanguage.Polish => "nazywali nazywały nazywano zwani zwane byli były są imiona imionami",
             AppLanguage.Ukrainian => "звані називалися називались були є імена",
             AppLanguage.Korean => "이름은 이름이 이름을",
+            AppLanguage.Romanian => "numiți numite chemau erau sunt nume",
+            AppLanguage.Turkish => "adları isimleri adlarıydı isimleriydi",
             AppLanguage.Danish => "hed hedder kaldet var navne",
             AppLanguage.Swedish => "hette heter kallade var namn",
             AppLanguage.Norwegian => "het heter kalt var navn",
@@ -113,6 +160,8 @@ internal static class AnimalGuessWords
             AppLanguage.Polish => "i oraz a lub albo",
             AppLanguage.Ukrainian => "і й та або чи",
             AppLanguage.Korean => "그리고 와 과 또는 하고",
+            AppLanguage.Romanian => "și iar sau ori",
+            AppLanguage.Turkish => "ve veya ile ya",
             AppLanguage.Danish => "og eller",
             AppLanguage.Swedish => "och eller",
             AppLanguage.Norwegian => "og eller",
@@ -135,6 +184,8 @@ internal static class AnimalGuessWords
             AppLanguage.Polish => "obok blisko z ze bez od w we na pod nad przez dla przeciw koło przy",
             AppLanguage.Ukrainian => "біля з із зі без в у на під над для проти поруч",
             AppLanguage.Korean => "옆에 곁에 함께 없이 위에 아래 앞에 뒤에",
+            AppLanguage.Romanian => "lângă aproape cu fără de din în pe sub la pentru contra spre",
+            AppLanguage.Turkish => "yanında yakınında ile için gibi karşı üstünde altında içinde",
             AppLanguage.Danish => "ved med uden af i på under af for mod nær",
             AppLanguage.Swedish => "vid med utan av i på under av för mot nära",
             AppLanguage.Norwegian => "ved med uten av i på under for mot nær",
@@ -145,6 +196,6 @@ internal static class AnimalGuessWords
 
     private static HashSet<string> Set(string words)
     {
-        return new HashSet<string>(words.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+        return new HashSet<string>(RomanianWords.WithCedilla(words.Split(' ', StringSplitOptions.RemoveEmptyEntries)), StringComparer.OrdinalIgnoreCase);
     }
 }

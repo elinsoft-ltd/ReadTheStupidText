@@ -1,0 +1,343 @@
+# Slice 648 part F3 (D11; boards DuoMain, DuoAllBooks, DuoPreview, DuoPreviewEnd, DuoPlans): the store on an unfolded fold-out phone, on the Fold8 and Fold8 Ultra emulators and the iOS simulator with the Duo override (the fold comes from the Debug `fold-state` hook; the real hinge is owed to a foldable).
+# Two panes (the sides of the fold): the home at the left with the bottom bar under it, the first book at the right with no back button, a tapped book in the right pane, All books at the left with the filters always open at the right, the free preview (picture left, words panel and controls right)
+# with its end choices in the right pane over the darkened picture, and Dino Plus in the right pane. Then folding and unfolding with a book open and with filters on keeps what was open.
+# Against the phone-only store (rail or sheets, no [StorePanes] lines) the markers below never appear, so this flow fails on a build from before this part. The gate is not tapped: the enter-grown-up hook stands in for it.
+# iOS: one book is left unsold (the simulator locks the other live-sold books off the shelf), the hooks go through helpers/ios-hook.yaml and the price is a bare number, as in store-tablet.yaml.
+# Android emulator: the window only changes size with the fold when `tools/emulator/fold-follow.sh fold8|ultra <seconds> &` runs beside this flow (start it, run the flow with run-flows.ps1, stop it; its header says how).
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fold-state ok
+# expect-log: [StorePanes] shape=twopane
+# expect-log: left=home right=firstbook book=
+# expect-log: back=False bar=True
+# expect-log: left=allbooks right=filters
+# expect-log: left=allbooks right=book
+# expect-log: bar=False
+# expect-log: [AllBooks] filters=KidsFavourite+3-5
+# expect-log: [Preview] preview started
+# expect-log: [Fold] preview twopane=True
+# expect-log: fits=True
+# expect-log: [Preview] end sheet shape=twopane
+# expect-log: [DinoPlus] page yearly=
+# expect-log: [StorePanes] shape=phone
+# expect-log: right=plus
+appId: uk.sirous.dinoreader.dbg
+name: The store on a fold-out phone's inner screen is two panes, and folding and unfolding keeps what was open
+onFlowComplete:
+  - runFlow:
+      file: helpers/fold-state.yaml
+      env:
+        MODE: none
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the kept subscription); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so the sold book is not on the shelf.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 180000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: fake-purchases
+            mode: "on"
+            paid: "three-little-pigs"
+            price: "$0.99"
+            buy: ok
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: skip-first-run
+            lang: en
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
+      - tapOn:
+          text: Open
+          optional: true
+      - openLink: "dino-test://skip-first-run?lang=en"
+      - tapOn:
+          text: Open
+          optional: true
+      - repeat:
+          while:
+            notVisible: "My stories"
+          times: 8
+          commands:
+            - tapOn:
+                text: Open
+                optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: fold8-inner
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: store}}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://enter-grown-up?tab=store"
+# The home at the left (the title, the rows, the bar under it); the first book is already at the right, with no back button.
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 60000
+- assertVisible:
+    id: StoreTwoPaneTitle
+- assertVisible:
+    id: StorePaneLine
+- assertVisible:
+    id: StoreBookPage
+- assertNotVisible:
+    id: StoreBookBack
+- takeScreenshot: shot-DuoMain
+# A tapped book opens in the right pane; the home keeps its place at the left.
+# Scrolls only inside the left pane (x 22%): scrollUntilVisible swipes at the middle of the screen, which in two panes is the pane line.
+- repeat:
+    while:
+      notVisible:
+        text: ".*Three Little Pigs.*"
+        childOf:
+          id: StoreHome
+    times: 12
+    commands:
+      - swipe:
+          start: "22%,70%"
+          end: "22%,30%"
+          duration: 400
+- tapOn:
+    text: ".*Three Little Pigs.*"
+    childOf:
+      id: StoreHome
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookBack
+    timeout: 30000
+- assertVisible:
+    id: StoreHome
+- assertVisible:
+    id: StoreBookBack
+# Back reopens the home's first book at the right (no back button then); then All books.
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookBack
+    timeout: 30000
+- assertVisible:
+    id: StoreHome
+# The button must end above the bottom bar before it is tapped: swipes in the left pane until it shows, then one short settling swipe.
+- repeat:
+    while:
+      notVisible:
+        id: StoreAllBooks
+    times: 12
+    commands:
+      - swipe:
+          start: "22%,70%"
+          end: "22%,30%"
+          duration: 400
+- swipe:
+    start: "22%,60%"
+    end: "22%,45%"
+    duration: 400
+- tapOn:
+    id: StoreAllBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000
+# All books at the left, the filters always open at the right: two choices, applied at once.
+- assertVisible:
+    id: StoreFilterPanel
+- assertVisible:
+    id: AllBooksCount
+- tapOn:
+    id: FilterPanelKidsFavourite
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: FilterPanelAge3to5
+    waitToSettleTimeoutMs: 300
+- takeScreenshot: shot-DuoAllBooks
+# Fold: the phone's chips row with the same filters; unfold: the filters again with the same choices.
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: fold8-outer
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000
+- assertVisible:
+    id: FilterChipKidsFavourite
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: fold8-inner
+- extendedWaitUntil:
+    visible:
+      id: StoreFilterPanel
+    timeout: 30000
+- assertVisible:
+    id: AllBooksCount
+# A book tapped in All books opens at the right in place of the filters; Back restores them.
+- runFlow:
+    file: helpers/fold-open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- assertVisible:
+    id: StoreBookBack
+- assertVisible:
+    id: StoreBookPreview
+    childOf:
+      id: StoreBookPage
+- takeScreenshot: shot-DuoBook
+# Fold with the book open: the book page alone; unfold: All books at the left and the book at the right.
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: fold8-outer
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- assertVisible:
+    id: StoreBookPreview
+    childOf:
+      id: StoreBookPage
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: fold8-inner
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- assertVisible:
+    id: StoreAllBooksPage
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StoreFilterPanel
+    timeout: 30000
+- assertVisible:
+    id: AllBooksCount
+# The free preview: picture left, header, words panel and controls right. Paused first: the test book has no sound, so its pages read through in seconds and the choices opened by themselves before the "Next sentence" tap below.
+- runFlow:
+    file: helpers/fold-open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- tapOn:
+    id: StoreBookPreview
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000
+- assertVisible:
+    text: "Free preview.*1 of 2"
+- takeScreenshot: shot-DuoPreview
+- tapOn:
+    text: "Pause"
+    waitToSettleTimeoutMs: 300
+- swipe:
+    direction: LEFT
+- assertVisible:
+    text: "Free preview.*2 of 2"
+- tapOn:
+    text: "Next sentence"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    id: PreviewEnd
+- assertVisible:
+    text: "What happens next?"
+- takeScreenshot: shot-DuoPreviewEnd
+# A tap on the darkened picture closes the choices; the next opens them again; "Back to the store" ends the preview.
+- tapOn:
+    point: "20%,50%"
+    waitToSettleTimeoutMs: 500
+- assertNotVisible:
+    id: PreviewEnd
+- tapOn:
+    text: "Next sentence"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    id: PreviewEnd
+- tapOn:
+    id: PreviewEndBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingPreviewChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000
+# Dino Plus in the right pane, then fold: the same page on the phone's single column, and unfold.
+- runFlow:
+    file: helpers/fold-open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- tapOn:
+    id: StoreBookPlus
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StorePlusPage
+    timeout: 30000
+- assertVisible:
+    id: StorePlusHeadline
+- takeScreenshot: shot-DuoPlans
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: fold8-outer
+- extendedWaitUntil:
+    visible:
+      id: StorePlusPage
+    timeout: 30000
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: fold8-inner
+- extendedWaitUntil:
+    visible:
+      id: StorePlusPage
+    timeout: 30000
+- assertVisible:
+    id: StorePlusHeadline
+- tapOn:
+    id: StorePlusBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000

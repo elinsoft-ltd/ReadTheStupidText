@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Romanian, machine draft, for native review -->
+  <data name="Playlists_Title" xml:space="preserve"><value>Playlisturi</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Adulții aleg poveștile. Dino le citește una după alta.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Lista de muzică de fundal</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Afișează pe ecranul de blocare</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Dezactivat: redă fără nimic pe ecranul de blocare</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Implicit</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Toate cărțile de pe raft</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Fiecare carte, în ordinea de pe raft</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>Cărți: {0}</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 carte</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>omise: {0}</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>cu muzică</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>fără muzică</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>circa {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Nimic de redat acum</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Redă {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Playlist nou</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Editează playlistul</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Nume</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Muzică de fundal</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Redă lista ta de muzică sub aceste povești</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Se citesc în această ordine</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>Se vor reda {0} din {1}</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Nu e pe raft acum · omisă</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Adaugă cărți de pe raft</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Toate cărțile de pe raft sunt deja în acest playlist</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Salvează playlistul</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Șterge playlistul</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>Ștergi „{0}”?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Elimină {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Mută {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Înapoi</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Înapoi la playlisturi</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Povestea anterioară</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Povestea următoare</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · povestea {1} din {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Deblocat · se blochează în {0} s</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Anulează</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Acest playlist urmează singur raftul tău. Se poate schimba doar muzica lui.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>Playlistul nu a putut fi salvat. Încearcă din nou peste puțin timp.</value></data>
+</root>

@@ -81,6 +81,16 @@ test('retries of one page (same SAVED path, different bytes) are separate pictur
   assert.match(out, /pictures saved by gemini-draw 2\b/);
 });
 
+test('the chatgpt-draw brief marker is a draw run, and the after-save.ps1 SAVED shape counts one picture per distinct byte size (Slice 694 part E)', () => {
+  assert.equal(roleOf('CHATGPT-DRAW BRIEF\nowner: demo-3'), 'draw');
+  const draw = modelRun('claude-haiku', 'CHATGPT-DRAW BRIEF\nowner: demo-3', 1, [
+    'SAVED C:/w/cand-3.jpg 900x1200 200 bytes | small C:/w/cand-3.small.jpg | line70 C:/w/o.png',
+    'SAVED C:/w/cand-3.jpg 900x1200 300 bytes | small C:/w/cand-3.small.jpg | line70 C:/w/o.png',
+    'SAVED C:/w/staging/cand-3.jpg 4000 | png x | account a | chat u']);
+  const out = execFileSync(process.execPath, [SCRIPT, draw], { encoding: 'utf8' });
+  assert.match(out, /pictures saved by gemini-draw 2\b/); // the staging line (no WxH) is not counted
+});
+
 test('a run with no brief marker defaults to the illustrator role', () => {
   const file = modelRun('claude-sonnet', 'Draw page 3', 1, ['image/jpeg 100']);
   const out = execFileSync(process.execPath, [SCRIPT, file], { encoding: 'utf8' });

@@ -1,6 +1,8 @@
 ### Slice 362 — Dino: onboarding that shows what Dino can do (2026-11-13 mock)
 **Product:** Dino
 
+*2026-12-21: the setup flow built here is redesigned by [Slice 701](701-dino-onboarding-redesign.md) (5 steps, no going back, no books step). This file stays as the record of what was built.*
+
 *Built 2026-11-13 (wave 2026-11-13), merged as PR #1076 (46fb87b8). Emulator flows pass; tablet, VM, iOS and wide layouts not yet verified.*
 
 *Planned 2026-11-13 (user, RefineScope).*

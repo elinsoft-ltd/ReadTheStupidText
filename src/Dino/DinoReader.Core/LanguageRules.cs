@@ -54,6 +54,7 @@ public sealed record LanguageRules(
     string QuotePairs = "",
     string PluralVerbSuffix = "",
     string NameArticle = "",
+    string VerbNameGuard = "",
     string NameSuffix = "")
 {
     private static readonly IReadOnlySet<string> NoWords = new HashSet<string>();

@@ -1,5 +1,5 @@
 // Slice 496: pure logic of the live preview page (no file access): the story's pages, the Farsi lines and each page's status from
-// docs/books/<stem>/picture-log.jsonl (Slice 495). build-preview.mjs does the file work around it.
+// content/dino/<stem>/picture-log.jsonl (Slice 495). build-preview.mjs does the file work around it.
 
 export const COVER = 'cover';
 export const BACK_COVER = 'back-cover';

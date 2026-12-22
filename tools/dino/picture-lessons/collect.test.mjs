@@ -15,8 +15,8 @@ const row = (over) => ({ time: '2026-12-10T10:00:00Z', stem: 'book-a', page: 1, 
 
 function makeRepo(lines, lessons, art, finalNewline = true) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lessons-'));
-  fs.mkdirSync(path.join(root, 'docs/books/book-a'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'docs/books/book-a/picture-log.jsonl'), lines.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n') + (finalNewline ? '\n' : ''));
+  fs.mkdirSync(path.join(root, 'content/dino/book-a'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'content/dino/book-a/picture-log.jsonl'), lines.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n') + (finalNewline ? '\n' : ''));
   fs.mkdirSync(path.join(root, '.claude/skills/create-dino-story'), { recursive: true });
   if (lessons !== undefined) fs.writeFileSync(path.join(root, LESSONS_FILE), lessons);
   if (art) {
@@ -42,7 +42,7 @@ test('a try logged before the last run but merged after it is still collected, o
   // after writing the count back, the same lines are not read again; a line appended later is
   fs.writeFileSync(lessons, 'Last run: 2026-12-01T00:00:00Z\nLines read: book-a=2\n');
   assert.equal(collect({ root }).counts.tries, 0);
-  fs.appendFileSync(path.join(root, 'docs/books/book-a/picture-log.jsonl'), JSON.stringify(row({ time: '2026-11-02T00:00:00Z', try: 2, event: 'check-pass' })) + '\n');
+  fs.appendFileSync(path.join(root, 'content/dino/book-a/picture-log.jsonl'), JSON.stringify(row({ time: '2026-11-02T00:00:00Z', try: 2, event: 'check-pass' })) + '\n');
   assert.equal(collect({ root }).counts.tries, 1);
   assert.equal(collect({ root, since: '2026-12-05' }).counts.tries, 0);
 });
@@ -147,13 +147,13 @@ test('a try saved in one run and checked in the next is counted once (finding 8)
   assert.equal(first.tries.length, 1);
   assert.equal(first.tries[0].status, 'unchecked');
   fs.writeFileSync(lessons, `Last run: 2026-12-11\nLines read: book-a=${first.linesRead['book-a']}\n`);
-  fs.appendFileSync(path.join(root, 'docs/books/book-a/picture-log.jsonl'), JSON.stringify(row({ time: '2026-12-12T00:00:00Z', event: 'check-fail', reason: 'x' })) + '\n');
+  fs.appendFileSync(path.join(root, 'content/dino/book-a/picture-log.jsonl'), JSON.stringify(row({ time: '2026-12-12T00:00:00Z', event: 'check-fail', reason: 'x' })) + '\n');
   const second = collect({ root });
   assert.equal(second.counts.tries, 1);
   assert.equal(second.byModel.Hydrogen.tries, 1);
   assert.equal(second.tries[0].model, 'Hydrogen'); // model comes from the old `saved` row
   fs.writeFileSync(lessons, `Last run: 2026-12-13\nLines read: book-a=2\n`);
-  fs.appendFileSync(path.join(root, 'docs/books/book-a/picture-log.jsonl'), JSON.stringify(row({ time: '2026-12-14T00:00:00Z', event: 'review-fail', by: 'reviewer', reason: 'y' })) + '\n');
+  fs.appendFileSync(path.join(root, 'content/dino/book-a/picture-log.jsonl'), JSON.stringify(row({ time: '2026-12-14T00:00:00Z', event: 'review-fail', by: 'reviewer', reason: 'y' })) + '\n');
   assert.equal(collect({ root }).counts.tries, 0); // a later verdict row of a counted try is listed, not counted again
 });
 
@@ -252,7 +252,7 @@ test('arguments: unknown flag throws, the script prints JSON and exits 0', () =>
 });
 
 test('a try whose verdict changes in a later run is counted again with its latest status and listed under changed (check2 #1)', () => {
-  const log = path.join('docs/books/book-a/picture-log.jsonl');
+  const log = path.join('content/dino/book-a/picture-log.jsonl');
   const root = makeRepo([row(), row({ time: '2026-12-10T11:00:00Z', event: 'check-pass' })], 'Last run: 2026-12-01\n');
   const first = collect({ root });
   assert.deepEqual(first.counts, { tries: 1, passed: 1, failed: 0, refused: 0 });
@@ -288,4 +288,12 @@ test('rows are keyed by the log folder, and names like constructor are not inher
   assert.equal(result.tries[0].stem, 'book-a');
   assert.equal(result.counts.tries, 1);
   assert.equal(collect({ root: makeRepo([row({ event: 'check-pass' })], 'Lines read: toString=1\n') }).counts.tries, 1);
+});
+
+test('694c: a missing content/dino folder or one with no log fails loudly, exit 1 with a named reason', () => {
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'lessons-none-'));
+  assert.throws(() => collect({ root: empty }), /pull the logs first/);
+  fs.mkdirSync(path.join(empty, 'content/dino/book-a'), { recursive: true });
+  assert.throws(() => collect({ root: empty }), /holds no picture-log\.jsonl line/);
+  assert.throws(() => execFileSync(process.execPath, [SCRIPT, '--root', empty], { encoding: 'utf8', stdio: 'pipe' }), (error) => error.status === 1 && /pull the logs first/.test(String(error.stderr)));
 });

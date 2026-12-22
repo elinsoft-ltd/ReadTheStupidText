@@ -445,6 +445,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
+		ListPanel.SizeChanged += OnListPanelSizeChanged; // Slice 648 F3: the home's list is cut at the bar's top, worked out from where the list really is
 		BookHeaderGrid.SizeChanged += OnBookHeaderSizeChanged; // Slice 648 F1 (review 1 item 7): the Windows buttons column is capped at 420 from the details column's left edge
 		DinoFonts.ApplyBoldTree(this); // Slice 648 D item 3: the XAML's bold Fredoka words take the SemiBold face; the dynamic ones are covered where they are set
 		_external = external;
@@ -455,6 +456,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		RenderStore();
 		WaitOverlay overlay = DinoWait.OverPage(); // Slice 346: a purchase or a restore waits for the store; over 500 ms shows the shared wait overlay
 		Grid.SetRowSpan(overlay, 2);
+		Grid.SetColumnSpan(overlay, 3); // Slice 648 F3: in two panes the wait (and its Cancel) covers both, so Buy and Preview at the right cannot be tapped during it
 		StoreRoot.Children.Insert(StoreRoot.Children.IndexOf(RestoreResultView), overlay); // under the result message, which stays pinned above everything
 		_wait = new WaitController(overlay);
 		HandlerChanged += OnHandlerChanged;
@@ -1014,6 +1016,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		RenderHome();
 		DinoFonts.ApplyBoldTree(HomeStack); // the rows, tiles and "All books" are built or retexted by RenderHome
 		RenderAllBooksIfOpen();
+		SyncRightPane(); // Slice 648 F3: the home's first book, in two panes
 		MainThreadSpans.AfterLayout(nameof(RenderStore), this); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
 	}
 
@@ -1057,6 +1060,9 @@ public partial class StorePage : ContentView, ICornerTabView
 			view.IsVisible = view == visible;
 		}
 
+		SyncPaneLine(); // Slice 648 F3 (D2): the line shows only while panes have content, never across the loading, offline or empty state
+		SyncRightPane(); // Slice 648 F3: the home opens the first book at the right once it shows; the offline and empty cards close a peek (SyncRightPane never calls Show)
+
 		DinoFonts.ApplyBoldTree(visible); // the offline and empty words are set before this runs
 		PlacePurchaseFooter(visible == OfflineView ? OfflineFooterSlot : HomeFooterSlot); // Restore purchases and the footer note sit at the end of the home, or of the offline view while that shows
 	}
@@ -1067,30 +1073,36 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		bool sheet = FilterSheetView.IsVisible;
 		bool plus = PlusPage.IsVisible || MemberSheetView.IsVisible;
-		bool book = BookPage.IsVisible;
+		bool two = _sizes.IsTwoPane;
+		bool book = BookPage.IsVisible && !two; // in two panes the book page lies beside the home and All books, not over them: only the filters under it are covered
 		bool all = AllBooksPage.IsVisible;
 		AutomationProperties.SetExcludedWithChildren(ListPanel, all || sheet || plus || book);
 		AutomationProperties.SetExcludedWithChildren(AllBooksPage, sheet || plus || book);
+		AutomationProperties.SetExcludedWithChildren(FilterPanelView, two && BookPage.IsVisible);
 		AutomationProperties.SetExcludedWithChildren(BookPage, plus);
+		SyncPaneLine();
 		ReportSubPage();
+		LogPanes();
 	}
 
 	/// <summary>Slice 648 D item 1: true while All books, a book page or the Dino Plus page covers the home (the filter sheet and the member sheet are bottom sheets, not sub pages). The gallery hides the bar's header row meanwhile.</summary>
-	public bool SubPageOpen => _allBooksOpen || _bookOpen || _plusOpen;
+	public bool SubPageOpen => _allBooksOpen || (_bookOpen && !_peek) || _plusOpen; // the right pane's first book (nobody tapped it) is the home, not a sub page
 
 	/// <summary>A sub page opened or closed (every way: Back, Android Back, a tab change, a lock, a purchase that closes the Plus page).</summary>
 	public event Action? SubPageChanged;
 
-	private bool _subPageReported;
+	private (bool Open, bool Aside, bool Bar)? _subPageReported;
 
+	// The gallery lays out again when a sub page opens or closes, when the header's stepping aside changes (two panes) or when the bar's visibility changes (Slice 648 F3, D4).
 	private void ReportSubPage()
 	{
-		if (_subPageReported == SubPageOpen)
+		(bool, bool, bool) now = (SubPageOpen, HeaderStepsAside, BarShown);
+		if (_subPageReported == now)
 		{
 			return;
 		}
 
-		_subPageReported = SubPageOpen;
+		_subPageReported = now;
 		SubPageChanged?.Invoke();
 	}
 

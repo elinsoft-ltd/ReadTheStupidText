@@ -1,0 +1,261 @@
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+using Microsoft.Maui.Controls.Shapes;
+
+namespace DinoReader;
+
+// Slice 648 part F3 (the Duo boards: DuoMain, DuoAllBooks, DuoPlans): the store on an unfolded fold-out phone is two panes, the sides of the fold, with a 1 px line on the fold. The page keeps the one tree it has: StoreRoot has three columns (left pane,
+// line, right pane; 0 wide, 0 wide and the whole width off two panes), the home and All books's list stay in the left pane, and the book page, the filters (the docked panel of All books) and the member sheet take the right pane. What is open is one
+// pure record (StoreOpen, Core's StorePaneRules), so a fold or unfold draws the same state in the other shape and loses nothing.
+public partial class StorePage
+{
+	private static readonly Color CreamFill = Color.FromArgb("#FFF6E6");
+	private static readonly Color PaneLineInk = Color.FromArgb("#2b2540");
+	private static readonly Color PanelLineLight = Color.FromArgb("#ece4d4");
+	private const double TwoPaneTitleSize = 24;
+	private const double PanelBottomPad = 22;
+
+	private readonly List<StoreRow> _bookTrail = []; // the books opened before the one on screen, oldest first (two panes: Back returns to the one before; a phone's Back closes the page, as it always did)
+	private bool _peek; // the right pane shows the home's first book before anybody tapped one: no back button, no count of an opening
+	private StoreRow? _firstHomeBook;
+
+	/// <summary>True while the page draws two panes (an unfolded fold-out phone from two panes of 380).</summary>
+	public bool TwoPanes => _sizes.IsTwoPane;
+
+	/// <summary>Slice 648 F3 (D4): the bar's header row steps aside while a sub page is open and, in two panes, always (the home draws its own "Store" title in the left pane and the right pane starts at the top).</summary>
+	public bool HeaderStepsAside => SubPageOpen || _sizes.IsTwoPane;
+
+	/// <summary>Slice 648 F3 (D4): the bottom bar is drawn on the home only (the boards draw none on All books, the preview or Dino Plus); everywhere else it is always drawn.</summary>
+	public bool BarShown => StorePaneRules.Resolve(OpenState(), _sizes.IsTwoPane, _firstHomeBook?.Item.Id).BarShown;
+
+	// The 1 px line on the fold, drawn only between two panes that have content (the home, All books or Dino Plus), never across the loading, offline or empty state.
+	private void SyncPaneLine()
+	{
+		PaneLine.IsVisible = _sizes.IsTwoPane && (ListPanel.IsVisible || AllBooksPage.IsVisible || PlusPage.IsVisible);
+	}
+
+	// A book action (Free preview, Get, Buy) started on the right pane's first book: the grown-up now works with it, so it is an opened book (D9: a fold keeps it, and its preview and end choice find it) with a back button. Not an opening: nothing is counted.
+	private void PromotePeek(StoreRow row)
+	{
+		if (_peek && ReferenceEquals(_bookRow, row))
+		{
+			_peek = false;
+			SyncRightPane();
+		}
+	}
+
+	/// <summary>The width of the left pane, the bar's width under it in two panes; 0 elsewhere.</summary>
+	public double LeftPaneWidth => _sizes.Panes?.Left ?? 0;
+
+	/// <summary>Slice 648 F3 (board DuoMain): the bar's height the home's list leaves free at its foot while the bar stands under the left pane (0 elsewhere). The right pane and the pane line run to the window's bottom.</summary>
+	public void ApplyBarClearance(Element root, double? barTop)
+	{
+		double clearance = 0;
+		if (barTop is { } top && ListPanel.Height > 0 && OffsetIn(ListPanel, root) is { } listTop)
+		{
+			clearance = StoreLayout.BarClearance(listTop, ListPanel.Height + ListPanel.Margin.Bottom, top); // where the list's room ends less where the bar starts, whatever system inset the bar or an ancestor already holds
+		}
+
+		if (Math.Abs(ListPanel.Margin.Bottom - clearance) > 0.5)
+		{
+			ListPanel.Margin = new Thickness(0, 0, 0, clearance); // the margin moves the list's bottom edge only (its room, height plus margin, stays), so the next pass finds the same answer
+		}
+	}
+
+	/// <summary>Raised when the home's list is laid out in two panes, so the gallery works out the bar's clearance again (the bar's top may have moved with no change of its size).</summary>
+	public event EventHandler? HomeListLaidOut;
+
+	private void OnListPanelSizeChanged(object? sender, EventArgs e)
+	{
+		if (_sizes.IsTwoPane)
+		{
+			HomeListLaidOut?.Invoke(this, EventArgs.Empty);
+		}
+	}
+
+	// The view's top edge counted from <paramref name="root"/> (the sum of each parent-relative Y); null when the view is not under the root.
+	private static double? OffsetIn(VisualElement view, Element root)
+	{
+		double y = 0;
+		Element? at = view;
+		while (at is not null && !ReferenceEquals(at, root))
+		{
+			if (at is VisualElement visual)
+			{
+				y += visual.Y;
+			}
+
+			at = at.Parent;
+		}
+
+		return at is null ? null : y;
+	}
+
+	/// <summary>What is open, as the pure rules see it (peeking is not open: nobody tapped the book).</summary>
+	private StoreOpen OpenState()
+	{
+		List<string> books = _bookTrail.Select(r => r.Item.Id).ToList();
+		if (_bookOpen && !_peek && _bookRow is { } current)
+		{
+			books.Add(current.Item.Id);
+		}
+
+		return new StoreOpen(_allBooksOpen, books, _plusOpen);
+	}
+
+	// The columns, the line, where the book page and the member sheet sit and the panel's and the Plus page's own look: written from the sizes, only when they changed. Run from ApplySizes.
+	private void ApplyPanes()
+	{
+		bool two = _sizes.IsTwoPane && _sizes.Panes is not null;
+		StorePanes panes = _sizes.Panes ?? default;
+		SetColumn(0, two ? new GridLength(panes.Left) : GridLength.Star);
+		SetColumn(1, new GridLength(two ? panes.Line : 0));
+		SetColumn(2, new GridLength(two ? panes.Right : 0));
+		SyncPaneLine();
+		Grid.SetColumn(BookPage, two ? 2 : 0);
+		Grid.SetColumnSpan(BookPage, two ? 1 : 3);
+		ApplyBottomSafeArea(two);
+		TwoPaneTitle.IsVisible = two;
+		TwoPaneTitle.FontSize = TwoPaneTitleSize;
+		TwoPaneTitle.Text = AppResources.Store_Title;
+		ApplyFilterPanelLook();
+		if (MemberSheetView.IsVisible)
+		{
+			ShapeMemberSheet();
+		}
+	}
+
+	// In two panes the pages reach the window's bottom (the bar no longer takes a row under them), so their last content keeps clear of the system gesture area itself. Only the bottom edge, written when it changes.
+	private void ApplyBottomSafeArea(bool two)
+	{
+		foreach (Layout page in new Layout[] { BookPage, PlusPage, AllBooksPage })
+		{
+			SafeAreaEdges own = _ownSafeArea.TryGetValue(page, out SafeAreaEdges kept) ? kept : _ownSafeArea[page] = page.SafeAreaEdges; // what the page had before the panes touched it: phone, tablet and Windows keep it
+			SafeAreaEdges edges = two ? new SafeAreaEdges(own.Left, own.Top, own.Right, SafeAreaRegions.Container) : own;
+			if (!page.SafeAreaEdges.Equals(edges))
+			{
+				page.SafeAreaEdges = edges;
+			}
+		}
+	}
+
+	private readonly Dictionary<Layout, SafeAreaEdges> _ownSafeArea = [];
+
+	private void SetColumn(int index, GridLength width)
+	{
+		if (StoreRoot.ColumnDefinitions[index].Width != width)
+		{
+			StoreRoot.ColumnDefinitions[index].Width = width;
+		}
+	}
+
+	// The panel is the Windows one (white, a light line, 22 padding, groups 18 apart) or the Duo's (cream, the dark pane line, sides 20, top 18, groups 16 apart).
+	private void ApplyFilterPanelLook()
+	{
+		if (!_sizes.FilterPanel)
+		{
+			return;
+		}
+
+		FilterPanelView.BackgroundColor = _sizes.PanelCream ? CreamFill : Colors.White;
+		FilterPanelLine.Color = _sizes.PanelCream ? PaneLineInk : PanelLineLight;
+		FilterPanelColumn.Padding = new Thickness(_sizes.PanelPadX, _sizes.PanelPadTop, _sizes.PanelPadX, PanelBottomPad);
+		FilterPanelColumn.Spacing = _sizes.PanelGroupGap;
+		FilterPanelGroups.Spacing = _sizes.PanelGroupGap;
+		if (FilterPanelView.IsVisible && AllBooksPage.ColumnDefinitions[1].Width.Value != _sizes.FilterPanelWidth)
+		{
+			AllBooksPage.ColumnDefinitions[1].Width = new GridLength(_sizes.FilterPanelWidth); // the fold moved: the panel follows the right pane
+		}
+	}
+
+	// The Dino Plus page in two panes (board DuoPlans): covers, headline and benefits in the left pane (sides 24), the two plans, Continue and the links in the right pane from 40 below the top. The same two stacks as Windows' two columns, with the panes' widths.
+	private void PlacePlusTwoPanes()
+	{
+		StorePanes panes = _sizes.Panes ?? default;
+		PlusColumnStack.Padding = new Thickness(0, 0, 0, 28);
+		PlusColumnStack.ColumnDefinitions[0].Width = new GridLength(panes.Left + panes.Line);
+		PlusColumnStack.ColumnDefinitions[1].Width = new GridLength(panes.Right);
+		PlusColumnStack.ColumnSpacing = 0;
+		PlusLeft.Padding = new Thickness(_sizes.PlusSide, StoreLayout.DuoPlusBackRow, _sizes.PlusSide, 0); // the left pane starts under the back button
+		PlusRight.Padding = new Thickness(_sizes.PlusSide, _sizes.PlusPaneTop, _sizes.PlusSide, 0);
+		PlacePlusScroll(true);
+	}
+
+	// The back button row sits above the scrolling page on a phone, a tablet and Windows (the page starts under it). In two panes the row belongs to the left pane only, so the scrolling page runs from the top and the right pane starts 40 below the top, not below the row.
+	private void PlacePlusScroll(bool twoPanes)
+	{
+		Grid.SetRow(PlusScroll, twoPanes ? 0 : 1);
+		Grid.SetRowSpan(PlusScroll, twoPanes ? 2 : 1);
+		PlusBackHost.ZIndex = twoPanes ? 1 : 0; // above the page that now runs under it
+	}
+
+	// What the right pane shows when nobody tapped a book: the first book of the home's first row, without a back button. It comes and goes with the shape, the home and All books; it never counts as an opening.
+	private void SyncRightPane()
+	{
+		StoreShown shown = StorePaneRules.Resolve(OpenState(), _sizes.IsTwoPane, _firstHomeBook?.Item.Id);
+		bool want = shown.Right == StoreRightPane.FirstBook && _onScreen && ListPanel.IsVisible; // the rules say whether the home's first book belongs in the right pane; the page adds only what it knows of itself
+		if (want && _firstHomeBook is { } first)
+		{
+			if (!_bookOpen || (_peek && !ReferenceEquals(_bookRow, first)))
+			{
+				OpenBookPage(first, BookOpen.Peek);
+			}
+		}
+		else if (_bookOpen && _peek)
+		{
+			CloseBookPage();
+		}
+
+		BookBackHost.IsVisible = !_peek;
+		BookColumn.Padding = new Thickness(0, _peek ? BookBackTop + 44 : 0, 0, 28);
+		SyncCoveredPages(); // the covered pages follow the shape too, and the gallery hears of a changed header or bar (ReportSubPage)
+	}
+
+#if DEBUG
+	// What a fold or unfold kept, for the flows: which pane holds what, the open book and how many books lie behind it.
+	private string DescribeOpen()
+	{
+		StoreShown shown = StorePaneRules.Resolve(OpenState(), _sizes.IsTwoPane, _firstHomeBook?.Item.Id);
+		return $"left={shown.Left.ToString().ToLowerInvariant()} right={shown.Right.ToString().ToLowerInvariant()} book={shown.BookId ?? "none"} back={shown.RightBack} bar={shown.BarShown} trail={_bookTrail.Count} filters={string.Join('+', _selection.Choices.Select(c => c.Key))}";
+	}
+#endif
+
+	// One line per change of what the panes show (the shape, the sizes, what is open): written after the right pane was filled, so "left=home right=firstbook book=<id>" appears; the fold flow reads it. Debug only.
+	private void LogPanes()
+	{
+#if DEBUG
+		string line = $"[StorePanes] shape={_sizes.Shape.ToString().ToLowerInvariant()} left={_sizes.Panes?.Left ?? 0:0} right={_sizes.Panes?.Right ?? 0:0} {DescribeOpen()}";
+		if (line != _lastPanesLine)
+		{
+			_lastPanesLine = line;
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line);
+		}
+#endif
+	}
+
+#if DEBUG
+	private string? _lastPanesLine;
+#endif
+
+	// Back from the book page: in two panes to the book before it (or to the first book, or to the filters, when it was the first one opened), on a phone the page closes.
+	private void GoBackFromBook()
+	{
+		if (StorePaneRules.NextBack(OpenState(), _sizes.IsTwoPane) == StoreBackStep.PopBook && _bookTrail.Count > 0)
+		{
+			StoreRow previous = _bookTrail[^1];
+			_bookTrail.RemoveAt(_bookTrail.Count - 1);
+			OpenBookPage(previous, BookOpen.Back);
+			return;
+		}
+
+		CloseBookPage();
+	}
+}
+
+/// <summary>How a book page is opened: by a tap (counted, and the one on screen goes onto the trail), as the right pane's first book (nobody tapped it) or back to the book before.</summary>
+internal enum BookOpen
+{
+	Tap,
+	Peek,
+	Back,
+}

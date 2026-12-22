@@ -12,7 +12,9 @@ public class LanguageRulesTests
     [InlineData("de", "„")]
     [InlineData("it", "«")]
     [InlineData("pl", "„")]
+    [InlineData("ro", "„")]
     [InlineData("uk", "«")]
+    [InlineData("tr", "“")]
     [InlineData("ja", "「")]
     [InlineData("ko", "“")]
     public void For_picks_the_rules_by_the_primary_language_subtag(string language, string opening)
@@ -139,7 +141,9 @@ public class LanguageRulesTests
     [InlineData("ko-KR", "ko")]
     [InlineData("it", "it")]
     [InlineData("pl", "pl")]
+    [InlineData("ro", "ro")]
     [InlineData("uk", "uk")]
+    [InlineData("tr", "tr")]
     [InlineData(null, "en")]
     public void Ui_language_resolves_to_one_of_the_nine(string? language, string expected)
     {
@@ -172,7 +176,6 @@ public class LanguageRulesTests
     [InlineData("ذهب الولد إلى الحديقة وشاهد قطة كبيرة هناك.", "ar")]
     [InlineData("小明去了花园，看到一只大猫。", "zh")]
     [InlineData("太郎は庭へ行って、大きな猫を見ました。", "ja")]
-    [InlineData("소년은 정원에 가서 큰 고양이를 보았어요.", "ko")]
     public void The_script_and_common_words_tell_the_language(string text, string expected)
     {
         Assert.Equal(expected, ScriptLanguageGuesser.Guess(text));

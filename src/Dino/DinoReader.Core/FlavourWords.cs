@@ -84,6 +84,25 @@ public sealed record FlavourWords(
         "아기, 꼬마, 새끼, 작은, 조그만",
         "큰, 커다란, 거인")
         .With("투덜이, 마녀, 도깨비, 게", "여우, 고양이, 뱀, 유령, 스파이", "요정, 엘프, 귀뚜라미");
+    public static FlavourWords Romanian { get; } = Of(
+        "miel, mielușel, șoarece, șoricel, iepure, iepuraș, pasăre, păsărică, pui, puișor, rățușcă, rață, pisoi, pisicuță, cățel, cățeluș, broască, broscuță, albină, albinuță, fluture, veveriță, purceluș",
+        "lup, urs, uriaș, elefant, căpcăun, trol, dragon, hipopotam, balenă, taur, mare",
+        "bufniță, bunic, bunica, moș, broască țestoasă, leneș",
+        "mic, mică, micuț, micuță, mititel, mititică, bebeluș, bebe",
+        "mare, uriaș, uriașă, gigant")
+        .With("morocănos, morocănoasă, vrăjitoare, spiriduș, rac, baba cloanța", "vulpe, vulpoi, motan, pisică, șarpe, fantomă, spion", "zână, elf, greier")
+        .WithCedillaForms();
+
+    private FlavourWords WithCedillaForms()
+    {
+        static IReadOnlySet<string> Both(IReadOnlySet<string> words) =>
+            new HashSet<string>(RomanianWords.WithCedilla(words), StringComparer.OrdinalIgnoreCase);
+
+        return new FlavourWords(Both(Small), Both(Big), Both(Sleepy), Both(Diminutives), Both(BigSize))
+        {
+            Grumpy = Both(Grumpy), Whisper = Both(Whisper), Squeaky = Both(Squeaky),
+        };
+    }
 
     public static FlavourWords Persian { get; } = Of(
         "بره, موش, خرگوش, پرنده, جوجه, قورباغه, زنبور, پروانه, سنجاب, گنجشک",
@@ -172,6 +191,14 @@ public sealed record FlavourWords(
         "mały, mała, małe, malutki, malutka, maleńki, maleńka, bobas, niemowlę",
         "duży, duża, wielki, wielka, olbrzym, gigant")
         .With("zrzęda, maruda, czarownica, wiedźma, krasnoludek, krab", "lis, kot, kotka, wąż, duch, szpieg", "wróżka, elf, świerszcz");
+
+    public static FlavourWords Turkish { get; } = Of(
+        "kuzu, fare, tavşan, kuş, civciv, ördek yavrusu, yavru kedi, kedi yavrusu, yavru köpek, kurbağa, arı, kelebek, sincap, uğur böceği",
+        "kurt, ayı, dev, fil, ogre, trol, ejderha, su aygırı, balina, boğa, büyük, koca, iri, İri",
+        "baykuş, dede, büyükbaba, nine, büyükanne, uykucu, yaşlı, ihtiyar, İhtiyar, kaplumbağa, tembel",
+        "küçük, minik, ufak, minicik, bebek, yavru",
+        "büyük, koca, dev")
+        .With("huysuz, aksi, cadı, goblin, yengeç", "tilki, kedi, yılan, hayalet, casus, kurnaz", "peri, elf, cin, cırcır böceği");
 
     /// <summary>A list from comma-separated word lists.</summary>
     public static FlavourWords Of(string small, string big, string sleepy, string diminutives, string bigSize = "") =>

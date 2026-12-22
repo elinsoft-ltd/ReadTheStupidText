@@ -131,7 +131,7 @@ director's brief to that illustrator, not as a list of style words. What went wr
 **Before writing the prompt, check:**
 
 1. **References, put on ONE labelled sheet** (Slice 610: free accounts allow only a few file attachments a day, so a picture uses one):
-   build it with `pwsh .claude/skills/create-dino-story/reference-sheet.ps1 <out folder>/refsheet-<page>.jpg <files in the order below>`
+   build it with `pwsh ~/.claude/skills/picture-draw/reference-sheet.ps1 <out folder>/refsheet-<page>.jpg <files in the order below>`
    (panel numbers 1, 2, 3 ... above each picture, at most 2048 px on the long side) and attach only that sheet (the out folder must exist; the brief's `attach` is the sheet, copied into the `upload folder`). A sheet of 5 panels gives
    each about 650 px, enough for the sheets' faces; more than 4 characters still means the minor ones come from the line-up and the owner is told. Panels, in this order:
    Panel 1, the style page: one accepted page of this book from `high-res/` in which this picture's main characters

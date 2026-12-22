@@ -14,7 +14,7 @@ worktree of `origin/main` (the scheduled task makes one), never in the primary c
 
 1. **Nobody gets hurt** (no eating, burning, drowning, beating, no fangs or teeth-bared menace; fire and hot water are fine when nobody is burned).
 2. **Nothing religious in a book** (no religious headwear, clergy or symbols; a head kerchief, bandana or neck wear is fine, owner 2026-12-06). A lesson may add wording that keeps it out; it never allows it.
-3. **Accepted pages stay untouched.** Never touch a picture, its row in `art.md` `## Accepted by the user`, or the `gemini-take-download.ps1` guard. This skill changes only the files listed under *What it may change*.
+3. **Accepted pages stay untouched.** Never touch a picture, its row in `art.md` `## Accepted by the user`, or the `after-save.ps1` guard. This skill changes only the files listed under *What it may change*.
 4. **At most two illustrators run at once**, JS-only input, one `gemini-lock`. Never raise the cap or change the lock rules.
 5. Never lower the check list's line: every character whole above the 73% line (prompts ask for 32% free, the check passes at 27%). A lesson may make the prompt stricter or the check clearer; it never moves the line down.
 
@@ -22,7 +22,7 @@ A lesson that seems to need one of these changed goes on the board card as a que
 
 ## Steps
 
-1. **Collect.** `node tools/dino/picture-lessons/collect.mjs` (run from the worktree root) prints JSON and does **not** classify anything: `sinceUsed` (the `Last run:` line of
+1. **Collect.** First pull the logs (they live in the private content store; `content/dino` is gitignored and empty in a fresh worktree; `run.ps1` already does this): `node tools/dino/content/content.mjs pull --dir content/dino --include "*/picture-log.jsonl"` (the include keeps every picture and audio binary from coming down; text always does). Then `node tools/dino/picture-lessons/collect.mjs` (run from the worktree root; it exits 1 with a named reason when `content/dino` or every log is missing, never an empty result) prints JSON and does **not** classify anything: `sinceUsed` (the `Last run:` line of
    `.claude/skills/create-dino-story/gemini-lessons.md`; null on a first run or when only `Lines read:` was used), `firstRun`, `noNewTries`, `changed` (tries whose verdict flipped since an earlier run, e.g. check-pass then review-fail: counted again with the latest status; the earlier run's counts are not rewritten), a per-try `counted` (a try is counted once, in the run that reads its verdict; a saved-only try has status `unchecked`) and `changedFrom`, `linesRead` (the `Lines read:` value to write back; new log lines are those past the counts in that file's `Lines read:` line, so a book whose PR merged after the last run is still read; with no `Lines read:` line, lines newer than `Last run:`), `counts`, `byModel` and `byAccount`
    (tries, passed, failed, refused: counted from the log's verdict events, never from words), `tries` (each try with a new row: page, try, model, account, `status`, its prompt, the checker's and reviewer's notes, its owner rows and, for a failed or refused one,
    `nextPass`: the prompt of the next passing try of the same page), `ownerRows`, `overrules` (the owner against the checker) and, on a first run, `artNotes` (every book's `art.md` `## Check results` and
@@ -37,7 +37,7 @@ A lesson that seems to need one of these changed goes on the board card as a que
    - `.claude/skills/create-dino-story/gemini-lessons.md`: rewrite the *Lessons from the logs* section (each mistake: how often, since when, the wording that fixes it, the source tries `<stem> page <p> try <n>`; plus a line of counts per model and account and one for overrules) and set `Last run: <UTC timestamp now>` and `Lines read: <linesRead from collect, as stem=count, comma separated>` (the next run reads only the lines after those counts). Every lesson starts with a stable slug in braces (`{#scarf-not-asked}`); `prompts.md`, the check list and the illustrator cite lessons by that slug, never by number, so keep every existing slug on its lesson when you rewrite or reorder, and give a new lesson a new slug. Keep *Moved lessons* unless the data shows one is wrong; a changed one says so and why.
    - `.claude/skills/create-dino-story/prompts.md`: change a template's wording where a fix is clear (step 3 rule above).
    - `.claude/skills/create-dino-story/SKILL.md` step 5 check list and `.claude/agents/dino-story-illustrator.md`: only to add or sharpen a check line for a mistake the log shows; never remove or loosen one.
-   - Nothing else: not `content/`, not `docs/books/`, not `plan.md`, not any script.
+   - Nothing else: not `content/` (the logs it reads there are never edited), not `plan.md`, not any script.
 5. **Ship.** In the worktree: `git add` those files, commit `docs(dino): picture lessons <date> (Slice 497)` with `+semver: none` in the message
    (follow `pr-conventions`), push the branch, open the PR with the note as its body, then `gh pr checks <n> --watch --fail-fast && gh pr merge <n> --merge`
    (the `ship-branch` steps; a docs-only change needs no review gate). A red check is fixed once; if it stays red, leave the PR open and say so on the card.

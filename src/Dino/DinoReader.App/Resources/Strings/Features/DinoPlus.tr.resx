@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Turkish, machine draft, for native review -->
+  <data name="DinoPlus_Button" xml:space="preserve"><value>Dino Plus ile her kitap</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Mağazadaki her kitap Dino Plus ile</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>Her kitabı okuyun ve dinleyin</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>Yeni kitaplar gelir gelmez</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>İstediğiniz zaman iptal edin</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>En avantajlı</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>Yıllık</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>Yılda bir kez ücretlendirilir</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>Aylık</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>Her ay ücretlendirilir</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>Devam</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>Geri yükle</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>Fiyatlar yüklenemedi. İnterneti kontrol edip yeniden deneyin.</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>Fiyatlar yükleniyor</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>Geri</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Dino Plus üyesisiniz</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Mağazadaki her kitap dahildir.</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Plan</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Yenilenme tarihi</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Dahil olan kitaplar</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Hepsi ve her yeni kitap</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>App Store’da yönet</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Google Play’de yönet</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Microsoft Store’da yönet</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>Kapat</value></data>
+</root>

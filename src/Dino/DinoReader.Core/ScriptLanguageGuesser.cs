@@ -30,6 +30,8 @@ public static class ScriptLanguageGuesser
         [AppLanguage.German] = Words("und das ist nicht eine ich sich mit von zu dem auch auf für wir nur aber im"),
         [AppLanguage.Italian] = Words("il lo gli che non per sono di nel della ma anche come lei lui mio è ho della degli"),
         [AppLanguage.Polish] = Words("i w nie się na to jest że z do jak ale po tak już był była jego ona"),
+        [AppLanguage.Romanian] = [.. RomanianWords.WithCedilla(Words("și să în că cu pe un este din care mai dar ei fost când după foarte"))],
+        [AppLanguage.Turkish] = Words("bir ve bu için ile ama çok gibi daha diye dedi da de sonra küçük onun"),
     };
 
     // Letters only Farsi uses (peh, tcheh, jeh, gaf) and the Farsi forms of kaf and yeh, against the Arabic ones.
@@ -48,7 +50,6 @@ public static class ScriptLanguageGuesser
         AppLanguage? language = counts.Dominant switch
         {
             Script.Cyrillic => counts.Ukrainian > counts.RussianOnly ? AppLanguage.Ukrainian : AppLanguage.Russian,
-            Script.Hangul => AppLanguage.Korean,
             Script.Arabic => counts.Farsi > counts.ArabicOnly ? AppLanguage.Persian : AppLanguage.Arabic,
             Script.Cjk => counts.Kana >= (counts.Kana + counts.Han) * KanaShare && counts.Kana > 0 ? AppLanguage.Japanese : AppLanguage.Chinese,
             _ => GuessLatin(sample),
@@ -68,18 +69,18 @@ public static class ScriptLanguageGuesser
 
     private static HashSet<string> Words(string list) => new(list.Split(' '));
 
-    private enum Script { Latin, Cyrillic, Arabic, Cjk, Hangul }
+    private enum Script { Latin, Cyrillic, Arabic, Cjk }
 
     private sealed class ScriptCounts
     {
-        public int Latin, Cyrillic, Arabic, Han, Kana, Hangul, Farsi, ArabicOnly, Ukrainian, RussianOnly;
+        public int Latin, Cyrillic, Arabic, Han, Kana, Farsi, ArabicOnly, Ukrainian, RussianOnly;
 
         public ScriptCounts(string sample)
         {
             foreach (char c in sample.Where(char.IsLetter)) Add(c);
         }
 
-        public int Letters => Latin + Cyrillic + Arabic + Han + Kana + Hangul;
+        public int Letters => Latin + Cyrillic + Arabic + Han + Kana;
 
         public Script Dominant
         {
@@ -87,7 +88,6 @@ public static class ScriptLanguageGuesser
             {
                 int cjk = Han + Kana;
                 int max = Math.Max(Math.Max(Latin, Cyrillic), Math.Max(Arabic, cjk));
-                if (Hangul > max) return Script.Hangul;
                 if (max == Cyrillic) return Script.Cyrillic;
                 if (max == Arabic) return Script.Arabic;
                 return max == cjk ? Script.Cjk : Script.Latin;
@@ -100,7 +100,6 @@ public static class ScriptLanguageGuesser
             else if (c is >= '؀' and <= 'ۿ' or >= 'ݐ' and <= 'ݿ') AddArabic(c);
             else if (c is >= '぀' and <= 'ヿ') Kana++;
             else if (c is >= '㐀' and <= '鿿') Han++;
-            else if (DinoReader.Core.Hangul.IsHangul(c)) Hangul++;
             else if (c < 'ɐ') Latin++;
         }
 

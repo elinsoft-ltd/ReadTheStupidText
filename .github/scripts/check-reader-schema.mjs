@@ -19,13 +19,13 @@ export const READER_SET = [
   ...[
     'ArabicMarks', 'ArabicRules', 'AttributionRun', 'BundledTranslations', 'CharacterAliases', 'ChineseRules', 'ClipMisses',
     'DanishRules', 'DashDialogue', 'DutchRules', 'EnglishRules', 'FarsiRules', 'FinnishRules', 'FrenchRules', 'GenderGuesser',
-    'GermanRules', 'Hangul', 'ItalianRules', 'JapaneseRules', 'KoreanRules', 'LanguageRules','LineBreaks', 'NameExtractor', 'NarrationSubjects', 'NorwegianRules',
+    'GermanRules', 'Hangul', 'ItalianRules', 'JapaneseRules', 'KoreanRules', 'LanguageRules', 'LineBreaks', 'NameExtractor', 'NarrationSubjects', 'NorwegianRules',
     'ParagraphBreak', 'PolishRules', 'PortugueseRules', 'PremadeAudio', 'RecordSplit', 'RecordSplitBook', 'RecordSplitWalk', 'RuleSets',
-    'RussianRules', 'ScriptLanguageGuesser', 'Segment', 'SegmentKind', 'SegmentSentenceSplitter', 'SegmentSlicer',
+    'RomanianRules', 'RussianRules', 'ScriptLanguageGuesser', 'Segment', 'SegmentKind', 'SegmentSentenceSplitter', 'SegmentSlicer',
     'SegmentTextLocator', 'SentenceBoundaries', 'SentenceSpan', 'SpanishRules', 'SpeakerAttributor', 'SpeakerFirst',
     'SpeakerTagParser', 'Story', 'StoryCast', 'StoryClipKey', 'StoryEndingLine', 'StoryJson', 'StoryNames', 'StoryPackage',
     'StoryPackageReader', 'StoryPieces', 'StorySegmenter', 'StorySentences', 'StoryTranslation', 'SwedishRules', 'TagPatterns',
-    'TextLines', 'TranslatedStory', 'UiLanguage', 'UkrainianRules', 'WrittenLines',
+    'TextLines', 'TranslatedStory', 'TurkishRules', 'UiLanguage', 'UkrainianRules', 'WrittenLines',
   ].map((name) => `${CORE}${name}.cs`),
   'src/Shared/Sirous.Reading.Application/Reading/LineReflow.cs',
 ];

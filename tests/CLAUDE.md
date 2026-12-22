@@ -1,6 +1,6 @@
 # CLAUDE.md — Tests
 
-Loaded when you work under `tests/`. The three run commands and the placement rule are in the root `CLAUDE.md`.
+Loaded when you work under `tests/`. The run command and the placement rule are in the root `CLAUDE.md`.
 
 - Four xUnit v3 projects: `tests/Rtst/ReadTheStupidText.Tests` (RTST-only logic, `net11.0-windows10.0.19041.0`), `tests/Shared/Shared.Tests` (shared engine, Documents, Domain, Application, Mobile.Shared links, and the two repo-wide guards `FallbackGuardTests` and `SherpaVersionPinTests`; plain `net11.0`, runs on any OS), `tests/Shared/Shared.Windows.Tests` (the small part that needs Infrastructure's Windows target; `net11.0-windows10.0.19041.0`, PC and `windows-latest` only) and `tests/Dino/DinoReader.Tests` (Dino Reader's pure library, plain `net11.0`, runs on any OS). (Slice 368: docs/plan/slices/368-shared-tests-project.md; Slice 615: docs/plan/slices/615-shared-tests-run-on-linux.md)
 - **Where a new shared test goes (Slice 615):** in `Shared.Tests` unless it uses a type that exists only in Infrastructure's Windows target (the WinRT readers, `ClipboardReader`, `LogPaths()`; the list is the `Compile Remove` block in `Sirous.Reading.Infrastructure.csproj`), then in `Shared.Windows.Tests`. `Shared.Tests` must not use a fixed Windows path or separator: it runs on Linux. `SherpaVersionPinTests` needs `node` and a git checkout on PATH.
@@ -15,14 +15,8 @@ Loaded when you work under `tests/`. The three run commands and the placement ru
 
 ## Fast checks before a change is pushed (Slice 595: docs/plan/slices/595-feedback-loop-2026-12-09-0923-leftovers.md)
 
-These are this repo's own commands, one per call. There is no `run-suite.mjs` or `select-tests.mjs` here; `check-review-skips.mjs`, `line-endings.mjs` and `control-chars.mjs` are the user's scripts in `~/.claude/skills/feedback-loop/`.
+These are this repo's own commands. There is no `run-suite.mjs` or `select-tests.mjs` here; `check-review-skips.mjs`, `line-endings.mjs` and `control-chars.mjs` are the user's scripts in `~/.claude/skills/feedback-loop/`.
 
-- **A Dino or shared change (`src/Dino/`, `src/Shared/`) always runs `Shared.Tests` and a Release Windows build**, even when the diff looks Dino-only or test-free: `AsyncGuardTests` and a CS0234 build error each broke CI after a merge (Slices 470, 482).
-  - `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj`
-  - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`
-  - `pwsh -NoProfile -File tools/desktop-vm/Build-TestPackage.ps1 -App dino` (the Release Windows build)
-- A `worker/` change: `node --test "worker/*.test.mjs"`.
-- A `.github/scripts/` change: `node --test ".github/scripts/*.test.mjs"`.
-- A `tools/` or `.maestro/` change: the self-tests and `tools/emulator/lint-flows.ps1` steps of `.github/workflows/tools-selftests.yml`, in `pwsh` and in `powershell`.
-- A `.claude/skills/*/SKILL.md` change: `node --test tests/skill-size.test.mjs`.
+- Run `node .github/scripts/test-map.mjs run`; it picks the tests, skips what already passed and writes the record the merge check reads. The list is `.claude/test-map.json` (Slice 699).
+- A Dino or shared change (`src/Dino/`, `src/Shared/`) also needs the Release Windows build: `pwsh -NoProfile -File tools/desktop-vm/Build-TestPackage.ps1 -App dino` (a CS0234 build error broke CI after a merge, Slice 482).
 - A test that reads the books gets the folder from `Books.RequireContentRoot()`: when `content/dino` is missing it fails with one line naming the pull command, not with a path error per book. (Slice 675: docs/plan/slices/675-dino-book-content-private-store.md)

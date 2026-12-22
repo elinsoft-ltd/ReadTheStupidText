@@ -44,7 +44,7 @@ public partial class ReadingPage
 	private void ApplyOpenBook()
 	{
 		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10: content clears the Duo's island strip, the page colour runs under it
-		BookPages? book = _onboarding is null ? FoldLayout.OpenBookOf(FoldState.Screen, _layoutSize.Width, _layoutSize.Height, FoldState.Gutter) : null;
+		BookPages? book = _onboarding is null ? BookOf(_layoutSize.Width, _layoutSize.Height) : null;
 		Surface.SetSpread(book is { } pages ? FoldLayout.SpreadColumnsOf(pages, FoldLayout.ContentLeftInset(FoldState.Screen)) : null);
 		if (book == _book)
 		{
@@ -62,6 +62,10 @@ public partial class ReadingPage
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] reading book={(book is null ? "closed" : "open")} page={Surface.CurrentPage} mode={_mode}");
 #endif
 	}
+
+	// The two pages: the fold's, else (the free preview only, Slice 648 F3 review 2) the Store's equal halves when the platform reports no fold position, so the preview is two panes wherever the Store is.
+	private BookPages? BookOf(double width, double height) =>
+		(_preview is not null ? StoreLayout.PreviewPagesOf(width, height, FoldState.Screen, FoldState.Gutter) : null) ?? FoldLayout.OpenBookOf(FoldState.Screen, width, height, FoldState.Gutter);
 
 	// A resize with an unchanged book (an equal BookPages after the new padding applies) still has new column widths: arrange again (review 2 #10).
 	private void RearrangeOnResize()
@@ -96,6 +100,7 @@ public partial class ReadingPage
 		_bookArranged = (view, back);
 		Root.ColumnDefinitions = [new ColumnDefinition(new GridLength(Math.Max(1, pages.Right.X - FoldLayout.ContentLeftInset(FoldState.Screen)))), new ColumnDefinition(GridLength.Star)];
 		bool spread = view == OpenBookView.WordsAcross;
+		ApplyPreviewDuo(pages);
 		PlaceBookControls(back, spread && !back);
 		PlaceBookPicture(view, back, spread);
 		PlaceBookWords(view, back);
@@ -157,8 +162,55 @@ public partial class ReadingPage
 		Grid.SetColumnSpan(element, span);
 	}
 
+	// Slice 648 F3: the free preview's two-pane look (the words panel, the 56 / 72 / 56 controls, the end choices in the right pane over a darkened picture) follows the open book; every other page keeps its own.
+	private void ApplyPreviewDuo(BookPages? pages)
+	{
+		bool duo = pages is not null && PreviewDuo;
+		BookWords.SetPreviewPanel(duo);
+		Surface.SetPreviewCover(duo);
+		ApplyPreviewPaneLine(duo);
+		Transport.Duo = duo;
+		_endSheet?.SetTwoPane(duo, duo && pages is { } book ? book.Right.X - FoldLayout.ContentLeftInset(FoldState.Screen) : 0);
+		if (_endSheet is not null && _previewFrame is null)
+		{
+			Grid.SetColumn(_endSheet, 0);
+			Grid.SetColumnSpan(_endSheet, pages is null ? 1 : Math.Max(1, Root.ColumnDefinitions.Count)); // the sheet spans both pages of an open book (it only covered the left page before); every other layout (a phone held sideways has its own two columns) keeps the one column
+		}
+#if DEBUG
+		if (_preview is not null)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] preview twopane={duo}");
+		}
+#endif
+	}
+
+	private BoxView? _previewPaneLine;
+
+	// Slice 648 F3 (boards DuoPreview and DuoPreviewEnd): the 1 px #2b2540 line between the panes, on the right edge of the left page (the left column holds the picture and the line), above the end sheet's dark layer too. Made once, shown only in two panes.
+	private void ApplyPreviewPaneLine(bool duo)
+	{
+		if (_previewPaneLine is null)
+		{
+			if (!duo)
+			{
+				return;
+			}
+
+			_previewPaneLine = new BoxView { Color = Color.FromArgb("#2b2540"), WidthRequest = StoreLayout.PaneLine, HorizontalOptions = LayoutOptions.End, InputTransparent = true, ZIndex = 50 };
+			AutomationProperties.SetIsInAccessibleTree(_previewPaneLine, false);
+			Root.Children.Add(_previewPaneLine);
+		}
+
+		Grid.SetColumn(_previewPaneLine, 0);
+		Grid.SetColumnSpan(_previewPaneLine, 1);
+		Grid.SetRow(_previewPaneLine, 0);
+		Grid.SetRowSpan(_previewPaneLine, Math.Max(1, Root.RowDefinitions.Count));
+		_previewPaneLine.IsVisible = duo;
+	}
+
 	private void ResetOpenBook()
 	{
+		ApplyPreviewDuo(null);
 		_bookArranged = null;
 		BookWords.IsVisible = false;
 		BookEnd.IsVisible = false;

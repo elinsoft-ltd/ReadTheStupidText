@@ -81,6 +81,8 @@ node_modules/
 
 # Scratch work folder (Slice 154: venv, audio, review answers); never committed
 /tmp/
+# Agents' helper folders (Slice 664f); never committed
+.scratch*/
 
 # Slice 675: the Dino books are a pull of the private content store (content.mjs pull), never part of this repo
 /content/dino/
@@ -94,13 +96,5 @@ venv/
 # Phone-runner builds (Slice 213: tools/phone/run-checks.ps1)
 .artifacts/
 
-# Dino LinkedIn films (Slice 426): raw captures, renders and HyperFrames caches stay local; only the project files are committed
-tools/dino/promo/linkedin/*/raw/
-tools/dino/promo/linkedin/*/renders/
-tools/dino/promo/linkedin/*/.hyperframes/
-tools/dino/promo/linkedin/*/node_modules/
-tools/dino/promo/linkedin/*/.thumbnails/
-tools/dino/promo/linkedin/*/.transcode-cache/
-tools/dino/promo/linkedin/*/.waveform-cache/
-tools/dino/promo/linkedin/*/.media/
+# Slice 694: the Dino LinkedIn films and the reel kit moved to the private dino-marketing repo (its own .gitignore holds their cache lines)
 

@@ -6,6 +6,7 @@
   1. Fresh process and the big shelf as in reorder-frames (`big-shelf tiles=24`, 26 books), grown-up mode, `shelf-reorder-move from=1 to=1` opens the reorder mode.
   2. At the top of the shelf, and again after swiping in the gap between two columns until it no longer moves (the bottom): `adb shell input swipe` drags the highest book in view one row down, then the lowest one row up, both at least 80 dp inside the view (nearer the edge the mode scrolls by itself). Positions come from the Debug hook `reorder-tiles`.
      The swipes must scroll the shelf by at least one tile height (a wiggling tile moves a few px on its own).
+  Slice 665: each drag first holds the finger still for 600 ms (`input motionevent`), then moves; afterwards a quick vertical swipe starting on a book must scroll the shelf and a quick sideways one must do nothing, and neither may log `drag start` or change the order.
   3. Each drag must log `[Reorder] drag start`, `drag finger source=native`, `drag end drop` (never `drag end cancelled`), give the order with the book at the target's place and leave every book in view wiggling (not judged when the app logs reduceMotion=True: animations are off on the phone).
   Debug build only (the hooks): it never counts in production analytics. Dino only.
 #>
@@ -16,6 +17,7 @@ param(
     [int]$BigShelfTiles = 24,
     [int]$HookSeconds = 60,
     [int]$SwipeMs = 1500,        # the finger's way from the book to its new place
+    [int]$HoldMs = 600,          # Slice 665: the finger stays still this long first (the app's hold is 500 ms)
     [int]$EdgeMarginDp = 80,     # just over the mode's 72 dp edge scroll band
     [int]$MaxScrollSwipes = 10,
     [switch]$CleanShelf          # `pm clear` the dev app first, as in reorder-frames
@@ -42,6 +44,20 @@ function Invoke-Swipe([int]$X1, [int]$Y1, [int]$X2, [int]$Y2, [int]$Ms) {
     Invoke-Adb $Phone @('shell', 'input', 'swipe', "$X1", "$Y1", "$X2", "$Y2", "$Ms") | Out-Null
 }
 
+# Slice 665: a drag is a press held still for 500 ms and then moved, so the finger goes down, stays $HoldMs, and moves in $Steps steps over $Ms (one `adb shell` line, so the gaps are the phone's own).
+function Invoke-HoldDrag([int]$X1, [int]$Y1, [int]$X2, [int]$Y2, [int]$Ms) {
+    $steps = 10
+    $pause = '{0:0.###}' -f ($Ms / $steps / 1000.0)
+    $line = "input motionevent DOWN $X1 $Y1; sleep $('{0:0.###}' -f ($HoldMs / 1000.0))"
+    for ($i = 1; $i -le $steps; $i++) {
+        $x = [int]($X1 + ($X2 - $X1) * $i / $steps)
+        $y = [int]($Y1 + ($Y2 - $Y1) * $i / $steps)
+        $line += "; input motionevent MOVE $x $y; sleep $pause"
+    }
+    $line += "; input motionevent UP $X2 $Y2"
+    Invoke-Adb $Phone @('shell', $line) | Out-Null
+}
+
 # One drag of the plan for $End; returns $null when it did all it must, else what went wrong.
 function Invoke-OneDrag([string]$AppPid, [string]$End, [int]$Margin) {
     Assert-WithinBudget "dragging a $End book"
@@ -52,8 +68,8 @@ function Invoke-OneDrag([string]$AppPid, [string]$End, [int]$Margin) {
     $from = Get-TileCentre $plan.Source
     $to = Get-TileCentre $plan.Target
     $sent = (Get-ShownShelf $AppPid).Sent   # a phone time just before the swipe, so only this drag's lines are read
-    Invoke-Swipe $from.X $from.Y $to.X $to.Y $SwipeMs
-    Start-Sleep -Milliseconds 1500          # the drop slides into place and the wiggle restarts, staggered
+    Invoke-HoldDrag $from.X $from.Y $to.X $to.Y $SwipeMs
+    Start-Sleep -Milliseconds 1500         # the drop slides into place and the wiggle restarts, staggered
     $lines = @(Get-PidLog $Phone $AppPid $sent)
     $after = Get-HookOrder $AppPid 'shelf-reorder-move' @{ from = '1'; to = '1' } $HookSeconds
     $wrong = Test-DragLines $lines
@@ -87,6 +103,33 @@ function Invoke-ScrollToBottom([string]$AppPid, [int]$Margin) {
     return [pscustomobject]@{ Pixels = $pixels; Scrolled = Test-ShelfScrolled $pixels $height; AtBottom = $still -ge 2 }
 }
 
+# Slice 665: a quick swipe that starts on a book is not a drag. Vertical: the shelf scrolls by at least a tile and the order is unchanged; sideways: the shelf stays, the order is unchanged. Neither logs '[Reorder] drag start'.
+# Returns the failures; none when both held.
+function Invoke-QuickSwipes([string]$AppPid) {
+    $failures = @()
+    $order = Get-HookOrder $AppPid 'shelf-reorder-move' @{ from = '1'; to = '1' } $HookSeconds
+    foreach ($kind in 'vertical', 'sideways') {
+        $before = Get-ShownShelf $AppPid
+        $tiles = $before.Shelf.Tiles
+        $view = $before.Shelf.View
+        $height = $tiles[0].Bottom - $tiles[0].Top
+        $from = Get-TileCentre ($tiles | Where-Object { $c = Get-TileCentre $_; $c.Y -gt $view.Top + $margin -and $c.Y -lt $view.Bottom - $margin } | Select-Object -First 1)
+        $toX = if ($kind -eq 'sideways') { $from.X + [int](($view.Right - $view.Left) * 0.3) } else { $from.X }
+        $toY = if ($kind -eq 'vertical') { $from.Y + [int](($view.Bottom - $view.Top) * 0.3) } else { $from.Y }
+        $sent = $before.Sent
+        Invoke-Swipe $from.X $from.Y $toX $toY 250   # no hold: the finger moves at once
+        Start-Sleep -Milliseconds 1500
+        $lines = @(Get-PidLog $Phone $AppPid $sent)
+        $shift = Get-ShelfShift $tiles (Get-ShownShelf $AppPid).Shelf.Tiles
+        $now = Get-HookOrder $AppPid 'shelf-reorder-move' @{ from = '1'; to = '1' } $HookSeconds
+        if ($lines -match '\[Reorder\] drag start') { $failures += "$kind quick swipe: it became a drag ('[Reorder] drag start')" }
+        if (($order -join ',') -cne ($now -join ',')) { $failures += "$kind quick swipe: the order changed to $($now -join ',')" }
+        if ($kind -eq 'vertical' -and -not (Test-ShelfScrolled ([math]::Abs($shift)) $height)) { $failures += "vertical quick swipe: the shelf did not scroll (moved $shift px, less than one tile)" }
+        if ($kind -eq 'sideways' -and -not (Test-ShelfStill 0 $shift $height)) { $failures += "sideways quick swipe: the shelf moved $shift px, it must not" }
+    }
+    return $failures
+}
+
 # The failures of the top and the bottom drag; none when both held.
 function Invoke-DragPair([string]$AppPid, [string]$Where, [int]$Margin) {
     return @('top', 'bottom' | ForEach-Object { $wrong = Invoke-OneDrag $AppPid $_ $Margin; if ($wrong) { "$Where, $_ drag: $wrong" } })
@@ -106,6 +149,8 @@ if (-not $scroll.Scrolled) { $failures += "the swipes in the column gap did not 
 if (-not $scroll.AtBottom) { $failures += "the shelf was still moving after $MaxScrollSwipes swipes: the bottom was not reached" }
 $failures += @(Invoke-DragPair $appPid "bottom of the shelf (scrolled $($scroll.Pixels) px)" $margin)
 
+$failures += @(Invoke-QuickSwipes $appPid)
+
 $detail = "$($books.Count) books, scrolled $($scroll.Pixels) px"
 if ($failures.Count) { return (New-CheckResult $false "$detail; $($failures -join ' ; ')") }
-return (New-CheckResult $true "$detail; top and bottom drags held before and after scrolling")
+return (New-CheckResult $true "$detail; top and bottom drags held (600 ms hold) before and after scrolling; quick swipes scrolled or did nothing and moved no book")

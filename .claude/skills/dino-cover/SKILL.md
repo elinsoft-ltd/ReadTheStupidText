@@ -49,7 +49,7 @@ A new series gets its design recorded here (a new subsection with the same eleme
 
 ## The prompt (ChatGPT, `prompts.md` *Draw with ChatGPT* template)
 
-Use the *Draw with ChatGPT* template with these cover changes: panel 1 of the one reference sheet (`reference-sheet.ps1`, prompts.md check 1; Slice 610) is an accepted **Gemini** page of the book (never a ChatGPT picture, never an earlier cover), then one panel per main character, then the place sheet; attach only that sheet; the picture line is the idea's scene plus a **title block** instead of the usual "no text":
+Use the *Draw with ChatGPT* template with these cover changes: panel 1 of the one reference sheet (`~/.claude/skills/picture-draw/reference-sheet.ps1`, prompts.md check 1; Slice 610) is an accepted **Gemini** page of the book (never a ChatGPT picture, never an earlier cover), then one panel per main character, then the place sheet; attach only that sheet; the picture line is the idea's scene plus a **title block** instead of the usual "no text":
 
 ```
 The cover of the book: <Who is where, doing what, expression, from the idea or the series design. Main characters large, faces clear, nobody cut off; no bottom area is kept empty.> Lettering: the title "<TITLE>" <where, in which style and colour, e.g. gold serif capitals on a navy ribbon banner across the top>, and the author's name "<AUTHOR>" <where and style>. Spell both exactly, letter for letter; no other words, letters or numbers anywhere.
@@ -70,7 +70,7 @@ and `Keep out:` drops "text or writing of any kind" for "any text other than the
 
 ## High-res copy and installing
 
-A ChatGPT cover gets its high-res copy from Real-ESRGAN x4plus, exactly as `create-dino-story` SKILL.md and `prompts.md` *High-res copy* say (glance for halos, `chatgpt-png-to-jpg.ps1`, `picture-files.ps1 -Verdict ... -Candidate <name>.jpg -Page cover -HiresOf <png>`; the log page id is `cover`). Then:
+A ChatGPT cover gets its high-res copy from Real-ESRGAN x4plus, exactly as `create-dino-story` SKILL.md and `prompts.md` *High-res copy* say (glance for halos, `~/.claude/skills/picture-draw/chatgpt-png-to-jpg.ps1`, `picture-files.ps1 -Verdict ... -Candidate <name>.jpg -Page cover -HiresOf <png>`; the log page id is `cover`). Then:
 
 - `pwsh tools/dino/prepare-story-pictures.ps1 <hires folder> content/dino/<stem> <pageCount> -HighRes` (the folder holds every page and the cover) makes `content/dino/<stem>/cover.jpg` (3:4, at most 896x1200, JPEG 85), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg`. With a Gemini cover: `prepare-story-pictures.ps1 <working folder> <target> <pageCount>` as for pages.
 - Log `installed` for `cover` once the owner accepts (`picture-files.ps1`/`picture-log.ps1 add ... -Event installed`) and write the acceptance (file, size, date, the owner's words) in the book's `art.md` the same turn.

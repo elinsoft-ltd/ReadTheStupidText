@@ -95,7 +95,7 @@ it is touched; step 0 runs first.
 Each shot proves one item of the list above, in its order; the first two are what most people see. Real
 app screens only. A difference with no shot is a gap: add the flow to the listing slice before pushing.
 Any picture a listing needs that is drawn rather than a screenshot (a feature graphic, a promo image) is drawn
-through the `chatgpt-picture` skill (Slice 536), never by hand or by Gemini.
+through the global `chatgpt-picture` skill (`~/.claude/skills/chatgpt-picture/SKILL.md`, agent `chatgpt-draw`; Slice 536, moved global by ClaudeSkills Slice 557), never by hand or by Gemini.
 
 **Captions:** one short benefit line per shot (under ~40 characters, at most 20% of the image, the real
 screen below it), translated with the listing; never a price, buying terms, ranking, "best", "new" or a
@@ -108,7 +108,7 @@ Spanish and Japanese** pages (the user's decision of 2026-11-23, Slice 433, repl
 never Farsi, Arabic or Chinese. A Farsi, Arabic or Chinese screen appears only in that language's
 own local listing (`fa`, `ar`, `zh-*`). Other listings use the English shots with translated captions
 (`docs/store-listings/screenshots/captions.json`, every listing language; `tools/emulator/store-captions.ps1`
-draws them in the app's own colour and font, edge to edge, at the exact store size, and
+draws them in the app's own colour and font, edge to edge, at the exact store size, into `D:\DinoMarketing\store-listings\screenshots`, and
 `tools/emulator/store-size-check.ps1` must pass on every file before an upload).
 
 **A full shelf in every shot (user, 2026-11-16):** a shot of the child's shelf or the grown-ups' pages
@@ -131,7 +131,10 @@ or book shot: no empty rows, no "no stories" state, only the last row may be par
 
 (Slice 433, the note `docs/plan/notes/2026-11-23-dino-store-screenshots-and-video.md`; the Play tablet set has no captions.)
 Flows: `.maestro/dino/needs-file/store-shot-{phone,tablet}.yaml`, names `store-dino-<form>-<n>-<screen>`,
-collected by `tools/emulator/store-screenshots.ps1` into `docs/store-listings/screenshots/dino/<form>/`.
+collected by `tools/emulator/store-screenshots.ps1` into `D:\DinoMarketing\store-listings\screenshots\dino\<form>\`
+(the private repo `elinsoft-ltd/dino-marketing`, env `DINO_MARKETING_REPO` overrides the folder; Slice 694 part B). The store pictures
+and `store-listings/creative/` (header art) live only there; this repo keeps the text (`captions.json`, both `frame-info.json`)
+and `docs/store-listings/screenshots/dino/play-feature-graphic.png` (the release pipeline reads it).
 `permissions: all: allow` at launch; the record shot is the intro page, taken before tapping Start. A Debug build sends
 no usage or crashes (`worker/CLAUDE.md`); flows never tap Get, Buy or Redeem.
 
@@ -149,7 +152,7 @@ from the VM. Same rules.
 - **Microsoft Store:** desktop shots from the Hyper-V VM (`tools/desktop-vm`).
 - **Amazon Appstore / Alexa:** not live for either app; sizes in `stores.md` for when one is added.
 
-**App footage for screenshots and previews:** reuse the saved recordings of the same pages for 24 hours before recording; the rule is in `tools/CLAUDE.md`, *Saved app recordings* (Slice 671).
+**App footage for screenshots and previews:** reuse the saved recordings of the same pages for 24 hours before recording; the rule is in `tools/CLAUDE.md`, *Saved app recordings* (Slice 671); the recordings folder is `tools/dino/promo/recordings/` in the private marketing repo (`D:\DinoMarketing`, Slice 694), not in this repo.
 
 ## 3. Procedure
 

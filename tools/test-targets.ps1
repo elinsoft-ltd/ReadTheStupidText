@@ -9,10 +9,10 @@
   Prints the runs and the skipped apps with the reason. -Raw writes only the app names (dino) of -Platform to the
   pipeline, for run-flows.ps1 and Invoke-DesktopTest.ps1 -App auto. A caller may add an app; it never drops one silently.
   Slice 207: -Checks prints the fast checks the same diff needs instead: one `dotnet build` line per Dino app the code change names
-  (Mobile.Shared always names the Dino Android app) and one `dotnet test` line per test project it reaches (the shared projects reach
-  Shared.Tests, Shared.Windows.Tests and DinoReader.Tests; DinoReader.Core and the Dino app reach tests/Dino/DinoReader.Tests and Shared.Tests).
+  (Mobile.Shared always names the Dino Android app) and the test lines. Slice 699 part B: the test lines are the `command` of each group
+  `test-map.mjs pick --json` picks from .claude/test-map.json; a file no line matches (UNKNOWN) prints every group's command and says so.
   Slice 616: a file under src/Rtst/ or tests/Rtst/ (or ReadTheStupidText.Rtst.slnx) is dropped from the change first and one line says RTST is parked:
-  no RTST build, test or device run is ever named. A change that cannot be read names every Dino check. A tooling-only change prints no build or test line.
+  no RTST build, test or device run is ever named. A change that cannot be read names every Dino check. A tooling-only change prints no build line; it prints the test lines the list gives it (tools/** picks tools-node and tools-selftests).
 .EXAMPLE
   .\test-targets.ps1                       # both Dino apps, with reasons
   .\test-targets.ps1 -Platform android -Raw
@@ -109,34 +109,59 @@ function Select-Platform([string[]]$Runs) {
 }
 
 # ---- Slice 207: -Checks, the fast checks (builds and unit tests) a change needs.
-$testGroups = @{ 'Shared.Tests' = 'Shared'; 'Shared.Windows.Tests' = 'Shared'; 'DinoReader.Tests' = 'Dino' }  # Slice 371: the tests/<group>/ folder of each project
-$allTests = @('Shared.Tests', 'Shared.Windows.Tests', 'DinoReader.Tests')  # every test project Dino work runs (Slice 616: ReadTheStupidText.Tests is RTST's and parked; Slice 615: Shared.Windows.Tests holds the Windows-only shared tests, run wherever Shared.Tests runs)
-# First match wins. A path reaches the test projects named here; builds come from the CI rules (Get-ShipRuns) plus Mobile.Shared below.
-$testRules = @(
-    @{ Pattern = '^src/Shared/Sirous\.Reading\.(Mobile\.Shared|Application|Domain|Infrastructure|Documents)/'; Tests = $allTests }  # Dino references Infrastructure and Documents too
-    # FallbackGuardTests and SherpaVersionPinTests (Shared.Tests) scan all of src/, so every code folder also reaches Shared.Tests (the CI selector does the same).
-    @{ Pattern = '^src/Shared/AndroidSherpaPackaging\.props$'; Tests = @('Shared.Tests') }
-    @{ Pattern = '^src/Dino/DinoReader\.(Core|App)/'; Tests = @('DinoReader.Tests', 'Shared.Tests') }
-    @{ Pattern = '^(tools/dino/DinoReader\.BookBuilder|content/dino)/'; Tests = @('DinoReader.Tests') }
-    # Slice 675 part D: once content/dino is ignored, a book change shows in this repo only as a new pin (content.mjs push writes it), so the pin selects what the folder selected.
-    @{ Pattern = '^content\.lock$'; Tests = @('DinoReader.Tests') }
-    # TestFakes.cs, TranslationFakes.cs and MainThreadStub.cs are Shared.Tests files; RTST's tests link them (parked), so only Shared.Tests runs (Slice 616).
-    @{ Pattern = '^tests/Shared/Shared\.Tests/'; Tests = @('Shared.Tests') }
-    @{ Pattern = '^tests/Shared/Shared\.Windows\.Tests/'; Tests = @('Shared.Windows.Tests') }
-    @{ Pattern = '^tests/Dino/DinoReader\.Tests/'; Tests = @('DinoReader.Tests') }
-    # Shared build inputs reach every project, so every test project runs (the same fail-safe as an unknown file).
-    @{ Pattern = '^(Directory\.(Build|Packages)\.(props|targets)|global\.json|nuget\.config|[^/]+\.slnx)$'; Tests = $allTests }
-)
+# Slice 699 part B: the test lines come from the one list (.claude/test-map.json) through `test-map.mjs pick --json`; each picked group's `command` is printed.
+$testMapScript = Join-Path $repoRoot '.github\scripts\test-map.mjs'
+$testMapList = Join-Path $repoRoot '.claude\test-map.json'
 $buildCommands = [ordered]@{
     'dino-android' = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-android'
     'dino-windows' = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-windows10.0.19041.0 -p:IncludeAndroid=false -p:Platform=x64'
 }
 
+# Every group's command, in the list's own order: what an unknown file selects (the program's rule: unknown selects everything except a `manual` group, a check that needs a PC run, Slice 699 part C).
+function Get-AllTestCommands {
+    $list = Get-Content -Raw -LiteralPath $testMapList | ConvertFrom-Json
+    return @($list.groups.PSObject.Properties | Where-Object { $_.Value.command -and -not $_.Value.manual } | ForEach-Object { $_.Value.command })
+}
+
+# The test lines for these files: @{ Commands = <the picked groups' commands>; Note = <a line to say, or $null> }.
 function Get-FastCheckTests([string[]]$Changed) {
-    if ($Changed -contains $unknown) { return $allTests }
-    $tests = @(foreach ($file in $Changed) { foreach ($rule in $testRules) { if ($file -match $rule.Pattern) { $rule.Tests; break } } })
-    if ($tests -contains 'Shared.Tests') { $tests += 'Shared.Windows.Tests' }  # Slice 615: the Windows-only shared tests run wherever Shared.Tests does
-    return @($allTests | Where-Object { $tests -contains $_ })
+    if ($Changed -contains $unknown) { return @{ Commands = @(Get-AllTestCommands); Note = 'the changed files could not be read, so every test group runs.' } }
+    if ($Changed.Count -eq 0) { return @{ Commands = @(); Note = $null } }
+    # Any failure (node missing, pick exits non-zero, the command line too long, bad JSON) must mean "test more": $ErrorActionPreference = 'Stop' makes a native failure throw, so it is caught here.
+    try {
+        $picked = Invoke-Pick $Changed
+        $list = Get-Content -Raw -LiteralPath $testMapList | ConvertFrom-Json
+        $commands = @($picked.Groups | ForEach-Object { $list.groups.($_).command } | Where-Object { $_ })
+    } catch {
+        return @{ Commands = @(Get-AllTestCommands); Note = "test-map.mjs pick failed ($($_.Exception.Message)), so every test group runs." }
+    }
+    if ($picked.Unknown.Count -gt 0) {
+        return @{ Commands = @(Get-AllTestCommands); Note = "UNKNOWN files (no line in .claude/test-map.json matches: $($picked.Unknown -join ', ')), so every test group runs. Add a line for them." }
+    }
+    return @{ Commands = $commands; Note = $null }
+}
+
+# `pick` takes the files as one --files argument, and a Windows command line holds about 32K characters: send the files in batches
+# under $pickBatchChars and join the answers (the groups of every batch, the unknown files of every batch). Returns @{ Groups; Unknown }.
+$pickBatchChars = 6000
+function Invoke-Pick([string[]]$Changed) {
+    $batches = New-Object System.Collections.Generic.List[string]
+    $current = New-Object System.Collections.Generic.List[string]
+    $size = 0
+    foreach ($file in $Changed) {
+        if ($current.Count -gt 0 -and $size + $file.Length + 1 -gt $pickBatchChars) { $batches.Add($current -join ','); $current.Clear(); $size = 0 }
+        $current.Add($file); $size += $file.Length + 1
+    }
+    $batches.Add($current -join ',')
+    $groups = @(); $unknown = @()
+    foreach ($batch in $batches) {
+        $json = & node $testMapScript pick --json --root $repoRoot --files $batch
+        if ($LASTEXITCODE -ne 0) { throw "exit code $LASTEXITCODE" }
+        $result = ($json | Out-String) | ConvertFrom-Json
+        $groups += @($result.groups | ForEach-Object { $_.group })
+        $unknown += @($result.unknown)
+    }
+    return @{ Groups = @($groups | Select-Object -Unique | Sort-Object); Unknown = @($unknown | Select-Object -Unique) }
 }
 
 function Get-FastCheckBuilds([string[]]$Changed) {
@@ -168,13 +193,15 @@ function Get-FastCheckSelfTests([string[]]$Changed) {
 
 function Write-FastChecks([string[]]$Changed) {
     $builds = @(Get-FastCheckBuilds $Changed)
-    $tests = @(Get-FastCheckTests $Changed)
+    $picked = Get-FastCheckTests $Changed
+    $tests = @($picked.Commands)
     $selfTests = @(Get-FastCheckSelfTests $Changed)
     foreach ($app in $builds) { Write-Output $buildCommands[$app] }
-    foreach ($project in $tests) { Write-Output "dotnet test tests/$($testGroups[$project])/$project/$project.csproj" }
+    foreach ($command in $tests) { Write-Output $command }
     foreach ($command in $selfTests) { Write-Output $command }
     if ($script:rtstParked) { Write-Host $rtstParkedLine }
-    if ($builds.Count + $tests.Count + $selfTests.Count -eq 0) { if (-not $script:rtstParked) { Write-Host 'No build or unit-test project is touched by this change (test tooling and docs only).' } }
+    if ($picked.Note) { Write-Host "note: $($picked.Note)" }
+    if ($builds.Count + $tests.Count + $selfTests.Count -eq 0) { if (-not $script:rtstParked) { Write-Host 'No build or unit-test project is touched by this change (docs, or files the list says need no test).' } }
     elseif ($builds | Where-Object { $_ -like '*-android' }) { Write-Host 'note: where only the maui-android workload is installed, add -p:IncludeWindows=false to the Android builds.' }
 }
 

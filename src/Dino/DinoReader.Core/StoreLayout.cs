@@ -87,6 +87,26 @@ public sealed record StoreSizes
     public bool PlusTwoColumns { get; init; }
     public double PlusPlansColumn { get; init; }
     public double PlusColumnGap { get; init; }
+
+    /// <summary>The filter panel's own look: Windows draws it white with a light line and 22 padding; the Duo's right pane is cream with the dark pane line, sides 20, top 18 and groups 16 apart (Slice 648 F3, board DuoAllBooks).</summary>
+    public bool PanelCream { get; init; }
+    public double PanelPadX { get; init; }
+    public double PanelPadTop { get; init; }
+    public double PanelGroupGap { get; init; }
+
+    /// <summary>The two panes of an unfolded fold-out phone (Slice 648 F3, D2); null in every other shape.</summary>
+    public StorePanes? Panes { get; init; }
+
+    public bool IsTwoPane => Shape == StoreShape.TwoPane;
+
+    /// <summary>The Dino Plus page, in two panes, puts its plans in the right pane, from 40 below the top (board DuoPlans).</summary>
+    public double PlusPaneTop { get; init; }
+}
+
+/// <summary>The two panes of the store on an unfolded fold-out phone and the line between them, in dp: <see cref="Left"/> and <see cref="Right"/> are the sides of the fold, <see cref="Line"/> the 1 px pane line on the fold itself (Slice 648 F3, D2).</summary>
+public readonly record struct StorePanes(double Left, double Line, double Right)
+{
+    public double Total => Left + Line + Right;
 }
 
 /// <summary>
@@ -120,27 +140,83 @@ public static class StoreLayout
             return StoreShape.Windows;
         }
 
-        if (FoldLayout.EffectiveScreen(fold, width).IsInner)
+        if (FoldLayout.EffectiveScreen(fold, width).IsInner && width >= TwoPaneFromWidth)
         {
-            return StoreShape.TwoPane;
+            return StoreShape.TwoPane; // D1: two panes of 380 at least; an inner screen turned narrower (613, 643) takes the Tablet or phone shape below
         }
 
         return IsTabletWindow(width, height) ? StoreShape.Tablet : StoreShape.Phone;
+    }
+
+    /// <summary>An unfolded fold-out phone's window is two panes from this width (two panes of 380, Slice 648 F3, D1).</summary>
+    public const double TwoPaneFromWidth = 760;
+
+    /// <summary>The pane line's width (D2).</summary>
+    public const double PaneLine = 1;
+
+    /// <summary>
+    /// The two panes of a window <paramref name="windowWidth"/> wide whose content starts <paramref name="leftInset"/> in (the Duo's 40 pt island strip, already the page's padding): the sides of the fold (<see cref="FoldLayout.PagesOf"/>),
+    /// or two equal halves when no fold position is known; the pane line sits on the fold itself (at least <see cref="PaneLine"/> wide). The panes and the line add up to the width the store has (the window less the inset).
+    /// </summary>
+    public static StorePanes PanesOf(double windowWidth, double leftInset, FoldGutter? gutter)
+    {
+        double inset = double.IsFinite(leftInset) ? Math.Max(0, leftInset) : 0;
+        double room = Math.Max(0, windowWidth - inset);
+        BookPages? pages = FoldLayout.PagesOf(windowWidth, 1, gutter);
+        if (pages is not { } fold)
+        {
+            double half = Math.Max(0, (room - PaneLine) / 2);
+            return new StorePanes(half, PaneLine, half);
+        }
+
+        double gutterWidth = fold.Right.X - (fold.Left.X + fold.Left.Width);
+        double line = Math.Max(PaneLine, gutterWidth);
+        double left = Math.Max(0, fold.Left.Width - inset - ((line - gutterWidth) / 2)); // a flat fold has no width: the line takes half a dp from each side
+        return new StorePanes(left, line, Math.Max(0, room - left - line));
     }
 
     /// <summary>The corner's own test for a tablet: a window the rail rule calls a tablet upright or sideways (600 wide, the shorter side 600 or more), never a phone held sideways.</summary>
     public static bool IsTabletWindow(double width, double height) =>
         width >= CornerLayout.RailFromWidth && WindowShapeSeam.DeviceShapeOf(width, height) is WindowShape.TabletUpright or WindowShape.TabletLandscape;
 
-    public static StoreSizes SizesOf(double width, double height, bool windows, FoldScreen fold) => SizesOf(ShapeOf(width, height, windows, fold), width);
+    /// <summary>The numbers of a window; <paramref name="gutter"/> is the fold the platform adapter reported (two panes only; null: two equal halves).</summary>
+    public static StoreSizes SizesOf(double width, double height, bool windows, FoldScreen fold, FoldGutter? gutter = null)
+    {
+        StoreShape shape = ShapeOf(width, height, windows, fold);
+        return shape == StoreShape.TwoPane ? TwoPane(PanesOf(width, FoldLayout.ContentLeftInset(fold), gutter)) : SizesOf(shape, width);
+    }
 
-    /// <summary>The numbers of <paramref name="shape"/> in a window <paramref name="width"/> wide (only the tablet's All books columns follow the width).</summary>
+    /// <summary>The numbers of <paramref name="shape"/> in a window <paramref name="width"/> wide (only the tablet's All books columns follow the width; two panes are two equal halves here).</summary>
     public static StoreSizes SizesOf(StoreShape shape, double width) => shape switch
     {
         StoreShape.Tablet => Tablet(width),
         StoreShape.Windows => Windows(Math.Max(0, width - CornerLayout.WindowsCornerRail)),
+        StoreShape.TwoPane => TwoPane(PanesOf(width, 0, null)),
         _ => Phone(shape),
     };
+
+    // The Duo boards (867 x 613, two panes of 433 and a 1 px line): the home at the left (side padding 18, covers 112 apart 14, row titles 20, themes in 2 columns), the book page at the right (back button, cover 120 radius 14 beside the title 22
+    // and info 14, the buttons in one column at sides 18, then blurb, tiles and rows as the phone's). All books at the left in 3 columns (gaps 12 across, 14 down, sides 18), its filters at the right, always open (sides 20, top 18, groups 16 apart),
+    // on cream with the dark pane line. The Dino Plus page: covers 76, headline 26 and benefits 15 at the left (sides 24), the plans at the right from 40 below the top.
+    private static StoreSizes TwoPane(StorePanes panes) => Phone(StoreShape.TwoPane) with
+    {
+        Panes = panes,
+        SidePad = 18, CardWidth = 112, CardGap = 14, RowTitle = 20, RowLine = 13, ThemeColumns = 2,
+        AllBooksSide = 18, AllBooksMaxWidth = double.PositiveInfinity, AllBooksGapX = 12, AllBooksGapY = 14, AllBooksColumns = TwoPaneColumns(panes.Left), AllBooksBackLeft = 8, GridCoverRadius = 14, GridTitle = 14,
+        BookMaxWidth = double.PositiveInfinity, BookSide = 18, BookCover = 120, BookCoverRadius = 14, BookTitle = 22, BookInfo = 14, BookBlurb = 15, PageBackLeft = 8,
+        PlusColumn = 500, PlusSide = 24, PlusTop = 0, PlusPaneTop = 40, PlusTwoColumns = true,
+        FilterPanel = true, FilterPanelWidth = panes.Right + panes.Line, PanelCream = true, PanelPadX = 20, PanelPadTop = 18, PanelGroupGap = 16,
+        PopupSheets = false,
+    };
+
+    /// <summary>All books' left pane holds the 3 columns of the board; a pane too narrow for 3 covers of 80 keeps 2 (a narrow Duo window or a large text scale). The columns follow the pane's width, never the window's.</summary>
+    public static int TwoPaneColumns(double leftPane)
+    {
+        double room = Math.Max(0, leftPane - (2 * 18));
+        return room - (2 * 12) >= 3 * TwoPaneMinCover ? 3 : 2;
+    }
+
+    private const double TwoPaneMinCover = 80;
 
     // The Win boards (1280 wide, the rail 210): side padding 36, covers 150 apart 14, row titles 20, themes in 3 columns; All books beside the 300 filter panel (covers 14 radius, 16 and 18 apart); the book page's cover 250 beside badges,
     // title 32, info 14, blurb 16 and the buttons (at most 420 wide, the column at most 520), the inside tiles 150 x 200, the rows' 140 cards under 17 px titles; the Dino Plus page in two columns (sides 56, plans column 400, 48 between).
@@ -159,7 +235,7 @@ public static class StoreLayout
             PlusColumn = 500, PlusSide = content >= WindowsPlusTwoColumnsFromContent ? 56 : 22, PlusTop = content >= WindowsPlusTwoColumnsFromContent ? 8 : 30,
             PlusTwoColumns = content >= WindowsPlusTwoColumnsFromContent, PlusPlansColumn = 400, PlusColumnGap = 48,
             PopupSheets = true, FilterPopupWidth = FilterPopup, EndPopupWidth = WindowsEndPopup, MemberPopupWidth = MemberPopup,
-            FilterPanel = panel, FilterPanelWidth = WindowsPanel,
+            FilterPanel = panel, FilterPanelWidth = WindowsPanel, PanelPadX = 22, PanelPadTop = 22, PanelGroupGap = 18,
         };
     }
 
@@ -220,6 +296,85 @@ public static class StoreLayout
     /// </summary>
     public static double ButtonsColumnWidth(double gridWidth, double sides, double cover, double gap, double max) =>
         Math.Min(max, Math.Max(0, gridWidth - sides - cover - gap));
+
+    // The free preview on an unfolded fold-out phone (Slice 648 F3, boards DuoPreview and DuoPreviewEnd): the picture fills the left pane; the right pane holds the header (title 18, the "Free preview" chip), the white words panel (radius 18,
+    // padding 18, sides 16, words 21 at line height 1.55, scrolling with the sentence being read) and the controls 56, 72, 56 with 28 between. The end of preview replaces the right pane's content (padding 22 and 24, cover 64, title 21) and darkens the picture.
+    public const double DuoPreviewTitle = 18;
+    public const double DuoPreviewWords = 21;
+    public const double DuoPreviewLineHeight = 1.55;
+    public const double DuoPreviewPanelRadius = 18;
+    public const double DuoPreviewPanelPadding = 18;
+    public const double DuoPreviewPanelSide = 16;
+    public const double DuoPreviewSideButton = 56;
+    public const double DuoPreviewPlayButton = 72;
+    public const double DuoPreviewControlGap = 28;
+    public const double DuoEndPadX = 24;
+    public const double DuoEndPadY = 22;
+    public const double DuoEndCover = 64;
+    public const double DuoEndTitle = 21;
+
+    /// <summary>The picture of the end of preview in two panes is drawn darker (CSS brightness .55): a black layer of this opacity.</summary>
+    public const double DuoEndPictureDim = 0.45;
+
+    /// <summary>The distance from one line of the words to the next, in dp (board DuoPreview: 21 px at line height 1.55). MAUI's LineHeight multiplies the font's own line height, so the multiplier is worked out from the measured one (<see cref="DuoLineHeightFor"/>).</summary>
+    public const double DuoPreviewLinePitch = DuoPreviewWords * DuoPreviewLineHeight;
+
+    /// <summary>The words already read in the two-pane preview (board DuoPreview: #6f6884); the sentence being read and the ones to come are ink, the current one on the highlight.</summary>
+    public const string DuoPreviewReadInk = "#6f6884";
+
+    /// <summary>The Plus button of the end choices in two panes gives the star and the text more room (the board's button has no side padding): the pane's 24 sides leave 385 and the 18 padding of the phone's sheet cut "from £1.99/month" onto a second line.</summary>
+    public const double DuoEndButtonPadX = 8;
+    public const double SheetButtonPadX = 18;
+
+    /// <summary>The picture and the words of the preview fill the left pane edge to edge (no radius, no margin, object-fit cover).</summary>
+    public const double DuoPreviewPictureRadius = 0;
+
+    /// <summary>The Dino Plus page in two panes: the left pane starts under the back button row (14 above the 44 high button) while the right pane starts <see cref="StoreSizes.PlusPaneTop"/> below the pane's top.</summary>
+    public const double DuoPlusBackRow = 14 + 44;
+
+    /// <summary>The LineHeight multiplier that makes lines <see cref="DuoPreviewLinePitch"/> apart, from the pitch a label drew at <paramref name="currentMultiplier"/>. An unknown pitch keeps the board's own 1.55.</summary>
+    public static double DuoLineHeightFor(double measuredPitch, double currentMultiplier)
+    {
+        if (!double.IsFinite(measuredPitch) || measuredPitch <= 0 || !double.IsFinite(currentMultiplier) || currentMultiplier <= 0)
+        {
+            return DuoPreviewLineHeight;
+        }
+
+        return DuoPreviewLinePitch * currentMultiplier / measuredPitch;
+    }
+
+    /// <summary>The bottom margin the home's list needs so it is cut exactly at the bar's top: where its room ends (its top and the room it is offered, both counted from the same root) less where the bar starts. Never negative.</summary>
+    public static double BarClearance(double listTop, double listRoom, double barTop)
+    {
+        if (!double.IsFinite(listTop) || !double.IsFinite(listRoom) || !double.IsFinite(barTop))
+        {
+            return 0;
+        }
+
+        return Math.Max(0, listTop + listRoom - barTop);
+    }
+
+    /// <summary>The preview is the two-pane one (picture left, words and controls right) on a fold-out phone's inner screen from two panes of 380.</summary>
+    public static bool PreviewIsTwoPane(double windowWidth, double windowHeight, FoldScreen fold) =>
+        ShapeOf(windowWidth, windowHeight, windows: false, fold) == StoreShape.TwoPane;
+
+    /// <summary>
+    /// The two pages of the preview on the two-pane shape, taken from <see cref="PanesOf"/> so the preview is two panes exactly where the Store is (the fold's sides, or two equal halves when the platform reports no fold position); null off two panes.
+    /// The pages are in window space like <see cref="FoldLayout.PagesOf"/>'s: the left runs from the window's edge (the island strip included) to the line, the right from the line to the window's end.
+    /// </summary>
+    public static BookPages? PreviewPagesOf(double windowWidth, double windowHeight, FoldScreen fold, FoldGutter? gutter)
+    {
+        if (!PreviewIsTwoPane(windowWidth, windowHeight, fold) || !double.IsFinite(windowHeight) || windowHeight <= 0)
+        {
+            return null;
+        }
+
+        double inset = FoldLayout.ContentLeftInset(fold);
+        StorePanes panes = PanesOf(windowWidth, inset, gutter);
+        double leftEdge = inset + panes.Left;
+        double rightX = leftEdge + panes.Line;
+        return new BookPages(new PageRect(0, 0, leftEdge, windowHeight), new PageRect(rightX, 0, Math.Max(0, windowWidth - rightX), windowHeight));
+    }
 
     public const double PreviewSplitGap = 20;
     public const double PreviewSplitSide = 24;

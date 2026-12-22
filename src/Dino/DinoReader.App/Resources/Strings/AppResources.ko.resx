@@ -264,7 +264,7 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>아직 없어요</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>눌러서 다시 시도</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:영어,fa:페르시아어,fr:프랑스어,es:스페인어,pt:포르투갈어,zh:중국어,ar:아랍어,ru:러시아어,ja:일본어,da:덴마크어,fi:핀란드어,sv:스웨덴어,nb:노르웨이어,nl:네덜란드어,de:독일어,it:이탈리아어,pl:폴란드어,uk:우크라이나어,ko:한국어</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:영어,fa:페르시아어,fr:프랑스어,es:스페인어,pt:포르투갈어,zh:중국어,ar:아랍어,ru:러시아어,ja:일본어,da:덴마크어,fi:핀란드어,sv:스웨덴어,nb:노르웨이어,nl:네덜란드어,de:독일어,it:이탈리아어,pl:폴란드어,uk:우크라이나어,ko:한국어,ro:루마니아어,tr:튀르키예어</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: 글을 가져오지 못했어요.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>녹음 시작</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>긴 쪽은 나누어 보여 줘서 글이 항상 화면에 다 들어와요.</value></data>
@@ -370,7 +370,7 @@
   <data name="Reading_ReadIn" xml:space="preserve"><value>{0}로 읽기</value></data>
   <data name="Reading_SoundFailed" xml:space="preserve"><value>{0} 소리를 받지 못했어요. Dino가 곧 다시 해 볼게요.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>인터넷이 없어요. 글은 계속 보이고, 다시 연결되면 소리가 나와요.</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
   <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>책을 업데이트하는 중…</value></data>
   <!-- /Slice 181 -->

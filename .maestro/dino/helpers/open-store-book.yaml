@@ -11,11 +11,12 @@ name: Open a book's page from the Store (helper)
       notVisible:
         id: StoreAllBooksPage
     commands:
+      # Not centred: the button sits near the end of the list (only Restore purchases and the note below it), so it can never reach the middle; with centring on, the scroll failed 2 of 3 runs on the phone-size emulator while the button was fully on screen (2026-12-20).
       - scrollUntilVisible:
           element:
             id: StoreAllBooks
           speed: 90
-          centerElement: true
+          centerElement: false
           timeout: 60000
       - tapOn:
           id: StoreAllBooks

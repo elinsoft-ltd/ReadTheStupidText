@@ -15,10 +15,16 @@ public class PreviewTabletWordsTests
         Assert.Equal(expected, ReadingLayoutRules.PreviewTabletWords(w, h, windows, FoldScreen.None));
 
     [Theory]
-    [InlineData(867, 613)]
-    [InlineData(613, 867)]
-    public void A_fold_out_phones_inner_screen_keeps_the_normal_preview(double w, double h) =>
+    [InlineData(867, 613)] // two panes (Slice 648 F3): the open book's own preview, not the tablet's words
+    [InlineData(857, 643)]
+    public void A_fold_out_phones_two_pane_inner_screen_keeps_the_normal_preview(double w, double h) =>
         Assert.False(ReadingLayoutRules.PreviewTabletWords(w, h, false, new FoldScreen(FoldDevice.Fold8, true)));
+
+    [Theory]
+    [InlineData(613, 867)] // Slice 648 F3, D1: an inner screen turned narrower than two panes is the tablet shape, so its preview follows it
+    [InlineData(643, 857)]
+    public void A_fold_out_phones_narrow_inner_screen_takes_the_tablet_preview(double w, double h) =>
+        Assert.True(ReadingLayoutRules.PreviewTabletWords(w, h, false, new FoldScreen(FoldDevice.Fold8, true)));
 
     [Fact]
     public void The_preview_words_follow_the_stores_shape_decision() =>
