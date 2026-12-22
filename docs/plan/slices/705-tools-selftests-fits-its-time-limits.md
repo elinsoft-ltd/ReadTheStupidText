@@ -16,6 +16,8 @@
 
 **Work items**
 
+*2026-12-22: Slice 699 part E (PR #2363) already split `tools-selftests` into 12 groups and raised the CI `selftests` job limit from 15 to 25 minutes. Still to do: measure and prove (items 1 and 4). `tools-selftests-phone-pwsh` took 555 s of the 600 s cap.*
+
 - [ ] **1.** Measure the time of each step in both shells.
 - [ ] **2.** Split the group (several test-map groups, or one per shell) so each part finishes well under 600 s locally. Update the `.claude/test-map.json` lines and keep the `test_map` drift test green. No step is dropped.
 - [ ] **3.** Split the CI job (preferred) or raise its limit, so the `powershell` leg has headroom.
