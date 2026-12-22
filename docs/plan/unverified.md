@@ -156,7 +156,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] No cream safe-area strips at top and bottom on the iPhone 11 Pro Max simulator, and the lock overlay inset is right (item 4).
 - [cloud] The app follows a system light/dark change on the iOS simulator run in CI: toggle the appearance, the app switches (item 7, `IosSystemTheme`).
 - [cloud] Toggling system appearance in the iOS simulator makes the app follow (item 7).
-- [owner] **You:** create one routine on the claude-b account for cloud builds (optional) | open https://claude.ai/code/routines, New routine, Default environment, any name, Save, never run it
+- [owner] ~~**You:** create one routine on the claude-b account for cloud builds (optional) | open https://claude.ai/code/routines, New routine, Default environment, any name, Save, never run it~~ Done 2026-12-22 by a session, not an owner step: the owner ran `/web-setup`, the session created a worker for each repo, and a read-only test run of each passed (ClaudeSkills Slice 107 item 1 holds what is still untried)
 
 ### Slice 666: Dino: a sold book opens only if bought or subscribed, old shelf copies included ([slice](slices/666-dino-paid-books-need-purchase.md))
 - [phone] Seagull ownership after launch and after Restore purchases on the Play test account (the debug package cannot reach it).
