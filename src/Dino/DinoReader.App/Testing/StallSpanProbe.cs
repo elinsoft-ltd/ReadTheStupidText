@@ -7,7 +7,7 @@ namespace DinoReader.Testing;
 /// Slice 672 (only in a build with <c>DINO_STALL_SPANS</c>; every call is removed otherwise): what happens around a return from the background. Each activation writes
 /// <c>[Main] activated</c> and, at the first idle run-loop turn after it, <c>[Main] active-to-idle ms=&lt;n&gt;</c> (iOS: <c>UIApplication.DidBecomeActive</c> to a post-when-idle notification;
 /// Android: <c>OnResume</c> to the looper's idle handler). <see cref="Watch"/> writes a view's handler and load events with the time since the last activation
-/// (<c>[Main] view=Store loaded sinceActive=&lt;ms&gt;</c>), so a handler created or a view attached again on a background return shows. Lines go to <see cref="LayoutPassTrace"/>.
+/// (<c>[Main] view=Store loaded sinceActive=&lt;ms&gt;</c>), so a handler created or a view attached again on a background return shows. Lines go to <c>LayoutPassTrace</c> (not a cref: that type exists only with the symbol, and this comment is compiled without it).
 /// </summary>
 internal static class StallSpanProbe
 {
