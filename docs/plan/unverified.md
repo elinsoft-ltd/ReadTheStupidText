@@ -47,6 +47,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 686: Night 2026-12-18-0330 follow-ups ([slice](slices/686-night-2026-12-18-0330-follow-ups.md))
+- [phone] Item 10: Pause on the read-aloud notification: `.maestro/dino/read-aloud-card-pause.yaml` failed twice on the emulator (AVD `RTST_Test`), the home screen still showing at the Pause assert; cause unknown.
+- [phone] Item 10: Pause after the read-aloud service has died has no hook and no flow.
+- [phone] Item 7: time `subscription` and `subscription-renew` on the iOS simulator (no Mac was available; both ran on the S21 in 289 s and 309 s).
+- [chrome] Item 6: 648b (store redesign part B) and 664a (Italian audio pack) are live only after a merge without `[skip ci]`; then rerun checks 2 and 3 of 664a.
+
 ### Slice 697: Dino: a content-only pull request runs the clip checks ([slice](slices/697-dino-content-only-pr-skips-clip-orphan-test.md))
 - [chrome] The `dino-content` job has not run in CI yet; check it after merge on the first pull request that changes `content.lock`.
 - [chrome] A scratch PR that adds one stray clip file and changes only `content.lock` fails the content check (needs a real PR after merge; not run).
@@ -1628,3 +1634,4 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** Slice 81: header "tap to retry" label (state flashes Resolving then Offline, no code defect found); a reinstalled pack restoring the chosen voice; all of it on a real phone ([slice](docs/plan/slices/81-language-change-starts-voice-download.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Slice 92: "Try again" after going offline and the gallery refresh on `StoreClient.LibraryChanged`, on a device; the production `/api/stories*` routes after deploy; the store is empty until curated stories are put in `dinoreader/stories/` in the bucket ([slice](docs/plan/slices/92-dino-story-store.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** The language rebuild after first run (DinoApp.RebuildRoot) on a device; Windows backup save and restore; iPhone. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] **Device:** Slice 664a: rerun checks 2 and 3 (Italian read with sound, `premade_audio:no_pack`) after a merge without `[skip ci]` has published the Italian audio pack (Slice 686 item 6) ([slice](docs/plan/slices/664-dino-seven-new-languages.md))

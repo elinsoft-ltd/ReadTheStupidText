@@ -99,3 +99,11 @@ Dino Reader starters can be read in any of the nine languages; your own stories 
 - Windows and iOS reading bundled translations.
 - A native speaker's read of the translations.
 - Spanish and Portuguese translations make the Hare feminine, and Portuguese and Russian the Fox feminine, while the voice may be male.
+
+#### Tooling backlog (moved from Slice 673, Slice 686)
+
+- tools/desktop-vm/New-TestVm.ps1:50 only the reboot wait changed (30 -> 90); the slice is not done until the elevated refresh reads EXIT 0 (reviews/673-medium.md #1)
+- tools/desktop-vm/README.md:67 the claim that a dead guest ends through the 25 min stall watch is wrong when the guest CPU is busy (reviews/673-medium.md #2)
+- tools/desktop-vm/New-TestVm.ps1:65 `$UpdateOnlyDesktopTimeoutMin` stays at 15 min for the desktop-only wait (reviews/673-medium.md #3)
+- tools/desktop-vm/test-update-poll.ps1:53 the new check reads the source text with a regex; a rename gives an empty match and a misleading failure (reviews/673-medium.md #4)
+- tools/desktop-vm/New-TestVm.ps1:50 a long reboot wait can use most of the default 120 min update budget (reviews/673-medium.md #5)

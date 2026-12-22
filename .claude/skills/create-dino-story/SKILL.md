@@ -323,6 +323,7 @@ Read `picture-log-and-preview.md` (this folder) before building, publishing or r
   `dotnet run --project tools/dino/DinoReader.BookBuilder -- stamp <stem>` for a **starter** (raises its version and stores the content hash; also add the old text's page hashes to
   `StarterUpdate.EarlierPageTextHashes` if the text changed), or installed copies never update; `check` fails otherwise and runs in CI. A store book is not stamped (Slice 239).
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` green.
+- `node tools/dino/alexa-book-names.mjs --write` and commit the changed Alexa interaction models in the same PR, or `test-downloads` goes red on main (Slice 686; Slice 457 decision 17).
 - Code goes through the repo's two-pass review gate and a PR (global CLAUDE.md).
 - After merge, `dino-store.yml`'s `publish-store` job uploads every book whose content hash differs from the live store's, as live + 1 (Slice 158, 239; `tools/dino/upload-store-story.ps1 <id>` is the manual fallback: new `story-v<n>.dino`,
   `meta.json` last; never overwrite a version).

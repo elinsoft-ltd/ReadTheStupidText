@@ -103,7 +103,8 @@ internal static class TestStore
 		string[] copyParts = assetName.Split(CopyMark);
 		if (copyParts.Length > 1)
 		{
-			return OpenCopyAsync(copyParts[0], copyParts[1], retitle: copyParts.Length > 2 && copyParts[2] == LastMark);
+			string mark = copyParts.Length > 2 ? copyParts[2] : string.Empty;
+			return OpenCopyAsync(copyParts[0], copyParts[1], retitle: mark == LastMark, thanks: mark == ThanksMark);
 		}
 
 		return assetName.StartsWith(AudioAssetPrefix, StringComparison.Ordinal) ? Task.FromResult<Stream>(new MemoryStream(FixturePack(PackLanguageOf(assetName)), writable: false)) : FileSystem.OpenAppPackageFileAsync(assetName);
@@ -111,6 +112,20 @@ internal static class TestStore
 
 	private const char CopyMark = '#';
 	private const string LastMark = "last";
+	private const string ThanksMark = "thanks";
+
+	/// <summary>Slice 686 item 10: the <c>import-test-book</c> name of a copy of a test book whose back cover carries a made-up thanks sentence (no test book has one; the only real book with one is paid).</summary>
+	public const string ThanksBookName = "thanks-book";
+	private const string ThanksStem = "three-little-pigs";
+	private const string ThanksBookId = "7ba11686000000000000000000000001";
+	private const string ThanksSentence = "Thank you for reading this test book.";
+
+	/// <summary>The listing line of the thanks copy: the test book's own, under the copy's id and address.</summary>
+	public static async Task<StoreItem> ThanksBookAsync()
+	{
+		StoreItem original = await FindAsync(ThanksStem) ?? throw new InvalidOperationException($"No test book {ThanksStem}");
+		return original with { Id = ThanksBookId, DownloadUrl = CopyUrlOf(ThanksStem, ThanksBookId) + CopyMark + ThanksMark, Audio = null };
+	}
 
 	/// <summary>Slice 648 E6: the address of a paid test book's free preview, <c>testbook:&lt;stem&gt;.dino@preview</c>: the same package with its story cut to <see cref="PreviewPages"/> pages and no back cover, with the real book id, as the Worker's preview file is.</summary>
 	public const string PreviewSuffix = "@preview";
@@ -153,7 +168,15 @@ internal static class TestStore
 	/// With <paramref name="last"/> (<c>#last</c> after the id) its title is also <see cref="BigShelfPlan.LastTitle"/>, which a flow waits for.</summary>
 	public static string CopyUrlOf(string stem, string copyId, bool last = false) => UrlScheme + AssetNameOf(stem) + CopyMark + copyId + (last ? CopyMark + LastMark : string.Empty);
 
-	private static async Task<Stream> OpenCopyAsync(string assetName, string copyId, bool retitle)
+	private static Story WithThanks(Story story) => story with
+	{
+		BackCover = (story.BackCover ?? throw new InvalidOperationException("The test book has no back cover.")) with
+		{
+			ThanksByLanguage = new() { [BackCover.ThanksFallbackLanguage] = ThanksSentence },
+		},
+	};
+
+	private static async Task<Stream> OpenCopyAsync(string assetName, string copyId, bool retitle, bool thanks)
 	{
 		await using Stream asset = await FileSystem.OpenAppPackageFileAsync(assetName);
 		using var source = new MemoryStream();
@@ -174,11 +197,11 @@ internal static class TestStore
 					continue;
 				}
 
-				if (retitle && entry.FullName == StoryPackageManifest.StoryFileName)
+				if ((retitle || thanks) && entry.FullName == StoryPackageManifest.StoryFileName)
 				{
 					using var reader = new StreamReader(entry.Open());
 					Story story = StoryJson.Deserialize(await reader.ReadToEndAsync());
-					await to.WriteAsync(System.Text.Encoding.UTF8.GetBytes(StoryJson.Serialize(story with { Title = BigShelfPlan.LastTitle })));
+					await to.WriteAsync(System.Text.Encoding.UTF8.GetBytes(StoryJson.Serialize(thanks ? WithThanks(story) : story with { Title = BigShelfPlan.LastTitle })));
 					continue;
 				}
 
