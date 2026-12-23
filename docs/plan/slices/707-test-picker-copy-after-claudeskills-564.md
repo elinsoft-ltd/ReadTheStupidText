@@ -84,6 +84,9 @@ Owner, 2026-12-22: "changing a test runner, is as changing start file or main. M
 - Known, unchanged from `main`: files under `.github/` outside `dinoreader.yml`'s `pull_request.paths` do not start the dino job on a pull request.
 - Checks at 011ea30: `test-map.mjs run` on the PC passed (`scripts-node`, 812 cases). The Windows PowerShell self-test group `tools-selftests-root-powershell` was not run.
 
+**Follow-up fix (2026-12-23).** `tools/test-test-targets.ps1` (outside part C's Touches) kept a hand-written list of "every test group" without `shared-sherpa-pins`, `shared-packs-workflow` and `dino-no-test-books`; the three are added to its expected list (the picker was right: an unknown or unreadable change runs every group, and the check is as strict as before). `test-map.mjs run --group tools-selftests-root-powershell` then passed on the PC.
+- Known, not fixed (follow-up review): (a) `.claude/test-map.json` around line 195, a change to the test list alone does not run this self-test; (b) `tools/test-test-targets.ps1` around line 137, the failing-pick check cannot see extra groups; (c) the list comment at line 46 of that file sits above the wrong variable.
+
 #### For CLAUDE.md (part C)
 
 - `tests/CLAUDE.md`: a change to a test runner, a workflow or `tools/test-targets.ps1` runs only the tests that read that file (`scripts-node` plus a small group such as `shared-sherpa-pins`, `shared-packs-workflow`, `dino-no-test-books`), never a whole test project; `.github/` list lines naming a whole project fail `test-map-areas.test.mjs`. (Slice 707: docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md)
@@ -94,5 +97,4 @@ Owner, 2026-12-22: "changing a test runner, is as changing start file or main. M
 
 #### Not yet verified (part C)
 
-- [owner] The Windows PowerShell self-test group `tools-selftests-root-powershell` passes at 011ea30 on the PC; it was not run, and the `tools/test-targets.ps1` and `tools-selftests.yml` lines now depend on it.
 - [cloud] A pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.
