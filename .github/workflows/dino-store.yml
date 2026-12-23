@@ -3,7 +3,7 @@
 # separate from release-dino.yml so a story merge starts at once and never waits in its concurrency group behind an
 # app build (an iOS build can hold that group for an hour). Its own group queues uploads only behind each other.
 # release-rtst.yml and release-dino.yml ignore the books (their push `paths` name no book file; a new pin, content.lock, starts this workflow only); the starter list is checked here, and no longer builds the app (Slice 265).
-# Slice 675: the books are not in this repo. Every run pulls what it reads from the private content store (the shared step .github/actions/dino-content, at the commit and bucket files content.lock names).
+# Slice 675: the books are not in this repo. Every run pulls what it reads from the private content store (the shared step .github/actions/dino-content, at the commit and bucket files content.lock names; the book loop's per-book pulls are the same `content.mjs pull`, Slice 711).
 # Mixed pushes (story + code) match both workflows. No Actions artifacts: the books stay on the runner.
 name: Dino store books
 
@@ -46,6 +46,10 @@ jobs:
       # Zone Read + Cache Purge on elinsoft.co.uk (the owner's CF_FREE_CDN_TOKEN): only the public-files CDN purge uses it.
       CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
     steps:
+      # Slice 711 B3: the book loop stops starting books a set time after this, well before timeout-minutes.
+      - name: Note when the job started
+        run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -107,8 +111,8 @@ jobs:
         run: node .github/scripts/publish-store-books.mjs --live-state "$RUNNER_TEMP/live-store.json"
 
       # Slice 265: only the audio packs the live store lacks are built: `--audio-behind` lists
-      # `<book> <language>` pairs, the clips of all pairs are fetched from the content store in the one pull below and packed before `build` so meta.json lists the pack.
-      # The zips go up before the cover, package and meta.json (publish-store-books.mjs). A book with a pack that fails to build uploads none of its new packs (staged per book); the other books go on and the job fails at the end naming the pair.
+      # `<book> <language>` pairs; the book loop below fetches one book's clips from the content store and packs them before its `build`, so meta.json lists the pack.
+      # The zips go up before the cover, package and meta.json (publish-store-books.mjs). A book with a pack that fails to build is not uploaded at all (staged per book); the other books go on and the job fails at the end naming the pair.
       # Slice 409: this step only zips and uploads. The listening track of each pack (`listen-<lang>-v<n>.m4a`, Slice 281) is built on the PC with ffmpeg (`BookBuilder build-listen-all`) and pushed to the content store beside the clips, and
       # check-audio above fails a book whose track is missing; so nothing is installed here and nothing is built beyond the zip. `--audio-behind` prints `<book> <language>` for a pack the live store lacks (clips fetched, zipped) and
       # `<book> <language> track` for a live pack whose track is not live (no clips, no zip: the pushed track is just staged). A slice that makes old books' files stale rebuilds and commits them in its own PR (Slice 409 decision 1), so this
@@ -118,111 +122,29 @@ jobs:
         run: |
           node .github/scripts/publish-store-books.mjs --audio-behind --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json" > "$RUNNER_TEMP/audio-behind.txt"
           cat "$RUNNER_TEMP/audio-behind.txt"
-          # What the next step fetches in one pull: the manifests, the high-res pictures, and for each pair behind the clips and the pushed track.
-          {
-            echo "includes<<EOF_INCLUDES"
-            echo "content/dino/*/audio/*/manifest.json"
-            echo "content/dino/*/high-res/**"
-            while read -r stem language kind; do
-              [ -n "$stem" ] || continue
-              echo "content/dino/${stem}/audio/${language}/listen-${language}-v*.m4a"
-              [ "$kind" = track ] || echo "content/dino/${stem}/audio/${language}/**"
-            done < "$RUNNER_TEMP/audio-behind.txt"
-            echo "EOF_INCLUDES"
-          } >> "$GITHUB_OUTPUT"
-
-      # One pull, so a later pull never turns an earlier file back into a pointer or meets the audio-cast.json record the next step rewrites. This also brings the high-res pictures of every book (Slice 375 B packs a complete set into the store book's high-res package); a failed pull fails the job before anything is uploaded.
-      - name: Fetch the clips, tracks and high-res pictures from the content store
-        uses: ./.github/actions/dino-content
-        with:
-          include: ${{ steps.behind.outputs.includes }}
-          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
-          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
-          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
-
-      - name: Build the audio packs the live store lacks
-        id: audio
-        run: |
-          # The previous step already placed the clips and tracks of every pair behind.
-          failed=""
-          if [ -s "$RUNNER_TEMP/audio-behind.txt" ]; then
-            dotnet build tools/dino/DinoReader.BookBuilder --configuration Release
-            mkdir -p artifacts/store
-            # One book at a time into its own staging folder: its zips and tracks are copied to artifacts/store only when every pair of the book went through, so a book with a failed pair uploads none of its new files.
-            while IFS= read -r stem; do
-              stage="$RUNNER_TEMP/audio-stage/$stem"
-              # Slice 675: content/dino is in no git repo, so `git diff` and `git checkout` cannot see audio-cast.json; a copy taken before build-audio is compared with and put back.
-              record="content/dino/${stem}/audio-cast.json"
-              record_copy="$RUNNER_TEMP/audio-record-$stem.json"
-              [ ! -f "$record" ] || cp -p "$record" "$record_copy"
-              book_ok=1
-              languages=""
-              # dotnet gets </dev/null so it cannot read the list from the loop's stdin and silently skip the pairs after it.
-              while read -r pair_stem language kind; do
-                [ "$pair_stem" = "$stem" ] || continue
-                languages="${languages:+$languages,}$language"
-                # Only the track is behind: the pack is live at this version, so no clips are fetched and nothing is zipped again.
-                if [ "$kind" = track ]; then
-                  echo "audio track only: $stem $language"
-                  continue
-                fi
-                if dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- build-audio "$stem" --lang "$language" --out "$stage" </dev/null; then
-                  echo "audio pack built: $stem $language"
-                else
-                  echo "::error::The audio pack of $stem [$language] could not be built."
-                  failed="$failed $stem/$language"
-                  book_ok=0
-                  break
-                fi
-              done < "$RUNNER_TEMP/audio-behind.txt"
-              # The pack record build-audio wrote is the committed one: clips that differ from it would give another pack version than the track on the PC was built for.
-              if [ "$book_ok" = 1 ] && [ -f "$record_copy" ] && ! cmp -s "$record_copy" "$record"; then
-                echo "::error::The clips of $stem differ from its committed audioPacks record: run on the PC: dotnet run --project tools/dino/DinoReader.BookBuilder -- build-listen-all $stem, then content.mjs push and commit the new content.lock (the pull-request check check-audio-record.mjs catches this before merge)."
-                failed="$failed $stem/record"
-                book_ok=0
-              fi
-              # The pushed tracks of the book's pairs, staged beside the zips. A track that cannot be staged holds the book back (the job fails at the end naming it).
-              if [ "$book_ok" = 1 ] && [ -n "$languages" ]; then
-                if dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- stage-listen "$stem" --lang "$languages" --out "$stage" </dev/null; then
-                  echo "listening tracks staged: $stem $languages"
-                else
-                  echo "::error::The committed listening tracks of $stem [$languages] could not be staged."
-                  failed="$failed $stem/listen"
-                  book_ok=0
-                fi
-              fi
-              # A held-back book keeps its committed record: the one build-audio rewrote names a pack version that was never staged, and build --live would list it in meta.json, then prune the live pack of that language.
-              if [ "$book_ok" = 0 ]; then
-                [ ! -f "$record_copy" ] || cp -p "$record_copy" "$record"
-              fi
-              if [ "$book_ok" = 1 ] && [ -d "$stage" ]; then
-                cp -r "$stage/." artifacts/store/
-              fi
-            done < <(cut -d' ' -f1 "$RUNNER_TEMP/audio-behind.txt" | sort -u)
-          fi
-          echo "failed=${failed# }" >> "$GITHUB_OUTPUT"
-          # No retry loop. A failed book is left out here (publish-store-books.mjs prunes its unbuilt packs from meta.json), every other book still builds and uploads, and the always() step below fails the job at the end.
-
 
       # Slice 641: the schema fields written for every book language must be exactly what the frozen older readers find; a mismatch stops the job before anything is uploaded.
       # It reads the audio manifests pulled above; a clip left as a pointer file counts as present.
       - name: Check the reader schema fields of every book
         run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema
 
-      # Exit 0 = all built, 2 = some invalid book skipped (the others built), anything else = a broken build: nothing is uploaded then.
-      - name: Build the store books
-        id: build
-        run: |
-          status=0
-          dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- build --live "$RUNNER_TEMP/live-store.json" 2> >(tee "$RUNNER_TEMP/build-errors.txt" >&2) || status=$?
-          echo "status=$status" >> "$GITHUB_OUTPUT"
+      # Built once, in a step with no secrets; the book loop below runs it with --no-build.
+      - name: Build the book builder
+        run: dotnet build tools/dino/DinoReader.BookBuilder --configuration Release
 
+      # Slice 711 B: book by book (books with audio behind first): pull that book's clips, tracks and high-res pictures, build all its packs, `build <stem> --live`, upload it, then the next, so what is finished is live and stays.
+      # One `content.mjs pull` per book (the composite action cannot be looped from a step; its plain files are kept by the same include list): an earlier book's clips go back to pointer stubs, which also frees the disk.
+      # A book with a pack that fails to build or an invalid book is not uploaded at all; the others go on and the steps at the end name them. No new book starts --stop-after-minutes after the job started, so no upload is cut off.
       # --delist on every run, so a delisting is never lost when a pending run is replaced: the script delists only pipeline-managed ids (live contentHash) with no content folder at all, refuses more than 3 or half the live list, and an invalid book is skipped, not delisted.
-      - name: Upload the books that are behind the live store, delist the ones whose content folder is gone
-        if: steps.build.outputs.status == '0' || steps.build.outputs.status == '2'
+      # The script hands the content store read key to the pull alone, and gives the pull and the .NET commands no other secret.
+      - name: Publish the store books one by one, delist the ones whose content folder is gone
+        id: publish
         env:
           # Slice 662: the read-only store check (book-store-ready.mjs): a new paid book is listed only when it can be bought. The stores' keys are on this step and the verify step only, never job-wide, so no install, build or third-party step sees them. REQUIRE_SALE_PRODUCTS=1 turns the check on (the command lines are pinned by ship-targets.test.mjs). Same keys as dino-book-store-products.yml.
           REQUIRE_SALE_PRODUCTS: '1'
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
           DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
           ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
@@ -231,10 +153,10 @@ jobs:
           MS_SUBMISSION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
           MS_SUBMISSION_CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
           MICROSOFT_ADDON_IDS: ${{ vars.MICROSOFT_ADDON_IDS }}
-        run: node .github/scripts/publish-store-books.mjs --delist --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
+        run: node .github/scripts/publish-store-books.mjs --by-book --delist --behind "$RUNNER_TEMP/audio-behind.txt" --started "$JOB_STARTED" --stop-after-minutes 180 --build-errors "$RUNNER_TEMP/build-errors.txt" --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
 
       - name: Check that no built book is still behind
-        if: steps.build.outputs.status == '0' || steps.build.outputs.status == '2'
+        if: steps.publish.outputs.built != '' && steps.publish.outputs.built != '0'
         env:
           REQUIRE_SALE_PRODUCTS: '1'
           DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -253,7 +175,7 @@ jobs:
       # pack that rose is rebuilt), at most 6 books a run; the daily run or a hand start does the rest. A run whose previews are all live has an empty plan: every step below is skipped, nothing is built or fetched.
       - name: List the previews the live store lacks
         id: previews
-        if: always() && (steps.build.outputs.status == '0' || steps.build.outputs.status == '2')
+        if: always() && steps.publish.outputs.ran == 'true'
         run: |
           node .github/scripts/publish-store-books.mjs --preview-behind > "$RUNNER_TEMP/preview-plan.txt"
           cat "$RUNNER_TEMP/preview-plan.txt"
@@ -351,18 +273,28 @@ jobs:
           exit 1
 
       - name: Fail when an audio pack could not be built
-        if: always() && steps.audio.outputs.failed != ''
+        if: always() && steps.publish.outputs.audio_failed != ''
         env:
-          FAILED: ${{ steps.audio.outputs.failed }}
+          FAILED: ${{ steps.publish.outputs.audio_failed }}
         run: |
-          echo "::error::These audio packs or committed listening tracks could not be built or staged (that book uploaded none of its new files; the other books were built and uploaded; '/record' = its clips differ from the committed audioPacks record, '/listen' = its committed tracks could not be fetched or staged): ${FAILED}"
+          echo "::error::These audio packs or committed listening tracks could not be built or staged (that book was not uploaded; the other books were built and uploaded; '/record' = its clips differ from the committed audioPacks record, '/listen' = its committed tracks could not be fetched or staged): ${FAILED}"
           exit 1
 
       - name: Fail when a store book was skipped as invalid
-        if: always() && steps.build.outputs.status != '0'
+        if: always() && steps.publish.outputs.build_status != '0'
         env:
-          STATUS: ${{ steps.build.outputs.status }}
+          STATUS: ${{ steps.publish.outputs.build_status }}
         run: |
           grep '^::error::store book' "$RUNNER_TEMP/build-errors.txt" || true
-          echo "::error::The store build exited ${STATUS:-without running}: a book was skipped as invalid (exit 2; see the ::error:: lines of the build step for its name) or the build broke."
+          echo "::error::The store build exited ${STATUS:-without running}: a book was skipped as invalid (exit 2; see the ::error:: lines of the publish step for its name) or the build broke."
+          exit 1
+
+      - name: Fail when a book was not published, or books were left for the next run
+        if: always() && (steps.publish.outputs.failed != '' || steps.publish.outputs.left != '')
+        env:
+          FAILED: ${{ steps.publish.outputs.failed }}
+          LEFT: ${{ steps.publish.outputs.left }}
+        run: |
+          [ -z "$FAILED" ] || echo "::error::Not published (the ::error:: lines of the publish step say why; the other books are live and stay): ${FAILED}"
+          [ -z "$LEFT" ] || echo "::error::Out of time; not started in this run (hand-start the workflow or wait for the daily run): ${LEFT}"
           exit 1
