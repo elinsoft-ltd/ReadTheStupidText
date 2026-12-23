@@ -70,3 +70,29 @@ Owner, 2026-12-22: "changing a test runner, is as changing start file or main. M
 - Item A2's two real runs.
 - Item B6's four before and after results.
 - One real `test-map.mjs run` in a slice worktree writes a line to the run log with test-case counts for a `dotnet test` group and a `node --test` group.
+
+#### Part C: built (update-docs, 2026-12-23)
+
+**Built.** Test runner, workflow and startup files now run only their own tests (commits 7f9da23, 8255dee, 93f0316, 011ea30). `.claude/test-map.json` lines for `ship-targets.mjs`, the workflows and `tools/test-targets.ps1` no longer name `dino-tests`, `shared-tests` or `shared-windows-tests`. Three new groups: `shared-sherpa-pins` (3 cases), `shared-packs-workflow` (52 cases) and `dino-no-test-books` (5 cases). `App.xaml.cs` follows the `MauiProgram.cs` line. A new test in `test-map-areas.test.mjs` fails when a `.github/` line names a whole test project.
+
+**Changed.** `.claude/test-map.json`, `.github/scripts/test-map-areas.test.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/scripts/test-map-selftests.test.mjs` (the last two outside Touches, on the owner's word "fix it", 2026-12-23). Items C1 to C4 are ticked above with their evidence; the measured before and after for C4 is in item C4.
+
+**Review notes.**
+- Review 1 (high, at 93f0316): 1 important finding. Workflow files no longer ran `NoBundledBooksTests`. Fixed in 011ea30 with the group `dino-no-test-books` on every workflow line that used to pick `dino-tests` (written under C1).
+- Review 2 (medium, at 011ea30): 0 findings.
+- Known, not fixed: (a) `.github/scripts/test-map-areas.test.mjs` around line 183, `whole()` matches only commands ending in `.csproj`, so a whole-project command with extra flags is not flagged. (b) The first C1 evidence about `NoBundledBooksTests` was wrong; the fix in 011ea30 corrects it.
+- Known, unchanged from `main`: files under `.github/` outside `dinoreader.yml`'s `pull_request.paths` do not start the dino job on a pull request.
+- Checks at 011ea30: `test-map.mjs run` on the PC passed (`scripts-node`, 812 cases). The Windows PowerShell self-test group `tools-selftests-root-powershell` was not run.
+
+#### For CLAUDE.md (part C)
+
+- `tests/CLAUDE.md`: a change to a test runner, a workflow or `tools/test-targets.ps1` runs only the tests that read that file (`scripts-node` plus a small group such as `shared-sherpa-pins`, `shared-packs-workflow`, `dino-no-test-books`), never a whole test project; `.github/` list lines naming a whole project fail `test-map-areas.test.mjs`. (Slice 707: docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md)
+
+#### For README.md (part C)
+
+- none
+
+#### Not yet verified (part C)
+
+- [owner] The Windows PowerShell self-test group `tools-selftests-root-powershell` passes at 011ea30 on the PC; it was not run, and the `tools/test-targets.ps1` and `tools-selftests.yml` lines now depend on it.
+- [cloud] A pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.
