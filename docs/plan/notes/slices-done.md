@@ -679,6 +679,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 708 | A changed Maestro flow runs only the self-tests that read it | built, merged #2394 (cb3c23a65); tooling only, no device test | #2394 | | [708](../slices/708-maestro-flow-change-picks-only-tests-that-read-it.md) |
 | 703 | Test fixes from the audit: Romanian captions unchecked, tests no workflow runs, repeated tests, device checks that cannot fail | built, merged #2385, #2388, #2389, #2399 (79e9285c3, 2026-12-23); iOS flow run in unverified.md | #2385, #2388, #2389, #2399 | | [703](../slices/703-test-fixes-from-the-2026-12-21-audit.md) |
 | 707 | The test picker here follows ClaudeSkills Slices 567, 560 and 564: GitHub's passes count, one test run at a time, junk files select nothing, every run is logged | built, merged #2403, #2406, #2407, #2417 (08fffe60d, 2026-12-23); test tooling only, no device check | #2403, #2406, #2407, #2417 | | [707](../slices/707-test-picker-copy-after-claudeskills-564.md) |
+| 705 | The tools self-tests fit inside their time limits, and GitHub's passes are used so the PC does not repeat them | built, merged #2314, #2384, #2414, #2418 (24455a7f0, 2026-12-23); test tooling only, no device check | #2314, #2384, #2414, #2418 | | [705](../slices/705-tools-selftests-fits-its-time-limits.md) |
 
 ## Batch ordering notes
 
