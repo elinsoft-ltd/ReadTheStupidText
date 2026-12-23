@@ -14,6 +14,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
+### Slice 707: Test picker follows ClaudeSkills ([slice](slices/707-test-picker-copy-after-claudeskills-564.md))
+- [owner] **You:** say whether to fix the test-lock hang in ClaudeSkills | start a session in D:\ClaudeSkills and ask for the fix in the Slice 707a waiting-on-the-user note
+
 ### Slice 606: Dino iOS main-thread stalls ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
 - [owner] ~~**You:** buy, then cancel, a subscription on your iPhone with the newest TestFlight Dino build.~~ Done 2026-12-16: owner, "I did that just now."
 
