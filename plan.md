@@ -45,6 +45,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 712 | Dino: count the new-books pop-up, how many books it held, and taps on the notification | planned (new 2026-12-23, owner ask; no outside waits) | | | [712](docs/plan/slices/712-dino-count-new-books-popup-and-notification-taps.md) |
 | 714 | Dino: store screenshot layout defects (Duo titles and menu dots, caption clips the icon) | planned (new 2026-12-23, plan cleanup; no outside waits) | | | [714](docs/plan/slices/714-dino-store-screenshot-layout-defects.md) |
 | 716 | Dino: the new logo on Sonos, and Sonos opens the link page by itself | planned (new 2026-12-23, plan cleanup; no outside waits) | | | [716](docs/plan/slices/716-dino-sonos-new-logo-and-link-page.md) |
+| 717 | Dino: Chinese books play with no voice on every app older than 1.149.9 | planned (new 2026-12-23, owner ask; live bug, item 1 is a Worker-only fix that needs no app release; merge before 664 part G publishes Hindi; no outside waits) | | | [717](docs/plan/slices/717-dino-chinese-narration-missing-on-older-apps.md) |
 
 ### Notes
 
