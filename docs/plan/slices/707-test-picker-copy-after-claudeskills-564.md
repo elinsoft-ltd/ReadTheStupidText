@@ -1,7 +1,7 @@
 ### Slice 707 — The test picker here follows ClaudeSkills Slices 567, 560 and 564: GitHub's passes count, one test run at a time, junk files select nothing, every run is logged
 **Product:** Shared
 
-*In progress: part A merged as PR #2407 (0c3dd6d22), part C as PR #2403 (2e62d100d) with its self-test follow-up PR #2406 (caeb4e810); part B not built, it waits for ClaudeSkills Slice 564 parts A to D and G. Planned new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits.*
+*In progress: part A merged as PR #2407 (0c3dd6d22), part C as PR #2403 (2e62d100d) with its self-test follow-up PR #2406 (caeb4e810); part B built 2026-12-23, not yet merged. Planned new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits.*
 
 **Untried:** none
 
@@ -39,15 +39,21 @@
 **Touches, part B:** `.github/scripts/test-map.mjs`, `.claude/test-map.json`, `tests/CLAUDE.md`, `docs/plan/unverified.md`, `docs/plan/slices/700-night-2026-12-20-1341-follow-ups.md`
 **Waits for:** A
 
-- [ ] **B1.** Copy the program from ClaudeSkills after its Slice 564 parts A, B, C and G have merged (one copy when all four are in, or one per part if a part merges alone and the copy test is red). `test-map-copy.test.mjs` passes.
-- [ ] **B2.** Read every list line that names a picture, a video, a log or a text file and keep each one a test really reads (`.claude/skills/*/SKILL.md`, `site/dino/icon.png`, `docs/store-listings/screenshots/dino/play-feature-graphic.png`, `tools/dino/icon/old-icon-hashes.txt` and the like). Remove the lines the rule now covers (`**/*.md`, `s3.log`) only when `test-map.mjs check` and `pick` give the same answer without them; write here which lines went.
+- [x] **B1.** Copy the program from ClaudeSkills after its Slice 564 parts A, B, C and G have merged (one copy when all four are in, or one per part if a part merges alone and the copy test is red). `test-map-copy.test.mjs` passes.
+  - Copied 2026-12-23 with `cp` from the installed program, blob 147a36fb, the same as ClaudeSkills `origin/main` (Slice 564 parts B, C and G are merged there). `test-map-copy.test.mjs` passes (1 of 1), `test-map.mjs check` exits 0, `test-map.mjs run` passes (`scripts-node`, 812 cases). `pick --files` after the copy, B6's four cases: (a) `dino-scanners`, `dino-store`, `shared-guards`, `tmp.log` left out as a log file; (b) `dino-tests`, `worker-node`; (c) no group, left out as an image file; (d) `tools-node` (B3 is what changes it).
+- [x] **B2.** Read every list line that names a picture, a video, a log or a text file and keep each one a test really reads (`.claude/skills/*/SKILL.md`, `site/dino/icon.png`, `docs/store-listings/screenshots/dino/play-feature-graphic.png`, `tools/dino/icon/old-icon-hashes.txt` and the like). Remove the lines the rule now covers (`**/*.md`, `s3.log`) only when `test-map.mjs check` and `pick` give the same answer without them; write here which lines went.
   - Added early (2026-12-23, ahead of B1): six `.claude/test-map.json` lines name the `.txt` files a test reads (the three C# guard baselines, `SpeakerFirstBaseline.txt`, `icon/expected-sizes.txt`, the emulator and phone fixtures), with the groups they had. ClaudeSkills Slice 564 part B makes an unnamed `.txt` file select nothing and the merge gate runs that program against this list, so the lines must be on `main` first. B2 stays open.
   - Added early too (2026-12-23): 15 file-name and file-type lines for the pictures, sounds and fonts a test, the app build or a deploy check reads (Alexa icons, Sonos pictures and clips, site `.webp` shots, the source icon, the Dino app's icons, fonts, pictures and animal sounds, the in-app product review screenshot, the promo caption fonts), each with the groups it had. `bee.m4a` and the app icons select their tests again under the new program. Checked over every tracked file of each line: same groups before and after with today's program and the new one; `check` exits 0 with both.
   - Left unnamed on purpose (they select nothing under the new program; no test or build step found that reads them): the site videos, `tools/dino/icon/dino-mask.svg`, `tools/dino/promo/store/assets/` `bgm` and `images/book-cover.jpg`, and the RTST art (RTST is dropped). `DinoIconFilesTests` also scans every picture under `docs`, `src`, `site`, `tools` and `alexa` for the old icon; a picture that did not run `dino-tests` before still does not. B2 stays open for reading the older lines.
-- [ ] **B3.** The `.claude/skills/*/SKILL.md` line runs a new group that holds only `tests/skill-size.test.mjs`, not `tools-node`. First read which tests of `tools-node` read a skill's `SKILL.md` (a search of the test sources, written here); any other one found joins the new group. The `test_map` drift test and `check` stay green.
-- [ ] **B4.** `tests/CLAUDE.md`: one line each for the run log (`<worktrees>/reviews/<worktree>-tests.log.jsonl`), the file types that select nothing, "a second start waits for the running one", and "a whole test project is run by its group name, `node .github/scripts/test-map.mjs run --group <name>`, never typed".
-- [ ] **B5.** The three written instructions that type a whole test project are reworded to name the group and `run --group`: the `[cloud]` check of `docs/plan/unverified.md` (line 315 on 2026-12-22: "runs `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`"), the baseline runs in `tests/CLAUDE.md`, and Slice 700 item 11. No check is dropped: each still runs the same tests.
-- [ ] **B6.** Measured and written here, before and after the copy: `test-map.mjs pick --files` for (a) one stray `tmp.log` beside one changed `Store*.cs` file, (b) `site/dino/icon.png`, (c) one new `.png` under `docs/store-listings/screenshots/` that no line names, (d) one `.claude/skills/<name>/SKILL.md`. Expected after: (a) only the store file's groups, (b) the same groups as before, (c) no group, (d) only the skill-size group.
+  - Older lines read 2026-12-23. Kept: `play-feature-graphic.png`, `site/dino/icon.png`, the `dino-icon.png` lines and `old-icon-hashes.txt`, `expected-sizes.txt` (`DinoIconFilesTests`), `requirements.txt` (`SherpaVersionPinTests`), the `.txt` guard lines and `SKILL.md`. `old-ipa-icon-digests.txt` is read by `check-ios-icon.mjs` in the iOS workflow; its line is not one the new rule covers, so it stays as it was.
+  - Removed: the `s3.log` line only; `pick` gives the same answer without it and `check` exits 0. `**/*.md` stays: without it three READMEs (`tools/dino/premade-audio/`, `tools/dino/sound-words-test/`, `tools/emulator/`) would no longer pick the groups their folder's `add` line gives them (compared over all 928 tracked `.md` and `.log` files).
+- [x] **B3.** The `.claude/skills/*/SKILL.md` line runs a new group that holds only `tests/skill-size.test.mjs`, not `tools-node`. First read which tests of `tools-node` read a skill's `SKILL.md` (a search of the test sources, written here); any other one found joins the new group. The `test_map` drift test and `check` stay green.
+  - Searched 2026-12-23: of the 34 test files `tools-node` runs, only `tests/skill-size.test.mjs` reads a `SKILL.md` (the `create-dino-story` tests name it in comments only), so the new group `skill-size` holds only that file. `tools-node` still runs it too. `tools/test-test-targets.ps1` (outside part B's Touches) lists every group by hand, so the new one is added there.
+- [x] **B4.** `tests/CLAUDE.md`: one line each for the run log (`<worktrees>/reviews/<worktree>-tests.log.jsonl`), the file types that select nothing, "a second start waits for the running one", and "a whole test project is run by its group name, `node .github/scripts/test-map.mjs run --group <name>`, never typed".
+- [x] **B5.** The three written instructions that type a whole test project are reworded to name the group and `run --group`: the `[cloud]` check of `docs/plan/unverified.md` (line 315 on 2026-12-22: "runs `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`"), the baseline runs in `tests/CLAUDE.md`, and Slice 700 item 11. No check is dropped: each still runs the same tests.
+- [x] **B6.** Measured and written here, before and after the copy: `test-map.mjs pick --files` for (a) one stray `tmp.log` beside one changed `Store*.cs` file, (b) `site/dino/icon.png`, (c) one new `.png` under `docs/store-listings/screenshots/` that no line names, (d) one `.claude/skills/<name>/SKILL.md`. Expected after: (a) only the store file's groups, (b) the same groups as before, (c) no group, (d) only the skill-size group.
+  - Before the B1 copy (2026-12-23, program blob 0da246cd, 48 groups in the list): (a) with `src/Dino/DinoReader.App/Store/StoreCardView.cs,tmp.log`: all 48 groups (`tmp.log` an unknown file); (b) `dino-tests`, `worker-node`; (c) with `docs/store-listings/screenshots/dino/b6-new.png`: no group (the `docs/store-listings/**` line); (d) with `.claude/skills/dino-cover/SKILL.md`: `tools-node`.
+  - After B2 and B3 (2026-12-23, blob 147a36fb): (a) `dino-scanners`, `dino-store`, `shared-guards`, `tmp.log` left out; (b) `dino-tests`, `worker-node`; (c) no group; (d) `skill-size`. All four as expected.
 
 **C. Test runner, workflow and startup files run only their own tests**
 **Touches, part C:** `.claude/test-map.json`, `.github/scripts/test-map-areas.test.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/scripts/test-map-selftests.test.mjs`
@@ -76,6 +82,8 @@ Owner, 2026-12-22: "changing a test runner, is as changing start file or main. M
 - Item A2's two real runs.
 - Item B6's four before and after results.
 - One real `test-map.mjs run` in a slice worktree writes a line to the run log with test-case counts for a `dotnet test` group and a `node --test` group.
+  - Part B, 2026-12-23, run log `reviews/s707b-tests.log.jsonl`: the `dotnet test` group `dino-no-test-books` (`run --group`, 13:07:35Z) has 5 cases, exit 0; the `node --test` group `tools-node` (`run --group`, 12:55:34Z) has 576 cases, exit 0.
+  - The first full `run` of part B was red and unfinished (log 12:02:52Z): `tools-node` failed once (576 cases, exit 1) because `content/dino` was missing in the fresh worktree, and the run was stopped at the builder's time limit. With the content pulled `tools-node` passed (576 cases), and the later full `run` (13:01:40Z) finished green.
 
 #### Part C: built (update-docs, 2026-12-23)
 
@@ -142,3 +150,42 @@ No second review: no code changed after it.
 #### Not yet verified (part A)
 
 - [session] The run-log line for a `dotnet test` group: no `dotnet` group ran in part A; it fits part B.
+
+#### Part B: built (update-docs, 2026-12-23)
+
+**Built.** The test picker here follows ClaudeSkills Slice 564: the program is the copy with blob 147a36fb, a `SKILL.md` edit picks the new group `skill-size`, and the three written instructions that typed a whole test project name the group instead. Items B1 to B6 are ticked above with their evidence. The run-log count for a `dotnet test` group, which part A left unverified, is under *Verification*.
+
+**Changed.**
+- Built on this PC, not in the cloud: the cloud worker cannot read the private ClaudeSkills program, and the gate refuses a commit before review.
+- `tools/test-test-targets.ps1` was changed outside part B's Touches: its hand-written group list needs the new `skill-size` group.
+
+**Device check.** None needed (test tooling only).
+
+## Review: D:\ReadTheStupidText-worktrees\reviews\s707b-high.md (0 important, 7 small)
+
+One high review. No important findings, so no fixes and no second review. The 7 small findings are not fixed.
+
+*From review:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s707b-high.md findings 7/7 "A change to only the test list runs none of the tests that read it."
+
+#### Small review findings (not fixed) (part B)
+
+- docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:85 The note gives test counts without saying the run first failed and did not finish (the lines under *Verification* above now record the failed first run and the later green run) (reviews/s707b-high.md #1)
+- .claude/test-map.json:202 A change to only the test list runs none of the tests that read it; there before this change (reviews/s707b-high.md #2)
+- .github/scripts/test-map.mjs:110 Any folder whose name contains `Cache` runs no tests; belongs to the shared program (ClaudeSkills Slice 564): fix there, then copy (reviews/s707b-high.md #3)
+- tests/CLAUDE.md:31 Repeating the baseline with `run --group` can reuse an old pass without running (reviews/s707b-high.md #4)
+- tools/test-test-targets.ps1:53 No assertion checks that a changed `SKILL.md` picks only `skill-size` (reviews/s707b-high.md #5)
+- docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:47 The "left unnamed on purpose" list omits the font licence `.txt` files (reviews/s707b-high.md #6)
+- tools/test-test-targets.ps1:54 A space was lost in `) +$downloadHold` (reviews/s707b-high.md #7)
+
+#### For CLAUDE.md (part B)
+
+- none beyond the lines already added to `tests/CLAUDE.md`
+
+#### For README.md (part B)
+
+- none
+
+#### Not yet verified (part B)
+
+- [session] Seen, not fixed: the two Farsi glossary `.md` files under `.claude/skills/` that `FarsiGlossaryTests.cs` reads pick no test group (was so before this change).
