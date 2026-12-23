@@ -27,7 +27,7 @@
 **Work items**
 - [x] 1. `SpeakerFirst`: a dialogue tag that ends with a continuing mark and is followed by an opening quote is the tag of the quote after it; it is never moved in front of the quote before it. Test with the Freddy page 11 line (expected order: asked Tummy, A clog?, A flip-flop?, Said Freddy, Oh!, Wait!, Now I know!).
 - [x] 2. A page break ends the sentence: no piece of the next page shares a sentence with the page before, in the splitter and in the join. Test with Freddy pages 6 and 7 and Jack pages 5 and 6.
-- [ ] 3. Raise `ReaderSchema.Version`; update `SpeakerFirstBaseline.txt`; run `join-audio` for the books whose order changes (at least freddy-and-the-slipper and jack-and-the-beanstalk; `check-speaker-first` names the rest) and `check-audio` for them; save through the content store (`content.mjs push`).
+- [x] 3. Raise `ReaderSchema.Version`; update `SpeakerFirstBaseline.txt`; run `join-audio` for the books whose order changes (at least freddy-and-the-slipper and jack-and-the-beanstalk; `check-speaker-first` names the rest) and `check-audio` for them; save through the content store (`content.mjs push`).
 - [x] 4. `ShippedTitles.ForBook`: the shelf shows a downloaded store book's title from the book's own titles (the installed listing's `titles`), the code table only for a book that has none; correct or drop the Farsi rows of the three books. Android and iOS and Windows share this code; one test on the title choice.
 
 **Verification**
@@ -37,8 +37,9 @@
 - On a phone (Android and iOS), Freddy in Farsi: pages 6, 7 and 11 are heard in that order, and the shelf shows «فِرِدی و دمپایی روفرشی».
 
 **Not yet verified (cloud build, 2026-12-22)**
-- Item 3 is open: only the `ReaderSchema.Version` bump (1 to 2) is done, with its `tools/dino/reader-schema/versions.json` row (step 3 of the skill; a file outside the Touches line, needed by `check-reader-schema.mjs`). `SpeakerFirstBaseline.txt`, `join-audio`, `check-audio`, the compatibility lists and `content.mjs push` need the private book content (owner's PC).
-- The `dump-sentences` and phone checks above were not run (no book content, no device).
+- Item 3 ran on the owner's PC (2026-12-23): content PR elinsoft-ltd/dino-content#17 (not merged), `content.lock` points to it; `SpeakerFirstBaseline.txt` needed no line; all 483 packs rebuilt with new listening tracks. The superseded listening tracks stay listed in `files.json`. One manifest entry of a dropped repeated speaker line was removed by hand in Jack and Red Riding Hood (fa, ar): `join-audio` has no option for it.
+- Two tests fail with the content pulled, both in files outside the Touches line: `PremadeAudioTests.PiecesAsync` leaves out `pageStarts: story.PageStarts()` (the app passes it), and `AudioPackTests.EveryCommittedPackRecord...` expects a 64-character hash (schema 2 adds `+2-1`). With both one-line fixes the run is 6914 passed, 0 failed, 1 skipped.
+- The phone checks above were not run.
 - Item 2: the join and the splitter stop at a page turn (`SpeakerFirst`, `SegmentSentenceSplitter`); the sentence numbers `StorySentences.Build` hands out still run over a page turn (that file is not on the Touches line), so the highlight sentence of a piece after a turn may still equal the one before it.
 - Item 2 drop rule: the second speaker line of the next page is dropped only when the same speaker goes on and the line is the very same text as the previous page's last speaker line (Jack: "said Jack."); Freddy page 7 keeps "whispered Freddy.".
 - Item 4: the shelf and reading screen already take the book's own table first (`ShelfTitleChoice`, `StoryTranslator.TitleAsync`); the code table is the fallback. X Marks the Treasure! fa is now «ایکس جای گنج رو نشون می‌ده!»; Freddy's fa row was already right; Jack's fa row is unchanged (no corrected wording in the slice).
