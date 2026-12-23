@@ -26,7 +26,7 @@ step list.
 
 ## Work
 
-1. Reproduce with one helper briefed with a `Board parent:` slice card, and read the exact `under_step` it sends.
+1. probe: reproduce with one helper briefed with a `Board parent:` slice card, and read the exact `under_step` it sends.
 2. Fix where the id comes from (agent-progress-board `scripts/hooks/session-done.mjs` / `report-progress.mjs`, or
    the ClaudeSkills brief's `Board step:`), so a helper with a `Board parent:` reports under a step of that card.
 3. Verify: the same run reports with no refusal, and `get_item` on the slice card shows the helper's steps.
