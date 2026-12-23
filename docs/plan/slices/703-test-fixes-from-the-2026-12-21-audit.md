@@ -59,6 +59,8 @@ split-ok: the 2026-12-21 test audit gave three pieces of work that are each usef
 - `D:/ReadTheStupidText-worktrees/reviews/703a-high.md` (level high): 0 important, 5 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/703a-check.md` (level medium): 0 important, 1 small, not fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/703a-check2.md` (level medium): 0 important, 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/703a-check3.md` (level medium, the merge resolution only): 0 important, 0 small.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/703a-check3.md` findings 0/0 "the merge resolution is what was intended"
 
 *From review (part A):*
 - review read: `D:/ReadTheStupidText-worktrees/reviews/703a-check2.md` findings 1/1 "the `$allGroups` comment now sits above `$sherpaPins`"
