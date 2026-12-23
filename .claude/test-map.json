@@ -9,6 +9,7 @@
     "scripts-node": { "command": "node --test \".github/scripts/*.test.mjs\"" },
     "worker-node": { "command": "node --test \"worker/*.test.mjs\"" },
     "tools-node": { "command": "node --test \"tools/**/*.test.mjs\" \".claude/skills/**/*.test.mjs\" tests/skill-size.test.mjs" },
+    "skill-size": { "command": "node --test tests/skill-size.test.mjs" },
     "tools-python": { "command": "python -I -W error -m unittest discover -s tools/dino/premade-audio && python -I -W error -m unittest discover -s tools/dino/sonos-subscribe && python -I -W error -m unittest discover -s tools/dino/sound-words-test" },
     "tools-download-hold-powershell": { "command": "pwsh -NoProfile -File tools/run-selftests-ci-form.ps1 -Shell powershell -Only test-download-hold" },
     "tools-download-hold-pwsh":{ "command": "pwsh -NoProfile -File tools/run-selftests-ci-form.ps1 -Shell pwsh -Only test-download-hold" },
@@ -170,7 +171,6 @@
     { "path": ".gitattributes", "run": ["dino-tests", "shared-tests", "shared-windows-tests", "scripts-node"] },
     { "path": ".gitignore", "none": true, "why": "ignore rules reach no test" },
     { "path": "LICENSE", "none": true, "why": "licence text reaches no test" },
-    { "path": "s3.log", "none": true, "why": "a stray log file; reaches no test" },
     { "path": "PSScriptAnalyzerSettings.psd1", "run": ["tools-selftests-desktop-vm-powershell", "tools-selftests-desktop-vm-pwsh", "tools-selftests-emulator-build-powershell", "tools-selftests-emulator-build-pwsh", "tools-selftests-emulator-lint-powershell", "tools-selftests-emulator-lint-pwsh", "tools-selftests-emulator-lintselftest-powershell", "tools-selftests-emulator-lintselftest-pwsh", "tools-selftests-emulator-nobuild-powershell", "tools-selftests-emulator-nobuild-pwsh", "tools-selftests-emulator-rest-powershell", "tools-selftests-emulator-rest-pwsh", "tools-selftests-phone-powershell", "tools-selftests-phone-pwsh", "tools-selftests-phonerun-powershell", "tools-selftests-phonerun-pwsh", "tools-selftests-root-powershell", "tools-selftests-root-pwsh"] },
 
     { "path": ".github/**", "run": ["scripts-node"] },
@@ -202,7 +202,7 @@
     { "path": ".claude/**", "none": true, "why": "Claude config (agents, settings, merge gate) reaches no test; site-checks ignores .claude" },
     { "path": ".claude/store-writes.json", "run": ["scripts-node"] },
     { "path": ".claude/skills/**", "run": ["tools-node"] },
-    { "path": ".claude/skills/*/SKILL.md", "run": ["tools-node"] },
+    { "path": ".claude/skills/*/SKILL.md", "run": ["skill-size"], "why": "only tests/skill-size.test.mjs reads a SKILL.md (Slice 707 B3)" },
 
     { "path": "tools/**", "run": ["tools-node", "tools-selftests-desktop-vm-powershell", "tools-selftests-desktop-vm-pwsh", "tools-selftests-emulator-build-powershell", "tools-selftests-emulator-build-pwsh", "tools-selftests-emulator-lint-powershell", "tools-selftests-emulator-lint-pwsh", "tools-selftests-emulator-lintselftest-powershell", "tools-selftests-emulator-lintselftest-pwsh", "tools-selftests-emulator-nobuild-powershell", "tools-selftests-emulator-nobuild-pwsh", "tools-selftests-emulator-rest-powershell", "tools-selftests-emulator-rest-pwsh", "tools-selftests-phone-powershell", "tools-selftests-phone-pwsh", "tools-selftests-phonerun-powershell", "tools-selftests-phonerun-pwsh", "tools-selftests-root-powershell", "tools-selftests-root-pwsh"] },
     { "path": "tools/dino/DinoReader.BookBuilder/**", "run": ["dino-tests", "tools-node", "tools-selftests-desktop-vm-powershell", "tools-selftests-desktop-vm-pwsh", "tools-selftests-emulator-build-powershell", "tools-selftests-emulator-build-pwsh", "tools-selftests-emulator-lint-powershell", "tools-selftests-emulator-lint-pwsh", "tools-selftests-emulator-lintselftest-powershell", "tools-selftests-emulator-lintselftest-pwsh", "tools-selftests-emulator-nobuild-powershell", "tools-selftests-emulator-nobuild-pwsh", "tools-selftests-emulator-rest-powershell", "tools-selftests-emulator-rest-pwsh", "tools-selftests-phone-powershell", "tools-selftests-phone-pwsh", "tools-selftests-phonerun-powershell", "tools-selftests-phonerun-pwsh", "tools-selftests-root-powershell", "tools-selftests-root-pwsh"] },
