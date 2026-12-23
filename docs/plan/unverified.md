@@ -1285,7 +1285,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 ([slice](slices/707-test-picker-copy-after-claudeskills-564.md))
 - [cloud] Part C: a pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.
-- [session] Part A: the run-log line for a `dotnet test` group: no `dotnet` group ran in part A; it fits part B.
+- [session] Part B: seen, not fixed: the two Farsi glossary `.md` files under `.claude/skills/` that `FarsiGlossaryTests.cs` reads pick no test group (was so before this change).
 
 ### Slice 703: Test fixes from the audit ([slice](slices/703-test-fixes-from-the-2026-12-21-audit.md))
 - [session] Part C, iOS: run `ios-onboarding-phone` and `ios-store-settings-restore` in one `dinoreader-ios-sim` run.

@@ -154,3 +154,12 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - .github/scripts/test-map.mjs:911 `runGroups` is about 50 lines; the root CLAUDE.md says a method is 3-30 lines. (reviews/s707a-high.md #6)
 - .github/scripts/test-map.mjs:784 Taking over this process's own left-over lock keeps the old `what` and `started`, so waiters are told the wrong group and hold time. (reviews/s707a-high.md #7)
 - tests/CLAUDE.md:21 The new line says never to stop a waiting run, but not to start it in the background; a foreground tool call is stopped at its time limit (fixable in this repo). (reviews/s707a-high.md #8)
+
+### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 (part B)
+- docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:85 The note gives test counts without saying the run first failed and did not finish (the lines under *Verification* above now record the failed first run and the later green run) (reviews/s707b-high.md #1)
+- .claude/test-map.json:202 A change to only the test list runs none of the tests that read it; there before this change (reviews/s707b-high.md #2)
+- .github/scripts/test-map.mjs:110 Any folder whose name contains `Cache` runs no tests; belongs to the shared program (ClaudeSkills Slice 564): fix there, then copy (reviews/s707b-high.md #3)
+- tests/CLAUDE.md:31 Repeating the baseline with `run --group` can reuse an old pass without running (reviews/s707b-high.md #4)
+- tools/test-test-targets.ps1:53 No assertion checks that a changed `SKILL.md` picks only `skill-size` (reviews/s707b-high.md #5)
+- docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:47 The "left unnamed on purpose" list omits the font licence `.txt` files (reviews/s707b-high.md #6)
+- tools/test-test-targets.ps1:54 A space was lost in `) +$downloadHold` (reviews/s707b-high.md #7)

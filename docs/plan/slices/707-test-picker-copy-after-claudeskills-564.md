@@ -1,7 +1,7 @@
 ### Slice 707 — The test picker here follows ClaudeSkills Slices 567, 560 and 564: GitHub's passes count, one test run at a time, junk files select nothing, every run is logged
 **Product:** Shared
 
-*In progress: part A merged as PR #2407 (0c3dd6d22), part C as PR #2403 (2e62d100d) with its self-test follow-up PR #2406 (caeb4e810); part B built 2026-12-23, not yet merged. Planned new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits.*
+*Built: part A merged as PR #2407 (0c3dd6d22), part C as PR #2403 (2e62d100d) with its self-test follow-up PR #2406 (caeb4e810), part B as PR #2417 (08fffe60d). Planned new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits.*
 
 **Untried:** none
 
@@ -170,13 +170,7 @@ One high review. No important findings, so no fixes and no second review. The 7 
 
 #### Small review findings (not fixed) (part B)
 
-- docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:85 The note gives test counts without saying the run first failed and did not finish (the lines under *Verification* above now record the failed first run and the later green run) (reviews/s707b-high.md #1)
-- .claude/test-map.json:202 A change to only the test list runs none of the tests that read it; there before this change (reviews/s707b-high.md #2)
-- .github/scripts/test-map.mjs:110 Any folder whose name contains `Cache` runs no tests; belongs to the shared program (ClaudeSkills Slice 564): fix there, then copy (reviews/s707b-high.md #3)
-- tests/CLAUDE.md:31 Repeating the baseline with `run --group` can reuse an old pass without running (reviews/s707b-high.md #4)
-- tools/test-test-targets.ps1:53 No assertion checks that a changed `SKILL.md` picks only `skill-size` (reviews/s707b-high.md #5)
-- docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:47 The "left unnamed on purpose" list omits the font licence `.txt` files (reviews/s707b-high.md #6)
-- tools/test-test-targets.ps1:54 A space was lost in `) +$downloadHold` (reviews/s707b-high.md #7)
+- 7 lines, moved to docs/plan/small-findings.md
 
 #### For CLAUDE.md (part B)
 
