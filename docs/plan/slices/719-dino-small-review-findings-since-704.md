@@ -1,4 +1,4 @@
-### Slice 717 — Dino: the small review findings left open since Slice 704
+### Slice 719 — Dino: the small review findings left open since Slice 704
 
 **Product:** Dino
 
@@ -6,7 +6,7 @@
 
 **Untried:** none
 
-**Touches:** the files named by the lines below (read them before claiming; a line in a file Slice 704 lists waits for 704).
+**Touches:** `src/Dino/**`, `src/Shared/**`, `tools/**`, `.github/**`, `worker/**`, `tests/**` (the files named by the lines below; a line in a file Slice 704 lists waits for 704).
 
 **Migrations:** none
 
