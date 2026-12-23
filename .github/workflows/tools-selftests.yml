@@ -9,6 +9,10 @@ on:
     branches: [main]
     paths:
       - 'tools/**'
+      # Slice 705 B3: the rest of what .claude/test-map.json sends to the tool-tests job (the groups tools-node and skill-size), so GitHub's pass covers them; the `scope` job keeps the self-tests off these.
+      - '.claude/skills/**'
+      - 'tests/skill-size.test.mjs'
+      - 'docs/analytics/**'
       - '.maestro/**'
       - '.github/workflows/tools-selftests.yml'
       - 'PSScriptAnalyzerSettings.psd1'
@@ -41,6 +45,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tooling: ${{ steps.scope.outputs.tooling }}
+      node: ${{ steps.scope.outputs.node }}
       flowlint: ${{ steps.scope.outputs.flowlint }}
       audio: ${{ steps.scope.outputs.audio }}
       guard: ${{ steps.scope.outputs.guard }}
@@ -99,6 +104,8 @@ jobs:
           picked_file="$(mktemp)"
           printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from - > "$picked_file"
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
+          # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node or skill-size without any self-test group (a skill, a dashboard template).
+          if grep -qE '"group": "(tools-node|skill-size)"' "$picked_file"; then echo "node=true" >> "$GITHUB_OUTPUT"; else echo "node=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^src/.*\.(cs|swift|kt|java)$'; then echo "flowlint=true" >> "$GITHUB_OUTPUT"; else echo "flowlint=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)'; then echo "audio=true" >> "$GITHUB_OUTPUT"; else echo "audio=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$'; then echo "guard=true" >> "$GITHUB_OUTPUT"; else echo "guard=false" >> "$GITHUB_OUTPUT"; fi
@@ -252,7 +259,7 @@ jobs:
   # The node and Python commands are read from .claude/test-map.json, so this job runs what the PC runs. Keep it above `selftests`: test-map-selftests.test.mjs reads from that job to the end of the file.
   tool-tests:
     needs: scope
-    if: needs.scope.outputs.tooling == 'true'
+    if: needs.scope.outputs.tooling == 'true' || needs.scope.outputs.node == 'true'
     runs-on: windows-latest
     timeout-minutes: 25
     strategy:
