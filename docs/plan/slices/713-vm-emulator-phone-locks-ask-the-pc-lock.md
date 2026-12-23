@@ -1,17 +1,17 @@
 ### Slice 713 — The VM, emulator, phone and recording locks ask the PC lock first
 **Product:** Shared
 
-*Plan cleanup check 2026-12-23: keep open, not started (items 1-5 open; no `PcLock` or `pc-lock` code under `tools/` or `.claude/` on `origin/main`). Start condition not met yet: ClaudeSkills Slice 572 part D is unbuilt (D1-D6 unticked on its `origin/main`, no `~/.claude/skills/pc-lock/` on this PC); it waits for nothing itself.*
+*Plan cleanup check 2026-12-23: keep open, not started (items 0-5 open; no `PcLock` or `pc-lock` code under `tools/` or `.claude/` on `origin/main`). Start condition met: ClaudeSkills Slice 572 part D is built and merged (PR 933 of ashkansirous/ClaudeSkills, 2026-12-23) and `~/.claude/skills/pc-lock/` is on this PC.*
 
-*Planned (new 2026-12-23, owner design; starts after ClaudeSkills Slice 572 part D, which builds the PC lock).*
+*Planned (new 2026-12-23, owner design; the PC lock comes from ClaudeSkills Slice 572 part D, merged 2026-12-23, PR 933).*
 
 **Untried:** none
 
-**Touches:** `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new), `tools/test-pc-lock-check.ps1` (new), `.claude/test-map.json` (under 20 lines)
+**Touches:** `.github/scripts/test-map.mjs` (over 20 lines), `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new), `tools/test-pc-lock-check.ps1` (new), `.claude/test-map.json` (under 20 lines)
 
 **Migrations:** none
 
-**Starts after:** ClaudeSkills Slice 572 part D (it builds `pc-lock.mjs`, which this slice calls).
+**Starts after:** met: ClaudeSkills Slice 572 part D (it built `pc-lock.mjs`, which this slice calls) is merged, PR 933 of ashkansirous/ClaudeSkills, 2026-12-23.
 
 **Why.** Owner, 2026-12-23: a step that needs the whole PC (a timing measurement, a screen recording) takes a PC lock with three states: free, pending, locked. While it is pending or locked, other work goes on, but "running tests on machine, or VM or android emulator should not be accuired anymore"; a session that already holds one finishes and releases, and cannot take it again until the lock is free. The lock binds every session on the PC, not only the night (owner, same day: "agree with all 4"). The lock itself is ClaudeSkills Slice 572; this slice makes this repo's own locks ask it.
 
@@ -26,6 +26,7 @@ Today the nearest thing is `Enter-QuietMachine` (`tools/emulator/activity.ps1`) 
 
 **Work items**
 
+- [ ] **0.** Copy ClaudeSkills' `skills/test-map/test-map.mjs` over `.github/scripts/test-map.mjs` again, the way `.github/CLAUDE.md` says (a byte copy, no script): `cp ~/.claude/skills/test-map/test-map.mjs .github/scripts/test-map.mjs` in the worktree, so local test runs here wait while the PC lock is pending or locked. Verify: `node --test .github/scripts/test-map-copy.test.mjs` passes, and a test run (`node .github/scripts/test-map.mjs run`) started while `node ~/.claude/skills/pc-lock/pc-lock.mjs status` shows `locked` prints that it waits.
 - [ ] **1.** `tools/pc-lock-check.ps1`: `Wait-PcLockFree` (returns at once when the lock is free, held by this session, or the script is missing; else waits and prints the holder and the latest end time) and `Request-PcLock` / `Release-PcLock` for a step that needs the whole PC.
 - [ ] **2.** `Enter-VmLock`, `Request-Lease` and `Lock-Emulator` call `Wait-PcLockFree` before they take their own lock; a caller that already holds it is not asked again.
 - [ ] **3.** `Start-Activity` calls it for the heavy kinds (builds on the VM, flows, emulator and phone runs); `Enter-QuietMachine` and `Enter-RecordingLock` take and release the PC lock, and their own wait for other activities goes.
