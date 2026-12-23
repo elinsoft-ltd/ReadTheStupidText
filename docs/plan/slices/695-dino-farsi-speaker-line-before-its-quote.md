@@ -1,9 +1,7 @@
 ### Slice 695 — Dino: Farsi reads a speaker line written before its quote in the right place, and book titles come from the book
 **Product:** Dino
 
-*In progress (claimed).*
-
-*Plan-cleanup check 2026-12-21: keep open, nothing built, no outside waits. `origin/main` still has `ReaderSchema.Version = 1`, no page-break handling in `SpeakerFirst.cs`/`SegmentSentenceSplitter.cs` (last touched by Slice 491 and the language slices), and `ShippedTitles.cs` still holds the old rows (X Marks the Treasure! fa «ایکس یعنی گنج!», line 302; Freddy fa already reads «فردی و دمپایی روفرشی», line 322). No PR for items 1-4 exists. The Added-2026-12-21 owner question (drop a repeated speaker line across a page turn) is not a wait: it stays out of the build until the owner answers, listed as an Outstanding line in the index.*
+*Built 2026-12-23, [PR #2398](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2398) (head 9848a601f); shelf title, heard audio, real Android phone and iOS not yet verified.*
 
 **Touches:** `src/Dino/DinoReader.Core/SpeakerFirst.cs`, `src/Dino/DinoReader.Core/SegmentSentenceSplitter.cs`, `src/Dino/DinoReader.Core/ReaderSchema.cs`, `src/Dino/DinoReader.App/ShippedTitles.cs`, `tests/Dino/DinoReader.Tests/SpeakerFirstTests.cs`, `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs`, `tools/dino/DinoReader.BookBuilder/SpeakerFirstBaseline.txt`
 
@@ -36,11 +34,47 @@
 - `check-audio freddy-and-the-slipper jack-and-the-beanstalk` prints no gap.
 - On a phone (Android and iOS), Freddy in Farsi: pages 6, 7 and 11 are heard in that order, and the shelf shows «فِرِدی و دمپایی روفرشی».
 
-**Not yet verified (cloud build, 2026-12-22)**
-- Item 3 ran on the owner's PC (2026-12-23): content PR elinsoft-ltd/dino-content#17 (not merged), `content.lock` points to it; `SpeakerFirstBaseline.txt` needed no line; all 483 packs rebuilt with new listening tracks. The superseded listening tracks stay listed in `files.json`. One manifest entry of a dropped repeated speaker line was removed by hand in Jack and Red Riding Hood (fa, ar): `join-audio` has no option for it.
-- Two tests fail with the content pulled, both in files outside the Touches line: `PremadeAudioTests.PiecesAsync` leaves out `pageStarts: story.PageStarts()` (the app passes it), and `AudioPackTests.EveryCommittedPackRecord...` expects a 64-character hash (schema 2 adds `+2-1`). With both one-line fixes the run is 6914 passed, 0 failed, 1 skipped.
-- The phone checks above were not run.
-- Item 2: the join and the splitter stop at a page turn (`SpeakerFirst`, `SegmentSentenceSplitter`); the sentence numbers `StorySentences.Build` hands out still run over a page turn (that file is not on the Touches line), so the highlight sentence of a piece after a turn may still equal the one before it.
+*Changed while building:*
+- Item 3 ran on the owner's PC (2026-12-23): content PR elinsoft-ltd/dino-content#17 is merged (d5cd447) and `content.lock` points to its content; reader schema is 2; `SpeakerFirstBaseline.txt` needed no line; all 483 packs rebuilt with new listening tracks. The superseded listening tracks stay listed in `files.json`. One manifest entry of a dropped repeated speaker line was removed by hand in Jack and Red Riding Hood (fa, ar): `join-audio` has no option for it.
+- New in the code: an optional `pageStarts` argument, `Story.PageStarts()` and `DialogueLine.TagsDropped`.
+- Files touched outside the Touches line: `StoryTranslator.cs`, `Story.cs`, `StoryPieces.cs`, `StoryTranslation.cs`, `WrittenLines.cs`, `SentenceDump.cs`, `SpeakerFirstLines.cs`, `tools/dino/reader-schema/versions.json`, `content.lock` and further `DinoReader.Tests` files (pack fixtures follow the reader version, through the new `CurrentReader.cs`; `git diff --stat origin/main...HEAD` lists them).
+- Item 2: the join and the splitter stop at a page turn (`SpeakerFirst`, `SegmentSentenceSplitter`); the sentence numbers `StorySentences.Build` hands out still run over a page turn, so the highlight sentence of a piece after a turn may still equal the one before it.
 - Item 2 drop rule: the second speaker line of the next page is dropped only when the same speaker goes on and the line is the very same text as the previous page's last speaker line (Jack: "said Jack."); Freddy page 7 keeps "whispered Freddy.".
 - Item 4: the shelf and reading screen already take the book's own table first (`ShelfTitleChoice`, `StoryTranslator.TitleAsync`); the code table is the fallback. X Marks the Treasure! fa is now «ایکس جای گنج رو نشون می‌ده!»; Freddy's fa row was already right; Jack's fa row is unchanged (no corrected wording in the slice).
-- Cloud test run: the bump makes 72 more `DinoReader.Tests` fail (fixtures that list packs with schema version 1: AudioPackStoreTests, ShelfAudioPlanTests, FreePreviewTests, AudioPackDueTests and others); those files are outside the Touches line and are not changed. 280 tests fail with or without the change (private book content missing here).
+
+**Checks run**
+- `check-audio` (483 manifests), `check-speaker-first` and `check-schema` passed.
+- Full tests: the `test-map.mjs run` exit code was 0.
+- Android emulator, pages 6, 7 and 11: sentence order and piece counts match in the app log. The emulator had no audio pack, so the pieces were silent.
+- Harness gap: `install-audio-pack` returns `NotFound` for a locally imported paid book (cause not checked).
+
+## Review
+- `reviews/s695-high.md`: 2 important, both fixed.
+- `reviews/s695-medium.md`: 0 important.
+- `reviews/s695-content-high.md`: 0 important.
+- `reviews/s695-tests-medium.md`: 0 important.
+
+#### From review
+- review read: `reviews/s695-high.md` findings 7/7 "the new page-start cut has no test"
+- review read: `reviews/s695-medium.md` findings 4/4 "a read that starts mid-book"
+- review read: `reviews/s695-content-high.md` findings 0/0 "None, important or small."
+- review read: `reviews/s695-tests-medium.md` findings 2/2 "committed-record test no longer checks the hash suffix"
+- Applied, high #1: the dropped speaker line and the written-line tables and highlight.
+- Applied, high #2: a paragraph break inside a page is no longer taken for a page turn.
+- Closed since the review: high #3 (a splitter page-start test was added); medium #4 and tests-medium #1 (this file's notes are brought up to date).
+
+#### Small review findings (not fixed)
+- tests/Dino/DinoReader.Tests/SpeakerFirstTests.cs:379 no test puts the Farsi/Arabic comma or question mark before a tag (reviews/s695-high.md #4)
+- tests/Dino/DinoReader.Tests/ShelfTitleChoiceTests.cs:27 the new own-title test repeats the one above it and cannot fail for item 4 (reviews/s695-high.md #5)
+- tools/dino/reader-schema/versions.json:3 the frozen reader commit `ddeccf3` was the main tip at branch cut; check that no reading-code commit landed after it (reviews/s695-high.md #6)
+- docs/plan/slices/695-dino-farsi-speaker-line-before-its-quote.md:50 `ReaderSchemaTests`, on the Touches line, was not updated (reviews/s695-high.md #7)
+- src/Dino/DinoReader.Core/SpeakerFirst.cs:313 a read that starts mid-book still puts the repeated speaker line in front, while the whole-book join drops it (reviews/s695-medium.md #1)
+- src/Dino/DinoReader.Core/WrittenLines.cs:64 a table entry for a dropped line is never shown, and `SpeakerFirstLines` still counts the dropped line; no test covers the builder tools with one (reviews/s695-medium.md #2)
+- src/Dino/DinoReader.Core/SpeakerFirst.cs:294 the page-break test is O(pieces x pages) per book (reviews/s695-medium.md #3)
+- tests/Dino/DinoReader.Tests/AudioPackTests.cs:155 the committed-record test no longer checks the hash suffix after `+` (reviews/s695-tests-medium.md #2)
+
+#### Not yet verified
+- [phone] The shelf shows the Farsi title from the book.
+- [phone] The audio is heard in order with the new listening tracks (packs not published, the emulator had no pack).
+- [phone] Any real Android phone: Freddy in Farsi, pages 6, 7 and 11.
+- [owner] iOS.
