@@ -1,7 +1,7 @@
 ### Slice 705 — The tools self-tests fit inside their time limits, and GitHub's passes are used so the PC does not repeat them
 **Product:** Shared
 
-*In progress (new 2026-12-22; part B added the same day, owner ask; no outside waits): part A items A3 and A4 merged as PR #2384 (21d9e6906), A5 done (#2314), A1 and A2 measured 2026-12-23 (PR #2414, no group needed a further split). Part A is complete (A1-A5 ticked). Part B (B1-B5) built and proven 2026-12-23 (PR #2418).*
+*Built 2026-12-23 (new 2026-12-22; part B added the same day, owner ask): part A (A1-A5) merged as PR #2384 (21d9e6906) and PR #2414 (b208ae4e7), A5 done with PR #2314; A1 and A2 measured 2026-12-23, no group needed a further split. Part B (B1-B5) proven and merged as PR #2418 (24455a7f0).*
 
 **Untried:** none
 
@@ -214,7 +214,7 @@
 
 - `.github/CLAUDE.md`: the tools self-tests are 18 `test-map` groups, not 12. (Slice 705: docs/plan/slices/705-tools-selftests-fits-its-time-limits.md)
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-23)
 
 - `.github/CLAUDE.md`: `tools-selftests.yml` also starts for `.claude/skills/**`, `tests/skill-size.test.mjs` and `docs/analytics/**`; its `scope` job sets `node` as well as `tooling`; test groups with a GitHub job line run on GitHub, the rest on the PC. (Slice 705: docs/plan/slices/705-tools-selftests-fits-its-time-limits.md)
 
