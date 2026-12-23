@@ -183,6 +183,15 @@
 		<DefineConstants>$(DefineConstants);DINO_TEST_STORE_ON</DefineConstants>
 	</PropertyGroup>
 
+	<!-- Slice 672: DINO_STALL_SPANS compiles the main-thread spans and the stall trace in (Debug, or a Release simulator build with -p:DinoStallSpans=true to measure without Debug's overhead).
+	     It adds no test hook and sends nothing; no release workflow passes it, and every non-Debug build other than an iOS simulator one (iPhone, Android, Windows) is refused. -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Debug' Or '$(DinoStallSpans)' == 'true'">
+		<DefineConstants>$(DefineConstants);DINO_STALL_SPANS</DefineConstants>
+	</PropertyGroup>
+	<Target Name="RefuseStallSpansOutsideIosSimulator" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' != 'Debug' And '$(DinoStallSpans)' == 'true' And !($([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And $(RuntimeIdentifier.StartsWith('iossimulator')))">
+		<Error Text="DinoStallSpans outside Debug is for iOS simulator measuring builds only, never an iPhone, Android or Windows build (Slice 672)." />
+	</Target>
+
 	<!-- Slice 132: Play's in-app update (the forced "Please update" page uses its immediate flow). -->
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<PackageReference Include="Xamarin.Google.Android.Play.App.Update" Version="2.1.0.20" />
@@ -202,7 +211,8 @@
 		<PackageReference Include="AdamE.Firebase.iOS.Core" Version="12.19.3.1" />
 		<PackageReference Include="AdamE.Firebase.iOS.CloudMessaging" Version="12.19.3.1" />
 	</ItemGroup>
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And '$(Configuration)' == 'Release' And Exists('Platforms\iOS\GoogleService-Info.plist')">
+	<!-- Slice 672: a measuring build (DinoStallSpans) carries no Firebase file, so it never talks to Firebase. -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And '$(Configuration)' == 'Release' And '$(DinoStallSpans)' != 'true' And Exists('Platforms\iOS\GoogleService-Info.plist')">
 		<BundleResource Include="Platforms\iOS\GoogleService-Info.plist" Link="GoogleService-Info.plist" />
 	</ItemGroup>
 	<!-- Slice 403 review 1 #6: R8 keep rules for the WindowManager classes the fold adapter reaches over JNI by name (the packages' own consumer rules only cover the sidecar and reflection guards). -->
