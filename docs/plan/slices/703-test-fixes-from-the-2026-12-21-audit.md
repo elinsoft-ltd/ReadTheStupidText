@@ -1,7 +1,7 @@
 ### Slice 703 — Test fixes from the audit: Romanian captions unchecked, tests no workflow runs, repeated tests, device checks that cannot fail
 **Product:** Shared
 
-*In progress: part B merged as PR #2388 (36adac975), part C merged as PRs #2385 (e969ca2c1) and #2389 (8c2084e08), 2026-12-22; part A is built (draft PR #2399), A2 to A4 open until the new job has run on the pull request; the slice is not built until every part is (no outside waits).*
+*In progress: part B merged as PR #2388 (36adac975), part C merged as PRs #2385 (e969ca2c1) and #2389 (8c2084e08), 2026-12-22; part A built in PR #2399, 2026-12-23 (no outside waits).*
 
 **Untried:** none
 
@@ -27,12 +27,12 @@ split-ok: the 2026-12-21 test audit gave three pieces of work that are each usef
 **Waits for:** none
 
 - [x] **A1.** `test-store-captions.ps1`: one `$listingLangs` line holding every listing language, `ro` and `tr` included. Shown to fail first: with the Romanian caption of one key emptied in a scratch copy of `captions.json`, the self-test fails; with today's file it passes.
-- [ ] **A2.** (Build this item first, 2026-12-22, owner ask: Slice 705 part B waits for it, because no GitHub job runs the whole `tools-node` group yet and GitHub's passes will count at the merge check.) A second job in `tools-selftests.yml` (its own `timeout-minutes`, running beside the existing `selftests` job, started by the same `scope` output) runs the `tools-node` group's command from `.claude/test-map.json`, so every `tools/**/*.test.mjs`, `.claude/skills/**/*.test.mjs` and `tests/skill-size.test.mjs` file runs in CI. A test that fails on its first CI run is fixed here or, when it tests something this repo no longer has, deleted with a line in this file saying which.
-- [ ] **A3.** The four Python test files (`tools/dino/premade-audio/test_premade_audio.py`, `test_compare_pack_hashes.py`, `tools/dino/sonos-subscribe/test_subscribe_clips.py`, `tools/dino/sound-words-test/test_finglish_to_marks.py`; 265 tests by the audit's count) become a `tools-python` group in the list, with a line for each folder that holds them, and the new job runs it. Read how each file is run today from its own header first. The two tests of `test_premade_audio.py` that Slice 664 records as failing on `main` are fixed, or deleted with the reason written here.
-- [ ] **A4.** `test-store-captions.ps1` and `test-download-hold.ps1` join `tools/run-selftests-ci-form.ps1` and the new job (not the job that is at its limit); `tools/test-run-selftests-ci-form.ps1` covers the two new entries.
+- [x] **A2.** (Build this item first, 2026-12-22, owner ask: Slice 705 part B waits for it, because no GitHub job runs the whole `tools-node` group yet and GitHub's passes will count at the merge check.) A second job in `tools-selftests.yml` (its own `timeout-minutes`, running beside the existing `selftests` job, started by the same `scope` output) runs the `tools-node` group's command from `.claude/test-map.json`, so every `tools/**/*.test.mjs`, `.claude/skills/**/*.test.mjs` and `tests/skill-size.test.mjs` file runs in CI. A test that fails on its first CI run is fixed here or, when it tests something this repo no longer has, deleted with a line in this file saying which.
+- [x] **A3.** The four Python test files (`tools/dino/premade-audio/test_premade_audio.py`, `test_compare_pack_hashes.py`, `tools/dino/sonos-subscribe/test_subscribe_clips.py`, `tools/dino/sound-words-test/test_finglish_to_marks.py`; 265 tests by the audit's count) become a `tools-python` group in the list, with a line for each folder that holds them, and the new job runs it. Read how each file is run today from its own header first. The two tests of `test_premade_audio.py` that Slice 664 records as failing on `main` are fixed, or deleted with the reason written here.
+- [x] **A4.** `test-store-captions.ps1` and `test-download-hold.ps1` join `tools/run-selftests-ci-form.ps1` and the new job (not the job that is at its limit); `tools/test-run-selftests-ci-form.ps1` covers the two new entries.
 - [x] **A5.** `test-quoting.ps1` and `test-timing.ps1` run in one workflow: keep the step in `tools-selftests.yml` (lines 343-347) and remove the one in `tests.yml` (lines 192-194), unless reading the two steps shows they run different things; then write here what differs.
 
-*Part A, built 2026-12-22 (draft PR #2399). A2 to A4 stay unticked until the new job has run on the pull request.*
+*Part A, built 2026-12-22 (draft PR #2399). A2 to A4 ticked from the `tool-tests` job's run on the pull request (2026-12-23, run 51219958960): both legs passed; node 576 tests, 576 pass, 0 skipped (count read from the pwsh leg); Python 217 (6 skipped, reasons not printed), 20 and 28, all OK (pwsh leg); `test-store-captions` and `test-download-hold` passed in pwsh and Windows PowerShell.*
 
 - A1: the `$listingLangs` line already held every language, `ro` and `tr` included, so the script did not change. Scratch copy under `tmp/a1` with the Romanian caption of `1-picture` emptied: exit 1 in pwsh and in Windows PowerShell 5.1, `FAIL caption 1-picture in ro passes the rules : expected '', got 'empty'` (the only failure). Same scratch copy with today's `captions.json`: exit 0, `test-store-captions: all passed.` in both shells.
 - A5: the two steps ran the same two scripts and `tools-selftests.yml` runs them in both shells, so only the `tests.yml` step was removed.
@@ -48,7 +48,7 @@ split-ok: the 2026-12-21 test audit gave three pieces of work that are each usef
 
 *Also changed (part A), and limits of the new job:*
 - Touches was widened to `tools/test-test-targets.ps1`: its expected lists name the new groups. It passes in pwsh and Windows PowerShell 5.1 (read from `reviews/703a-check.md`).
-- The `tool-tests` job has never run on GitHub.
+- After `main` was merged in, the same self-test's full lists also needed main's three new groups (`reviews/703a-check2.md`).
 - A change to a skill only (or to `tests/skill-size.test.mjs` only) does not start the job: it starts on the `tooling` scope.
 - `test-map-selftests` does not check the new job.
 - The video encode tests may skip on a runner without ffmpeg.
@@ -58,8 +58,10 @@ split-ok: the 2026-12-21 test audit gave three pieces of work that are each usef
 
 - `D:/ReadTheStupidText-worktrees/reviews/703a-high.md` (level high): 0 important, 5 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/703a-check.md` (level medium): 0 important, 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/703a-check2.md` (level medium): 0 important, 1 small, not fixed.
 
 *From review (part A):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/703a-check2.md` findings 1/1 "the `$allGroups` comment now sits above `$sherpaPins`"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/703a-high.md` findings 5/5 "a pull request that changes only a skill or"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/703a-check.md` findings 1/1 "the renamed pwsh entry is missing the space after the colon"
 - Skipped #1 (`reviews/703a-high.md`): "a pull request that changes only a skill or" - small; only important findings go to a fix pass.
@@ -76,9 +78,7 @@ split-ok: the 2026-12-21 test audit gave three pieces of work that are each usef
 - .github/workflows/tools-selftests.yml:294 One failing step in `tool-tests` hides the results of everything after it (reviews/703a-high.md #4)
 - tools/dino/premade-audio/README.md:61 The README still says books added after A8 have entries in `farsi-delivery-styles.json`, but the assert requiring one was removed (reviews/703a-high.md #5)
 - .claude/test-map.json:14 The renamed pwsh entry is missing the space after the colon (reviews/703a-check.md #1)
-
-#### Not yet verified
-- [session] Part A: read the `tool-tests` job's run on PR #2399 (A2 to A4): both legs pass, and record the number of node, Python and PowerShell tests it ran and any video encode tests skipped for lack of ffmpeg.
+- tools/test-test-targets.ps1:49 The `$allGroups` comment now sits above `$sherpaPins` (reviews/703a-check2.md #1)
 
 **B. Repeated tests and tests that cannot fail**
 **Touches, part B:** `.github/scripts/ship-targets.test.mjs`, `.github/scripts/check-packs-defaults.test.mjs`, `.github/scripts/play-upload.test.mjs`, `tools/phone/test-phone-lib.ps1`, `tests/Dino/DinoReader.Tests/StoreStoryTests.cs`, `tests/Dino/DinoReader.Tests/WindowShapeTests.cs`, `tests/Dino/DinoReader.Tests/UsageFallbackTests.cs`, `tests/Dino/DinoReader.Tests/StoreRecoveryTests.cs`, `tests/Dino/DinoReader.Tests/BackCoverThanksTests.cs`, `tests/Dino/DinoReader.Tests/FarsiGlossaryTests.cs`, `tests/Dino/DinoReader.Tests/LocalizedUiTests.cs`, `tests/Shared/Shared.Tests/OcrLayoutTests.cs`, `tests/Shared/Shared.Tests/NorwegianVoicesTests.cs`, `tests/Shared/Shared.Tests/Crashes/CallStackTreeCapTests.cs`, `worker/campaign-links.test.mjs`, `worker/store-notifications.test.mjs`, `worker/entitlements.test.mjs`, `worker/stories-listen.test.mjs`, `worker/legacy-host-redirect.test.mjs`

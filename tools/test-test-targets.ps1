@@ -47,7 +47,10 @@ $dinoAreas = @('dino-scanners', 'dino-wiring', 'dino-store', 'dino-shelf', 'dino
 $toolsPython = Get-GroupCommand 'tools-python'
 $downloadHold = @(Get-GroupCommand 'tools-download-hold-powershell'; Get-GroupCommand 'tools-download-hold-pwsh')
 # The list's own order: what an unknown or unreadable change prints. The two desktop-VM groups are `manual` (a check that needs a PC run), so an unknown file never selects them (Slice 699 part C).
-$allGroups = @($dinoTests, $sharedTests, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $toolsPython) + $downloadHold + $toolsSelftests + @($dinoContent) + $dinoAreas
+$sherpaPins = Get-GroupCommand 'shared-sherpa-pins'
+$packsWorkflow = Get-GroupCommand 'shared-packs-workflow'
+$dinoNoTestBooks = Get-GroupCommand 'dino-no-test-books'
+$allGroups = @($dinoTests, $sharedTests, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $toolsPython) + $downloadHold + $toolsSelftests + @($sherpaPins, $packsWorkflow, $dinoContent, $dinoNoTestBooks) + $dinoAreas
 
 # Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
 function Assert-NoRtst([string]$Name, [string[]]$Files) {
