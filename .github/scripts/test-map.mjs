@@ -6,9 +6,9 @@
 //   check [--list <path>]                                                the list covers every tracked file
 // Part B adds `run` and `verify` by adding entries to COMMANDS below.
 import { readFileSync, realpathSync, writeFileSync, renameSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync, linkSync, readdirSync } from 'node:fs';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
+import { constants, cpus, tmpdir } from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -486,10 +486,20 @@ export function hashesFor(list, groups, blobs) {
 // A group is covered when the record holds a pass (exit 0) for this very hash. Anything else runs.
 // The pass also stores the changed files it ran for, and counts only for a diff whose files for the group it contains
 // (a record with no file set, or from `run --files a`, never covers a diff that also changes b).
+const passesFor = (r, hash, files) => r?.exit === 0 && r.hash === hash && Array.isArray(r.files) && files.every((f) => r.files.includes(f));
+// An entry with an `os` is one half of a group (Slice 107b), never the whole group.
 export function isCovered(record, group, hash, files = []) {
   const r = record.groups?.[group];
-  return r?.exit === 0 && r.hash === hash && Array.isArray(r.files) && files.every((f) => r.files.includes(f));
+  return !r?.os && passesFor(r, hash, files);
 }
+
+// ---- halves of a group (Slice 107b): its Linux tests and its Windows tests, each run where they can ----
+const HALF_OSES = ['linux', 'windows'];
+export const hasHalves = (def) => !!def && 'picker' in def && isText(def.linux) && isText(def.windows) && !def.github;
+export const halfCovered = (record, group, hash, files, os) => record.groups?.[group]?.os === os && passesFor(record.groups[group], hash, files);
+// The half a `run --linux` / `run --windows` runs for this group; null runs the group whole.
+const halfOf = (def, os) => (HALF_OSES.includes(os) && hasHalves(def) ? os : null);
+const halfDef = (def, half) => (half ? { ...def, picker: def[half] } : def);
 
 export function missingGroups(record, groups, hashes) {
   return groups.filter((g) => !isCovered(record, g.group, hashes.get(g.group), g.files)).map((g) => g.group);
@@ -501,14 +511,45 @@ export default async function* passedFilesReporter(events) {
   const slashed = (name) => name.replace(/\\/g, '/');
   for await (const { type, data } of events) {
     const isFile = type === 'test:complete' && data.nesting === 0 && data.file && resolve(data.file) === resolve(data.name);
-    if (isFile && data.details.passed) yield `${slashed(data.name)}\n`;
+    if (isFile) yield `${data.details.passed ? '' : FAILED_MARK}${slashed(data.name)}\n`;
   }
+}
+
+const FAILED_MARK = 'failed\t'; // a tab, which no test file name holds, so a failed line never reads as a passed one
+export const ONE_COMMAND = 'one command, not a list of files';
+const OUTPUT_MAX = 64 * 1024 * 1024;
+
+// spawnSync, but the program stays free while the group runs, so a signal it gets is written down at once (Slice 564 I4).
+function spawnWhileListening(command, args, { timeout, ...opts }) {
+  return new Promise((done) => {
+    const child = spawn(command, args, opts);
+    const out = { stdout: '', stderr: '' };
+    let error;
+    const timer = setTimeout(() => {
+      error = { code: 'ETIMEDOUT' };
+      child.kill();
+      // A grandchild can hold the pipes open long after the shell is gone.
+      child.stdout.destroy();
+      child.stderr.destroy();
+    }, timeout);
+    for (const name of ['stdout', 'stderr']) {
+      child[name].setEncoding('utf8');
+      child[name].on('data', (text) => { out[name] = `${out[name]}${text}`.slice(-OUTPUT_MAX); });
+    }
+    child.stdin.on('error', () => {});
+    child.stdin.end();
+    child.on('error', (e) => { error ??= e; });
+    child.on('close', (status) => {
+      clearTimeout(timer);
+      done({ ...out, status, error });
+    });
+  });
 }
 
 const REPORTERS = (passedFile) => ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${import.meta.url}`, `--test-reporter-destination=${passedFile}`];
 
 // `passedBefore` (the test files that passed on this very code) leaves only the rest of a picker group to run.
-function runCommand(root, def, files, tmpDir, env, passedBefore = [], log = () => {}) {
+async function runCommand(root, def, files, tmpDir, env, passedBefore = [], log = () => {}) {
   const t0 = Date.now();
   // TEST_MAP_GROUP_TIMEOUT_MS is a test seam: the limit counts from this start, never from the wait for the lock.
   const spawnOpts = { cwd: root, env, encoding: 'utf8', timeout: Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || GROUP_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
@@ -516,13 +557,17 @@ function runCommand(root, def, files, tmpDir, env, passedBefore = [], log = () =
     const tooSlow = r.error?.code === 'ETIMEDOUT' || r.status === TIMEOUT_EXIT;
     return { exit: tooSlow ? TIMEOUT_EXIT : r.status ?? TIMEOUT_EXIT, tooSlow, ms: Date.now() - t0, tail: `${r.stdout ?? ''}${r.stderr ?? ''}`, ran };
   };
-  if (!('picker' in def)) return done(spawnSync(def.command.replaceAll('{changed}', files.map((f) => `"${f}"`).join(' ')), { ...spawnOpts, shell: true }), 1);
+  const oneCommand = (r) => ({ ...r, failedFiles: ONE_COMMAND, slowFiles: ONE_COMMAND });
+  if (!('picker' in def)) {
+    const command = def.command.replaceAll('{changed}', files.map((f) => `"${f}"`).join(' '));
+    return oneCommand(done(await spawnWhileListening(command, [], { ...spawnOpts, shell: true }), 1));
+  }
   const listFile = join(tmpDir, 'changed.txt');
   writeFileSync(listFile, files.join('\n') + '\n');
-  const picked = spawnSync(def.picker.replaceAll('{changed}', `"${listFile}"`), { ...spawnOpts, shell: true });
-  const tests = (picked.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  if (picked.status !== 0) return done(picked, 0);
-  if (!tests.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0 };
+  const picked = await spawnWhileListening(def.picker.replaceAll('{changed}', `"${listFile}"`), [], { ...spawnOpts, shell: true });
+  const tests = (picked.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter((s) => s && s !== NO_TESTS);
+  if (picked.status !== 0 || picked.error) return { ...done(picked, 0), failedFiles: [], slowFiles: [] };
+  if (!tests.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [] };
   const slashed = tests.map((t) => t.replace(/\\/g, '/'));
   const left = slashed.filter((t) => !passedBefore.includes(t));
   const wanted = left.length ? left : slashed;
@@ -530,10 +575,14 @@ function runCommand(root, def, files, tmpDir, env, passedBefore = [], log = () =
   const passedFile = join(tmpDir, 'passed.txt');
   rmSync(passedFile, { force: true });
   const limit = Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || groupTimeoutMs(wanted.length);
-  const r = done(spawnSync('node', ['--test', ...REPORTERS(passedFile), ...wanted], { ...spawnOpts, timeout: limit }), wanted.length);
+  const r = done(await spawnWhileListening('node', ['--test', ...REPORTERS(passedFile), ...wanted], { ...spawnOpts, timeout: limit }), wanted.length);
   const now = existsSync(passedFile) ? readFileSync(passedFile, 'utf8').split('\n').filter(Boolean) : [];
   const passedTests = slashed.filter((t) => now.includes(t) || !wanted.includes(t));
-  return { ...r, passedTests, failedTests: wanted.filter((t) => !now.includes(t)) };
+  const failedTests = wanted.filter((t) => !now.includes(t));
+  // Over the time limit, a file with no result was too slow; otherwise every file that did not pass failed.
+  const slowFiles = r.tooSlow ? failedTests.filter((t) => !now.includes(`${FAILED_MARK}${t}`)) : [];
+  const failedFiles = r.exit === 0 ? [] : failedTests.filter((t) => !slowFiles.includes(t));
+  return { ...r, passedTests, failedTests, failedFiles, slowFiles };
 }
 
 // Slice 567d D4, D7: what a failed or too slow group leaves in the record for the next run of the same code.
@@ -662,10 +711,109 @@ function repeatRunLine(logFile, number, hashes) {
   return `this folder has had ${number} runs; groups whose files changed since the last run: ${since}`;
 }
 
+// ---- what the log says about a run (Slice 564 part I) ----
+export const FIRST_RUN = 'first run';
+export const CHANGES_NOT_KNOWN = 'not known: the run before kept no file list';
+const NAMES_KEPT = 20;
+const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'];
+
+const capped = (files) => ({ files: files.slice(0, NAMES_KEPT), ...(files.length > NAMES_KEPT ? { more: files.length - NAMES_KEPT } : {}) });
+
+// The tree of the folder's last logged run, to name what changed since.
+const treeFile = (recordFile) => `${recordFile.replace(/\.json$/, '')}.tree.json`;
+
+function savedTree(recordFile) {
+  try { return JSON.parse(readFileSync(treeFile(recordFile), 'utf8')); } catch { return null; }
+}
+
+function saveTree(recordFile, blobs, warn) {
+  try {
+    writeAtomic(treeFile(recordFile), JSON.stringify(Object.fromEntries(blobs)), { writeFileSync, renameSync });
+  } catch (error) {
+    warn(`test-map: the file list for the next run was not saved (${error.code ?? error.message})`);
+  }
+}
+
+// Every file whose content differs, added and deleted ones too.
+function differing(before, blobs) {
+  const names = new Set([...Object.keys(before), ...blobs.keys()]);
+  return [...names].filter((f) => before[f] !== blobs.get(f)).sort();
+}
+
+function lastLogged(logFile) {
+  let lines;
+  try { lines = readFileSync(logFile, 'utf8').split('\n').filter((l) => l.trim()); } catch { return null; }
+  for (const line of lines.reverse()) {
+    try { return JSON.parse(line); } catch { /* a damaged line */ }
+  }
+  return null;
+}
+
+// How a run that did not finish ended, as far as its log line says.
+export const causeText = (run) => run.ended ?? `cause not recorded${run.running ? ` (it was ${run.running})` : ''}`;
+
+function unfinishedLine(last) {
+  if (last?.finished !== false) return null;
+  if (last.pid !== process.pid && lockIsLive(last, recentStartTime)) return null; // still going
+  return `the run before this one (started ${last.at}, head ${String(last.head).slice(0, 12)}) did not finish: ${causeText(last)}`;
+}
+
+const cpuTimes = () => cpus().reduce((sum, { times }) => ({
+  idle: sum.idle + times.idle,
+  all: sum.all + Object.values(times).reduce((a, b) => a + b, 0),
+}), { idle: 0, all: 0 });
+
+// Percent of the PC's processors busy over `ms`; os.loadavg() is always 0 on Windows.
+export async function processorLoad(ms = 1000) {
+  const before = cpuTimes();
+  await new Promise((done) => setTimeout(done, ms));
+  const after = cpuTimes();
+  const all = after.all - before.all;
+  return all > 0 ? Math.min(100, Math.max(0, Math.round(100 * (1 - (after.idle - before.idle) / all)))) : 0;
+}
+
+function waitingRuns() {
+  try { return waitingLine(lockPath(), recentStartTime, {}).length; } catch { return 0; }
+}
+
+// TEST_MAP_LOAD_MS is a test seam: how long the load is measured.
+async function measureLoad(run) {
+  run.load = await processorLoad(Number(process.env.TEST_MAP_LOAD_MS) || 1000);
+  run.waiting = waitingRuns();
+}
+
+// Returns the call that stops listening.
+function onStopSignal(stop) {
+  const listening = STOP_SIGNALS.map((signal) => [signal, () => stop(signal)]);
+  for (const [signal, listener] of listening) process.on(signal, listener);
+  return () => listening.forEach(([signal, listener]) => process.off(signal, listener));
+}
+
 // `finished` stays false in the line of a run that was stopped or threw.
 function logRun(opts, run, file, io, finished) {
-  const entry = { id: run.id, at: new Date(run.started).toISOString(), head: headSha(opts.root), how: run.how, finished, hashes: run.hashes, groups: run.rows };
+  const entry = {
+    id: run.id, at: new Date(run.started).toISOString(), head: headSha(opts.root), how: run.how,
+    pid: process.pid, processStart: recentStartTime(process.pid), finished, running: run.running, ended: run.ended,
+    load: run.load, waiting: run.waiting, changed: run.changed, hashes: run.hashes, groups: run.rows,
+  };
+  run.logged = true;
   return writeRunLog(runLogPath(file), entry, io.err);
+}
+
+// A run stopped by a signal writes which one before it goes. Its tests are not killed, as without a listener.
+function stopRun(opts, run, file, io, signal) {
+  if (run.logged) {
+    run.ended = `signal ${signal}`;
+    logRun(opts, run, file, io, false);
+  }
+  io.err(`test-map: stopped by ${signal}`);
+  process.exit(128 + (constants.signals[signal] ?? 0));
+}
+
+function logThrown(opts, run, file, io, error) {
+  if (!run.logged) return;
+  run.ended = `error: ${String(error.message).split('\n')[0]}`;
+  try { logRun(opts, run, file, io, false); } catch { /* the error itself is thrown on */ }
 }
 
 function reportRun(opts, run, file, io) {
@@ -1195,36 +1343,75 @@ function readTree(opts, list) {
   const files = opts.files ?? changedFiles(opts.root, opts.base);
   const picked = pick(list, files);
   const result = { ...picked, groups: groupsToRun(opts, list, picked) };
-  const hashes = hashesFor(list, result.groups, workingBlobs(opts.root));
-  return { files, picked, result, hashes, untracked: untrackedFiles(opts.root), wanted:{ head: headSha(opts.root), groups: result.groups, hashes, named: !!opts.group } };
+  const blobs = workingBlobs(opts.root);
+  const hashes = hashesFor(list, result.groups, blobs);
+  return { files, picked, result, blobs, hashes, untracked: untrackedFiles(opts.root), wanted:{ head: headSha(opts.root), groups: result.groups, hashes, named: !!opts.group } };
 }
 
 async function runGroups(opts, list, io, how) {
   io.out(runPidLine());
   // stale: a group has waited or run since `files` and the hashes were read, so later groups read the tree again.
   // tested and github: what a waiting run compares with its own reading.
-  const run = { id: randomUUID(), started: Date.now(), how, rows: [], stale: false, tested: {}, github: [] };
+  const run = { id: randomUUID(), started: Date.now(), how, rows: [], stale: false, tested: {}, github: [], halves: new Map() };
   const file = opts.record ?? recordPath(opts.root);
   const shared = await shareRun(file, run, () => readTree(opts, list), io);
-  const { files, picked, result, hashes, untracked } = shared;
+  const { files, picked, result, blobs, hashes, untracked } = shared;
   for (const line of leftOutLines(picked)) io.out(line);
   if ('exit' in shared) return shared.exit;
   run.hashes = Object.fromEntries(hashes);
   const lines = []; // what a waiting run prints again
   const keep = (print) => (line) => { if (!line.startsWith(WAITING_FOR_LOCK)) lines.push(line); print(line); };
   const heard = shared.note ? { ...io, out: keep(io.out), err: keep(io.err) } : io;
-  const state = { run, files, picked, result, hashes, untracked, file };
+  const state = { run, files, picked, result, blobs, hashes, untracked, file };
   let exit = 2;
   let error;
+  const stopListening = onStopSignal((signal) => stopRun(opts, run, file, io, signal));
   try {
     exit = await runPicked(opts, list, state, heard);
     return exit;
   } catch (e) {
     error = e.message;
+    logThrown(opts, run, file, io, e);
     throw e;
   } finally {
+    stopListening();
     if (shared.note) endRun(file, shared.note, { exit, lines, error, tested: run.tested, github: run.github }, io);
   }
+}
+
+// Before the first log line: the folder's run before this one, what changed since it, and the load now.
+async function startLog(run, file, blobs, io) {
+  const previous = lastLogged(runLogPath(file));
+  const before = savedTree(file);
+  const changedNames = previous && before ? differing(before, blobs) : null;
+  run.before = changedNames ? before : null;
+  run.tree = new Map(blobs); // what saveTree holds for the next run
+  run.allChanged = changedNames;
+  if (!previous) run.changed = FIRST_RUN;
+  else run.changed = changedNames ? capped(changedNames) : CHANGES_NOT_KNOWN;
+  const unfinished = unfinishedLine(previous);
+  if (unfinished) io.out(unfinished);
+  await measureLoad(run);
+}
+
+// A group reads the tree again after a wait or an earlier group: the log names what it saw (I3). The saved tree keeps the
+// old content of a file that feeds a group already dealt with, so the next run still names that change.
+function noteReread(run, list, file, blobs, io) {
+  const dealt = Object.keys(run.tested);
+  if (run.before) {
+    const seen = differing(run.before, blobs);
+    run.allChanged = dealt.length ? [...new Set([...run.allChanged, ...seen])].sort() : seen;
+    run.changed = capped(run.allChanged);
+  }
+  const moved = differing(Object.fromEntries(run.tree), blobs);
+  const held = new Set(dealt.flatMap((name) => feeding(list, name, moved)));
+  const taken = moved.filter((f) => !held.has(f));
+  if (!taken.length) return;
+  for (const f of taken) {
+    if (blobs.has(f)) run.tree.set(f, blobs.get(f));
+    else run.tree.delete(f);
+  }
+  saveTree(file, run.tree, io.err);
 }
 
 // ---- untracked files in a pass (Slice 564h) ----
@@ -1264,13 +1451,17 @@ function refusedPasses(opts, list, io, entries, record) {
   return found.filter((f) => states.get(f.name)?.state !== 'success').map((f) => passedWith(f.name, f.cause));
 }
 
-async function runPicked(opts, list, { run, files, picked, result, hashes, untracked, file }, io) {
+async function runPicked(opts, list, { run, files, picked, result, blobs, hashes, untracked, file }, io) {
   const before = readRecord(file).groups ?? {};
   const kept = dropUnpicked(before, branchGroups(list, opts.root), picked.groups, result.groups);
   const dropped = Object.keys(before).filter((name) => !(name in kept));
   const own = new Map(); // this run's entries; every save puts all of them in, so one lost to a held file is written later
   const latestRecord = () => mergeRecord(readRecord(file), before, dropped, own);
+  await startLog(run, file, blobs, io);
+  run.noteDoing = (doing) => { run.running = doing; logRun(opts, run, file, io, false); };
+  run.noteReread = (now) => noteReread(run, list, file, now, io);
   const number = logRun(opts, run, file, io, false);
+  saveTree(file, blobs, io.err);
   if (number >= 3) io.out(repeatRunLine(runLogPath(file), number, hashes));
   for (const line of untrackedLines(list, result.groups, untracked)) io.out(line);
   const entries = result.groups.map((g) => ({ g, hash: hashes.get(g.group), untracked }));
@@ -1281,6 +1472,7 @@ async function runPicked(opts, list, { run, files, picked, result, hashes, untra
     return 1;
   }
   const onGitHub = leftToGitHub(opts, list, result.groups, hashes, io);
+  run.halves = halvesToRun(opts, list, result.groups, hashes, { groups: before }, io);
   const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
   const open = result.groups.filter((g) => !onGitHub.has(g.group) && !isCovered({ groups: before }, g.group, hashes.get(g.group), g.files));
   run.cover = mergeCover(list, opts.root, { base: opts.base, head: 'HEAD', record: { groups: before }, groups: open });
@@ -1307,7 +1499,10 @@ async function runPicked(opts, list, { run, files, picked, result, hashes, untra
       const { row, entry, tested = entry.hash } = await runOneGroup(opts, list, start, run, latestRecord(), tmpDir, io);
       own.set(g.group, entry);
       run.tested[g.group] = tested;
+      run.hashes[g.group] = tested;
+      if (row.status === RAN && run.allChanged) row.changed = capped(feeding(list, g.group, run.allChanged));
       run.rows.push(row);
+      run.running = undefined;
       failed += row.exit === 0 ? 0 : 1;
       save(); // after every group, so a run stopped partway keeps what it had
       logRun(opts, run, file, io, false);
@@ -1337,14 +1532,17 @@ function mergeRecord(latest, before, dropped, own) {
 function groupNow(opts, list, group) {
   const files = opts.files ?? changedFiles(opts.root, opts.base);
   const g = groupsToRun(opts, list, pick(list, files)).find((x) => x.group === group.group) ?? { ...group, files: [] };
-  return { g, files, hash: hashesFor(list, [g], workingBlobs(opts.root)).get(g.group), untracked: untrackedFiles(opts.root) };
+  const blobs = workingBlobs(opts.root);
+  return { g, files, blobs, hash: hashesFor(list, [g], blobs).get(g.group), untracked: untrackedFiles(opts.root) };
 }
 
 // Returns the group's run-log row and its record entry; exit 0 means covered (skipped or passed).
 async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
   const name = start.g.group;
   let now = run.stale ? groupNow(opts, list, start.g) : start;
-  if (isCovered(record, name, now.hash, now.g.files)) {
+  const half = run.halves.get(name) ?? null;
+  const covered = (n) => (half ? halfCovered(record, name, n.hash, n.g.files, half) : isCovered(record, name, n.hash, n.g.files));
+  if (covered(now)) {
     // A file that appeared since the run started (an earlier group's test) can refuse it too.
     const [refused] = refusedPasses(opts, list, io, [now], record);
     if (refused) {
@@ -1355,15 +1553,21 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
     return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true } };
   }
   // Kept across a merge of main: only while the group's files are as committed, which is what was judged.
-  if (run.cover.kept.has(name) && run.cover.hashes.get(name) === now.hash && record.groups?.[name]?.exit === 0) {
+  if (!half && run.cover.kept.has(name) && run.cover.hashes.get(name) === now.hash && record.groups?.[name]?.exit === 0) {
     io.out(`${name}: passed before a merge of main, its files not touched by it`);
     return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true }, tested: now.hash };
   }
   // A manual group (a VM, a device) keeps its own lock. Every other group takes the host lock for its own run only, so
   // a waiting run gets its turn between two groups; the group's time limit starts after the wait.
+  if (!isManual(list, name)) run.noteDoing(`waiting for the host test lock before group ${name}`);
   const lock = isManual(list, name) ? null : await waitForLock({ root: resolve(opts.root), what: `group ${name}` }, { log: io.out });
+  // The load is the one just before the first test; after a wait, the one measured before it is old.
+  if (!run.testing && lock?.waited) await measureLoad(run);
+  run.testing = true;
   // Files may have changed during a wait.
   if (lock?.waited) now = groupNow(opts, list, start.g);
+  if (now.blobs) run.noteReread(now.blobs);
+  run.noteDoing(`testing group ${name}`);
   run.stale = true;
   const { files, hash } = now;
   const env = lock ? { ...process.env, [HELD_ENV]: String(lock.holderPid) } : process.env;
@@ -1372,15 +1576,16 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
   const prior = failedOnSameCode(record.groups[name], hash, now.g.files);
   let r;
   try {
-    r = runCommand(opts.root, list.groups[name], testable(list, files), tmpDir, env, prior?.passedTests, (line) => io.out(`${name}: ${line}`));
+    r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, prior?.passedTests, (line) => io.out(`${name}: ${line}`));
   } finally {
     lock?.release();
   }
   const notes = failureNotes(r, prior);
-  const entry = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString(), ...(fed.length ? { untracked: fed } : {}), ...notes };
+  const entry = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString(), ...(half ? { os: half } : {}), ...(fed.length ? { untracked: fed } : {}), ...notes };
   io.out(`${name}: ${outcomeLine(r, notes.tooSlow)} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
-  return { row: { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail) }, entry };
+  const row = { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail), failed: r.failedFiles, slow: r.slowFiles };
+  return { row, entry };
 }
 
 function headFiles(root, base, head) {
@@ -1508,6 +1713,98 @@ function githubVerdict(name, s) {
   return { note: `${name}: ${jobLabel(s)} is ${s.state}, not a pass` };
 }
 
+// ---- the cloud's test passes (Slice 107b): a PR comment `CLOUD CHECKS <head sha>` with a fenced json block ----
+export const CLOUD_MARKER = 'CLOUD CHECKS';
+const FENCE = '`'.repeat(3);
+const CLOUD_BLOCK = new RegExp(`${FENCE}json\\s*\\n([\\s\\S]*?)\\n\\s*${FENCE}`);
+const filesCover = (entry, files) => Array.isArray(entry.files) && files.every((f) => entry.files.includes(f));
+
+export function cloudBody(head, groups) {
+  const lines = Object.entries(groups).map(([n, e]) => `- ${n} ${e.exit === 0 ? 'pass' : `fail exit ${e.exit}`} ${e.hash} ran=${e.ran}`);
+  return [`${CLOUD_MARKER} ${head}`, '', ...lines, '', `${FENCE}json`, JSON.stringify({ head, groups }, null, 2), FENCE].join('\n');
+}
+
+// Only these authors' comments count: anyone else who can comment on the pull request could forge a pass.
+const CLOUD_AUTHORS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+
+// The newest comment of the commit's pull requests, by an allowed author, whose first line is the marker (a footer GitHub adds is after the block).
+function newestCloudComment(call, head) {
+  const marker = `${CLOUD_MARKER} ${head}`;
+  const prs = ghItems(call, `commits/${head}/pulls`, '.[] | {number, state}');
+  const comments = prs.flatMap((pr) => ghItems(call, `issues/${pr.number}/comments?per_page=100`, '.[] | {id, body, html_url, author_association}'));
+  return comments.filter((c) => CLOUD_AUTHORS.includes(c.author_association)).filter((c) => String(c.body ?? '').split(/\r?\n/)[0].trim() === marker).sort((a, b) => a.id - b.id).pop();
+}
+
+function cloudBlock(comment, head) {
+  const data = JSON.parse(CLOUD_BLOCK.exec(comment.body)[1]);
+  if (data.head !== head || typeof data.groups !== 'object' || !data.groups) throw new Error('the block is not for this head');
+  return data.groups;
+}
+
+// group name -> its Linux pass in the comment (with `url`); only a group with halves, only a pass whose hash is the head's.
+// Nothing GitHub can't answer, or a comment that can't be read, is a cloud pass: the PC runs the group whole.
+export function cloudPasses(list, names, head, root, gh = runGh) {
+  const wanted = names.filter((n) => hasHalves(list.groups?.[n]));
+  if (!wanted.length) return new Map();
+  try {
+    const comment = newestCloudComment(budgetedGh(root, gh), head);
+    if (!comment) return new Map();
+    const groups = cloudBlock(comment, head);
+    const hashes = hashesFor(list, wanted.map((group) => ({ group })), commitBlobs(root, head));
+    const passed = (n) => groups[n]?.os === 'linux' && groups[n].exit === 0 && groups[n].hash === hashes.get(n);
+    return new Map(wanted.filter(passed).map((n) => [n, { ...groups[n], url: comment.html_url }]));
+  } catch {
+    return new Map();
+  }
+}
+
+const cloudLine = (name, url, rest) => `${name}: Linux tests passed in the cloud (${url}), ${rest}`;
+
+// The groups of this run whose Linux half the cloud passed for this very commit, so only the Windows half runs here.
+function cloudHalves(opts, list, groups, hashes, record, io) {
+  const open = groups.filter((g) => hasHalves(list.groups[g.group]) && !isCovered(record, g.group, hashes.get(g.group), g.files));
+  if (opts.group || !open.length || (io.env ?? process.env).GITHUB_ACTIONS === 'true') return new Map();
+  const committed = hashesFor(list, open, commitBlobs(opts.root, 'HEAD'));
+  const same = open.filter((g) => committed.get(g.group) === hashes.get(g.group));
+  if (!same.length) return new Map();
+  io.out(`${ASKING_GITHUB} for the cloud's test passes...`);
+  const passes = cloudPasses(list, same.map((g) => g.group), headSha(opts.root), opts.root, io.gh ?? runGh);
+  const taken = same.filter((g) => passes.has(g.group) && filesCover(passes.get(g.group), g.files));
+  for (const g of taken) io.out(cloudLine(g.group, passes.get(g.group).url, 'only the Windows tests run here'));
+  return new Map(taken.map((g) => [g.group, 'windows']));
+}
+
+// group name -> the half it runs: all of them by --linux / --windows, else the Windows half of what the cloud passed.
+function halvesToRun(opts, list, groups, hashes, record, io) {
+  if (!opts.os) return cloudHalves(opts, list, groups, hashes, record, io);
+  return new Map(groups.filter((g) => halfOf(list.groups[g.group], opts.os)).map((g) => [g.group, opts.os]));
+}
+
+// verify: the groups with no whole pass whose Windows half the record holds and whose Linux half the cloud passed.
+// group name -> the line saying so.
+function halvesCovered(opts, list, c, io) {
+  const open = c.required.filter((g) => hasHalves(list.groups[g.group]) && c.unrecorded.includes(g.group) && !c.verdict.get(g.group).passed && !c.verdict.get(g.group).blocked);
+  const windows = open.filter((g) => halfCovered(c.record, g.group, c.hashes.get(g.group), g.files, 'windows'));
+  if (!windows.length) return new Map();
+  io.out(`${ASKING_GITHUB} for the cloud's test passes of ${c.head}...`);
+  const passes = cloudPasses(list, windows.map((g) => g.group), c.head, opts.root, io.gh ?? runGh);
+  const both = windows.filter((g) => passes.has(g.group) && filesCover(passes.get(g.group), g.files));
+  return new Map(both.map((g) => [g.group, cloudLine(g.group, passes.get(g.group).url, 'Windows tests on this PC')]));
+}
+
+// Prints the comment the cloud session posts: its Linux passes from the record, for a clean tree at the commit named.
+function cmdCloudComment(argv, io) {
+  const opts = parseArgs(argv);
+  if (!opts.head) throw new Error('cloud-comment needs --head <sha>');
+  const head = git(opts.root, 'rev-parse', '--verify', `${opts.head}^{commit}`)[0];
+  const refuse = (why) => { io.err(`cloud-comment: ${why}`); return 1; };
+  if (head !== headSha(opts.root)) return refuse(`HEAD is ${headSha(opts.root)}, not ${head}`);
+  if (git(opts.root, 'status', '--porcelain').length) return refuse('the tree has an uncommitted change, so the passes are not those of the commit');
+  const linux = Object.entries(readRecord(opts.record ?? recordPath(opts.root)).groups ?? {}).filter(([, e]) => e.os === 'linux');
+  io.out(cloudBody(head, Object.fromEntries(linux.map(([n, e]) => [n, { exit: e.exit, hash: e.hash, files: e.files, os: e.os, ran: e.ran ?? 0, at: e.at }]))));
+  return 0;
+}
+
 // The one check the merge gate and CI both call: exit 0 only when GitHub or the record covers every group the head's diff needs.
 function cmdVerify(argv, io) {
   const opts = parseArgs(argv);
@@ -1527,12 +1824,14 @@ function cmdVerify(argv, io) {
   const hashes = hashesFor(list, required, committed);
   const record = readRecord(opts.record ?? recordPath(opts.root));
   const unrecorded = missingGroups(record, required, hashes);
-  const open = required.filter((g) => unrecorded.includes(g.group) && !verdict.get(g.group).passed && !verdict.get(g.group).blocked);
+  const halves = halvesCovered(opts, list, { required, unrecorded, verdict, hashes, record, head }, io);
+  const open = required.filter((g) => unrecorded.includes(g.group) && !halves.has(g.group) && !verdict.get(g.group).passed && !verdict.get(g.group).blocked);
   const cover = mergeCover(list, opts.root, { base: opts.base, head: opts.head, record, groups: open });
-  const uncovered = required.map((g) => g.group).filter((n) => verdict.get(n).blocked || (!verdict.get(n).passed && unrecorded.includes(n) && !cover.kept.has(n)));
+  const uncovered = required.map((g) => g.group).filter((n) => verdict.get(n).blocked || (!verdict.get(n).passed && unrecorded.includes(n) && !halves.has(n) && !cover.kept.has(n)));
   for (const g of manual) io.out(`${g.group}: ${PC_RUN} (not required here)`);
   if (!uncovered.length) {
     for (const v of verdict.values()) if (v.passed) io.out(v.note);
+    for (const note of halves.values()) io.out(note);
     for (const line of mergeLines(cover)) io.out(line);
     io.out(`verified: ${required.length} group(s) covered for ${opts.head}`);
     return 0;
@@ -1549,7 +1848,7 @@ function cmdVerify(argv, io) {
   return 1;
 }
 
-export const COMMANDS = { pick: cmdPick, check: cmdCheck, run: cmdRun, verify: cmdVerify };
+export const COMMANDS = { pick: cmdPick, check: cmdCheck, run: cmdRun, verify: cmdVerify, 'cloud-comment': cmdCloudComment };
 
 export async function main(argv, io = { out: (s) => console.log(s), err: (s) => console.error(s) }) {
   const [name, ...rest] = argv;

@@ -1,7 +1,7 @@
 ### Slice 705 — The tools self-tests fit inside their time limits, and GitHub's passes are used so the PC does not repeat them
 **Product:** Shared
 
-*In progress (new 2026-12-22; part B added the same day, owner ask; no outside waits): part A items A3 and A4 merged as PR #2384 (21d9e6906), A5 done (#2314), A1 and A2 measured 2026-12-23 (PR #2414, no group needed a further split). Part A is complete (A1-A5 ticked). Part B (B1-B5) is open and waits on the two earlier merges its text names.*
+*In progress (new 2026-12-22; part B added the same day, owner ask; no outside waits): part A items A3 and A4 merged as PR #2384 (21d9e6906), A5 done (#2314), A1 and A2 measured 2026-12-23 (PR #2414, no group needed a further split). Part A is complete (A1-A5 ticked). Part B (B1-B5) built and proven 2026-12-23 (PR #2418).*
 
 **Untried:** none
 
@@ -111,16 +111,98 @@
 - Skipped #3 (`reviews/s705a-check2.md`): "what it missed was its own 180 s bound per call" - wording only, no behaviour change.
 
 **B. GitHub's passes are used, so the PC does not repeat them**
-**Touches, part B:** `.claude/test-map.json`, `.github/workflows/tools-selftests.yml`, `tests/CLAUDE.md`
+**Touches, part B:** `.claude/test-map.json`, `.github/workflows/tools-selftests.yml`, `tests/CLAUDE.md`, `.github/scripts/test-map.mjs` (widened 2026-12-23: the copy was behind its ClaudeSkills original and its drift test was red), `tools/test-test-targets.ps1` (widened 2026-12-23: its expected lines must name the new group `shared-debug-hooks`; CI run 51349707605 failed without it)
 **Waits for:** A
 
 *Part B comes once Slice 707 part A (the program that can read GitHub's passes; ClaudeSkills Slice 567 part B) and Slice 703 item A2 (GitHub runs the whole `tools-node` group) are merged. The night picker does not read a wait of one part on another slice, so a session given part B before that checks both on `origin/main` first, builds nothing and says which one is missing.*
 
-- [ ] **B1.** A table here, one row per group of `.claude/test-map.json`: the GitHub workflow and job that runs it, whether that job runs all of the group's tests or only some, and which changed files start it. Read from the workflows, not from memory. A group no job runs in full stays on the PC and is named. The phone, emulator and Windows VM groups (`desktop-*`) stay on the PC.
-- [ ] **B2.** Each group GitHub runs in full gets its job line in the list (the format of ClaudeSkills Slice 567 item B1). `check` is green.
-- [ ] **B3.** Where the list picks a group for a change but the workflow's own path filter would not start its job, widen the filter, or leave the group to the PC and say so in the table. GitHub's Windows and macOS rules in `.github/CLAUDE.md` still hold.
-- [ ] **B4.** `tests/CLAUDE.md`: one line saying GitHub runs the marked groups, the PC runs the rest, and a GitHub failure is never replaced by a PC pass.
-- [ ] **B5.** Prove it on one real pull request that changes a file under `tools/`: it merges with no PC run of the marked groups. Written here: how long from push to all tests green, and the same for PR #2291 (the self-tests alone: green on GitHub 10:29Z, merged 13:46Z).
+- [x] **B1.** A table here, one row per group of `.claude/test-map.json`: the GitHub workflow and job that runs it, whether that job runs all of the group's tests or only some, and which changed files start it. Read from the workflows, not from memory. A group no job runs in full stays on the PC and is named. The phone, emulator and Windows VM groups (`desktop-*`) stay on the PC.
+- [x] **B2.** Each group GitHub runs in full gets its job line in the list (the format of ClaudeSkills Slice 567 item B1). `check` is green.
+- [x] **B3.** Where the list picks a group for a change but the workflow's own path filter would not start its job, widen the filter, or leave the group to the PC and say so in the table. GitHub's Windows and macOS rules in `.github/CLAUDE.md` still hold.
+- [x] **B4.** `tests/CLAUDE.md`: one line saying GitHub runs the marked groups, the PC runs the rest, and a GitHub failure is never replaced by a PC pass.
+- [x] **B5.** Prove it on one real pull request that changes a file under `tools/`: it merges with no PC run of the marked groups. Written here: how long from push to all tests green, and the same for PR #2291 (the self-tests alone: green on GitHub 10:29Z, merged 13:46Z).
+
+*B1 table, read 2026-12-23 from the workflows and from CI runs.* "All" means every test of the group runs on that runner: a group whose tests skip themselves or return early there is "some" and stays on the PC. "Marked" means the group has its job line in the list. "Starts it" is a changed file that matches the workflow's `pull_request` paths and makes the job's condition true:
+
+- **T** `tools-selftests.yml` paths; job `selftests` when the list picks any `tools-selftests-*` group; job `tool-tests` also when it picks `tools-node` or `skill-size`.
+- **S** `tests.yml` paths (shared engine, apps, solution, workflows, pins; not Markdown); the job when `select` picks its groups (or `select` fails).
+- **D** `dinoreader.yml` paths (Dino, shared source, Dino tooling and release files; not Markdown); job `test` when `select` picks a Dino group (or fails).
+- **W** `site-checks.yml`: every pull request except one that changes only `content.lock` or `.claude/**`.
+
+| Group | Workflow and job | All or some | Starts it | Marked |
+|---|---|---|---|---|
+| `dino-content` | `tests.yml` `dino-content` | all | S | yes |
+| `shared-tests` | `tests.yml` `shared` | all but the Debug-only classes (`shared-debug-hooks`) | S | yes |
+| `shared-debug-hooks` | none (the job builds Release) | `StallHookTests`, `TestHookCommandTests` are `#if DEBUG`, as are their subjects | never | no, PC |
+| `shared-guards` | `tests.yml` `shared` | all | S | yes |
+| `shared-dino` | `tests.yml` `shared` | all but the Debug-only `TestHookCommandTests`; a Dino file cannot change its result (`Shared.Tests` compiles none), so only the lines with `shared-tests` pick `shared-debug-hooks` | S | yes |
+| `shared-sherpa-pins` | `tests.yml` `shared` | all | S | yes |
+| `shared-packs-workflow` | `tests.yml` `shared` | all | S | yes |
+| `shared-windows-tests` | `tests.yml` `shared-windows` | all | S | yes |
+| `dino-no-test-books` | `dinoreader.yml` `test` | all | D | yes |
+| `dino-scanners` | `dinoreader.yml` `test` | all | D | yes |
+| `dino-wiring` | `dinoreader.yml` `test` | all | D | yes |
+| `dino-languages` | `dinoreader.yml` `test` | all | D | yes |
+| `dino-music` | `dinoreader.yml` `test` | all | D | yes |
+| `dino-tests` | `dinoreader.yml` `test` (Linux) | some: 3 Windows-only and 4 ffmpeg tests skip, some return early | D | no, PC |
+| `dino-store` | `dinoreader.yml` `test` | some: `AudioPackStoreTests` returns early | D | no, PC |
+| `dino-shelf` | `dinoreader.yml` `test` | some: `OwnBooksCleanupTests` | D | no, PC |
+| `dino-reading` | `dinoreader.yml` `test` | some: `AudioPackStoreTests`, `PartTakePlaybackTests` | D | no, PC |
+| `dino-usage` | `dinoreader.yml` `test` | some: `AudioPackStoreTests` | D | no, PC |
+| `dino-packs` | `dinoreader.yml` `test` | some: `HighResStateFileTests`, `AudioPackStoreTests`, `OldVoicePacksTests` | D | no, PC |
+| `dino-voices` | `dinoreader.yml` `test` | some: `PartTakePlaybackTests` | D | no, PC |
+| `dino-recording` | `dinoreader.yml` `test` | some: `PartTakePlaybackTests` | D | no, PC |
+| `dino-format` | `dinoreader.yml` `test` | some: `LibraryHardeningTests`, `PartTakePlaybackTests` | D | no, PC |
+| `dino-other` | `dinoreader.yml` `test` | some: `ListenTrackTests` (ffmpeg) | D | no, PC |
+| `worker-node` | `site-checks.yml` `test-downloads` | all | W | yes |
+| `scripts-node` | `release-scripts.yml` `test` | some: the picker-copy and store-writes tests skip without ClaudeSkills; its paths also miss some picked files | release scripts, workflows, project files | no, PC |
+| `tools-node` | `tools-selftests.yml` `tool-tests (pwsh)` | all (576 tests, 0 skipped) | T | yes |
+| `skill-size` | `tools-selftests.yml` `tool-tests (pwsh)` | all (inside the `tools-node` command) | T | yes |
+| `tools-python` | `tools-selftests.yml` `tool-tests (pwsh)` | some: 6 of 217 tests skip | T | no, PC |
+| `tools-download-hold-pwsh` | `tools-selftests.yml` `tool-tests (pwsh)` | all | T | yes |
+| `tools-download-hold-powershell` | `tools-selftests.yml` `tool-tests (powershell)` | all | T | yes |
+| `tools-selftests-desktop-vm-pwsh` | `tools-selftests.yml` `selftests (pwsh)` | all | T | yes |
+| `tools-selftests-desktop-vm-powershell` | `tools-selftests.yml` `selftests (powershell)` | all | T | yes |
+| `tools-selftests-emulator-build-pwsh` | `tools-selftests.yml` `selftests (pwsh)` | all | T | yes |
+| `tools-selftests-emulator-build-powershell` | `tools-selftests.yml` `selftests (powershell)` | all | T | yes |
+| `tools-selftests-emulator-lint-pwsh` | `tools-selftests.yml` `selftests (pwsh)` | all | T | yes |
+| `tools-selftests-emulator-lint-powershell` | `tools-selftests.yml` `selftests (powershell)` | all | T | yes |
+| `tools-selftests-emulator-lintselftest-pwsh` | `tools-selftests.yml` `selftests (pwsh)` | all | T | yes |
+| `tools-selftests-emulator-lintselftest-powershell` | `tools-selftests.yml` `selftests (powershell)` | all | T | yes |
+| `tools-selftests-emulator-nobuild-pwsh` | `tools-selftests.yml` `selftests (pwsh)` | all | T | yes |
+| `tools-selftests-emulator-nobuild-powershell` | `tools-selftests.yml` `selftests (powershell)` | all | T | yes |
+| `tools-selftests-emulator-rest-pwsh` | `selftests (pwsh)` and `tool-tests (pwsh)` | some in each: `test-store-captions` runs in `tool-tests`, and a group names one job | T | no, PC |
+| `tools-selftests-emulator-rest-powershell` | `selftests (powershell)` and `tool-tests (powershell)` | some in each, as above | T | no, PC |
+| `tools-selftests-phone-pwsh` | `tools-selftests.yml` `selftests (pwsh)` | all | T | yes |
+| `tools-selftests-phone-powershell` | `tools-selftests.yml` `selftests (powershell)` | all | T | yes |
+| `tools-selftests-phonerun-pwsh` | `tools-selftests.yml` `selftests (pwsh)` | all | T | yes |
+| `tools-selftests-phonerun-powershell` | `tools-selftests.yml` `selftests (powershell)` | all | T | yes |
+| `tools-selftests-root-pwsh` | `tools-selftests.yml` `selftests (pwsh)` | all | T | yes |
+| `tools-selftests-root-powershell` | `tools-selftests.yml` `selftests (powershell)` | all | T | yes |
+| `desktop-open-book` | none | needs the Windows VM | never | no, PC |
+| `desktop-page-turn` | none | needs the Windows VM | never | no, PC |
+
+- **The `phone`, `emulator` and `desktop-vm` self-test groups are marked:** they test the scripts with no phone, emulator or VM. B1's "stay on the PC" is read as the `desktop-*` groups, which drive one.
+- **B3:** `tools-selftests.yml` now also starts on `.claude/skills/**`, `tests/skill-size.test.mjs` and `docs/analytics/**`, and `tool-tests` runs for `tools-node` or `skill-size` alone. Checked over every tracked file: each file that picks a marked group starts its workflow, except `src/Rtst/**` (the two shared groups; the PC decides there, and RTST is dropped).
+- **A job that is skipped or never starts is not a pass:** the PC record then decides.
+- **B5, proven on this PR (#2418), which changes `tools/test-test-targets.ps1`:** head `e15e7e422` pushed 14:05:42Z, all checks green 14:22:45Z (2026-12-23), 17 minutes; the slowest job was `selftests (powershell)`, 15m28s. The merge needed no PC run of the marked groups (one agent did run `tools/test-test-targets.ps1` by hand while fixing it). PR #2291 for comparison: self-tests green on GitHub 10:29Z, merged 13:46Z, 3 h 17 min after green.
+- **Changed while building:** `.github/scripts/test-map.mjs` was copied from its ClaudeSkills original (its drift test was red). The new unmarked group `shared-debug-hooks` runs the Debug-only hook tests on the PC.
+
+*Review (part B):*
+- `reviews/s705b-high.md`: 1 important, fixed.
+- `reviews/s705b-check.md`: 0 important.
+- `reviews/s705b-medium.md`: 0 important (the CI fix).
+- review read: `reviews/s705b-medium.md` findings 1/1 "which e15e7e422 made false" (fixed: the note was rewritten).
+
+*From review (part B):* the important finding is fixed (#1 of `reviews/s705b-high.md`); the small ones are not.
+
+- review read: `reviews/s705b-high.md` findings 4/4 "so the Debug-only tests in them now run nowhere on an open PR"
+- review read: `reviews/s705b-check.md` findings 2/2 "The group names its two Debug-only classes by hand and nothing checks the list"
+- Skipped #2 (`reviews/s705b-high.md`): "The path guard counts only `tools-selftests-*` groups" - left as a small one; only important findings were fixed.
+- Skipped #3 (`reviews/s705b-high.md`): "The CI rules still say `tools-selftests.yml` runs for" - left as a small one; only important findings were fixed. The "For CLAUDE.md" line below carries the correction to the index pass.
+- Skipped #4 (`reviews/s705b-high.md`): "A skill-only or analytics-template-only change now starts `tool-tests` in both shells" - left as a small one; only important findings were fixed.
+- Skipped #1 (`reviews/s705b-check.md`): "prefix makes `JOB_GROUPS.shared` count it as a group of the Release `shared` job" - left as a small one; only important findings were fixed.
+- Skipped #2 (`reviews/s705b-check.md`): "The group names its two Debug-only classes by hand and nothing checks the list" - left as a small one; only important findings were fixed.
 
 **Notes**
 
@@ -131,3 +213,15 @@
 #### For CLAUDE.md (lifted 2026-12-22)
 
 - `.github/CLAUDE.md`: the tools self-tests are 18 `test-map` groups, not 12. (Slice 705: docs/plan/slices/705-tools-selftests-fits-its-time-limits.md)
+
+#### For CLAUDE.md
+
+- `.github/CLAUDE.md`: `tools-selftests.yml` also starts for `.claude/skills/**`, `tests/skill-size.test.mjs` and `docs/analytics/**`; its `scope` job sets `node` as well as `tooling`; test groups with a GitHub job line run on GitHub, the rest on the PC. (Slice 705: docs/plan/slices/705-tools-selftests-fits-its-time-limits.md)
+
+#### Small review findings (not fixed)
+
+- .claude/test-map.json / .github/scripts/ship-targets.test.mjs:383 The path guard counts only `tools-selftests-*` groups for `tools-selftests.yml`, so no test fails if that workflow later stops starting for a file that picks `tools-node` or `skill-size`; not fixed: not important (reviews/s705b-high.md #2)
+- .github/CLAUDE.md:134 The CI rules still say `tools-selftests.yml` runs for `tools/**`, `.maestro/**` and itself, and line 140 says its `scope` job sets only `tooling`; not fixed: not important (reviews/s705b-high.md #3)
+- .github/workflows/tools-selftests.yml:262 A skill-only or analytics-template-only change now starts `tool-tests` in both shells, which also runs the store captions and download hold self-tests; not fixed: not important (reviews/s705b-high.md #4)
+- .claude/test-map.json:6 The new group's `shared-` prefix makes `JOB_GROUPS.shared` count it as a group of the Release `shared` job; not fixed: not important (reviews/s705b-check.md #1)
+- .claude/test-map.json:6 The group names its two Debug-only classes by hand and nothing checks the list; not fixed: not important (reviews/s705b-check.md #2)
