@@ -192,7 +192,7 @@
 - `reviews/s705b-high.md`: 1 important, fixed.
 - `reviews/s705b-check.md`: 0 important.
 - `reviews/s705b-medium.md`: 0 important (the CI fix).
-- review read: `reviews/s705b-medium.md` findings 1/1 "says nothing under tools/ changed" (fixed: the note was rewritten).
+- review read: `reviews/s705b-medium.md` findings 1/1 "which e15e7e422 made false" (fixed: the note was rewritten).
 
 *From review (part B):* the important finding is fixed (#1 of `reviews/s705b-high.md`); the small ones are not.
 
