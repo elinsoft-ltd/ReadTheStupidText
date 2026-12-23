@@ -95,3 +95,29 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - `.github/scripts/check-reader-schema.mjs:24` Missing space where `ScriptLanguageGuesser` was removed; same at `check-reader-schema.test.mjs:47` (`reviews/702a-high.md` #7)
 - `.github/scripts/test-map.mjs:420` `run` can exit 0 and print the record path although the record was not saved (`reviews/702a-check.md` #1)
 - `.github/scripts/test-map.mjs:464` `runGroups` is 31 lines, over the 3-30 line method rule (`reviews/702a-check.md` #2)
+- src/Dino/DinoReader.App/CLAUDE.md:118 the folder rule still names `LocalizedUiClickTests`, which part B deleted (reviews/s702b-high.md #1)
+- src/Dino/DinoReader.App/App.xaml.cs:36 this comment and the older comments in `AppResources*.resx` still describe the removed `...Click` twins (reviews/s702b-high.md #2)
+
+### Slice 708: A changed Maestro flow runs only the self-tests that read it
+- .claude/test-map.json:204 (pre-existing) A flow edit picks no .NET or Node test group, though several tests read real flows. (reviews/s708-medium.md #2)
+- .github/scripts/test-map-selftests.test.mjs:83 Nothing checks the narrow lines against what the self-tests actually read; the cases repeat the hand-written table. (reviews/s708-medium.md #3)
+- .github/scripts/test-map-selftests.test.mjs:65 A narrow `.maestro` line can drop the flow-lint groups without a test noticing. (reviews/s708-medium.md #4)
+
+### Slice 687: Dino: a book with a Farsi word the owner forbade fails the check
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:446 «بحري» typed with the Arabic yeh (U+064A or U+0649) passes, because it is not treated as the Farsi yeh. (reviews/s687-high.md #2)
+- .github/workflows/tests.yml:149 A pull request that bumps `content.lock` does not run the new check; a forbidden word is caught only after the merge. (reviews/s687-high.md #4)
+- .claude/test-map.json:192 A change to only `fa-forbidden.json` or `fa-glossary.md` runs no Dino test, so the new drift and shipped-book tests are skipped. (reviews/s687-high.md #5)
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:440 A `fa-forbidden.json` entry with no `word` throws, and an empty `word` matches every line. (reviews/s687-high.md #6)
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:441 The plain substring match also rejects legitimate words that contain a forbidden one. (reviews/s687-high.md #7)
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:249 A starter skipped for a Farsi problem is reported as "store book <stem> is invalid". (reviews/s687-high.md #8)
+- .claude/skills/create-dino-story/fa-forbidden.json:26 The «قاق» entry also matches ordinary words that contain it, such as the children's word «قاقالی‌لی» (treats). (reviews/s687-check.md #3)
+- .claude/skills/create-dino-story/fa-forbidden.json:31 «پارس کرد» misses «پارس می‌کرد», «پارس می‌کنه», «پارس نکن», and «رو نوک پا» misses «روی نوک پا». (reviews/s687-check.md #4)
+
+### Slice 672: Dino: main-thread stalls on the Store page and after a background return
+- .github/workflows/dinoreader-ios-sim.yml:667 A release_spans run reports "The trace ran: no slow page." although page watching is compiled out of Release. (reviews/s672-high.md #3)
+- .github/workflows/dinoreader-ios-sim.yml:645 A measuring run passes this step when the app data container cannot be read. (reviews/s672-high.md #4)
+- .github/workflows/dinoreader-ios-sim.yml:80 release_spans=true is accepted with the default flow, which needs test hooks a Release build lacks. (reviews/s672-high.md #5)
+- src/Dino/DinoReader.App/DinoReader.App.csproj:206 An Android measuring build still includes google-services.json. (reviews/s672-high.md #6)
+- src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs:180 Comments still say Debug only for code that now compiles into the Release measuring build. (reviews/s672-high.md #7)
+- .maestro/dino/helpers/pass-grown-up-gate-ios.yaml:22 The sum regex /[0-9]+/g sums every number in the copied text, not exactly two. (reviews/s672-gate-ios-medium-2.md #2)
+- .maestro/dino/helpers/pass-grown-up-gate-ios.yaml:12 The hold-step wait and question regex are English-only. (reviews/s672-gate-ios-medium-2.md #3)

@@ -480,6 +480,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 697 | Dino: a content-only pull request runs the clip checks, and a Farsi re-record leaves no orphan clips | built, merged #2355 (2026-12-21); the `clip_manifest.py` delete was dropped; two checks in unverified.md | #2355 | | [697](../slices/697-dino-content-only-pr-skips-clip-orphan-test.md) |
 | 620 | Dino: onboarding gets a "Music" step between Listen and Your voice (story over music, on/off switch, loudness; steps become 6) | dropped 2026-12-21 (owner: no music step, music only plays in playlists; superseded by Slice 701; nothing built) | | | [620](../slices/620-dino-onboarding-music-step.md) |
 | 646 | Dino iOS: seven simulator bugs found by Slice 561 | built, merged #2140, #2360 (2026-12-22); items 5 and 6 not reproduced on the simulator, log lines added; screenshots for items 1-4 and 7 and one owner step in unverified.md | #2140, #2360 | | [646](../slices/646-dino-ios-sim-bugs-from-561.md) |
+| 702 | Dino: delete the code nothing calls, together with its tests (about 126 tests; voice flavour, own-book editor leftovers, `ScriptLanguageGuesser`) | built, merged #2390, #2392 (2026-12-22); no device check, only uncalled code and its tests | #2390, #2392 | | [702](../slices/702-dino-delete-uncalled-code-and-its-tests.md) |
+| 687 | Dino: a book with a Farsi word the owner forbade fails the check | built, merged #2395 (05224edd8, 2026-12-23); no app code, no device check | #2395 | | [687](../slices/687-dino-farsi-forbidden-words-check.md) |
 
 ## Shared
 
@@ -673,6 +675,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 673 | Desktop test VM: refresh fails on KB5143579 and the desktop does not return | built (items 1-7; refresh run 2026-12-18 ended EXIT 0 with a new `clean`, VM moved to C:) | #2202, #2226, #2241, #2242 | | [673](../slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md) |
 | 668 | Feedback loop 2026-12-16-1650: red ClaudeSkills tests, Slice 550 work unsaved, wave-step plan-PR match, brief templates, record gaps (17 items) | built (all 17 items; ClaudeSkills #775, #818, RTST #2201, #2294); two checks left | #2201, #2294 | | [668](../slices/668-feedback-loop-2026-12-16-1650.md) |
 | 674 | Night 2026-12-17-1232 follow-ups: duplicate 669 PR #2164, 648b uncommitted work, stale rows, 480 idle-host slot, 511 publish error | built (items 1-9, docs only); ClaudeSkills PR #832 (Slice 138 D1b) is another repo, still open | #2313 | | [674](../slices/674-night-2026-12-17-1232-follow-ups.md) |
+| 708 | A changed Maestro flow runs only the self-tests that read it | built, merged #2394 (cb3c23a65); tooling only, no device test | #2394 | | [708](../slices/708-maestro-flow-change-picks-only-tests-that-read-it.md) |
 
 ## Batch ordering notes
 

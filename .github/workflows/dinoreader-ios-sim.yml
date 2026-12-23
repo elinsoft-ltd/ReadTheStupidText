@@ -46,13 +46,18 @@ on:
           - outer
           - inner
         default: outer
+      release_spans:
+        description: 'Slice 672: Release build with the main-thread spans, to measure stalls; no test hooks, so set flow to .maestro/dino/ios-release-stall-spans.yaml and run it alone'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   simulator:
-    timeout-minutes: 300   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    timeout-minutes: ${{ inputs.release_spans && 350 || 300 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
       contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
@@ -60,7 +65,9 @@ jobs:
       DUO: ${{ inputs.duo_store_shots && 'yes' || 'no' }}
       DUO_DISPLAY: ${{ inputs.duo_display }}
       PROJECT: src/Dino/DinoReader.App/DinoReader.App.csproj
-      BUILD_DIR: src/Dino/DinoReader.App/bin/Debug/net11.0-ios/iossimulator-arm64
+      CONFIG: ${{ inputs.release_spans && 'Release' || 'Debug' }}   # Slice 672
+      STALL_SPANS: ${{ inputs.release_spans && 'true' || 'false' }}
+      BUILD_DIR: src/Dino/DinoReader.App/bin/${{ inputs.release_spans && 'Release' || 'Debug' }}/net11.0-ios/iossimulator-arm64
       FLOW: ${{ inputs.flows || inputs.flow || '.maestro/dino/ios-read-back-reread-background.yaml' }}   # Slice 561: the whole list (one path when only `flow` is set)
       SIM_DEVICE_PATTERNS: ${{ inputs.device_patterns }}
     steps:
@@ -125,13 +132,15 @@ jobs:
 
       # A test-only Debug build must clear the live remote config minVersion gate: the csproj default 1.0 is below it,
       # so the app opened the "Dino needs an update" page (run 43639865693). Same property form as dinoreader-ios.yml.
-      - name: Build the Debug simulator app
-        timeout-minutes: 45   # Slice 627 item 23
+      # Slice 672: release_spans builds Release with the main-thread spans (DinoStallSpans); a Release build has no test hooks, so it goes with ios-release-stall-spans.yaml only.
+      - name: Build the simulator app
+        timeout-minutes: ${{ inputs.release_spans && 90 || 45 }}   # Slice 627 item 23; Slice 672: a Release simulator build (full trim/AOT) takes about 59 minutes
         run: >
           dotnet build "$PROJECT"
           -f net11.0-ios
           -p:IncludeAndroid=false
-          -c Debug
+          -c "$CONFIG"
+          -p:DinoStallSpans="$STALL_SPANS"
           -p:RuntimeIdentifier=iossimulator-arm64
           -p:ApplicationDisplayVersion=99.0.0
           -p:ApplicationVersion=99
@@ -626,7 +635,7 @@ jobs:
 
       # Slice 400 item 3: the Debug per-page layout trace (LayoutPassTrace) writes `[Layout] slow page=<Page> passes=<n> ms=<ms>` lines to layout-trace.log in the app's data folder; copy it out of the container. Job log only, no artifact.
       - name: Layout trace lines
-        if: ${{ always() && (contains(env.FLOW, 'layout-walk') || contains(env.FLOW, 'subscription-flip')) }}
+        if: ${{ always() && (inputs.release_spans || contains(env.FLOW, 'layout-walk') || contains(env.FLOW, 'subscription-flip')) }}
         run: |
           set -uo pipefail
           if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
@@ -639,7 +648,13 @@ jobs:
             # The trace writes the file only when a burst is slow, so a missing file is ambiguous: say so, and mark it, never "nothing slow".
             echo "::warning::no layout-trace.log in the app's data folder: the trace never ran (it writes a 'trace started' line at its first page; not a Debug build, or the app never reached a page), so this is NOT proof that no page was slow."
             { echo "### Layout trace lines"; echo "No layout-trace.log: the trace never ran, so this is not proof that nothing was slow."; } >> "$GITHUB_STEP_SUMMARY"
+            [ "$STALL_SPANS" = true ] && exit 1   # Slice 672: a measuring run with no trace measured nothing
             exit 0
+          fi
+          # Slice 672: the measuring run fails when the probe logged nothing.
+          if [ "$STALL_SPANS" = true ] && ! grep -q '^\[Main\] activated' "$TRACE"; then
+            echo "::error::release_spans run, but layout-trace.log has no '[Main] activated' line: the spans were not in the build or the app never became active."
+            exit 1
           fi
           echo "== $TRACE"
           # Slice 601: the whole file's [Main], [Subscription] and HOOK lines (no head cut), each with its line number in the trace so their order against the [Layout] lines can be told.

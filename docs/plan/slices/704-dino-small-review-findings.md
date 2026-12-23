@@ -3,7 +3,7 @@
 
 *Planned (new 2026-12-21, from Slice 700 items 3 and 4; no outside waits). The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690.*
 
-**Parked 2026-12-22, every part.** Owner: "park 704", then "stop the agent from building rest of 704." No session starts a part until the owner says so. Unfinished work is saved on its branch and not merged: part B on `feat/s704b` (draft PR #2375: built, first review done, final test run red on 2026-12-22 in `tools-node`, the 10-minute limit, and `tools/emulator/test-no-build.ps1` in Windows PowerShell); part E on `feat/s704e` (draft PR #2380: code partly built, not reviewed).
+**Parked 2026-12-22, every part.** Owner: "park 704", then "stop the agent from building rest of 704." No session starts a part until the owner says so. Unfinished work is saved on its branch and not merged: part B on `feat/s704b` (draft PR #2375, closed on the owner's "yes" on 2026-12-22 because an open draft of a parked slice blocked 703 part A; the branch stays, reopen the PR when 704 goes on: built, first review done, final test run red on 2026-12-22 in `tools-node`, the 10-minute limit, and `tools/emulator/test-no-build.ps1` in Windows PowerShell); part E on `feat/s704e` (draft PR #2380: code partly built, not reviewed).
 
 **Untried:** none
 

@@ -63,10 +63,13 @@ test('only the known steps are left out of the local run', () => {
 
 // Slice 708: a `.maestro/<folder>/...` line names only the groups whose scripts read that flow; the catch-all `.maestro/**` still names all.
 const isNarrowFlowLine = (line) => line.path.startsWith('.maestro/') && line.path !== '.maestro/**';
+// Slice 707 C1: the workflow and tools/test-targets.ps1 run only the root self-tests, the ones that read them.
+const ROOT_ONLY_LINES = ['.github/workflows/tools-selftests.yml', 'tools/test-targets.ps1'];
+const isRootOnlyLine = (line) => ROOT_ONLY_LINES.includes(line.path);
 
 test('a line that picks a self-test group picks all of them, except the lines of single flows', () => {
     const all = groups.map((g) => g.name).sort();
-    const picking = list.rules.filter((line) => !isNarrowFlowLine(line) && (line.run ?? line.add ?? line.only ?? []).some((g) => g.startsWith(PREFIX)));
+    const picking = list.rules.filter((line) => !isNarrowFlowLine(line) && !isRootOnlyLine(line) && (line.run ?? line.add ?? line.only ?? []).some((g) => g.startsWith(PREFIX)));
     assert.ok(picking.some((line) => line.path === '.maestro/**'));
     for (const line of picking) {
         const picked = (line.run ?? line.add ?? line.only).filter((g) => g.startsWith(PREFIX)).sort();
@@ -95,3 +98,9 @@ for (const [file, folders] of [
         assert.deepEqual(picked(file), inBothShells(folders));
     });
 }
+
+test('Slice 707 C1: the workflow and test-targets.ps1 pick only the root self-test groups', () => {
+    for (const line of list.rules.filter(isRootOnlyLine)) {
+        assert.deepEqual((line.run ?? line.only).filter((g) => g.startsWith(PREFIX)).sort(), inBothShells(['root']), line.path);
+    }
+});

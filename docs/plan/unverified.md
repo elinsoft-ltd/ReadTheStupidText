@@ -47,6 +47,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 672: Dino main-thread stalls on the Store page ([slice](slices/672-dino-name-store-page-and-background-return-stalls.md))
+- [owner] **You:** say whether to speed up the first Store page opening after app start (our code takes 594 ms on the CI simulator, 194 ms on the S21) | read item 2 at https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/672-dino-name-store-page-and-background-return-stalls.md, then answer in chat: fix it, or close Slice 672
+
 ### Slice 686: Night 2026-12-18-0330 follow-ups ([slice](slices/686-night-2026-12-18-0330-follow-ups.md))
 - [phone] Item 10: Pause on the read-aloud notification: `.maestro/dino/read-aloud-card-pause.yaml` failed twice on the emulator (AVD `RTST_Test`), the home screen still showing at the Pause assert; cause unknown.
 - [phone] Item 10: Pause after the read-aloud service has died has no hook and no flow.
@@ -156,7 +159,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] No cream safe-area strips at top and bottom on the iPhone 11 Pro Max simulator, and the lock overlay inset is right (item 4).
 - [cloud] The app follows a system light/dark change on the iOS simulator run in CI: toggle the appearance, the app switches (item 7, `IosSystemTheme`).
 - [cloud] Toggling system appearance in the iOS simulator makes the app follow (item 7).
-- [owner] **You:** create one routine on the claude-b account for cloud builds (optional) | open https://claude.ai/code/routines, New routine, Default environment, any name, Save, never run it
+- [owner] ~~**You:** create one routine on the claude-b account for cloud builds (optional) | open https://claude.ai/code/routines, New routine, Default environment, any name, Save, never run it~~ Done 2026-12-22 by a session, not an owner step: the owner ran `/web-setup`, the session created a worker for each repo, and a read-only test run of each passed (ClaudeSkills Slice 107 item 1 holds what is still untried)
 
 ### Slice 666: Dino: a sold book opens only if bought or subscribed, old shelf copies included ([slice](slices/666-dino-paid-books-need-purchase.md))
 - [phone] Seagull ownership after launch and after Restore purchases on the Play test account (the debug package cannot reach it).
