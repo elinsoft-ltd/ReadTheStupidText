@@ -1,6 +1,8 @@
 # Slice 438 — Dino: every Sonos home links once through the Dino app and saves its story language
 **Product:** Dino
 
+**Plan-cleanup check 2026-12-23 (B9, Watch line):** the authentication mode is recorded: the portal has no "AppLink" choice and was set to OAuth with the link page as redirect on 2026-12-18 (Slice 479, *Item C1 done in the portal*). `dino_usage` shows one link that completed on 2026-12-22 (`sonos_link` `app_link`, `token_ok`, `confirm_ok`), and 7 `sonos_fault` `Server.ServiceUnknownError:unparsed` rows on 2026-12-22 and 2026-12-23, cause not read. Left for B9: the Self Test, case 09396143, and production submission only on the owner's ask.
+
 *Plan-cleanup 2026-11-25: keep open, not started (row planned; Slices 437 and 439 also planned on origin/main). Checked: no `sonos-link.ts`, `sonos-homes.sql` or `site/dino/sonos-link.html` on origin/main. Correction: `PRIVACY.md:187` already has an anonymous-Sonos paragraph (no household id stored) that B8 must replace; only `site/dino/privacy.html` has no Sonos text. B9 moved out (outside waits: Sonos case 09396143, production submission) to a Watch line in plan.md Outstanding work.*
 
 *Planned 2026-11-24. Corrected the same day (owner: "Slice 415 had "link required for all" is the correct decision! I

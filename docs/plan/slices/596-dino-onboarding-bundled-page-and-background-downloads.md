@@ -5,6 +5,14 @@
 
 *Planned 2026-12-10.*
 
+*Plan cleanup check 2026-12-23 (origin/main f79253957): keep open, not started; items 4-11 are the open own work, no outside wait. `git grep -w` for `DownloadPlan`, `CoverProgress`, `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade`, `Shelf_Updating` and `SlowInternet` in `src`/`worker` finds nothing; `ShowGetting` (`FirstBooksPage.cs:478,509`) and the `Gallery_UpdatingBooks` wait (`GalleryPage.xaml.cs:904`) are still there; no open 596 or 701 code PR. Slice 701 part A (A1-A7) is unticked, so the start condition is not met. Live `api/stories`: 4 of 23 books list a low-quality package (the same four as on 2026-12-10).*
+
+*Left over from before the 2026-12-21 split, for the builder (moved to Slice 701, not built here): the Listen and Record rows of Strings and Analytics, the Listen/recording checks and the Skip/Continue and bundled-sample tests in Verification. Slice 701 A1 deletes `FirstBooksPage*.cs`, so those paths in **Touches**, the "picker's own offline and failed states" in *Replaces*/*Strings* and the Slice 488 and 463/532 lines under *Lift to plan.md* are out of date (no such lines are left in plan.md).*
+
+*To settle when building item 9 (read from Slice 701's text, not measured): setup now ends in the Store and the first book is added in tour step T1, so at the first shelf arrival after onboarding its download has likely only just started and `shelf_arrived` would read `none:*` nearly always. The kill criterion's 20% threshold was written for the picker flow; redefine the moment the event fires (or the threshold) before shipping it.*
+
+**Starts after:** Slice 701 part A
+
 *Plan cleanup check 2026-12-21 (origin/main b41d3e09d): keep open, still not started. `git grep -w -e DownloadPlan -e CoverProgress -e shelf_arrived origin/main -- src worker` finds nothing; no `onboarding-sample` under `Resources/Raw`; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; `gh pr list --state open --search "596 OR onboarding"` is empty. All 11 work items open, own work, no outside wait. The kill-criterion Watch cannot fire (no event, no release carries the slice).*
 
 *Plan cleanup check 2026-12-18 (origin/main 583b9cf71): keep open, still not started. `git grep -w DownloadPlan` finds only `MusicDownloadPlan` (Slice 656, a different thing); no `CoverProgress` or `shelf_arrived` in `src`/`worker`; no `onboarding-sample` file; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; no 596 branch, no open 596 PR. All work items are own work; the kill-criterion Watch in plan.md cannot fire yet.*

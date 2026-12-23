@@ -1,6 +1,8 @@
 ### Slice 706 — Dino: the caption card on the upright reading page cuts the next line in half
 **Product:** Dino
 
+*Plan cleanup 2026-12-23: keep open, items 1-4 are not started. `gh pr list` and the remote branches show none for this slice, and no commit on `origin/main` since it was planned names a fix. The 664d sighting is recorded in `664-dino-seven-new-languages.md`, part D. `user-says` found no owner report about it.*
+
 *Planned (new 2026-12-22; no outside waits).*
 
 **Untried:** none

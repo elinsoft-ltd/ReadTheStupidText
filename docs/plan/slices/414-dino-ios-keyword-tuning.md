@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Plan cleanup 2026-12-23:* startable now (start date 2026-12-22 passed); nothing built (last commit on `appstore.md` is 72a514dae, 2026-12-05, Slice 504). Read through the App Store Connect API (GET only): iOS 1.149.1 `READY_FOR_DISTRIBUTION`, no editable iOS version listed; live en-US keywords equal `appstore.md` line 18; name and subtitle are the Slice 412 ones. Two earlier notes were wrong: `SubscriptionKey_NU7V4JG9B5.p8` is the In-App Purchase key, not a read key (the API key is `ASC_API_*` in the Lets-Call-Mom secrets, as `tools/dino/offer-codes/lib.mjs` reads it), and that API key gets **403** on `/v1/apps/6825053435/analyticsReportRequests`, so item 1 reads App Analytics in the owner's Chrome. The push and the after figures wait on an owner-asked submission and a release, so item 3 is now a *Watch* line. Verdict: keep open (items 1 and 2).
+
 - Park note (night 2026-12-08-0824, parked twice again with the same reason; moved back to planned by that night's feedback loop): outside: starts after 2026-12-22 (today 2026-12-08); needs an App Store Connect analytics credential and an owner-asked iOS submission.
 - Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.
 
@@ -51,7 +53,9 @@ Starts 4 weeks after Slice 412's English App Store name and subtitle go live; fi
 
 1. [ ] Read App Store Connect search impressions and the search terms that brought views, GB and US
    (App Analytics, https://appstoreconnect.apple.com/apps/6825053435/distribution as the app's page; through the
-   App Store Connect API where it can).
+   App Store Connect API where it can). Record these "before" impressions, with their date range, in this file.
 2. [ ] Swap the keyword-field words that brought nothing for terms from the Slice 412 popularity table; keep 100 bytes
-   and no word repeated from the name or subtitle. Only the keyword field changes (name and subtitle stay).
-3. [ ] Push with the next iOS version submission and read back equal. Record before/after impressions in this file.
+   and no word repeated from the name or subtitle. Only the keyword field changes (name and subtitle stay). Write the new
+   line in `docs/store-listings/dino/appstore.md`, marked not pushed.
+3. Moved 2026-12-23 to a *Watch* line (index, *Outstanding work*): push with the next owner-asked iOS version
+   submission, read back equal, then record the "after" impressions here.

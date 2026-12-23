@@ -1,5 +1,8 @@
 # Slice 504 — Dino: for ages 1 to 9, in Apple's Kids category, and the iOS resubmission
 **Product:** Dino
+
+*Plan-cleanup check 2026-12-23 21:10: verdict **keep open**, own work left = B1 (iPad 13; Duo hook line), B2 (iPad 13), B3 (iPad 13), B4 (iOS simulator), B6, and merging dino-marketing PR 8 (still OPEN). Live reads: App Store Connect GET: 1.149.1 READY_FOR_SALE (1.137.3 and 1.140.4 too), every review submission COMPLETE, no editable version, `kidsAgeBand` FIVE_AND_UNDER. **The live en-US shot 6 of 1.149.1 still says "For ages 3 to 9. No ads." and shows the "Unlocked" countdown, on iPhone 6.9 and iPad 13** (both images viewed). The public Microsoft listing still says "3 to 9" (displaycatalog, 2026-12-23); the public Play text says "1 TO 9". The owner's read of the store text is not a step: `CLAUDE.md:49` says listing text is "never shown to the user for a yes, 2026-11-15". The store-screenshots run ids below can no longer be read (`gh run view 50968862158` gives HTTP 404). Play tracks not read.*
+
 **Status:** in progress (Part B), reopened 2026-12-21: Part B was run on 2026-12-22 (merged as PR #2365, 2d846bde1) and no item of B1-B6 meets its Verify yet (see *Part B results*). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
 
 resume: rerun `store-screenshots.yml -f app=dino -f device=ipad-13 -f media=shots`, then render the iPad captions, then close the review finding about the missing iPad shot and merge https://github.com/elinsoft-ltd/dino-marketing/pull/8; fix the iOS Sonos link flow (error 115).
@@ -72,7 +75,7 @@ Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply, owne
 - [ ] B2. Retake shot 6 for phone, tablet, iphone-6.9 and ipad-13 and look at each PNG. **Verify:** every file viewed; no "Unlocked" seconds anywhere in it (one line per file in this slice).
 - [ ] B3. Re-render the captioned sets with the caption "For ages 1 to 9. No ads.": `store-captions.ps1` for phone, iphone-6.9 and ipad-13 in all 15 languages, then the media check. **Verify:** `store-size-check.ps1` and `test-store-captions.ps1` print their pass counts (quote them) with 0 failures, and a contact sheet of shot 6 in 3 languages was viewed.
 - [ ] B4. Sonos link page gate on the S21 and the iOS simulator flow: refused gate, then "Try again", then the passing case. **Verify:** the device-test table with pass/fail per case and the logcat or flow log lines.
-- [ ] B5. Store tab chips "1-5" and "6-9" with every book on its shelf. **Verify:** a screenshot of each chip's shelf, the book counts per chip written here (their sum equals the store book count read from the catalogue).
+- [x] B5. (superseded by Slice 648 part D, commit 7502945f3; counts 13 + 9 + 1 = 23 equal the catalogue, see *Part B results*; 2026-12-23) Store tab chips "1-5" and "6-9" with every book on its shelf. **Verify:** a screenshot of each chip's shelf, the book counts per chip written here (their sum equals the store book count read from the catalogue).
 - [ ] B6. Push the retaken screenshots to the stores. Prepare fully and **stop before the write**: tell the owner in one line what would be sent, to which store and track (App Store iPhone 6.9" and iPad 13" sets, Google Play phone and tablet), what is already in review there, with the App Store Connect and Play Console deep links; the push through the `store-listing` agent happens only when the owner's own message that turn asks for it (`home/rules/store-publishing.md`). **Verify:** after the go, a read-back per store lists the new files' names and counts, written here.
 
 ### Part B results (2026-12-22)
@@ -109,10 +112,11 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 **Open items found in the run**
 
 - [ ] iOS: fix the Sonos link flow (error 115 on `openLink`).
-- [ ] After the first gate pass Sonos said Dino "wasn't added. Something went wrong" while the service page showed connected (cause unknown).
-- [ ] A Debug sideload's Store showed "Prices couldn't load" (not traced).
-- [ ] Duo shots: titles truncated, the menu dots overlap the covers.
-- [ ] Captioned phone shot 6: the top of the Dino icon is clipped by the caption band.
+- Moved out 2026-12-23 to *Outstanding work* (Sonos linking is Slice 479's subject): after the first gate pass Sonos said Dino "wasn't added. Something went wrong" while the service page showed connected (cause unknown).
+- Moved out 2026-12-23 to *Outstanding work*: a Debug sideload's Store showed "Prices couldn't load" (not traced).
+- Moved out 2026-12-23 to Slice 714 (store-shot layout defects): Duo shots, titles truncated and menu dots overlapping the covers.
+- Moved out 2026-12-23 to Slice 714: captioned phone shot 6, the top of the Dino icon is clipped by the caption band.
+- Moved out 2026-12-23 to Slice 444 (its B-part already tracks it): the Duo video step `RECORDING_FAILED exit_code=22`.
 
 ## Built notes (2026-12-05)
 
@@ -184,6 +188,8 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 
 #### Not yet verified
 
+*2026-12-23: the lines below that are settled or moved: (a) the rejection-thread reply is obsolete (1.137.3 and later versions are READY_FOR_SALE, submission 86dc1e04 and b4e2d2c3 COMPLETE); the privacy Kids-category sentence was built by Slice 573 item 1; the `ja`, `ar`, `fa` hand read is not an owner step (`CLAUDE.md:49`); "Microsoft not written" still holds (public listing says 3 to 9); "WAITING_FOR_REVIEW" is history; the Duo video step is Slice 444's.*
+
 - The shot 6 retake, the four flows, the caption re-render, the Sonos gate and the Store chips moved into Part B (2026-12-21), items B1-B6.
 
 - [session] iPad 13 shot 6 retake and iPad 13 captions (`store-screenshots.yml -f app=dino -f device=ipad-13 -f media=shots`).
@@ -202,4 +208,4 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 
 #### Watch
 
-- Microsoft draft 1152921505702585470 is in Certification: once it ends, push the 1-to-9 text to Partner Center (item 8c).
+- Microsoft draft 1152921505702585470 is in Certification: once it ends, push the 1-to-9 text to Partner Center (item 8c). *Replaced 2026-12-23: the public listing was read and still says "3 to 9"; the push is now an *Outstanding work* owner line (only on the owner's ask).*

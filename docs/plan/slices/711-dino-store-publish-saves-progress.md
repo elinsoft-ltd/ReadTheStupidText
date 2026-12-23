@@ -1,7 +1,9 @@
 ### Slice 711 — Dino: the store book job finishes, and keeps what it has done
 **Product:** Dino
 
-*In progress 2026-12-23: part A merged as PR #2424 (7ed67a633) and part B as PR #2425 (266e695f0); the book sounds are published (23 books, 483 of 483 packs); left: the previews of 7 paid books (A2), part B's live checks, the upload-retry finding and the small findings.*
+*Plan cleanup 2026-12-23 about 21:10Z, verdict: close.* All work items are done. Read live: PRs #2424 and #2425 merged; [`/api/stories`](https://dinoreader.sirous.uk/api/stories) 23 books, 483 of 483 packs `Schema-version` 2, 477 also list reader 1; of 19 paid books 12 have preview sound and 7 have none; run 51345304143 cancelled (in the pack build), run 51410776715 success. No `dino-store.yml` run exists on 266e695f0 (its merge commit says `[skip ci]`). Moved out to `plan.md`: the 7 previews and part B's live checks (one *Watch* line; hand-starting the workflow twice would bring the previews sooner) and the upload-retry finding (*Outstanding work*). The small findings are already in `docs/plan/small-findings.md`.
+
+*Done 2026-12-23: part A merged as PR #2424 (7ed67a633) and part B as PR #2425 (266e695f0); the book sounds are published (23 books, 483 of 483 packs). The previews of 7 paid books, part B's live checks, the upload-retry finding and the small findings are followed outside this slice.*
 
 **Unparked 2026-12-23** (owner: "unpark 710 and 711"). It was parked the same day for the freeze on new work in the night run.
 
@@ -52,7 +54,7 @@
 **Touches, part A:** `.github/workflows/dino-store.yml`
 **Waits for:** none
 - [x] **A1.** `timeout-minutes: 240`, then one run of `dino-store.yml` after the merge (the merge starts one by the workflow's path filter; hand-start it if it did not).
-- [ ] **A2.** Read that run: `/api/stories` lists all 483 packs for reader 2. Write the run's real times here. Previews follow at most 6 books a run, so hand-start or wait for the daily run until none is behind.
+- [x] **A2.** (Done 2026-12-23: 483 of 483 packs read for reader 2, times below; the preview catch-up is now a *Watch* line in `plan.md`.) Read that run: `/api/stories` lists all 483 packs for reader 2. Write the run's real times here. Previews follow at most 6 books a run, so hand-start or wait for the daily run until none is behind.
   - Left, the previews only: 7 paid books have no preview sound at the current pack version yet; the daily 03:30Z runs of 2026-12-24 and 2026-12-25 should finish them (expected, not seen).
 
 *A2, read 2026-12-23 about 20:05Z.* Both runs were on 7ed67a633 (part A code, not part B).
@@ -96,7 +98,7 @@
 - The single publish step holds the store keys and the content read key; secrets are stripped from the .NET commands.
 - BookBuilder output is hidden in the public log.
 
-*Finding after the merge (read from the code on origin/main; recorded, not built):* one failed upload still fails that book until the next run. `putToBucket` (`.github/scripts/publish-store-books.mjs:1403`) runs wrangler once (`spawnSync`) and throws on a non-zero status, with no retry of its own; `runUploads` (`publish-store-books.mjs:1015`) catches it per book, so the rest of that book's uploads are skipped and the other books go on. Whether wrangler retries internally was not checked. Possible fix: a few retries with a wait per upload.
+*Finding after the merge (read from the code on origin/main; recorded, not built; moved 2026-12-23 to `plan.md` Outstanding work, it does not hold this slice):* one failed upload still fails that book until the next run. `putToBucket` (`.github/scripts/publish-store-books.mjs:1403`) runs wrangler once (`spawnSync`) and throws on a non-zero status, with no retry of its own; `runUploads` (`publish-store-books.mjs:1015`) catches it per book, so the rest of that book's uploads are skipped and the other books go on. Whether wrangler retries internally was not checked. Possible fix: a few retries with a wait per upload.
 
 *From review:* `D:/ReadTheStupidText-worktrees/reviews/s711b-high.md`: 1 important (#1) fixed, plus #2 and #4. `D:/ReadTheStupidText-worktrees/reviews/s711b-check.md`: 0 important, 1 small. The small findings left open are listed one line each in `docs/plan/small-findings.md` under Slice 711.
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s711b-high.md` findings 6/6 "does a real upload and delisting"
