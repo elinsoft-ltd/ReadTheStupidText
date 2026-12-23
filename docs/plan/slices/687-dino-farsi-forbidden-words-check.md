@@ -45,8 +45,8 @@
 
 review read: `D:/ReadTheStupidText-worktrees/reviews/s687-high.md` findings 8/8 "A forbidden word in a ZWNJ-joined, spaced or tatweel-stretched spelling passes the check."
 review read: `D:/ReadTheStupidText-worktrees/reviews/s687-check.md` findings 4/4 "A banned phrase written with U+200C where the entry has a space passes."
-review read: `D:/ReadTheStupidText-worktrees/reviews/s687-check2.md` findings 3/3 (#1 and #2 applied, #3 skipped below)
-review read: `D:/ReadTheStupidText-worktrees/reviews/s687-check3.md` findings 1/1 (the missing read line, added here)
+review read: `D:/ReadTheStupidText-worktrees/reviews/s687-check2.md` findings 3/3 "also matches the ordinary words" (#1 and #2 applied, #3 skipped below)
+review read: `D:/ReadTheStupidText-worktrees/reviews/s687-check3.md` findings 1/1 "of one change only" (the missing read line, added here)
 Suite run: `D:/ReadTheStupidText-worktrees/reviews/s687-tests.md`, every listed run exit 0.
 
 - Applied: `s687-high.md` #1 and #3; `s687-check.md` #1 and #2.
