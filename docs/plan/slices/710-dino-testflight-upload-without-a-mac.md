@@ -49,7 +49,7 @@ split-ok: two unrelated release steps in two workflows (this one and Slice 711),
 **Getting the newest build up now (no code).** `gh run rerun <release run of the newest Dino release> --failed` (today run 51345318685) reruns only the upload, with the `.ipa` already on the release. It waits for a `macos-26` Mac as before; repeat it if none comes. It is the owner's call when. Older builds are not uploaded. **Order:** 1.149.11 can download book sound only after Slice 711 has published the new packs, so upload it after that, or testers (the daily `testflight-external.yml` sends the newest build on) get a build without book sound.
 
 **Work items**
-- [ ] 1. Probe: a first version of `testflight-upload-api.mjs`, run from an `ubuntu-latest` job of this branch's workflow, uploads the newest published Dino `.ipa`; the build shows in App Store Connect as VALID. Write here what the API asked for. If it cannot work, stop, record why and take the `xcode-27` option.
+- [ ] 1. The probe: a first version of `testflight-upload-api.mjs`, run from an `ubuntu-latest` job of this branch's workflow, uploads the newest published Dino `.ipa`; the build shows in App Store Connect as VALID. Write here what the API asked for. If it cannot work, stop, record why and take the `xcode-27` option.
 - [ ] 2. Finish the script (parts, checksum, clear errors, a build already there counts as success) with tests.
 - [ ] 3. `testflight-submit-dino` runs on `ubuntu-latest`, uses the script, reads the build number without `plutil`, keeps the confirm step.
 - [ ] 4. `.github/CLAUDE.md`: the Dino upload no longer uses `altool`. RTST's job and `testflight-upload.sh` stay as they are.
