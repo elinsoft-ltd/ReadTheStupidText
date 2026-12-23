@@ -90,6 +90,12 @@ function Get-CiFormExitCode([int]$Failures, [int]$NotRun, [int]$Executed) {
     return 0
 }
 
+# Slice 705 A1: the result line of one step, with its wall-clock seconds.
+function Format-StepResult([string]$ShellName, [string]$Command, [int]$Code, [double]$Seconds) {
+    $verdict = if ($Code -eq 0) { 'PASS' } else { 'FAIL' }
+    return ('{0,-4} [{1}] {2} (exit {3}, {4} s)' -f $verdict, $ShellName, $Command, $Code, [int][Math]::Round($Seconds))
+}
+
 function Start-CiFormRun {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
     $steps = @(Get-CiRunLines ([IO.File]::ReadAllText($Workflow)) | Where-Object { -not $Only -or $_.Command.Contains($Only) -or $_.Name.Contains($Only) })
@@ -103,9 +109,10 @@ function Start-CiFormRun {
         foreach ($step in $steps) {
             if ($step.SkipReason) { Write-Host "SKIPPED [$shellName] $($step.Command) ($($step.Name)): $($step.SkipReason)"; $skipped++; continue }
             if ($List) { Write-Host "[$shellName] $($step.Command)   ($($step.Name))"; continue }
+            $watch = [Diagnostics.Stopwatch]::StartNew()
             $code = Invoke-CiStep $shellName $step.Command $repoRoot
             $executed++
-            Write-Host ("{0,-4} [{1}] {2} (exit {3})" -f $(if ($code -eq 0) { 'PASS' } else { 'FAIL' }), $shellName, $step.Command, $code)
+            Write-Host (Format-StepResult $shellName $step.Command $code $watch.Elapsed.TotalSeconds)
             if ($code -ne 0) { $failures++ }
         }
     }

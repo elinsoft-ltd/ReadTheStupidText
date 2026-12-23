@@ -75,6 +75,10 @@ Assert-Equal 'a failing step: 1' 1 (Get-CiFormExitCode 1 0 3)
 Assert-Equal 'a shell NOT RUN: 1' 1 (Get-CiFormExitCode 0 1 3)
 Assert-Equal 'nothing executed: 1' 1 (Get-CiFormExitCode 0 0 0)
 
+# Slice 705 A1: each step's result line carries its seconds.
+Assert-Equal 'a passing step line' 'PASS [pwsh] ./x.ps1 (exit 0, 13 s)' (Format-StepResult 'pwsh' './x.ps1' 0 12.6)
+Assert-Equal 'a failing step line' 'FAIL [powershell] ./x.ps1 (exit 124, 600 s)' (Format-StepResult 'powershell' './x.ps1' 124 600)
+
 # The CI form fails a script that ends with a stale non-zero $LASTEXITCODE even though it printed "all passed": this is the Slice 284 / test-layout-check failure.
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('rtst-ci-form-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Force $tmp
