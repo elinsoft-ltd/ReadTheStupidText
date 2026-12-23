@@ -121,3 +121,9 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs:180 Comments still say Debug only for code that now compiles into the Release measuring build. (reviews/s672-high.md #7)
 - .maestro/dino/helpers/pass-grown-up-gate-ios.yaml:22 The sum regex /[0-9]+/g sums every number in the copied text, not exactly two. (reviews/s672-gate-ios-medium-2.md #2)
 - .maestro/dino/helpers/pass-grown-up-gate-ios.yaml:12 The hold-step wait and question regex are English-only. (reviews/s672-gate-ios-medium-2.md #3)
+
+### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 (part C)
+- .github/scripts/test-map-areas.test.mjs:183 `whole()` only matches commands ending in `.csproj`, so a whole-project command with extra flags is not flagged. (reviews/s707c-high.md #2)
+- .claude/test-map.json:195 A change to the test list alone does not run the `tools/test-test-targets.ps1` self-test. (reviews/s707c-medium.md #1, follow-up review)
+- tools/test-test-targets.ps1:137 The failing-pick check cannot see extra groups. (reviews/s707c-medium.md #2, follow-up review)
+- tools/test-test-targets.ps1:46 The `$allGroups` list comment sits above the wrong variable. (reviews/s707c-medium.md #3, follow-up review)
