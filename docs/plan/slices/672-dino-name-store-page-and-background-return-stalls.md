@@ -1,7 +1,7 @@
 ### Slice 672 — Dino: name the 700 to 1600 ms main-thread stalls on the Store page and after a background return, in a Release build
 **Product:** Dino
 
-*Built 2026-12-22 (finer timing spans, draft PR #2372) and measured 2026-12-22 in a Release build on the CI iOS simulator (run 51196275501). Open: item 2 (whether to fix the first Store opening's cost is not decided) and item 3 (the S21 `subscription` number is not recorded here).*
+*In progress: built 2026-12-22 (finer timing spans), measured in a Release build on the CI iOS simulator (run 51196275501), merged as PR #2372 (383433721). Items 1 and 3 done; open: item 2 (whether to fix the first Store opening's cost is not decided).*
 
 **Unparked 2026-12-22.** Owner, about 21:05Z: "unpark 672". A session may start it again. It goes on from `feat/s672` (draft PR #2372), not from scratch.
 
@@ -28,7 +28,7 @@
 
 **Android and iOS.** Shared code; a number on both.
 
-resume: (2026-12-22, housekeeping 8) the slice session ended with exit code 1 before the merge; the owner had parked the slice the same day (PR #2387), so no session starts it until the owner says so. Built and reviewed work is on feat/s672, draft PR #2372; left: items 2 and 3 (a passing iOS simulator measuring run, then read the numbers).
+resume: the measuring build is merged (PR #2372); left: item 2 only (the owner's answer on whether to fix the first Store opening; see `docs/plan/unverified.md`).
 
 #### From review
 - Skipped #3 (`reviews/s672-high.md`): "A release_spans run reports "The trace ran: no slow page." although page watching is compiled out of Release." - small, not promoted

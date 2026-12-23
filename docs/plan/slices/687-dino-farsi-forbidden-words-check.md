@@ -1,7 +1,7 @@
 ### Slice 687 — Dino: a book with a Farsi word the owner forbade fails the check
 **Product:** Dino
 
-*Built 2026-12-22, not merged.*
+*Built 2026-12-22, merged as PR #2395 (05224edd8).*
 
 *Check 2026-12-21 (plan-cleanup): verdict keep open, no own-work item built. On `origin/main`, `BookCommands.GlossaryProblems` (line 358) still knows only the Slice 490 vowel table, no `fa-forbidden` file exists, and `FarsiGlossaryTests.cs` has no forbidden-word test. In `fa-glossary.md` the «شالاپ» row is line 95, «بحری» line 77, «شرشر» line 130 (Slice 694 part C moved it into the story skill's folder). Book files live in the private store (`content/dino/<stem>/translations/`, not in the repo); `Books.All` reads them, so `allowedIn` is filled from that folder on the build day. No outside waits.*
 

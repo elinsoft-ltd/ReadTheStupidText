@@ -481,6 +481,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 620 | Dino: onboarding gets a "Music" step between Listen and Your voice (story over music, on/off switch, loudness; steps become 6) | dropped 2026-12-21 (owner: no music step, music only plays in playlists; superseded by Slice 701; nothing built) | | | [620](../slices/620-dino-onboarding-music-step.md) |
 | 646 | Dino iOS: seven simulator bugs found by Slice 561 | built, merged #2140, #2360 (2026-12-22); items 5 and 6 not reproduced on the simulator, log lines added; screenshots for items 1-4 and 7 and one owner step in unverified.md | #2140, #2360 | | [646](../slices/646-dino-ios-sim-bugs-from-561.md) |
 | 702 | Dino: delete the code nothing calls, together with its tests (about 126 tests; voice flavour, own-book editor leftovers, `ScriptLanguageGuesser`) | built, merged #2390, #2392 (2026-12-22); no device check, only uncalled code and its tests | #2390, #2392 | | [702](../slices/702-dino-delete-uncalled-code-and-its-tests.md) |
+| 687 | Dino: a book with a Farsi word the owner forbade fails the check | built, merged #2395 (05224edd8, 2026-12-23); no app code, no device check | #2395 | | [687](../slices/687-dino-farsi-forbidden-words-check.md) |
 
 ## Shared
 
