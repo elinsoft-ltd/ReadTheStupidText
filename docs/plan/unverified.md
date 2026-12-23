@@ -47,6 +47,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 672: Dino main-thread stalls on the Store page ([slice](slices/672-dino-name-store-page-and-background-return-stalls.md))
+- [owner] **You:** say whether to speed up the first Store page opening after app start (our code takes 594 ms on the CI simulator, 194 ms on the S21) | read item 2 at https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/672-dino-name-store-page-and-background-return-stalls.md, then answer in chat: fix it, or close Slice 672
+
 ### Slice 686: Night 2026-12-18-0330 follow-ups ([slice](slices/686-night-2026-12-18-0330-follow-ups.md))
 - [phone] Item 10: Pause on the read-aloud notification: `.maestro/dino/read-aloud-card-pause.yaml` failed twice on the emulator (AVD `RTST_Test`), the home screen still showing at the Pause assert; cause unknown.
 - [phone] Item 10: Pause after the read-aloud service has died has no hook and no flow.
