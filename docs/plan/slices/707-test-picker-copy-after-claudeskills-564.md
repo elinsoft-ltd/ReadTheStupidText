@@ -1,7 +1,7 @@
 ### Slice 707 — The test picker here follows ClaudeSkills Slices 567, 560 and 564: GitHub's passes count, one test run at a time, junk files select nothing, every run is logged
 **Product:** Shared
 
-*In progress: part C merged as PR #2403 (2e62d100d) with its self-test follow-up PR #2406 (caeb4e810); part A built 2026-12-23, part A not merged (PR #2407); part B not built. Planned new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits.*
+*In progress: part A merged as PR #2407 (0c3dd6d22), part C as PR #2403 (2e62d100d) with its self-test follow-up PR #2406 (caeb4e810); part B not built, it waits for ClaudeSkills Slice 564 parts A to D and G. Planned new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits.*
 
 **Untried:** none
 
@@ -123,13 +123,7 @@ No second review: no code changed after it.
 
 #### Small review findings (not fixed) (part A)
 
-- .github/scripts/test-map.mjs:1002 After a group times out the lock is released, but on Windows only the `cmd.exe` shell was killed, so `dotnet test` can keep running beside the next run. (reviews/s707a-high.md #2)
-- .github/scripts/test-map.mjs:993 A run that waited in line does not check again whether the group already passed, so it can repeat it. (reviews/s707a-high.md #3)
-- .github/scripts/test-map.mjs:925 A record that cannot be read at the moment of a save is treated as empty, so earlier passes can be erased. (reviews/s707a-high.md #4)
-- .github/scripts/test-map.mjs:814 Each waiting run lists the whole temp folder every 500 ms to find the tickets. (reviews/s707a-high.md #5)
-- .github/scripts/test-map.mjs:911 `runGroups` is about 50 lines; the root CLAUDE.md says a method is 3-30 lines. (reviews/s707a-high.md #6)
-- .github/scripts/test-map.mjs:784 Taking over this process's own left-over lock keeps the old `what` and `started`, so waiters are told the wrong group and hold time. (reviews/s707a-high.md #7)
-- tests/CLAUDE.md:21 The new line says never to stop a waiting run, but not to start it in the background; a foreground tool call is stopped at its time limit (fixable in this repo). (reviews/s707a-high.md #8)
+- 7 lines, moved to docs/plan/small-findings.md
 
 #### Planned in ClaudeSkills (part A; nothing waits on the user)
 

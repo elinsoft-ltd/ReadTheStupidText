@@ -1,7 +1,7 @@
 ### Slice 695 — Dino: Farsi reads a speaker line written before its quote in the right place, and book titles come from the book
 **Product:** Dino
 
-*Built 2026-12-23, [PR #2398](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2398) (head 9848a601f); shelf title, heard audio, real Android phone and iOS not yet verified.*
+*Built 2026-12-23, merged as [PR #2398](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2398) (504234625); shelf title, heard audio, real Android phone and iOS not yet verified.*
 
 **Touches:** `src/Dino/DinoReader.Core/SpeakerFirst.cs`, `src/Dino/DinoReader.Core/SegmentSentenceSplitter.cs`, `src/Dino/DinoReader.Core/ReaderSchema.cs`, `src/Dino/DinoReader.App/ShippedTitles.cs`, `tests/Dino/DinoReader.Tests/SpeakerFirstTests.cs`, `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs`, `tools/dino/DinoReader.BookBuilder/SpeakerFirstBaseline.txt`
 
@@ -64,14 +64,7 @@
 - Closed since the review: high #3 (a splitter page-start test was added); medium #4 and tests-medium #1 (this file's notes are brought up to date).
 
 #### Small review findings (not fixed)
-- tests/Dino/DinoReader.Tests/SpeakerFirstTests.cs:379 no test puts the Farsi/Arabic comma or question mark before a tag (reviews/s695-high.md #4)
-- tests/Dino/DinoReader.Tests/ShelfTitleChoiceTests.cs:27 the new own-title test repeats the one above it and cannot fail for item 4 (reviews/s695-high.md #5)
-- tools/dino/reader-schema/versions.json:3 the frozen reader commit `ddeccf3` was the main tip at branch cut; check that no reading-code commit landed after it (reviews/s695-high.md #6)
-- docs/plan/slices/695-dino-farsi-speaker-line-before-its-quote.md:50 `ReaderSchemaTests`, on the Touches line, was not updated (reviews/s695-high.md #7)
-- src/Dino/DinoReader.Core/SpeakerFirst.cs:313 a read that starts mid-book still puts the repeated speaker line in front, while the whole-book join drops it (reviews/s695-medium.md #1)
-- src/Dino/DinoReader.Core/WrittenLines.cs:64 a table entry for a dropped line is never shown, and `SpeakerFirstLines` still counts the dropped line; no test covers the builder tools with one (reviews/s695-medium.md #2)
-- src/Dino/DinoReader.Core/SpeakerFirst.cs:294 the page-break test is O(pieces x pages) per book (reviews/s695-medium.md #3)
-- tests/Dino/DinoReader.Tests/AudioPackTests.cs:155 the committed-record test no longer checks the hash suffix after `+` (reviews/s695-tests-medium.md #2)
+- 8 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 - [phone] The shelf shows the Farsi title from the book.

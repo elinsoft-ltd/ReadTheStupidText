@@ -47,6 +47,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 695: Dino: Farsi speaker line before its quote, and book titles from the book ([slice](slices/695-dino-farsi-speaker-line-before-its-quote.md))
+- [phone] The shelf shows the Farsi title from the book.
+- [phone] The audio is heard in order with the new listening tracks (packs not published, the emulator had no pack).
+- [phone] Any real Android phone: Freddy in Farsi, pages 6, 7 and 11.
+- [owner] iOS: Freddy in Farsi, pages 6, 7 and 11 and the shelf title.
+
 ### Slice 672: Dino main-thread stalls on the Store page ([slice](slices/672-dino-name-store-page-and-background-return-stalls.md))
 - [owner] **You:** say whether to speed up the first Store page opening after app start (our code takes 594 ms on the CI simulator, 194 ms on the S21) | read item 2 at https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/672-dino-name-store-page-and-background-return-stalls.md, then answer in chat: fix it, or close Slice 672
 
@@ -1279,6 +1285,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 ([slice](slices/707-test-picker-copy-after-claudeskills-564.md))
 - [cloud] Part C: a pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.
+- [session] Part A: the run-log line for a `dotnet test` group: no `dotnet` group ran in part A; it fits part B.
 
 ### Slice 703: Test fixes from the audit ([slice](slices/703-test-fixes-from-the-2026-12-21-audit.md))
 - [session] Part C, iOS: run `ios-onboarding-phone` and `ios-store-settings-restore` in one `dinoreader-ios-sim` run.

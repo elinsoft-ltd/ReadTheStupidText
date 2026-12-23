@@ -1,7 +1,7 @@
 ### Slice 703 — Test fixes from the audit: Romanian captions unchecked, tests no workflow runs, repeated tests, device checks that cannot fail
 **Product:** Shared
 
-*In progress: part B merged as PR #2388 (36adac975), part C merged as PRs #2385 (e969ca2c1) and #2389 (8c2084e08), 2026-12-22; part A built in PR #2399, 2026-12-23 (no outside waits).*
+*Built 2026-12-23: part A merged as PR #2399 (79e9285c3); part B as PR #2388 (36adac975) and part C as PRs #2385 (e969ca2c1) and #2389 (8c2084e08), 2026-12-22.*
 
 **Untried:** none
 
@@ -74,13 +74,7 @@ split-ok: the 2026-12-21 test audit gave three pieces of work that are each usef
 - Skipped #1 (`reviews/703a-check.md`): "the renamed pwsh entry is missing the space after the colon" - small, style only; only important findings go to a fix pass.
 
 #### Small review findings (not fixed)
-- .github/workflows/tools-selftests.yml:101 A pull request that changes only a skill or `tests/skill-size.test.mjs` runs no Node tests in CI (reviews/703a-high.md #1)
-- .claude/test-map.json:66 A change to `tools/lease-common.ps1` can break the download-hold self-test while the local list never runs it, and no guard reads the new job (reviews/703a-high.md #2)
-- .claude/test-map.json:158 A book pin change can break the Python tests without running them, and a later unrelated tools PR then goes red (reviews/703a-high.md #3)
-- .github/workflows/tools-selftests.yml:294 One failing step in `tool-tests` hides the results of everything after it (reviews/703a-high.md #4)
-- tools/dino/premade-audio/README.md:61 The README still says books added after A8 have entries in `farsi-delivery-styles.json`, but the assert requiring one was removed (reviews/703a-high.md #5)
-- .claude/test-map.json:14 The renamed pwsh entry is missing the space after the colon (reviews/703a-check.md #1)
-- tools/test-test-targets.ps1:49 The `$allGroups` comment now sits above `$sherpaPins` (reviews/703a-check2.md #1)
+- 7 lines, moved to docs/plan/small-findings.md
 
 **B. Repeated tests and tests that cannot fail**
 **Touches, part B:** `.github/scripts/ship-targets.test.mjs`, `.github/scripts/check-packs-defaults.test.mjs`, `.github/scripts/play-upload.test.mjs`, `tools/phone/test-phone-lib.ps1`, `tests/Dino/DinoReader.Tests/StoreStoryTests.cs`, `tests/Dino/DinoReader.Tests/WindowShapeTests.cs`, `tests/Dino/DinoReader.Tests/UsageFallbackTests.cs`, `tests/Dino/DinoReader.Tests/StoreRecoveryTests.cs`, `tests/Dino/DinoReader.Tests/BackCoverThanksTests.cs`, `tests/Dino/DinoReader.Tests/FarsiGlossaryTests.cs`, `tests/Dino/DinoReader.Tests/LocalizedUiTests.cs`, `tests/Shared/Shared.Tests/OcrLayoutTests.cs`, `tests/Shared/Shared.Tests/NorwegianVoicesTests.cs`, `tests/Shared/Shared.Tests/Crashes/CallStackTreeCapTests.cs`, `worker/campaign-links.test.mjs`, `worker/store-notifications.test.mjs`, `worker/entitlements.test.mjs`, `worker/stories-listen.test.mjs`, `worker/legacy-host-redirect.test.mjs`
