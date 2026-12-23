@@ -1,7 +1,7 @@
 ### Slice 705 — The tools self-tests fit inside their time limits, and GitHub's passes are used so the PC does not repeat them
 **Product:** Shared
 
-*In progress (new 2026-12-22; part B added the same day, owner ask; no outside waits): part A items A3 and A4 merged as PR #2384 (21d9e6906), A5 done (#2314), A1 and A2 measured 2026-12-23 (PR #2414, no group needed a further split). Part A is complete (A1-A5 ticked). Part B: B1-B4 built 2026-12-23; B5 is open until a pull request that changes a file under `tools/` proves it.*
+*In progress (new 2026-12-22; part B added the same day, owner ask; no outside waits): part A items A3 and A4 merged as PR #2384 (21d9e6906), A5 done (#2314), A1 and A2 measured 2026-12-23 (PR #2414, no group needed a further split). Part A is complete (A1-A5 ticked). Part B built 2026-12-23 (PR #2418), B5 open: it waits for a pull request that changes a file under `tools/`.*
 
 **Untried:** none
 
@@ -185,7 +185,22 @@
 - **The `phone`, `emulator` and `desktop-vm` self-test groups are marked:** they test the scripts with no phone, emulator or VM. B1's "stay on the PC" is read as the `desktop-*` groups, which drive one.
 - **B3:** `tools-selftests.yml` now also starts on `.claude/skills/**`, `tests/skill-size.test.mjs` and `docs/analytics/**`, and `tool-tests` runs for `tools-node` or `skill-size` alone. Checked over every tracked file: each file that picks a marked group starts its workflow, except `src/Rtst/**` (the two shared groups; the PC decides there, and RTST is dropped).
 - **A job that is skipped or never starts is not a pass:** the PC record then decides.
-- **B5 needs a pull request that changes a file under `tools/`.** B1-B4 change none, so this part's own pull request does not prove it.
+- **B5 needs a pull request that changes a file under `tools/`.** This branch (B1-B4) changes nothing under `tools/`, so another pull request has to prove it.
+- **Changed while building:** `.github/scripts/test-map.mjs` was copied from its ClaudeSkills original (its drift test was red). The new unmarked group `shared-debug-hooks` runs the Debug-only hook tests on the PC.
+
+*Review (part B):*
+- `reviews/s705b-high.md`: 1 important, fixed.
+- `reviews/s705b-check.md`: 0 important.
+
+*From review (part B):* the important finding is fixed (#1 of `reviews/s705b-high.md`); the small ones are not.
+
+- review read: `reviews/s705b-high.md` findings 4/4 "so the Debug-only tests in them now run nowhere on an open PR"
+- review read: `reviews/s705b-check.md` findings 2/2 "The group names its two Debug-only classes by hand and nothing checks the list"
+- Skipped #2 (`reviews/s705b-high.md`): "The path guard counts only `tools-selftests-*` groups" - left as a small one; only important findings were fixed.
+- Skipped #3 (`reviews/s705b-high.md`): "The CI rules still say `tools-selftests.yml` runs for" - left as a small one; only important findings were fixed. The "For CLAUDE.md" line below carries the correction to the index pass.
+- Skipped #4 (`reviews/s705b-high.md`): "A skill-only or analytics-template-only change now starts `tool-tests` in both shells" - left as a small one; only important findings were fixed.
+- Skipped #1 (`reviews/s705b-check.md`): "prefix makes `JOB_GROUPS.shared` count it as a group of the Release `shared` job" - left as a small one; only important findings were fixed.
+- Skipped #2 (`reviews/s705b-check.md`): "The group names its two Debug-only classes by hand and nothing checks the list" - left as a small one; only important findings were fixed.
 
 **Notes**
 
@@ -196,3 +211,19 @@
 #### For CLAUDE.md (lifted 2026-12-22)
 
 - `.github/CLAUDE.md`: the tools self-tests are 18 `test-map` groups, not 12. (Slice 705: docs/plan/slices/705-tools-selftests-fits-its-time-limits.md)
+
+#### For CLAUDE.md
+
+- `.github/CLAUDE.md`: `tools-selftests.yml` also starts for `.claude/skills/**`, `tests/skill-size.test.mjs` and `docs/analytics/**`; its `scope` job sets `node` as well as `tooling`; test groups with a GitHub job line run on GitHub, the rest on the PC. (Slice 705: docs/plan/slices/705-tools-selftests-fits-its-time-limits.md)
+
+#### Not yet verified
+
+- [session] B5: a real pull request that changes a file under `tools/` merges with no PC run of the marked groups, with the time from push to all tests green.
+
+#### Small review findings (not fixed)
+
+- .claude/test-map.json / .github/scripts/ship-targets.test.mjs:383 The path guard counts only `tools-selftests-*` groups for `tools-selftests.yml`, so no test fails if that workflow later stops starting for a file that picks `tools-node` or `skill-size`; not fixed: not important (reviews/s705b-high.md #2)
+- .github/CLAUDE.md:134 The CI rules still say `tools-selftests.yml` runs for `tools/**`, `.maestro/**` and itself, and line 140 says its `scope` job sets only `tooling`; not fixed: not important (reviews/s705b-high.md #3)
+- .github/workflows/tools-selftests.yml:262 A skill-only or analytics-template-only change now starts `tool-tests` in both shells, which also runs the store captions and download hold self-tests; not fixed: not important (reviews/s705b-high.md #4)
+- .claude/test-map.json:6 The new group's `shared-` prefix makes `JOB_GROUPS.shared` count it as a group of the Release `shared` job; not fixed: not important (reviews/s705b-check.md #1)
+- .claude/test-map.json:6 The group names its two Debug-only classes by hand and nothing checks the list; not fixed: not important (reviews/s705b-check.md #2)
