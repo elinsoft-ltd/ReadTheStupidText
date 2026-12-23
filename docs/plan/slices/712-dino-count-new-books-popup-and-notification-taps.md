@@ -1,6 +1,8 @@
 ### Slice 712 — Dino: count the new-books pop-up, how many books it held, and taps on the notification
 **Product:** Dino
 
+*Plan cleanup 2026-12-23: not started (no PR, no branch), keep open. The code facts were re-read on `origin/main` f79253957 and hold; the dashboard `new-book-notifications` was read live (6 widgets, its first tile counts `notify_ask`). Item 8 no longer waits on the release, and the after-release data check moved out to a plan* Watch *line.*
+
 *Planned (new 2026-12-23, owner ask; no outside waits).*
 
 **Untried:** none
@@ -36,10 +38,10 @@
 - [ ] **5.** Add both counts to `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`.
 - [ ] **6.** Tests: one count per pop-up with the real number of books (1, 5 and 7, where 7 shows four covers and "+3"); none when it is skipped or the push fails; the right detail for each way in; one count per tap when showing takes several tries; one for a tap that started the app; none for a message without a release time.
 - [ ] **7.** Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
-- [ ] **8.** After the release, add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from.
+- [ ] **8.** At merge, without waiting for store approval or for data (an empty tile is expected), add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from.
 
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green; `node --test worker/events.test.mjs`.
 - Android and iOS, Debug build: `new-books-banner` and `new-books-push-tap` still pass, and the hook log shows one count per pop-up and one per tap.
-- Ninjalog after release: `index=dino_usage name=new_books_shown` has rows whose `count` is 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows. If no one taps that week, say so; do not tick it as seen.
+- *(Moved 2026-12-23 to a plan* Watch *line; it does not keep this slice open.)* Ninjalog after release: `index=dino_usage name=new_books_shown` has rows whose `count` is 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows. If no one taps that week, say so; do not tick it as seen.

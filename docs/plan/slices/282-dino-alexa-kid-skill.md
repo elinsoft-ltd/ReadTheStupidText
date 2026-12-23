@@ -1,6 +1,8 @@
 # Slice 282 — Dino: an Alexa kid skill that reads the store books
 **Product:** Dino
 
+**Plan-cleanup check 2026-12-23:** the skill is live (certification C3afC0qY SUCCEEDED 2026-12-17T07:40Z). Usage read from `dino_usage`, last 8 days, platform `alexa`: one `book_listened` (2026-12-19) and no error rows. Alexa request outcomes go to the Worker logs, which were not read. No Alexa error to fix was found in the counts.
+
 **Plan-cleanup check 2026-12-05: verdict close.** Own work is done: code merged (#935), skill `amzn1.ask.skill.32f02175-4e96-4a88-98c1-b858c48c048d` created and enabled for development 2026-11-25, `ALEXA_SKILL_ID` live, first Echo test done 2026-11-26 (fixes in Slice 457, built and simulated; its owner Echo checks sit in `unverified.md`). The one open box (certification submit) is a store write for the owner's ask, moved to *Outstanding work*. No user message about Alexa after 2026-11-26 13:00 (`user-says.mjs`).
 
 **Plan-cleanup check 2026-11-25:** code merged (#935); live `ALEXA_SKILL_ID` is still empty in both wrangler configs and `POST https://dinoreader.sirous.uk/alexa` returns 400. Skill creation is the owner step (user, 2026-11-19: "I have problems with amazon developer. park until tomorrow"; nothing since). The observability/privacy line is not this slice's work (moved to Outstanding work); privacy.html on main has no Sonos or Alexa paragraph about server logs.

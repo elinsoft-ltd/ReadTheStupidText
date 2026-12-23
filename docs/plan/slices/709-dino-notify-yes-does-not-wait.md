@@ -1,6 +1,8 @@
 ### Slice 709 — Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes
 **Product:** Dino
 
+*Plan cleanup, 2026-12-23: keep open, work items 1-8 are not built (on `origin/main` f792539 `YesAsync` still runs `TurnOnAsync` behind `_wait` with `canCancel: false`, `NewBooksPushSync.TurnOnAsync` and `SaveBlockedYesAsync` still save the yes only after `_gate`, the Settings card still shows a spinner, and `NewBooksPushFake` has only `allow` and `deny`; no open PR or branch for this slice). The code facts below still hold. The Ninjalog session under Why was not re-read (this check had no Ninjalog tool). The after-release Ninjalog check is now a Watch line in `plan.md`, not part of the slice.*
+
 *Planned (new 2026-12-22, owner ask; no outside waits).*
 
 **Untried:** none
@@ -44,4 +46,4 @@ Seen in Ninjalog, 2026-12-22 (`dino_usage`, session `082f9f2f0af0d2b5a4a2dc610b1
 - Android, Debug build: the stalled-join flow passes in onboarding; Yes, Not now and the blocked phone still work in onboarding and at first unlock.
 - iOS simulator: `ios-notify-ask-unlock` passes.
 - S21, a build with push, network off: Yes, Allow, and the shelf opens at once. With the network back and the app restarted, the topic is joined.
-- Ninjalog after release: `notify_ask` with `onboarding:yes_allowed` is followed by `intro_ended` within about 1 s, on slow connections too.
+- ~~Ninjalog after release: `notify_ask` with `onboarding:yes_allowed` is followed by `intro_ended` within about 1 s, on slow connections too.~~ Moved 2026-12-23 to a *Watch* line in `plan.md`: it waits on a release reaching users and does not hold the slice.

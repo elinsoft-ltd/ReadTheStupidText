@@ -1,5 +1,8 @@
 # Slice 498 — Dino: the new app icon everywhere (app, stores, site, promo media)
 **Product:** Dino
+
+*Plan-cleanup check 2026-12-23 (origin/main f79253957): verdict **keep open**, own work left = B1, B2, B4. No commit since 2026-12-22 changes their files, no VM or S21 findings for them exist, and `gh run list --workflow dinoreader-ios-sim.yml` shows no run of the B4 flows (the one success, 51196275501, ran Slice 672's `ios-release-stall-spans.yaml`). The check and flow for B1 and B2 are on `main`. None of the three waits on an outside event. Google Play read live (public page, and an API edit opened and deleted): the new icon and feature graphic are live, so the 2026-12-02 review is over; phone screenshots 6 and 7 still show the old "Book hug" icon in the shelf header, and the public data safety page still links https://dinoreader.sirous.uk/privacy. That store follow-up is due and is a plan.md line, not this slice's work. The store states under *Outstanding / Watch* below (Play in review, App Store 1.137.0, Microsoft 1.137.1 and Submission 120) are old records, replaced by this note and the 2026-12-08 one.*
+
 **Status:** reopened 2026-12-21, In progress, NOT BUILT as a whole: the icon files, tooling and store pages are built; of Part B, B3 passed on the S21 (2026-12-22), but B1 (Windows Start tile, taskbar, splash) and B2 (Android themed icon) are not done and B4 (iOS in-app pages, 1024 icon) is only partly done. Part B's tooling and hook merged as PR #2366 (3bd4cad8c). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
 
 

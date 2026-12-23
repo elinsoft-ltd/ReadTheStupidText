@@ -1,6 +1,8 @@
 ### Slice 713 — The VM, emulator, phone and recording locks ask the PC lock first
 **Product:** Shared
 
+*Plan cleanup check 2026-12-23: keep open, not started (items 1-5 open; no `PcLock` or `pc-lock` code under `tools/` or `.claude/` on `origin/main`). Start condition not met yet: ClaudeSkills Slice 572 part D is unbuilt (D1-D6 unticked on its `origin/main`, no `~/.claude/skills/pc-lock/` on this PC); it waits for nothing itself.*
+
 *Planned (new 2026-12-23, owner design; starts after ClaudeSkills Slice 572 part D, which builds the PC lock).*
 
 **Untried:** none
@@ -13,7 +15,7 @@
 
 **Why.** Owner, 2026-12-23: a step that needs the whole PC (a timing measurement, a screen recording) takes a PC lock with three states: free, pending, locked. While it is pending or locked, other work goes on, but "running tests on machine, or VM or android emulator should not be accuired anymore"; a session that already holds one finishes and releases, and cannot take it again until the lock is free. The lock binds every session on the PC, not only the night (owner, same day: "agree with all 4"). The lock itself is ClaudeSkills Slice 572; this slice makes this repo's own locks ask it.
 
-Today the nearest thing is `Enter-QuietMachine` (`tools/emulator/activity.ps1`) and the recording lock: they wait for other activities of this repo, and know nothing about a test run of another repo or a session outside the night.
+Today the nearest thing is `Enter-QuietMachine` (`tools/emulator/activity.ps1`) and the recording lock: they wait for the registered activities of this repo, and the recording lock also for busy MSBuild, emulator (qemu) and node processes of any origin (`Get-BusyForeignProcess`, `tools/recording-lock.ps1`; corrected 2026-12-23), but neither can hold off a test run of another repo or of a session that does not use these scripts. `tools/test-recording-lock.ps1` asserts that foreign-process wait, so a change to it under item 3 changes that test too.
 
 **Decisions**
 

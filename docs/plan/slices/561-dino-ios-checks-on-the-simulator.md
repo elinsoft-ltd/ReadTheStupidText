@@ -1,6 +1,8 @@
 ### Slice 561 — Dino: the iOS checks that need no real iPhone run on the simulator
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-23 (slice stays closed): the old owner list is settled or recorded in `unverified.md`. Old line numbers are from `unverified.md` at `ec9162a2e^`: 662 (Slice 321), 689 (Slice 313, faulted in production, fixed by Slice 591) and 704 (Slice 305) are struck through; 870 ("iPhone landscape", Slice 232) is no longer listed; 217 (Slice 466, the Sonos flow on an iPhone, not a Chrome account switch as written below) and 1062 (Slice 370, noted there as not an owner step) are still in `unverified.md`. No Outstanding work line is needed.*
+
 *Planned 2026-12-09. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner. iOS only by nature: it moves iOS checks that the Android side already runs by script.*
 
 *In progress: batch 11 merged as PR #2018 (2026-12-14T09:28Z); batch 12 merged as PR #2050 (87a86b4c, 2026-12-15); items 4 and 5 are open (see the Status line below).*

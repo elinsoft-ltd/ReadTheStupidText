@@ -59,14 +59,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Any real Android phone: Freddy in Farsi, pages 6, 7 and 11.
 - [owner] iOS: Freddy in Farsi, pages 6, 7 and 11 and the shelf title.
 
-### Slice 672: Dino main-thread stalls on the Store page ([slice](slices/672-dino-name-store-page-and-background-return-stalls.md))
-- [owner] **You:** say whether to speed up the first Store page opening after app start (our code takes 594 ms on the CI simulator, 194 ms on the S21) | read item 2 at https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/672-dino-name-store-page-and-background-return-stalls.md, then answer in chat: fix it, or close Slice 672
-
 ### Slice 686: Night 2026-12-18-0330 follow-ups ([slice](slices/686-night-2026-12-18-0330-follow-ups.md))
 - [phone] Item 10: Pause on the read-aloud notification: `.maestro/dino/read-aloud-card-pause.yaml` failed twice on the emulator (AVD `RTST_Test`), the home screen still showing at the Pause assert; cause unknown. (live check 2026-12-23: failed, follow-up in Slice 686)
 - [phone] Item 10: Pause after the read-aloud service has died has no hook and no flow.
 - [phone] Item 7: time `subscription` and `subscription-renew` on the iOS simulator (no Mac was available; both ran on the S21 in 289 s and 309 s).
-- [chrome] Item 6: 648b (store redesign part B) and 664a (Italian audio pack) are live only after a merge without `[skip ci]`; then rerun checks 2 and 3 of 664a.
 
 ### Slice 697: Dino: a content-only pull request runs the clip checks ([slice](slices/697-dino-content-only-pr-skips-clip-orphan-test.md))
 - [chrome] A scratch PR that adds one stray clip file and changes only `content.lock` fails the content check (needs a real PR after merge; not run).
@@ -78,7 +74,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Part E: only the `tr-language-onboarding-read` flow ran on the S21; no other Turkish flow was run.
 - [phone] Part E: after the merge with the Romanian work (2026-12-21) no phone or Windows build was run; the unit tests of the touched areas passed.
 - [phone] Part F: the Windows head UI and the iOS simulator were not run.
-- [session] Part F: the `ro` Sonos subscribe clip is not rendered or uploaded. (live check 2026-12-23: failed, follow-up in Slice 664)
 
 ### Slice 690: Dino: the Books, Store and Settings tabs held sideways stop redrawing ([slice](slices/690-dino-sideways-layout-never-settles.md))
 - [phone] `dino-redesign-store-settings` three passes in a row on the Android emulator (one pass so far, after the final flow edit); no `passes=1280` or higher line may appear. (live check 2026-12-23: unreachable: 1 pass on a debug build, source-equal; the second run hit the 10-minute cap)
@@ -343,9 +338,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A1 reproduction on the S21 (released tester build): add Dino Reader in the Sonos app, record what opens (Sonos's browser, Chrome, nothing) with logcat for `uk.sirous.dinoreader` and the Sonos app; then open the link page address in Chrome.
 - [owner] ~~**You:** sign in to the Sonos developer portal in Chrome at https://developer.sonos.com/s/detail/a6BPs000000qWNBMA2 so a session can change the integration (auth type, host, name, logos; Slice 479 item C1). It is the only owner step left for the Sonos link.~~ Done 2026-12-18 (owner signed in 2026-12-18; he said "2- done").
 - [phone] Real-Sonos link run on the S21's Sonos app, after the portal change (Slice 479 C1): the Dino app's Link screen opens, Connect returns to Sonos, the root lists books, live D1 shows one `sonos_homes` row with a proof. Run by the owner and by an agent 2026-12-18 and failed: Sonos never called `getAppLink`, the tap showed grey boxes (see the slice's section of 2026-12-18). Rerun 2026-12-18 14:58Z after the portal change: failed, Sonos called `getAppLink` once and polled 20 times but opened nothing; rerun after item C2.
-- [phone] Rerun of the Sonos link device check after the portal change: the confirm body now carries the app version. Failed with the first run on 2026-12-18 for the same reason.
 - [phone] iOS simulator: the Universal Link opens the Link screen (the real iPhone run goes with the TestFlight build).
-- [chrome] `dino_usage` shows `sonos_link` and `sonos_fault` rows from that run (`analytics-query`). (live check 2026-12-23: unreachable: `dino_usage` has `sonos_link` and `sonos_fault` rows on 2026-12-18 and 2026-12-22, but none is tied to a reported owner run)
 - [session] B1, whether Sonos calls `getAppLink` after `Client.AuthTokenExpired` for an old token, on an AppLink service (2026-12-18 attempts: it did not, but the auth type was unread, so B1 is still open) | read from the new `sonos_link`/`sonos_fault` rows after the real-Sonos run.
 
 ### Slice 603: Dino: paid book downloads answered 503 on Android, the secret upload script put a file path on the Worker ([slice](slices/603-dino-paid-downloads-503-play-secret.md))
@@ -393,9 +386,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 570: Dino: free books and their audio come through Cloudflare's CDN with regional copies ([slice](slices/570-dino-edge-cache-book-downloads.md))
 - [phone] The S21 download of a free book and a paid book (with proof) through the app routes, after the deploy. (live check 2026-12-12: unreachable: free half passed on Play 1.139.1 (Goldilocks from the Store tab reached the shelf in about 25 s; the Release build logs no download status line), the paid half needs a purchase proof the run does not hold)
-
-### Slice 568: Dino: apple-notifications.mjs finds the Apple key file the secrets store names ([slice](slices/568-dino-apple-notifications-key-path.md))
-- [owner] The next live `node tools/dino/store-notifications/apple-notifications.mjs test --apply` run (Slice 458 item 4, on the owner's go) shows whether the libuv assertion line is gone; tick item 2 only then.
 
 ### Slice 477: Dino: a book keeps reading through a long lock, on battery, on every phone ([slice](slices/477-dino-long-locked-read.md))
 - [phone] The 10-minute run on battery on the S21 (USB unplugged, wireless adb) with `.maestro/dino/read-long-lock.yaml`, the `dumpsys deviceidle force-idle` run, the emulator run, and a book longer than 10 minutes (the test book ends in about 99 s). The only device run so far was on USB power.
@@ -708,7 +698,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 417: Dino: both web pages point at the live stores, show the new name and current screenshots; testing closed ([slice](slices/417-dino-sites-after-launch.md))
 
 ### Slice 410: Dino: the public name is "Dino Book Reader" everywhere a person sees it ([slice](slices/410-dino-public-name-guard.md))
-- [chrome] **For the owner (Sonos):** Upload the new full logo and support banner to the Sonos sandbox and Send again (Slice 283 is closed; Slice 438 B9 holds the Self Test and case) (a session does it in Chrome; the owner is signed in to developer.sonos.com, 2026-12-18). (live check 2026-12-23: unreachable: developer.sonos.com is not an allowed Chrome domain for this run)
 - [chrome] **For the owner (Sonos):** Rerun the Sonos Self Test (SOAP Compliance, Browse, Sonos Cloud) from the portal after the deploy (a session does it in Chrome; the owner is signed in to developer.sonos.com, 2026-12-18). (live check 2026-12-23: unreachable: developer.sonos.com is not an allowed Chrome domain for this run)
 
 ### Slice 395: Dino: recording a character shows and replaces only that character's quoted words ([slice](slices/395-dino-record-only-the-characters-words.md))

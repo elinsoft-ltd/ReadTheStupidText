@@ -1,6 +1,8 @@
 ### Slice 704 — Dino: the small review findings left open since Slice 664
 **Product:** Dino
 
+*Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
+
 *Planned (new 2026-12-21, from Slice 700 items 3 and 4; no outside waits). The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690.*
 
 **Parked 2026-12-22, every part.** Owner: "park 704", then "stop the agent from building rest of 704." No session starts a part until the owner says so. Unfinished work is saved on its branch and not merged: part B on `feat/s704b` (draft PR #2375, closed on the owner's "yes" on 2026-12-22 because an open draft of a parked slice blocked 703 part A; the branch stays, reopen the PR when 704 goes on: built, first review done, final test run red on 2026-12-22 in `tools-node`, the 10-minute limit, and `tools/emulator/test-no-build.ps1` in Windows PowerShell); part E on `feat/s704e` (draft PR #2380: code partly built, not reviewed).
@@ -17,7 +19,7 @@
 
 **A. App and core code**
 **Touches, part A:** `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/ReorderPan.cs`, `src/Dino/DinoReader.App/GrownUpMode.cs`, `src/Dino/DinoReader.App/GrownUpTouch.cs`, `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/phone/checks/reorder-drag.ps1`
-**Waits for:** Slice 702 part A (it edits `ReorderPan.cs` and `ShelfReorderView.cs`)
+**Waits for:** none (Slice 702 part A, which edited `ReorderPan.cs` and `ShelfReorderView.cs`, merged as #2390 on 2026-12-22)
 
 - [ ] **A1.** Grown-up lock (Slice 691):
   - `LockClock.cs:254` a second finger or button overwrites the remembered time (reviews/s691-high.md #4)
@@ -52,7 +54,7 @@
   - `ShelfReorderView.cs:381` an arrow key during a pending Space hold moves the focus, then the timer lifts the newly focused cover (reviews/665-high.md #3)
   - `ShelfReorderView.cs:395` every completed Space hold also logs "keyboard hold stopped" (same file, #4)
   - `DinoKeyboard.cs:262` the reorder hint text lacks the half-second hold (same file, #2)
-  - `ReorderPan.cs:4` doc comments and the `reorder-drag.ps1` header still say "no hold"; `StartsDrag` is only used by tests (same file, #5; Slice 702 A4 deletes `StartsDrag`)
+  - `ReorderPan.cs:4` doc comments and the `reorder-drag.ps1` header still say "no hold"; `StartsDrag` is only used by tests (same file, #5; the `StartsDrag` half is done: Slice 702 deleted it, no match on `origin/main` 2026-12-23)
   - `tools/phone/checks/reorder-drag.ps1:117` the quick-swipe target can land off screen and the swipe always goes down (same file, #6)
 - [ ] **A6.** Layout trace and the Store's settled line (Slice 690):
   - `LayoutPassTrace.cs:108` `[Layout] source` can name the wrong element: counts are never reset between bursts (reviews/690-medium.md #1)
@@ -127,7 +129,7 @@
 
 **D. The test list and its tooling (Slice 699)**
 **Touches, part D:** `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `.claude/test-map.json`
-**Waits for:** Slice 699 parts E and F (they own the list)
+**Waits for:** none (Slice 699 parts A-F merged 2026-12-22; line numbers below predate the later test-list changes)
 
 - [ ] **D1.** Reviews `s699a-high.md` and `s699b-high.md`:
   - `.claude/test-map.json:22` `tests/Shared/Shared.Windows.Tests/**` picks `shared-windows-tests` only; CI's `sharedtests` group also runs `Shared.Tests` (s699a skipped #6)
@@ -139,7 +141,7 @@
   - `test-targets.ps1:122` Windows PowerShell 5.1 reads the list and node's JSON without UTF-8; all ASCII today (#6)
   - `tools/CLAUDE.md:28` the `-Checks` sentence became a run-on rule (#10)
   - `test-test-targets.ps1:61` a dropped self-test case, a `content/dino` book file (#11)
-- [ ] **D2.** The `content/dino` gap (s699b and part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` because the folder is git-ignored, and `check` fails a line that matches no tracked file, so an edit there picks every group.
+- [x] **D2.** The `content/dino` gap (s699b and part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` because the folder is git-ignored, and `check` fails a line that matches no tracked file, so an edit there picks every group. Closed 2026-12-23: `.claude/test-map.json:165` on `origin/main` has `content/dino/**` with `none` and `optional`, so it no longer picks every group.
 - [ ] **D3.** `test-test-targets.ps1:33` no self-test asserts the four new add lines (part D small finding 2).
 - [ ] **D4.** `DinoReader.Tests` does not reference `DinoReader.App`, so a typo in an `AddTransient` line passes the text-reading tests; confirm whether `test-targets.ps1 -Checks` covers it with the Dino builds (part D small finding 3).
 

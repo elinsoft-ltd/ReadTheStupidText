@@ -3,6 +3,8 @@
 
 *Planned 2026-12-21.*
 
+*Plan cleanup, 2026-12-23: keep open, parts A to F are not built (on `origin/main` f792539 there is no `TourSteps.cs`, `Tour/` or `onboarding-sample/`, `OnboardingStep` still has `Books`, and `strings.mjs` still sends "New books in Dino!"; no open PR for this slice). The design copy is on `main`. Slice 709 (planned 2026-12-22, not built) changes the same notifications page and controller: whichever of it and part C is built second keeps 709's rule, that after a yes the grown-up waits only for the phone's permission pop-up.*
+
 **Touches:** `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/OnboardingLayout.cs`, `src/Dino/DinoReader.Core/TourGeometry.cs`, `src/Dino/DinoReader.Core/TourSteps.cs` (new), `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/CornerLayout.cs`, `src/Dino/DinoReader.App/OnboardingShell.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingVoicePage.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/FirstRunPage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage*.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs`, `src/Dino/DinoReader.App/ViewPlace.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/LockTimer.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Home.cs`, `src/Dino/DinoReader.App/Store/StorePage.Shape.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `tools/dino/onboarding-sample/` (new), `tools/dino/new-books-push/**`, `worker/events.ts`, `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
 
 **Replaces:**
@@ -65,7 +67,7 @@ The plan asked whether to rename "Pip" to "Pim" and the owner approved "Pim". Th
 
 ### Decided by this planning session, 2026-12-21 (where the canvas and the owner are silent)
 
-- The canvas draws 18 languages; the app has 20 today (21 when Korean merges). The list shows every app language and scrolls.
+- The canvas draws 18 languages; the app has 21 (`LanguageNames.All`, Korean included; checked 2026-12-23). The list shows every app language and scrolls.
 - The canvas wins on words where it differs from the request: T5 on phones and iPad adds "The timer at the top shows the time left."; Windows and Duo O3 add "Dino reads the story aloud while your child follows along in the pictures." above the three rows; Windows and Duo O5 show the timing text as rows ("When we tell you", "Your choice").
 - "Your voice stays only on this phone / iPad / computer" follows the device kind; a Duo counts as a phone.
 - O3 starts reading by itself and Continue works while it reads. Slice 596's "Skip, then Continue" label is superseded by rule 2 and the canvas.

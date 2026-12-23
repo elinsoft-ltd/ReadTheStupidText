@@ -1,6 +1,8 @@
 ### Slice 710 — Dino: the TestFlight upload stops waiting for a Mac
 **Product:** Dino
 
+*Cleanup check 2026-12-23: keep open, work items 1-4 not built (on `origin/main` there is no `testflight-upload-api.mjs` and `testflight-submit-dino` still says `runs-on: macos-26`). App Store Connect read live: the newest Dino build is 1.149.9 (20261222.142844, VALID); 1.149.10 and 1.149.11 are not there. Slice 711 has since published the reader 2 book sounds, so the order condition under "Getting the newest build up now" is met: `gh run rerun 51345318685 --failed` is due, when the owner asks.*
+
 *Planned (new 2026-12-23).*
 
 **Unparked 2026-12-23** (owner: "unpark 710 and 711"). It was parked the same day for the freeze on new work in the night run. Ready to start.
@@ -56,4 +58,6 @@ split-ok: two unrelated release steps in two workflows (this one and Slice 711),
 
 **Verification**
 - `node --test ".github/scripts/*.test.mjs"` passes, including the new test.
-- The next release run that builds iOS: `testflight-submit-dino` ends `success` on `ubuntu-latest`, and `asc-confirm-build.mjs` finds the build.
+- Moved 2026-12-23 to a *Watch* line in `plan.md` *Outstanding work* (it waits for a release, so it does not hold the slice): the next release run that builds iOS ends `testflight-submit-dino` `success` on `ubuntu-latest`, and `asc-confirm-build.mjs` finds the build.
+
+**Not this slice's work (found 2026-12-23).** Run 51164736929 failed because `build-dinoios` got no `xcode-27` runner in either attempt, so nothing of that release was published (the next run published 1.149.10). The upload change does not remove that wait; recorded as a *Watch* line in `plan.md`.

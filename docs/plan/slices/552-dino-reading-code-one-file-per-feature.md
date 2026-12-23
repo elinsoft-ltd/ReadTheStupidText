@@ -54,6 +54,8 @@ Findings files: `s552-high.md`, `s552-medium.md` (in `D:/ReadTheStupidText-workt
 
 *Outstanding work (follow-up, not a Work box):* raise the remaining moments (`PageShown`, `PieceAudioFinished`, `WindowStopped`, `WindowResumed`, `PageLeft`) from the page and session so later features can subscribe; move the recorded-page follow cluster out of `ReadingPage.xaml.cs`.
 
+*Plan-cleanup check 2026-12-23 (`origin/main` f79253957): `PageLeft` is now raised (`ReadingPage.xaml.cs:725`). `PageShown`, `PieceAudioFinished`, `WindowStopped` and `WindowResumed` are still not raised. Raise one only when a feature needs it; this is not open work, so the `plan.md` line is to be removed.*
+
 #### Not yet verified
 - [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split.
 - [phone] Stop and resume across background (read-while-locked) not run on the S21.
