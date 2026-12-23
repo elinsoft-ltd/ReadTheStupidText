@@ -193,15 +193,6 @@ jobs:
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
 
-      # Slice 507: moved here from the `rtst` job; Dino's phone runs use these scripts too. (They are PowerShell, so they stay on Windows.)
-      - name: Phone script self-tests
-        timeout-minutes: 5
-        shell: pwsh
-        run: |
-          ./tools/phone/test-quoting.ps1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./tools/phone/test-timing.ps1
-
       - name: Run Windows-only shared unit tests
         run: dotnet test tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj --configuration Release
 

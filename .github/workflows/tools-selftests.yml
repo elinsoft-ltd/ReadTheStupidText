@@ -248,6 +248,73 @@ jobs:
       - name: Lint the Maestro flows against the app source
         run: ./tools/emulator/lint-flows.ps1
 
+  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) and the self-tests that `selftests` below has no time left for (both shells).
+  # The node and Python commands are read from .claude/test-map.json, so this job runs what the PC runs. Keep it above `selftests`: test-map-selftests.test.mjs reads from that job to the end of the file.
+  tool-tests:
+    needs: scope
+    if: needs.scope.outputs.tooling == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Text files (and pointer stubs for the rest) plus the cover thumbnails the Alexa name test reads. The action also sets up Node and runs `npm ci` in tools/dino/content.
+      - name: Fetch the book files from the content store
+        if: matrix.shell == 'pwsh'
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/cover-thumb.jpg
+          plain-binaries: 'false'
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      - name: Set up Python
+        if: matrix.shell == 'pwsh'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      # The picture line-up tests skip themselves without Pillow.
+      - name: Install Pillow
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: python -m pip install pillow
+
+      - name: Node tests of tools and skills
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: |
+          command="$(node -p "require('./.claude/test-map.json').groups['tools-node'].command")"
+          bash -c "$command"
+
+      # A failing assert can quote a book's sentences and the logs of a public repository are public, so only the failing test names and the totals are printed (run the command on the PC for the rest).
+      - name: Python tests of tools
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: |
+          command="$(node -p "require('./.claude/test-map.json').groups['tools-python'].command")"
+          status=0
+          bash -c "$command" > "$RUNNER_TEMP/tools-python.log" 2>&1 || status=$?
+          grep -E '^(ERROR|FAIL):|^Ran [0-9]+ tests?|^OK|^FAILED \(' "$RUNNER_TEMP/tools-python.log" || true
+          exit "$status"
+
+      - name: Store captions self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-store-captions.ps1
+
+      - name: Download hold self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-download-hold.ps1
+
   # Slice 215: one job, two shells (pwsh = PowerShell 7, powershell = Windows PowerShell 5.1), instead of two copies of the same steps.
   selftests:
     needs: scope
