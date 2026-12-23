@@ -1,0 +1,59 @@
+### Slice 710 — Dino: the TestFlight upload stops waiting for a Mac
+**Product:** Dino
+
+*Planned (new 2026-12-23).*
+
+**Parked 2026-12-23.** Outside: the owner says when it starts (freeze on new work in the night run). No session starts it until then.
+
+**Untried:** uploading an `.ipa` with the App Store Connect API "build uploads" resources from an `ubuntu-latest` runner with this repo's API key. The repo has only uploaded with `altool` on a Mac.
+
+**Touches:** `.github/workflows/release-dino.yml`, `.github/scripts/testflight-upload-api.mjs` (new), `.github/scripts/testflight-upload-api.test.mjs` (new), `.github/scripts/asc-confirm-build.mjs`, `.claude/test-map.json`, `.github/CLAUDE.md`
+
+**Waits for:** nothing.
+
+**Migrations:** none
+
+split-ok: two unrelated release steps in two workflows (this one and Slice 711), each useful alone; asked for as two slices.
+
+**Evidence (measured, jobs API, read 2026-12-23).** `testflight-submit-dino` runs on `macos-26`; `build-dinoios` on `xcode-27`. A cancelled job with 0 steps got no runner in 15 minutes.
+
+| Release run | Dino | `testflight-submit-dino` | `build-dinoios` wait for its Mac |
+| --- | --- | --- | --- |
+| 51345318685 | 1.149.11 | attempts 1 and 2: no runner (13:50-14:05Z, 14:06-14:21Z) | 302 s |
+| 51241900212 | 1.149.10 | attempts 1 and 2: no runner (04:13-04:28Z, 04:28-04:43Z) | 602 s |
+| 51164736929 (2026-12-22 20:41Z) | not released | skipped | attempts 1 and 2: no runner |
+| 51080042282 (2026-12-22 14:17Z) | 1.149.9 | attempt 1 cancelled, attempt 2 got one after 624 s | not read |
+
+- `DinoReader-1.149.10.ipa` and `DinoReader-1.149.11.ipa` are on their GitHub releases. Neither run uploaded its file. App Store Connect was not read.
+- `rerun-no-runner.yml` reruns once, so a release gets 30 minutes of waiting and then stays without a TestFlight build.
+
+**Why `macos-26` (from Slice 48, Slice 379 and git log).** Slice 48 took the label `ios.yml` used then. Slice 379 part B (83baa6771) moved the jobs that need the iOS 27 SDK to `xcode-27`; the upload needs only `altool`, and it stayed. No reason against `xcode-27` or against an upload without a Mac is recorded. Slice 379 saw `altool` on `macos-26` accept an Xcode 27.2 `.ipa`.
+
+**Options.**
+
+| Option | For | Against |
+| --- | --- | --- |
+| Upload from `ubuntu-latest` through the API (recommended) | no Mac queue at all; `asc-confirm-build.mjs` already uses the same key from Node | new script; untried here |
+| Upload inside the iPhone build job | that job already holds a Mac | the upload would happen before the release is published, also for a release that then fails |
+| `runs-on: xcode-27` | one line | the same kind of queue (two misses in run 51164736929); public preview image; `altool` there is untried |
+| `rerun-no-runner.yml` retries longer | small change | only helps if a Mac appears; each try adds 15 minutes to an unfinished release |
+
+**Recommendation:** the API upload, because it removes the wait instead of moving it. If the probe fails, `runs-on: xcode-27` with a probe of `altool` there.
+
+**What the API needs** (Apple's API reference, read 2026-12-23; API 4.1 and later: https://developer.apple.com/documentation/appstoreconnectapi/build-uploads).
+- `POST /v1/buildUploads` with the app, `platform`, `cfBundleShortVersionString`, `cfBundleVersion` (both read from the `.ipa`'s `Info.plist`).
+- `POST /v1/buildUploadFiles` with `fileName`, `fileSize`, `uti` (`com.apple.ipa`), `assetType` (`ASSET`); the answer holds `uploadOperations`.
+- Send each part, then `PATCH /v1/buildUploadFiles/{id}` with `uploaded: true` and `sourceFileChecksums`.
+- Not confirmed: the API key role needed, whether a second file of type `ASSET_DESCRIPTION` is required, and the checksum format. The probe answers these.
+
+**Getting the newest build up now (no code).** `gh run rerun <release run of the newest Dino release> --failed` (today run 51345318685) reruns only the upload, with the `.ipa` already on the release. It waits for a `macos-26` Mac as before; repeat it if none comes. It is the owner's call when. Older builds are not uploaded. **Order:** 1.149.11 can download book sound only after Slice 711 has published the new packs, so upload it after that, or testers (the daily `testflight-external.yml` sends the newest build on) get a build without book sound.
+
+**Work items**
+1. [ ] The probe: a first version of `testflight-upload-api.mjs`, run from an `ubuntu-latest` job of this branch's workflow, uploads the newest published Dino `.ipa`; the build shows in App Store Connect as VALID. Write here what the API asked for. If it cannot work, stop, record why and take the `xcode-27` option.
+2. [ ] Finish the script (parts, checksum, clear errors, a build already there counts as success) with tests.
+3. [ ] `testflight-submit-dino` runs on `ubuntu-latest`, uses the script, reads the build number without `plutil`, keeps the confirm step.
+4. [ ] `.github/CLAUDE.md`: the Dino upload no longer uses `altool`. RTST's job and `testflight-upload.sh` stay as they are.
+
+**Verification**
+- `node --test ".github/scripts/*.test.mjs"` passes, including the new test.
+- The next release run that builds iOS: `testflight-submit-dino` ends `success` on `ubuntu-latest`, and `asc-confirm-build.mjs` finds the build.
