@@ -898,8 +898,27 @@ test('dino-store.yml runs for every new book pin and workflow_dispatch, and has 
     assert.match(text, /workflow_dispatch:/);
     for (const workflow of ['release-rtst.yml', 'release-dino.yml', 'release-shared.yml']) assert.doesNotMatch(readFileSync(`${WORKFLOWS_DIR}${workflow}`, 'utf8'), /publish-store-books\.mjs --/);
     assert.match(text, /schedule:\r?\n\s+- cron: /);
-    assert.match(text, /publish-store-books\.mjs --delist --bucket-state "\$RUNNER_TEMP\/live-store\.json" --audio-verdict "\$RUNNER_TEMP\/audio-verdict\.json"\r?\n/);
+    assert.match(text, /publish-store-books\.mjs --by-book --delist [^\n]*--bucket-state "\$RUNNER_TEMP\/live-store\.json" --audio-verdict "\$RUNNER_TEMP\/audio-verdict\.json"\r?\n/);
     assert.doesNotMatch(text, /content-changed/);
+});
+
+// Slice 711 B: the store books go up one by one, so the order of the steps and the time limit are what keep a run from losing or cutting work.
+test('dino-store.yml checks audio and schema before the book loop, verifies and previews after it, and stops starting books well before the job limit', () => {
+    const text = readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8').replaceAll('\r\n', '\n');
+    const at = (needle) => {
+        const index = text.indexOf(needle);
+        assert.ok(index >= 0, `dino-store.yml lacks: ${needle}`);
+        return index;
+    };
+    const order = ['JOB_STARTED=$(date +%s)', 'name: Check that every book\'s audio is complete', '--audio-behind', '-- check-schema', 'publish-store-books.mjs --by-book', 'publish-store-books.mjs --verify', 'publish-store-books.mjs --preview-behind'].map(at);
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    const limit = Number(/timeout-minutes: (\d+)/.exec(text)[1]);
+    const stop = Number(/--stop-after-minutes (\d+)/.exec(text)[1]);
+    assert.ok(stop <= limit - 45, `no new book may start after ${stop} of ${limit} minutes`);
+    assert.match(text, /--started "\$JOB_STARTED"/);
+    // Every failing step reads the book loop's outputs; a left or failed book ends the job red.
+    for (const output of ['audio_failed', 'build_status', 'failed', 'left', 'built', 'ran']) assert.match(text, new RegExp(`steps\\.publish\\.outputs\\.${output}\\b`), output);
+    assert.doesNotMatch(text, /steps\.(?:build|audio)\.outputs/);
 });
 
 // Slice 675: the books are not in the checkout, so a step that reads content/dino before the job's first fetch fails (2026-12-19: "Read the live store state" ran first and no book could reach the store).
