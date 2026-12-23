@@ -1,7 +1,7 @@
 ### Slice 707 — The test picker here follows ClaudeSkills Slices 567, 560 and 564: GitHub's passes count, one test run at a time, junk files select nothing, every run is logged
 **Product:** Shared
 
-*Planned (new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits).*
+*In progress: part C merged as PR #2403 (2e62d100d) with its self-test follow-up PR #2406 (caeb4e810); part A built 2026-12-23, part A not merged (PR #2407); part B not built. Planned new 2026-12-22, owner ask after night 2026-12-21-2247; amended the same day after a read of the open slices; no outside waits.*
 
 **Untried:** none
 
@@ -28,9 +28,12 @@
 **Touches, part A:** `.github/scripts/test-map.mjs`, `tests/CLAUDE.md`
 **Waits for:** none
 
-- [ ] **A1.** Copy the program from ClaudeSkills when its Slice 567 parts A and B and Slice 560 part A have merged (earlier for one of them if the copy test is red). `test-map-copy.test.mjs` passes. No group names a GitHub job yet (Slice 705 part B adds those), so the tests picked stay the same.
-- [ ] **A2.** Shown here with real runs: two `run`s in two worktrees of this repo do not overlap and the second prints its place in the line; a `run` stopped after its first group and started again prints "passed earlier" for it.
-- [ ] **A3.** `tests/CLAUDE.md`: one line that a run may wait in line for another slice's tests and is never stopped and started again for that.
+- [x] **A1.** Copy the program from ClaudeSkills when its Slice 567 parts A and B and Slice 560 part A have merged (earlier for one of them if the copy test is red). `test-map-copy.test.mjs` passes. No group names a GitHub job yet (Slice 705 part B adds those), so the tests picked stay the same.
+  - Copied 2026-12-23 with `cp` from the installed program, the same git blob (0da246cd) as ClaudeSkills `origin/main`; 567a, 567b and 560a are merged there. That blob also holds what merged with them: Slice 564 part A (the run log) and Slice 559 part H, so B1 still has parts B, C and G to copy. The copy test fails against the old program (1 fail) and passes against the new one. `pick --files` gave the same answer before and after for 13 files (runner, workflow, app, Markdown, log, icon, skill and picture cases); no group in the list names a `job`.
+- [x] **A2.** Shown here with real runs: two `run`s in two worktrees of this repo do not overlap and the second prints its place in the line; a `run` stopped after its first group and started again prints "passed earlier" for it.
+  - Two worktrees, `run --group scripts-node` in each, 2026-12-23 (lines stamped with the clock). First (`s707a`): started 03:46:52, `scripts-node: passed in 19254 ms` at 03:47:15. Second (temporary `s707a-a2`): started 03:46:55, at 03:47:02 printed `waiting for the host test lock: held by pid 8448 (D:\ReadTheStupidText-worktrees\s707a, group scripts-node) for 7 s; you are number 1 in line. It starts by itself: do not stop it or start it again.`, then `passed in 23042 ms` at 03:47:41, so it began about 03:47:18, after the first ended.
+  - Stopped and started again: `run --files worker/appconfig.test.mjs,.github/scripts/test-map.mjs` (groups `scripts-node`, `worker-node`) was stopped (`taskkill /T`) after `scripts-node: passed`; the same command again printed `scripts-node: passed earlier, files unchanged`, ran `worker-node` (passed), exit 0, `1 group(s) run, 1 skipped`. The lock the stopped run left did not hold up the second.
+- [x] **A3.** `tests/CLAUDE.md`: one line that a run may wait in line for another slice's tests and is never stopped and started again for that.
 
 **B. The copy that follows ClaudeSkills Slice 564**
 **Touches, part B:** `.github/scripts/test-map.mjs`, `.claude/test-map.json`, `tests/CLAUDE.md`, `docs/plan/unverified.md`, `docs/plan/slices/700-night-2026-12-20-1341-follow-ups.md`
@@ -87,7 +90,7 @@ Owner, 2026-12-22: "changing a test runner, is as changing start file or main. M
 **Follow-up fix (2026-12-23).** `tools/test-test-targets.ps1` (outside part C's Touches) kept a hand-written list of "every test group" without `shared-sherpa-pins`, `shared-packs-workflow` and `dino-no-test-books`; the three are added to its expected list (the picker was right: an unknown or unreadable change runs every group, and the check is as strict as before). `test-map.mjs run --group tools-selftests-root-powershell` then passed on the PC.
 - Known, not fixed (follow-up review): (a) `.claude/test-map.json` around line 195, a change to the test list alone does not run this self-test; (b) `tools/test-test-targets.ps1` around line 137, the failing-pick check cannot see extra groups; (c) the list comment at line 46 of that file sits above the wrong variable.
 
-#### For CLAUDE.md (part C)
+#### For CLAUDE.md (lifted 2026-12-23)
 
 - `tests/CLAUDE.md`: a change to a test runner, a workflow or `tools/test-targets.ps1` runs only the tests that read that file (`scripts-node` plus a small group such as `shared-sherpa-pins`, `shared-packs-workflow`, `dino-no-test-books`), never a whole test project; `.github/` list lines naming a whole project fail `test-map-areas.test.mjs`. (Slice 707: docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md)
 
@@ -98,3 +101,47 @@ Owner, 2026-12-22: "changing a test runner, is as changing start file or main. M
 #### Not yet verified (part C)
 
 - [cloud] A pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.
+
+#### Part A: built (update-docs, 2026-12-23)
+
+**Built.** `.github/scripts/test-map.mjs` is a byte copy of the ClaudeSkills `test-map.mjs` (blob 0da246cd), and `tests/CLAUDE.md` has one new line about waiting in line. Items A1 to A3 are ticked above with their evidence.
+
+**Changed.** The copy also brought ClaudeSkills' run log and its test-runner-files rule, so part B's item B1 still needs the remaining ClaudeSkills Slice 564 parts B, C and G.
+
+**Review notes.**
+
+## Review: D:\ReadTheStupidText-worktrees\reviews\s707a-high.md (1 important, 7 small)
+
+No second review: no code changed after it.
+
+*From review:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s707a-high.md findings 8/8 "A run that waited in line does not check again whether the group already passed, so it can repeat it."
+- Skipped #1 (`reviews/s707a-high.md`): "A leftover lock or ticket whose pid now belongs to a protected process" - the fix cannot live in this copy (item A1: the program is copied from ClaudeSkills, and test-map-copy.test.mjs requires equality); the same code is on ClaudeSkills main as a documented limit (lockIsLive). Recorded under Waiting on the user.
+
+#### Small review findings (not fixed) (part A)
+
+- .github/scripts/test-map.mjs:1002 After a group times out the lock is released, but on Windows only the `cmd.exe` shell was killed, so `dotnet test` can keep running beside the next run. (reviews/s707a-high.md #2)
+- .github/scripts/test-map.mjs:993 A run that waited in line does not check again whether the group already passed, so it can repeat it. (reviews/s707a-high.md #3)
+- .github/scripts/test-map.mjs:925 A record that cannot be read at the moment of a save is treated as empty, so earlier passes can be erased. (reviews/s707a-high.md #4)
+- .github/scripts/test-map.mjs:814 Each waiting run lists the whole temp folder every 500 ms to find the tickets. (reviews/s707a-high.md #5)
+- .github/scripts/test-map.mjs:911 `runGroups` is about 50 lines; the root CLAUDE.md says a method is 3-30 lines. (reviews/s707a-high.md #6)
+- .github/scripts/test-map.mjs:784 Taking over this process's own left-over lock keeps the old `what` and `started`, so waiters are told the wrong group and hold time. (reviews/s707a-high.md #7)
+- tests/CLAUDE.md:21 The new line says never to stop a waiting run, but not to start it in the background; a foreground tool call is stopped at its time limit (fixable in this repo). (reviews/s707a-high.md #8)
+
+#### Waiting on the user (part A)
+
+- A fix in ClaudeSkills is owed (not written, no ClaudeSkills slice has it): after a killed run or power cut, if the dead run's pid is reused by a protected process, every later `test-map.mjs run` waits forever. Until it is fixed, delete `%TEMP%\run-suite.lock` and `%TEMP%\run-suite.lock.wait-*` by hand.
+- Proposed rule (untested): when the pid answers EPERM and its start time is unknown, the entry is stale only if its process image is readable and is not node.
+- A session in ReadTheStupidText could not make the fix: the wave gate refused the ClaudeSkills claim against this repo's wave ledger (the reading of the agent that tried). That gate problem is owed in ClaudeSkills too.
+
+#### For CLAUDE.md (part A)
+
+- none beyond the line already added to `tests/CLAUDE.md`
+
+#### For README.md (part A)
+
+- none
+
+#### Not yet verified (part A)
+
+- [session] The run-log line for a `dotnet test` group: no `dotnet` group ran in part A; it fits part B.
