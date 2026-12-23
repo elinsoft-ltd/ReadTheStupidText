@@ -44,7 +44,10 @@ $dinoWiring = Get-GroupCommand 'dino-wiring'
 $dinoStore = Get-GroupCommand 'dino-store'
 $dinoAreas = @('dino-scanners', 'dino-wiring', 'dino-store', 'dino-shelf', 'dino-reading', 'dino-usage', 'dino-packs', 'dino-voices', 'dino-languages', 'dino-recording', 'dino-music', 'dino-format', 'dino-other' | ForEach-Object { Get-GroupCommand $_ })
 # The list's own order: what an unknown or unreadable change prints. The two desktop-VM groups are `manual` (a check that needs a PC run), so an unknown file never selects them (Slice 699 part C).
-$allGroups = @($dinoTests, $sharedTests, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode) + $toolsSelftests + @($dinoContent) + $dinoAreas
+$sherpaPins = Get-GroupCommand 'shared-sherpa-pins'   # Slice 707 C1: the small groups a workflow or CI script line picks
+$packsWorkflow = Get-GroupCommand 'shared-packs-workflow'
+$noTestBooks = Get-GroupCommand 'dino-no-test-books'
+$allGroups = @($dinoTests, $sharedTests, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode) + $toolsSelftests + @($sherpaPins, $packsWorkflow, $dinoContent, $noTestBooks) + $dinoAreas
 
 # Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
 function Assert-NoRtst([string]$Name, [string[]]$Files) {
