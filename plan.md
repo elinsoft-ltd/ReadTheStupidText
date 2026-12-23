@@ -38,8 +38,9 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 704 | Dino: the small review findings left open since Slice 664 | parked: outside: the owner says when it goes on (owner, 2026-12-22: "park 704"; since 2026-12-22); parts B and E have saved, unmerged work: B on branch `feat/s704b` (its draft PR #2375 was closed 2026-12-22 so it stops blocking other slices; reopen it when 704 goes on), E in draft PR #2380; part A's wait (Slice 702 part A) is met (#2390) | | | [704](docs/plan/slices/704-dino-small-review-findings.md) |
 | 706 | Dino: the caption card on the upright reading page cuts the next line in half | planned (new 2026-12-22; no outside waits) | | | [706](docs/plan/slices/706-dino-reading-page-caption-card-cuts-next-line.md) |
 | 709 | Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes | planned (new 2026-12-22, owner ask; no outside waits; same page as Slice 701 part C) | | | [709](docs/plan/slices/709-dino-notify-yes-does-not-wait.md) |
-| 710 | Dino: the TestFlight upload stops waiting for a Mac | parked: outside: the owner says when it starts (new 2026-12-23; freeze on new work in the night run) | | | [710](docs/plan/slices/710-dino-testflight-upload-without-a-mac.md) |
-| 711 | Dino: the store book job finishes, and keeps what it has done (app 1.149.11 offers no book sound until then) | parked: outside: the owner says when it starts (new 2026-12-23; freeze on new work in the night run) | | | [711](docs/plan/slices/711-dino-store-publish-saves-progress.md) |
+| 710 | Dino: the TestFlight upload stops waiting for a Mac | planned (new 2026-12-23; unparked by the owner 2026-12-23; no outside waits) | | | [710](docs/plan/slices/710-dino-testflight-upload-without-a-mac.md) |
+| 711 | Dino: the store book job finishes, and keeps what it has done (app 1.149.11 offers no book sound until then) | planned (new 2026-12-23; unparked by the owner 2026-12-23; no outside waits) | | | [711](docs/plan/slices/711-dino-store-publish-saves-progress.md) |
+| 712 | Dino: count the new-books pop-up, how many books it held, and taps on the notification | planned (new 2026-12-23, owner ask; no outside waits) | | | [712](docs/plan/slices/712-dino-count-new-books-popup-and-notification-taps.md) |
 
 ### Notes
 

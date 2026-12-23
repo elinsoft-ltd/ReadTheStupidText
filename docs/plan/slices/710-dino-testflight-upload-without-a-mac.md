@@ -3,7 +3,7 @@
 
 *Planned (new 2026-12-23).*
 
-**Parked 2026-12-23.** Outside: the owner says when it starts (freeze on new work in the night run). No session starts it until then.
+**Unparked 2026-12-23** (owner: "unpark 710 and 711"). It was parked the same day for the freeze on new work in the night run. Ready to start.
 
 **Untried:** uploading an `.ipa` with the App Store Connect API "build uploads" resources from an `ubuntu-latest` runner with this repo's API key. The repo has only uploaded with `altool` on a Mac.
 
