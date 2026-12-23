@@ -5,12 +5,12 @@
 //   pick  [--base origin/main] [--files a,b] [--list <path>] [--json]   what a change needs
 //   check [--list <path>]                                                the list covers every tracked file
 // Part B adds `run` and `verify` by adding entries to COMMANDS below.
-import { readFileSync, realpathSync, writeFileSync, renameSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync, renameSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync, linkSync, readdirSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 // Built from parts: a full file name in this source would make every importer (the merge gate) depend on the list, which names tests (Slice 559 part G).
 export const LIST_PATH = ['.claude', `test-map${'.json'}`].join('/');
@@ -413,9 +413,10 @@ export function missingGroups(record, groups, hashes) {
   return groups.filter((g) => !isCovered(record, g.group, hashes.get(g.group), g.files)).map((g) => g.group);
 }
 
-function runCommand(root, def, files, tmpDir) {
+function runCommand(root, def, files, tmpDir, env) {
   const t0 = Date.now();
-  const spawnOpts = { cwd: root, encoding: 'utf8', timeout: GROUP_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
+  // TEST_MAP_GROUP_TIMEOUT_MS is a test seam: the limit counts from this start, never from the wait for the lock.
+  const spawnOpts = { cwd: root, env, encoding: 'utf8', timeout: Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || GROUP_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
   const done = (r, ran) => ({ exit: r.status ?? TIMEOUT_EXIT, ms: Date.now() - t0, tail: `${r.stdout ?? ''}${r.stderr ?? ''}`, ran });
   if (!('picker' in def)) return done(spawnSync(def.command.replaceAll('{changed}', files.map((f) => `"${f}"`).join(' ')), { ...spawnOpts, shell: true }), 1);
   const listFile = join(tmpDir, 'changed.txt');
@@ -449,20 +450,22 @@ function writeAtomic(file, text, fsOps) {
 
 // Windows refuses a rename over a file another program holds open without delete sharing.
 const HELD_CODES = ['EPERM', 'EACCES', 'EBUSY'];
-const RENAME_WAITS_MS = [50, 100, 200, 400];
+const HELD_WAITS_MS = [50, 100, 200, 400];
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-function renameRetrying(from, to, fsOps) {
-  for (const wait of RENAME_WAITS_MS) {
+function retryWhileHeld(action) {
+  for (const wait of HELD_WAITS_MS) {
     try {
-      return fsOps.renameSync(from, to);
+      return action();
     } catch (error) {
       if (!HELD_CODES.includes(error.code)) throw error;
       sleepSync(wait);
     }
   }
-  return fsOps.renameSync(from, to);
+  return action();
 }
+
+const renameRetrying = (from, to, fsOps) => retryWhileHeld(() => fsOps.renameSync(from, to));
 
 // A record that stays held is warned about, not thrown: the run goes on and the next save writes every group again.
 export function writeRecord(file, record, fsOps = { writeFileSync, renameSync }, warn = console.error) {
@@ -678,14 +681,190 @@ function reportGitHubRun(name, s, io) {
   return s.state !== 'failed';
 }
 
-// The host lock of run-suite.mjs is optional: this file is copied to repos that do not have it, and then runs unlocked.
-async function takeHostLock() {
-  const file = fileURLToPath(new URL('../../.github/scripts/run-suite.mjs', import.meta.url));
-  if (!existsSync(file)) return { release() {}, holder: null };
-  const lock = await import(pathToFileURL(file).href);
-  const holder = lock.acquireLock();
-  if (holder) return { holder, release() {}, path: lock.lockPath() };
-  return { holder: null, release: () => lock.releaseLock() };
+// ---- the host test lock (Slice 560a): one test run at a time on this PC, for every repo that holds this file ----
+// The lock file is shared with run-suite.mjs, which imports these. Each waiter has its own ticket file beside it
+// (`<lock>.wait-<time>-<pid>-...`), so the line is first come, first served. A gone holder or waiter is skipped.
+export const LOCK_ENV = 'RUN_SUITE_LOCK_FILE';
+// The holder's pid, handed to the processes it starts: a run-suite.mjs inside a group uses that lock, never waits for it.
+export const HELD_ENV = 'RUN_SUITE_LOCK_HELD';
+const LOCK_POLL_MS = 500;
+const LOCK_REPORT_MS = 60 * 1000;
+const START_TIME_TTL_MS = 30 * 1000;
+
+// First line a run prints: wait-log.mjs reads it from the log to tell this run from the others in the line.
+export const runPidLine = () => `this run is pid ${process.pid}`;
+
+export function lockPath() {
+  return process.env[LOCK_ENV] || join(tmpdir(), 'run-suite.lock');
+}
+
+function pidAlive(pid) {
+  try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; }
+}
+
+// When the process with this pid started (an ISO string, whole seconds), or null when it cannot be read. A reused pid has
+// another start time, so the pid alone never proves the run that wrote the lock is still running.
+export function processStartTime(pid) {
+  const win = process.platform === 'win32';
+  const command = win ? 'powershell' : 'ps';
+  const args = win
+    ? ['-NoProfile', '-Command', `(Get-Process -Id ${Number(pid)}).StartTime.ToUniversalTime().ToString('s')`]
+    : ['-o', 'lstart=', '-p', String(Number(pid))];
+  const run = spawnSync(command, args, { encoding: 'utf8', timeout: 15000 });
+  const text = (run.stdout ?? '').trim();
+  return run.status === 0 && text ? text : null;
+}
+
+// A waiter asks twice a second: reading a start time starts a process, so an answer is kept for a while.
+const startTimes = new Map();
+function recentStartTime(pid) {
+  const known = startTimes.get(pid);
+  if (known && (pid === process.pid || Date.now() - known.read < START_TIME_TTL_MS)) return known.value;
+  const value = processStartTime(pid);
+  startTimes.set(pid, { value, read: Date.now() });
+  return value;
+}
+
+// A lock is stale when its pid is gone, or both start times are known and differ (a reused pid). A live pid with an unknown
+// start time counts as live: a documented limit, since the start time cannot always be read.
+function lockIsLive(holder, startOf) {
+  // pid 0 (an unparsable file) would answer as alive: it names this process group.
+  if (!holder || !Number.isInteger(holder.pid) || holder.pid <= 0 || !pidAlive(holder.pid)) return false;
+  if (!holder.processStart) return true;
+  const now = startOf(holder.pid);
+  return now === null || now === holder.processStart;
+}
+
+const uniqueSibling = (file, label) => `${file}.${label}-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+function parseHolder(text) {
+  try { return JSON.parse(text); } catch { return { pid: 0, started: 'unknown' }; }
+}
+
+// Writes the lock content to a temp file, then hard-links it to the lock path: the link is atomic, so the lock never exists
+// half-written. Returns true when taken, false when the lock exists (EEXIST).
+function tryCreateLock(file, content) {
+  const tmp = uniqueSibling(file, 'tmp');
+  writeFileSync(tmp, content);
+  try {
+    linkSync(tmp, file);
+    return true;
+  } catch (error) {
+    if (error.code === 'EEXIST') return false;
+    throw error;
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+}
+
+// Moves the stale lock aside in one atomic rename, so only one of two racing runs takes it over. Returns null when the file
+// moved was the stale content read (the caller retries the acquire); else the file moved was a newer lock: it is linked back
+// (when that fails someone holds a newer one still) and its holder is returned.
+function takeStaleLock(file, staleText) {
+  const aside = uniqueSibling(file, 'stale');
+  try { renameSync(file, aside); } catch { return null; }
+  let movedText = '';
+  try { movedText = readFileSync(aside, 'utf8'); } catch { /* gone */ }
+  if (movedText === staleText) { rmSync(aside, { force: true }); return null; }
+  try { linkSync(aside, file); } catch { /* another run already holds a new lock */ }
+  rmSync(aside, { force: true });
+  return parseHolder(movedText);
+}
+
+// Takes the host-wide lock without waiting; returns null when taken, else the live holder (a stale lock is replaced).
+// The lock holds the pid, the process start time and `info` (the worktree and what runs); startOf is a test seam.
+export function acquireLock(file = lockPath(), pid = process.pid, startOf = processStartTime, info = {}) {
+  const content = JSON.stringify({ pid, started: new Date().toISOString(), processStart: startOf(pid), ...info });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (tryCreateLock(file, content)) return null;
+    let staleText = '';
+    let holder = null;
+    try { staleText = readFileSync(file, 'utf8'); holder = JSON.parse(staleText); } catch { /* unreadable: treated as stale */ }
+    // A live lock of this very process is one its release could not delete: taken, or the run waits for itself.
+    if (lockIsLive(holder, startOf)) return holder.pid === pid ? null : holder;
+    const raced = takeStaleLock(file, staleText);
+    if (raced) return raced;
+  }
+  return { pid: 0, started: 'unknown' };
+}
+
+// The delete is retried: another program may hold the file for a moment. `remove` is a test seam.
+export function releaseLock(file = lockPath(), pid = process.pid, remove = rmSync) {
+  try {
+    if (JSON.parse(readFileSync(file, 'utf8')).pid === pid) retryWhileHeld(() => remove(file, { force: true }));
+  } catch { /* already gone, or still held: the next acquire by this process takes it */ }
+}
+
+function readHolder(file) {
+  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
+}
+
+// Written under another name first, so no other waiter reads half a ticket.
+function addTicket(file, entry) {
+  const ticket = `${file}.wait-${String(Date.now()).padStart(15, '0')}-${process.pid}-${randomUUID()}`;
+  const tmp = uniqueSibling(file, 'tmp');
+  writeFileSync(tmp, JSON.stringify(entry));
+  renameSync(tmp, ticket);
+  return ticket;
+}
+
+// The waiting line, oldest first; a ticket whose process is gone is removed.
+function waitingLine(file, startOf) {
+  const prefix = `${basename(file)}.wait-`;
+  const tickets = readdirSync(dirname(file)).filter((n) => n.startsWith(prefix)).sort().map((n) => join(dirname(file), n));
+  return tickets.filter((ticket) => {
+    let text;
+    try { text = readFileSync(ticket, 'utf8'); } catch (error) { return error.code !== 'ENOENT'; }
+    // A ticket is renamed into place whole, so one that does not parse (a power cut) is dead, never waited behind.
+    if (lockIsLive(parseHolder(text), startOf)) return true;
+    rmSync(ticket, { force: true });
+    return false;
+  });
+}
+
+function heldFor(started) {
+  const ms = Date.now() - Date.parse(started);
+  if (Number.isNaN(ms)) return 'an unknown time';
+  return ms < 60000 ? `${Math.max(0, Math.round(ms / 1000))} s` : `${Math.round(ms / 60000)} min`;
+}
+
+function waitingText(holder, place, file) {
+  const who = holder
+    ? `held by pid ${holder.pid} (${holder.root ?? 'unknown worktree'}, ${holder.what ?? 'unknown run'}) for ${heldFor(holder.started)}`
+    : 'being handed to the next in line';
+  return `waiting for the host test lock: ${who}; you are number ${place} in line. It starts by itself: do not stop it or start it again. Lock: ${file}`;
+}
+
+function inheritedHolder(file, env) {
+  const pid = Number(env[HELD_ENV]);
+  return pid && readHolder(file)?.pid === pid && pidAlive(pid) ? pid : 0;
+}
+
+// Waits for this run's turn. `info` is { root, what }. Returns { holderPid, waited, release() }; under a holder that
+// started this process it returns at once and releases nothing.
+export async function waitForLock(info, { file = lockPath(), log = console.error, env = process.env } = {}) {
+  const inherited = inheritedHolder(file, env);
+  if (inherited) return { holderPid: inherited, waited: false, release() {} };
+  const ticket = addTicket(file, { pid: process.pid, processStart: recentStartTime(process.pid), ...info });
+  let reported = { key: '', at: 0 };
+  try {
+    for (let waited = false; ; waited = true) {
+      // By name: join() rewrites the folder's slashes on Windows, so the whole paths may differ.
+      const place = Math.max(waitingLine(file, recentStartTime).map((t) => basename(t)).indexOf(basename(ticket)), 0) + 1;
+      // A left-over lock of this process is taken at any place: those ahead wait for it, so waiting behind them never ends.
+      const mayTake = place === 1 || readHolder(file)?.pid === process.pid;
+      const holder = mayTake ? acquireLock(file, process.pid, recentStartTime, info) : readHolder(file);
+      if (mayTake && !holder) return { holderPid: process.pid, waited, release: () => releaseLock(file) };
+      const key = `${holder?.pid} ${holder?.what} ${place}`;
+      if (key !== reported.key || Date.now() - reported.at >= LOCK_REPORT_MS) {
+        log(waitingText(holder, place, file));
+        reported = { key, at: Date.now() };
+      }
+      await new Promise((done) => setTimeout(done, LOCK_POLL_MS));
+    }
+  } finally {
+    rmSync(ticket, { force: true });
+  }
 }
 
 async function cmdRun(argv, io) {
@@ -693,16 +872,7 @@ async function cmdRun(argv, io) {
   const list = readList(opts.list);
   const problems = listProblems(list);
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
-  const lock = await takeHostLock();
-  if (lock.holder) {
-    io.err(`test-map: another suite already runs on this host (pid ${lock.holder.pid}, started ${lock.holder.started}); wait for it, then run again. Lock: ${lock.path}`);
-    return 4;
-  }
-  try {
-    return runGroups(opts, list, io, howStarted(argv));
-  } finally {
-    lock.release();
-  }
+  return runGroups(opts, list, io, howStarted(argv));
 }
 
 // F1: a plain `run` leaves manual groups out; `run --group <name>` runs exactly that group, manual or not.
@@ -738,20 +908,26 @@ function dropUnpicked(groups, branch, picked, run) {
   return Object.fromEntries(Object.entries(groups).filter(([name]) => named.has(name)));
 }
 
-function runGroups(opts, list, io, how) {
-  const run = { id: randomUUID(), started: Date.now(), how, rows: [] };
+async function runGroups(opts, list, io, how) {
+  io.out(runPidLine());
+  // stale: a group has waited or run since `files` and the hashes were read, so later groups read the tree again.
+  const run = { id: randomUUID(), started: Date.now(), how, rows: [], stale: false };
   const files = opts.files ?? changedFiles(opts.root, opts.base);
   let result = pick(list, files);
   const picked = result;
   result = { ...result, groups: groupsToRun(opts, list, result) };
   const hashes = hashesFor(list, result.groups, workingBlobs(opts.root));
   const file = opts.record ?? recordPath(opts.root);
-  const record = readRecord(file);
-  record.groups = dropUnpicked(record.groups ?? {}, branchGroups(list, opts.root), picked.groups, result.groups);
+  const before = readRecord(file).groups ?? {};
+  const kept = dropUnpicked(before, branchGroups(list, opts.root), picked.groups, result.groups);
+  const dropped = Object.keys(before).filter((name) => !(name in kept));
+  const own = new Map(); // this run's entries; every save puts all of them in, so one lost to a held file is written later
+  const latestRecord = () => mergeRecord(readRecord(file), before, dropped, own);
   logRun(opts, run, file, io, false);
   const onGitHub = leftToGitHub(opts, list, result.groups, hashes, io);
   const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
   const save = () => {
+    const record = latestRecord();
     record.head = headSha(opts.root);
     record.at = new Date().toISOString();
     writeRecord(file, record, undefined, io.err);
@@ -766,7 +942,9 @@ function runGroups(opts, list, io, how) {
         failed += ok ? 0 : 1;
         continue;
       }
-      const row = runOneGroup(opts, list, g, hashes.get(g.group), record, files, tmpDir, io);
+      const start = { g, files, hash: hashes.get(g.group) };
+      const { row, entry } = await runOneGroup(opts, list, start, run, latestRecord(), tmpDir, io);
+      own.set(g.group, entry);
       run.rows.push(row);
       failed += row.exit === 0 ? 0 : 1;
       save(); // after every group, so a run stopped partway keeps what it had
@@ -784,19 +962,49 @@ function runGroups(opts, list, io, how) {
 
 const headSha = (root) => git(root, 'rev-parse', 'HEAD')[0];
 
-// Returns the group's run-log row; exit 0 means covered (skipped or passed).
-function runOneGroup(opts, list, g, hash, record, files, tmpDir, io) {
-  if (isCovered(record, g.group, hash, g.files)) {
-    io.out(`${g.group}: passed earlier, files unchanged`);
-    record.groups[g.group] = { ...record.groups[g.group], skipped: true };
-    return unrunRow(g.group, PASSED_EARLIER, 0);
+// Another run in this worktree may have saved since this one started, so a save goes onto the record as it is now: only
+// this run's own entries are put in (a newer one from another run stays), and only an unchanged old entry is dropped.
+function mergeRecord(latest, before, dropped, own) {
+  const groups = { ...latest.groups };
+  for (const name of dropped) if (groups[name]?.at === before[name].at) delete groups[name];
+  for (const [name, entry] of own) if (!(groups[name]?.at > entry.at)) groups[name] = entry;
+  return { ...latest, groups };
+}
+
+// The group as the tree is now (its changed files and their hash), so a pass is recorded for what was tested.
+function groupNow(opts, list, group) {
+  const files = opts.files ?? changedFiles(opts.root, opts.base);
+  const g = groupsToRun(opts, list, pick(list, files)).find((x) => x.group === group.group) ?? { ...group, files: [] };
+  return { g, files, hash: hashesFor(list, [g], workingBlobs(opts.root)).get(g.group) };
+}
+
+// Returns the group's run-log row and its record entry; exit 0 means covered (skipped or passed).
+async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
+  const name = start.g.group;
+  let now = run.stale ? groupNow(opts, list, start.g) : start;
+  if (isCovered(record, name, now.hash, now.g.files)) {
+    io.out(`${name}: passed earlier, files unchanged`);
+    return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true } };
   }
+  // A manual group (a VM, a device) keeps its own lock. Every other group takes the host lock for its own run only, so
+  // a waiting run gets its turn between two groups; the group's time limit starts after the wait.
+  const lock = isManual(list, name) ? null : await waitForLock({ root: resolve(opts.root), what: `group ${name}` }, { log: io.out });
+  // Files may have changed during a wait.
+  if (lock?.waited) now = groupNow(opts, list, start.g);
+  run.stale = true;
+  const { files, hash } = now;
+  const env = lock ? { ...process.env, [HELD_ENV]: String(lock.holderPid) } : process.env;
   const head = headSha(opts.root);
-  const r = runCommand(opts.root, list.groups[g.group], files, tmpDir);
-  record.groups[g.group] = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString() };
-  io.out(`${g.group}: ${r.exit === 0 ? 'passed' : `FAILED (exit ${r.exit})`} in ${r.ms} ms, ${r.ran} test command(s)`);
+  let r;
+  try {
+    r = runCommand(opts.root, list.groups[name], files, tmpDir, env);
+  } finally {
+    lock?.release();
+  }
+  const entry = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString() };
+  io.out(`${name}: ${r.exit === 0 ? 'passed' : `FAILED (exit ${r.exit})`} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
-  return { group: g.group, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail) };
+  return { row: { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail) }, entry };
 }
 
 function headFiles(root, base, head) {
