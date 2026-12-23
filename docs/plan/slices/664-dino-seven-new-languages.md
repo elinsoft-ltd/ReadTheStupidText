@@ -155,7 +155,7 @@ resume: (part E, 2026-12-21) nothing is left uncommitted: PR #2292 and dino-cont
 **Touches, part G:** as the slice Touches, for `hi`, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`
 **Waits for:** A, D
 - [ ] **G1.** Bundle Noto Sans Devanagari (OFL) the same way as D1; check line breaking and the reading highlight on Devanagari conjuncts.
-- [ ] **G2.** App: the template for `hi`.
+- [ ] **G2.** App: the template for `hi`. Hindi is appended last, after Korean, in the list the app shows and in the Worker's per-language order (owner, 2026-12-23: "make sure the 2 new languages would land at the end of the list"; ReadTheStupidText Slice 717 parts A and C hold the rule and its tests).
 - [ ] **G3.** Books: every book's `hi` translation and Gemini audio.
 - [ ] **G4.** Store listing `hi.md` (Play `hi-IN`, App Store `hi`, Microsoft `hi-in`), worker allow-lists.
 

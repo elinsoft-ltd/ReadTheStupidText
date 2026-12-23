@@ -1,15 +1,15 @@
 ### Slice 717 — Dino: Chinese books play with no voice on every app older than 1.149.9
 **Product:** Dino
 
-*Planned (new 2026-12-23, owner ask; no outside waits). Live now: do item 1 first, it reaches phones without an app update.*
+*Planned (new 2026-12-23, owner ask; no outside waits). Live now: do part A first, it reaches phones without an app update. Extended 2026-12-23 on the owner's second message: limits of 50, Korean and Hindi last.*
 
 **Untried:** the cause is read from the code and the live list; it has not been reproduced on a device.
 
-**Touches:** `worker/stories.ts`, `worker/stories*.test.mjs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `tests/Dino/DinoReader.Tests/**`, `worker/CLAUDE.md`
+**Touches:** `worker/stories.ts` (over 20 lines), `worker/stories*.test.mjs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `worker/CLAUDE.md` (under 20 lines), `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `tests/Shared/Shared.Tests/**` (under 20 lines)
 
 **Migrations:** none
 
-**Overlaps:** Slice 664 part G (Hindi) adds the 22nd audio language: item 1 merges before it publishes.
+**Overlaps:** Slice 664 part G (Hindi) adds the 22nd audio language: part A merges before it publishes.
 
 **Why.** Owner, 2026-12-23: "why we have cases you say with no sound?", then "cant u add a silce to the plan?". Two new Android users that day read in Chinese with no narration: Hong Kong on 1.140.4 (session `1df094c767e52dfe84ee629743e8af49`) and Malaysia on 1.148.0 (`58d3e83f6e6143d5d204486d8eabe2c8`). Both logged `premade_audio:no_pack` on every book they opened and no `audio_pack_download` at all, while the book packages arrived. The Malaysian user left the book after 8 seconds.
 
@@ -23,30 +23,65 @@
 - Last `zh` pack download in `dino_usage` is 2026-12-20. Korean, the 21st language, merged 2026-12-22T13:46Z (#2291), and a store publish run succeeded at 20:49Z (51164725061). Likely the moment it broke, not proven.
 - Korean ships first in 1.149.9, the same release as the limit of 40. No app with the limit of 20 can use it, so listing it last costs nobody anything.
 
+**Owner, 2026-12-23 (second message, in the planning session):** "make sure the plan address both the quick fix and the long time fix with app expecting up to 50 languages! Also, the list of languages would be 22 I assume, make sure the 2 new languages would land at the end of the list."
+
+**More code facts** (read 2026-12-23, `origin/main` b9bed98fa)
+
+- Three limits stand at 40 today: `StoreCatalog.MaxTitleLanguages` (`StoreCatalog.cs:115`), and in `worker/stories.ts` the titles, blurbs and credits limit (`:98`) and `MAX_AUDIO_LANGUAGES` (`:116`).
+- The app's own language order is the `AppLanguage` enum: en fa fr es pt zh ar ru ja da fi sv nb nl de it pl uk **ko** ro tr. Korean is place 19, before Romanian and Turkish, though it merged last. Hindi is not in yet; it will be number 22.
+- The same order is copied in `worker/events/lists.ts:37`. `site/dino/books.html:216` has its own order with ko, ro, tr last. `worker/sonos-link.ts:42` and `tools/dino/sonos-subscribe/subscribe_clips.py:38` are alphabetical and stay so.
+- No other count limit, bit mask or fixed-size per-language array was found by search (not a full read).
+
 **Decisions**
 
 - Decided by this session: fix the order in the Worker first. It reaches every installed app at once, with no store review.
 - Decided by this session: the Worker's order rule is by language, not by app version. Nothing new is sent by the app.
+- Owner, 2026-12-23: the app and the Worker accept up to 50 languages.
+- Owner, 2026-12-23: the two new languages (Korean, Hindi) are at the end of the list.
+- Decided by this session: "the list" is both the Worker's per-language maps and the list the app shows. If the chosen language is saved on the phone by its place in the enum, only the shown order changes and the enum numbers stay, so nobody's saved language flips.
 
 **Work items**
 
-- [ ] **1.** Worker: in `toListItem`, every per-language map (`audio`, `previewAudio`, `titles`, `creditsByLanguage`, `blurbs`) lists the languages older apps know first, and the languages first shipped with the limit of 40 last (`ko` now, `hi` when it comes). One named list and one ordering function; an unknown new language also goes last.
-- [ ] **2.** Worker test: with all 21 languages, and again with `hi` added, the first 20 `audio` keys hold every language that an app up to 1.149.8 supports (`en ar da de es fa fi fr it ja nb nl pl pt ro ru sv tr uk zh`). This test must fail on today's order.
-- [ ] **3.** App: `AudioOf` drops unsupported languages before it counts, as the text maps already do, so a language this app does not know can never push out one it does. Audio gets its own limit name instead of borrowing the titles one. If a limit is ever hit, report it as a fallback instead of dropping it silently.
-- [ ] **4.** App test: a list with 45 languages, most of them unknown, still gives the `zh` pack. A test ties the app's and the Worker's limits to the number of languages in `AppLanguage`, so adding a language past a limit fails the build.
-- [ ] **5.** Check that a phone that already has silent books recovers by itself: after item 1 is live, the next launch or opening the book downloads the `zh` pack (`PackRepair`, `ShelfAudioPacks`). If it does not, fix that here.
-- [ ] **6.** `worker/CLAUDE.md`: one line on the order rule, for whoever adds the next language.
+**A. The Worker lists the languages older apps know first (the quick fix)**
+**Touches, part A:** `worker/stories.ts` (over 20 lines), `worker/stories*.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines)
+**Waits for:** none
+
+- [ ] **A1.** Worker: in `toListItem`, every per-language map (`audio`, `previewAudio`, `titles`, `creditsByLanguage`, `blurbs`) lists the languages older apps know first, and the languages first shipped with the limit of 40 last (`ko` now, `hi` when it comes). One named list and one ordering function; an unknown new language also goes last.
+- [ ] **A2.** Worker test: with all 21 languages, and again with `hi` added, the first 20 `audio` keys hold every language that an app up to 1.149.8 supports (`en ar da de es fa fi fr it ja nb nl pl pt ro ru sv tr uk zh`). This test must fail on today's order.
+- [ ] **A3.** Worker: both limits in `worker/stories.ts` go from 40 to 50, under one named constant. A test with 50 languages passes all 50 through.
+- [ ] **A4.** `worker/CLAUDE.md`: one line on the order rule and the limit of 50, for whoever adds the next language.
+
+**B. The app counts only languages it knows, and takes up to 50**
+**Touches, part B:** `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
+**Waits for:** none
+
+- [ ] **B1.** App: `AudioOf` drops unsupported languages before it counts, as the text maps already do, so a language this app does not know can never push out one it does. Audio gets its own limit name instead of borrowing the titles one. If a limit is ever hit, report it as a fallback instead of dropping it silently.
+- [ ] **B2.** App: the titles limit and the new audio limit are 50.
+- [ ] **B3.** App test: a list with 45 languages, most of them unknown, still gives the `zh` pack; a list with 50 known-shaped entries is read in full. A test ties the app's and the Worker's limits to the number of languages in `AppLanguage`, so adding a language past a limit fails the build.
+- [ ] **B4.** Check that a phone that already has silent books recovers by itself: after part A is live, the next launch or opening the book downloads the `zh` pack (`PackRepair`, `ShelfAudioPacks`). If it does not, fix that here.
+
+**C. Korean and Hindi are last in the list the app shows**
+**Touches, part C:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `tests/Shared/Shared.Tests/**` (under 20 lines)
+**Waits for:** none
+
+- [ ] **C1.** Read how the chosen language is saved on the phone and sent in usage events (by name or by enum number), and write the answer here. By name: move `Ko` to the end of the enum. By number: keep the numbers and order the shown list by a named display order.
+- [ ] **C2.** The language list in the app shows Korean after Turkish, on Android, iOS and Windows. `worker/events/lists.ts` and `site/dino/books.html` follow the same order.
+- [ ] **C3.** A test fixes the rule: a language added to `AppLanguage` is last in the shown list, and the 20 languages of apps up to 1.149.8 keep their order.
+
+Slice 664 part G now says Hindi is appended last (edited in the same plan change).
 
 **Device check (the S21 is connected, owner 2026-12-23)**
 
 - Only the dev app `uk.sirous.dinoreader.dbg`, through `tools/phone/run-checks.ps1` or `run-flows.ps1`. Never clear or uninstall the store app `uk.sirous.dinoreader`: it may hold family recordings.
-- Before item 1 is live: a build from `dino-v1.148.0`, clean first run, Chinese picked, opens The Three Little Pigs with no `zh` pack. After item 1 is live: the same build downloads it and plays.
+- Before part A is live: a build from `dino-v1.148.0`, clean first run, Chinese picked, opens The Three Little Pigs with no `zh` pack. After part A is live: the same build downloads it and plays.
 - How the language is chosen should not matter. The earlier idea that a regional tag (`zh-HK`) was the cause does not hold: `BundledTranslations.Key` already reduces it to `zh`.
 
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green, with the new Worker test in it.
 - After the Worker deploy: in the live `/api/stories`, `zh` is within the first 20 `audio` keys of every book.
+- Every book in the live `/api/stories` still lists all its languages after the limit change (none cut at 40 or 50).
+- The language list on the S21 dev app and an iOS simulator build ends with Turkish, Korean.
 - Ninjalog, the week after: `index=dino_usage language=zh name=audio_pack_download detail=done` has rows again on versions below 1.149.9, and `detail="premade_audio:no_pack" language=zh` has none from new sessions.
 
 **Not in this slice**
