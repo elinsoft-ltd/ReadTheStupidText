@@ -1,7 +1,7 @@
 ### Slice 705 — The tools self-tests fit inside their time limits, and GitHub's passes are used so the PC does not repeat them
 **Product:** Shared
 
-*In progress (new 2026-12-22; part B added the same day, owner ask; no outside waits): part A items A3 and A4 merged as PR #2384 (21d9e6906), A5 done (#2314); open A1, A2 (need a PC with no other test run) and part B.*
+*In progress (new 2026-12-22; part B added the same day, owner ask; no outside waits): part A items A3 and A4 merged as PR #2384 (21d9e6906), A5 done (#2314); open A1, A2 (measured through `test-map.mjs run`, which holds the PC-wide test lock; no wait for a free PC, owner 2026-12-23) and part B.*
 
 **Untried:** none
 
@@ -23,7 +23,7 @@
 
 *2026-12-22: Slice 699 part E (PR #2363) already split `tools-selftests` into 12 groups and raised the CI `selftests` job limit from 15 to 25 minutes. Still to do: measure and prove (A1 and A4), and split again any group A1 shows is still too close to the limit. `tools-selftests-phone-pwsh` took 555 s of the 600 s cap.*
 
-- [ ] **A1.** Measure the time of each step in both shells, on this PC with no other test run going and on GitHub. GitHub is 3 to 6 times faster than the best PC times seen (flow lint in `pwsh`: 45 to 52 s there, 289 s to over 600 s here); write here why, or that the cause was not found.
+- [ ] **A1.** Measure the time of each step in both shells, on this PC and on GitHub. On the PC, measure through `node .github/scripts/test-map.mjs run --group <name>` (one group per run; the seconds are in the run log): it holds the PC-wide test lock (`run-suite.lock`, in this repo since Slice 707 part A, PR #2407), so no other test run of either repo goes at the same time. Other test runs waiting on the PC are no reason to skip A1 (owner, 2026-12-23: 705a does not wait for a free PC); never measure by calling `Invoke-CiStep` directly, which is outside the lock. Other load (builds, emulators, sessions) is written beside the numbers, not waited out. GitHub is 3 to 6 times faster than the best PC times seen (flow lint in `pwsh`: 45 to 52 s there, 289 s to over 600 s here); write here why, or that the cause was not found.
 - [ ] **A2.** Split the group (several test-map groups, or one per shell) so each part finishes well under 600 s locally. Update the `.claude/test-map.json` lines and keep the `test_map` drift test green. No step is dropped. (First split done by Slice 699 part E; open for the groups A1 finds too slow.)
 - [x] **A3.** Split the CI job (preferred) or raise its limit, so the `powershell` leg has headroom. (Limit raised to 25 minutes by Slice 699 part E; read A1's GitHub times before splitting further.)
 - [x] **A4.** Prove it: a local test-map run passes and the CI job is green, with the times quoted here.
@@ -52,7 +52,7 @@
 - **Still over the limit on a fully busy PC, not fixable by grouping:** `test-build-key` and `test-no-build` are one step each. `test-no-build.ps1` asserted that each of its `-NoBuild` calls ends within 180 s, and under load `run-flows -NoBuild` missed it (the `powershell` FAIL above). The bound is now 420 s and only guards against a real build or a hang. The time is the flow lint `run-flows.ps1` runs first, not input hashing: measured 2026-12-22, `run-flows -NoBuild` took 194.9 s under `powershell` (192.9 s for `lint-flows.ps1` alone) and 74.6 s under `pwsh` (lint alone 99.3 s).
 - **A4, local half passed** (2026-12-22): a full `test-map.mjs run` of this diff (record `reviews/s705a-tests.json`) passed every group it picked, on a PC that had 16 node processes running (not attributed). Seconds, `powershell`/`pwsh`: `tools-node` 110.6 (one run); `desktop-vm` 16.9/19.6; `emulator-build` 237.7/150.9; `emulator-lint` 136.4/65.4; `emulator-lintselftest` 212.0/165.7; `emulator-nobuild` 147.8/74.8; `emulator-rest` 52.3/56.4; `phone` 56.7/59.8; `phonerun` 26.6/28.8; `root` 49.8/51.8. Earlier the same day, under heavier load, `nobuild` in `powershell` took over 200 s and failed at the old 180 s bound.
 - **A4, CI half passed** (2026-12-22, PR #2384, run 51136594153, head `ecf1d1c8b`): `selftests` (`powershell`) 940 s and (`pwsh`) 488 s, both green, against the 1500 s limit.
-- **Left for A1 and A2:** A1 needs a PC with no other test run going; a session that finds other runs going cannot measure it.
+- **Left for A1 and A2:** both open. Changed 2026-12-23 (owner): A1 no longer waits for a free PC. The 2026-12-22 numbers above were taken before the PC-wide test lock was in this repo (PR #2407, merged 2026-12-23), so A1 is measured again through `test-map.mjs run --group`, as A1 now says.
 
 *From review:* no important finding left open. The one important finding (`reviews/s705a-medium.md` #1: `tools/test-test-targets.ps1` expected 12 self-test groups) is fixed; the two check passes found no important finding.
 
