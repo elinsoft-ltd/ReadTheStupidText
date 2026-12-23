@@ -1,3 +1,5 @@
 {
-  "readers": []
+  "readers": [
+    { "version": 1, "commit": "ddeccf318c3e81a4f3f2b3576dcad415448061e8" }
+  ]
 }

@@ -53,7 +53,7 @@ public sealed class AudioPackStoreTests : IDisposable
         entry.Write(content);
     }
 
-    private static AudioPackInfo Info(byte[] zip, int version = 1) => new(version, zip.Length, "u");
+    private static AudioPackInfo Info(byte[] zip, int version = 1) => CurrentReader.Pack(version, zip.Length, "u");
 
     [Fact]
     public async Task Install_PutsTheWholePackInItsFinalFolder_AndOpenFindsTheClip()
@@ -264,7 +264,7 @@ public sealed class AudioPackStoreTests : IDisposable
 
         Assert.Equal(PackInstall.Failed, await timeout.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None));
         Assert.Equal(PackInstall.Failed, await io.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None));
-        Assert.Equal(PackInstall.Failed, await wrongSize.InstallAsync(Book, "fa", new AudioPackInfo(1, zip.Length + 5, "u"), null, CancellationToken.None));
+        Assert.Equal(PackInstall.Failed, await wrongSize.InstallAsync(Book, "fa", CurrentReader.Pack(1, zip.Length + 5, "u"), null, CancellationToken.None));
 
         Assert.NotEqual(PackFailureKind.Size, timeout.LastFailure(Book, "fa")!.Value);
         Assert.NotEqual(PackFailureKind.Size, io.LastFailure(Book, "fa")!.Value);
@@ -425,7 +425,7 @@ public sealed class AudioPackStoreTests : IDisposable
         byte[] zip = Zip();
         AudioPackStore store = Store(new FakeFetcher(zip));
 
-        PackInstall result = await store.InstallAsync(Book, "fa", new AudioPackInfo(1, zip.Length + 5, "u"), null, CancellationToken.None);
+        PackInstall result = await store.InstallAsync(Book, "fa", CurrentReader.Pack(1, zip.Length + 5, "u"), null, CancellationToken.None);
 
         Assert.Equal(PackInstall.Failed, result);
         Assert.Null(store.InstalledVersion(Book, "fa"));
@@ -490,7 +490,7 @@ public sealed class AudioPackStoreTests : IDisposable
     {
         byte[] zip = Zip();
 
-        PackInstall result = await Store(new FakeFetcher(zip)).InstallAsync(Book, "fa", new AudioPackInfo(1, null, "u"), null, CancellationToken.None);
+        PackInstall result = await Store(new FakeFetcher(zip)).InstallAsync(Book, "fa", CurrentReader.Pack(1, null, "u"), null, CancellationToken.None);
 
         Assert.Equal(PackInstall.Installed, result);
     }
@@ -512,7 +512,7 @@ public sealed class AudioPackStoreTests : IDisposable
     [Fact]
     public async Task Install_NotInTheStore_IsNotFound_AndNotRetriedAsAFailure()
     {
-        PackInstall result = await Store(new FakeFetcher(null) { Throw = new AudioPackNotFoundException("u") }).InstallAsync(Book, "fa", new AudioPackInfo(1, 10, "u"), null, CancellationToken.None);
+        PackInstall result = await Store(new FakeFetcher(null) { Throw = new AudioPackNotFoundException("u") }).InstallAsync(Book, "fa", CurrentReader.Pack(1, 10, "u"), null, CancellationToken.None);
 
         Assert.Equal(PackInstall.NotFound, result);
     }
@@ -1021,7 +1021,7 @@ public sealed class AudioPackStoreTests : IDisposable
         byte[] zip = Zip();
         AudioPackStore store = Store(new FakeFetcher(zip) { Throw = new IOException("disk is full") });
 
-        PackInstall result = await store.InstallAsync(Book, "fa", new AudioPackInfo(1, zip.Length, "https://packs.example/fa.zip"), null, CancellationToken.None);
+        PackInstall result = await store.InstallAsync(Book, "fa", CurrentReader.Pack(1, zip.Length, "https://packs.example/fa.zip"), null, CancellationToken.None);
 
         Assert.Equal(PackInstall.Failed, result);
         Assert.Contains(_log, line => line.Contains("failed") && line.Contains("IOException; url=https://packs.example/fa.zip") && !line.Contains("disk is full"));

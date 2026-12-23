@@ -8,10 +8,10 @@ public sealed class StoreEveryFieldFixtureTests
 {
     private const string Id = "0123456789abcdef0123456789abcdef";
 
-    private const string EveryField = $$$"""
+    private static readonly string EveryField = $$$"""
         {"stories":[{"id":"{{{Id}}}","title":"Bear","language":"en","schemaVersion":1,"version":3,"pageCount":12,"minutes":5,"coverUrl":"/api/stories/x/cover?v=3",
         "downloadUrl":"/api/stories/x/download?v=3","credits":"Told by A","creditsByLanguage":{"fa":"B"},"ageMin":3,"ageMax":6,"author":"Anon",
-        "titles":{"fa":"Khers"},"audio":{"fa":{"version":2,"bytes":1234,"url":"/a/fa?v=2"}},"tags":["Popular","KidsFavourite","New"],"bytes":4096}]}
+        "titles":{"fa":"Khers"},"audio":{"fa":{"version":2,"bytes":1234,"url":"/a/fa?v=2"{{{CurrentReader.Fields}}}}},"tags":["Popular","KidsFavourite","New"],"bytes":4096}]}
         """;
 
     // The old badge: Tag was a bindable property whose change handler ran Refresh(), and Refresh() assigned the AutomationId.
@@ -44,7 +44,7 @@ public sealed class StoreEveryFieldFixtureTests
         Assert.Equal(6, item.AgeMax);
         Assert.Equal("Anon", item.Author);
         Assert.Equal("Khers", item.TitleIn("fa"));
-        Assert.Equal(new AudioPackInfo(2, 1234, "/a/fa?v=2"), item.AudioIn("fa"));
+        Assert.Equal(CurrentReader.Pack(2, 1234, "/a/fa?v=2"), item.AudioIn("fa"));
         Assert.Equal(4096, item.Bytes);
         Assert.Equal([StoreTag.New, StoreTag.KidsFavourite, StoreTag.Popular], item.TagList);
     }

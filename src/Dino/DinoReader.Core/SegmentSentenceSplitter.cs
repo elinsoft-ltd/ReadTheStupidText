@@ -21,21 +21,21 @@ public sealed record SplitSegment(Segment Segment, int TextStart, bool Introduce
 public static class SegmentSentenceSplitter
 {
     public static IReadOnlyList<SplitSegment> Split(IReadOnlyList<Segment> segments, string story,
-        IReadOnlyList<SentenceSpan> sentences)
+        IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts = null)
     {
         var result = new List<SplitSegment>();
         foreach (Segment segment in segments)
         {
-            AddPieces(result, segment, story, sentences);
+            AddPieces(result, segment, story, sentences, pageStarts);
         }
 
         return result;
     }
 
-    private static void AddPieces(List<SplitSegment> result, Segment segment, string story, IReadOnlyList<SentenceSpan> sentences)
+    private static void AddPieces(List<SplitSegment> result, Segment segment, string story, IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts)
     {
         int textStart = SegmentTextLocator.TextStart(story, segment);
-        List<int> cuts = IsExactSlice(story, segment, textStart) ? CutsIn(sentences, textStart, textStart + segment.Text.Length) : [];
+        List<int> cuts = IsExactSlice(story, segment, textStart) ? CutsIn(sentences, pageStarts, textStart, textStart + segment.Text.Length) : [];
         if (cuts.Count == 0)
         {
             result.Add(new SplitSegment(segment, textStart));
@@ -74,8 +74,8 @@ public static class SegmentSentenceSplitter
         segment.Text.Length > 0 && textStart >= 0 && textStart + segment.Text.Length <= story.Length
         && string.CompareOrdinal(story, textStart, segment.Text, 0, segment.Text.Length) == 0;
 
-    // The sentence starts strictly inside the text range (the first sentence start at its edge is no cut).
-    private static List<int> CutsIn(IReadOnlyList<SentenceSpan> sentences, int from, int to)
+    // The sentence starts strictly inside the text range (the first sentence start at its edge is no cut), and, Slice 695, the page starts there: a page turn ends a sentence, so the next page's words start a piece of their own.
+    private static List<int> CutsIn(IReadOnlyList<SentenceSpan> sentences, IReadOnlyList<int>? pageStarts, int from, int to)
     {
         var cuts = new List<int>();
         for (int i = FirstStartAfter(sentences, from); i < sentences.Count && sentences[i].Start < to; i++)
@@ -83,7 +83,7 @@ public static class SegmentSentenceSplitter
             cuts.Add(sentences[i].Start);
         }
 
-        return cuts;
+        return cuts.Concat((pageStarts ?? []).Where(p => p > from && p < to)).Distinct().Order().ToList();
     }
 
     private static int FirstStartAfter(IReadOnlyList<SentenceSpan> sentences, int position)

@@ -6,7 +6,7 @@ namespace DinoReader.Tests;
 public sealed class AudioPackDueTests
 {
     private static StoreItem Book(string language, params string[] packs) =>
-        new("a", "A", language, 1, 1, 5, 3, null, "https://x/a", Audio: packs.ToDictionary(p => p, p => new AudioPackInfo(1, 1000, $"https://x/a-{p}.zip")));
+        new("a", "A", language, 1, 1, 5, 3, null, "https://x/a", Audio: packs.ToDictionary(p => p, p => CurrentReader.Pack(1, 1000, $"https://x/a-{p}.zip")));
 
     [Fact]
     public void A_french_and_farsi_family_asks_for_exactly_french_and_farsi_for_an_english_book()

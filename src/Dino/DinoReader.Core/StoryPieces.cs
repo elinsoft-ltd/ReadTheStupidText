@@ -16,11 +16,11 @@ public static class StoryPieces
         string text = story.Text;
         if (wholePieces)
         {
-            return FromWholePiece(SegmentSentenceSplitter.Split(resolved.Segments, text, sentences), fromPosition);
+            return FromWholePiece(SegmentSentenceSplitter.Split(resolved.Segments, text, sentences, story.PageStarts()), fromPosition);
         }
 
         IReadOnlyList<Segment> segments = SegmentSlicer.From(resolved.Segments, text, fromPosition);
-        return SegmentSentenceSplitter.Split(segments, text, sentences);
+        return SegmentSentenceSplitter.Split(segments, text, sentences, story.PageStarts());
     }
 
     /// <summary>The pieces from the one that holds <paramref name="fromPosition"/> on, that piece whole: a bundled translation is keyed

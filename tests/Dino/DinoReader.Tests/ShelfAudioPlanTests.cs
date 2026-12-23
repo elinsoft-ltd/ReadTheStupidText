@@ -13,12 +13,12 @@ public sealed class ShelfAudioPlanTests
         var audio = new Dictionary<string, AudioPackInfo>();
         if (farsiPack is { } fa)
         {
-            audio[Farsi] = new AudioPackInfo(fa, 1000, $"https://x/{id}-fa.zip");
+            audio[Farsi] = CurrentReader.Pack(fa, 1000, $"https://x/{id}-fa.zip");
         }
 
         if (swedishPack is { } sv)
         {
-            audio["sv"] = new AudioPackInfo(sv, 1000, $"https://x/{id}-sv.zip");
+            audio["sv"] = CurrentReader.Pack(sv, 1000, $"https://x/{id}-sv.zip");
         }
 
         return new StoreItem(id, title, English, 1, 1, 5, 3, null, "https://x/" + id, Titles: titles, Audio: audio.Count == 0 ? null : audio);
@@ -126,9 +126,9 @@ public sealed class ShelfAudioPlanTests
         var family = StoryLanguageSet.Create("fr", ["fa"]);
         StoreItem book = Book("a", "A", farsiPack: 1) with { Audio = new Dictionary<string, AudioPackInfo>
         {
-            ["fa"] = new AudioPackInfo(1, 1000, "https://x/a-fa.zip"),
-            ["fr"] = new AudioPackInfo(1, 1000, "https://x/a-fr.zip"),
-            ["en"] = new AudioPackInfo(1, 1000, "https://x/a-en.zip"),
+            ["fa"] = CurrentReader.Pack(1, 1000, "https://x/a-fa.zip"),
+            ["fr"] = CurrentReader.Pack(1, 1000, "https://x/a-fr.zip"),
+            ["en"] = CurrentReader.Pack(1, 1000, "https://x/a-en.zip"),
         } };
 
         string[] asked = [.. family.All.SelectMany(lang => ShelfAudioPlan.For([book], Shelf("a"), lang, Installed(), English).Needed.Select(n => BundledTranslations.Key(lang)))];

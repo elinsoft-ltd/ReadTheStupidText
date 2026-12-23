@@ -11,7 +11,7 @@ public sealed class BookTextCurrencyTests
 
     private static StoreItem Book(string id, int version, int farsiPack)
     {
-        var audio = new Dictionary<string, AudioPackInfo> { ["fa"] = new AudioPackInfo(farsiPack, 1000, $"https://x/{id}-fa.zip") };
+        var audio = new Dictionary<string, AudioPackInfo> { ["fa"] = CurrentReader.Pack(farsiPack, 1000, $"https://x/{id}-fa.zip") };
         return new StoreItem(id, id, "en", 1, version, 5, 3, null, "https://x/" + id, Audio: audio);
     }
 
