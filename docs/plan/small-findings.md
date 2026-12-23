@@ -163,3 +163,9 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - tools/test-test-targets.ps1:53 No assertion checks that a changed `SKILL.md` picks only `skill-size` (reviews/s707b-high.md #5)
 - docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:47 The "left unnamed on purpose" list omits the font licence `.txt` files (reviews/s707b-high.md #6)
 - tools/test-test-targets.ps1:54 A space was lost in `) +$downloadHold` (reviews/s707b-high.md #7)
+
+### Slice 711: Dino: the store book job finishes, and keeps what it has done
+- .github/scripts/publish-store-books.mjs:1916 a paid starter that is not published in a run no longer gets its public files cleaned (reviews/s711b-high.md #3)
+- .github/workflows/dino-store.yml:131 the comment says the book builder is built in a step with no secrets, which is not so (reviews/s711b-high.md #5)
+- .github/scripts/publish-store-books.mjs:1922 `publishByBook` is over the project's method length (reviews/s711b-high.md #6)
+- .github/scripts/publish-store-books.mjs:1883 the public log no longer says why a book was skipped, a pack failed or BookBuilder crashed (reviews/s711b-check.md #1)
