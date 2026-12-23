@@ -186,3 +186,12 @@ test('the real list: no line for a file under .github/ names a whole test projec
     }
     assert.deepEqual(bad, []);
 });
+
+test('the real list: dino-no-test-books holds only NoBundledBooksTests, and every workflow line that picks a Dino group runs it (Slice 707 C review)', () => {
+    const { rules, groups: named } = realList();
+    assert.match(named['dino-no-test-books']?.command ?? '', /^dotnet test \S+\.csproj --filter-class "DinoReader\.Tests\.NoBundledBooksTests"$/);
+    for (const rule of rules.filter((r) => r.path.startsWith('.github/workflows/'))) {
+        const runs = [...(rule.run ?? []), ...(rule.only ?? [])];
+        if (!['.github/workflows/tools-selftests.yml', '.github/workflows/packs.yml'].includes(rule.path) && runs.includes('scripts-node')) assert.ok(runs.includes('dino-no-test-books'), rule.path);
+    }
+});

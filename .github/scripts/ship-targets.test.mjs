@@ -1090,3 +1090,15 @@ test('the release workflows: own concurrency group per product, a dispatch trigg
     assert.match(shared, /^on:\r?\n  workflow_call:/m);
     assert.doesNotMatch(shared, /^  (push|workflow_dispatch):/m);
 });
+
+// Slice 707 C review: DinoReader.Tests.NoBundledBooksTests reads every file under .github/ (except scripts/ and CLAUDE.md), so a workflow that starts dinoreader.yml must still run that class.
+test('every workflow file that starts dinoreader.yml still starts the dino test job through a small group', () => {
+    const workflows = readPullRequestPaths('dinoreader.yml').filter((path) => /^\.github\/workflows\/[^*]+\.yml$/.test(path) && path !== '.github/workflows/dinoreader.yml');
+    assert.ok(workflows.length >= 7, 'the paths name the workflows');
+    for (const file of workflows) {
+        const picked = pickGroups([file]).groups;
+        assert.ok(picked.some((entry) => entry.group === 'dino-no-test-books'), `${file} picks dino-no-test-books`);
+        assert.equal(jobsFor([file]).dinotests, true, file);
+        assert.ok(!picked.some((entry) => entry.group === 'dino-tests'), `${file} never runs the whole Dino project`);
+    }
+});
