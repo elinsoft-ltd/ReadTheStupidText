@@ -125,7 +125,7 @@ const SUITE_CASES = [
     ['a change to the Dino tests alone picks dino-tests only', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], { ...NO_JOBS, dinotests: true }],
     ['a change to the shared tests picks both shared groups', ['tests/Shared/Shared.Tests/X.cs'], { ...NO_JOBS, shared: true, sharedwindows: true }],
     ['a change to the shared Windows tests picks only shared-windows-tests', ['tests/Shared/Shared.Windows.Tests/X.cs'], { ...NO_JOBS, sharedwindows: true }],
-    ['the pin checker picks the shared groups', ['.github/scripts/check-sherpa-pins.mjs'], { ...NO_JOBS, shared: true, sharedwindows: true }],
+    ['the pin checker picks the shared groups', ['.github/scripts/check-sherpa-pins.mjs'], { ...NO_JOBS, shared: true }],
     ['a file the list does not know picks every group (fail closed)', ['zzz-unknown-top-level-folder/x.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: true }],
     ['Markdown picks nothing', ['src/Shared/Sirous.Reading.Application/CLAUDE.md'], NO_JOBS],
     ['a git-ignored book file picks nothing (its line is optional, Slice 699 part C)', ['content/dino/a/audio/fa/x.m4a'], NO_JOBS],
@@ -1089,4 +1089,16 @@ test('the release workflows: own concurrency group per product, a dispatch trigg
     assert.doesNotMatch(shared, /^concurrency:/m, 'release-shared.yml has no group of its own (a group shared with its caller would cancel the caller)');
     assert.match(shared, /^on:\r?\n  workflow_call:/m);
     assert.doesNotMatch(shared, /^  (push|workflow_dispatch):/m);
+});
+
+// Slice 707 C review: DinoReader.Tests.NoBundledBooksTests reads every file under .github/ (except scripts/ and CLAUDE.md), so a workflow that starts dinoreader.yml must still run that class.
+test('every workflow file that starts dinoreader.yml still starts the dino test job through a small group', () => {
+    const workflows = readPullRequestPaths('dinoreader.yml').filter((path) => /^\.github\/workflows\/[^*]+\.yml$/.test(path) && path !== '.github/workflows/dinoreader.yml');
+    assert.ok(workflows.length >= 7, 'the paths name the workflows');
+    for (const file of workflows) {
+        const picked = pickGroups([file]).groups;
+        assert.ok(picked.some((entry) => entry.group === 'dino-no-test-books'), `${file} picks dino-no-test-books`);
+        assert.equal(jobsFor([file]).dinotests, true, file);
+        assert.ok(!picked.some((entry) => entry.group === 'dino-tests'), `${file} never runs the whole Dino project`);
+    }
 });

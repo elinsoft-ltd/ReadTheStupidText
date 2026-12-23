@@ -176,3 +176,22 @@ test('the area check runs on every pull request', () => {
 test('the real list: no command is too long for the Windows shell', () => {
     for (const [group, { command }] of Object.entries(realList().groups)) assert.ok((command ?? '').length < 8000, group);
 });
+
+test('the real list: no line for a file under .github/ names a whole test project', () => {
+    const { rules, groups: named } = realList();
+    const whole = (group) => /dotnet test\s+\S+\.csproj\s*$/.test((named[group]?.command ?? '').trim());
+    const bad = [];
+    for (const rule of rules.filter((r) => r.path.startsWith('.github/') && r.path !== '.github/**')) {
+        for (const group of [...(rule.run ?? []), ...(rule.only ?? []), ...(rule.add ?? [])]) if (whole(group)) bad.push(`${rule.path} -> ${group}`);
+    }
+    assert.deepEqual(bad, []);
+});
+
+test('the real list: dino-no-test-books holds only NoBundledBooksTests, and every workflow line that picks a Dino group runs it (Slice 707 C review)', () => {
+    const { rules, groups: named } = realList();
+    assert.match(named['dino-no-test-books']?.command ?? '', /^dotnet test \S+\.csproj --filter-class "DinoReader\.Tests\.NoBundledBooksTests"$/);
+    for (const rule of rules.filter((r) => r.path.startsWith('.github/workflows/'))) {
+        const runs = [...(rule.run ?? []), ...(rule.only ?? [])];
+        if (!['.github/workflows/tools-selftests.yml', '.github/workflows/packs.yml'].includes(rule.path) && runs.includes('scripts-node')) assert.ok(runs.includes('dino-no-test-books'), rule.path);
+    }
+});

@@ -44,15 +44,24 @@
 - [ ] **B6.** Measured and written here, before and after the copy: `test-map.mjs pick --files` for (a) one stray `tmp.log` beside one changed `Store*.cs` file, (b) `site/dino/icon.png`, (c) one new `.png` under `docs/store-listings/screenshots/` that no line names, (d) one `.claude/skills/<name>/SKILL.md`. Expected after: (a) only the store file's groups, (b) the same groups as before, (c) no group, (d) only the skill-size group.
 
 **C. Test runner, workflow and startup files run only their own tests**
-**Touches, part C:** `.claude/test-map.json`, `.github/scripts/test-map-areas.test.mjs`
+**Touches, part C:** `.claude/test-map.json`, `.github/scripts/test-map-areas.test.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/scripts/test-map-selftests.test.mjs`
 **Waits for:** none
 
 Owner, 2026-12-22: "changing a test runner, is as changing start file or main. My rule clearly was that changing these files should only cause unit tests of them to run". The rule is from 2026-12-21 (Slice 699 part E), and there it reached only `MauiProgram.cs` and `Registration/*.cs`. ClaudeSkills got the same fix in its Slice 559 part H.
 
-- [ ] **C1.** `.github/scripts/ship-targets.mjs`, `.github/workflows/tests.yml` and every other workflow and CI script line that names `dino-tests`, `shared-tests` or `shared-windows-tests` runs `scripts-node` only, plus a small group holding just the tests that read that file by name where such tests exist. `.github/workflows/tools-selftests.yml` and `tools/test-targets.ps1` run their own self-tests, not all 18 self-test groups.
-- [ ] **C2.** `src/Dino/DinoReader.App/App.xaml.cs` is read for behaviour first: what is wiring follows the `MauiProgram.cs` line; if it holds behaviour, the tests of that behaviour are named one by one.
-- [ ] **C3.** A test fails when a line for a file under `.github/` names a whole test project.
-- [ ] **C4.** Measured with `pick --files`, before (2026-12-22): `tools/test-targets.ps1` 19 groups, `tools-selftests.yml` 19, `ship-targets.mjs` 4, `tests.yml` 4, `App.xaml.cs` 3. After: written here.
+- [x] **C1.** `.github/scripts/ship-targets.mjs`, `.github/workflows/tests.yml` and every other workflow and CI script line that names `dino-tests`, `shared-tests` or `shared-windows-tests` runs `scripts-node` only, plus a small group holding just the tests that read that file by name where such tests exist. `.github/workflows/tools-selftests.yml` and `tools/test-targets.ps1` run their own self-tests, not all 18 self-test groups.
+  - Found by a search of the test sources (2026-12-23). `ship-targets.mjs`, `tests.yml` and the other workflow and CI script lines are named only by node tests of `scripts-node` (`ship-targets.test.mjs`, `test-map-selftests.test.mjs`, `check-called-workflow-permissions.test.mjs`); one C# test reads them without naming them: `NoBundledBooksTests.No_CI_workflow_or_store_build_script_sets_DinoTestBooks` walks every file under `.github/` except `scripts/` and `CLAUDE.md` (cloud review finding 1, 2026-12-23). New group `dino-no-test-books` (just that class, 5 test cases) is on every workflow line that used to pick `dino-tests` (`store-submit`, `dinoreader-android`, `dinoreader-ios`, `dinoreader-windows`, `tests`, `dinoreader`, `release-shared`, `release-dino`), so a workflow edit starts the `dinotests` job through that small group (never the whole project), as before. Not covered, needs `dinoreader.yml` `pull_request.paths` (outside this part's files): `packs.yml`, `tools-selftests.yml`, the other workflows, `.github/actions/**`, `.github/licenses/**`, `actionlint.yaml`, `dependabot.yml` never started that job (before or after); the guard test runs only when something else starts the job. Everything else in the finding is as before: they run `scripts-node` only.
+  - New group `shared-sherpa-pins` holds `SherpaVersionPinTests` (it runs `check-sherpa-pins.mjs` by name; 3 test cases). That file's line runs it plus `scripts-node`.
+  - New group `shared-packs-workflow` holds `NorwegianVoicesTests`, `NordicLanguageTests` and `PiperTokensTests` (they read `packs.yml` by name; 52 test cases). That file's line runs it plus `scripts-node`.
+  - `tools-selftests.yml` is read by `tools/run-selftests-ci-form.ps1`, whose self-test `tools/test-run-selftests-ci-form.ps1` is in the root self-test groups; `tools/test-targets.ps1` has its self-test `tools/test-test-targets.ps1` in the same groups. Both lines run `tools-selftests-root-powershell` and `tools-selftests-root-pwsh` (the workflow also `scripts-node`).
+  - Two tests outside this part's Touches held the old rule and were changed on the owner's word ("fix it", 2026-12-23): `test-map-selftests.test.mjs` (a line that picks one self-test group had to pick all 18; the two lines above are now excepted and a new test holds them to the root groups) and `ship-targets.test.mjs` (the pin checker case now expects the `shared` job only, not `sharedwindows`).
+- [x] **C2.** `src/Dino/DinoReader.App/App.xaml.cs` is read for behaviour first: what is wiring follows the `MauiProgram.cs` line; if it holds behaviour, the tests of that behaviour are named one by one.
+  - Read 2026-12-23 (674 lines, class `DinoApp`). It is lifecycle wiring: `CreateWindow` attaches window events to services (`SonosLinkRouter`, `NewBooksPushRouter`, `StoreClient`, `RateReminderHost`, `CrashReporter`, `PackResumeWatcher`, usage flush), and the root page, first-run and update-page methods call classes that have their own tests. No test names `DinoApp`; the only test mention of `App.xaml` is `LocalizedUiTests` leaving it out of a scan. So it follows the `MauiProgram.cs` line: only `dino-wiring`, `dino-scanners`, `shared-guards`.
+- [x] **C3.** A test fails when a line for a file under `.github/` names a whole test project.
+  - `test-map-areas.test.mjs`: "the real list: no line for a file under .github/ names a whole test project" (the catch-all `.github/**` is skipped; it runs `scripts-node`).
+- [x] **C4.** Measured with `pick --files`, before (2026-12-22): `tools/test-targets.ps1` 19 groups, `tools-selftests.yml` 19, `ship-targets.mjs` 4, `tests.yml` 4, `App.xaml.cs` 3. After: written here.
+  - Before, measured again 2026-12-23 on this branch: `tools/test-targets.ps1` 19 (`tools-node` and the 18 self-test groups), `tools-selftests.yml` 19 (`scripts-node` and the 18), `ship-targets.mjs` 4 and `tests.yml` 4 (`dino-tests`, `shared-tests`, `shared-windows-tests`, `scripts-node`), `App.xaml.cs` 3 (`dino-tests`, `shared-dino`, `shared-windows-tests`).
+  - After: `tools/test-targets.ps1` 2 (`tools-selftests-root-powershell`, `tools-selftests-root-pwsh`), `tools-selftests.yml` 3 (those two and `scripts-node`), `ship-targets.mjs` 1 and `tests.yml` 1 (`scripts-node`), `App.xaml.cs` 3 (`dino-wiring`, `dino-scanners`, `shared-guards`).
 
 **Verification.**
 
@@ -61,3 +70,29 @@ Owner, 2026-12-22: "changing a test runner, is as changing start file or main. M
 - Item A2's two real runs.
 - Item B6's four before and after results.
 - One real `test-map.mjs run` in a slice worktree writes a line to the run log with test-case counts for a `dotnet test` group and a `node --test` group.
+
+#### Part C: built (update-docs, 2026-12-23)
+
+**Built.** Test runner, workflow and startup files now run only their own tests (commits 7f9da23, 8255dee, 93f0316, 011ea30). `.claude/test-map.json` lines for `ship-targets.mjs`, the workflows and `tools/test-targets.ps1` no longer name `dino-tests`, `shared-tests` or `shared-windows-tests`. Three new groups: `shared-sherpa-pins` (3 cases), `shared-packs-workflow` (52 cases) and `dino-no-test-books` (5 cases). `App.xaml.cs` follows the `MauiProgram.cs` line. A new test in `test-map-areas.test.mjs` fails when a `.github/` line names a whole test project.
+
+**Changed.** `.claude/test-map.json`, `.github/scripts/test-map-areas.test.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/scripts/test-map-selftests.test.mjs` (the last two outside Touches, on the owner's word "fix it", 2026-12-23). Items C1 to C4 are ticked above with their evidence; the measured before and after for C4 is in item C4.
+
+**Review notes.**
+- Review 1 (high, at 93f0316): 1 important finding. Workflow files no longer ran `NoBundledBooksTests`. Fixed in 011ea30 with the group `dino-no-test-books` on every workflow line that used to pick `dino-tests` (written under C1).
+- Review 2 (medium, at 011ea30): 0 findings.
+- Known, not fixed: (a) `.github/scripts/test-map-areas.test.mjs` around line 183, `whole()` matches only commands ending in `.csproj`, so a whole-project command with extra flags is not flagged. (b) The first C1 evidence about `NoBundledBooksTests` was wrong; the fix in 011ea30 corrects it.
+- Known, unchanged from `main`: files under `.github/` outside `dinoreader.yml`'s `pull_request.paths` do not start the dino job on a pull request.
+- Checks at 011ea30: `test-map.mjs run` on the PC passed (`scripts-node`, 812 cases). The Windows PowerShell self-test group `tools-selftests-root-powershell` was not run.
+
+#### For CLAUDE.md (part C)
+
+- `tests/CLAUDE.md`: a change to a test runner, a workflow or `tools/test-targets.ps1` runs only the tests that read that file (`scripts-node` plus a small group such as `shared-sherpa-pins`, `shared-packs-workflow`, `dino-no-test-books`), never a whole test project; `.github/` list lines naming a whole project fail `test-map-areas.test.mjs`. (Slice 707: docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md)
+
+#### For README.md (part C)
+
+- none
+
+#### Not yet verified (part C)
+
+- [owner] The Windows PowerShell self-test group `tools-selftests-root-powershell` passes at 011ea30 on the PC; it was not run, and the `tools/test-targets.ps1` and `tools-selftests.yml` lines now depend on it.
+- [cloud] A pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.
