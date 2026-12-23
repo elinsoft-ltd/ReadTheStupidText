@@ -176,3 +176,13 @@ test('the area check runs on every pull request', () => {
 test('the real list: no command is too long for the Windows shell', () => {
     for (const [group, { command }] of Object.entries(realList().groups)) assert.ok((command ?? '').length < 8000, group);
 });
+
+test('the real list: no line for a file under .github/ names a whole test project', () => {
+    const { rules, groups: named } = realList();
+    const whole = (group) => /dotnet test\s+\S+\.csproj\s*$/.test((named[group]?.command ?? '').trim());
+    const bad = [];
+    for (const rule of rules.filter((r) => r.path.startsWith('.github/') && r.path !== '.github/**')) {
+        for (const group of [...(rule.run ?? []), ...(rule.only ?? []), ...(rule.add ?? [])]) if (whole(group)) bad.push(`${rule.path} -> ${group}`);
+    }
+    assert.deepEqual(bad, []);
+});
