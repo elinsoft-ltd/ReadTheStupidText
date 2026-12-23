@@ -132,9 +132,10 @@
 | Group | Workflow and job | All or some | Starts it | Marked |
 |---|---|---|---|---|
 | `dino-content` | `tests.yml` `dino-content` | all | S | yes |
-| `shared-tests` | `tests.yml` `shared` | all | S | yes |
+| `shared-tests` | `tests.yml` `shared` | all but the Debug-only classes (`shared-debug-hooks`) | S | yes |
+| `shared-debug-hooks` | none (the job builds Release) | `StallHookTests`, `TestHookCommandTests` are `#if DEBUG`, as are their subjects | never | no, PC |
 | `shared-guards` | `tests.yml` `shared` | all | S | yes |
-| `shared-dino` | `tests.yml` `shared` | all | S | yes |
+| `shared-dino` | `tests.yml` `shared` | all but the Debug-only `TestHookCommandTests`; a Dino file cannot change its result (`Shared.Tests` compiles none), so only the lines with `shared-tests` pick `shared-debug-hooks` | S | yes |
 | `shared-sherpa-pins` | `tests.yml` `shared` | all | S | yes |
 | `shared-packs-workflow` | `tests.yml` `shared` | all | S | yes |
 | `shared-windows-tests` | `tests.yml` `shared-windows` | all | S | yes |
