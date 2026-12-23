@@ -482,6 +482,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 646 | Dino iOS: seven simulator bugs found by Slice 561 | built, merged #2140, #2360 (2026-12-22); items 5 and 6 not reproduced on the simulator, log lines added; screenshots for items 1-4 and 7 and one owner step in unverified.md | #2140, #2360 | | [646](../slices/646-dino-ios-sim-bugs-from-561.md) |
 | 702 | Dino: delete the code nothing calls, together with its tests (about 126 tests; voice flavour, own-book editor leftovers, `ScriptLanguageGuesser`) | built, merged #2390, #2392 (2026-12-22); no device check, only uncalled code and its tests | #2390, #2392 | | [702](../slices/702-dino-delete-uncalled-code-and-its-tests.md) |
 | 687 | Dino: a book with a Farsi word the owner forbade fails the check | built, merged #2395 (05224edd8, 2026-12-23); no app code, no device check | #2395 | | [687](../slices/687-dino-farsi-forbidden-words-check.md) |
+| 695 | Dino: Farsi reads a speaker line written before its quote in the right place, and book titles come from the book | built, merged #2398 (504234625, 2026-12-23); shelf title, heard audio, Android phone and iOS in unverified.md | #2398 | | [695](../slices/695-dino-farsi-speaker-line-before-its-quote.md) |
 
 ## Shared
 
@@ -676,6 +677,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 668 | Feedback loop 2026-12-16-1650: red ClaudeSkills tests, Slice 550 work unsaved, wave-step plan-PR match, brief templates, record gaps (17 items) | built (all 17 items; ClaudeSkills #775, #818, RTST #2201, #2294); two checks left | #2201, #2294 | | [668](../slices/668-feedback-loop-2026-12-16-1650.md) |
 | 674 | Night 2026-12-17-1232 follow-ups: duplicate 669 PR #2164, 648b uncommitted work, stale rows, 480 idle-host slot, 511 publish error | built (items 1-9, docs only); ClaudeSkills PR #832 (Slice 138 D1b) is another repo, still open | #2313 | | [674](../slices/674-night-2026-12-17-1232-follow-ups.md) |
 | 708 | A changed Maestro flow runs only the self-tests that read it | built, merged #2394 (cb3c23a65); tooling only, no device test | #2394 | | [708](../slices/708-maestro-flow-change-picks-only-tests-that-read-it.md) |
+| 703 | Test fixes from the audit: Romanian captions unchecked, tests no workflow runs, repeated tests, device checks that cannot fail | built, merged #2385, #2388, #2389, #2399 (79e9285c3, 2026-12-23); iOS flow run in unverified.md | #2385, #2388, #2389, #2399 | | [703](../slices/703-test-fixes-from-the-2026-12-21-audit.md) |
 
 ## Batch ordering notes
 
