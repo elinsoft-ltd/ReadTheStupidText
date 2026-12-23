@@ -486,10 +486,20 @@ export function hashesFor(list, groups, blobs) {
 // A group is covered when the record holds a pass (exit 0) for this very hash. Anything else runs.
 // The pass also stores the changed files it ran for, and counts only for a diff whose files for the group it contains
 // (a record with no file set, or from `run --files a`, never covers a diff that also changes b).
+const passesFor = (r, hash, files) => r?.exit === 0 && r.hash === hash && Array.isArray(r.files) && files.every((f) => r.files.includes(f));
+// An entry with an `os` is one half of a group (Slice 107b), never the whole group.
 export function isCovered(record, group, hash, files = []) {
   const r = record.groups?.[group];
-  return r?.exit === 0 && r.hash === hash && Array.isArray(r.files) && files.every((f) => r.files.includes(f));
+  return !r?.os && passesFor(r, hash, files);
 }
+
+// ---- halves of a group (Slice 107b): its Linux tests and its Windows tests, each run where they can ----
+const HALF_OSES = ['linux', 'windows'];
+export const hasHalves = (def) => !!def && 'picker' in def && isText(def.linux) && isText(def.windows) && !def.github;
+export const halfCovered = (record, group, hash, files, os) => record.groups?.[group]?.os === os && passesFor(record.groups[group], hash, files);
+// The half a `run --linux` / `run --windows` runs for this group; null runs the group whole.
+const halfOf = (def, os) => (HALF_OSES.includes(os) && hasHalves(def) ? os : null);
+const halfDef = (def, half) => (half ? { ...def, picker: def[half] } : def);
 
 export function missingGroups(record, groups, hashes) {
   return groups.filter((g) => !isCovered(record, g.group, hashes.get(g.group), g.files)).map((g) => g.group);
@@ -555,7 +565,7 @@ async function runCommand(root, def, files, tmpDir, env, passedBefore = [], log 
   const listFile = join(tmpDir, 'changed.txt');
   writeFileSync(listFile, files.join('\n') + '\n');
   const picked = await spawnWhileListening(def.picker.replaceAll('{changed}', `"${listFile}"`), [], { ...spawnOpts, shell: true });
-  const tests = (picked.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const tests = (picked.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter((s) => s && s !== NO_TESTS);
   if (picked.status !== 0 || picked.error) return { ...done(picked, 0), failedFiles: [], slowFiles: [] };
   if (!tests.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [] };
   const slashed = tests.map((t) => t.replace(/\\/g, '/'));
@@ -1342,7 +1352,7 @@ async function runGroups(opts, list, io, how) {
   io.out(runPidLine());
   // stale: a group has waited or run since `files` and the hashes were read, so later groups read the tree again.
   // tested and github: what a waiting run compares with its own reading.
-  const run = { id: randomUUID(), started: Date.now(), how, rows: [], stale: false, tested: {}, github: [] };
+  const run = { id: randomUUID(), started: Date.now(), how, rows: [], stale: false, tested: {}, github: [], halves: new Map() };
   const file = opts.record ?? recordPath(opts.root);
   const shared = await shareRun(file, run, () => readTree(opts, list), io);
   const { files, picked, result, blobs, hashes, untracked } = shared;
@@ -1462,6 +1472,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
     return 1;
   }
   const onGitHub = leftToGitHub(opts, list, result.groups, hashes, io);
+  run.halves = halvesToRun(opts, list, result.groups, hashes, { groups: before }, io);
   const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
   const open = result.groups.filter((g) => !onGitHub.has(g.group) && !isCovered({ groups: before }, g.group, hashes.get(g.group), g.files));
   run.cover = mergeCover(list, opts.root, { base: opts.base, head: 'HEAD', record: { groups: before }, groups: open });
@@ -1529,7 +1540,9 @@ function groupNow(opts, list, group) {
 async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
   const name = start.g.group;
   let now = run.stale ? groupNow(opts, list, start.g) : start;
-  if (isCovered(record, name, now.hash, now.g.files)) {
+  const half = run.halves.get(name) ?? null;
+  const covered = (n) => (half ? halfCovered(record, name, n.hash, n.g.files, half) : isCovered(record, name, n.hash, n.g.files));
+  if (covered(now)) {
     // A file that appeared since the run started (an earlier group's test) can refuse it too.
     const [refused] = refusedPasses(opts, list, io, [now], record);
     if (refused) {
@@ -1540,7 +1553,7 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
     return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true } };
   }
   // Kept across a merge of main: only while the group's files are as committed, which is what was judged.
-  if (run.cover.kept.has(name) && run.cover.hashes.get(name) === now.hash && record.groups?.[name]?.exit === 0) {
+  if (!half && run.cover.kept.has(name) && run.cover.hashes.get(name) === now.hash && record.groups?.[name]?.exit === 0) {
     io.out(`${name}: passed before a merge of main, its files not touched by it`);
     return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true }, tested: now.hash };
   }
@@ -1563,12 +1576,12 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
   const prior = failedOnSameCode(record.groups[name], hash, now.g.files);
   let r;
   try {
-    r = await runCommand(opts.root, list.groups[name], testable(list, files), tmpDir, env, prior?.passedTests, (line) => io.out(`${name}: ${line}`));
+    r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, prior?.passedTests, (line) => io.out(`${name}: ${line}`));
   } finally {
     lock?.release();
   }
   const notes = failureNotes(r, prior);
-  const entry = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString(), ...(fed.length ? { untracked: fed } : {}), ...notes };
+  const entry = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString(), ...(half ? { os: half } : {}), ...(fed.length ? { untracked: fed } : {}), ...notes };
   io.out(`${name}: ${outcomeLine(r, notes.tooSlow)} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
   const row = { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail), failed: r.failedFiles, slow: r.slowFiles };
@@ -1700,6 +1713,98 @@ function githubVerdict(name, s) {
   return { note: `${name}: ${jobLabel(s)} is ${s.state}, not a pass` };
 }
 
+// ---- the cloud's test passes (Slice 107b): a PR comment `CLOUD CHECKS <head sha>` with a fenced json block ----
+export const CLOUD_MARKER = 'CLOUD CHECKS';
+const FENCE = '`'.repeat(3);
+const CLOUD_BLOCK = new RegExp(`${FENCE}json\\s*\\n([\\s\\S]*?)\\n\\s*${FENCE}`);
+const filesCover = (entry, files) => Array.isArray(entry.files) && files.every((f) => entry.files.includes(f));
+
+export function cloudBody(head, groups) {
+  const lines = Object.entries(groups).map(([n, e]) => `- ${n} ${e.exit === 0 ? 'pass' : `fail exit ${e.exit}`} ${e.hash} ran=${e.ran}`);
+  return [`${CLOUD_MARKER} ${head}`, '', ...lines, '', `${FENCE}json`, JSON.stringify({ head, groups }, null, 2), FENCE].join('\n');
+}
+
+// Only these authors' comments count: anyone else who can comment on the pull request could forge a pass.
+const CLOUD_AUTHORS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+
+// The newest comment of the commit's pull requests, by an allowed author, whose first line is the marker (a footer GitHub adds is after the block).
+function newestCloudComment(call, head) {
+  const marker = `${CLOUD_MARKER} ${head}`;
+  const prs = ghItems(call, `commits/${head}/pulls`, '.[] | {number, state}');
+  const comments = prs.flatMap((pr) => ghItems(call, `issues/${pr.number}/comments?per_page=100`, '.[] | {id, body, html_url, author_association}'));
+  return comments.filter((c) => CLOUD_AUTHORS.includes(c.author_association)).filter((c) => String(c.body ?? '').split(/\r?\n/)[0].trim() === marker).sort((a, b) => a.id - b.id).pop();
+}
+
+function cloudBlock(comment, head) {
+  const data = JSON.parse(CLOUD_BLOCK.exec(comment.body)[1]);
+  if (data.head !== head || typeof data.groups !== 'object' || !data.groups) throw new Error('the block is not for this head');
+  return data.groups;
+}
+
+// group name -> its Linux pass in the comment (with `url`); only a group with halves, only a pass whose hash is the head's.
+// Nothing GitHub can't answer, or a comment that can't be read, is a cloud pass: the PC runs the group whole.
+export function cloudPasses(list, names, head, root, gh = runGh) {
+  const wanted = names.filter((n) => hasHalves(list.groups?.[n]));
+  if (!wanted.length) return new Map();
+  try {
+    const comment = newestCloudComment(budgetedGh(root, gh), head);
+    if (!comment) return new Map();
+    const groups = cloudBlock(comment, head);
+    const hashes = hashesFor(list, wanted.map((group) => ({ group })), commitBlobs(root, head));
+    const passed = (n) => groups[n]?.os === 'linux' && groups[n].exit === 0 && groups[n].hash === hashes.get(n);
+    return new Map(wanted.filter(passed).map((n) => [n, { ...groups[n], url: comment.html_url }]));
+  } catch {
+    return new Map();
+  }
+}
+
+const cloudLine = (name, url, rest) => `${name}: Linux tests passed in the cloud (${url}), ${rest}`;
+
+// The groups of this run whose Linux half the cloud passed for this very commit, so only the Windows half runs here.
+function cloudHalves(opts, list, groups, hashes, record, io) {
+  const open = groups.filter((g) => hasHalves(list.groups[g.group]) && !isCovered(record, g.group, hashes.get(g.group), g.files));
+  if (opts.group || !open.length || (io.env ?? process.env).GITHUB_ACTIONS === 'true') return new Map();
+  const committed = hashesFor(list, open, commitBlobs(opts.root, 'HEAD'));
+  const same = open.filter((g) => committed.get(g.group) === hashes.get(g.group));
+  if (!same.length) return new Map();
+  io.out(`${ASKING_GITHUB} for the cloud's test passes...`);
+  const passes = cloudPasses(list, same.map((g) => g.group), headSha(opts.root), opts.root, io.gh ?? runGh);
+  const taken = same.filter((g) => passes.has(g.group) && filesCover(passes.get(g.group), g.files));
+  for (const g of taken) io.out(cloudLine(g.group, passes.get(g.group).url, 'only the Windows tests run here'));
+  return new Map(taken.map((g) => [g.group, 'windows']));
+}
+
+// group name -> the half it runs: all of them by --linux / --windows, else the Windows half of what the cloud passed.
+function halvesToRun(opts, list, groups, hashes, record, io) {
+  if (!opts.os) return cloudHalves(opts, list, groups, hashes, record, io);
+  return new Map(groups.filter((g) => halfOf(list.groups[g.group], opts.os)).map((g) => [g.group, opts.os]));
+}
+
+// verify: the groups with no whole pass whose Windows half the record holds and whose Linux half the cloud passed.
+// group name -> the line saying so.
+function halvesCovered(opts, list, c, io) {
+  const open = c.required.filter((g) => hasHalves(list.groups[g.group]) && c.unrecorded.includes(g.group) && !c.verdict.get(g.group).passed && !c.verdict.get(g.group).blocked);
+  const windows = open.filter((g) => halfCovered(c.record, g.group, c.hashes.get(g.group), g.files, 'windows'));
+  if (!windows.length) return new Map();
+  io.out(`${ASKING_GITHUB} for the cloud's test passes of ${c.head}...`);
+  const passes = cloudPasses(list, windows.map((g) => g.group), c.head, opts.root, io.gh ?? runGh);
+  const both = windows.filter((g) => passes.has(g.group) && filesCover(passes.get(g.group), g.files));
+  return new Map(both.map((g) => [g.group, cloudLine(g.group, passes.get(g.group).url, 'Windows tests on this PC')]));
+}
+
+// Prints the comment the cloud session posts: its Linux passes from the record, for a clean tree at the commit named.
+function cmdCloudComment(argv, io) {
+  const opts = parseArgs(argv);
+  if (!opts.head) throw new Error('cloud-comment needs --head <sha>');
+  const head = git(opts.root, 'rev-parse', '--verify', `${opts.head}^{commit}`)[0];
+  const refuse = (why) => { io.err(`cloud-comment: ${why}`); return 1; };
+  if (head !== headSha(opts.root)) return refuse(`HEAD is ${headSha(opts.root)}, not ${head}`);
+  if (git(opts.root, 'status', '--porcelain').length) return refuse('the tree has an uncommitted change, so the passes are not those of the commit');
+  const linux = Object.entries(readRecord(opts.record ?? recordPath(opts.root)).groups ?? {}).filter(([, e]) => e.os === 'linux');
+  io.out(cloudBody(head, Object.fromEntries(linux.map(([n, e]) => [n, { exit: e.exit, hash: e.hash, files: e.files, os: e.os, ran: e.ran ?? 0, at: e.at }]))));
+  return 0;
+}
+
 // The one check the merge gate and CI both call: exit 0 only when GitHub or the record covers every group the head's diff needs.
 function cmdVerify(argv, io) {
   const opts = parseArgs(argv);
@@ -1719,12 +1824,14 @@ function cmdVerify(argv, io) {
   const hashes = hashesFor(list, required, committed);
   const record = readRecord(opts.record ?? recordPath(opts.root));
   const unrecorded = missingGroups(record, required, hashes);
-  const open = required.filter((g) => unrecorded.includes(g.group) && !verdict.get(g.group).passed && !verdict.get(g.group).blocked);
+  const halves = halvesCovered(opts, list, { required, unrecorded, verdict, hashes, record, head }, io);
+  const open = required.filter((g) => unrecorded.includes(g.group) && !halves.has(g.group) && !verdict.get(g.group).passed && !verdict.get(g.group).blocked);
   const cover = mergeCover(list, opts.root, { base: opts.base, head: opts.head, record, groups: open });
-  const uncovered = required.map((g) => g.group).filter((n) => verdict.get(n).blocked || (!verdict.get(n).passed && unrecorded.includes(n) && !cover.kept.has(n)));
+  const uncovered = required.map((g) => g.group).filter((n) => verdict.get(n).blocked || (!verdict.get(n).passed && unrecorded.includes(n) && !halves.has(n) && !cover.kept.has(n)));
   for (const g of manual) io.out(`${g.group}: ${PC_RUN} (not required here)`);
   if (!uncovered.length) {
     for (const v of verdict.values()) if (v.passed) io.out(v.note);
+    for (const note of halves.values()) io.out(note);
     for (const line of mergeLines(cover)) io.out(line);
     io.out(`verified: ${required.length} group(s) covered for ${opts.head}`);
     return 0;
@@ -1741,7 +1848,7 @@ function cmdVerify(argv, io) {
   return 1;
 }
 
-export const COMMANDS = { pick: cmdPick, check: cmdCheck, run: cmdRun, verify: cmdVerify };
+export const COMMANDS = { pick: cmdPick, check: cmdCheck, run: cmdRun, verify: cmdVerify, 'cloud-comment': cmdCloudComment };
 
 export async function main(argv, io = { out: (s) => console.log(s), err: (s) => console.error(s) }) {
   const [name, ...rest] = argv;

@@ -111,7 +111,7 @@
 - Skipped #3 (`reviews/s705a-check2.md`): "what it missed was its own 180 s bound per call" - wording only, no behaviour change.
 
 **B. GitHub's passes are used, so the PC does not repeat them**
-**Touches, part B:** `.claude/test-map.json`, `.github/workflows/tools-selftests.yml`, `tests/CLAUDE.md`, `.github/scripts/test-map.mjs` (widened 2026-12-23: the copy was behind its ClaudeSkills original and its drift test was red)
+**Touches, part B:** `.claude/test-map.json`, `.github/workflows/tools-selftests.yml`, `tests/CLAUDE.md`, `.github/scripts/test-map.mjs` (widened 2026-12-23: the copy was behind its ClaudeSkills original and its drift test was red), `tools/test-test-targets.ps1` (widened 2026-12-23: its expected lines must name the new group `shared-debug-hooks`; CI run 51349707605 failed without it)
 **Waits for:** A
 
 *Part B comes once Slice 707 part A (the program that can read GitHub's passes; ClaudeSkills Slice 567 part B) and Slice 703 item A2 (GitHub runs the whole `tools-node` group) are merged. The night picker does not read a wait of one part on another slice, so a session given part B before that checks both on `origin/main` first, builds nothing and says which one is missing.*
