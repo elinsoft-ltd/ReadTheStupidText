@@ -1,0 +1,33 @@
+### Slice 713 — The VM, emulator, phone and recording locks ask the PC lock first
+**Product:** Shared
+
+*Planned (new 2026-12-23, owner design; starts after ClaudeSkills Slice 572 part D, which builds the PC lock).*
+
+**Untried:** none
+
+**Touches:** `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new), `tools/test-pc-lock-check.ps1` (new), `.claude/test-map.json` (under 20 lines)
+
+**Migrations:** none
+
+**Starts after:** ClaudeSkills Slice 572 part D (it builds `pc-lock.mjs`, which this slice calls).
+
+**Why.** Owner, 2026-12-23: a step that needs the whole PC (a timing measurement, a screen recording) takes a PC lock with three states: free, pending, locked. While it is pending or locked, other work goes on, but "running tests on machine, or VM or android emulator should not be accuired anymore"; a session that already holds one finishes and releases, and cannot take it again until the lock is free. The lock binds every session on the PC, not only the night (owner, same day: "agree with all 4"). The lock itself is ClaudeSkills Slice 572; this slice makes this repo's own locks ask it.
+
+Today the nearest thing is `Enter-QuietMachine` (`tools/emulator/activity.ps1`) and the recording lock: they wait for other activities of this repo, and know nothing about a test run of another repo or a session outside the night.
+
+**Decisions**
+
+- One helper, `tools/pc-lock-check.ps1`, asks `pc-lock.mjs status` (the installed copy under `~/.claude/skills/pc-lock/`). A missing script, as in CI or a cloud session, means no lock and never blocks (decided by the planning session).
+- Asked at four points: `Enter-VmLock`, `Request-Lease` (phone and emulator leases), `Lock-Emulator`, and `Start-Activity`. The holder of the PC lock itself passes each of them.
+- A holder that is already inside finishes; only a new request waits. The wait prints who holds the PC lock and the latest time it ends, then goes on by itself.
+- `Enter-QuietMachine` and the recording lock take the PC lock through the same helper instead of their own wait, so a recording or a timing step is one lock on the whole PC. The lock's limits apply: 30 minutes pending, 60 minutes locked.
+
+**Work items**
+
+- [ ] **1.** `tools/pc-lock-check.ps1`: `Wait-PcLockFree` (returns at once when the lock is free, held by this session, or the script is missing; else waits and prints the holder and the latest end time) and `Request-PcLock` / `Release-PcLock` for a step that needs the whole PC.
+- [ ] **2.** `Enter-VmLock`, `Request-Lease` and `Lock-Emulator` call `Wait-PcLockFree` before they take their own lock; a caller that already holds it is not asked again.
+- [ ] **3.** `Start-Activity` calls it for the heavy kinds (builds on the VM, flows, emulator and phone runs); `Enter-QuietMachine` and `Enter-RecordingLock` take and release the PC lock, and their own wait for other activities goes.
+- [ ] **4.** `tools/test-pc-lock-check.ps1` with a fake `pc-lock.mjs`: free passes; pending and locked for someone else wait; the holder passes; a missing script passes; a lease held before pending is kept until released and refused on the next request.
+- [ ] **5.** Verified live (PC lock): with the lock taken by one session, a second session's VM run and emulator lease wait and then run when it is freed; the times are written here.
+
+**Verification.** `tools/test-pc-lock-check.ps1` and `tools/test-recording-lock.ps1` green; item 5 on this PC.
