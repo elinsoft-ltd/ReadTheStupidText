@@ -965,4 +965,5 @@ Part F piece 3 findings files (outside the repo, in the worktrees' `reviews/` fo
 - review read: `reviews/s648f3-merge-medium.md` findings 3/3 "693b B3's preview language button is never visible in the two-pane previews" - 1 (important) fixed (`PlacePreviewTrailing`; `reviews/s648f3-medium9.md` found nothing); 2 and 3 skipped (below).
 - Skipped #2 (`reviews/s648f3-merge-medium.md`): "The end sheet's `Member` flag is fixed when the preview page is built" - small; not promoted.
 - Skipped #3 (`reviews/s648f3-merge-medium.md`): "moves `BookPreviewFailed` blindly beside it" - small, true today (all three stay in one stack); not promoted.
+- Follow-up (live check 2026-12-23): in the production store list, 2 paid books (Jack and the Beanstalk, Little Red Riding Hood) have no `previewUrl` and 5 (Happy Birthday Seagull, Love from Seagull Island, The Tortoise and the Hare, The Little Red Hen, The Town Mouse and the Country Mouse) have no `previewAudio`. Find why the daily preview job has not added them.
 - Suite run / clean check: `reviews/s648f3-medium9.md` (check pass on the fix of the merge finding): 0 important, no numbered findings, so no review-read quote.

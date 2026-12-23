@@ -164,4 +164,5 @@ High pass: 7 findings, all fixed. Medium pass: 7 findings, 6 fixed, the other is
 - Follow-up: add the IMAGES binding to worker/wrangler.jsonc and wrangler.workers-dev.jsonc after checking the account has Cloudflare Images.
   - Note 2026-12-08 (plan-cleanup-check, G3): the wrangler files are at the repo root (`wrangler.jsonc`, `wrangler.workers-dev.jsonc`), not under `worker/`; `git grep -i images origin/main -- wrangler.jsonc wrangler.workers-dev.jsonc` is empty, so the binding is still absent.
   - Live check 2026-12-08: failed. Neither `wrangler.jsonc` nor `wrangler.workers-dev.jsonc` on origin/main fb5795278 has the `IMAGES` binding, so Sonos covers are still served uncropped.
+  - Live check 2026-12-23: failed. Still no `IMAGES` binding in `wrangler.jsonc` or `wrangler.workers-dev.jsonc` at 7ed67a633.
 - Follow-up: a native speaker reads the 13 machine-written label sets (`worker/sonos-labels.ts`).

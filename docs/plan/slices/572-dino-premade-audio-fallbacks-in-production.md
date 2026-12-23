@@ -34,6 +34,7 @@
 3. [x] (investigated, no change: the item's ask, find the cause, is met: likely old builds for `text_mismatch`, network download failures for `pack_failed`, a pack not yet downloaded for `no_pack`; no code cause found, so nothing to fix) `no_pack` and `pack_failed`: find why these books had no pack or the pack failed (the rolling-log lines `[AudioPack] pack ...` in R2 crash or problem reports, the pack list served by the Worker), and fix it.
 4. [x] The fallback row says which piece missed (position and language, no text), so the next mismatch names itself.
 5. [moved out 2026-12-09 to a Watch line in Outstanding work; not this slice's work] After release, read the same fallbacks for the new version with `analytics-query` and write the numbers here next to 1.136.5's.
+6. [ ] Follow-up (live check 2026-12-23): `premade_audio` fallbacks still happen after 2026-12-19: 15 weighted on 2026-12-22 and 2026-12-23 (versions 1.140.4, 1.140.5, 1.148.0; reasons `no_pack` and `clip_missing`). Find why those reads had no pack or clip.
 
 ## Built in the cloud run (2026-12-12)
 - Item 1, script: `tools/dino/premade-audio/compare_pack_hashes.py` (+ `test_compare_pack_hashes.py`, fixtures only) compares a `dump-sentences` JSON with a pack `manifest.json`, hashing as `PremadeAudio.HashOf` and `clip_manifest.text_hash` do, and lists the differing positions with a likely cause (no text printed). Never calls R2 or the Worker.

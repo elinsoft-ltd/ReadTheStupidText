@@ -170,6 +170,8 @@ split-ok: one request; parts are per language so each ships alone, and the two s
 
 **Verification:** per part: `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `tests/Shared/Shared.Tests` green (the coverage test fails on a book missing the new language); BookBuilder `check-audio` and `check` pass for every book; device: the language picked in onboarding on Android (S21) and the iOS simulator, one book read with its audio and highlight, the Windows head showing the UI in that language; D and G also a screenshot of Korean and Hindi text on all three heads with the bundled font. H: the live store listings read back in each locale after the owner's go; sirous.uk and elinsoft.co.uk pages read live after their deploys.
 
+**Follow-up (live check 2026-12-23):** `dinoreader/sonos/subscribe-ro.m4a` is not in the `readthestupidtext-downloads` bucket (`subscribe-en.m4a` is). Render and upload it (`tools/dino/sonos-subscribe`).
+
 ## Review (part A)
 
 Findings files: `D:\ReadTheStupidText-worktrees\reviews\664a-high.md` (high pass), `D:\ReadTheStupidText-worktrees\reviews\664a-medium.md` (check pass 1 on the fixes), `D:\ReadTheStupidText-worktrees\reviews\664a-medium-2.md` (check pass 2). Suite run: `D:\ReadTheStupidText-worktrees\reviews\664a-suite-1.md`, all suites pass with 0 failures.
