@@ -63,7 +63,7 @@ split-ok: the 2026-12-21 test audit gave three pieces of work that are each usef
 - review read: `D:/ReadTheStupidText-worktrees/reviews/703a-check3.md` findings 0/0 "the merge resolution is what was intended"
 
 *From review (part A):*
-- review read: `D:/ReadTheStupidText-worktrees/reviews/703a-check2.md` findings 1/1 "the `$allGroups` comment now sits above `$sherpaPins`"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/703a-check2.md` findings 1/1 "now sits above `$sherpaPins`"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/703a-high.md` findings 5/5 "a pull request that changes only a skill or"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/703a-check.md` findings 1/1 "the renamed pwsh entry is missing the space after the colon"
 - Skipped #1 (`reviews/703a-high.md`): "a pull request that changes only a skill or" - small; only important findings go to a fix pass.
