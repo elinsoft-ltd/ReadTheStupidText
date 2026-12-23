@@ -1,9 +1,11 @@
 ### Slice 711 — Dino: the store book job finishes, and keeps what it has done
 **Product:** Dino
 
-*Planned (new 2026-12-23).*
+*In progress 2026-12-23: part A built, not merged, its run not done; part B not started.*
 
-**Unparked 2026-12-23** (owner: "unpark 710 and 711"). It was parked the same day for the freeze on new work in the night run. Ready to start.
+**Unparked 2026-12-23** (owner: "unpark 710 and 711"). It was parked the same day for the freeze on new work in the night run.
+
+**Owner go (2026-12-23, about 17:03Z).** Asked "should I start 711 now and run its job, so the rebuilt sounds go live in the book store?", the owner answered "yes": build the slice now despite the freeze, merge it through the normal gate and run `dino-store.yml`. No Play, App Store or Microsoft Store write, no `release-dino.yml` rerun, not Slice 710.
 
 **Untried:** none
 
@@ -52,6 +54,11 @@
 - [ ] **A1.** `timeout-minutes: 240`, then one run of `dino-store.yml` after the merge (the merge starts one by the workflow's path filter; hand-start it if it did not).
 - [ ] **A2.** Read that run: `/api/stories` lists all 483 packs for reader 2. Write the run's real times here. Previews follow at most 6 books a run, so hand-start or wait for the daily run until none is behind.
 
+*Part A, built 2026-12-23:* `publish-store` has `timeout-minutes: 240` (was 60), and the previews comment in `dino-store.yml` no longer says "the 60-minute limit". A1 and A2 stay open: the run happens after the merge. Checks: the test map run `scripts-node` passed, 812 test cases.
+
+*From review:* no findings skipped. 0 important; the 2 small ones are not fixed and are to be fixed with part B (listed at the end of this file).
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s711a-medium.md` findings 2/2 "still gives the publish-store job a"
+
 **B. Publish book by book**
 **Touches, part B:** `.github/workflows/dino-store.yml`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/CLAUDE.md`
 **Waits for:** A
@@ -62,3 +69,10 @@
 **Verification**
 - Part A: the run ends `success` or fails only on a named book; `/api/stories` shows 23 books whose packs carry `Schema-version` 2.
 - Part B: `node --test ".github/scripts/*.test.mjs"` passes; a hand-started run with nothing behind uploads nothing; on the next change that makes packs behind, the log shows each book uploaded before the next is built.
+
+#### Not yet verified
+- [session] Part A: the run of `dino-store.yml` after the merge finishes within 240 minutes, and `/api/stories` shows 23 books whose packs carry `Schema-version` 2 (A1, A2).
+
+#### Small review findings (not fixed)
+- .github/CLAUDE.md:173 still says the `publish-store` job has a "30-minute timeout" (reviews/s711a-medium.md #1)
+- .github/scripts/publish-store-books.mjs:711 comment still says "inside its 60 minutes" (reviews/s711a-medium.md #2)

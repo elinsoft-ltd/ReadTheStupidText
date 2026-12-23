@@ -37,7 +37,7 @@ jobs:
   publish-store:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 240
     permissions:
       contents: read
     env:
@@ -250,7 +250,7 @@ jobs:
 
       # Slice 648 E2: the free 2-page preview of each paid book (preview-v<n>.dino and preview-audio-<lang>-v<n>.zip). It runs AFTER every book, its meta.json and the verify step above, so a failure here never holds back a book:
       # the job only fails at the end, naming the preview. `--preview-behind` lists the paid live books whose preview the live list lacks (no previewUrl, or a language whose listed pack version has no preview sound, so a
-      # pack that rose is rebuilt), at most 6 books a run (the 60-minute limit); the daily run or a hand start does the rest. A run whose previews are all live has an empty plan: every step below is skipped, nothing is built or fetched.
+      # pack that rose is rebuilt), at most 6 books a run; the daily run or a hand start does the rest. A run whose previews are all live has an empty plan: every step below is skipped, nothing is built or fetched.
       - name: List the previews the live store lacks
         id: previews
         if: always() && (steps.build.outputs.status == '0' || steps.build.outputs.status == '2')
