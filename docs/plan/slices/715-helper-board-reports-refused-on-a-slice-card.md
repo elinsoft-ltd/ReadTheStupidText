@@ -4,7 +4,9 @@
 
 *Planned (new 2026-12-23, plan cleanup); not started.*
 
-**Touches:** agent-progress-board `scripts/hooks/`, `scripts/report-progress.mjs`; ClaudeSkills `skills/run-wave/`
+**Touches:** agent-progress-board `scripts/hooks/session-done.mjs`, `scripts/report-progress.mjs`; ClaudeSkills `skills/run-wave/*.md`
+
+**Untried:** a helper with a `Board parent:` slice card reporting under a step of that card (the cause below is read from transcripts, not reproduced)
 
 ## Why
 

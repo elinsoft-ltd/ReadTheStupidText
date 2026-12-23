@@ -4,7 +4,9 @@
 
 *Planned (new 2026-12-23, plan cleanup); not started.*
 
-**Touches:** `src/Dino/DinoReader.App/` (shelf layout on iPhone Duo), `tools/dino/` and `tools/emulator/` (caption rendering), `docs/store-listings/screenshots/dino/`
+**Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
+
+**Untried:** none
 
 ## Why
 

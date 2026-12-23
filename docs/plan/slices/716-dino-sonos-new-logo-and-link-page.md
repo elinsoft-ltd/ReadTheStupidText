@@ -4,7 +4,9 @@
 
 *Planned (new 2026-12-23, plan cleanup); not started.*
 
-**Touches:** `docs/design/dino-reader/sonos/`, `worker/sonos-link.ts`, `worker/sonos*.test.mjs`
+**Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `worker/sonos-link.ts`, `worker/sonos*.test.mjs`
+
+**Untried:** Sonos opening the link page by itself
 
 ## Why
 Moved out of Slice 479 (items C1 logos and C2). Owner, 2026-12-18: "it has still the old name and old logo! it should be fixed!". The name is fixed; the portal logos still show the dinosaur on flat pink, not the Slice 498 icon.
