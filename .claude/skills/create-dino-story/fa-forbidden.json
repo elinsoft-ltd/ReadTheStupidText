@@ -1,0 +1,72 @@
+[
+  {
+    "word": "بحری",
+    "use": "ملوان",
+    "quote": "«بحری» is not Farsi",
+    "date": "2026-11-30",
+    "allowedIn": []
+  },
+  {
+    "word": "شلپ",
+    "use": "شالاپ",
+    "quote": "everywhere instead of saying شَلَپ you should use Shaalaap",
+    "date": "2026-12-17",
+    "allowedIn": []
+  },
+  {
+    "word": "شرشر",
+    "use": "شششش",
+    "quote": "replace it with شــــــش... شــــــش... شــــــش",
+    "date": "2026-12-18",
+    "allowedIn": []
+  },
+  {
+    "word": "قاق",
+    "use": "اِسکواک",
+    "quote": "I dont like it that we translated Squawk to ghaagh! why not squawk like in english",
+    "date": "2026-12-15",
+    "allowedIn": []
+  },
+  {
+    "word": "پارس کرد",
+    "use": "هاپ‌هاپ کرد",
+    "quote": "in every Dino book",
+    "date": "2026-12-17",
+    "allowedIn": []
+  },
+  {
+    "word": "رو نوک پا",
+    "use": "پاورچین پاورچین",
+    "quote": "in every Dino book",
+    "date": "2026-12-17",
+    "allowedIn": ["ali-baba"]
+  },
+  {
+    "word": "سابید",
+    "use": "کف، حُباب، شالاپ",
+    "quote": "no! سابید is not cute in farsi! do not use the word",
+    "date": "2026-12-02",
+    "allowedIn": []
+  },
+  {
+    "word": "می‌ساب",
+    "use": "کف، حُباب، شالاپ",
+    "quote": "no! سابید is not cute in farsi! do not use the word",
+    "date": "2026-12-02",
+    "allowedIn": []
+  },
+  {
+    "word": "بساب",
+    "use": "کف، حُباب، شالاپ",
+    "quote": "no! سابید is not cute in farsi! do not use the word",
+    "date": "2026-12-02",
+    "allowedIn": []
+  },
+  {
+    "word": "زیادی زود",
+    "use": "خیلی زود",
+    "quote": "«زیادی زود» is not how people talk",
+    "date": "2026-12-17",
+    "allowedIn": []
+  }
+]

@@ -2,10 +2,14 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using DinoReader.Core;
 using Sirous.Reading.Domain.Reading;
 
 namespace DinoReader.BookBuilder;
+
+/// <summary>Slice 687: one entry of <c>fa-forbidden.json</c>: the word, the word to write instead, the owner's words with their date, and the books that still hold it (the list only shrinks).</summary>
+internal sealed record ForbiddenWord(string Word, string Use, string Quote, string Date, string[] AllowedIn);
 
 /// <summary>The commands of the book builder (Slice 157): <c>build</c>, <c>check</c>, <c>stamp</c> and <c>dump-pieces</c>.</summary>
 internal static class BookCommands
@@ -20,7 +24,8 @@ internal static class BookCommands
         IReadOnlyList<BookFolder> chosen = Choose(stems);
         IReadOnlyDictionary<string, LiveEntry>? live = livePath is null ? null : StoreVersioning.Read(livePath);
         // publish-store runs no test suite: this is its gate (Slice 239). An invalid book is skipped and named, the valid ones still build.
-        IReadOnlyDictionary<string, IReadOnlyList<string>> invalid = livePath is null ? new Dictionary<string, IReadOnlyList<string>>() : StoreValidation.ProblemsByBook(chosen.Where(b => b.Info.Kind == BookKind.Store), includeAudio: true);
+        Dictionary<string, IReadOnlyList<string>> invalid = livePath is null ? [] : new(StoreValidation.ProblemsByBook(chosen.Where(b => b.Info.Kind == BookKind.Store), includeAudio: true));
+        AddFarsiProblems(chosen, invalid);
         ReportInvalid(invalid);
         var failed = new Dictionary<string, IReadOnlyList<string>>();
 
@@ -38,7 +43,7 @@ internal static class BookCommands
                 Console.WriteLine($"built {book.Stem} v{spec.Version}");
             }
 
-            foreach (var (fileName, story) in await StarterBuilder.BuildAllAsync(library, name => chosen.Any(b => b.FileName == name)))
+            foreach (var (fileName, story) in await StarterBuilder.BuildAllAsync(library, name => chosen.Any(b => b.FileName == name && !invalid.ContainsKey(b.Stem))))
             {
                 BookFolder book = chosen.Single(b => b.FileName == fileName);
                 if (HighResProblemsOf(book) is { Count: > 0 } highResProblems)
@@ -146,6 +151,7 @@ internal static class BookCommands
         BookFolder book = Books.Folder(stems[0]);
         List<string> problems = StoreValidation.StageProblems(book, stage).ToList();
         problems.AddRange(IdProblems().Where(p => p.Contains(book.Info.Id)));
+        problems.AddRange(GlossaryProblems(book));
         problems.ForEach(p => Console.Error.WriteLine(p));
         Console.WriteLine(problems.Count == 0 ? $"{book.Stem} passes the {stageName!.ToLowerInvariant()} stage." : $"{book.Stem}: {problems.Count} problem(s) at the {stageName!.ToLowerInvariant()} stage.");
         return problems.Count == 0 ? 0 : 1;
@@ -372,10 +378,103 @@ internal static class BookCommands
         }
     }
 
-    private static IEnumerable<string> CheckFarsiGlossary() =>
-        Books.All.Select(b => (b.Stem, Path: Path.Combine(b.TranslationsPath, FarsiTranslationFile)))
+    /// <summary>Slice 687: the Farsi files a forbidden word is searched in; the vowel glossary reads only <see cref="FarsiTranslationFile"/>.</summary>
+    private static readonly string[] FarsiFiles = [FarsiTranslationFile, "fa.speak.json", "fa.marks.json"];
+
+    /// <summary>Slice 687: the words the owner forbade in every book, from the story skill's <c>fa-forbidden.json</c>.</summary>
+    internal static IReadOnlyList<ForbiddenWord> ForbiddenWords() =>
+        JsonSerializer.Deserialize<ForbiddenWord[]>(File.ReadAllText(Path.Combine(Books.RepoRoot(), ".claude", "skills", "create-dino-story", "fa-forbidden.json")), Books.JsonOptions) ?? [];
+
+    private static IReadOnlyList<(string File, string Json)> FarsiFilesOf(BookFolder book) =>
+        FarsiFiles.Select(name => (File: name, Path: Path.Combine(book.TranslationsPath, name)))
             .Where(f => File.Exists(f.Path))
-            .SelectMany(f => GlossaryProblems(f.Stem, File.ReadAllText(f.Path)));
+            .Select(f => (f.File, File.ReadAllText(f.Path)))
+            .ToList();
+
+    /// <summary>Every Farsi word problem of a book: the vowel glossary and the forbidden words (Slice 687).</summary>
+    internal static IEnumerable<string> GlossaryProblems(BookFolder book) => GlossaryProblems(book.Stem, FarsiFilesOf(book), ForbiddenWords());
+
+    internal static IEnumerable<string> GlossaryProblems(string stem, IReadOnlyList<(string File, string Json)> files, IReadOnlyList<ForbiddenWord> forbidden) =>
+        files.Where(f => f.File == FarsiTranslationFile).SelectMany(f => GlossaryProblems(stem, f.Json))
+            .Concat(files.SelectMany(f => ForbiddenProblems(stem, f.File, f.Json, forbidden)));
+
+    /// <summary>Whether any Farsi file of the book holds the word, whatever <see cref="ForbiddenWord.AllowedIn"/> says.</summary>
+    internal static bool Holds(BookFolder book, ForbiddenWord forbidden) =>
+        FarsiFilesOf(book).Any(f => LinesHolding(JsonLines(f.Json), forbidden.Word) > 0);
+
+    private static IEnumerable<string> ForbiddenProblems(string stem, string file, string json, IReadOnlyList<ForbiddenWord> forbidden)
+    {
+        IReadOnlyList<string> lines;
+        try
+        {
+            lines = JsonLines(json);
+        }
+        catch (JsonException e)
+        {
+            // no-fallback: reported as a check problem
+            return [$"{stem}/translations/{file} is not JSON ({e.Message}); the forbidden Farsi words could not be checked"];
+        }
+
+        return forbidden.Where(f => !f.AllowedIn.Contains(stem))
+            .Select(f => (Forbidden: f, Count: LinesHolding(lines, f.Word)))
+            .Where(hit => hit.Count > 0)
+            .Select(hit => $"{stem}/translations/{file} holds the forbidden word {hit.Forbidden.Word} in {hit.Count} line(s); write {hit.Forbidden.Use} instead (fa-forbidden.json, Slice 687)")
+            .ToList();
+    }
+
+    private static IReadOnlyList<string> JsonLines(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+        return LinesOf(document.RootElement, string.Empty).ToList();
+    }
+
+    // One line per value, with the keys that lead to it: a forbidden word counts in a key too.
+    private static IEnumerable<string> LinesOf(JsonElement element, string keys) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(p => LinesOf(p.Value, $"{keys}\n{p.Name}")),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(v => LinesOf(v, keys)),
+        _ => [$"{keys}\n{element}"],
+    };
+
+    private static int LinesHolding(IReadOnlyList<string> lines, string word)
+    {
+        Regex[] forms = SpellingsOf(WithoutVowelMarks(word)).Select(PatternOf).ToArray();
+        return lines.Select(WithoutVowelMarks).Count(line => forms.Any(f => f.IsMatch(line)));
+    }
+
+    // A gap between the parts of a phrase may be typed as a space, a zero-width non-joiner (U+200C) or nothing; inside a part a stray U+200C is ignored.
+    private static Regex PatternOf(string spelling) =>
+        new(string.Join(@"[\s\u200C]*", spelling.Split([' ', '\u200C'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => string.Join(@"\u200C*", part.Select(c => Regex.Escape(c.ToString()))))), RegexOptions.CultureInvariant);
+
+    // A doubled sound word («شرشر») is also written as its two halves («شر شر»). Only the gaps inside a forbidden word are loose: the text keeps its spaces.
+    private static IEnumerable<string> SpellingsOf(string bare)
+    {
+        yield return bare;
+        string half = bare[..(bare.Length / 2)];
+        if (bare == half + half)
+        {
+            yield return $"{half} {half}";
+        }
+    }
+
+    // Drops what changes how a word is written but not which word it is: the short-vowel marks, the sukun and the other combining marks of the
+    // Arabic script and the stretch line (U+0640). The zero-width non-joiner stays: PatternOf handles it.
+    internal static string WithoutVowelMarks(string text) =>
+        new(text.Where(c => c is not ((>= '\u064B' and <= '\u065F') or '\u0670' or '\u0640')).ToArray());
+
+    private static void AddFarsiProblems(IEnumerable<BookFolder> books, Dictionary<string, IReadOnlyList<string>> invalid)
+    {
+        foreach (BookFolder book in books)
+        {
+            if (GlossaryProblems(book).ToList() is { Count: > 0 } problems)
+            {
+                invalid[book.Stem] = [.. invalid.GetValueOrDefault(book.Stem, []), .. problems];
+            }
+        }
+    }
+
+    private static IEnumerable<string> CheckFarsiGlossary() => Books.All.SelectMany(GlossaryProblems);
 
     private static IEnumerable<string> CheckStoreTitles() =>
         Books.StoreOnly.Select(b => TitlesProblem(b.Stem, b.Titles)).OfType<string>();
