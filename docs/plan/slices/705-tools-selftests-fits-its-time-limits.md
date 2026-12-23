@@ -19,8 +19,9 @@
 
 **A. The self-tests fit their limits on the PC and on GitHub**
 **Touches, part A:** `tools/run-selftests-ci-form.ps1`, `tools/test-run-selftests-ci-form.ps1`, `.github/workflows/tools-selftests.yml`, `tools/test-test-targets.ps1`, `tools/emulator/test-no-build.ps1`
-*2026-12-23 (owner: "yes"): `.claude/test-map.json` taken out of part A's Touches. A1 found no group to split, so part A does not edit the list and Slice 707 part B need not wait for it; part B below still does.*
 **Waits for:** none
+
+*2026-12-23 (owner: "yes"): `.claude/test-map.json` taken out of part A's Touches. A1 found no group to split, so part A does not edit the list and Slice 707 part B need not wait for it; part B below still does.*
 
 *2026-12-22: Slice 699 part E (PR #2363) already split `tools-selftests` into 12 groups and raised the CI `selftests` job limit from 15 to 25 minutes. Still to do: measure and prove (A1 and A4), and split again any group A1 shows is still too close to the limit. `tools-selftests-phone-pwsh` took 555 s of the 600 s cap.*
 
