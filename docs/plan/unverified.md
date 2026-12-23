@@ -48,6 +48,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
 ### Slice 711: Dino: the store book job finishes, and keeps what it has done ([slice](slices/711-dino-store-publish-saves-progress.md))
+- [phone] Dino 1.149.11 or later downloads and plays a book's sound.
 - [session] Part A (A2): the 7 paid books without preview sound get it from the daily 03:30Z `dino-store.yml` runs of 2026-12-24 and 2026-12-25 (expected, not seen).
 - [session] Part B: the live `--by-book` run has not happened (no extra run was started).
 - [session] Part B verification, "nothing behind uploads nothing": the publish step log of the next scheduled `dino-store.yml` run (03:30Z) on 266e695f0 shows no upload lines for books or packs.
