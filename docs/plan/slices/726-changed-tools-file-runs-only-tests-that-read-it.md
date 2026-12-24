@@ -130,13 +130,76 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 
 **Waits for:** A (its lines name the scan group and the pwsh-only groups)
 
-- [ ] **B1.** Lines for `tools/desktop-vm/checks/**`, `tools/desktop-vm/**`, `tools/phone/**`, `tools/dino/**/*.ps1`, the shared root scripts and `tools/run-selftests-ci-form.ps1`, each running the groups in the table above. `tools-node` is picked only by a path its tests live in or read.
-- [ ] **B2.** The non-script lines run their readers only, as in the table: the icon and book-builder lines, both `dino-icon.png` lines, the two fixture lines, the fonts, `PSScriptAnalyzerSettings.psd1`, and `tools/dino/iap-review-screenshot.png` (now `scripts-node`, fixing the bug above).
-- [ ] **B3.** Flow lines: every `.maestro` line drops emulator-build and emulator-nobuild (decision 3).
-- [ ] **B4.** The all-or-nothing assertion and its exception lists in the guard test are replaced by one table in the test: for each line of the list that names a self-test group, the groups it must name, with the reader (`file:line`) that justifies each. A line with a group the table does not justify fails; so does a self-test that reads a folder whose line lacks its group, for the readers listed in this file.
-- [ ] **B5.** `tools/emulator/**`: one line per script or script family where the readers are clear from the self-tests (for example a script only `test-store-screenshots.ps1` loads runs emulator-rest and scan, not the lint and build groups); `common.ps1`, `build-cache.ps1` and any script more than three families load keep all five emulator families. Write the resulting table into this file.
-- [ ] **B6.** The three lines whose readers were not proven: `tools/dino/icon/old-icon-hashes.txt`, `tools/dino/icon/old-ipa-icon-digests.txt` (readers found: `DinoIconFilesTests.cs:137-160`, `check-ios-icon.mjs:6-8`; why the shared groups are listed is not known) and `tools/dino/sound-words-test/requirements.txt` (likely `check-sherpa-pins`, run by `SherpaVersionPinTests.cs:14`). Find each reader; a line keeps a group only with its reader named in the line's `why`.
+- [x] **B1.** Lines for `tools/desktop-vm/checks/**`, `tools/desktop-vm/**`, `tools/phone/**`, `tools/dino/**/*.ps1`, the shared root scripts and `tools/run-selftests-ci-form.ps1`, each running the groups in the table above. `tools-node` is picked only by a path its tests live in or read.
+- [x] **B2.** The non-script lines run their readers only, as in the table: the icon and book-builder lines, both `dino-icon.png` lines, the two fixture lines, the fonts, `PSScriptAnalyzerSettings.psd1`, and `tools/dino/iap-review-screenshot.png` (now `scripts-node`, fixing the bug above).
+- [x] **B3.** Flow lines: every `.maestro` line drops emulator-build and emulator-nobuild (decision 3).
+- [x] **B4.** The all-or-nothing assertion and its exception lists in the guard test are replaced by one table in the test: for each line of the list that names a self-test group, the groups it must name, with the reader (`file:line`) that justifies each. A line with a group the table does not justify fails; so does a self-test that reads a folder whose line lacks its group, for the readers listed in this file.
+- [x] **B5.** `tools/emulator/**`: one line per script or script family where the readers are clear from the self-tests (for example a script only `test-store-screenshots.ps1` loads runs emulator-rest and scan, not the lint and build groups); `common.ps1`, `build-cache.ps1` and any script more than three families load keep all five emulator families. Write the resulting table into this file.
+- [x] **B6.** The three lines whose readers were not proven: `tools/dino/icon/old-icon-hashes.txt`, `tools/dino/icon/old-ipa-icon-digests.txt` (readers found: `DinoIconFilesTests.cs:137-160`, `check-ios-icon.mjs:6-8`; why the shared groups are listed is not known) and `tools/dino/sound-words-test/requirements.txt` (likely `check-sherpa-pins`, run by `SherpaVersionPinTests.cs:14`). Find each reader; a line keeps a group only with its reader named in the line's `why`.
 - [ ] **B7.** Before and after, written into this file: `node .github/scripts/test-map.mjs pick --files-from -` for one file of each row of the table (group count before and after), and the run time of the after set for a Windows check script, a phone script and a flow, from one run of each under the PC lock. (PC lock)
+
+**Part B: what a file under `tools/emulator/` picks (B5).** Every one also picks the two download-hold groups (the `tools/emulator/**` `add` line). Each reader is named in the line's `why` and in `READERS` of the guard test.
+
+| File | Self-test groups |
+| --- | --- |
+| `common.ps1`, `build-cache.ps1` | emulator-build, emulator-lint, emulator-lintselftest, emulator-nobuild, emulator-rest, phonerun, scan |
+| `activity.ps1` | the same, plus phone and root |
+| `speed.ps1`, `dialog-guard.ps1` | all 10: the runner of every group loads them (`tools/run-selftests-ci-form.ps1:28`, `speed.ps1:3`) |
+| `run-flows.ps1` | emulator-nobuild, emulator-rest, phonerun, scan |
+| `install-debug.ps1` | emulator-nobuild, phone, scan |
+| `lint-flows.ps1` | emulator-lint, emulator-lintselftest, emulator-nobuild, scan |
+| `auto-apps.ps1`, `need-stubs.ps1`, `layout-check.lib.ps1` | emulator-nobuild, emulator-rest, scan |
+| `layout-check.ps1`, `contact-sheet.ps1`, `store-captions.ps1`, `store-frames.ps1`, `store-screenshots.ps1`, `store-size-check.ps1`, `reset-dino-language.ps1` | emulator-rest, scan |
+| `test-build-prune.ps1` / `test-lint-flows.ps1` / `test-no-build.ps1` | emulator-build / emulator-lintselftest / emulator-nobuild, each with scan |
+| `test-build-key.ps1`, `test-download-hold.ps1` | scan |
+| every other `test-*.ps1` | emulator-rest, scan |
+| every other `*.ps1` | scan |
+| `screenshot-frames.json` | emulator-lint, emulator-lintselftest, emulator-rest |
+| `fixtures/*.txt` / the rest of `fixtures/` | emulator-rest / emulator-lintselftest |
+| `fold-profiles.json` | none; `dino-tests` (`FoldBookTests.cs:70`) |
+| `preflight.yaml`, `fold-follow.sh` | none: only a device run uses them |
+
+**Part B: how many groups one file picks (B7, the counts; the timed runs are still to do).** Before = the list on `origin/main` after part A, which is why it is lower than "Today" in the table above.
+
+| Changed file | Before | After |
+| --- | --- | --- |
+| `tools/desktop-vm/checks/dino-store.ps1` | 11 | 3 |
+| `tools/desktop-vm/New-TestVm.ps1` | 11 | 5 |
+| `tools/phone/test-run-checks.ps1` | 11 | 4 |
+| `tools/phone/check-flow-ids.mjs` | 11 | 1 |
+| `tools/emulator/common.ps1` | 13 | 9 |
+| `tools/emulator/store-frames.ps1` | 13 | 4 |
+| `tools/lease-common.ps1` | 11 | 8 |
+| `tools/rtst-maintenance.ps1` | 11 | 5 |
+| `tools/path-length.ps1` | 11 | 5 |
+| `tools/detached-process.ps1` | 11 | 10 |
+| `tools/recording-lock.ps1` | 11 | 2 |
+| `tools/run-selftests-ci-form.ps1` | 11 | 10 |
+| `tools/dino/upload-store-story.ps1` | 11 | 1 |
+| `tools/dino/icon/expected-sizes.txt` | 12 | 1 |
+| `tools/dino/icon/old-icon-hashes.txt` | 15 | 1 |
+| `tools/dino/icon/old-ipa-icon-digests.txt` | 15 | 0 |
+| `tools/dino/DinoReader.BookBuilder/Program.cs` | 12 | 1 |
+| `tools/dino/promo/store/assets/images/dino-icon.png` | 12 | 1 |
+| `tools/emulator/fixtures/mono-sigsegv-crash.txt` | 13 | 3 |
+| `tools/phone/fixtures/timing-log.txt` | 11 | 2 |
+| `tools/dino/promo/store/assets/fonts/Andika-Regular.ttf` | 11 | 1 |
+| `tools/dino/iap-review-screenshot.png` | 11 | 1 |
+| `tools/dino/sound-words-test/requirements.txt` | 16 | 2 |
+| `PSScriptAnalyzerSettings.psd1` | 10 | 1 |
+| `tools/crashes/pull-crashes.mjs` | 11 | 2 |
+| `tools/cloud/ensure-dotnet.sh` | 11 | 1 |
+| `.maestro/dino/back-cover.yaml` | 5 | 3 |
+| `.maestro/rtst/speed.yaml` | 5 | 3 |
+
+**Part B: where the code differs from the table "What each changed file runs after this slice".**
+
+- `speed.ps1`, `dialog-guard.ps1` and `tools/detached-process.ps1` keep all 10 groups, because the runner of every group loads them.
+- Readers the table missed: `worker-node` reads `pull-crashes.mjs` and `report-problem-stub.mjs`; `dino-tests` reads `fold-profiles.json`, `full-shelf-books.json` and `apply_marks.py`; `tools-node` reads `picture-log.ps1` and the iOS video flows (`store-media.test.mjs:123`); emulator-rest checks that `stub-server.mjs` exists.
+- `tools/dino/icon/old-ipa-icon-digests.txt` picks nothing: only `check-ios-icon.mjs` reads it, and no test runs that on the file.
+- `phone` does not read `tools/emulator/run-flows.ps1`, and the lint and rest groups do not read `tools/path-length.ps1`.
+- Scanners of the whole repo (`check-sherpa-pins.mjs`, the store-writes list check, `NoPictureInTheRepo_IsAnOldBookHugPicture`) are not counted as readers of each file.
+- No tracked file under `tools/` or `.maestro/` reaches the two catch-all lines any more, so part C can remove them.
 
 **C. No catch-all: a file no line names stops the run**
 
