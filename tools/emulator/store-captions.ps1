@@ -5,10 +5,10 @@
   Frame (the note docs/plan/notes/2026-11-23-dino-store-screenshots-and-video.md, Constraints and Decisions): no device frame, no status bar, no letterbox, no stretch and no colour outside the app's palette.
   Palette and font are read from the Dino app's resources (read only): the band is Brand #5B57E8 (src/Dino/DinoReader.App/App.xaml, key Brand), the text is white, the font is Fredoka Medium
   (Resources/Fonts/Fredoka-Medium.ttf, which has no Cyrillic: Russian uses Andika-Regular.ttf, the app's reading font; Farsi and Arabic use Vazirmatn.ttf, which the app uses for them; every caption is checked glyph by glyph against its font and the run fails on a missing one, never a silent fallback; Japanese and Chinese use the Windows UI fonts Yu Gothic UI Semibold and Microsoft YaHei UI, because Fredoka has no such glyphs).
-  Layout: a solid band across the top (Play phone 15% of the height, under the 20% Play allows; the App Store sets 10% and 7%) holds the caption, centred, one or two lines. The raw shot is scaled to the output WIDTH (one scale for both axes, so never stretched) and cropped
+  Layout: a solid band across the top (Play phone 15% of the height, under the 20% Play allows; the App Store sets 10% and 6.8%) holds the caption, centred, one or two lines. The raw shot is scaled to the output WIDTH (one scale for both axes, so never stretched) and cropped
   at the top by the status bar and at the bottom by the navigation bar plus a small remainder; it fills exactly the area under the band. A shot whose ratio does not fit (the app would be cropped by more than the form allows, or would have to be letterboxed) FAILS the run (Get-ShotCrop): nothing is stretched, letterboxed or cut beyond the allowance.
   The forms (Get-FrameSpec): phone = Play phone 1080 x 1920 (the emulator runs with `wm size` set by store-screenshots.ps1 so the shot fits exactly); tablet = Play tablet 1440 x 2560, NO caption (large-screen guidance), written to tablet-framed/;
-  iphone-6.9 = App Store iPhone 1320 x 2868; ipad-13 = App Store iPad 13" landscape 2752 x 2064; iphone-duo-outer = iPhone Duo outer display 1398 x 2034 and iphone-duo-inner = inner display 2007 x 2853 (Slice 444, both portrait, band 10%).
+  iphone-6.9 = App Store iPhone 1320 x 2868; ipad-13 = App Store iPad 13" landscape 2752 x 2064; iphone-duo-outer = iPhone Duo outer display 1398 x 2034 and iphone-duo-inner = inner display 2007 x 2853 (Slice 444, both portrait; bands 6.8% and 10%; the outer display's clock stands beside the app and is painted out, Hide-StatusBox).
   The status bar and navigation bar heights of the raw shots are read from <ShotsRoot>/<app>/<form>/frame-info.json when it exists (a custom -ShotsRoot run of store-screenshots.ps1 writes it there), else from the tracked docs/store-listings/screenshots/<app>/<form>/frame-info.json in this repo ({ "statusBarPx": n, "navBarPx": n }, written by store-screenshots.ps1 from the device); without either the form's default is used.
   Raw shots and outputs live under <marketing repo>/store-listings/screenshots (env DINO_MARKETING_REPO, default D:\DinoMarketing; Slice 694 part B).
   Caption lines live in docs/store-listings/screenshots/captions.json (this repo): { "<app>": { "<n>-<screen>": { "<lang>": "line" } } }. A shot with no line for the language fails the run (never a blank band).
@@ -38,6 +38,7 @@ $TextColor = [System.Drawing.Color]::White
 $FontFolder = Join-Path $repoRoot 'src\Dino\DinoReader.App\Resources\Fonts'
 $MaxLineHeights = 3.0          # a font fits when its text is at most two lines tall (a line is about 1.33 x the size, three lines about 4 x)
 $RightToLeftLangs = @('fa', 'ar')
+$MinRtlDrawStringPx = 72       # right-to-left captions smaller than this are drawn as outlines (Add-CaptionText)
 # Currency signs by code point (pound U+00A3, euro U+20AC) so the file stays ASCII and reads the same in Windows PowerShell 5.1 and pwsh.
 $PricePattern = '[$' + [char]0x00A3 + [char]0x20AC + ']|\d\s*(usd|eur|gbp)\b'
 # Apple 2.3.7 and Play policy: no price, ranking or call to action. ("new" is allowed: the note's own caption is "New books on the shelf".)
@@ -235,6 +236,20 @@ function Get-FittingFont([System.Drawing.Graphics]$G, [System.Drawing.FontFamily
     throw "Caption does not fit the band: $Text"
 }
 
+# Draws the caption. DrawString puts the Arabic marks (shadda, damma) far off their letters, even outside the band, below about 70 px (seen on the outer Duo's 56 px captions), so small right-to-left text is drawn as an outline, which places them right.
+function Add-CaptionText([System.Drawing.Graphics]$G, [string]$Text, [System.Drawing.Font]$Font, [System.Drawing.Brush]$Brush, [System.Drawing.RectangleF]$Rect, [System.Drawing.StringFormat]$Format, [string]$Lang) {
+    if ($RightToLeftLangs -notcontains $Lang -or $Font.Size -ge $MinRtlDrawStringPx) { $G.DrawString($Text, $Font, $Brush, $Rect, $Format); return }
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    try {
+        $path.FillMode = [System.Drawing.Drawing2D.FillMode]::Winding
+        $path.AddString($Text, $Font.FontFamily, [int]$Font.Style, $Font.Size, $Rect, $Format)
+        $G.FillPath($Brush, $path)
+        $pen = New-Object System.Drawing.Pen($Brush, 0.75)   # closes the hairline where two joined letters meet
+        $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        try { $G.DrawPath($pen, $path) } finally { $pen.Dispose() }
+    } finally { $path.Dispose() }
+}
+
 # Draws the part of $Src chosen by Get-ShotCrop into the area under the band, scaled to the output width.
 function Add-ScreenArea([System.Drawing.Graphics]$G, [System.Drawing.Image]$Src, [int]$OutWidth, [int]$BandHeight, [int]$OutHeight, [int[]]$Crop) {
     $attributes = New-Object System.Drawing.Imaging.ImageAttributes
@@ -245,6 +260,19 @@ function Add-ScreenArea([System.Drawing.Graphics]$G, [System.Drawing.Image]$Src,
     } finally { $attributes.Dispose() }
 }
 
+# Paints a clock that no crop can remove out of the loaded picture (never the file): each row of the box (x, y, width, height) gets the colour of the pixel just left of it.
+# Throws unless every pixel of the line just around the box is within 8 levels per channel of its first one (iOS draws a glow of up to 4 levels round the clock): anything more means the box cuts the clock or touches the app.
+function Hide-StatusBox([System.Drawing.Bitmap]$Bmp, [int[]]$Box) {
+    $left = $Box[0] - 1; $top = $Box[1] - 1; $right = $Box[0] + $Box[2]; $bottom = $Box[1] + $Box[3]
+    $first = $Bmp.GetPixel($left, $top)
+    $edge = @(foreach ($x in $left..$right) { , @($x, $top); , @($x, $bottom) }) + @(foreach ($y in $top..$bottom) { , @($left, $y); , @($right, $y) })
+    foreach ($p in $edge) {
+        $c = $Bmp.GetPixel($p[0], $p[1])
+        if ([math]::Abs($c.R - $first.R) -gt 8 -or [math]::Abs($c.G - $first.G) -gt 8 -or [math]::Abs($c.B - $first.B) -gt 8) { throw "The status box is not on a plain background (pixel $($p[0]),$($p[1])): it cuts the clock or touches the app. Not painted; correct StatusBox in store-frames.ps1." }
+    }
+    for ($y = $Box[1]; $y -lt $bottom; $y++) { $fill = $Bmp.GetPixel($left, $y); for ($x = $Box[0]; $x -lt $right; $x++) { $Bmp.SetPixel($x, $y, $fill) } }
+}
+
 # Writes the framed copy of $RawPath to $OutPath at the form's exact size; $Text empty = no band (the screen fills the whole picture below the status bar). The raw file is only read. 24-bit, so no alpha.
 function New-FramedShot([string]$RawPath, [string]$OutPath, [string]$Form, [string]$Text, [string]$Lang, [hashtable]$Bars) {
     $spec = Get-FrameSpec $Form
@@ -253,7 +281,8 @@ function New-FramedShot([string]$RawPath, [string]$OutPath, [string]$Form, [stri
     $src = [System.Drawing.Image]::FromFile($RawPath)
     try {
         $crop = Get-ShotCrop $src.Width $src.Height $w $h $band $Bars.StatusPx $Bars.NavPx $spec.MaxBottom
-        $bmp = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        if ($spec.StatusBox) { Hide-StatusBox $src $spec.StatusBox }
+        $bmp = New-Object System.Drawing.Bitmap($w, $h,[System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
         $g = $null; $fmt = $null; $font = $null; $brush = $null
         try {
             $bmp.SetResolution(72, 72)
@@ -274,7 +303,7 @@ function New-FramedShot([string]$RawPath, [string]$OutPath, [string]$Form, [stri
                 $font = Get-FittingFont $g (Get-CaptionFamily $Lang) $Text ($w - 2 * $margin) $band $spec.Start $fmt
                 $rect = New-Object System.Drawing.RectangleF($margin, 0, ($w - 2 * $margin), $band)
                 $brush = New-Object System.Drawing.SolidBrush($TextColor)
-                $g.DrawString($Text, $font, $brush, $rect, $fmt)
+                Add-CaptionText $g $Text $font $brush $rect $fmt $Lang
             }
             $g.Dispose(); $g = $null
             $null = New-Item -ItemType Directory -Force (Split-Path $OutPath -Parent)
