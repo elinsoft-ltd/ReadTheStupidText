@@ -66,7 +66,7 @@
   - At 1.140.4, while prices are missing, the paid rows say "can't be bought right now" in place of Buy (`Core/BookAccess.cs:226-234` at the tag), so that person cannot buy until a retry works. `main` also uses saved prices under 24 hours old and shows "Checking prices" with Try again.
   - A purchase that really fails is the `purchase` event `*.failed`. Its store code and message are thrown away: no event field, no trace line (`AndroidPurchases.cs:110-116, 458-476`; iOS `DinoStoreKit.swift:110-132`).
   - A late or unacknowledged purchase is picked up at the next store read (`AndroidPurchases.cs:325-381, 445-453`; iOS `AppDelegate.cs:18`, `IosPurchases.cs:63`); an acknowledge failure is only written to the Debug log (`:422-425`). Not run on a device.
-  - Whether the people behind this week's rows were trying to pay is being read from the logs (per session: store code, book page or Dino Plus opened while prices were missing, `purchase` started, failed, bought). The numbers and any fix are written here or in their own slice when that read is back.
+  - Read from the logs 2026-12-24 (30 days): none of the 26 sessions with a billing error had tapped Buy or Subscribe first. The numbers, the purchases that started and never finished, and the iPhones that see no prices are in ReadTheStupidText Slice 721, which holds the fix.
 - Owner, 2026-12-24: "Ignore old test flight crashes." The 15 older TestFlight crashes are left out.
 
 **Work items**
