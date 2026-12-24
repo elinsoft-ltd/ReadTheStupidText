@@ -134,5 +134,5 @@ Feature lines (Microsoft only; lines 3, 4, 7 and 9 of the 20, the other lines co
 ## Subscription listing text (summary of what each store carries)
 
 - Play: the subscription paragraph in the full description above (price and period are shown by Play in the app's offer screen; the text does not contradict it).
-- App Store: the BAJKI I CENY paragraph, the purchase bullet and the Terms and Privacy lines above. In-app purchase localisation (`store-products.mjs`): subscription display name "Dino: Bajki dla dzieci", localisation name "Wszystkie książki", description "Otwiera wszystkie książki, dopóki masz subskrypcję."
+- App Store: the BAJKI I CENY paragraph, the purchase bullet and the Terms and Privacy lines above. In-app purchase localisation (`store-products.mjs`): subscription display name "Dino: Bajki dla dzieci", localisation name "Wszystkie książki", description "Wszystkie książki w czasie subskrypcji."
 - Microsoft: the BAJKI I CENY paragraph and the bullets above; privacy link in Partner Center > Properties.

@@ -21,7 +21,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Not an owner step yet (owner, 2026-12-17: "why the fuck do I have a card for something I cannot fucking do?"): once the story-writer has filled part A2, the session adds an `[owner] **You:**` line here asking the owner to read the English and Farsi book blurbs as one list (the other languages are not the owner's to review).
 
 ### Slice 414: ASC keyword swap ([slice](slices/414-dino-ios-keyword-tuning.md))
-- [owner] **You:** sign in to App Store Connect in Chrome | open https://appstoreconnect.apple.com/apps/6825053435/analytics, sign in and leave Chrome signed in; a session then reads the GB and US search figures and writes the keyword line (read 2026-12-24: the page showed the sign-in)
+- [owner] ~~Sign in to App Store Connect in Chrome~~ Done 2026-12-24: owner, "I've signed in to app sotre"; read in Chrome the same evening: the analytics page opens and the search figures are in the slice file.
 
 ### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
 - [session] Slice 480 item 3 runs only after a night, never inside one (a night keeps the host busy: "host not idle: 17 claude.exe, 4 MSBuild" 2026-12-17): the first session after a night's final report starts it with the host idle, per the Slice 480 lines above; no night offers it.
@@ -47,9 +47,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
-### Slice 718: Dino: release order and leftovers from night 2026-12-21-2247 ([slice](slices/718-dino-night-2247-leftovers.md))
-- [session] The next Dino release run's `schema-packs-gate` job is green on GitHub (the same script passed live on the PC, 2026-12-24).
-- [session] The frozen-reader lock in a real all-books rebuild with several builders at once on the PC (unit tested only).
+### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
+- [owner] **You:** from 29 December, say which stores to update | a session first prepares and shows what would be sent; open [Play publishing](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing), [App Store](https://appstoreconnect.apple.com/apps/6825053435/distribution) and [Microsoft Store](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview), then answer which to send: a new public version on Play and the App Store, texts on all three (machine translations, no native read)
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only).

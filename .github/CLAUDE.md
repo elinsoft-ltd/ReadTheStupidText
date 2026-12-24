@@ -12,7 +12,8 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > deleting artifacts doesn't refund it): build jobs upload straight to a **draft GitHub
 > Release** (Release assets don't count toward the quota), which `release-publish`
 > publishes (creating the tag) once every affected build succeeds; repo artifact
-> retention stays at 1 day as a safety net (Slice 42). **One release workflow per product (Slice 369; `release.yml` is gone):**
+> run and log retention is 90 days since 2026-12-24 (Slice 728 D2; was 1 day, Slice 42), so **workflows add no
+> `upload-artifact` step**: that is what protects the quota. **One release workflow per product (Slice 369; `release.yml` is gone):**
 > Since Slice 507 (RTST maintenance mode) `release-rtst.yml` runs only by hand; the rest of this note describes it as it was. `release-rtst.yml` (Read The Stupid Text) and `release-dino.yml` (Dino Reader) are the workflows on push to `main` (plus a
 > main-only `workflow_dispatch` with `force_all`, which builds only that product's targets). Each calls `release-shared.yml`
 > (`workflow_call` only: version = GitVersion + versionCode + `.github/scripts/ship-targets.mjs` with `PRODUCT=rtst|dino`, then the
