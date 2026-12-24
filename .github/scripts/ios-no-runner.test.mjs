@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync as readRaw } from 'node:fs';
 import { IOS_JOB_NAME, decideNoIpa } from './ios-no-runner.mjs';
+
+const readFileSync = (path, enc) => readRaw(path, enc).replaceAll('\r\n', '\n');
 
 const job = (name, conclusion, steps = []) => ({ name, status: 'completed', conclusion, steps });
 const noRunner = job(IOS_JOB_NAME, 'cancelled');
