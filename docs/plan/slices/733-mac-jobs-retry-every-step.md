@@ -5,11 +5,11 @@
 
 **Owner (2026-12-24):** "we should add the retry for all the steps. not just these 2. mac resource is not availble and is hard to get. we need to be resilience".
 
-**Decisions (owner, 2026-12-24, "1,2,3 ok"):**
-1. A download or setup step in a Mac job is tried 3 times with a short wait; if it still fails it comes from a second source where one exists.
-2. If it still fails after that, one new run about 30 minutes later, only when the cause was outside our code. A failed build or test never starts again by itself. App releases (`release-dino`, `release-rtst`) are left out: a late rerun can put an older version over a newer one.
-3. A failed store picture or video is tried once more on the same Mac and the rest carry on either way. A real test is never retried.
-4. No retry work for the TestFlight upload jobs. Owner: "I dont really care that it gets to test flight. its a fire and forget for me"; "I only care about app store itself. Failing to upload to test flight is not important. I just need to have an update every now and then on test flight".
+**Decisions 1 to 4 (owner, 2026-12-24, "1,2,3 ok"):**
+- **1:** A download or setup step in a Mac job is tried 3 times with a short wait; if it still fails it comes from a second source where one exists.
+- **2:** If it still fails after that, one new run about 30 minutes later, only when the cause was outside our code. A failed build or test never starts again by itself. App releases (`release-dino`, `release-rtst`) are left out: a late rerun can put an older version over a newer one.
+- **3:** A failed store picture or video is tried once more on the same Mac and the rest carry on either way. A real test is never retried.
+- **4:** No retry work for the TestFlight upload jobs. Owner: "I dont really care that it gets to test flight. its a fire and forget for me"; "I only care about app store itself. Failing to upload to test flight is not important. I just need to have an update every now and then on test flight".
 
 **Decision 5 (owner, 2026-12-24, "yes").** Asked: "when the iPhone build can't get a Mac, should Android and Windows be published without it?", with the iPhone version catching up in the next release that gets a Mac, so iPhone is sometimes a version behind. This is release timing only: the rule that Android and iOS have the same features is unchanged.
 
