@@ -95,7 +95,12 @@ const MAX_LANGUAGE_LENGTH = 12;
 const MAX_CREDITS_LENGTH = 200;
 const MAX_AUTHOR_LENGTH = 100;
 const MAX_AGE = 18;
-const MAX_TITLE_LANGUAGES = 40; // Slice 686 item 1: mirrors StoreCatalog.MaxTitleLanguages; 22 languages (with uk and the new seven) must all be kept
+/** Slice 717 A3: the one limit on languages per map (titles, credits, blurbs and audio). The app's own limit (StoreCatalog.MaxTitleLanguages) is still 40 until Slice 717 part B raises it to 50. */
+export const MAX_LANGUAGES_PER_MAP = 50;
+/** Slice 717 A1: the languages every app up to 1.149.8 supports; they are listed first, because those apps read only the first 20 entries of a map. */
+export const OLDER_APP_LANGUAGES = ["en", "ar", "da", "de", "es", "fa", "fi", "fr", "it", "ja", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"] as const;
+/** Slice 717 A1: the languages first shipped with the app limit of 40, listed after the older ones in this order; add the next new language at the end (`hi` is next). An unknown language goes after all of these. */
+export const NEWER_APP_LANGUAGES = ["ko", "hi"] as const;
 const MAX_BLURB_LENGTH = 300;
 const MAX_THEMES = 2;
 /** Slice 648 A: the closed set of store themes, as the wire carries them (`book.json` may spell them "Fairy tales"; the builder writes these ids). */
@@ -113,7 +118,6 @@ const AUDIO_FILE = /^audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.zip$/;
 const PREVIEW_FILE = /^preview-v(\d+)\.dino$/;
 const PREVIEW_AUDIO_FILE = /^preview-audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.zip$/;
 const LISTEN_FILE = /^listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.m4a$/;
-const MAX_AUDIO_LANGUAGES = 40;
 const MAX_LISTEN_SECONDS = 86_400;
 const MAX_LISTED_SCHEMAS = 10;
 const MAX_AUDIO_BYTES = 2_000_000_000;
@@ -365,7 +369,7 @@ export function parseAudio(raw: unknown): Record<string, AudioPackInfo> | null {
     const sized = bytes !== null && bytes <= MAX_AUDIO_BYTES ? bytes : null;
     const seconds = positiveIntegerOrNull(pack["listenSeconds"]);
     const listen = seconds !== null && seconds <= MAX_LISTEN_SECONDS ? { listenSeconds: seconds } : {};
-    if (isAudioLanguage(code) && version !== null && Object.keys(kept).length < MAX_AUDIO_LANGUAGES) kept[code] = { version, bytes: sized, ...listen, ...schemaFields(pack) };
+    if (isAudioLanguage(code) && version !== null && Object.keys(kept).length < MAX_LANGUAGES_PER_MAP) kept[code] = { version, bytes: sized, ...listen, ...schemaFields(pack) };
   }
   return Object.keys(kept).length > 0 ? kept : null;
 }
@@ -416,7 +420,7 @@ function parseLanguageTexts(raw: unknown, maxLength: number): Record<string, str
   for (const [code, value] of Object.entries(raw)) {
     const language = code.trim().toLowerCase();
     const title = boundedText(value, maxLength);
-    if (LANGUAGE_CODE.test(language) && title !== null && Object.keys(kept).length < MAX_TITLE_LANGUAGES) kept[language] = title;
+    if (LANGUAGE_CODE.test(language) && title !== null && Object.keys(kept).length < MAX_LANGUAGES_PER_MAP) kept[language] = title;
   }
   return Object.keys(kept).length > 0 ? kept : null;
 }
@@ -613,7 +617,7 @@ export function offeredPreviewAudio(entry: StoryEntry, base: string): Record<str
 }
 
 function previewAudioItem(entry: StoryEntry, base: string): { previewAudio: Record<string, PreviewAudioItem> } | Record<string, never> {
-  const offered = offeredPreviewAudio(entry, base);
+  const offered = inOlderAppsOrder(offeredPreviewAudio(entry, base)) ?? {};
   return Object.keys(offered).length === 0 ? {} : { previewAudio: offered };
 }
 
@@ -648,7 +652,20 @@ function audioItem(base: string, language: string, pack: AudioPackInfo): AudioIt
 function audioItems(entry: StoryEntry, base: string): Record<string, AudioItem> | null {
   const packs = Object.entries(entry.audio ?? {});
   if (packs.length === 0) return null;
-  return Object.fromEntries(packs.map(([language, pack]) => [language, audioItem(base, language, pack)]));
+  return inOlderAppsOrder(Object.fromEntries(packs.map(([language, pack]) => [language, audioItem(base, language, pack)])));
+}
+
+function languageRank(language: string): number {
+  const older = OLDER_APP_LANGUAGES.indexOf(language as (typeof OLDER_APP_LANGUAGES)[number]);
+  if (older >= 0) return older;
+  const newer = NEWER_APP_LANGUAGES.indexOf(language as (typeof NEWER_APP_LANGUAGES)[number]);
+  return newer >= 0 ? OLDER_APP_LANGUAGES.length + newer : OLDER_APP_LANGUAGES.length + NEWER_APP_LANGUAGES.length;
+}
+
+/** Slice 717 A1: the same entries with the languages older apps know first, the newer ones after them and an unknown one last (ties keep their order); null stays null, nothing is dropped or added. */
+export function inOlderAppsOrder<T>(map: Readonly<Record<string, T>> | null): Record<string, T> | null {
+  if (map === null) return null;
+  return Object.fromEntries(Object.entries(map).sort(([a], [b]) => languageRank(a) - languageRank(b)));
 }
 
 /** The list line for one story. `pathPrefix` is "" on the Dino host and "/dino" on workers.dev. */
@@ -669,9 +686,9 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     author: entry.meta.author,
     added: entry.meta.added,
     addedAt: entry.meta.addedAt,
-    titles: entry.meta.titles,
-    creditsByLanguage: entry.meta.creditsByLanguage,
-    blurbs: entry.meta.blurbs,
+    titles: inOlderAppsOrder(entry.meta.titles),
+    creditsByLanguage: inOlderAppsOrder(entry.meta.creditsByLanguage),
+    blurbs: inOlderAppsOrder(entry.meta.blurbs),
     themes: entry.meta.themes,
     audio: audioItems(entry, base),
     tags: entry.tags ?? [],

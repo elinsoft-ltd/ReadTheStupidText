@@ -46,10 +46,10 @@
 **Touches, part A:** `worker/stories.ts` (over 20 lines), `worker/stories*.test.mjs` (over 20 lines), `worker/CLAUDE.md` (under 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** Worker: in `toListItem`, every per-language map (`audio`, `previewAudio`, `titles`, `creditsByLanguage`, `blurbs`) lists the languages older apps know first, and the languages first shipped with the limit of 40 last (`ko` now, `hi` when it comes). One named list and one ordering function; an unknown new language also goes last.
-- [ ] **A2.** Worker test: with all 21 languages, and again with `hi` added, the first 20 `audio` keys hold every language that an app up to 1.149.8 supports (`en ar da de es fa fi fr it ja nb nl pl pt ro ru sv tr uk zh`). This test must fail on today's order.
-- [ ] **A3.** Worker: both limits in `worker/stories.ts` go from 40 to 50, under one named constant. A test with 50 languages passes all 50 through.
-- [ ] **A4.** `worker/CLAUDE.md`: one line on the order rule and the limit of 50, for whoever adds the next language.
+- [x] **A1.** Worker: in `toListItem`, every per-language map (`audio`, `previewAudio`, `titles`, `creditsByLanguage`, `blurbs`) lists the languages older apps know first, and the languages first shipped with the limit of 40 last (`ko` now, `hi` when it comes). One named list and one ordering function; an unknown new language also goes last.
+- [x] **A2.** Worker test: with all 21 languages, and again with `hi` added, the first 20 `audio` keys hold every language that an app up to 1.149.8 supports (`en ar da de es fa fi fr it ja nb nl pl pt ro ru sv tr uk zh`). This test must fail on today's order.
+- [x] **A3.** Worker: both limits in `worker/stories.ts` go from 40 to 50, under one named constant. A test with 50 languages passes all 50 through.
+- [x] **A4.** `worker/CLAUDE.md`: one line on the order rule and the limit of 50, for whoever adds the next language.
 
 **B. The app counts only languages it knows, and takes up to 50**
 **Touches, part B:** `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
