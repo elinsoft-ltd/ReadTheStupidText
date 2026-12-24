@@ -111,7 +111,7 @@ public static class AppTrace
 #elif IOS
         return new IosSystemLog();
 #else
-        return Sirous.Reading.Application.Crashes.RollingFileSystemLog.ToCurrent();
+        return Sirous.Reading.Application.Crashes.RollingFileSystemLog.ToCurrentScrubbed(); // Slice 720b: callers put exception messages, with the user's paths, in a line
 #endif
     }
 }
