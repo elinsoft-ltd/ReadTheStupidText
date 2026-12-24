@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (new 2026-12-23, plan cleanup); not started.*
+*In progress (claimed).*
 
 **Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `worker/sonos-link.ts` (over 20 lines), `worker/sonos*.test.mjs`
 
