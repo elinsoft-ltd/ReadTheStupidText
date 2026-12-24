@@ -68,7 +68,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Saving the story languages during an opened book's own-language download on a device: only `OpenedBookAudio.DroppedBy` has a unit test, the wiring in `ShelfAudioPacks` has none.
 - [phone] A book behind because a normal update is staged or its text fetch failed: the device run made it behind through a refused `skipped_schema` update only.
 - [session] `src/Dino/DinoReader.App/Testing/TestStore.cs` `FixtureListing` lists the fixture pack without a reader schema (only the `store-pack-schema` and `list-audio-pack` hooks set one), so other Debug flows that expect a test-store pack are probably broken since reader schema 2. Not checked.
-- [session] The Worker's `not_fitting` outcome is not live from this merge (skip marker): it waits for the next Workers Builds run of `main`.
 - [cloud] Part C: the wait on an iOS simulator or iPhone.
 - [session] Part C: the wait on Windows, through `tools/desktop-vm`.
 - [owner] Part C: opening a book with no network on a phone (the network is never cut there; unit tests cover the decision).
@@ -82,7 +81,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A week after the deploy, Ninjalog: `index=dino_usage language=zh name=audio_pack_download detail=done` has rows again on versions below 1.149.9, and new sessions have no `detail="premade_audio:no_pack" language=zh`.
 - [session] Part B: the report of languages cut at a limit can only fire above 50 listed languages; read `dino_usage` for it when the language count nears 50.
 - [phone] Part C: on the Windows VM the first-run language list ends Turkish, Korean.
-- [chrome] Part C: after the Worker deploy, the language chooser on the live books page ends Romanian, Turkish, Korean.
+- [chrome] Part C: after the Worker deploy, the language chooser on the live books page ends Romanian, Turkish, Korean. (2026-12-24: the served page https://dinoreader.sirous.uk/books is byte-identical to `site/dino/books.html` on main, ignoring line endings, and its `LANGUAGE_ORDER` ends `ro`, `tr`, `ko`; the rendered list was not looked at.)
 
 ### Slice 711: Dino: the store book job finishes, and keeps what it has done ([slice](slices/711-dino-store-publish-saves-progress.md))
 - [phone] Dino 1.149.11 or later downloads and plays a book's sound.
