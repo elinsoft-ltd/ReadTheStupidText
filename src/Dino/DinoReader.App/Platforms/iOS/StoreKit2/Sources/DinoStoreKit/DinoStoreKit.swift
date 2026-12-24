@@ -107,20 +107,75 @@ public func dinoSkProducts(_ idsJson: UnsafePointer<CChar>, _ requestId: Int32, 
     }
 }
 
-/// Buys one product: `{"ok":true,"outcome":"bought|cancelled|pending|failed","transaction":{...}}`; a verified purchase is finished here (the entitlement stays in `currentEntitlements`).
+// Slice 721: why a Buy failed, as a fixed number per StoreKit case (a Swift enum's own NSError code is only its position, which can move between SDKs). 200001-200099 is StoreKitError,
+// 200101-200199 Product.PurchaseError, 200201 on this wrapper's own exits. The numbers are in the usage counts: never reuse or renumber one.
+private enum BuyFailure {
+    static let noProduct = 200_201
+    static let unverified = 200_202
+    static let unknownResult = 200_203
+}
+
+private func buyFailureCode(_ error: Error) -> Int? {
+    if let known = error as? StoreKitError {
+        switch known {
+        case .networkError: return 200_001
+        case .systemError: return 200_002
+        case .userCancelled: return 200_003
+        case .notAvailableInStorefront: return 200_004
+        case .notEntitled: return 200_005
+        case .unknown: return 200_006
+        default: return 200_099 // a case of a newer SDK
+        }
+    }
+    if let known = error as? Product.PurchaseError {
+        switch known {
+        case .invalidQuantity: return 200_101
+        case .productUnavailable: return 200_102
+        case .purchaseNotAllowed: return 200_103
+        case .ineligibleForOffer: return 200_104
+        case .invalidOfferIdentifier: return 200_105
+        case .invalidOfferPrice: return 200_106
+        case .invalidOfferSignature: return 200_107
+        case .missingOfferParameters: return 200_108
+        default: return 200_199 // a case of a newer SDK
+        }
+    }
+    return nil
+}
+
+// `domain:code` of what StoreKit wrapped (the network or system error), for the local trace only; never the localized text.
+private func buyFailureKind(_ error: Error) -> String {
+    var cause = error
+    if let known = error as? StoreKitError {
+        switch known {
+        case .networkError(let inner): cause = inner
+        case .systemError(let inner): cause = inner
+        default: break
+        }
+    }
+    let ns = cause as NSError
+    return "\(ns.domain):\(ns.code)"
+}
+
+private func failBuy(_ callback: DinoCallback, _ requestId: Int32, code: Int, kind: String) {
+    deliver(callback, requestId, ["ok": true, "outcome": "failed", "error": "DinoStoreKit:\(code)", "kind": kind])
+}
+
+/// Buys one product: `{"ok":true,"outcome":"bought|cancelled|pending|failed","transaction":{...}}`; a failed one also has `error` (`DinoStoreKit:<number>`, or StoreKit's `domain:code` for an error of another kind) and `kind` (for the trace);
+/// a verified purchase is finished here (the entitlement stays in `currentEntitlements`).
 @_cdecl("dino_sk_buy")
 public func dinoSkBuy(_ productId: UnsafePointer<CChar>, _ requestId: Int32, _ callback: DinoCallback) {
     let id = String(cString: productId)
     Task {
         do {
             guard let product = try await Product.products(for: [id]).first else {
-                deliver(callback, requestId, ["ok": true, "outcome": "failed"])
+                failBuy(callback, requestId, code: BuyFailure.noProduct, kind: "no-product")
                 return
             }
             switch try await product.purchase() {
             case .success(let verification):
                 guard case .verified(let transaction) = verification else {
-                    deliver(callback, requestId, ["ok": true, "outcome": "failed"])
+                    failBuy(callback, requestId, code: BuyFailure.unverified, kind: "unverified")
                     return
                 }
                 let answer = describe(transaction, jws: verification.jwsRepresentation)
@@ -131,10 +186,14 @@ public func dinoSkBuy(_ productId: UnsafePointer<CChar>, _ requestId: Int32, _ c
             case .pending:
                 deliver(callback, requestId, ["ok": true, "outcome": "pending"])
             @unknown default:
-                deliver(callback, requestId, ["ok": true, "outcome": "failed"])
+                failBuy(callback, requestId, code: BuyFailure.unknownResult, kind: "unknown-result")
             }
         } catch {
-            fail(callback, requestId, error)
+            guard let code = buyFailureCode(error) else {
+                fail(callback, requestId, error)
+                return
+            }
+            failBuy(callback, requestId, code: code, kind: buyFailureKind(error))
         }
     }
 }

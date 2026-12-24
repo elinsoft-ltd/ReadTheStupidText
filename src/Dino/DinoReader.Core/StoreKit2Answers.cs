@@ -14,6 +14,10 @@ public sealed record StoreKitEntitlements(IReadOnlyList<StoreKitTransaction> Cur
     public IReadOnlyList<string> CodeRedemptions =>
         [.. Current.Where(t => SubscriptionProducts.Is(t.ProductId) && t.Offer == PurchaseDetail.OfferCode && !string.IsNullOrEmpty(t.OriginalId)).Select(t => t.OriginalId!).Distinct()];
 
+    /// <summary>Slice 721: the owned products whose newest transaction is a test one (sandbox or Xcode), so a buy found only by a later read is marked as a test buy too.</summary>
+    public IReadOnlySet<string> TestOwned =>
+        Current.GroupBy(t => t.ProductId).Where(g => g.OrderByDescending(t => t.PurchasedAt).First().Test).Select(g => g.Key).ToHashSet();
+
     /// <summary>The proof per owned product: the JWS of its newest transaction.</summary>
     public IReadOnlyDictionary<string, string> Proofs =>
         Current.GroupBy(t => t.ProductId).ToDictionary(g => g.Key, g => g.OrderByDescending(t => t.PurchasedAt).First().Jws);
@@ -122,13 +126,18 @@ public static class StoreKit2Answers
         return doc is not null;
     }
 
-    /// <summary>The <c>error</c> of a failed answer (<c>domain:code</c>, <see cref="Unsupported"/> or <see cref="NoScene"/>), or null when it was ok or unreadable.</summary>
-    public static string? Error(string json)
+    /// <summary>The <c>error</c> of a failed answer (<c>domain:code</c>, <see cref="Unsupported"/> or <see cref="NoScene"/>), or null when it was ok or unreadable. A failed buy (Slice 721) is an ok answer that carries one: <c>DinoStoreKit:number</c>.</summary>
+    public static string? Error(string json) => TextOf(json, "error");
+
+    /// <summary>Slice 721: what StoreKit's error of a failed buy was made of (<c>domain:code</c>), for the local trace only; null when there is none.</summary>
+    public static string? Kind(string json) => TextOf(json, "kind");
+
+    private static string? TextOf(string json, string key)
     {
         try
         {
             using JsonDocument doc = JsonDocument.Parse(json);
-            return Text(doc.RootElement, "error");
+            return Text(doc.RootElement, key);
         }
         catch (JsonException)
         {

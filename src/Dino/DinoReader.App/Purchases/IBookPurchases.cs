@@ -22,8 +22,10 @@ public enum BuyOutcome
 /// Slice 455: what a platform knows about the Buy that just ended, beyond its <see cref="BuyOutcome"/>, for the purchase usage count only. <paramref name="Offer"/> is a <see cref="PurchaseDetail"/> offer
 /// (<c>trial</c>, <c>paid</c> or <c>code</c>) when the store says which one applied, else null (the caller then uses what the card promised); <paramref name="AlreadyOwned"/> is true when the store said the account already owns it;
 /// <paramref name="Test"/> (Slice 502) is true when the store itself marked the buy as a test one (iOS: StoreKit 2 <c>Transaction.environment</c> is sandbox or xcode); Android cannot know and the Worker is asked instead.
+/// <paramref name="StoreCode"/> (Slice 721) is the number of a failed Buy (<see cref="StoreCodes"/>, the store's own code or one of the app's), null when it did not fail;
+/// <paramref name="Unanswered"/> (Slice 721) is true when the store's sheet went away and the store never said how the Buy ended, so the caller asks the store what the account owns instead.
 /// </summary>
-public sealed record BuyNote(string? Offer = null, bool AlreadyOwned = false, bool Test = false)
+public sealed record BuyNote(string? Offer = null, bool AlreadyOwned = false, bool Test = false, int? StoreCode = null, bool Unanswered = false)
 {
     public static BuyNote None { get; } = new();
 }
@@ -48,7 +50,8 @@ public sealed record PurchaseSnapshot(
     StoreCause? Failure = null,
     int? StoreCode = null,
     bool Retryable = false,
-    string? Currency = null)
+    string? Currency = null,
+    IReadOnlySet<string>? TestOwned = null)
 {
     public static PurchaseSnapshot Empty { get; } = new(
         new Dictionary<string, string>(), new HashSet<string>(), new HashSet<string>(), new Dictionary<string, string>(), false);
@@ -85,6 +88,9 @@ public interface IBookPurchases
 
     /// <summary>Slice 455: the note of the last <see cref="BuyAsync(string, bool, CancellationToken)"/> (a Buy runs one at a time); <see cref="BuyNote.None"/> for a store that says nothing more.</summary>
     BuyNote LastBuyNote => BuyNote.None;
+
+    /// <summary>Slice 721: true while the store's own sheet for <paramref name="productId"/> may still be open although the Buy already returned (iOS: the wait ran out before the grown-up finished), so a read must not decide how it ended yet.</summary>
+    bool BuyStillOpen(string productId) => false;
 
     /// <summary>Slice 455: the ids of the subscriptions the last read found were started with an offer code (iOS only: Apple's redeem sheet answers nothing, so the next read is where a redemption shows); empty elsewhere.</summary>
     IReadOnlyList<string> CodeRedemptions => [];

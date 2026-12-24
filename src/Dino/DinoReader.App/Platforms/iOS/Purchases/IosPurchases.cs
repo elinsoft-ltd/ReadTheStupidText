@@ -24,6 +24,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
 
     private readonly object _pendingLock = new();
     private readonly HashSet<string> _pending = [];
+    private readonly HashSet<string> _lateBuys = []; // Slice 721: products whose Apple sheet is still out although the page stopped waiting
     private readonly AskedProducts _asked = new(); // Slice 647a: products StoreKit answered for this session
 
     public IosPurchases() => StoreKit2Bridge.ProductUpdated += OnProductUpdated;
@@ -83,12 +84,14 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         StoreKit2Bridge? bridge = StoreKit2Bridge.Load();
         if (bridge is null)
         {
+            LastBuyNote = new BuyNote(StoreCode: StoreCodes.PurchaseNoWindow); // Slice 721
             return BuyOutcome.Failed;
         }
 
         ProductAsk asked = SubscriptionProducts.Is(productId) ? ProductAsk.Found : await _asked.AskAsync(productId, id => AskOneProductAsync(bridge, id, cancel));
         if (asked != ProductAsk.Found)
         {
+            LastBuyNote = new BuyNote(StoreCode: asked == ProductAsk.NotSold ? StoreCodes.PurchaseNotForSale : StoreCodes.PurchaseUnreachable); // Slice 721; the store's own error of the ask is on the "product ask" line
             return asked == ProductAsk.NotSold ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
         }
 
@@ -100,14 +103,41 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         }
         catch (OperationCanceledException)
         {
-            _ = DeliverLateAnswerAsync(request); // the page closed while Apple's sheet was open: a purchase that still completes unlocks the book through a re-read; the bridge drops the waiting entry when the answer arrives
+            _ = DeliverLateAnswerAsync(productId, request); // the page closed while Apple's sheet was open: a purchase that still completes unlocks the book through a re-read; the bridge drops the waiting entry when the answer arrives
             throw;
         }
 
         StoreKitBuyAnswer? bought = StoreKit2Answers.Buy(answer);
-        PurchaseTrace.Line($"buy answer outcome={bought?.Outcome ?? "unreadable"}");
-        LastBuyNote = new BuyNote(bought?.Transaction?.Offer, Test: bought?.Transaction?.Test == true); // Slice 502: a sandbox or Xcode buy is a test one; Slice 455: the offer Apple says applied (null from an older wrapper or a buy with no transaction)
-        return bought is null ? BuyOutcome.Failed : OutcomeOf(productId, bought.Outcome);
+        BuyOutcome outcome = bought is null ? BuyOutcome.Failed : OutcomeOf(productId, bought.Outcome);
+        int? storeCode = outcome == BuyOutcome.Failed ? FailureCodeOf(answer, bought) : null;
+        string why = storeCode is null ? string.Empty : $" error={StoreKit2Answers.Error(answer) ?? "none"} kind={StoreKit2Answers.Kind(answer) ?? "none"}"; // Slice 721: Apple's error kind, never its localized text
+        PurchaseTrace.Line($"buy answer outcome={bought?.Outcome ?? "unreadable"}{why}");
+        LastBuyNote = new BuyNote(bought?.Transaction?.Offer, Test: bought?.Transaction?.Test == true, StoreCode: storeCode); // Slice 502: a sandbox or Xcode buy is a test one; Slice 455: the offer Apple says applied (null from an older wrapper or a buy with no transaction)
+        return outcome;
+    }
+
+    // Slice 721: the number of a failed buy: the error kind the wrapper named, else that the answer could not be read.
+    private static int FailureCodeOf(string answer, StoreKitBuyAnswer? bought)
+    {
+        int code = StoreCodes.OfStoreKitError(StoreKit2Answers.Error(answer));
+        return StoreCodes.IsCode(code) ? code : bought is null ? StoreCodes.PurchaseUnreadable : StoreCodes.PurchaseNoCode;
+    }
+
+    /// <summary>Slice 721: true while Apple's sheet may still be open for a buy the page stopped waiting for; a store read must not say yet how it ended.</summary>
+    public bool BuyStillOpen(string productId)
+    {
+        lock (_pendingLock)
+        {
+            return _lateBuys.Contains(productId);
+        }
+    }
+
+    private void LateBuyEnded(string productId)
+    {
+        lock (_pendingLock)
+        {
+            _lateBuys.Remove(productId);
+        }
     }
 
     // Slice 647a: a book's own product is asked for at Buy time (the price read asks only one product per price group); _asked keeps it for the session.
@@ -140,12 +170,24 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
     }
 
     // A purchase is never lost: whatever the late answer is (or when none comes in time), Apple's list is read again.
-    private async Task DeliverLateAnswerAsync(Task<string> request)
+    private async Task DeliverLateAnswerAsync(string productId, Task<string> request)
     {
+        lock (_pendingLock)
+        {
+            _lateBuys.Add(productId); // before the caller hears of the cancel, so no read settles this buy while the sheet is open (Slice 721)
+        }
+
         try
         {
             string answer = await request.WaitAsync(LateAnswerTimeout, _closing.Token);
-            PurchaseTrace.Line($"buy answered after the page closed outcome={StoreKit2Answers.Buy(answer)?.Outcome ?? "unreadable"}");
+            string? outcome = StoreKit2Answers.Buy(answer)?.Outcome;
+            PurchaseTrace.Line($"buy answered after the page closed outcome={outcome ?? "unreadable"}");
+            if (outcome == StoreKit2Answers.Pending)
+            {
+                OutcomeOf(productId, outcome); // Slice 721: Ask to Buy shows as waiting, and the read below counts it as pending, not as abandoned
+            }
+
+            LateBuyEnded(productId); // before the read it asks for, which settles the purchase
             PurchaseUpdates.Raise();
         }
         catch (TimeoutException)
@@ -153,6 +195,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
             // no-fallback: giving up a wait for a purchase that never answered is not a store fault; the re-read below shows what Apple holds
             StoreKit2Bridge.Abandon(request); // the waiting entry goes, so nothing is left waiting
             PurchaseTrace.Line("late buy answer given up, reading Apple's list");
+            LateBuyEnded(productId);
             PurchaseUpdates.Raise();
         }
         catch (OperationCanceledException)
@@ -164,6 +207,10 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         {
             // no-fallback: a late answer that cannot be read only means the next refresh reads Apple's list instead
             PurchaseTrace.Line($"late buy answer failed: {ex.GetType().Name}");
+        }
+        finally
+        {
+            LateBuyEnded(productId);
         }
     }
 
@@ -265,7 +312,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         }
 
         CodeRedemptions = owned.CodeRedemptions; // Slice 455: where Apple's redeem sheet's result shows (it answers nothing itself)
-        return new PurchaseSnapshot(prices, owned.Owned, pending, owned.Proofs, Reachable: true, Subscription: owned.Subscription(DateTimeOffset.UtcNow), PurchasedAt: owned.PurchasedAt.ToDictionary(e => e.Key, e => e.Value), Incomplete: owned.Incomplete);
+        return new PurchaseSnapshot(prices, owned.Owned, pending, owned.Proofs, Reachable: true, Subscription: owned.Subscription(DateTimeOffset.UtcNow), PurchasedAt: owned.PurchasedAt.ToDictionary(e => e.Key, e => e.Value), Incomplete: owned.Incomplete, TestOwned: owned.TestOwned);
     }
 
     // Failed is true when the request failed, timed out or came back with no priced product and no invalid id named, after one retry (billing_error when the device has internet); products Apple names as unknown come back as no price (prices_missing).

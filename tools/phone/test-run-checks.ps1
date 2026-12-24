@@ -619,6 +619,7 @@ $expected = [ordered]@{
     'paused-notification'         = @{ Apps = 'rtst'; Estimate = 240; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-network' = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-repost'  = @{ Apps = 'rtst'; Estimate = 300; PerRun = $null; Pack = $true; Variant = 'debug' }
+    'purchase-outcomes'           = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 721
     'read-aloud-card'             = @{ Apps = 'dino'; Estimate = 360; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 477
     'reorder-drag'                = @{ Apps = 'dino'; Estimate = 400; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 625
     'reorder-frames'              = @{ Apps = 'dino'; Estimate = 300; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 604

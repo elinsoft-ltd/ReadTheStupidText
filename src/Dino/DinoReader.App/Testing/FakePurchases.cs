@@ -26,6 +26,21 @@ internal sealed class FakePurchases : IBookPurchases
 
     public bool Offline { get; set; }
 
+    /// <summary>Slice 721: the store's number a failed Buy ends with (Play's ERROR when the hook names none). The <c>buycode=&lt;n&gt;</c> hook sets it.</summary>
+    public int FailCode { get; set; } = DefaultFailCode;
+
+    public const int DefaultFailCode = 6;
+
+    /// <summary>Slice 721: the pretend sheet opens and never answers (<c>buy=leave</c>): the Buy ends, unanswered, only once the app was sent away and is back in front, as a real Android sheet that went away.</summary>
+    public bool LeavesSheet { get; set; }
+
+    /// <summary>The marker a flow waits for before it sends the app away.</summary>
+    public const string SheetOpenMarker = "fake sheet open";
+
+    private static readonly TimeSpan SheetGrace = TimeSpan.FromSeconds(3); // as AndroidPurchases
+
+    public BuyNote LastBuyNote { get; private set; } = BuyNote.None;
+
     /// <summary>Slice 648 F1: the pretend store counts as reached whatever the machine's network says. The Windows test machine has no network, and a subscription read is kept only when the store was reached; the <c>store-fake</c> request sets it.</summary>
     public bool ReachedWithoutNetwork { get; set; }
 
@@ -72,15 +87,26 @@ internal sealed class FakePurchases : IBookPurchases
     // Slice 397 item 7: like Android, withTrial false buys the plain plan (no trial), and the marker says which one ran, so a flow catches an Ended card that starts a trial.
     public async Task<BuyOutcome> BuyAsync(string productId, bool withTrial, CancellationToken cancel)
     {
+        LastBuyNote = BuyNote.None;
         await Task.Delay(800, cancel); // long enough for the wait overlay (it appears after 500 ms)
         if (Offline)
         {
+            LastBuyNote = new BuyNote(StoreCode: PretendStoreCode);
             // Slice 647: like a real platform with no network: Android's connect fails (AndroidPurchases.BuyAsync, "the store could not be asked") and iOS's product ask fails (IosPurchases.BuyAsync); no sheet opens, a plan buy is a plain failure.
             BuyOutcome unreachable = SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable;
             WriteMarker($"{Marker} buy product={productId} outcome={unreachable} offline");
             return unreachable;
         }
 
+        if (LeavesSheet)
+        {
+            await SheetLeftAsync(productId, cancel);
+            LastBuyNote = new BuyNote(Unanswered: true);
+            WriteMarker($"{Marker} buy product={productId} outcome=none (the sheet went away)");
+            return BuyOutcome.Cancelled;
+        }
+
+        LastBuyNote = NextBuy == BuyOutcome.Failed ? new BuyNote(StoreCode: FailCode) : BuyNote.None;
         if (NextBuy == BuyOutcome.Bought && SubscriptionProducts.Is(productId))
         {
             Subscription = withTrial
@@ -106,6 +132,27 @@ internal sealed class FakePurchases : IBookPurchases
 
         WriteMarker($"{Marker} buy product={productId} outcome={NextBuy}");
         return NextBuy;
+    }
+
+    // Slice 721: the app's own window stands for the page under the sheet, so the flow drives the same SheetWatch as Android's real sheet.
+    private static async Task SheetLeftAsync(string productId, CancellationToken cancel)
+    {
+        var watch = new SheetWatch(SheetGrace);
+        EventHandler covered = (_, _) => watch.PageCovered();
+        EventHandler inFront = (_, _) => watch.PageInFront();
+        Window window = Microsoft.Maui.Controls.Application.Current!.Windows[0];
+        window.Stopped += covered;
+        window.Resumed += inFront;
+        try
+        {
+            WriteMarker($"{Marker} {SheetOpenMarker} product={productId}");
+            await watch.Closed.WaitAsync(cancel);
+        }
+        finally
+        {
+            window.Stopped -= covered;
+            window.Resumed -= inFront;
+        }
     }
 
     public Task<bool> RedeemCodeAsync()

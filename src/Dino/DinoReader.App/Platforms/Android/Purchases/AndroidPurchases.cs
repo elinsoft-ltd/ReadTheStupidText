@@ -71,32 +71,44 @@ public sealed class AndroidPurchases : IBookPurchases
     public async Task<BuyOutcome> BuyAsync(string productId, bool withTrial, CancellationToken cancel)
     {
         LastBuyNote = BuyNote.None; // first: an early Failed below must not leave the previous buy's note (an already-owned one) to be read
-        (BillingClient? client, _) = await ConnectAsync();
+        (BillingClient? client, int? refused) = await ConnectAsync();
         bool isPlan = SubscriptionProducts.Is(productId);
-        if (client is null && !isPlan)
+        if (client is null)
         {
             PurchaseTrace.Line("buy: the store could not be asked"); // Slice 647a
-            return BuyOutcome.StoreUnreachable;
+            LastBuyNote = new BuyNote(null, StoreCode: refused is { } code ? StoreCodes.OfPlay(code) : StoreCodes.PurchaseUnreachable); // Slice 721: Play's own refusal, or no answer at all
+            return isPlan ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable;
         }
 
-        if (client is null || Platform.CurrentActivity is not { } activity)
+        if (Platform.CurrentActivity is not { } activity)
         {
+            PurchaseTrace.Line("buy: no page to open the sheet from");
+            LastBuyNote = new BuyNote(null, StoreCode: StoreCodes.PurchaseNoWindow);
             return BuyOutcome.Failed;
         }
 
         string detailsId = isPlan ? SubscriptionProducts.Subscription : productId; // both plans are base plans of Play's one subscription
+        int? askCode = null; // Slice 721: Play's code when the Buy-time ask failed
         ProductAsk asked = await BuyTimeAsk.AskAsync(
             () => _details.ContainsKey(detailsId) && (!isPlan || _plans.OfferTokens.ContainsKey(productId)),
-            async () => !(await QueryPricesAsync(client, [detailsId], isPlan ? BillingClient.ProductType.Subs : BillingClient.ProductType.Inapp)).Failed);
+            async () =>
+            {
+                (_, bool failed, int? queryCode, _) = await QueryPricesAsync(client, [detailsId], isPlan ? BillingClient.ProductType.Subs : BillingClient.ProductType.Inapp);
+                askCode = failed ? queryCode : null;
+                return !failed;
+            });
 
         PlanTokens plans = _plans; // one read: a refresh that swaps the map meanwhile cannot change what this purchase sees
         if (!_details.TryGetValue(detailsId, out ProductDetails? details) || (isPlan && !plans.OfferTokens.ContainsKey(productId)))
         {
             PurchaseTrace.Line($"buy: the product ask gave no product plan={isPlan}"); // Slice 647a: a book's own product is asked at Buy time
+            int noProduct = asked == ProductAsk.NotSold ? StoreCodes.PurchaseNotForSale : isPlan ? StoreCodes.PurchaseNoProduct : StoreCodes.PurchaseUnreachable;
+            LastBuyNote = new BuyNote(null, StoreCode: StoreCodes.IsCode(askCode) ? askCode : noProduct);
             return isPlan ? BuyOutcome.Failed : asked == ProductAsk.NotSold ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
         }
 
-        Task<PurchasesUpdates.Result> result = _updates.NextAsync();
+        using var sheet = new PlaySheet(activity); // Slice 721: from before the sheet opens, so its first cover is seen
+        TaskCompletionSource<PurchasesUpdates.Result> answer = _updates.Next();
         BillingFlowParams.ProductDetailsParams.Builder builder = BillingFlowParams.ProductDetailsParams.NewBuilder().SetProductDetails(details);
         if (isPlan)
         {
@@ -110,15 +122,22 @@ public sealed class AndroidPurchases : IBookPurchases
         if (launched.ResponseCode != BillingResponseCode.Ok)
         {
             _updates.Abandon();
+            PurchaseTrace.Line($"buy: the sheet did not open code={launched.ResponseCode} debug='{OneLine(launched.DebugMessage)}'");
             string? launchOffer = isPlan ? PurchaseDetail.OfferOf(withTrial && plans.TrialPlans.Contains(productId)) : null;
-            LastBuyNote = new BuyNote(launchOffer, AlreadyOwned: launched.ResponseCode == BillingResponseCode.ItemAlreadyOwned); // Slice 455: Play refuses to launch the sheet for an owned item, and says so here
+            LastBuyNote = new BuyNote(launchOffer, AlreadyOwned: launched.ResponseCode == BillingResponseCode.ItemAlreadyOwned, StoreCode: StoreCodes.OfPlay((int)launched.ResponseCode)); // Slice 455: Play refuses to launch the sheet for an owned item, and says so here
             return launched.ResponseCode == BillingResponseCode.UserCancelled ? BuyOutcome.Cancelled : BuyOutcome.Failed;
         }
 
-        (BuyOutcome ended, bool alreadyOwned) = await result; // alreadyOwned is this buy's own completion, never an earlier or unrelated Play callback's
+        if (await Task.WhenAny(answer.Task, sheet.Closed) != answer.Task)
+        {
+            PurchaseTrace.Line("buy: the sheet went away and Play said nothing"); // Slice 721: the app was sent away with the sheet open and came back without it; BookPurchases asks the store instead
+            _updates.GiveUp(answer);
+        }
+
+        (BuyOutcome ended, bool alreadyOwned, int? storeCode, bool unanswered) = await answer.Task; // alreadyOwned is this buy's own completion, never an earlier or unrelated Play callback's
         // Slice 455: the offer asked for (the trial only when Play listed it for this account); Play's client cannot confirm a trial was granted, so Slice 458's server notifications are the source of truth for trials.
         string? offer = isPlan ? PurchaseDetail.OfferOf(withTrial && plans.TrialPlans.Contains(productId)) : null;
-        LastBuyNote = new BuyNote(offer, alreadyOwned);
+        LastBuyNote = new BuyNote(offer, alreadyOwned, StoreCode: storeCode, Unanswered: unanswered);
         return ended; // the purchase is acknowledged in the updates listener, and any other one wherever the account's purchases are read
     }
 
@@ -382,7 +401,15 @@ public sealed class AndroidPurchases : IBookPurchases
 
     private sealed class SetupListener(TaskCompletionSource<int> ready) : Java.Lang.Object, IBillingClientStateListener
     {
-        public void OnBillingSetupFinished(BillingResult result) => ready.TrySetResult((int)result.ResponseCode);
+        public void OnBillingSetupFinished(BillingResult result)
+        {
+            if (!IsOk(result))
+            {
+                PurchaseTrace.Line($"billing setup refused code={result.ResponseCode} debug='{OneLine(result.DebugMessage)}'"); // Slice 721
+            }
+
+            ready.TrySetResult((int)result.ResponseCode);
+        }
 
         public void OnBillingServiceDisconnected()
         {
@@ -421,26 +448,78 @@ public sealed class AndroidPurchases : IBookPurchases
 
     private sealed class AcknowledgeListener : Java.Lang.Object, IAcknowledgePurchaseResponseListener
     {
-        public void OnAcknowledgePurchaseResponse(BillingResult result) => Debug.WriteLine($"Dino Reader acknowledged a purchase: {result.ResponseCode}");
+        public void OnAcknowledgePurchaseResponse(BillingResult result)
+        {
+            Debug.WriteLine($"Dino Reader acknowledged a purchase: {result.ResponseCode}");
+            if (!IsOk(result))
+            {
+                PurchaseTrace.Line($"acknowledge failed code={result.ResponseCode} debug='{OneLine(result.DebugMessage)}', asked again at the next store read"); // Slice 721: every read acknowledges what Play still lists as not acknowledged
+                PurchaseUpdates.RaiseAcknowledgeFailed(StoreCodes.OfPlay((int)result.ResponseCode));
+            }
+        }
+    }
+
+    // Slice 721: Play's sheet over the app's page. The page's activity is paused while the sheet is open and resumed once it is gone; Play normally answers at that moment, but says nothing when Android dropped the sheet itself (the app was
+    // opened again from its icon). The activity is known by its type: Android may have made a new one meanwhile.
+    private sealed class PlaySheet : IDisposable
+    {
+        private static readonly TimeSpan AnswerGrace = TimeSpan.FromSeconds(3);
+        private readonly SheetWatch _watch = new(AnswerGrace);
+        private readonly Type _page;
+
+        public PlaySheet(Android.App.Activity page)
+        {
+            _page = page.GetType();
+            Platform.ActivityStateChanged += OnActivityStateChanged;
+        }
+
+        public Task Closed => _watch.Closed;
+
+        public void Dispose() => Platform.ActivityStateChanged -= OnActivityStateChanged;
+
+        private void OnActivityStateChanged(object? sender, ActivityStateChangedEventArgs e)
+        {
+            if (e.Activity.GetType() != _page)
+            {
+                return;
+            }
+
+            if (e.State == ActivityState.Paused)
+            {
+                _watch.PageCovered();
+            }
+            else if (e.State == ActivityState.Resumed)
+            {
+                _watch.PageInFront();
+            }
+        }
     }
 
     // Play reports the result of the purchase sheet here; BuyAsync waits for the next one.
     private sealed class PurchasesUpdates : Java.Lang.Object, IPurchasesUpdatedListener
     {
-        /// <summary>Slice 455: what one buy's completion says: its outcome and whether Play said the account already owns the item.</summary>
-        public readonly record struct Result(BuyOutcome Outcome, bool AlreadyOwned);
+        /// <summary>Slice 455: what one buy's completion says: its outcome and whether Play said the account already owns the item; Slice 721: Play's code, and whether nobody answered at all.</summary>
+        public readonly record struct Result(BuyOutcome Outcome, bool AlreadyOwned, int? StoreCode = null, bool Unanswered = false);
 
         private TaskCompletionSource<Result>? _next;
 
         /// <summary>The client the updates arrive from, so a purchase reported here (also one nobody is waiting for) is acknowledged.</summary>
         public BillingClient? Client { get; set; }
-        public Task<Result> NextAsync()
+        public TaskCompletionSource<Result> Next()
         {
-            _next = new TaskCompletionSource<Result>(TaskCreationOptions.RunContinuationsAsynchronously);
-            return _next.Task;
+            var next = new TaskCompletionSource<Result>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref _next, next);
+            return next;
         }
 
-        public void Abandon() => _next = null;
+        public void Abandon() => Volatile.Write(ref _next, null);
+
+        /// <summary>Slice 721: stops waiting for Play's answer to <paramref name="waiting"/>. An answer that came first stands; one that comes later finds nobody waiting.</summary>
+        public void GiveUp(TaskCompletionSource<Result> waiting)
+        {
+            Interlocked.CompareExchange(ref _next, null, waiting);
+            waiting.TrySetResult(new Result(BuyOutcome.Cancelled, AlreadyOwned: false, Unanswered: true));
+        }
 
         public void OnPurchasesUpdated(BillingResult result, IList<Purchase>? purchases)
         {
@@ -452,7 +531,17 @@ public sealed class AndroidPurchases : IBookPurchases
                 }
             }
 
-            _next?.TrySetResult(new Result(OutcomeOf(result, purchases), result.ResponseCode == BillingResponseCode.ItemAlreadyOwned));
+            if (result.ResponseCode != BillingResponseCode.Ok)
+            {
+                PurchaseTrace.Line($"buy answer code={result.ResponseCode} debug='{OneLine(result.DebugMessage)}'"); // Slice 721: Play's message stays on the device
+            }
+
+            bool heard = Interlocked.Exchange(ref _next, null)?.TrySetResult(new Result(OutcomeOf(result, purchases), result.ResponseCode == BillingResponseCode.ItemAlreadyOwned, StoreCodes.OfPlay((int)result.ResponseCode))) == true;
+            if (!heard && result.ResponseCode == BillingResponseCode.Ok)
+            {
+                PurchaseTrace.Line("a purchase nobody was waiting for: the store is read again"); // Slice 721: a late answer, or one bought outside the app
+                Task.Run(PurchaseUpdates.Raise);
+            }
         }
 
         private static BuyOutcome OutcomeOf(BillingResult result, IList<Purchase>? purchases)

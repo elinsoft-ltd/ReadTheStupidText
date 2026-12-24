@@ -62,6 +62,14 @@
 - [ ] **A4.** A failed acknowledge is reported as a fallback with its code, and retried at the next store read.
 - [ ] **A5.** Tests for A2 to A4, and a scripted phone flow for the three A1 cases on the dev app.
 
+**A1 result (probe on the S21, 2026-12-24 06:18-06:22Z, dev app 99.0.0): no payment sheet could be opened, so none of the six cases was reached.**
+
+- Google Play Billing connects and answers `code=Ok`, but gives the dev app no products: `product details: code=Ok debug='' asked=1 got=0 unfetched=1 [uk.sirous.dinoreader.book.goldilocks:3]`, the same for `[uk.sirous.dinoreader.sub:3]`, and `prices missing count=19 of=19`. There is no Buy button and Continue is greyed, so no `purchase.*` event was written.
+- Likely cause, not confirmed: `uk.sirous.dinoreader.dbg` is not an app in Google Play. A real sheet needs the store package from a test track with a licence-test account.
+- Still unknown: whether Play's answer reaches the app after the sheet is left open or the app goes to the background.
+- What Google's documentation says (read 2026-12-24): the result listener fires on return from the launcher if the sheet was still visible, but not in every case, and the app should ask `queryPurchasesAsync` in `onResume` and on connect. So A3 is built to hold whether or not the listener answers.
+- The A5 phone flow therefore runs on the Debug fake store (`Testing/FakePurchases.cs`), which covers the app's side of the three cases and not Google's sheet.
+
 **Device check**
 
 - Android: only the dev app `uk.sirous.dinoreader.dbg` on the S21 with a licence-test account, through `tools/phone/run-checks.ps1` or `run-flows.ps1`. No real payment is made. Never clear or uninstall the store app `uk.sirous.dinoreader`.
