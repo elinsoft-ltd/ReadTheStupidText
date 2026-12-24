@@ -4,7 +4,9 @@
     "use": "ملوان",
     "quote": "«بحری» is not Farsi",
     "date": "2026-11-30",
-    "allowedIn": []
+    "allowedIn": [],
+    "wholeWord": true,
+    "forms": ["بحریا", "بحریان"]
   },
   {
     "word": "شلپ",
@@ -18,28 +20,32 @@
     "use": "شششش",
     "quote": "replace it with شــــــش... شــــــش... شــــــش",
     "date": "2026-12-18",
-    "allowedIn": []
+    "allowedIn": [],
+    "wholeWord": true
   },
   {
     "word": "قاق",
     "use": "اِسکواک",
     "quote": "I dont like it that we translated Squawk to ghaagh! why not squawk like in english",
     "date": "2026-12-15",
-    "allowedIn": []
+    "allowedIn": [],
+    "wholeWord": true
   },
   {
     "word": "پارس کرد",
     "use": "هاپ‌هاپ کرد",
     "quote": "in every Dino book",
     "date": "2026-12-17",
-    "allowedIn": []
+    "allowedIn": [],
+    "forms": ["پارس می‌کرد", "پارس می‌کن", "پارس نمی‌کرد", "پارس نمی‌کن", "پارس نکرد", "پارس نکن", "پارس کنه", "پارس کنن", "پارس بکن"]
   },
   {
     "word": "رو نوک پا",
     "use": "پاورچین پاورچین",
     "quote": "in every Dino book",
     "date": "2026-12-17",
-    "allowedIn": ["ali-baba"]
+    "allowedIn": ["ali-baba"],
+    "forms": ["روی نوک پا"]
   },
   {
     "word": "سابید",

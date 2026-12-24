@@ -109,10 +109,6 @@ public sealed record Story(
     public const string CoverFilePrefix = "cover";
     public const string CoverFileExtension = ".jpg";
 
-    /// <summary>A new own book (Slice 107): empty, in the grown-up's language, with the translate switch on so it reads and shows in "my language" wherever a translator exists.</summary>
-    public static Story NewOwnBook(string id, string language, DateTimeOffset created, int coverColourIndex) =>
-        new(id, string.Empty, language, created, [], [], CoverStyle.FirstPage, coverColourIndex, string.Empty, TranslateToMyLanguage: true);
-
     /// <summary>The cast of the story's own language (<see cref="Cast"/>) or of another language it has been read in (Slice 108, Decision 113):
     /// each language has its own voices and pins. Empty when that language has no cast yet.</summary>
     public IReadOnlyList<CastMember> CastIn(string language) =>

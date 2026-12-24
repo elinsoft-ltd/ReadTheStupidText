@@ -111,10 +111,10 @@ public static class StoreCatalog
     /// <summary>Slice 648 A1: the longest blurb the Worker keeps (<c>MAX_BLURB_LENGTH</c> in worker/stories.ts); the builder refuses a longer one.</summary>
     public const int MaxBlurbLength = 300;
 
-    /// <summary>Slice 648 A1: how many languages the Worker keeps per text map (<c>MAX_TITLE_LANGUAGES</c> in worker/stories.ts); later ones are dropped.</summary>
+    /// <summary>Slice 648 A1: how many languages the Worker keeps per text map (<c>MAX_LANGUAGES_PER_MAP</c> in worker/stories.ts); later ones are dropped.</summary>
     public const int MaxTitleLanguages = 50;
 
-    /// <summary>Slice 717 B1: how many audio-pack languages the Worker keeps per book (<c>MAX_AUDIO_LANGUAGES</c> in worker/stories.ts); counted after the languages this app does not know are dropped.</summary>
+    /// <summary>Slice 717 B1: how many audio-pack languages the Worker keeps per book (<c>MAX_LANGUAGES_PER_MAP</c> in worker/stories.ts); counted after the languages this app does not know are dropped.</summary>
     public const int MaxAudioLanguages = 50;
 
     private static readonly System.Text.RegularExpressions.Regex WorkerLanguageCode = new(@"^[a-z]{2,3}(-[a-z0-9]{2,8})?\z", System.Text.RegularExpressions.RegexOptions.Compiled);

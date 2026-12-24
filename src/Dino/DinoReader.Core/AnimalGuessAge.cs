@@ -5,7 +5,7 @@ namespace DinoReader.Core;
 
 /// <summary>
 /// The words in a character's name that say it is grown (Slice 125): "Mrs.", "Papa", "Mother", "Granny", "old", "big", written for each language. The young side needs no list
-/// of its own: a diminutive ("little", "baby") and the young animals' words already make <see cref="FlavourGuess"/> say Small. Lower-case, compared case-insensitively;
+/// of its own: a diminutive ("little", "baby") and the young animals' words are in <see cref="FlavourWords.Diminutives"/> and <see cref="FlavourWords.Small"/>. Lower-case, compared case-insensitively;
 /// in Chinese and Japanese (no spaces) a word matches the start or the end of a name, never a part in the middle.
 /// </summary>
 internal static class AnimalAgeWords

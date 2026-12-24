@@ -204,8 +204,9 @@
 		<!-- Slice 470 P3: Firebase Cloud Messaging for the weekly new-books alert (topic subscribe only, no analytics; privacy text in PRIVACY.md). -->
 		<PackageReference Include="Xamarin.Firebase.Messaging" Version="126.0.1" />
 	</ItemGroup>
-	<!-- Slice 470 P2: the owner's Firebase file is not in the repo until the project exists; with no file the build still works and push reports "not available" (NewBooksPushPlatform.Available). -->
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(Configuration)' == 'Release' And Exists('Platforms\Android\google-services.json')">
+	<!-- Slice 470 P2: the owner's Firebase file is not in the repo until the project exists; with no file the build still works and push reports "not available" (NewBooksPushPlatform.Available).
+	     Slice 719: a measuring build (DinoStallSpans) carries no Firebase file here either, like the iOS one below. -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(Configuration)' == 'Release' And '$(DinoStallSpans)' != 'true' And Exists('Platforms\Android\google-services.json')">
 		<GoogleServicesJson Include="Platforms\Android\google-services.json" />
 	</ItemGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">

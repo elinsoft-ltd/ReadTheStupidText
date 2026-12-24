@@ -46,13 +46,15 @@ internal static partial class DinoTestCommands
 
 			await OwnShelfAsync(); // before any download, and before "ok already" too
 
+			StoreClient store = IPlatformApplication.Current!.Services.GetRequiredService<StoreClient>();
 			if (MarkerMatchesPlan())
 			{
+				// Slice 719: a shelf drawn before the "bought" records above still hides the sold books, so it is redrawn. No book has this id: the call removes nothing and only raises LibraryChanged, which only the store client can raise.
+				await store.RemoveFromShelfAsync(FullShelfName);
 				Log($"{FullShelfName} ok already"); // a retried shot: the shelf is full, nothing is cleared or fetched again
 				return;
 			}
 
-			StoreClient store = IPlatformApplication.Current!.Services.GetRequiredService<StoreClient>();
 			IReadOnlyList<StoreItem>? listed = offline ? await PackageItemsAsync() : await LiveItemsAsync(store);
 			if (listed is null)
 			{

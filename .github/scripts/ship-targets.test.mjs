@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { SKIP_NOTICE, TEST_TRACKS } from './play-upload.mjs';
-import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, groupCommands, groupOutputs, matchesPattern, newestAppTag,parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
+import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, groupCommands, groupOutputs, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
 const CONTENT_DIR = fileURLToPath(new URL('../../content/dino/', import.meta.url));
@@ -197,6 +197,48 @@ test('running groups fails rather than run less: no names, an unknown name or an
     assert.throws(() => groupCommands('nojob', ['dino-store']), /nojob/);
     const script = fileURLToPath(new URL('./ship-targets.mjs', import.meta.url));
     assert.throws(() => execFileSync('node', [script, '--run-groups', 'dinotests'], { env: { ...process.env, TEST_GROUPS: '' }, stdio: 'ignore' }));
+});
+
+/** Runs `use` on a throwaway repo root whose list holds only these commands. */
+function withList(commands, use) {
+    const root = mkdtempSync(join(tmpdir(), 'ship-targets-groups-'));
+    try {
+        mkdirSync(join(root, '.claude'));
+        const groups = Object.fromEntries(Object.entries(commands).map(([name, command]) => [name, { command }]));
+        writeFileSync(join(root, '.claude', 'test-map.json'), JSON.stringify({ groups }));
+        return use(root);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+}
+
+test('a failed group command fails the step, after every group has run (Slice 719)', () => {
+    const script = fileURLToPath(new URL('./ship-targets.mjs', import.meta.url));
+    withList({ 'dino-one': 'dotnet test no-such-one.csproj', 'dino-two': 'dotnet test no-such-two.csproj' }, (root) => {
+        const run = spawnSync('node', [script, '--run-groups', 'dinotests', '--repo-root', root], { env: { ...process.env, TEST_GROUPS: 'dino-one dino-two' }, encoding: 'utf8' });
+        assert.equal(run.status, 1, run.stderr);
+        for (const name of ['one', 'two']) assert.ok(run.stdout.includes(`> dotnet test no-such-${name}.csproj --configuration Release`), run.stdout);
+        assert.match(run.stderr, /ship-targets: 2 test command\(s\) failed:/);
+    });
+});
+
+test('a group that chains a second command is refused, a quoted sign in a filter is not (Slice 719)', () => {
+    const commands = { 'dino-and': 'dotnet test X.csproj && node a.mjs', 'dino-or': 'dotnet test X.csproj || exit 0', 'dino-then': 'dotnet test X.csproj; node a.mjs', 'dino-ok': 'dotnet test X.csproj --filter "A|B"' };
+    withList(commands, (root) => {
+        for (const name of ['dino-and', 'dino-or', 'dino-then']) assert.throws(() => groupCommands('dinotests', [name], root), new RegExp(name));
+        assert.equal(groupCommands('dinotests', ['dino-ok'], root).length, 1);
+    });
+});
+
+test('a change that picks more than five narrow groups runs the whole project instead (Slice 719)', () => {
+    const picked = (count) => ({ groups: Array.from({ length: count }, (_, i) => ({ group: `dino-area${i}` })) });
+    assert.equal(groupOutputs(picked(5)).dinotests_groups.split(' ').length, 5);
+    assert.equal(groupOutputs(picked(6)).dinotests_groups, '');
+});
+
+test('a later shared-windows area group goes to the Windows job, not the Linux one (Slice 719)', () => {
+    const jobs = suiteOutputs({ groups: [{ group: 'shared-windows-clipboard' }] });
+    assert.deepEqual([jobs.sharedwindows, jobs.shared], [true, false]);
 });
 
 test('a new shared area group is run by the shared job, and every dotnet test group of the list has a job', () => {
@@ -968,6 +1010,22 @@ test('every step that reads the books as they are on main has the content store 
         }
     }
     assert.ok(checked >= 4, `only ${checked} steps found`);
+});
+
+test('dino-store.yml: the steps that only build or check with .NET get none of the job\'s Cloudflare keys (Slice 719)', () => {
+    const steps = runStepsOf(readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8').replaceAll('\r\n', '\n'));
+    const dotnet = steps.filter((step) => /dotnet (?:run|build) .*tools\/dino\/DinoReader\.BookBuilder/.test(step));
+    assert.equal(dotnet.length, 5, 'the audio check, the schema check, the build and the two preview steps');
+    for (const step of dotnet) {
+        for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_PURGE_TOKEN']) assert.match(step, new RegExp(`^ {10}${name}: ''$`, 'm'), step);
+    }
+});
+
+test('a pull request that moves the book pin runs the clip test and the Farsi word check (Slice 719)', () => {
+    const text = readFileSync(`${WORKFLOWS_DIR}tests.yml`, 'utf8').replaceAll('\r\n', '\n');
+    const job = text.split(/\n(?= {2}[\w-]+:\n)/).find((part) => part.startsWith('  dino-content:\n'));
+    const command = runStepsOf(job).find((step) => step.includes('dotnet test'));
+    for (const name of ['AudioClipManifestTests', 'FarsiGlossaryTests']) assert.ok(command.includes(`--filter-class "DinoReader.Tests.${name}"`), name);
 });
 
 test('dino-store.yml push paths cover every path of the dinostore group (one source of truth) plus its own extras', () => {
