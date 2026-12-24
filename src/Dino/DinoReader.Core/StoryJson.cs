@@ -124,6 +124,7 @@ public static class StoryJson
         Recordings = ToRecordingFiles(s.Recordings, s.Pages.Count),
         PieceRecordings = ToPieceFiles(s.PieceRecordings, s.Pages.Count, parts: false),
         PartRecordings = ToPieceFiles(s.PieceRecordings, s.Pages.Count, parts: true),
+        LineRecordings = ToLineRecordingFiles(s.PieceRecordings),
         RecordingSchema = StoryRecordings.CountStored(s) > 0 && !StoryRecordings.HasPendingClips(s) ? LanguageKeyedRecordings : null,
         UseRecordings = s.UseRecordings && StoryRecordings.CountStored(s) > 0 ? true : null,
         AnimalSounds = s.AnimalSoundsOn ? null : false,
@@ -229,18 +230,45 @@ public static class StoryJson
     {
         IReadOnlyDictionary<StoryClipKey, PageRecording>? sentences = CleanPieces(f.PieceRecordings, pageCount, f.Language, migrateTo, parts: false);
         IReadOnlyDictionary<StoryClipKey, PageRecording>? parts = CleanPieces(f.PartRecordings, pageCount, f.Language, migrateTo, parts: true);
-        if (parts is null)
+        IReadOnlyDictionary<StoryClipKey, PageRecording>? lines = CleanLineRecordings(f.LineRecordings, f.Language);
+        if (parts is null && lines is null)
         {
             return sentences;
         }
 
-        return (sentences ?? new Dictionary<StoryClipKey, PageRecording>()).Concat(parts).ToDictionary(e => e.Key, e => e.Value);
+        IReadOnlyDictionary<StoryClipKey, PageRecording> none = new Dictionary<StoryClipKey, PageRecording>();
+        return (sentences ?? none).Concat(parts ?? none).Concat(lines ?? none).ToDictionary(e => e.Key, e => e.Value);
+    }
+
+    // Slice 486: the family's title and ending are a list of their own (LineRecordings), so an older app, which would read them as page 1's first sentence, never sees them.
+    private static List<LineRecordingFile>? ToLineRecordingFiles(IReadOnlyDictionary<StoryClipKey, PageRecording>? pieces)
+    {
+        List<LineRecordingFile> files = (pieces ?? new Dictionary<StoryClipKey, PageRecording>())
+            .Where(r => r.Key.Line is not null).OrderBy(r => r.Key.Line).ThenBy(r => r.Key.Language, StringComparer.Ordinal)
+            .Select(r => new LineRecordingFile { Line = r.Key.Line.ToString(), Language = r.Key.Language, Seconds = r.Value.Seconds, File = FileToWrite(r.Value, r.Key) }).ToList();
+        return files.Count == 0 ? null : files;
+    }
+
+    // A line this build does not know, or the same one twice in a language, is dropped (a hand edit, a newer app). They were never written without a language, so no schema migration touches them.
+    private static IReadOnlyDictionary<StoryClipKey, PageRecording>? CleanLineRecordings(List<LineRecordingFile>? lines, string storyLanguage)
+    {
+        var kept = new Dictionary<StoryClipKey, PageRecording>();
+        foreach (LineRecordingFile? r in lines ?? [])
+        {
+            if (r is not null && RecordLines.LineNamed(r.Line) is { } line)
+            {
+                StoryClipKey key = StoryClipKey.OfLine(line, ClipLanguage(r.Language, storyLanguage, migrateTo: null));
+                kept.TryAdd(key, new PageRecording(key.Language, Math.Max(0, r.Seconds), FileToKeep(r.File, key)));
+            }
+        }
+
+        return kept.Count > 0 ? kept : null;
     }
 
     private static List<PieceRecordingFile>? ToPieceFiles(IReadOnlyDictionary<StoryClipKey, PageRecording>? pieces, int pageCount, bool parts)
     {
         List<PieceRecordingFile> files = (pieces ?? new Dictionary<StoryClipKey, PageRecording>())
-            .Where(r => r.Key.IsValid && r.Key.Page < pageCount && r.Key.IsPart == parts).OrderBy(r => r.Key.Page).ThenBy(r => r.Key.First).ThenBy(r => r.Key.Language, StringComparer.Ordinal)
+            .Where(r => r.Key.IsValid && r.Key.Page < pageCount && r.Key.Line is null && r.Key.IsPart == parts).OrderBy(r => r.Key.Page).ThenBy(r => r.Key.First).ThenBy(r => r.Key.Language, StringComparer.Ordinal)
             .Select(r => new PieceRecordingFile { Page = r.Key.Page, First = r.Key.First, Last = r.Key.Last, Language = r.Key.Language.Length > 0 ? r.Key.Language : r.Value.Language, Seconds = r.Value.Seconds, File = FileToWrite(r.Value, r.Key), CoverFirst = parts ? r.Value.Cover?.First : null, CoverLast = parts ? r.Value.Cover?.Last : null }).ToList();
         return files.Count == 0 ? null : files;
     }
@@ -536,6 +564,10 @@ public static class StoryJson
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<PieceRecordingFile>? PartRecordings { get; set; }
 
+        /// <summary>The family's own title and ending (Slice 486): the file of each is <see cref="StoryRecordings.FileNameOf(StoryClipKey)"/>; absent when there are none. An older app ignores the field and writes the story without it on its next save.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<LineRecordingFile>? LineRecordings { get; set; }
+
         /// <summary>2 (<see cref="LanguageKeyedRecordings"/>) once every clip names its story language (Slice 286); absent in an older file, whose clips are filed under the main language on first read. An older app ignores the field.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? RecordingSchema { get; set; }
@@ -560,6 +592,18 @@ public static class StoryJson
         public int Seconds { get; set; }
 
         /// <summary>The clip's file when it is not the usual name (Slice 279: a commit writes a fresh name); absent otherwise.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? File { get; set; }
+    }
+
+    private sealed class LineRecordingFile
+    {
+        /// <summary>The name of the line's <see cref="SpokenLine"/>: <c>Title</c> or <c>Ending</c>.</summary>
+        public string? Line { get; set; }
+        public string? Language { get; set; }
+        public int Seconds { get; set; }
+
+        /// <summary>The clip's file when it is not the usual name; absent otherwise.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? File { get; set; }
     }

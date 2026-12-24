@@ -11,6 +11,7 @@ import {
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, VOICE_CHANGES, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
+  RECORD_LINES, RECORD_LINE_ACTIONS, SPOKEN_LINES, SPOKEN_LINE_VOICES,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 
@@ -60,6 +61,16 @@ const introStepDetail = (value: unknown): boolean => {
 const notifyAskDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 2 && oneOf(NOTIFY_ASK_WHERE, parts[0]) && oneOf(NOTIFY_ASK_ANSWERS, parts[1]);
+};
+
+// Slice 486: a record_line count's detail is "<line>:<action>", like "title:skip", and a spoken_line's is "<line>:<voice>", like "ending:family": all from closed lists.
+const recordLineDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(RECORD_LINES, parts[0]) && oneOf(RECORD_LINE_ACTIONS, parts[1]);
+};
+const spokenLineDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(SPOKEN_LINES, parts[0]) && oneOf(SPOKEN_LINE_VOICES, parts[1]);
 };
 
 // A story-languages count's detail is "<count>:<where>", like "2:settings" (Slice 173): both halves come from closed lists.
@@ -178,6 +189,9 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   book_listened: { sources: BOOK_SOURCES, detail: emptyDetail },
   // Slice 267: which voice a read used, and how one pre-made audio pack download went; closed lists only (docs/analytics/dino-voice-queries.md).
   read_voice: { sources: BOOK_SOURCES, detail: detailIn(READ_VOICES), counts: true },
+  // Slice 486: the book's name and its ending line: the two steps on the Record screen, and whose voice said each in a read.
+  record_line: { sources: BOOK_SOURCES, detail: recordLineDetail },
+  spoken_line: { sources: BOOK_SOURCES, detail: spokenLineDetail },
   // Slice 376 item 5: `count` is the pack version the download asked for (double3), so a `failed:missing` says which version the store did not have; no `deviceCount`.
   audio_pack_download: { sources: [SHELF_SOURCE], detail: detailIn(AUDIO_PACK_OUTCOMES), counts: true, deviceCount: false },
   // Slice 720: a read stopped waiting for its sound pack; `count` is the whole seconds it waited (double3); no `deviceCount`.
