@@ -409,22 +409,31 @@ public sealed class ShelfAudioPacks
 	private void StopRemoved(StoryLanguageSet set)
 	{
 		BackgroundWork.Run(FallbackArea.Pack, RescanAsync, FallbackReason.PackSyncFailed); // the language set changed: the child's list follows it
-		string[] known;
+		IReadOnlyList<(string Language, bool FetchAgain)> dropped;
 		lock (_gate)
 		{
-			known = [.. _states.Keys.Concat(_book.LiveCodes).Concat(Marked()).Distinct()]; // a persisted Cancel mark counts too: it can outlive any run or state (a restart)
+			string[] known = [.. _states.Keys.Concat(_book.LiveCodes).Concat(Marked()).Distinct()]; // a persisted Cancel mark counts too: it can outlive any run or state (a restart)
+			dropped = _opened.DroppedBy(set.All, known, _book.LiveCodes);
 		}
 
-		foreach (string code in known.Where(code => !set.All.Contains(code)))
+		foreach ((string code, bool fetchAgain) in dropped)
 		{
 			SetMarked(code, false);
-			Stop(code, null);
-			AudioPackLog.Write($"shelf audio {code}: language removed, run stopped, packs kept");
+			Run? stopped = Stop(code, null);
+			if (!fetchAgain)
+			{
+				AudioPackLog.Write($"shelf audio {code}: language removed, run stopped, packs kept");
+				continue;
+			}
+
+			// An opened book is written in it (Slice 720 D2): a quiet run fetches for those books only, with the stopped run's scope, so a book just opened stays due.
+			AudioPackLog.Write($"shelf audio {code}: not a family language, run restarted for the opened books only");
+			Begin(code, visible: false, cancelled: false, stopped?.Scope);
 		}
 	}
 
-	// A null state forgets the language's entry altogether. The run (if any) is retired and the state replaced in one step, so no later update of that run can overwrite it.
-	private void Stop(string code, ShelfAudioState? state)
+	// A null state forgets the language's entry altogether. The run (if any) is retired and the state replaced in one step, so no later update of that run can overwrite it. Returns the run it stopped.
+	private Run? Stop(string code, ShelfAudioState? state)
 	{
 		Run? retired = null;
 		lock (_gate)
@@ -446,6 +455,7 @@ public sealed class ShelfAudioPacks
 
 		retired?.Cts.Cancel(); // outside the lock: continuations of the awaited wait may run inline on this thread and take _gate
 		RaiseChanged();
+		return retired;
 	}
 
 	private async Task RunAsync(Run run)

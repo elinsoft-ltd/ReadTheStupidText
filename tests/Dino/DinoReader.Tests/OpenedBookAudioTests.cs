@@ -50,4 +50,17 @@ public sealed class OpenedBookAudioTests
         Assert.Equal(Family, opened.RunLanguages(Family, (_, _) => false));
         Assert.Equal(["en", "fa"], opened.RunLanguages(["en", "fa"], (_, _) => true));
     }
+
+    [Fact]
+    public void Saving_the_story_languages_keeps_an_opened_books_own_pack_coming()
+    {
+        OpenedBookAudio opened = Opened();
+
+        // en is only the opened book's own language, or a family language just removed: either way its live run is dropped and a quiet one for the book follows.
+        Assert.Equal([("en", true), ("fr", false)], opened.DroppedBy(Family, ["fa", "en", "fr"], ["fa", "en", "fr"]));
+        // nothing was fetching: the drop starts nothing
+        Assert.Equal([("en", false)], opened.DroppedBy(Family, ["en"], []));
+        // a family language is never dropped
+        Assert.Empty(opened.DroppedBy(["en", "fa"], ["en", "fa"], ["en", "fa"]));
+    }
 }

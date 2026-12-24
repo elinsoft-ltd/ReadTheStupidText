@@ -36,4 +36,14 @@ public sealed class OpenedBookAudio
         string key = BundledTranslations.Key(language);
         return family.Any(member => BundledTranslations.Key(member) == key) ? shelf : shelf.Where(id => AsksFor(id, key)).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    /// What a save of the story languages drops: each <paramref name="known"/> language (a state, a run or a Cancel mark) the family does not hold loses its run, card and mark. <c>FetchAgain</c> is set when its run was
+    /// <paramref name="live"/> and an opened book is written in it (a language the family just removed, or never held): a quiet run for the opened books must follow, or nothing is fetching that book's pack.
+    /// </summary>
+    public IReadOnlyList<(string Language, bool FetchAgain)> DroppedBy(IEnumerable<string> family, IEnumerable<string> known, IReadOnlyCollection<string> live)
+    {
+        HashSet<string> kept = [.. family.Select(BundledTranslations.Key)];
+        return [.. known.Where(code => !kept.Contains(BundledTranslations.Key(code))).Select(code => (code, live.Contains(code) && AnyAsksFor(code)))];
+    }
 }
