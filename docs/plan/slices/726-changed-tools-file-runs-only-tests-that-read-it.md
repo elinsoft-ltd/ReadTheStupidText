@@ -1,7 +1,7 @@
 ### Slice 726 — A changed tools or flow file runs only the test groups that read it
 **Product:** Shared
 
-*In progress: part A built 2026-12-24 (PR #2464, not merged); part B and C2 to C4 open (C1 done).*
+*In progress: part A built 2026-12-24 (merged as PR #2464, 97739faf5); part B built 2026-12-24 (PR #2466, not merged); C2 to C4 open (C1 done).*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). Priority 9 in `night-priorities.json` (owner, 2026-12-24: "if that is the case, give them pririty 9"; it was 8).*
 
@@ -138,7 +138,9 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 - [x] **B4.** The all-or-nothing assertion and its exception lists in the guard test are replaced by one table in the test: for each line of the list that names a self-test group, the groups it must name, with the reader (`file:line`) that justifies each. A line with a group the table does not justify fails; so does a self-test that reads a folder whose line lacks its group, for the readers listed in this file.
 - [x] **B5.** `tools/emulator/**`: one line per script or script family where the readers are clear from the self-tests (for example a script only `test-store-screenshots.ps1` loads runs emulator-rest and scan, not the lint and build groups); `common.ps1`, `build-cache.ps1` and any script more than three families load keep all five emulator families. Write the resulting table into this file.
 - [x] **B6.** The three lines whose readers were not proven: `tools/dino/icon/old-icon-hashes.txt`, `tools/dino/icon/old-ipa-icon-digests.txt` (readers found: `DinoIconFilesTests.cs:137-160`, `check-ios-icon.mjs:6-8`; why the shared groups are listed is not known) and `tools/dino/sound-words-test/requirements.txt` (likely `check-sherpa-pins`, run by `SherpaVersionPinTests.cs:14`). Find each reader; a line keeps a group only with its reader named in the line's `why`.
-- [ ] **B7.** Before and after, written into this file: `node .github/scripts/test-map.mjs pick --files-from -` for one file of each row of the table (group count before and after), and the run time of the after set for a Windows check script, a phone script and a flow, from one run of each under the PC lock. (PC lock)
+- [x] **B7.** Before and after, written into this file: `node .github/scripts/test-map.mjs pick --files-from -` for one file of each row of the table (group count before and after), and the run time of the after set for a Windows check script, a phone script and a flow, from one run of each under the PC lock. (PC lock)
+
+*Part B built (2026-12-24, PR #2466).* The narrow lines in `.claude/test-map.json`; the `READERS` table in `.github/scripts/test-map-selftests.test.mjs`; the changed picks in `tools/test-test-targets.ps1`; the three trigger paths in `.github/workflows/dinoreader.yml`. No product screen or behaviour changed, so no analytics events.
 
 **Part B: what a file under `tools/emulator/` picks (B5).** Every one also picks the two download-hold groups (the `tools/emulator/**` `add` line). Each reader is named in the line's `why` and in `READERS` of the guard test.
 
@@ -161,7 +163,7 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 | `fold-profiles.json` | none; `dino-tests` (`FoldBookTests.cs:70`) |
 | `preflight.yaml`, `fold-follow.sh` | none: only a device run uses them |
 
-**Part B: how many groups one file picks (B7, the counts; the timed runs are still to do).** Before = the list on `origin/main` after part A, which is why it is lower than "Today" in the table above.
+**Part B: how many groups one file picks (B7, the counts).** Before = the list on `origin/main` after part A, which is why it is lower than "Today" in the table above.
 
 | Changed file | Before | After |
 | --- | --- | --- |
@@ -193,6 +195,16 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 | `tools/cloud/ensure-dotnet.sh` | 11 | 1 |
 | `.maestro/dino/back-cover.yaml` | 5 | 3 |
 | `.maestro/rtst/speed.yaml` | 5 | 3 |
+
+*B7 times* (one run of each after set on this PC, 2026-12-24 15:05 to 15:23, under the PC lock; groups run one after the other; every group exit 0). Each group is `tools-selftests-<name>-pwsh`.
+
+| Changed file | Seconds | Groups (seconds) |
+| --- | --- | --- |
+| Windows check script, `tools/desktop-vm/checks/dino-store.ps1` | 275 | desktop-vm 23.3, root 55.7, scan 196.2 |
+| Phone script, `tools/phone/test-run-checks.ps1` | 385 | emulator-rest 124.4, phone 46.5, phonerun 25.6, scan 188.9 |
+| Flow, `.maestro/dino/back-cover.yaml` | 380 | emulator-lint 83.9, emulator-lintselftest 175.7, emulator-rest 120.7 |
+
+MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 68%), so the times are an upper guide. The before set was not timed.
 
 **Part B: where the code differs from the table "What each changed file runs after this slice".**
 
@@ -227,7 +239,7 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 - Part C: the two made-up files of C4.
 - The pull request of each part shows GitHub's `selftests (powershell)` and `selftests (pwsh)` jobs running and passing.
 
-**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each.
+**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each. *Checked after part B: "a file no line names stops the run, so a new folder gets its line" waits for C2. Until then a path under `tools/` or `.maestro/` that no narrower line names still runs every self-test group, through the two catch-all lines.*
 
 **For CLAUDE.md (index pass, after part A merges), `.github/CLAUDE.md`, paragraph "Tool self-tests (Slice 212)":** the PC self-tests are now 20 groups (`scan` added, holding the three self-tests that read every script under `tools/`; a new self-test of that kind goes there); a changed file picks the `-pwsh` groups only; the `-powershell` ones run on GitHub, or on the PC with `test-map.mjs run --group <name>`. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
@@ -237,11 +249,17 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 
 **Part A.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`: 0 important, 2 small not fixed.
 
+**Part B.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`: 1 important, fixed; 4 small, not fixed. Check pass over the fix, `D:/ReadTheStupidText-worktrees/reviews/s726b-check.md`: 0 important, 2 small, both about this file's text and corrected in it.
+
 #### From review
 
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s726a-high.md` findings 2/2 "the loop at the end of the A3 test cannot fail"
 - Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`): "the loop at the end of the A3 test cannot fail" - small, so listed below and not fixed in this PR; the assertions above the loop do the real check.
 - Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`): "this sentence becomes false with part A" - `.github/CLAUDE.md` is a shared file a feature branch does not edit; the lift line under *For CLAUDE.md* above carries the change to the index pass.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s726b-high.md` findings 5/5 "no longer runs the node tests that execute it"
+- Fixed #1 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): `tools/dino/picture-review-copy.ps1` has its own line with `tools-node` and the scan group.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s726b-check.md` findings 2/2 "the small-findings list cites the wrong line of"
+- Fixed check #1 and #2 (`D:/ReadTheStupidText-worktrees/reviews/s726b-check.md`): the citation below and this section's part B record.
 - Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "a change to the test list alone runs no test, so neither guard of the list runs (pre-existing)." - small, listed below and not fixed in this PR; the old list did the same.
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "the reader guard only checks that each cited `file:line` is a non-blank line." - small, listed below and not fixed in this PR.
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "the help still says a tools change gets `tools-node` and `tools-selftests`, which this slice makes untrue for narrowed paths." - small, listed below and not fixed in this PR.
@@ -251,6 +269,6 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 
 - .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
 - .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
-- .github/scripts/test-map-selftests.test.mjs:250 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
+- .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
 - tools/test-targets.ps1:15 the help still says a tools change gets `tools-node` and `tools-selftests`, untrue for narrowed paths (reviews/s726b-high.md #4)
-- .claude/test-map.json:285 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
+- .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
