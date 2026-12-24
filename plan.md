@@ -50,6 +50,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 720 | Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in) | planned (new 2026-12-23, owner ask; no outside waits) | | | [720](docs/plan/slices/720-dino-week-crashes-and-silent-books.md) |
 | 721 | Dino: purchases that never finish (every purchase says how it ended, and why) | planned (new 2026-12-24, owner ask; no outside waits) | | | [721](docs/plan/slices/721-dino-purchases-that-never-finish.md) |
 | 723 | Dino: the test sound packs carry the app's reader version | planned (new 2026-12-24, found by 717 part B's phone run; no outside waits) | | | [723](docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md) |
+| 724 | Dino: count the screens and presses that send nothing today | planned (new 2026-12-24, owner ask; parts A-D wait on nothing, E waits for them; no outside waits) | | | [724](docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md) |
 
 ### Notes
 
