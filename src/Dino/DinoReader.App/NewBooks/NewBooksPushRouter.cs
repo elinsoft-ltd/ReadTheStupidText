@@ -89,7 +89,7 @@ internal static class NewBooksPushRouter
 		{
 			try
 			{
-				usage!.RecordGeneral(UsageEventName.NewBooksNotificationOpened, LanguageChoice.Current());
+				usage!.RecordGeneral(DinoReader.Core.UsageEventName.NewBooksNotificationOpened, LanguageChoice.Current());
 				Log("count new_books_notification_opened");
 			}
 			catch (Exception ex)
