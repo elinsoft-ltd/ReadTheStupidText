@@ -2,7 +2,9 @@
 
 **Product:** Dino
 
-*In progress (new 2026-12-24, owner's ask in a session on a full D: drive; built by that interactive session the same day, so no night run picks it; no outside waits).*
+*In progress (wave 2026-12-24), draft PR.*
+
+*New 2026-12-24, owner's ask in a session on a full D: drive; built by that interactive session the same day, so no night run picks it; no outside waits.*
 
 **Untried:** none
 
