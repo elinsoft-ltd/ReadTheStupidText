@@ -100,19 +100,53 @@ Assert-Equal 'Turkish uses Andika' 'Andika-Regular.ttf' (Get-CaptionFontFile 'tr
 Assert-Throws 'a missing glyph fails' { Assert-CaptionGlyphs 'en' ([string][char]0x044F) }
 Assert-Throws 'a missing glyph in a system font fails' { Assert-CaptionGlyphs 'zh' ([string][char]0xE000) }
 
-# Font fit: a caption too long for one line wraps to two lines at the same font size as a short one (never shrinks while two lines fit).
+# Font fit, with the phone frame's own band, start size and side margins (as New-FramedShot draws it): a caption too long for one line wraps to two lines at the same font size as a short one (never shrinks while two lines fit).
+$phone = Get-FrameSpec 'phone'
+$phoneBand = Get-BandHeight $phone.Height $phone.Band
+$phoneWidth = $phone.Width - 2 * [int]($phone.Width * 0.06)
+$oldBand = 288; $oldStart = 0.28   # the phone band and start before Slice 714
+# [int] rounds: 80.64 is 81 px, before and after.
+Assert-Equal 'the phone caption start size did not change with the shorter band (Slice 714)' ([int]($oldBand * $oldStart)) ([int]($phoneBand * $phone.Start))
+Assert-Equal 'the phone caption starts at 81 px' 81 ([int]($phoneBand * $phone.Start))
 $probe = New-Object System.Drawing.Bitmap(10, 10)
+$probe.SetResolution(72, 72)
 $pg = [System.Drawing.Graphics]::FromImage($probe)
+$pg.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 $pf = New-Object System.Drawing.StringFormat
+function Get-CaptionSize([string]$Lang, [string]$Text, [int]$Band, [double]$Start) {
+    $format = New-Object System.Drawing.StringFormat
+    $format.Alignment = [System.Drawing.StringAlignment]::Center
+    $format.LineAlignment = [System.Drawing.StringAlignment]::Center
+    if ($RightToLeftLangs -contains $Lang) { $format.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft }
+    try {
+        $font = Get-FittingFont $pg (Get-CaptionFamily $Lang) $Text $phoneWidth $Band $Start $format
+        try { return [int]$font.Size } finally { $font.Dispose() }
+    } finally { $format.Dispose() }
+}
 try {
     $family = Get-CaptionFamily 'en'
-    $shortFont = Get-FittingFont $pg $family 'Stories in 15 languages' 1016 252 0.28 $pf
-    $longFont = Get-FittingFont $pg $family 'A different voice for every character' 1016 252 0.28 $pf
+    $shortFont = Get-FittingFont $pg $family 'Stories in 15 languages' $phoneWidth $phoneBand $phone.Start $pf
+    $longFont = Get-FittingFont $pg $family 'A different voice for every character' $phoneWidth $phoneBand $phone.Start $pf
     Assert-Equal 'a long caption keeps the short caption font size' $shortFont.Size $longFont.Size
-    $oneLine = $pg.MeasureString('Stories in 15 languages', $shortFont, 1016, $pf).Height
-    $twoLines = $pg.MeasureString('A different voice for every character', $longFont, 1016, $pf).Height
+    $oneLine = $pg.MeasureString('Stories in 15 languages', $shortFont, $phoneWidth, $pf).Height
+    $twoLines = $pg.MeasureString('A different voice for every character', $longFont, $phoneWidth, $pf).Height
     Assert-Equal 'the long caption wraps to a second line' $true ($twoLines -gt $oneLine * 1.5)
     $shortFont.Dispose(); $longFont.Dispose()
+
+    # Every phone caption fits the band in at most two lines (Get-FittingFont throws when not); the sizes before and after Slice 714 are printed, a smaller one is marked.
+    Write-Host "Phone caption font px per shot ($($expected.Keys -join ' ')): band $oldBand start $oldStart -> band $phoneBand start $($phone.Start)"
+    foreach ($lang in $listingLangs) {
+        $before = @(); $after = @(); $smaller = @()
+        foreach ($k in $expected.Keys) {
+            $text = [string]$captions.dino.$k.$lang
+            $old = Get-CaptionSize $lang $text $oldBand $oldStart
+            $new = Get-CaptionSize $lang $text $phoneBand $phone.Start
+            $before += $old; $after += $new
+            if ($new -lt $old) { $smaller += $k }
+        }
+        $mark = if ($smaller) { "  SMALLER: $($smaller -join ' ')" } else { '' }
+        Write-Host "  $lang  $($before -join ' ') -> $($after -join ' ')$mark"
+    }
 } finally { $pf.Dispose(); $pg.Dispose(); $probe.Dispose() }
 
 # One real render per form from a synthetic raw shot: exact output size, 24-bit (no alpha), the raw file untouched.
