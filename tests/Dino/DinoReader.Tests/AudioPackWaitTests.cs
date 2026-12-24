@@ -143,6 +143,39 @@ public sealed class AudioPackWaitTests : IDisposable
         await run.WaitAsync(Patience, TestContext.Current.CancellationToken);
     }
 
+    // Parts C and D together: the store lists the pack, it comes down, says another text than the phone's and is thrown away. The run is done with the book, so the read goes on at once.
+    [Fact]
+    public async Task Run_ThePackThatComesInDoesNotFitTheText_EndsTheWait_AndGaveUp()
+    {
+        var runs = new ShelfRunBook<ShelfRun>();
+        ShelfRun run = runs.Begin(Language, visible: false, allowed: true, previous => new ShelfRun(Language, false, previous)).Run!;
+        run.Pending.Add(Book);
+        run.Planned = true;
+        runs.Ask(Language, [Book]);
+        var rejected = false;
+        StoreItem listed = new(Book, "Pigs", "en", 1, 1, 5, 3, null, "https://x/pigs", Audio: new Dictionary<string, AudioPackInfo> { [Language] = CurrentReader.Pack(1, 1000, "https://x/p.zip") });
+        PackWaitLook Look()
+        {
+            bool expected = PackExpectation.For(listed, true, true, Language, "en", "en", rejected) == PackExpectationKind.Expected;
+            return new PackWaitLook("book/fa", runs.IsOnItsWay(Language, Book, expected), Installed: false, expected, Online: true, 0);
+        }
+
+        Task Reject(CancellationToken stop)
+        {
+            Assert.False(rejected); // one look later the wait is over
+            rejected = true;
+            run.Handled(Book);
+            return Task.CompletedTask;
+        }
+
+        PackWaitResult result = await new PackWaiter(Look, Reject, _shown.Add, () => true).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true, Waited: true), result);
+        Assert.Equal("gave_up", AudioPackUsage.WaitEnd(result.End, overtaken: false));
+        runs.EndAndFollow(run, true, previous => new ShelfRun(Language, false, previous)); // the follow-up its ask still gets
+        Assert.False(Look().OnItsWay);
+    }
+
     [Fact]
     public async Task Run_TheNetworkGoesDuringTheWait_EndsIt_AndThePackIsMissed()
     {

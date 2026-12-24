@@ -104,7 +104,7 @@ public sealed class AudioPackUsageTests
     {
         string source = WorkerEventsSource.Read(RepoRoot());
         string[] voices = [AudioPackUsage.Premade, AudioPackUsage.PartialDetail, .. Enum.GetValues<DeviceVoiceReason>().Select(r => AudioPackUsage.ReadVoice(0, 1, r).Detail)];
-        string[] packs = [AudioPackUsage.PackQueued, AudioPackUsage.PackStarted, AudioPackUsage.PackDone, AudioPackUsage.PackCancelled, .. Enum.GetValues<PackFailureKind>().Select(AudioPackUsage.PackFailed)];
+        string[] packs = [AudioPackUsage.PackQueued, AudioPackUsage.PackStarted, AudioPackUsage.PackDone, AudioPackUsage.PackCancelled, AudioPackUsage.PackNotFitting, .. Enum.GetValues<PackFailureKind>().Select(AudioPackUsage.PackFailed)];
 
         Assert.Equal(voices.Order(), ListIn(source, "READ_VOICES").Order());
         Assert.Equal(packs.Order(), ListIn(source, "AUDIO_PACK_OUTCOMES").Order());

@@ -367,6 +367,71 @@ public class ShelfRunBookTests
         Assert.True(book.IsOnItsWay("fa", "first", expected: true));
     }
 
+    private static (FakeRun? Stopped, FakeRun? Next) Restart(ShelfRunBook<FakeRun> book, bool allowed = true) =>
+        book.Restart("fa", allowed, (_, previous) => new FakeRun("fa", false, previous));
+
+    [Fact]
+    public void A_restarted_run_keeps_a_waiting_book_on_its_way()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+
+        (FakeRun? stopped, FakeRun? next) = Restart(book); // the family languages were saved without it, but an opened book is written in it
+
+        Assert.Same(run, stopped);
+        Assert.True(run.Ended);
+        Assert.Same(run.Completion.Task, next!.Previous);
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.Null(EndAndFollow(book, run).Next); // the stopped run's own end makes no second run
+        Assert.True(book.TryGet("fa", out FakeRun? live));
+        Assert.Same(next, live);
+    }
+
+    [Fact]
+    public void A_restart_that_is_not_allowed_only_stops_the_run()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+
+        (FakeRun? stopped, FakeRun? next) = Restart(book, allowed: false);
+
+        Assert.Same(run, stopped);
+        Assert.Null(next);
+        Assert.False(book.IsLive("fa"));
+    }
+
+    [Fact]
+    public void A_restart_with_no_live_run_starts_one()
+    {
+        (FakeRun? stopped, FakeRun? next) = Restart(new ShelfRunBook<FakeRun>());
+
+        Assert.Null(stopped);
+        Assert.NotNull(next);
+    }
+
+    // Slice 720 parts C and D together: a read looks a run up by the language its book names, the run is registered under the form OpenedBookAudio gives it.
+    [Theory]
+    [InlineData("sv")]
+    [InlineData("en-GB")]
+    [InlineData("ga-IE")] // a language the app has no words for
+    public void The_run_of_an_opened_books_own_language_outside_the_family_is_found_by_the_read(string own)
+    {
+        var opened = new OpenedBookAudio();
+        opened.Opened("b1", own);
+        string code = opened.RunLanguages(["fa"], (_, _) => true)[1];
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, code).Run!;
+
+        Assert.True(book.IsOnItsWay(own, "b1", expected: true)); // planning
+        run.Pending.Add("b1");
+        run.Planned = true;
+        Assert.True(book.IsOnItsWay(own, "b1", expected: true)); // still to fetch
+        book.Ask(code, ["b1"]);
+        run.Pending.Clear();
+        Assert.True(book.IsOnItsWay(own, "b1", expected: true)); // asked for again
+        Assert.False(book.IsOnItsWay("fa", "b1", expected: true));
+    }
+
     [Fact]
     public async Task A_cancel_ends_a_nap_and_throws()
     {

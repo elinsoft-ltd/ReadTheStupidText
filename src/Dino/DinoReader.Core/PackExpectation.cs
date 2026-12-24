@@ -3,7 +3,7 @@ namespace DinoReader.Core;
 /// <summary>Whether a book's audio pack in a language is coming (Slice 360, "Expectation rule after review").</summary>
 public enum PackExpectationKind
 {
-    /// <summary>No pack is coming (an own book, the book's own language, a listing that offers none): the page says nothing about one.</summary>
+    /// <summary>No pack is coming (an own book, a listing that offers none, the book's own language with no listing known): the page says nothing about one.</summary>
     NotExpected,
 
     /// <summary>A pack is coming: while it is not on the phone the page shows the getting, no-internet or failed state.</summary>
@@ -17,22 +17,23 @@ public enum PackExpectationKind
 public static class PackExpectation
 {
     /// <summary>
-    /// With a known listing (this launch's, else the last one saved on the phone): Expected exactly when it lists a pack for <paramref name="language"/>. A live listing read this launch (<paramref name="liveListingRead"/>)
+    /// With a known listing (this launch's, else the last one saved on the phone): Expected exactly when it lists a pack for <paramref name="language"/> that this reader can read, the book's own language included
+    /// (Slice 720 D2), unless the phone already fetched that pack and it did not fit the text here (<paramref name="packRejected"/>, Slice 720 D3). A live listing read this launch (<paramref name="liveListingRead"/>)
     /// that does not list the book means nothing is coming: NotExpected. With no listing at all known: Expected exactly when the book is a store book
-    /// and <paramref name="language"/> is not the book's own language (the store makes a pack for every other family language). The book's own language is never Expected; when it is unknown (null) and there is no listing,
+    /// and <paramref name="language"/> is not the book's own language (the store makes a pack for every other family language). When the own language is unknown (null) and there is no listing,
     /// the child's <paramref name="mainLanguage"/> is not Expected either. Anything else: NotExpected. Languages are compared by <see cref="BundledTranslations.Key"/>.
     /// </summary>
-    public static PackExpectationKind For(StoreItem? knownListedItem, bool liveListingRead, bool isStoreBook, string language, string? bookOwnLanguage, string mainLanguage)
+    public static PackExpectationKind For(StoreItem? knownListedItem, bool liveListingRead, bool isStoreBook, string language, string? bookOwnLanguage, string mainLanguage, bool packRejected = false)
     {
         string key = BundledTranslations.Key(language);
-        if (bookOwnLanguage is not null && BundledTranslations.Key(bookOwnLanguage) == key)
-        {
-            return PackExpectationKind.NotExpected; // the book's own language is never expected
-        }
-
         if (knownListedItem is not null)
         {
-            return knownListedItem.AudioIn(language) is null ? PackExpectationKind.NotExpected : PackExpectationKind.Expected;
+            return packRejected || knownListedItem.AudioIn(language) is null ? PackExpectationKind.NotExpected : PackExpectationKind.Expected;
+        }
+
+        if (bookOwnLanguage is not null && BundledTranslations.Key(bookOwnLanguage) == key)
+        {
+            return PackExpectationKind.NotExpected; // nothing says there is a pack in the book's own language, so none is promised
         }
 
         if (liveListingRead)

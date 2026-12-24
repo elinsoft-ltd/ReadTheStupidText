@@ -21,7 +21,7 @@ public sealed class ShelfAudioPacks
 	private static readonly TimeSpan ResumeEvery = TimeSpan.FromMinutes(5);
 
 	private readonly StoreClient _store;
-	private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _ownLanguages = new(StringComparer.OrdinalIgnoreCase); // store book id -> its own language, learned from the book on the phone
+	private readonly OpenedBookAudio _opened = new(); // the books opened in this launch and their own language: each asks for that language's pack too, for itself only (Slice 720 D2)
 	private static readonly object _gate = new(); // static so WithoutCancelled can read under it (the class is a singleton); guards _book, _states, every Run's mutable fields, and the cancelled-language preference
 	private readonly ShelfRunBook<Run> _book = new(); // Slice 556: at most one live run per language, and the Completion of the language's last retired run (a new run waits for it); every call under _gate
 	private readonly Dictionary<string, ShelfAudioState> _states = [];
@@ -74,6 +74,8 @@ public sealed class ShelfAudioPacks
 			languages = set.All.Where(l => _book.IsLive(l) || _installed.ForShelf(set.All, set.Main).Contains(l)).ToList();
 		}
 
+		languages = _opened.RunLanguages(languages, (id, own) => !set.All.Contains(own) && StillNeedsPack(id, own)); // an opened book's own language is planned again too
+
 		foreach (string language in languages)
 		{
 			PlanAgain(language);
@@ -102,7 +104,7 @@ public sealed class ShelfAudioPacks
 		}
 	}
 
-	/// <summary>Slice 360, the expectation rule (<see cref="PackExpectation"/>): whether a pack is coming for this book in <paramref name="language"/>, from the known listing (this launch's, else the saved one) or, with none, from the book being a store book in a language other than its own.</summary>
+	/// <summary>Slice 360, the expectation rule (<see cref="PackExpectation"/>): whether a pack is coming for this book in <paramref name="language"/>, from the known listing (this launch's, else the saved one) or, with none, from the book being a store book in a language other than its own. The page asks for the book it shows, so this is where a book counts as opened.</summary>
 	public PackExpectationKind ExpectationFor(Story book, string language)
 	{
 		if (book.SourceId is not { } id)
@@ -110,7 +112,7 @@ public sealed class ShelfAudioPacks
 			return PackExpectationKind.NotExpected;
 		}
 
-		_ownLanguages[id] = book.Language; // the book on the phone names its own language for the by-id check below
+		_opened.Opened(id, book.Language); // the book on the phone names its own language for the by-id check below
 		return ExpectationFor(id, language);
 	}
 
@@ -118,11 +120,12 @@ public sealed class ShelfAudioPacks
 	private PackExpectationKind ExpectationFor(string bookId, string language)
 	{
 		StoreItem? listed = _store.ListedItem(bookId);
-		string? own = _ownLanguages.GetValueOrDefault(bookId) ?? listed?.Language;
-		return PackExpectation.For(listed, _store.LiveListingRead, true, language, own, StoryLanguages.Current().Main);
+		string? own = _opened.OwnLanguageOf(bookId) ?? listed?.Language;
+		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(bookId, language, pack.Version);
+		return PackExpectation.For(listed, _store.LiveListingRead, true, language, own, StoryLanguages.Current().Main, rejected);
 	}
 
-	/// <summary>Slice 360: the family languages (cancelled ones left out) in which this store book's pack is expected and not on the phone, read from the pack folders (a few small folder listings). Opening the book tries these at once.</summary>
+	/// <summary>Slice 360: the family languages and the book's own (Slice 720 D2; cancelled ones left out) in which this store book's pack is expected and not on the phone, read from the pack folders (a few small folder listings). Opening the book tries these at once.</summary>
 	public IReadOnlyList<string> MissingExpectedLanguages(Story book)
 	{
 		if (book.SourceId is not { } id)
@@ -131,7 +134,7 @@ public sealed class ShelfAudioPacks
 		}
 
 		IReadOnlyList<string> cancelled = Marked();
-		return [.. StoryLanguages.Current().All.Where(language => !cancelled.Contains(language) && ExpectationFor(book, language) == PackExpectationKind.Expected && PackIsMissing(id, language))];
+		return [.. OpenedBookAudio.LanguagesOf(StoryLanguages.Current().All, book.Language).Where(language => !cancelled.Contains(language) && ExpectationFor(book, language) == PackExpectationKind.Expected && PackIsMissing(id, language))];
 	}
 
 	// Missing: nothing installed, or (with a known listing naming the pack) an older version than the listed one.
@@ -143,11 +146,12 @@ public sealed class ShelfAudioPacks
 		return ShelfPackMissing.IsMissing(have, listedPack?.Version);
 	}
 
-	// The repair log keeps an entry only while the one expectation rule still wants the pack: the language is in the family set and not cancelled, a pack is expected and the phone does not hold it.
+	// The repair log keeps an entry only while the one expectation rule still wants the pack: the language is in the family set or the opened book's own, and not cancelled, a pack is expected and the phone does not hold it.
 	private bool StillNeedsPack(string bookId, string language)
 	{
 		string key = BundledTranslations.Key(language);
-		return StoryLanguages.Current().All.Any(candidate => BundledTranslations.Key(candidate) == key && !Marked().Contains(candidate))
+		bool asked = _opened.AsksFor(bookId, key) || StoryLanguages.Current().All.Any(candidate => BundledTranslations.Key(candidate) == key);
+		return asked && !Marked().Any(cancelled => BundledTranslations.Key(cancelled) == key)
 			&& ExpectationFor(bookId, language) == PackExpectationKind.Expected
 			&& PackIsMissing(bookId, language);
 	}
@@ -255,8 +259,9 @@ public sealed class ShelfAudioPacks
 		}
 	}
 
+	// The family's languages, then any other installed one (an opened book's own, Slice 720 D2): without it the page would wait for ever for a pack that is in.
 	private static InstalledShelfAudio ScanInstalled(AudioPackStore packs, IEnumerable<string> bookIds, IReadOnlyList<string> languages) =>
-		new(bookIds.SelectMany(id => languages.Where(language => packs.InstalledVersion(id, BundledTranslations.Key(language)) is not null).Select(language => (language, id))));
+		new(bookIds.SelectMany(id => languages.Where(language => packs.InstalledVersion(id, BundledTranslations.Key(language)) is not null).Union(packs.InstalledLanguages(id)).Select(language => (language, id))));
 
 	/// <summary>Raised on the main thread whenever a state changes (a run starts, a book is done, a wait begins or ends).</summary>
 	public event EventHandler? Changed;
@@ -278,7 +283,7 @@ public sealed class ShelfAudioPacks
 	{
 		lock (_gate)
 		{
-			return _book.IsOnItsWay(UiLanguage.Resolve(language), bookId, expected);
+			return _book.IsOnItsWay(language, bookId, expected);
 		}
 	}
 
@@ -334,7 +339,7 @@ public sealed class ShelfAudioPacks
 		}
 
 		IReadOnlyList<string> cancelled = Marked(); // read once for the whole pass
-		foreach (string language in StoryLanguages.Current().All) // the main language counts like the story languages (Slice 267 rule)
+		foreach (string language in _opened.RunLanguages(StoryLanguages.Current().All, StillNeedsPack)) // the main language counts like the story languages (Slice 267 rule); an opened book's own language too, until its pack is in (Slice 720 D2)
 		{
 			Begin(language, visible: false, cancelled.Contains(language), scope);
 		}
@@ -387,11 +392,13 @@ public sealed class ShelfAudioPacks
 		Launch(begun.Run!);
 	}
 
-	// Call under _gate: a language outside the family set, or one the start rule skips (a remembered Cancel), gets no run.
-	private static bool MayRun(string code, bool visible, bool cancelled)
+	// Call under _gate: whether a run in this language may live, for every start and for the follow-up of a run. A language of the family set, or (quietly) one an opened book is written in
+	// (Slice 720 D2), gets one, unless the start rule skips it (a remembered Cancel).
+	private bool MayRun(string code, bool visible, bool cancelled)
 	{
 		bool markedCancelled = !visible && (cancelled || Marked().Contains(code));
-		return StoryLanguages.Current().All.Contains(code) && ShelfAudioStart.Decide(markedCancelled, visible) != ShelfAudioStartDecision.Skip;
+		bool wanted = StoryLanguages.Current().All.Contains(code) || (!visible && _opened.AnyAsksFor(code));
+		return wanted && ShelfAudioStart.Decide(markedCancelled, visible) != ShelfAudioStartDecision.Skip;
 	}
 
 	// Starts a run the book has registered.
@@ -435,17 +442,45 @@ public sealed class ShelfAudioPacks
 	private void StopRemoved(StoryLanguageSet set)
 	{
 		BackgroundWork.Run(FallbackArea.Pack, RescanAsync, FallbackReason.PackSyncFailed); // the language set changed: the child's list follows it
-		string[] known;
+		IReadOnlyList<(string Language, bool FetchAgain)> dropped;
 		lock (_gate)
 		{
-			known = [.. _states.Keys.Concat(_book.LiveCodes).Concat(Marked()).Distinct()]; // a persisted Cancel mark counts too: it can outlive any run or state (a restart)
+			string[] known = [.. _states.Keys.Concat(_book.LiveCodes).Concat(Marked()).Distinct()]; // a persisted Cancel mark counts too: it can outlive any run or state (a restart)
+			dropped = _opened.DroppedBy(set.All, known, _book.LiveCodes);
 		}
 
-		foreach (string code in known.Where(code => !set.All.Contains(code)))
+		foreach ((string code, bool fetchAgain) in dropped)
 		{
 			SetMarked(code, false);
-			Stop(code, null);
-			AudioPackLog.Write($"shelf audio {code}: language removed, run stopped, packs kept");
+			if (!fetchAgain)
+			{
+				Stop(code, null);
+				AudioPackLog.Write($"shelf audio {code}: language removed, run stopped, packs kept");
+				continue;
+			}
+
+			AudioPackLog.Write($"shelf audio {code}: not a family language, run restarted for the opened books only");
+			RestartForOpened(code);
+		}
+	}
+
+	// An opened book is written in it (Slice 720 D2): a quiet run fetches for those books only, with the stopped run's scope, so a book just opened stays due. One step under the lock: a read that
+	// waits for that book's pack looks every so often, and must never find the language without a run (it would go on without sound).
+	private void RestartForOpened(string code)
+	{
+		Run? stopped;
+		Run? next;
+		lock (_gate)
+		{
+			(stopped, next) = _book.Restart(code, MayRun(code, visible: false, cancelled: false), (old, previous) => new Run(code, false, previous) { Scope = old?.Scope ?? RepairScope.Ordinary });
+			_states.Remove(code);
+		}
+
+		stopped?.Cts.Cancel(); // outside the lock, as in Stop
+		RaiseChanged();
+		if (next is not null)
+		{
+			Launch(next);
 		}
 	}
 
@@ -582,10 +617,10 @@ public sealed class ShelfAudioPacks
 			StoreListing listing = await _store.ListAsync(cancel);
 			if (listing.Status == StoreLoadStatus.Ok)
 			{
-				ISet<string> shelf = await _store.InstalledIdsAsync();
+				ISet<string> shelf = _opened.ShelfFor(code, StoryLanguages.Current().All, await _store.InstalledIdsAsync());
 				IReadOnlyList<StoreItem> fetchable = await _store.FetchableAsync(listing.Items, cancel); // Slice 346: a sold book the store account does not own gets no audio request (it would be refused); the shelf copy is never touched
 				ISet<string> textBehind = await TextBehindAsync(fetchable, cancel);
-				ShelfAudioWork planned = ShelfAudioPlan.For(fetchable, shelf, code, _store.Packs.InstalledVersion, LanguageChoice.Current(), textBehind);
+				ShelfAudioWork planned = ShelfAudioPlan.For(fetchable, shelf, code, _store.Packs.InstalledVersion, LanguageChoice.Current(), textBehind, (id, version) => PackFitCheck.IsRejected(id, code, version));
 				return OnlyDue(run, planned);
 			}
 
@@ -749,12 +784,20 @@ public sealed class ShelfAudioPacks
 		int version = pick.Pack.Version;
 		PackRepairEntry? earlier = Repair.EntryOf(id, run.Code);
 		bool wentOffline = false;
+		string textState = PackFitCheck.TextStateOf(id); // before the texts are read: a text swapped in meanwhile makes the note below stale, and the pack is tried again
 		try
 		{
+			IReadOnlyList<string>? phoneTexts = pick.MustFit ? await _store.SpokenTextsAsync(id, run.Code, cancel) : null;
+			Func<PremadeAudio, bool>? fits = pick.MustFit ? audio => PackFit.Fits(audio, phoneTexts) : null;
 			while (true)
 			{
 				Repair.Begin(id, run.Code, version);
-				PackInstall result = await _store.InstallPackAsync(pick.Item, run.Code, pick.Pack, cancel, Repair.ProgressOf(id, run.Code, pick.Pack.Bytes));
+				PackInstall result = await _store.InstallPackAsync(pick.Item, run.Code, pick.Pack, cancel, Repair.ProgressOf(id, run.Code, pick.Pack.Bytes), fits);
+				if (result == PackInstall.NotFitting)
+				{
+					PackFitCheck.Reject(id, run.Code, version, textState);
+				}
+
 				cancel.ThrowIfCancellationRequested();
 				if (result != PackInstall.Failed || IsOnline())
 				{
@@ -805,7 +848,7 @@ public sealed class ShelfAudioPacks
 
 		StoreItem? item = fetchable.FirstOrDefault(i => string.Equals(i.Id, pick.Item.Id, StringComparison.OrdinalIgnoreCase));
 		AudioPackInfo? pack = item?.AudioIn(BundledTranslations.Key(code));
-		return item is null || pack is null || (pack.Version == pick.Pack.Version && pack.Url == pick.Pack.Url) ? null : new ShelfAudioPick(item, pack);
+		return item is null || pack is null || (pack.Version == pick.Pack.Version && pack.Url == pick.Pack.Url) ? null : pick with { Item = item, Pack = pack };
 	}
 
 	private async Task<ShelfAudioInstall> ConcludeAsync(Run run, ShelfAudioPick pick, PackInstall result, List<string> noAudio)
@@ -825,6 +868,13 @@ public sealed class ShelfAudioPacks
 			Repair.End(id, code, PackOutcome.Missing404, pick.Pack.Version);
 			noAudio.Add(pick.Item.TitleIn(LanguageChoice.Current()) ?? pick.Item.Title);
 			AudioPackLog.Write($"shelf audio {code}: {id} has no pack in the store yet");
+			return ShelfAudioInstall.NoPack;
+		}
+
+		if (result == PackInstall.NotFitting)
+		{
+			Repair.AbandonOffline(id, code, null); // no outcome to show and nothing to retry: the pack is for the newer text, which the next text change brings (Slice 720 D3)
+			AudioPackLog.Write($"shelf audio {code}: {id} v{pick.Pack.Version} does not fit the text on the phone, waits for the newer text");
 			return ShelfAudioInstall.NoPack;
 		}
 

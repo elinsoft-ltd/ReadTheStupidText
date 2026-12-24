@@ -98,6 +98,18 @@ public sealed class PackRepairLogTests
         Assert.False(log.AnyOffline());
     }
 
+    // Slice 720 D4: a download the app stopped (its language left the list) is no try: no entry stays, so the next open of the book asks again at once instead of after an hour.
+    [Fact]
+    public void A_download_the_app_cancelled_is_due_at_the_next_open()
+    {
+        var log = new PackRepairLog();
+        log.SetPercent("a", "sv", 40);
+        log.ClearPercent("a", "sv");
+        Assert.Null(log.EntryOf("a", "sv"));
+        Assert.Null(log.PercentOf("a", "sv"));
+        Assert.True(log.IsDue("a", "sv", Now, 1));
+    }
+
     [Fact]
     public void Pruning_keeps_an_entry_that_a_try_replaced_after_the_snapshot()
     {

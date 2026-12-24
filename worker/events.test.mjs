@@ -822,7 +822,7 @@ test("a session in order: the Slice 248 sequence reads read_started, book_left, 
 // ---- Which voice a read used and how a pack download went (Slice 267) -------------------------------------------------------
 
 const VOICE_DETAILS = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"];
-const PACK_DETAILS = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled"];
+const PACK_DETAILS = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"];
 
 test("read_voice takes exactly the closed voice details for a shelf or an own book and drops any other", () => {
   for (const detail of VOICE_DETAILS) {

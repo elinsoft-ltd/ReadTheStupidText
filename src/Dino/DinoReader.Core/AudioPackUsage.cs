@@ -52,6 +52,9 @@ public static class AudioPackUsage
     /// <summary>The reader ended the download (Slice 275): not a failure, so it adds no retry count and no pack_failed fallback.</summary>
     public const string PackCancelled = "cancelled";
 
+    /// <summary>The pack came down whole but was made for another text than the phone's, so it was thrown away (Slice 720 D3): not a failure.</summary>
+    public const string PackNotFitting = "not_fitting";
+
     // Slice 720 C1: how a read's wait for its sound pack ended, the detail of `pack_wait` (whose count is the whole seconds waited). The Worker checks the same list.
     public const string WaitInstalled = "installed";
     public const string WaitCancelled = "cancelled";

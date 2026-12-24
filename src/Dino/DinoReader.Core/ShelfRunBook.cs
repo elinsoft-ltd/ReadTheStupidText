@@ -232,10 +232,14 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
 
     /// <summary>
     /// Whether a run brings this book's pack (Slice 720): the live run still has to fetch it, or, for a pack the store has (<paramref name="expected"/>), it is working out its list or was asked for the
-    /// book, has not handled it since, and the follow-up that answers has not planned yet. A run that waits before its next try brings nothing.
+    /// book, has not handled it since, and the follow-up that answers has not planned yet. A run that waits before its next try brings nothing. <paramref name="language"/> is in any form
+    /// (<c>en-GB</c>, or a book's own language the app has no words for): it is looked up as the runs are, by <see cref="BundledTranslations.Key"/>.
     /// </summary>
-    public bool IsOnItsWay(string code, string? bookId, bool expected) =>
-        RunIncludes(code, bookId) || (expected && bookId is not null && (IsPlanning(code) || IsAskedFor(code, bookId)));
+    public bool IsOnItsWay(string language, string? bookId, bool expected)
+    {
+        string code = BundledTranslations.Key(language);
+        return RunIncludes(code, bookId) || (expected && bookId is not null && (IsPlanning(code) || IsAskedFor(code, bookId)));
+    }
 
     private bool IsAskedFor(string code, string bookId) =>
         _runs.TryGetValue(code, out TRun? run) && run is { Ended: false, Napping: false } && run.Asked.Covers(bookId);
@@ -267,6 +271,16 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
         ShelfRunEnd ended = End(run);
         TRun? next = ended.Retired && run.PlanAgain ? Begin(run.Code, visible: false, allowed, create).Run : null;
         return (ended, next);
+    }
+
+    /// <summary>
+    /// The language's run is replaced by a fresh quiet one in one step (Slice 720: it left the family set, but an opened book is written in it), so a read that waits never finds it without a run. The
+    /// caller cancels the stopped run after leaving the lock and starts the next, which is null when <paramref name="allowed"/> is false.
+    /// </summary>
+    public (TRun? Stopped, TRun? Next) Restart(string code, bool allowed, Func<TRun?, Task, TRun> create)
+    {
+        TRun? stopped = TryGet(code, out TRun? live) && Retire(live!) ? live : null;
+        return (stopped, Begin(code, visible: false, allowed, previous => create(stopped, previous)).Run);
     }
 
     /// <summary>The state a published run leaves behind when it ends: an active one goes idle (keeping its "no audio" and "failed" lines), any other stays.</summary>
