@@ -1,3 +1,4 @@
+using DinoReader.BookBuilder;
 using DinoReader.Core;
 
 namespace DinoReader.Tests;
@@ -146,5 +147,17 @@ public class NewBooksUsageTests
         taps.Attach(() => throw new InvalidOperationException("count"));
 
         Assert.True(taps.TryReceive(Message("2026-12-20T10:00:00Z"), out _));
+    }
+
+    [Theory]
+    [InlineData("PRIVACY.md")]
+    [InlineData("site/dino/privacy.html")]
+    public void Privacy_text_does_not_deny_the_new_books_counts(string file)
+    {
+        string text = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), file));
+        string flat = System.Text.RegularExpressions.Regex.Replace(text, "\\s+", " ");
+
+        Assert.DoesNotContain("sends no count about the notification itself", flat);
+        Assert.DoesNotContain("The only count is the answer", flat);
     }
 }
