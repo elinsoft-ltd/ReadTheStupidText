@@ -1,0 +1,49 @@
+name: shared-debug-hooks
+
+# Slice 726d: StallHookTests and TestHookCommandTests are `#if DEBUG`, as are their subjects, and the `shared` job of tests.yml builds Release. This job runs them in Debug,
+# with the command of the group `shared-debug-hooks` in .claude/test-map.json. A workflow of its own because editing tests.yml ships every app.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/Shared/Shared.Tests/**'
+      - 'global.json'
+      - 'Directory.Build.props'
+      - '*.slnx'
+      - 'GitVersion.yml'
+      - 'GitVersion.dino.yml'
+      - '.gitattributes'
+      - 'tools/dino/icon/old-icon-hashes.txt'
+      - 'tools/dino/icon/old-ipa-icon-digests.txt'
+      - 'tools/dino/sound-words-test/requirements.txt'
+      - '.claude/test-map.json'
+      - '.github/workflows/shared-debug-hooks.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shared-debug-hooks-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  debug-hooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Run the Debug-only shared hook tests
+        run: |
+          command="$(node -p "require('./.claude/test-map.json').groups['shared-debug-hooks'].command")"
+          bash -c "$command"
