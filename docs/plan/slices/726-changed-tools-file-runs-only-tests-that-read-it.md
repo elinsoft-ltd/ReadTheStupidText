@@ -188,3 +188,4 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`): "The guard matches file names, not classes, and knows only three markers." - small, so not fixed in this PR; no wrong behaviour today.
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`): "A change to `dinoreader.yml` alone does not pick the guard that reads it." - small, so not fixed in this PR; it takes a later edit that removes a filter line.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726d-check.md`): "Missing space after a comma in `NOT_REPRODUCED` (added by the last commit)." - small, style only, so not fixed in this PR.
