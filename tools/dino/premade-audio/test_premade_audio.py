@@ -618,6 +618,64 @@ class ManifestTests(Base):
         manifest.delete_clip(str(outside))
         self.assertTrue(outside.is_file())
 
+    def book_with_clips(self, folder):
+        """A saved two-clip manifest in `folder`; returns what the folder holds."""
+        manifest = Manifest(folder, "book", "fa")
+        delivery = audio_cast.Delivery("Hali", "s", "")
+        os.makedirs(folder)
+        for index, clip in enumerate(("a.wav", "b.wav")):
+            pathlib.Path(folder, clip).write_bytes(b"clip")
+            manifest.set(sentence(index, clip), delivery, "v", clip)
+        manifest.save({0, 1})
+        return self.files_in(folder)
+
+    def files_in(self, folder):
+        return {p.name: p.read_bytes() for p in pathlib.Path(folder).iterdir()}
+
+    def shared_book(self):
+        """The book moved below a shared-books folder, opened through a folder symlink as a linked worktree does (by its real path where no symlink can be made)."""
+        before = self.book_with_clips(os.path.join(self.tmp, "own", "fa"))
+        version = os.path.join(self.tmp, clip_manifest.SHARED_FOLDER, "version")
+        os.makedirs(os.path.dirname(version))
+        os.rename(os.path.join(self.tmp, "own"), version)
+        link = os.path.join(self.tmp, "content")
+        try:
+            os.symlink(version, link, target_is_directory=True)
+        except OSError:
+            link = version
+        return os.path.join(link, "fa"), before
+
+    def test_drop_stale_refuses_the_shared_books_and_keeps_every_clip(self):
+        folder, before = self.shared_book()
+        manifest = Manifest(folder, "book", "fa")
+        with self.assertRaisesRegex(RuntimeError, "content.mjs pull --own"):
+            manifest.drop_stale({})
+        self.assertEqual(before, self.files_in(folder))
+        self.assertEqual({0, 1}, set(manifest.entries))
+
+    def test_delete_and_save_refuse_the_shared_books(self):
+        folder, before = self.shared_book()
+        manifest = Manifest(folder, "book", "fa")
+        for refused in (lambda: manifest.delete_clip("a.wav"), lambda: manifest.delete_unwanted(["a.wav"], {}), lambda: manifest.save(set())):
+            with self.assertRaisesRegex(RuntimeError, "shared read-only copy"):
+                refused()
+        self.assertEqual(before, self.files_in(folder))
+
+    def test_a_dry_run_may_read_the_shared_books(self):
+        folder, before = self.shared_book()
+        self.assertEqual(2, Manifest(folder, "book", "fa", readonly=True).drop_stale({}))
+        self.assertEqual(before, self.files_in(folder))
+
+    def test_a_real_folder_still_deletes_and_saves(self):
+        folder = os.path.join(self.tmp, "m")
+        self.book_with_clips(folder)
+        manifest = Manifest(folder, "book", "fa")
+        manifest.delete_clip("a.wav")
+        self.assertEqual(2, manifest.drop_stale({}))
+        manifest.save(set())
+        self.assertEqual(["manifest.json"], list(self.files_in(folder)))
+        self.assertEqual({}, Manifest(folder, "book", "fa").entries)
+
     def test_old_version_is_kept_as_bak_and_starts_empty(self):
         folder = os.path.join(self.tmp, "m")
         os.makedirs(folder)

@@ -578,6 +578,8 @@ test('pull and push flags parse: repeatable --include, --overwrite, --no-pr', ()
     const options = parseArgs(['pull', '--dir', 'x', '--include', 'a/**', '--include', 'b/**', '--overwrite']);
     assert.deepEqual(options.values.include, ['a/**', 'b/**']);
     assert.ok(options.flags.has('overwrite'));
+    assert.ok(parseArgs(['pull', '--dir', 'x', '--own']).flags.has('own'));
+    assert.throws(() => parseArgs(['pull', '--from-bucket', '--dir', 'x', '--own']), /--own cannot be used with --from-bucket/);
     assert.ok(parseArgs(['push', '--dir', 'x', '--no-pr']).flags.has('no-pr'));
 });
 
