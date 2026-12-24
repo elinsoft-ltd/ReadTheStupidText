@@ -147,7 +147,7 @@
 - [ ] **C3.** Tests: a read opened during a download waits and then plays premade; a read with no network does not wait. A scripted phone flow opens a book right after a clean first run.
 
 **D. Packs the app never asks for**
-**Touches, part D:** `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackFit.cs` (over 20 lines), `src/Dino/DinoReader.Core/OpenedBookAudio.cs` (over 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/PackFitCheck.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.PackNoAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/test-run-checks.ps1` (over 20 lines), `tools/phone/checks/pack-no-ask.ps1` (over 20 lines), `tools/phone/checks/_packnoask.ps1` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
+**Touches, part D:** `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackFit.cs` (over 20 lines), `src/Dino/DinoReader.Core/OpenedBookAudio.cs` (over 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/PackFitCheck.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.PackNoAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/test-run-checks.ps1` (over 20 lines), `tools/phone/checks/pack-no-ask.ps1` (over 20 lines), `tools/phone/checks/_packnoask.ps1` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** none
 
 - [x] **D1.** Probe: on the S21 dev app, reproduce causes 2, 4 and 5 one at a time (a staged update, an English book opened with no `en` pack, a cancelled download) and write which give `no_pack` and whether a reopen repairs it.
@@ -204,6 +204,7 @@
 
 - More files than first planned (the Touches line lists them).
 - Review 1 found that saving the story languages stopped an opened book's own voice download for good; now it is restarted quietly (`OpenedBookAudio.DroppedBy`).
+- The test map (`.claude/test-map.json`) now lists the three new test classes (`OpenedBookAudioTests`, `PackFitTests`, `PackRejectionsTests`); CI's `test-map-check` failed without them.
 
 *Verified (part D):*
 
