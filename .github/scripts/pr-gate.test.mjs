@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { verdict, Verdict } from './pr-gate.mjs';
 
 const OWN = 'all-checks';
@@ -52,6 +53,69 @@ test('fails on a completed workflow run that failed without any check run, but n
   assert.equal(verdict([], [], OWN, [{ ...broken, conclusion: 'cancelled' }], '7').verdict, Verdict.Pass);
   const noSuiteId = { id: 9, name: 'android', status: 'completed', conclusion: 'failure' };
   assert.equal(verdict([run('build', 'completed', 'success')], [], OWN, [noSuiteId], '7').verdict, Verdict.Fail);
+});
+
+// ---- Slice 728 C: marking a draft ready starts a second run of the same workflow on the same commit ----
+const PR_RUN = { workflow_id: 1, name: 'ios', event: 'pull_request', status: 'completed' };
+const older = { ...PR_RUN, id: 10, run_number: 5, check_suite_id: 100, conclusion: 'cancelled' };
+const newer = { ...PR_RUN, id: 11, run_number: 6, check_suite_id: 101, conclusion: 'success' };
+const inSuite = (id, status, conclusion) => ({ ...run('build', status, conclusion), check_suite: { id } });
+const gate = (checkRuns, workflowRuns) => verdict(checkRuns, [], OWN, workflowRuns, '7');
+
+test('a cancelled run superseded by a newer run of the same workflow and event is ignored', () => {
+  const runs = [inSuite(100, 'completed', 'cancelled'), inSuite(101, 'completed', 'success')];
+  assert.equal(gate(runs, [newer, older]).verdict, Verdict.Pass);
+  assert.equal(gate([runs[1]], [newer, { ...older, status: 'in_progress', conclusion: null }]).verdict, Verdict.Pass);
+});
+
+test('a superseded skipped or green run does not hide the newer run failing, cancelled or still running', () => {
+  for (const conclusion of ['skipped', 'success']) {
+    const old = { ...older, conclusion };
+    const oldCheck = inSuite(100, 'completed', conclusion);
+    for (const bad of ['failure', 'cancelled']) {
+      const result = gate([oldCheck, inSuite(101, 'completed', bad)], [old, { ...newer, conclusion: bad }]);
+      assert.deepEqual(result.failed, [`build: ${bad}`]);
+    }
+    const running = { ...newer, status: 'in_progress', conclusion: null };
+    assert.equal(gate([oldCheck, inSuite(101, 'in_progress')], [old, running]).verdict, Verdict.Pending);
+    assert.equal(gate([oldCheck], [old, { ...running, status: 'queued' }]).verdict, Verdict.Pending);
+  }
+});
+
+test('a run of another event or workflow, or one without a workflow id, is never superseded', () => {
+  const runs = [inSuite(100, 'completed', 'cancelled'), inSuite(101, 'completed', 'success')];
+  for (const other of [{ event: 'workflow_dispatch' }, { workflow_id: 2 }, { workflow_id: undefined }]) {
+    assert.equal(gate(runs, [{ ...older, ...other }, newer]).verdict, Verdict.Fail, JSON.stringify(other));
+  }
+});
+
+test('an older failed hand run still fails beside a newer green hand run of the same workflow', () => {
+  const byHand = { event: 'workflow_dispatch' };
+  const runs = [inSuite(100, 'completed', 'failure'), inSuite(101, 'completed', 'success')];
+  const result = gate(runs, [{ ...older, ...byHand, conclusion: 'failure' }, { ...newer, ...byHand }]);
+  assert.deepEqual(result.failed, ['build: failure']);
+});
+
+test('a check run with no check suite, or of a suite no workflow run owns, still counts beside a superseded run', () => {
+  for (const foreign of [run('Workers Builds', 'completed', 'failure'),
+    { ...run('Workers Builds', 'completed', 'failure'), check_suite: { id: 999 } }]) {
+    const { check_suite_id: _dropped, ...noSuite } = older;
+    assert.deepEqual(gate([foreign], [older, newer]).failed, ['Workers Builds: failure']);
+    assert.deepEqual(gate([foreign], [noSuite, newer]).failed, ['Workers Builds: failure']);
+  }
+});
+
+test('the skipped iOS job of a draft passes', () => {
+  assert.equal(gate([inSuite(100, 'completed', 'skipped')], [{ ...older, conclusion: 'skipped' }]).verdict, Verdict.Pass);
+});
+
+test('pr-gate and dinoreader-ios run again on ready_for_review, and the iOS job skips a draft', () => {
+  const workflow = (file) => readFileSync(new URL(`../workflows/${file}`, import.meta.url), 'utf8');
+  const types = /^ {2}pull_request:\r?\n {4}branches: \[main\]\r?\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\r?$/m;
+  assert.match(workflow('pr-gate.yml'), types);
+  assert.match(workflow('dinoreader-ios.yml'), types);
+  assert.match(workflow('dinoreader-ios.yml'),
+    /^ {2}build:\r?\n(?: {4}#.*\r?\n)* {4}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\r?$/m);
 });
 
 test('fails on a failed or errored commit status', () => {

@@ -23,11 +23,34 @@ const READ_RETRY_SECONDS = 15;
 export const Verdict = Object.freeze({ Pending: 'pending', Pass: 'pass', Fail: 'fail' });
 
 /**
- * Pure: the gate's verdict from the head commit's check runs, statuses and workflow runs, leaving out its own check
- * run and its own workflow run. A workflow run that has not completed counts as still waiting even before it has
- * created any check run.
+ * Whether a `pull_request` run has a newer `pull_request` run of the same workflow on the head commit (a re-run keeps
+ * its number). Runs of any other event all count: two hand runs can check different things (their inputs differ).
  */
-export function verdict(checkRuns, statuses, ownName, workflowRuns = [], ownRunId = '') {
+const isSuperseded = (wf, workflowRuns) => wf.event === 'pull_request' && wf.workflow_id != null
+  && workflowRuns.some((other) => other.workflow_id === wf.workflow_id && other.event === wf.event
+    && other.run_number > wf.run_number);
+
+/**
+ * Pure: drops the superseded `pull_request` runs of one head commit and their check runs (Slice 728). Marking a draft ready
+ * starts a second run on the same commit and cancels the first, and the API's `filter=latest` is per check suite, so
+ * the cancelled check runs stay listed. A check run that no superseded run owns (Cloudflare, other apps) is kept.
+ */
+export function withoutSuperseded(checkRuns, workflowRuns) {
+  const superseded = new Set(workflowRuns.filter((wf) => isSuperseded(wf, workflowRuns)));
+  const suites = new Set([...superseded].map((wf) => wf.check_suite_id).filter((id) => id != null));
+  return {
+    checkRuns: checkRuns.filter((run) => !suites.has(run.check_suite?.id)),
+    workflowRuns: workflowRuns.filter((wf) => !superseded.has(wf)),
+  };
+}
+
+/**
+ * Pure: the gate's verdict from the head commit's check runs, statuses and workflow runs, leaving out its own check
+ * run, its own workflow run and superseded runs. A workflow run that has not completed counts as still waiting even
+ * before it has created any check run.
+ */
+export function verdict(allCheckRuns, statuses, ownName, allWorkflowRuns = [], ownRunId = '') {
+  const { checkRuns, workflowRuns } = withoutSuperseded(allCheckRuns, allWorkflowRuns);
   const others = checkRuns.filter((run) => run.name !== ownName);
   const failed = [
     ...others.filter((run) => run.status === 'completed' && !OK_CONCLUSIONS.has(run.conclusion))
