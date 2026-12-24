@@ -47,6 +47,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 720: Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in) ([slice](slices/720-dino-week-crashes-and-silent-books.md))
+- [session] A real Microsoft Store install ended by force shows one `windows` row in the crash reports at its next start. Needs a Store release with this code and the Worker live; it cannot be run on the VM's side-loaded package.
+- [session] On a Store install, a native access violation gives an `unclean_exit` row with the last screen. Only a forced end was run (on the VM, where nothing may be kept).
+- [session] On a Store install, sign-out, shutdown and an in-app Store update give no false unclean exit.
+- [session] The registration of `WindowsSystemLog` in `MobileSharedServices.Windows.cs` has no unit test; it was only compiled and started on the VM.
+- [session] The Worker change and the privacy page are not live from this merge: it carries the skip marker, which Workers Builds skips, so they wait for the next Workers Builds run of `main`.
+
 ### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9 ([slice](slices/717-dino-chinese-narration-missing-on-older-apps.md))
 - [session] Part A: after the Worker deploy, in the live `/api/stories` `zh` is within the first 20 `audio` keys of every book, and every book still lists all 21 languages.
 - [phone] Parts A and B: once part A is live, a `dino-v1.148.0` debug build (S21, dev app only, clean first run, Chinese picked) downloads and plays the `zh` pack of The Three Little Pigs. The cause has not been reproduced on a device.

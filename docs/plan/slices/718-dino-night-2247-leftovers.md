@@ -6,7 +6,7 @@
 
 **Untried:** none
 
-**Touches:** `.github/workflows/release-dino.yml`, `.github/scripts/test-map.mjs`, `.claude/skills/reader-schema-bump/SKILL.md`, `docs/store-listings/**`, `docs/plan/unverified.md`
+**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/test-map.mjs` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 20 lines), `docs/store-listings/**`, `docs/plan/unverified.md` (under 20 lines)
 
 **Migrations:** none
 

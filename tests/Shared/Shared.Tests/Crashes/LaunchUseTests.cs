@@ -200,6 +200,41 @@ public sealed class LaunchUseTests : IDisposable
         Assert.Contains("page is NavigationPage { CurrentPage: { } shown } ? shown : page", reporter);
     }
 
+    // The whole way off the device: what a Windows launch left in its facts file is in the body its next start posts.
+    [Fact]
+    public void A_windows_unclean_exit_is_posted_with_the_dead_launchs_screen_minutes_and_warning()
+    {
+        var file = new LaunchFactsFile(_folder);
+        LaunchFacts begun = file.Begin(Launch, Start);
+        file.Write((begun with { Foreground = true }).WithState(null, "StorePage", CrashAppState.Foreground).WithUse(1_530, true));
+        LaunchFacts running = file.Begin(Launch, Start.AddHours(1)); // the next start
+
+        LaunchFacts? dead = LaunchFactsChoice.ForUncleanExit(file.ReadPrevious(), running);
+        CrashContext windows = LaunchFacts.About(Now with { Platform = "windows" }, dead);
+        CrashReport report = CrashReportBuilder.FromDescription(windows, CrashKind.UncleanExit, "unclean_exit", CrashReportBuilder.UncleanExitMessage(null, dead?.LastPage), string.Empty, "tail", Start.AddHours(1))!;
+        string body = CrashReportJson.ToJson(report);
+
+        Assert.Contains("\"platform\":\"windows\"", body);
+        Assert.Contains("\"lastScreen\":\"StorePage\"", body);
+        Assert.Contains("\"minutesInUse\":25", body);
+        Assert.Contains("\"memoryWarning\":true", body);
+    }
+
+    // Pinned in the source for the same reason: every way a Windows window leaves the front goes through SetRunning, the only place that starts and stops the clock and its timer.
+    [Fact]
+    public void Closing_a_window_or_ending_the_windows_session_stops_the_clock_too()
+    {
+        string reporter = File.ReadAllText(Path.Combine(RepoRoot(), "src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs")).ReplaceLineEndings("\n");
+        string platform = File.ReadAllText(Path.Combine(RepoRoot(), "src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs")).ReplaceLineEndings("\n");
+
+        Assert.Contains("window.Activated += (_, _) => SetRunning(true);", reporter);
+        Assert.Contains("window.Stopped += (_, _) => SetRunning(false);", reporter);
+        Assert.Contains("window.Destroying += (_, _) => SetRunning(false);\n        CrashPlatform.HookSessionEnd(EndSession);", reporter);
+        Assert.Contains("run marker cleared\");\n        SetRunning(false);", reporter);
+        Assert.Contains("            CountUse(running);", reporter);
+        Assert.Contains("#elif WINDOWS\n        return WindowsMemorySignal.IsLow();", platform);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

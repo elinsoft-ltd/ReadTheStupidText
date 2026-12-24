@@ -13,6 +13,7 @@ public partial class App : MauiWinUIApplication
 		this.InitializeComponent();
 		SystemTheme.RegisterReader(IsSystemDark);
 		_uiSettings.ColorValuesChanged += (_, _) => SystemTheme.Raise();
+		this.UnhandledException += (_, e) => Sirous.Reading.Mobile.Shared.Crashes.CrashReporter.OnXamlUnhandled(e.Exception, e.Handled); // Slice 720b: a store build's crash report; never marks it handled
 #if DEBUG || DINO_TEST_BOOKS
 		// Slice 264 diagnosis tooling, only in Debug and in a Release package built for the VM checks (-p:DinoTestBooks=true): never in a store build.
 		this.UnhandledException += OnUnhandledException;

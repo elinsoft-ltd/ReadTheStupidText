@@ -186,7 +186,7 @@ test("only POST is answered", async () => {
 
 test("the app must be the one whose host it arrived on, and every list is closed", async () => {
   assert.equal((await handleCrash(post({ ...report, app: "rtst" }), bindings(), on, "dino")).status, 400);
-  for (const change of [{ platform: "windows" }, { kind: "boom" }, { channel: "dev" }, { version: "v1" }, { schemaVersion: 2 }, { app: undefined }]) {
+  for (const change of [{ platform: "macos" },{ kind: "boom" }, { channel: "dev" }, { version: "v1" }, { schemaVersion: 2 }, { app: undefined }]) {
     assert.equal((await handleCrash(post({ ...report, ...change }), bindings(), on, "dino")).status, 400, JSON.stringify(change));
   }
   assert.equal((await handleCrash(post([report]), bindings(), on, "dino")).status, 400);
@@ -201,6 +201,23 @@ test("the testflight channel is accepted only for ios", async () => {
   assert.equal(parseCrash(android, "dino"), null);
   assert.equal((await handleCrash(post({ ...android, channel: "store" }), bindings(), on, "dino")).status, 204);
   assert.equal((await handleCrash(post(report), bindings(), on, "dino")).status, 204);
+});
+
+// Slice 720b: an ordinary Windows PC is x64, which is a robot's mark only on a phone platform.
+test("a Windows unclean exit from a Store install is stored with its last screen, minutes in use and memory warning and counted once; Windows has no testflight", async () => {
+  const device = { osMajor: 11, formFactor: "desktop", arch: "x64", cores: "9+", ram: "8+" };
+  const message = "The run marker was left behind; last page ReaderPage";
+  const launch = { lastScreen: "ReaderPage", minutesInUse: 25, memoryWarning: true }; // Slice 720 E1
+  const windows = { ...report, ...launch, platform: "windows", channel: "store", kind: "unclean_exit", exceptionType: "unclean_exit", message, stack: "", device };
+  const env = bindings();
+  assert.equal((await handleCrash(post(windows), env, on, "dino")).status, 204);
+  const [stored, ...more] = [...env.objects.values()].map((object) => JSON.parse(object.value));
+  assert.equal(more.length, 0);
+  assert.equal(stored.message, message);
+  for (const [name, value] of Object.entries(launch)) assert.equal(stored[name], value, name);
+  assert.deepEqual(env.points.map((point) => point.blobs), [["dino", "windows", "1.83.0", "store", "unclean_exit", "unclean_exit", "none", "11", "desktop", "x64", "9+", "8+", "ReaderPage", "true"]]);
+  assert.equal(env.points[0].doubles[3], 25);
+  assert.equal((await handleCrash(post({ ...windows, channel: "testflight" }), bindings(), on, "dino")).status, 400);
 });
 
 test("an unstamped version and an Intel android or ios device are answered 204 and dropped", async () => {
