@@ -112,7 +112,20 @@
 
 **Privacy files, part D:** no change. `site/dino/privacy.html:107` describes the counts by kind (screens, buttons, settings with a fixed value, a reading start) and names no screen, control or setting; `PRIVACY.md:103,120` and `STORE.md:401,858` list event names, not these screens, controls or settings (`STORE.md:858` still names the retired `voice_changed` and `voice_pack_download` as history).
 
-**Not yet verified (part D):** the device check of Verification (Debug build on Android and iOS, `[Usage]` lines for `screen sonos_link`, `tap sonos_link:connect`, each `setting_changed` and `tap corner_playlists:reorder`); the live Worker accepting the new values after merge.
+**Review (part D).** One cloud review, level high, head 16bfc94a9: 0 important findings. Small findings, listed and not fixed:
+
+1. `SonosLinkPage.xaml.cs:72`: the Connect tap is counted before the already-linked / no-code guard, so a press that does nothing still counts.
+2. `PlaylistsTab.cs:312`: the reorder tap is sent before the drop decides whether the card moves, and `_dragging` can stay set after a drag that ended outside any card.
+3. `MusicSettingsPage.cs:803`: a tick already in the asked state can still send `music_track`.
+4. `SettingsSonosPlaylistCountsTests.cs` checks the source text, not that a press sends an event.
+
+**Device check (part D).** Android emulator, Debug build of 16bfc94a9, 10-minute cap: flows music-settings, sonos-link-screen and playlists-manage passed. `[Usage]` lines seen: `screen sonos_link`, `tap sonos_link:connect`, `setting_changed music_mode:repeat_same|play_next`. Not reached: `music_choice`, `music_track`, `music_repeat_track`, `music_playlist`, `music_own`, `playlist_lock_screen` (its flow was cut off by the cap), `new_books_notification`, `tap corner_playlists:reorder` (no flow drags). iOS not run.
+
+**Not yet verified (part D):**
+
+- [session] Android emulator `[Usage]` lines not reached: `music_choice`, `music_track`, `music_repeat_track`, `music_playlist`, `music_own`, `playlist_lock_screen`, `new_books_notification`, `tap corner_playlists:reorder`.
+- [session] iOS `[Usage]` lines: `screen sonos_link`, `tap sonos_link:connect`, each `setting_changed` and `tap corner_playlists:reorder`.
+- [session] the live Worker accepting the new values after merge.
 
 **E. The event list and the takeover tile**
 
