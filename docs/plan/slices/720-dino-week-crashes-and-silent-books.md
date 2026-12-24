@@ -166,9 +166,9 @@
 
 *Checks (part C):*
 
-- The `test-map.mjs run` record is green on ea6ff62b0. The final run skipped all 27 groups as already passed with unchanged files; the run before it executed 10125 cases.
-- Android Debug and Release builds and an iOS compile passed.
-- S21, dev app: `first-run-voice` failed 1 of 2 runs before the last two fixes (the book was silent, its pack came 0.4 s later). After them 4 of 4 passed: each run waited 0.7 to 1.0 s and then played its premade clip (read from the log line, not checked by ear).
+- Joined code (cb59b245e, with part D and Slice 721 part a): the whole `DinoReader.Tests` project on GitHub ran 7102 cases, 7094 passed, 0 failed, 8 skipped (run 51581844137); Worker events tests 123 of 123.
+- Joined code, S21, dev app (build key 88e0d9f6ef72): `first-run-voice` passed 3 of 3 (waited 0.8, 0.8 and 0.5 s, then played its clip; read from the log line, not checked by ear) and `pack-no-ask` 1 of 1.
+- Before the joins: the `test-map.mjs run` record was green on ea6ff62b0 (the run before the final one executed 10125 cases), Android Debug and Release builds and an iOS compile passed, and on the S21 `first-run-voice` failed 1 of 2 runs before the last two fixes (silent book, its pack came 0.4 s later) and passed 4 of 4 after them.
 
 **D. Packs the app never asks for**
 **Touches, part D:** `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackFit.cs` (over 20 lines), `src/Dino/DinoReader.Core/OpenedBookAudio.cs` (over 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/PackFitCheck.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.PackNoAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/test-run-checks.ps1` (over 20 lines), `tools/phone/checks/pack-no-ask.ps1` (over 20 lines), `tools/phone/checks/_packnoask.ps1` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `.claude/test-map.json` (under 20 lines)
@@ -269,11 +269,16 @@
 - Skipped #4 (`reviews/720c-check2.md`): "`MayRun` now runs before the run is retired." - small, listed here, not fixed in the part C PR
 - Skipped #1 (`reviews/720c-check3.md`): "A very narrow window where a read starts silent although its pack is retried at once." - small, listed here, not fixed in the part C PR
 - Skipped #2 (`reviews/720c-check3.md`): "The new call to `Handled` in `FetchAllAsync` has no test of its own" - small, listed here, not fixed in the part C PR
-- Applied: `reviews/720c-high.md` #1 to #6 (important) and #7 (small); `reviews/720c-check.md` #1 (important); `reviews/720c-check2.md` #1 (important).
+- Skipped #2 (`reviews/720c-check5.md`): "every save of the story languages cancels and restarts a live run of an opened book's own language" - small, listed here, not fixed in the part C PR
+- Skipped #1 (`reviews/720c-check6.md`): "the catalogue has no `purchase` or `store:acknowledge_failed` row from Slice 721." - small, listed here, not fixed in the part C PR
+- Skipped #2 (`reviews/720c-check6.md`): "the summary sentence says a `fallback` row has no `double4`" - small, listed here, not fixed in the part C PR
+- Applied: `reviews/720c-high.md` #1 to #6 (important) and #7 (small); `reviews/720c-check.md` #1 (important); `reviews/720c-check2.md` #1 (important); `reviews/720c-check5.md` #1 (small, `not_fitting` added to `docs/analytics/events.md` in cb59b245e).
 - review read: `D:/ReadTheStupidText-worktrees/reviews/720c-high.md` findings 9/9 "A skip during the wait drops the pending read; nothing ever plays."
 - review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check.md` findings 4/4 "is never moved to the front of the shelf run"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check2.md` findings 4/4 "An ask outlives the book's handling, so a failed pack keeps the read waiting."
 - review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check3.md` findings 2/2 "A very narrow window where a read starts silent"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check5.md` findings 2/2 "the `audio_pack_download` row lists part C's details but not part D's `not_fitting`."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check6.md` findings 2/2 "the catalogue has no `purchase` or `store:acknowledge_failed` row from Slice 721."
 
 #### Small review findings (not fixed) (part C)
 
@@ -287,6 +292,9 @@
 - src/Dino/DinoReader.App/ShelfAudioPacks.cs:534 `MayRun` now runs before the run is retired (reviews/720c-check2.md #4)
 - src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 A very narrow window where a read starts silent although its pack is retried at once (reviews/720c-check3.md #1)
 - src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 The new call to `Handled` in `FetchAllAsync` has no test of its own (reviews/720c-check3.md #2)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:452 Saving the story languages restarts an opened book's own-language download; came with part D (reviews/720c-check5.md #2)
+- docs/analytics/events.md:5 No `purchase` or `store:acknowledge_failed` row, from Slice 721 part a (reviews/720c-check6.md #1)
+- docs/analytics/dino-voice-queries.md:10 Says `fallback` has no `double4` while line 8 differs (reviews/720c-check6.md #2)
 
 #### Not yet verified (part C)
 
@@ -324,7 +332,8 @@ Part C findings files (part C, from the part C PR):
 - `D:\ReadTheStupidText-worktrees\reviews\720c-check2.md`: 1 important, fixed.
 - `D:\ReadTheStupidText-worktrees\reviews\720c-check3.md`: 0 important.
 - `D:\ReadTheStupidText-worktrees\reviews\720c-check4.md`: merge of parts A and B, 0 important.
-- `D:\ReadTheStupidText-worktrees\reviews\720c-check5.md`: merge of part D.
+- `D:\ReadTheStupidText-worktrees\reviews\720c-check5.md`: merge of part D, 0 important, 2 small.
+- `D:\ReadTheStupidText-worktrees\reviews\720c-check6.md`: merge with Slice 721 part a, 0 important, 2 small.
 
 #### Small review findings (not fixed) (part A)
 
