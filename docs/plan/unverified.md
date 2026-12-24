@@ -47,6 +47,29 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 728: Do more with fewer GitHub Mac jobs ([slice](slices/728-mac-jobs-second-place.md))
+- [session] Flows per run after one week of the queue (before: 1.26; `node tools/dino/ios-queue/queue.mjs status`).
+- [session] A real batch of several unmerged branches, and the queue reading its own answer to the end from GitHub (the probe's run was judged from the downloaded log because the queue process had already stopped on a bug).
+- [session] A4's "at the end of a wave or night" run is a rule in `.github/CLAUDE.md` only; no driver calls it.
+
+### Slice 718: Dino: release order and leftovers from night 2026-12-21-2247 ([slice](slices/718-dino-night-2247-leftovers.md))
+- [session] Item 5: the lock was tested with unit tests only, not with a real parallel all-books rebuild on the PC.
+
+### Slice 716: Dino: the new logo on Sonos, and Sonos opens the link page by itself ([slice](slices/716-dino-sonos-new-logo-and-link-page.md))
+- [owner] **You:** sign in to the Sonos developer portal in Chrome (read 2026-12-24: signed out) | open https://developer.sonos.com/s/detail/a6BPs000000qWNBMA2 and sign in; a session then uploads the four files at https://developer.sonos.com/s/new-sandbox-content-integration?applicationId=a6BPs000000qWNBMA2&page=brandAssets and presses Send on Service Configuration (Slice 716 item 2b).
+- [chrome] Item 2b's upload and Send, once signed in.
+- [phone] After the Send: the Sonos app on the S21 shows the new logo.
+
+### Slice 714: Dino: store screenshot layout defects ([slice](slices/714-dino-store-screenshot-layout-defects.md))
+- [owner] **You:** decide where the menu circle goes on the closed iPhone Duo's covers | it covers a few printed letters at the top right; keep it there (Slice 618 decision 1) or allow another corner (bottom right is free of titles on most covers); the stills: https://github.com/elinsoft-ltd/ReadTheStupidText/releases/tag/untagged-6872ed4d57eca6bbf31d (draft release store-shots-dino-iphone-duo-outer-51641105745-1).
+- [phone] Opening and closing a foldable with Reorder or the menu tip open.
+- [phone] The new layout on a real iPhone Duo or a closed Android foldable.
+- [session] The inner Duo shelf.
+
+### Slice 662: A book's store products are made when its Farsi text is approved ([slice](slices/662-book-store-products-at-text-approval.md))
+- [session] First live run of `dino-book-store-products.yml`: whether the `AZURE_AD_*` secrets reach Partner Center and the job concludes `success` for destination-seagull-island (written 2026-12-16, not re-read).
+- [session] Apple IAP review approval for Destination Seagull Island, Love from Seagull Island and Happy Birthday Seagull (written 2026-12-16, not re-read).
+
 ### Slice 664: Dino: seven new languages, parts G (Hindi) and H (22 everywhere) ([slice](slices/664-dino-seven-new-languages.md))
 - [phone] Part G: rerun `.maestro/dino/hi-read-book.yaml` after dino-store publishes the Hindi packs.
 - [session] Part G: Hindi on the iOS simulator and the Windows head with the bundled font; the Hindi app name on iOS.
@@ -811,6 +834,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 444: Dino: iPhone Duo store screenshot set and Duo preview ([slice](slices/444-dino-iphone-duo-store-screenshots-and-preview.md))
 - [session] **Emulator:** `store-screenshots.ps1 -App dino -Form phone` passed 2026-12-15 (151.0 s, 7 PNGs; Slice 595 item 9); the 7 pictures have not been viewed.
+- [session] `media-review` of the outer preview in the other 10 languages (da, es, fi, fr, nb, nl, pt, ru, sv, zh): only en, ar, ja and de were passed (part 3, #2460).
 
 ### Slice 434: Dino: Microsoft Store 1920 x 1080 shots and the landscape video ([slice](slices/434-dino-windows-store-shots-and-landscape-video.md))
 - [session] The dino-onboarding mic step failed once on the VM 2026-11-24 (run2.log: "FAIL R on the voice step started no recording and showed no microphone-off state (waited 15 s)"); recheck on main. The store-shots check follows `dino-onboarding-skip` and no longer runs that step. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))

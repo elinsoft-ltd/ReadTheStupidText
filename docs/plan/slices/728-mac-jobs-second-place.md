@@ -1,7 +1,7 @@
 # Slice 728 — Do more with fewer GitHub Mac jobs
 **Product:** Dino
 
-*In progress: part A (728a) built 2026-12-24, not merged; part C built 2026-12-24 (PR #2484), not merged; part D is merged (PR #2487). Part B planned.*
+*In progress: parts A (PR #2488, 7e14e902f), C (PR #2484, 0bd03a4e9) and D (PR #2487, 33eacd38f) built and merged 2026-12-24; their after numbers are still to be read. Part B planned.*
 
 **Settled (owner, 2026-12-24, about buying a Mac mini or renting Macs):** "I am not rich enough to do that! we should do with github's free ones." No paid Mac service and no Mac purchase (a second service such as Codemagic, Namespace, paid Xcode Cloud or larger runners was considered and refused).
 
@@ -73,18 +73,7 @@ review read: reviews/728a-check2.md findings 2/2 "A jobless view that already sa
 
 #### Small review findings (not fixed)
 
-- tools/dino/ios-queue/queue.mjs:522 A file held open during cleanup can leave a full checkout behind and delays deleting the throwaway branch (reviews/728a-high.md #4)
-- tools/dino/ios-queue/queue.mjs:522 A `run` killed during `git worktree add` leaves a locked worktree that is retried for ever (reviews/728a-high.md #5)
-- tools/dino/ios-queue/queue.mjs:700 A dispatched batch whose run was deleted blocks the queue until `ios-queue.json` is edited by hand (reviews/728a-high.md #6)
-- tools/dino/ios-queue/queue.mjs:196 `ios-preview-language` can share a run with another store flow (reviews/728a-high.md #7)
-- tools/dino/ios-queue/queue.mjs:610 On `main`, a dispatch with no printed run address waits for every `main` run, then says the run could not be started and drops it (reviews/728a-high.md #8)
-- tools/dino/ios-queue/queue.mjs:583 A finished run whose log can never be downloaded keeps the batch and stops every later `run` (reviews/728a-check.md #1)
-- tools/dino/ios-queue/queue.mjs:655 A broken branch with more entries than one batch holds is merged again by the same `run` (reviews/728a-check.md #2)
-- tools/dino/ios-queue/queue.mjs:737 `run <id>` with an open entry returns only when the whole queue is done (reviews/728a-check.md #3)
-- tools/dino/ios-queue/queue.mjs:259 A failed code step is judged by name only, so an outside failure in the build or cold start answers every branch entry FAIL (reviews/728a-check.md #4)
-- tools/dino/ios-queue/queue.mjs:511 A flow deleted from `main` stays waiting, not GONE, when its batch also merges a branch (reviews/728a-check.md #5)
-- tools/dino/ios-queue/queue.mjs:588 A jobless view that already says attempt 4 is not waited on (reviews/728a-check2.md #1)
-- tools/dino/ios-queue/queue.mjs:583 The re-read checks only `status`, not `attempt` or the job list, so a later attempt that finished meanwhile is read as giving no answer (reviews/728a-check2.md #2)
+- 12 lines, moved to docs/plan/small-findings.md
 
 **B. Shorter setup**
 **Touches, part B:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines)
@@ -115,7 +104,7 @@ review read: reviews/728a-check2.md findings 2/2 "A jobless view that already sa
 
 *Watch:* the after number needs about a week of merged PRs. Count only runs whose job really ran (a skipped draft run uses no Mac) per merged PR and compare with 4.2.
 
-*Index pass, still to do for part C:* in `.github/CLAUDE.md`, the `all-checks` rule: "`dinoreader-ios` skips drafts and runs when the PR is marked ready; let the draft's `pr-gate` finish before `gh pr ready`" and "`all-checks` ignores a cancelled run that a newer real run replaced". Add the *Watch* line above to `plan.md`.
+*Index pass, done 2026-12-24 (part C):* in `.github/CLAUDE.md`, the `all-checks` rule: "`dinoreader-ios` skips drafts and runs when the PR is marked ready; let the draft's `pr-gate` finish before `gh pr ready`" and "`all-checks` ignores a cancelled run that a newer real run replaced". Add the *Watch* line above to `plan.md`.
 
 *Review:* `reviews/s728c-high.md` (1 important, 3 small: 1, 2 and 4 fixed, 3 skipped), `reviews/s728c-medium.md` (clean), `reviews/s728c-check.md` (clean, after the merge of `main`).
 
@@ -130,7 +119,7 @@ review read: reviews/728a-check2.md findings 2/2 "A jobless view that already sa
 
 *Changed while building:* `.claude/test-map.json` is unchanged, though part D's *Touches* lists it: its `.github/**` line already picks both new files.
 
-*Index pass, still to do for D1:* add the *Watch* line in `plan.md`, with the baseline of 6,605 minutes 9 to 22 December and the command `node .github/scripts/mac-minutes.mjs --from <d> --to <d>`.
+*Index pass, done 2026-12-24 (D1):* add the *Watch* line in `plan.md`, with the baseline of 6,605 minutes 9 to 22 December and the command `node .github/scripts/mac-minutes.mjs --from <d> --to <d>`.
 
 *Baseline (part D's before number):* the real run for 9 to 22 December printed 6605 minutes, 7.9 hours a day. Weeks: from 7 December 2322 (5 of 7 days), from 14 December 3239, from 21 December 1044 (2 of 7 days).
 
@@ -149,4 +138,4 @@ review read: reviews/s728c-check.md findings 0/0 "`.github/workflows/dinoreader-
 
 #### Small review findings (not fixed)
 
-- .github/scripts/mac-minutes.mjs:33 A hand-typed `--to` of today or later counts unfinished days as whole ones, so an unfinished week can print as complete (reviews/728d-high.md #1)
+- 1 line (part D), moved to docs/plan/small-findings.md
