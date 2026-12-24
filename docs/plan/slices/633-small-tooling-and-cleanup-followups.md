@@ -14,7 +14,7 @@
 *2026-12-21: items 17 to 20 added; open now: 4 and 8 to 20.*
 **Touches:** `.github/workflows/rerun-no-runner.yml` (over 20 lines), `.github/scripts/rerun-no-runner.mjs` (new), `.github/scripts/rerun-no-runner.test.mjs` (new), `tools/dino/content/push.mjs` (over 20 lines), `tools/dino/content/pull-push.test.mjs` (over 20 lines), `.maestro/dino/tr-language-onboarding-read.yaml` (2 lines), `src/Dino/DinoReader.App/HeadingText.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Sirous.Reading.Mobile.Shared.csproj` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.maestro/dino/ios-store-prices-retry.yaml` (under 20 lines), `.maestro/dino/ios-store-payment-required.yaml` (under 20 lines), `.maestro/dino/ios-subscription-flip.yaml` (under 20 lines), `tests/Dino/DinoReader.Tests/PurchasesHookPlanTests.cs` (under 20 lines), `tools/desktop-vm/checks/_lib.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-launch.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-open-book.ps1` (1 line), `tools/phone/lease.ps1` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/doc-budget.yml` (under 20 lines), `.github/scripts/store-products.mjs` (under 20 lines), `.github/scripts/store-products.test.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)
 
-*Built 2026-12-13 (items 1, 2, 3, 5, 6; item 4 not built, item 7 an owner/outside item), not merged. CI-only scripts: no device run.*
+*In progress: items 1, 2, 3, 5, 6 built 2026-12-13, merged as PR #1982 (557ff0521); item 18 built 2026-12-24, merged as PR #2468 (b38926abc); items 4, 8-17, 19, 20 open; item 7 an owner/outside item. CI-only scripts: no device run.*
 
 ## Why
 Five small, independent leftovers sat in plan.md's Outstanding work (moved to notes for size). Each is checked open on origin/main 4da6ef538 (2026-12-12).
@@ -74,16 +74,13 @@ Fixed finding #1 (no-runner-rerun-medium.md): .github/scripts/rerun-no-runner.mj
 Fixed finding #2 (no-runner-rerun-medium.md): .github/scripts/rerun-no-runner.mjs - .github/scripts/rerun-no-runner.test.mjs
 - `D:/ReadTheStupidText-worktrees/reviews/no-runner-rerun-check.md` (item 18, second check pass): 1 finding, resolved by removing the logic.
 Fixed finding #1 (no-runner-rerun-check.md): .github/scripts/rerun-no-runner.mjs - .github/scripts/rerun-no-runner.test.mjs
-- Skipped #1 (no-runner-rerun-check2.md): "real failure plus several missed jobs: only some get retried" - one job per attempt on purpose.
-- Skipped #2 (no-runner-rerun-check2.md): "merged or closed PR's dinoreader-ios run is still rerun" - costs only a free Mac build.
+- Skipped #1 (`reviews/no-runner-rerun-check2.md`): "small .github/scripts/rerun-no-runner.mjs:40 With a real failure and several jobs that" - real failure plus several missed jobs: one job per attempt on purpose.
+- Skipped #2 (`reviews/no-runner-rerun-check2.md`): "small .github/scripts/rerun-no-runner.mjs:65 A `dinoreader-ios` pull request run is still rerun" - a merged or closed PR's rerun costs only a free Mac build.
 
 ## Checks
 Node tests 645/645 (after the check-pass fixes); `Shared.Tests` Sherpa and FallbackGuard 53/53; actionlint clean on the changed workflows.
 Earlier: Node tests 644/644; `Shared.Tests` Sherpa and FallbackGuard 53/53; YAML and actionlint clean. No device run (CI scripts only).
 
-#### For CLAUDE.md
-- `.github/CLAUDE.md` line 231 (item 18), replace the "single retry" sentences with: the single retry path is `rerun-no-runner.yml` (up to 4 attempts in all for `dinoreader-ios`, `dinoreader-ios-sim` and `store-screenshots`; one rerun, after attempt 1 only, for `release-rtst` and `release-dino`; never a re-dispatch). Never add a second retry path in the release workflows.
-
 #### Not yet verified
-- Item 18: a third and fourth attempt started by the workflow itself, on a real shortage, and the release-name part of the job's `if` (`workflow_run` works only from `main`). Read 2026-12-24: it does start again after an attempt that `github-actions[bot]` reran (run 51594320165 attempt 2 ended 14:06:24Z, `rerun-no-runner` run 51601036618 started 14:06:26Z).
+- Item 18: still unseen: a fourth attempt, and a release run under the new condition (`workflow_run` works only from `main`). Seen live 2026-12-24 after the merge: `rerun-no-runner` run 51620609617 reran `dinoreader-ios-sim` run 51618128650 (attempt 2), and run 51619874021 reran `dinoreader-ios` run 51613949324 after its attempt 2 (attempt 3).
 - `doc-budget.yml` and the new `tools-selftests.yml` desktop-VM shrink-state step run for the first time in CI.
