@@ -4,6 +4,11 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half
+
+- tests/Dino/DinoReader.Tests/PictureTextBookTests.cs:349 a page with one taller line can still be cut by the story's own scroll (constructed test data) (reviews/706-high.md #4)
+- src/Dino/DinoReader.App/PictureTextPages.cs:495 the Debug cut verdict can fire just after a late finger lift (reviews/706-check.md #1)
+
 ### Slice 727: Dino: book content is shared and linked into a worktree, copied only when a worktree changes books
 
 - `tools/dino/content/shared.mjs:187` on Linux and macOS only files are chmod 0444, so a rename-over writer changes the shared version; small: the shared folders several worktrees read exist only on the Windows PC, and CI's `--from-bucket` pull never links (`reviews/s727-high.md` #2)

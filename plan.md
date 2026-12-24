@@ -4,7 +4,7 @@ Index of the plan. Every slice has its own file under `docs/plan/slices/`; the n
 
 ## Status
 
-Open slices only. Finished slices (669 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
+Open slices only. Finished slices (670 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
 ### Read The Stupid Text
 
@@ -40,7 +40,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 718 | Dino: release order and leftovers from night 2026-12-21-2247 | planned (new 2026-12-23, feedback loop 2026-12-21-2247; no outside waits) | | | [718](docs/plan/slices/718-dino-night-2247-leftovers.md) |
 | 719 | Dino: the small review findings left open since Slice 704 | planned (new 2026-12-23, feedback loop 2026-12-21-2247; no outside waits) | | | [719](docs/plan/slices/719-dino-small-review-findings-since-704.md) |
 | 704 | Dino: the small review findings left open since Slice 664 | parked: outside: the owner says when it goes on (owner, 2026-12-22: "park 704"; since 2026-12-22); parts B and E have saved, unmerged work: B on branch `feat/s704b` (draft PR #2375 closed 2026-12-22; now conflicts with main in publish-store-books.mjs and its test), E in draft PR #2380; the waits of parts A (702) and D (699) are met | | | [704](docs/plan/slices/704-dino-small-review-findings.md) |
-| 706 | Dino: the caption card on the upright reading page cuts the next line in half | planned (new 2026-12-22; not started, checked 2026-12-23; no outside waits) | | | [706](docs/plan/slices/706-dino-reading-page-caption-card-cuts-next-line.md) |
 | 709 | Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes | planned (new 2026-12-22, owner ask; not built, checked 2026-12-23; no outside waits; same page as Slice 701 part C) | | | [709](docs/plan/slices/709-dino-notify-yes-does-not-wait.md) |
 | 710 | Dino: the TestFlight upload stops waiting for a Mac | planned, not built (cleanup 2026-12-23: work items 1-4 open; no outside waits) | | | [710](docs/plan/slices/710-dino-testflight-upload-without-a-mac.md) |
 | 728 | Do more with fewer GitHub Mac jobs | planned (new 2026-12-24, owner: free GitHub Macs only; parts A batching, B setup, C no draft builds, D minutes line) | | | [728](docs/plan/slices/728-mac-jobs-second-place.md) |
@@ -53,6 +52,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 723 | Dino: the test sound packs carry the app's reader version | planned (new 2026-12-24, found by 717 part B's phone run; no outside waits) | | | [723](docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md) |
 | 724 | Dino: count the screens and presses that send nothing today | planned (new 2026-12-24, owner ask; parts A-D wait on nothing, E waits for them; no outside waits) | | | [724](docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md) |
 | 725 | Dino: first-run language names cut off, and the iPad onboarding flow fails | planned (new 2026-12-24, found by 717c; no outside waits) | | | [725](docs/plan/slices/725-dino-first-run-language-names-and-ipad-flow.md) |
+| 731 | Dino: a sideways swipe on the caption card does not turn the page | planned (new 2026-12-24, found by 706's device check; no outside waits) | | | [731](docs/plan/slices/731-dino-swipe-on-caption-card-turns-page.md) |
 
 ### Notes
 
@@ -104,8 +104,8 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 - **Owner step, due now (owner, 2026-12-13: "I will increase teh min version"; Slice 641: docs/plan/slices/641-dino-reader-schema-version.md):** Windows readers older than dino-v1.136.13 are silent in Farsi and Arabic books from the first two-clip line. Read 2026-12-23: the Microsoft Store catalog lists 1.149.11, `curl -s https://dinoreader.sirous.uk/api/app-config` gives android and ios minVersion 1.140.4 but windows 1.136.3. Raise `windows.minVersion` to 1.136.13 or higher in `dinoreader/config.json` in the [downloads bucket](https://dash.cloudflare.com/985d711340bd2cf7bf5d71f04a7e84c9/r2/default/buckets/readthestupidtext-downloads) (a live change, only on your word; `worker/CLAUDE.md`), then re-run the curl.
 - **Slice 591 known risk (re-read 2026-12-21, origin/main):** the generic `catch (Exception ex)` in `StagedBookUpdates.ApplyOneAsync` (`src/Dino/DinoReader.App/StagedBookUpdates.cs`, now lines 470-477, "swap failed, entry kept for the next apply") still calls `ReportApply(entry, BookUpdateResult.Failed)` on every apply with no dedupe (line 475). Unchanged. Small fix (report Failed once per entry and version), not a slice (Slice 591: docs/plan/slices/591-dino-book-update-failed-17-18.md).
-- **Not yet tried on a device:** 934 checks across 334 slices (Dino Reader 737, Shared 183), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
-- **Small review findings:** the 130 lines open on 2026-12-23 are planned in Slice 719; new ones collect in [docs/plan/small-findings.md](docs/plan/small-findings.md) (60 lines, 4 slices).
+- **Not yet tried on a device:** 938 checks across 335 slices (Dino Reader 741, Shared 183), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
+- **Small review findings:** the 130 lines open on 2026-12-23 are planned in Slice 719; new ones collect in [docs/plan/small-findings.md](docs/plan/small-findings.md) (69 lines: 62 from 5 slices, 7 from PR #2473).
 - **TestFlight uploads can still wait for a Mac:** the lasting fix is [Slice 710](docs/plan/slices/710-dino-testflight-upload-without-a-mac.md) (planned, not built). The missed upload is made up (read 2026-12-24: build 20261224.71821 is VALID), so no rerun is due.
 - **The privacy page the stores link is old:** https://elinsoft.co.uk/dino/privacy (repo `elinsoft-ltd/elinsoft-site`) is dated 10 December 2026 and says "Crash reports (Android and iPhone)". It needs the Windows wording and date of `site/dino/privacy.html` (Slice 720 part B); dino-v1.149.12 already carries Windows crash reporting. No slice yet.
 - **Store book upload has no retry (from Slice 711):** `putToBucket` (`.github/scripts/publish-store-books.mjs:1403`) runs wrangler once, so one R2 502 (run 51393806015) fails that book until the next run; a few retries with a wait per upload would fix it (whether wrangler retries itself was not checked).

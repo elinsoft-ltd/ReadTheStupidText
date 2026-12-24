@@ -1,7 +1,7 @@
 ### Slice 726 — A changed tools or flow file runs only the test groups that read it
 **Product:** Shared
 
-*In progress: part A built and merged as PR #2464 (97739faf5) and C1 as PR #2462 (cea4433d3), 2026-12-24; part B merged as PR #2466 (b72e8337f); part D built 2026-12-24 (PR #2467, not merged); C2 to C4 open.*
+*In progress: part A built and merged as PR #2464 (97739faf5), C1 as PR #2462 (cea4433d3) and part B as PR #2466 (b72e8337f), 2026-12-24; part C (C2 to C4) built and merged as PR #2474 (e6195e80d), 2026-12-24; part D built 2026-12-24 (PR #2467).*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). Priority 9 in `night-priorities.json` (owner, 2026-12-24: "if that is the case, give them pririty 9"; it was 8).*
 
@@ -217,19 +217,22 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 
 **C. No catch-all: a file no line names stops the run**
 
-**Touches, part C:** `.github/scripts/test-map.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
+**Touches, part C:** `.github/scripts/test-map.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/scripts/test-map-areas.mjs` (under 20 lines; added at the claim: it holds the old sentence C3 names)
 
 **Waits for:** B (the per-folder lines must exist before the catch-alls go)
 
 - [x] **C1.** Copy ClaudeSkills `skills/test-map/test-map.mjs` byte for byte as ClaudeSkills Slice 581 leaves it (`test-map-copy.test.mjs` passes on the PC). *Done alone on 2026-12-24, ahead of A and B (branch `fix/tm-copy-581`): Slice 581 was installed on the PC, so `scripts-node` failed there for every branch until the copy matched. The two cases in `ship-targets.test.mjs` that expected an unknown file to pick every group now expect the pick to stop and name it.*
-- [ ] **C2.** Remove the lines `tools/**` and `.maestro/**`. `node .github/scripts/test-map.mjs check` names no tracked file; every folder under `tools/` and `.maestro/` that holds tracked files has its own line with its real readers (a folder nothing tests gets a `none` line with its reason).
-- [ ] **C3.** The comment and the `scope` step in `.github/workflows/tools-selftests.yml` (`:101-106`: "A path the list does not know picks every group") follow the new rule: an unknown path fails the step with the file named. The same old sentence is also in `.github/workflows/tests.yml` (above the step *Pick the suites*), `.github/scripts/ship-targets.mjs` (above `isDinoArea`), `.github/scripts/test-map-areas.mjs` (`sourceLines`) and `.github/CLAUDE.md`; editing `tests.yml` or `ship-targets.mjs` builds every app on merge, so leave those two for a change that edits them anyway.
-- [ ] **C4.** A test: a made-up file `tools/newfolder/x.ps1` and one under `.maestro/newfolder/` select no group and `pick` exits 1 naming them.
+- [x] **C2.** Remove the lines `tools/**` and `.maestro/**`. `node .github/scripts/test-map.mjs check` names no tracked file; every folder under `tools/` and `.maestro/` that holds tracked files has its own line with its real readers (a folder nothing tests gets a `none` line with its reason).
+  *Built 2026-12-24:* both lines removed; `test-map.mjs check` exit 0.
+- [x] **C3.** The comment and the `scope` step in `.github/workflows/tools-selftests.yml` (`:101-106`: "A path the list does not know picks every group") follow the new rule: an unknown path fails the step with the file named. The same old sentence is also in `.github/workflows/tests.yml` (above the step *Pick the suites*), `.github/scripts/ship-targets.mjs` (above `isDinoArea`), `.github/scripts/test-map-areas.mjs` (`sourceLines`) and `.github/CLAUDE.md`; editing `tests.yml` or `ship-targets.mjs` builds every app on merge, so leave those two for a change that edits them anyway.
+  *Built 2026-12-24:* the `scope` step runs `pick` into a file; an unknown file fails the step and is named in an `::error::` line. Both `pick` calls carry `--base "$BASE"`, so a file `main` deleted after the pull request's base counts as deleted. The comments in `test-map-areas.mjs` changed. `tests.yml` and `ship-targets.mjs` are left alone, as above; the `.github/CLAUDE.md` sentence goes through the lift line below. `test-map.mjs` itself needed no change in this part.
+- [x] **C4.** A test: a made-up file `tools/newfolder/x.ps1` and one under `.maestro/newfolder/` select no group and `pick` exits 1 naming them.
+  *Built 2026-12-24:* the test runs the real `pick` on the made-up files: no group, exit 1, each file named. A second test pins the `--base` on the `scope` step's `pick` calls.
 
 **From review of C1** (`D:/ReadTheStupidText-worktrees/reviews/tm-copy-581-high.md`): 1 important finding, fixed in the same change (`tools/test-targets.ps1` read the new exit 1 as a failed pick and lost the file's name). Small, not fixed:
 
 - `.github/scripts/ship-targets.test.mjs`, "no job starts them": the assertion compares job names only, so it cannot fail; assert that no `JOB_GROUPS` predicate accepts a `desktop-*` group.
-- The red pick step in `tools-selftests.yml`, `tests.yml` and `dinoreader.yml` does not print the unknown file's name (the `test-map-check` job of `pr-gate.yml` does).
+- The red pick step in `tests.yml` and `dinoreader.yml` does not print the unknown file's name (the `test-map-check` job of `pr-gate.yml` does, and `tools-selftests.yml` does since part C).
 - `tools-selftests.yml` reads `git diff --name-only` with quoted names, so a changed file with a non-ASCII name would fail `scope` (no such file is tracked today).
 
 **D. Every test group GitHub already runs is left to GitHub** (owner's yes, 2026-12-24)
@@ -262,7 +265,9 @@ Left open (small, not fixed):
 - Part C: the two made-up files of C4.
 - The pull request of each part shows GitHub's `selftests (powershell)` and `selftests (pwsh)` jobs running and passing.
 
-**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each. *Checked after part B: "a file no line names stops the run, so a new folder gets its line" waits for C2. Until then a path under `tools/` or `.maestro/` that no narrower line names still runs every self-test group, through the two catch-all lines.*
+**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each.
+
+**For CLAUDE.md (index pass), `.github/CLAUDE.md`:** replace "A file the list does not know picks every non-manual group." (line 140) with: a file the list does not know picks no group: `pick` exits 1 naming it, so `select` goes red (its jobs then run, fail closed) and so does the `scope` step of `tools-selftests.yml` (its self-test jobs do not start); a new file gets its line in the same change. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
 **For CLAUDE.md (lifted 2026-12-24), `.github/CLAUDE.md`, paragraph "Tool self-tests (Slice 212)":** the PC self-tests are now 20 groups (`scan` added, holding the three self-tests that read every script under `tools/`; a new self-test of that kind goes there); a changed file picks the `-pwsh` groups only; the `-powershell` ones run on GitHub, or on the PC with `test-map.mjs run --group <name>`. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
@@ -273,6 +278,8 @@ Left open (small, not fixed):
 **Part A.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`: 0 important, 2 small not fixed.
 
 **Part B.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`: 1 important, fixed; 4 small, not fixed. Check pass over the fix, `D:/ReadTheStupidText-worktrees/reviews/s726b-check.md`: 0 important, 2 small, both about this file's text and corrected in it.
+
+**Part C.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726c-medium.md`: 2 important (1 fixed; 1 not fixed here, the program is ClaudeSkills'), 3 small (#3 not fixed; #4 and #5 were text only and are corrected in this file). Check pass over the fix, `D:/ReadTheStupidText-worktrees/reviews/s726c-check.md`: no findings. No device check: tooling only.
 
 #### From review
 
@@ -287,6 +294,11 @@ Left open (small, not fixed):
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "the reader guard only checks that each cited `file:line` is a non-blank line." - small, listed below and not fixed in this PR.
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "the help still says a tools change gets `tools-node` and `tools-selftests`, which this slice makes untrue for narrowed paths." - small, listed below and not fixed in this PR.
 - Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "flow files that Dino .NET tests read pick no `dino-tests` (pre-existing: the old list did not either)." - small, listed below and not fixed in this PR; the old list did not pick them either.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s726c-medium.md` findings 5/5 "the index pass follows the tail"
+- Fixed #1 (`D:/ReadTheStupidText-worktrees/reviews/s726c-medium.md`): both `pick` calls of the `scope` step carry `--base "$BASE"`.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726c-medium.md`): "deleting a tools file with its line now runs no test" - `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs` and is not edited here. For ClaudeSkills: judge a deleted file against the merge base's list, so it picks the groups it had. This is still open work for ClaudeSkills, not fixed anywhere yet.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s726c-medium.md`): "never sees a renamed file's old name" - small, listed below and not fixed in this PR.
+- #4 and #5 (`D:/ReadTheStupidText-worktrees/reviews/s726c-medium.md`), text only, corrected in this file: the `.github/CLAUDE.md` lift line above, and the false tail of the `tests/CLAUDE.md` note removed.
 
 #### Small review findings (not fixed)
 
@@ -295,6 +307,7 @@ Left open (small, not fixed):
 - .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
 - tools/test-targets.ps1:15 the help still says a tools change gets `tools-node` and `tools-selftests`, untrue for narrowed paths (reviews/s726b-high.md #4)
 - .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
+- .github/workflows/tools-selftests.yml:91 `scope` never sees a renamed file's old name; pre-existing; if ClaudeSkills fixes finding 2, add `--no-renames` here (reviews/s726c-medium.md #3)
 - tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:27 the guard matches file names, not classes, and knows only three markers (reviews/s726d-high.md #3)
 - .claude/test-map.json:198 a change to `dinoreader.yml` alone does not pick the guard that reads it (reviews/s726d-high.md #4)
 - .github/scripts/test-map-selftests.test.mjs:17 missing space after a comma in `NOT_REPRODUCED` (reviews/s726d-check.md #2)

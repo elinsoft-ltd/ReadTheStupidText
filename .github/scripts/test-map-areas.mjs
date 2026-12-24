@@ -116,12 +116,12 @@ function groupContents(list, classes) {
 
 const groupsOfLine = (line) => (lineKind(line) === 'none' ? [] : line[lineKind(line)]);
 
-/** For each source file: the groups its lines run. */
+/** For each source file: the groups its lines run, or null for a file no line names. */
 function sourceLines(list, files) {
     const sources = files.filter((f) => f.startsWith(SOURCE_ROOT) && !f.startsWith(SKIPPED_SOURCE) && f.endsWith('.cs'));
     return new Map(sources.map((file) => {
         const resolved = resolveFile(list.rules, file);
-        if (resolved.unknown) return [file, null]; // an unknown file runs every group
+        if (resolved.unknown) return [file, null]; // no line to hold to the source: `test-map.mjs check` names the file, and `pick` stops on it
         return [file, { groups: resolved.lines.flatMap(groupsOfLine) }];
     }));
 }

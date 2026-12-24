@@ -273,6 +273,11 @@ internal static partial class DinoTestCommands
 			return FoldStateHook(command);
 		}
 
+		if (command.Name == TextCardName)
+		{
+			return TextCardHook(command);
+		}
+
 		if (command.Name != Name)
 		{
 			return null;

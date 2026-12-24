@@ -1,6 +1,10 @@
 using System.Diagnostics;
 using DinoReader.Core;
 using Microsoft.Maui.Controls.Shapes;
+#if DEBUG
+using System.Globalization;
+using Sirous.Reading.Mobile.Shared.Testing;
+#endif
 
 namespace DinoReader;
 
@@ -65,6 +69,10 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private double _appTargetY = -1;
 	private long _userScrollTick = long.MinValue / 2;
 
+	// Slice 706: only the upright card has one (it is a whole number of lines high); null on the stacked and sideways cards, which stay where the hand leaves them.
+	private CaptionSettle? _settle;
+	private IDispatcherTimer? _settleTimer;
+
 	public int PageCount => _slots.Count;
 
 	public double CornerRadius => ReadingMetrics.ScanCorner;
@@ -125,8 +133,14 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		_appScrollHolds = 0;
 		_appTargetY = -1;
 		_userScrollTick = long.MinValue / 2;
+		_settleTimer?.Stop();
+		_settleTimer = null;
+		_settle = null;
 		_pageText = "";
 		_drawnPage = page;
+#if DEBUG
+		ResetCardLog();
+#endif
 		// Only the scrolling text panel takes touches; the picture and the card leave taps and swipes to the surface.
 		layers.Boxes.InputTransparent = false;
 		layers.Boxes.CascadeInputTransparent = false;
@@ -153,6 +167,9 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		_label.FormattedText = TextOf(_slots[page].StoryPage, sentence, whole: false);
 		_current = sentence;
 		ScrollToCurrent(animated: true);
+#if DEBUG
+		_logWhenStill?.Invoke(); // Slice 706: one line per spoken sentence, also when the card did not have to move
+#endif
 	}
 
 	/// <summary>The whole page's text on one soft highlight (a page read from a parent's recording, Slice 111).</summary>
@@ -216,6 +233,10 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private async Task ScrollAsync(ScrollView scroll, double y, bool animated)
 	{
 		HoldAppScroll();
+		EndSettle(scroll);
+#if DEBUG
+		NoteStoryScroll(animated);
+#endif
 		_appTargetY = y;
 		try
 		{
@@ -236,13 +257,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	// the hold is released a dispatch later, after the events they queued. After a resize the scroll target is worked out again with the new viewport.
 	private void WatchScroll(ScrollView scroll)
 	{
-		scroll.Scrolled += (_, _) =>
-		{
-			if (_appScrollHolds == 0 && Math.Abs(scroll.ScrollY - _appTargetY) >= 1)
-			{
-				_userScrollTick = Environment.TickCount64;
-			}
-		};
+		scroll.Scrolled += (_, _) => OnScrolled(scroll);
 		scroll.SizeChanged += (_, _) =>
 		{
 			if (_lines is not null)
@@ -250,7 +265,330 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 				ScrollToCurrent(animated: false);
 			}
 		};
+#if DEBUG
+		LogCardWhenStill(scroll);
+#endif
 	}
+
+	private void OnScrolled(ScrollView scroll)
+	{
+		long now = Environment.TickCount64;
+		bool byHand = _appScrollHolds == 0 && Math.Abs(scroll.ScrollY - _appTargetY) >= 1;
+		bool bySettle = _settle?.Scrolled(now, CardScrolls.Platform.IsTouched(scroll), byHand) == true;
+		if (byHand && !bySettle)
+		{
+			_userScrollTick = now;
+		}
+
+#if DEBUG
+		NoteScroller(byHand, bySettle);
+#endif
+		if (_settle is { Pending: true })
+		{
+			StartSettleTimer(scroll);
+		}
+	}
+
+	// Slice 706: a hand leaves the upright card anywhere, also in the middle of a line. Once the finger is up and the card is still, a short scroll of its own brings its bottom edge between two lines.
+	// The timer ticks only while such a hand scroll is open and stops with the page: a redrawn page has a new card, and an old one is out of the window.
+	// It repeats and is stopped by hand: MAUI stops a one-shot timer after its Tick, so a Start from inside the tick would be lost.
+	private void StartSettleTimer(ScrollView scroll)
+	{
+		if (_settleTimer is null)
+		{
+			IDispatcherTimer timer = scroll.Dispatcher.CreateTimer();
+			timer.Interval = TimeSpan.FromMilliseconds(CaptionSettle.QuietMs);
+			timer.IsRepeating = true;
+			timer.Tick += (_, _) => OnSettleTick(scroll, timer);
+			_settleTimer = timer;
+		}
+
+		if (!_settleTimer.IsRunning)
+		{
+			_settleTimer.Start();
+		}
+	}
+
+	private void OnSettleTick(ScrollView scroll, IDispatcherTimer timer)
+	{
+		if (!ReferenceEquals(scroll, _scroll) || _settle is not { } settle)
+		{
+			timer.Stop();
+			return;
+		}
+
+		if (scroll.Window is null)
+		{
+			EndSettle(scroll); // dropped, so nothing still waits on it when the card comes back
+		}
+		else
+		{
+			SettleOnce(scroll, settle);
+		}
+
+		if (!settle.Pending)
+		{
+			timer.Stop();
+		}
+	}
+
+	private void SettleOnce(ScrollView scroll, CaptionSettle settle)
+	{
+		bool touched = CardScrolls.Platform.IsTouched(scroll);
+		double target = SettleTargetOf(scroll);
+		SettleStep step = settle.Next(Environment.TickCount64, touched, scroll.ScrollY, target);
+#if DEBUG
+		NoteSettle(step, touched, scroll.ScrollY, target);
+#endif
+		if (step == SettleStep.Move)
+		{
+			_appTargetY = target;
+			CardScrolls.Platform.SettleTo(scroll, target);
+		}
+	}
+
+	// Where the lines are not known (always on Windows) the card stays where the hand left it.
+	private double SettleTargetOf(ScrollView scroll) =>
+		_lines is { } lines && _label is { } label
+			? PictureTextBook.SettleTarget(lines, scroll.ScrollY, scroll.Height, _scrollPad, label.Height + label.Margin.VerticalThickness - scroll.Height)
+			: scroll.ScrollY;
+
+	private void EndSettle(ScrollView scroll)
+	{
+		if (_settle is { Moving: true })
+		{
+			CardScrolls.Platform.Stop(scroll);
+		}
+
+		_settle?.Cancel();
+	}
+
+#if DEBUG
+	private const int StillMs = 400;
+
+	/// <summary>Slice 706, Debug only (the <c>text-card</c> hook): every line read fails, as when the platform never has a layout for the label's width.</summary>
+	internal static bool FailLineReads { get; set; }
+
+	/// <summary>Slice 706, Debug only: the next page drawn is sized from the font size, as the first page after the app starts.</summary>
+	internal static void ForgetPitch() => KnownPitch.Clear();
+
+	private const string ByHand = "hand";
+	private const string ByApp = "app";
+	private const string BySettle = "settle";
+	private const string LinesPending = "pending";
+	private const string LinesRead = "read";
+	private const string LinesGaveUp = "gave-up";
+	private Action? _logWhenStill;
+	private string _scrolledBy = "none";
+	private string _linesState = LinesPending;
+	private int _readTries;
+	private string _firstPitch = "none"; // what the card was first sized with, before its lines were read
+	private string _pitchUsed = "none";
+	private bool _movedByHand; // since the story last scrolled this card
+	private bool _waitedForFinger;
+	private static (int Page, double CardHeight) _storyScrolled = (-1, 0); // the last card the story left scrolled; a resize draws the page again with a new renderer
+
+	private void NoteScroller(bool byHand, bool bySettle)
+	{
+		_scrolledBy = bySettle ? BySettle : byHand ? ByHand : ByApp;
+		_movedByHand |= byHand && !bySettle;
+	}
+
+	private void NoteStoryScroll(bool animated)
+	{
+		if (animated && _movedByHand)
+		{
+			TestHookLog.Write($"[Reading] text-card story follows after a hand drag page={_drawnPage + 1}");
+		}
+
+		_movedByHand = false;
+	}
+
+	// One line per branch of the settle, so a device run shows which one ran; the card's own line follows once it is at rest.
+	private void NoteSettle(SettleStep step, bool touched, double from, double target)
+	{
+		if (touched && !_waitedForFinger)
+		{
+			TestHookLog.Write($"[Reading] text-card settle waits for the finger page={_drawnPage + 1}");
+		}
+
+		_waitedForFinger = touched;
+		if (step == SettleStep.Move)
+		{
+			TestHookLog.Write(FormattableString.Invariant($"[Reading] text-card settles after a hand drag page={_drawnPage + 1} from={from:0.##} to={target:0.##}"));
+		}
+		else if (step is SettleStep.Rest or SettleStep.GaveUp)
+		{
+			TestHookLog.Write(FormattableString.Invariant($"[Reading] text-card settle {(step == SettleStep.Rest ? "done" : "gave up")} page={_drawnPage + 1} scrollY={from:0.##}"));
+			_logWhenStill?.Invoke();
+		}
+	}
+
+	private void ResetCardLog()
+	{
+		_movedByHand = false;
+		_waitedForFinger = false;
+		_logWhenStill = null;
+		_scrolledBy = "none";
+		_linesState = LinesPending;
+		_readTries = 0;
+		_firstPitch = "none";
+		_pitchUsed = "none";
+	}
+
+	// Slice 706: whether this height came from the page's own lines (measured), an earlier page's pitch (known) or the font size (estimated).
+	private void NotePitch(double pitch, bool known)
+	{
+		_pitchUsed = _lines is { } lines ? FormattableString.Invariant($"measured:{lines.Pitch:0.##}") : FormattableString.Invariant($"{(known ? "known" : "estimated")}:{pitch:0.##}");
+		if (_firstPitch == "none")
+		{
+			_firstPitch = _pitchUsed;
+		}
+	}
+
+	private void NoteReadTry(bool read, bool last)
+	{
+		_readTries++;
+		_linesState = read ? LinesRead : last ? LinesGaveUp : LinesPending;
+		if (read)
+		{
+			TestHookLog.Write($"[Reading] text-card lines read page={_drawnPage + 1} tries={_readTries}");
+		}
+		else if (last)
+		{
+			TestHookLog.Write($"[Reading] text-card lines gave up page={_drawnPage + 1} tries={_readTries}");
+		}
+
+		_logWhenStill?.Invoke();
+	}
+
+	// Slice 706: one line each time the card has been still for a moment, saying whether its bottom edge runs through a line of text, with every number that decides it.
+	private void LogCardWhenStill(ScrollView scroll)
+	{
+		IDispatcherTimer? timer = null;
+		_logWhenStill = Restart;
+		void Restart()
+		{
+			timer ??= StillTimer(scroll);
+			timer.Stop();
+			timer.Start();
+		}
+
+		scroll.Scrolled += (_, _) => Restart();
+		scroll.SizeChanged += (_, _) => Restart();
+	}
+
+	private IDispatcherTimer StillTimer(ScrollView scroll)
+	{
+		IDispatcherTimer timer = scroll.Dispatcher.CreateTimer();
+		timer.Interval = TimeSpan.FromMilliseconds(StillMs);
+		timer.IsRepeating = false;
+		bool sawFinger = false;
+		timer.Tick += (_, _) =>
+		{
+			if (!ReferenceEquals(scroll, _scroll) || _label is not { } label)
+			{
+				return;
+			}
+
+			// The verdict on a dragged card waits until the finger has been up for a whole still time, well past the short gap before its settle starts.
+			bool touched = _settle is not null && _movedByHand && CardScrolls.Platform.IsTouched(scroll);
+			if (touched || sawFinger)
+			{
+				sawFinger = touched;
+				scroll.Dispatcher.Dispatch(() => _logWhenStill?.Invoke()); // after the tick: a one-shot timer started inside it is stopped again
+				return;
+			}
+
+			LogCard(scroll, label);
+		};
+		return timer;
+	}
+
+	// The lines are read again here, never taken from _lines, so a stored table that no longer matches the screen shows as a difference. cut=unread: the platform gave no lines (always so on Windows).
+	private void LogCard(ScrollView scroll, Label label)
+	{
+		TextLines? fresh = TextLineSources.Platform.Read(label);
+		double edge = PictureTextBook.VisibleBottom(scroll.ScrollY, scroll.Height, _scrollPad);
+		string cut = fresh is null ? "unread" : PictureTextBook.CutLine(fresh, edge)?.ToString(CultureInfo.InvariantCulture) ?? "none";
+		Border? panel = scroll.Parent as Border ?? scroll.Parent?.Parent as Border; // the upright card has a grid (scroll and fade) in between
+		double pageHeight = (panel?.Parent as Grid)?.Height ?? -1;
+		TestHookLog.Write(FormattableString.Invariant(
+			$"[Reading] text-card cut={cut} page={_drawnPage + 1} scrollY={scroll.ScrollY:0.##} viewport={scroll.Height:0.##} edge={edge:0.##} pad={_scrollPad:0.##} labelY={label.Y:0.##} labelH={label.Height:0.##} fresh={LinesText(fresh)} stored={LinesText(_lines)} panelMax={panel?.MaximumHeightRequest ?? -1:0.##} panelH={panel?.Height ?? -1:0.##} pageH={pageHeight:0.##} current={_current} nativeH={NativeHeight(scroll)} pitch={_pitchUsed} firstPitch={_firstPitch} lines={_linesState} tries={_readTries} stale={IsStale(fresh)} topCut={TopCut(fresh, scroll.ScrollY)} by={_scrolledBy} edgeIn={DepthIn(fresh, edge):0.##} labelW={label.Width:0.##} readW={_linesWidth:0.##} lineH={LineHeights(fresh)}"));
+		LogScrollState(scroll, label);
+		LogHandCut(fresh, edge);
+	}
+
+	// One plain marker per scrolled state, so the flow fails when a state it is there for was never reached (the first S21 run ended with every scrollY at 0).
+	private void LogScrollState(ScrollView scroll, Label label)
+	{
+		if (scroll.ScrollY < 1 || _settle is { Pending: true })
+		{
+			return;
+		}
+
+		double most = label.Height + label.Margin.VerticalThickness - scroll.Height;
+		if (_scrolledBy is ByHand or BySettle)
+		{
+			TestHookLog.Write($"[Reading] text-card still after a hand drag page={_drawnPage + 1}");
+		}
+		else if (_current >= 0)
+		{
+			TestHookLog.Write(scroll.ScrollY >= most - 1 ? $"[Reading] text-card followed to the last window page={_drawnPage + 1}" : $"[Reading] text-card followed mid-page page={_drawnPage + 1}");
+			LogResizedCard(scroll.ScrollY);
+		}
+	}
+
+	// The pill came or went over a card the story had scrolled, and the card drawn again at the new height is scrolled too (an earlier run looked at a card at its start).
+	private void LogResizedCard(double scrollY)
+	{
+		(int page, double height) = _storyScrolled;
+		_storyScrolled = (_drawnPage, _card.Height);
+		if (page == _drawnPage && Math.Abs(height - _card.Height) >= 1)
+		{
+			TestHookLog.Write(FormattableString.Invariant($"[Reading] text-card page {(_card.Height < height ? "shorter" : "taller")} over a card the story scrolled page={_drawnPage + 1} scrollY={scrollY:0.##}"));
+		}
+	}
+
+	// The verdict a flow fails on (expect-no-log): an upright card still after a hand drag, the finger up, runs through a line's letters, whether its settle ended or stalled.
+	private void LogHandCut(TextLines? fresh, double edge)
+	{
+		if (_settle is not null && _movedByHand && fresh is not null && PictureTextBook.CutsLetters(fresh, edge))
+		{
+			TestHookLog.Write(FormattableString.Invariant($"[Reading] text-card hand drag cuts letters page={_drawnPage + 1} edgeIn={DepthIn(fresh, edge):0.##}"));
+		}
+	}
+
+	// The stored table no longer matches the lines on the screen (same width, other font height or other words).
+	private string IsStale(TextLines? fresh) =>
+		_lines is null || fresh is null ? "none" : LinesText(_lines) == LinesText(fresh) ? "no" : "yes";
+
+	// The line that shows only in part at the top: the fade covers the label's margin, so what is readable starts at scrollY in the text's own offsets.
+	private static string TopCut(TextLines? fresh, double scrollY) =>
+		fresh is null ? "unread" : PictureTextBook.CutLine(fresh, scrollY)?.ToString(CultureInfo.InvariantCulture) ?? "none";
+
+	// How far (dp) the bottom edge reaches into the line it runs through: a dp or two shows only the blank above the letters, about half a line cuts them.
+	private static double DepthIn(TextLines? fresh, double edge) =>
+		fresh is not null && PictureTextBook.CutLine(fresh, edge) is { } line ? edge - fresh.Top(line) : 0;
+
+	private static string LineHeights(TextLines? lines) =>
+		lines is null ? "none" : string.Join(',', Enumerable.Range(0, lines.Count).Select(line => (lines.Bottom(line) - lines.Top(line)).ToString("0.#", CultureInfo.InvariantCulture)));
+
+	private static string LinesText(TextLines? lines) =>
+		lines is null ? "none" : FormattableString.Invariant($"{lines.Count}/{lines.Pitch:0.##}/{lines.Height:0.##}");
+
+	// The native scroll view's own height in dp: different from viewport when the platform never got the last layout.
+	private static string NativeHeight(ScrollView scroll)
+	{
+#if ANDROID
+		if (scroll.Handler?.PlatformView is global::Android.Views.View view)
+		{
+			return (view.Height / (view.Resources?.DisplayMetrics?.Density ?? 1f)).ToString("0.##", CultureInfo.InvariantCulture);
+		}
+#endif
+		return "none";
+	}
+#endif
 
 	private void HoldAppScroll() => _appScrollHolds++;
 
@@ -265,7 +603,9 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		_appScrollHolds = Math.Max(0, _appScrollHolds - 1);
 	}
 
-	private bool UserIsScrolling() => Environment.TickCount64 - _userScrollTick < UserScrollQuietMs;
+	// Also while the finger that dragged the upright card still rests on it: the story never pulls the card from under it (Slice 706).
+	private bool UserIsScrolling() => Environment.TickCount64 - _userScrollTick < UserScrollQuietMs
+		|| (_settle is { Pending: true } && _scroll is { } scroll && CardScrolls.Platform.IsTouched(scroll));
 
 	// The label's lines are read once its native view has laid the text out, and again only if its width changes. Done after the layout pass, not inside it; a native layout not built yet
 	// for the label's width (null) is tried again a few times a moment later.
@@ -285,7 +625,11 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 			}
 
 			_measureQueued = false;
-			if (ReadLines())
+			bool read = ReadLines();
+#if DEBUG
+			NoteReadTry(read, last: attempt >= MeasureRetries);
+#endif
+			if (read)
 			{
 				// The card may have been resized to whole lines; scroll once that has applied, with the new viewport.
 				label.Dispatcher.Dispatch(() => ScrollToCurrent(animated: false));
@@ -299,6 +643,12 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 
 	private bool ReadLines()
 	{
+#if DEBUG
+		if (FailLineReads)
+		{
+			return false;
+		}
+#endif
 		if (_label is not { Width: > 0 } label || TextLineSources.Platform.Read(label) is not { Count: > 0 } read)
 		{
 			return false;
@@ -362,6 +712,9 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 			return; // not measured yet: placed on the grid's next SizeChanged, never squeezed to one line
 		}
 
+#if DEBUG
+		NotePitch(pitch, known > 0);
+#endif
 		panel.MaximumHeightRequest = hasPicture
 			? PictureTextBook.UprightCardHeight(pictureHeight, PanelMargin, _lines, pitch, UprightPanelPadding.Top)
 			: PictureTextBook.CardHeightFor(UprightLines, _lines, pitch, UprightPanelPadding.Top);
@@ -595,6 +948,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		_scrollPad = padding.Top;
 		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.End };
 		_scroll = scroll;
+		_settle = new CaptionSettle();
 		WatchScroll(scroll);
 		BoxView top = TopFade();
 		scroll.Scrolled += (_, _) => ShowFadeWhenScrolled(top, scroll);
