@@ -1,7 +1,7 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*In progress: part B built 2026-12-24 (PR #2442, not merged), not yet verified on a Microsoft Store install.*
+*In progress: part B built 2026-12-24 (merged as PR #2442, cc8f9b854), not yet verified on a Microsoft Store install.*
 
 **Untried:** the Windows crash on "Back to the store" after a free preview has been read from the event log only, never reproduced; and none of the "no audio pack" causes below has been reproduced on a device.
 
