@@ -32,8 +32,8 @@ reader-schema-ok: <why reading cannot differ>
 2. Raise `ReaderSchema.Version` by one.
 3. Add `{ "version": <the old number>, "commit": "<that sha>" }` to `tools/dino/reader-schema/versions.json`.
 4. Drop the rows older than two versions back.
-5. Rebuild the compatibility lists of the store books, on the PC with the clips pulled
-   (`node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/**"`): run
+5. Rebuild the compatibility lists of the store books, on the PC in the worktree's own copy of the books
+   (`node tools/dino/content/content.mjs pull --own --dir content/dino`; the plain pull links to read-only books): run
    `dotnet run --project tools/dino/DinoReader.BookBuilder -c Release -- build-audio <stem> --lang <language>` for
    every book language with a sound pack, then `... -- check-schema` (it must end `check-schema passed.`).
 6. Raise each changed book's version (`... -- stamp <stem>`; a changed sound pack gets its new version from

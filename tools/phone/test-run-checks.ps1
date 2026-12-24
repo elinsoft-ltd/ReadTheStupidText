@@ -642,8 +642,10 @@ $expected = [ordered]@{
     'book-end'                    = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 320 item 4; Slice 372: 40 s start-up + about 110 s play at 2x (102 s measured silent) + 60 s doze poll, with margin: Dino has no voice pack
     'book-update'                 = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }
     'cold-start'                  = @{ Apps = 'rtst,dino'; Estimate = 240; PerRun = 80; Pack = $true; Variant = 'aot' }
+    'first-run-voice'             = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 C3
     'highlight'                   = @{ Apps = 'rtst'; Estimate = 120; PerRun = $null; Pack = $true; Variant = 'debug' }
     'language'                    = @{ Apps = 'rtst,dino'; Estimate = 180; PerRun = $null; Pack = $true; Variant = 'debug' }
+    'memory-read'                 = @{ Apps = 'dino'; Estimate = 480; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 E2
     'notification-text'           = @{ Apps = 'rtst'; Estimate = 150; PerRun = $null; Pack = $true; Variant = 'debug' }
     'pack-stall'                  = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paid-shelf-locked'           = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 666
@@ -680,6 +682,15 @@ foreach ($bad in @(@('<#'), @('# check: Apps=rtst NeedsPack=true Variant=debug')
 }
 $only = Get-CheckCatalogue (Join-Path $PSScriptRoot 'checks')
 Assert-Equal 'helper files (_lib, _device) are not checks' 0 @($only.Keys | Where-Object { $_ -like '_*' }).Count
+
+# ---- Slice 720 E2: memory-read names each test book by the id in its package (a file name is not always in the title the hooks search)
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$memoryReadText = Get-Content (Join-Path $PSScriptRoot 'checks\memory-read.ps1') -Raw
+foreach ($bookFile in Get-ChildItem (Join-Path $PSScriptRoot '..\..\src\Dino\DinoReader.App\Resources\Raw\testbooks') -Filter '*.dino') {
+    $zip = [IO.Compression.ZipFile]::OpenRead($bookFile.FullName)
+    try { $reader = New-Object IO.StreamReader ($zip.GetEntry('package.json').Open()); $bookId = ($reader.ReadToEnd() | ConvertFrom-Json).id } finally { $zip.Dispose() }
+    Assert-Equal "memory-read has the package id of $($bookFile.BaseName)" $true ($memoryReadText -match "'$($bookFile.BaseName)'\s*=\s*'$bookId'")
+}
 
 # ---- Slice 225 item 2: a check that changes device-wide state calls Start-DeviceRestore first; no check touches wifi, data or airplane mode
 $fixtureBad = "param()`nInvoke-Adb `$Phone @('shell', 'device_config', 'put', 'activity_manager', 'k', '1')`nStart-DeviceRestore `$Phone `$p 1 240`n"

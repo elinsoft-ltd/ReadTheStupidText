@@ -21,6 +21,15 @@ SPOKEN_KINDS = ("title", "ending", "nowStory")  # the book's name, "And that was
 MANIFEST_NAME = "manifest.json"
 UNSAFE_FILE_CHARS = re.compile(r"[^A-Za-z0-9_.-]")
 HASH_CHARS_IN_NAME = 16
+SHARED_FOLDER = "dino-content-shared"  # the shared books linked into worktrees (Slice 727); SHARED_FOLDER in tools/dino/content/shared.mjs
+
+
+def refuse_shared_books(folder):
+    """Slice 727: a linked worktree's books are one copy for every worktree on that version, and its deny-write permission does not stop a delete, so a `folder` that
+    resolves (links followed) into the shared books is refused before anything is deleted or written."""
+    if SHARED_FOLDER in os.path.normcase(os.path.realpath(folder)).split(os.sep):
+        raise RuntimeError(f"{folder}: the books in this worktree are the shared read-only copy, so nothing was deleted or written; "
+                           "first run: node tools/dino/content/content.mjs pull --own --dir content/dino")
 
 
 def text_hash(text):
@@ -79,6 +88,7 @@ class Manifest:
     def delete_clip(self, clip):
         """A dropped entry's old clip file goes with it (best effort: delete_unwanted keeps a stale clip whose stem a current sentence still wants, even with another
         extension). A clip name that is not a plain file name in the folder (`../x`, an absolute path) is skipped, never deleted."""
+        refuse_shared_books(self.folder)
         if clip and os.path.basename(clip) == clip and self.has_clip(clip):
             os.remove(os.path.join(self.folder, clip))
 
@@ -110,6 +120,8 @@ class Manifest:
         """Forgets every entry that does not match the current dump: `current` maps a sentence index to its (delivery, variant, clip stem). An entry whose text, voice or
         variant changed (or whose index left the book) must never reach the packager under the new words, even when the run ends before reaching that sentence.
         Slice 485: `spoken_current` does the same for the `spoken` section (kind to (delivery, variant, clip stem)); a kind the dump no longer lists is dropped too."""
+        if not self.readonly:
+            refuse_shared_books(self.folder)
         dropped_clips = []
         for index in list(self.entries):
             entry = self.entries[index]
@@ -130,6 +142,8 @@ class Manifest:
 
     def delete_unwanted(self, clips, current):
         """Deletes a dropped entry's clip file unless a surviving entry (or spoken line) names it or a current sentence's clip stem still wants it (identical text, or a line that moved index)."""
+        if not self.readonly:
+            refuse_shared_books(self.folder)
         kept = {entry.get("clip", "") for entry in self.entries.values()} | {entry.get("clip", "") for entry in self.spoken.values()}
         stems = [stem + "." for _, _, stem in current.values()]
         for clip in set(clips):
@@ -143,6 +157,7 @@ class Manifest:
         return entry.get("voice") == delivery.voice and entry.get("variant") == variant and clip.startswith(stem + ".") and self.has_clip(clip)
 
     def save(self, keep_indexes):
+        refuse_shared_books(self.folder)
         os.makedirs(self.folder, exist_ok=True)
         entries = [self.entries[i] for i in sorted(self.entries) if i in keep_indexes]
         data = {"version": MANIFEST_VERSION, "book": self.book, "language": self.language, "entries": entries}

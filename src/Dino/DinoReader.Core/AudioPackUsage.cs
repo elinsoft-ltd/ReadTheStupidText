@@ -42,6 +42,9 @@ public static class AudioPackUsage
     public const string Premade = "premade";
     public const string PartialDetail = "partial";
     public const string DevicePrefix = "device:";
+    /// <summary>The download was asked for while another one ran, and waits for it (Slice 720 C2): a session shows the app did ask, even when the reader leaves before <see cref="PackStarted"/>.</summary>
+    public const string PackQueued = "queued";
+
     public const string PackStarted = "started";
     public const string PackDone = "done";
     public const string PackFailedPrefix = "failed:";
@@ -51,6 +54,21 @@ public static class AudioPackUsage
 
     /// <summary>The pack came down whole but was made for another text than the phone's, so it was thrown away (Slice 720 D3): not a failure.</summary>
     public const string PackNotFitting = "not_fitting";
+
+    // Slice 720 C1: how a read's wait for its sound pack ended, the detail of `pack_wait` (whose count is the whole seconds waited). The Worker checks the same list.
+    public const string WaitInstalled = "installed";
+    public const string WaitCancelled = "cancelled";
+    public const string WaitLeft = "left";
+    public const string WaitGaveUp = "gave_up";
+
+    /// <summary>The detail of <c>pack_wait</c>. <paramref name="overtaken"/>: another read took over, so the waiting one was left; no network and a download that is not coming are both "gave_up".</summary>
+    public static string WaitEnd(PackWaitEnd end, bool overtaken) => overtaken ? WaitLeft : end switch
+    {
+        PackWaitEnd.Installed => WaitInstalled,
+        PackWaitEnd.Cancelled => WaitCancelled,
+        PackWaitEnd.Left => WaitLeft,
+        _ => WaitGaveUp,
+    };
 
     /// <summary>
     /// What a read used (Slice 273): <c>premade</c> when every spoken piece had a clip, <c>partial</c> when some had one and the others fell back to the device voice (Slice 272: a read that

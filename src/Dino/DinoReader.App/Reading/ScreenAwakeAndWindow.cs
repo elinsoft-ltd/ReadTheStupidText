@@ -12,12 +12,13 @@ public partial class ReadingPage
 
 	// One rule for the screen: on while the book plays and the page is still on the navigation stack (a gate or
 	// sheet over it leaves the audio, and so the screen, running). Paused releases the screen on purpose: the
-	// screen stays on only while the book is read aloud. Also retries the window subscription, as Window can
-	// still be null in OnAppearing.
+	// screen stays on only while the book is read aloud, or while a read visibly waits for its sound pack
+	// (Slice 720: an auto-lock there would hold the read back). Also retries the window subscription, as
+	// Window can still be null in OnAppearing.
 	private void ApplyScreenAwake()
 	{
 		WatchWindow(_onStack);
-		ScreenAwake.Set(this, _onStack && ScreenAwake.Wants(_session.State));
+		ScreenAwake.Set(this, _onStack && (ScreenAwake.Wants(_session.State) || _packWaitShown));
 	}
 
 	// While the window is stopped the screen is released (audio can keep running and change state in the

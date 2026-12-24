@@ -80,6 +80,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_session.StateChanged += OnSessionStateChanged;
 		_session.PieceAudio += OnPieceAudio;
 		_wait = BuildWait();
+		_packWaiter = new PackWaiter(LookForPack, stop => Task.Delay(PackLookEvery, stop), ShowPackWait, MayStartWaitingRead);
 		_playNotes = NewPlayNotes(usage);
 		WireCounts();
 		WireMusic(); // Slice 484
@@ -251,11 +252,16 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_readRequests++;
 		_previewRestartsAtTop = false; // any start uses up the restart a free preview's "next" asked for
 		await _languageReady;
+		if (await WaitForPackAsync(sentence) is not { } start) // Slice 720 C1: a pack that is on its way is waited for, instead of a silent read
+		{
+			return;
+		}
+
 		RetryFailedTranslation();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] read starts story={DinoReader.Core.BookMatch.Slug(_story?.Title ?? string.Empty)}");
 #endif
-		await _session.StartAtAsync(sentence);
+		await _session.StartAtAsync(start);
 	}
 
 	// Slice 482: the auto-start waits for the language like a Play tap, then starts only if the page is still shown and nobody asked for a read meanwhile (a tap in that gap owns the start).
@@ -723,6 +729,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		UnsubscribePreviewLock(); // Slice 648 F1: the preview's rail stops watching the corner's lock with the page
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
+		_packWaiter.Leave(); // Slice 720 C1: a read that still waits for its pack is dropped
 		EndOwnedWait();
 		ApplyScreenAwake();
 		CancelDisplay();
@@ -1122,7 +1129,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 		bool moved = _session.CurrentSentence != plan.Target;
 		_session.MoveTo(plan.Target);
-		if (moved)
+		bool joined = _packWaiter.TryJoin(plan.Target); // Slice 720 C1: a read waiting for its pack stays pending and starts at the new mark
+		if (!joined && moved)
 		{
 			_readRequests++; // Slice 593 (item 11): only a skip that moved the mark is a grown-up's touch: an auto-start waiting for the language does not read from the skipped-to sentence
 		}
@@ -1131,7 +1139,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// A recorded page is one unit: skipping forward leaves from its last sentence, skipping back from its first (Slice 111). A part take's sentences are one unit too (Slice 443 review): Next never replays the take.
 	private int SkipFrom(int delta)
 	{
-		int current = _session.CurrentSentence;
+		int current = _packWaiter.MarkFrom(_session.CurrentSentence);
 		return _session.SkipRangeOf(current) is { } range ? (delta > 0 ? range.Last : range.First) : current;
 	}
 

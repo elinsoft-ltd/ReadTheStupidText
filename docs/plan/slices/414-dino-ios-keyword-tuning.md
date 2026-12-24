@@ -7,7 +7,7 @@
 - Park note (night 2026-12-08-0824, parked twice again with the same reason; moved back to planned by that night's feedback loop): outside: starts after 2026-12-22 (today 2026-12-08); needs an App Store Connect analytics credential and an owner-asked iOS submission.
 - Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.
 
-*Parked 2026-12-07: outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.*
+*Parked 2026-12-24: outside: the owner signs in to App Store Connect in Chrome (left: items 1 and 2). Read 2026-12-24 10:48Z in Chrome: `/apps/6825053435/analytics` and `/distribution` both redirect to the sign-in page (`authResult=FAILED`); nothing was typed. ASC API with the Sales key: `analyticsReportRequests` answered 200 with 0 report requests (the 403 above was the App Manager key); only an Admin key can create a report request, and none was created. Open risk: Apple's documented App Analytics [filters](https://developer.apple.com/help/app-store-connect-analytics/reference/filters-and-dimensions) have no search-term dimension, so check that first once signed in; if there is none, item 2 needs another basis.*
 
 Source: phone scope "Dino: store name, subtitle and keywords that parents search for" (2026-11-18), milestone 4 — https://drive.google.com/file/d/1pSYzLLe3EkJs7rU6VWhTJ6reKgFn_QZ5/view?usp=drivesdk
 
