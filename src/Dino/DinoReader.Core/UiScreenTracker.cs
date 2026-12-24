@@ -48,7 +48,7 @@ public sealed class UiScreenTracker
         return _current;
     }
 
-    private static bool IsModal(string screen) => screen is UiScreens.Gate or UiScreens.CloseQuestion or UiScreens.DropLanguage || IsIntro(screen);
+    private static bool IsModal(string screen) => screen is UiScreens.Gate or UiScreens.CloseQuestion or UiScreens.DropLanguage or UiScreens.RatePopup || IsIntro(screen);
 
     private static bool IsIntro(string screen) => screen is UiScreens.Intro1 or UiScreens.Intro2 or UiScreens.Intro3 or UiScreens.Intro4;
 }

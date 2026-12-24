@@ -70,9 +70,11 @@
 
 **Waits for:** none
 
-- [ ] **B1.** Screen `rate_popup` in both lists, shown when the popup opens and restored when it closes.
-- [ ] **B2.** One control per choice the popup offers, in both lists; each choice sends `tap rate_popup:<choice>`, a tap outside sends the "not now" one. The markers at `RatePopupPage.cs:51,237` go.
-- [ ] **B3.** Tests: shown once per popup; each choice sends its tap; the list tests pass.
+- [x] **B1.** Screen `rate_popup` in both lists, shown when the popup opens and restored when it closes. Done: `UiScreens.RatePopup` in both lists, `RatePopupPage` in `UiScreen.ScreenOf`, modal in `UiScreenTracker` (restored on close); lock area kept as grown-up (30 s) so the clock keeps running under the card.
+- [x] **B2.** One control per choice the popup offers, in both lists; each choice sends `tap rate_popup:<choice>`, a tap outside sends the "not now" one. The markers at `RatePopupPage.cs:51,237` go. Done: controls `rate`, `not_now`, `never` in both lists; buttons, scrim, Android Back and Esc send them; both markers gone.
+- [x] **B3.** Tests: shown once per popup; each choice sends its tap; the list tests pass. Done: `RatePopupUsageTests` and `worker/events.test.mjs` block; `UiUsage`, `SilentButtonGuard`, `LockClock`, `FallbackGuard` and Lifecycle tests pass (171), `node --test worker/events.test.mjs` 124 pass.
+
+*Part B, Not yet verified:* the Debug-build device check (logcat `RTST-TEST` shows one `screen` line when the popup opens and one `tap rate_popup:<choice>` per press). Privacy docs: `site/dino/privacy.html:107` lists screens and buttons only as "for example" from fixed lists, `PRIVACY.md` and `STORE.md` name none of them: no change needed.
 
 **C. The store**
 

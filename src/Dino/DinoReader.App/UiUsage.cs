@@ -92,6 +92,7 @@ internal static class UiScreen
 		UpdatePage => UiScreens.Update,
 		CloseQuestionPage => UiScreens.CloseQuestion,
 		DropLanguageSheet => UiScreens.DropLanguage,
+		RatePopupPage => UiScreens.RatePopup,
 		LanguagePage => UiScreens.Language,
 		BackupPage => UiScreens.Backup,
 		StoryLanguagesPage => UiScreens.StoryLanguages,

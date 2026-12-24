@@ -33,6 +33,7 @@ public static class UiScreens
     public const string Update = "update";
     public const string CloseQuestion = "close_question";
     public const string DropLanguage = "drop_language";
+    public const string RatePopup = "rate_popup";
 
     /// <summary>The value a count carries when no screen is known (also the worker's "none").</summary>
     public const string None = "none";
@@ -41,7 +42,7 @@ public static class UiScreens
     public static readonly IReadOnlyList<string> All =
     [
         Intro1, Intro2, Intro3, Intro4, FirstRun, FirstBooks, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, CornerPlaylists, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
-        RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage,
+        RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage, RatePopup,
     ];
 
     /// <summary>The wizard screen for the 0-based step <paramref name="step"/> (<see cref="IntroSteps"/>), or null outside the four.</summary>
@@ -119,10 +120,15 @@ public static class UiControls
     public const string GateKey = "gate_key";
     public const string SeeStories = "see_stories";
 
+    /// <summary>Slice 724 part B: the three choices of the rate popup (a tap outside, Back and Esc count as <see cref="NotNow"/>).</summary>
+    public const string Rate = "rate";
+    public const string NotNow = "not_now";
+    public const string Never = "never";
+
     public static readonly IReadOnlyList<string> All =
     [
         Play, Pause, Stop, NextPage, PreviousPage, Sentence, Back, Close, Done, Cancel, Confirm, Next, Skip, SkipAll, TryIt, Continue, Retry, Save, Restore, Send, CopyCode, Update, Download, Delete,
-        Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories,
+        Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, NotNow, Never,
     ];
 }
 
