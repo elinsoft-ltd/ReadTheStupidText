@@ -1,7 +1,7 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*Planned (new 2026-12-23, owner ask; no outside waits).*
+*In progress: part B built 2026-12-24 (PR #2442, not merged), not yet verified on a Microsoft Store install.*
 
 **Untried:** the Windows crash on "Back to the store" after a free preview has been read from the event log only, never reproduced; and none of the "no audio pack" causes below has been reproduced on a device.
 
@@ -85,8 +85,45 @@
 **Touches, part B:** `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/MobileSharedServices.Windows.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/WindowsSystemLog.cs` (over 20 lines), `src/Dino/DinoReader.App/DinoLog.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashLog.cs` (under 20 lines), `tools/desktop-vm/checks/dino-force-end.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/AppTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashTestHook.cs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** The Windows app records an unhandled exception and an unclean exit and sends the report at its next start, as Android and iOS do, with platform `windows`. Production store builds only: never Debug, the VM, the `DinoReaderPcTest` package or a CI build.
-- [ ] **B2.** The Worker accepts and stores the Windows report; a test covers it. A native access violation that kills the process is reported as an unclean exit with the last screen.
+- [x] **B1.** The Windows app records an unhandled exception and an unclean exit and sends the report at its next start, as Android and iOS do, with platform `windows`. Production store builds only: never Debug, the VM, the `DinoReaderPcTest` package or a CI build.
+- [x] **B2.** The Worker accepts and stores the Windows report; a test covers it. A native access violation that kills the process is reported as an unclean exit with the last screen.
+
+*From review (part B):*
+
+- review read: `reviews/720b-high.md` findings 6/6 "Windows crash reports carry none of the app's error lines."
+- review read: `reviews/720b-check.md` findings 5/5 "Windows AppTrace lines enter the crash report unscrubbed, with user paths."
+- review read: `reviews/720b-check2.md` findings 1/1 "Guard test misses an unscrubbed writer built another way."
+- Skipped #1 (`reviews/720b-check2.md`): "Guard test misses an unscrubbed writer built another way." - no such writer exists today, and every Windows writer was read in that pass.
+- Fixed: 720b-high #1 and #3; 720b-check #1, #3 and #4.
+- Skipped #2 (`reviews/720b-high.md`): "The list of what a crash report holds leaves out the app build number" - the same gap already existed for phones.
+- Skipped #4 (`reviews/720b-high.md`): "has no check behind it on Windows" - unconfirmed whether Microsoft certification runs a Store-signed install.
+- Skipped #5 (`reviews/720b-high.md`): "An in-app Store update may be reported as an unclean exit" - unconfirmed, needs a Store install.
+- Skipped #6 (`reviews/720b-high.md`): "Two comments still say the Windows head has no crash reporting" - comments only.
+- Skipped #2 (`reviews/720b-check.md`): "An unquoted or apostrophe path keeps part of a user name." - existing scrubber shared with phones.
+- Skipped #5 (`reviews/720b-check.md`): "A failed run can leave two copies or none for later checks." - opt-in check, run last.
+
+*Built (part B):*
+
+- `CrashReporter` runs on Windows for a Store install only; the package signature decides (`WindowsUsage.IsStoreInstall`). A non-Store package keeps no report files and sends nothing.
+- An unhandled exception gives one `managed` report, and an unclean end while the app is visible gives `unclean_exit` with the last page. Both are sent at the next start with platform `windows`.
+- No report for closing, minimising, the app's own Close, sign-out, shutdown or a Store update (read from the code, not run). A second open copy reports nothing.
+- Known gap: a native crash while the app is minimised is not reported, the same as on phones.
+- `worker/crashes.ts` accepts and stores `windows`; test in `worker/crashes.test.mjs`.
+- `site/dino/privacy.html` says Windows Store installs send crash reports; effective date 24 December 2026.
+- New opt-in desktop check `tools/desktop-vm/checks/dino-force-end.ps1` (`Invoke-DesktopTest.ps1 -App dino -Check dino-force-end`).
+- Analytics: no new analytics event; crash reports only.
+
+*Changed while building (part B):*
+
+- More files than first planned (the Touches line lists them): review found that Windows reports carried no app log lines, and then that some lines could carry the PC user's name.
+- Windows log lines reach the report's log tail through `WindowsSystemLog`, scrubbed of quoted text and file paths (`RollingFileSystemLog.ToCurrentScrubbed`); the PC's own log file keeps full lines. A test fails if any file besides `AndroidSystemLog.cs` and `IosSystemLog.cs` writes to the rolling log unscrubbed.
+
+*Verified (part B):*
+
+- `test-map.mjs run` exit 0 on `d0a3d3416`, every PC group passed earlier with files unchanged; GitHub run 51503966597 success.
+- `npm run typecheck` exit 0. Dino builds for Windows, Android and iOS compile with 0 errors.
+- Desktop VM, 2026-12-24, package key `5f161a7734cb`: `dino-onboarding-keys`, `dino-onboarding`, `dino-launch`, `dino-force-end` and `dino-window` all PASS. `dino-force-end`: shelf back 4 s after the forced end, nothing kept, second copy fine.
+- Limit of that pass: `dino-force-end` has never been seen to fail on a broken build, and the harness also sets `READTHESTUPIDTEXT_NO_USAGE`, so a pass does not say which gate kept the folder empty.
 
 **C. Reading waits for its voice**
 **Touches, part C:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/phone/checks/**` (under 20 lines)
@@ -126,3 +163,27 @@
 - A Windows production build that is ended by force shows one `windows` row in the crash reports at its next start; a Debug or VM build shows none.
 - S21 and an iOS simulator build: a book opened right after a clean first run shows the waiting state, then plays with its voice.
 - Ninjalog, the week after the release: `detail="premade_audio:no_pack"` outside `language=zh` has no rows from new sessions on the fixed version, and unclean-exit rows carry the last screen.
+
+#### For CLAUDE.md (part B)
+
+For `src/Shared/Sirous.Reading.Mobile.Shared/CLAUDE.md`:
+
+- Any code that can run on Windows writes to the crash report's rolling log with `RollingFileSystemLog.ToCurrentScrubbed()`, never `ToCurrent()`: Windows paths hold the user's name. (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
+
+#### Not yet verified (part B)
+
+- [session] A real Microsoft Store install ended by force shows one `windows` row in the crash reports at its next start. Needs a Store release with this code and the Worker live; it cannot be run on the VM's side-loaded package.
+- [session] On a Store install, a native access violation gives an `unclean_exit` row with the last screen. Only a forced end was run (on the VM, where nothing may be kept).
+- [session] On a Store install, sign-out, shutdown and an in-app Store update give no false unclean exit.
+- [session] The registration of `WindowsSystemLog` in `MobileSharedServices.Windows.cs` has no unit test; it was only compiled and started on the VM.
+- [session] The Worker change and the privacy page are not live from this merge: it carries the skip marker, which Workers Builds skips, so they wait for the next Workers Builds run of `main`.
+
+#### Small review findings (not fixed) (part B)
+
+- site/dino/privacy.html:119 the list of what a report holds omits build number, memory and app state; the same gap already existed for phones (reviews/720b-high.md #2)
+- site/dino/privacy.html:126 "test devices store review tools use send none" has no check on Windows; unconfirmed whether Microsoft certification runs a Store-signed install (reviews/720b-high.md #4)
+- src/Dino/DinoReader.App/Platforms/Windows/StoreUpdater.windows.cs:62 an in-app Store update may be reported as an unclean exit; unconfirmed, needs a Store install (reviews/720b-high.md #5)
+- src/Dino/DinoReader.App/SettingsPage.cs:426 and ReportProblemPage.cs:14 stale comments, comments only; the builder also named stale comments in InstallChannel.cs and AppTrace.cs, and tools/crashes/report.mjs:127, which would label Windows unclean exits with source "play" (reviews/720b-high.md #6)
+- src/Shared/Sirous.Reading.Application/Crashes/LogLineFormatter.cs:31 an unquoted path whose user name has a space leaves one word of it; existing scrubber shared with phones (reviews/720b-check.md #2)
+- tools/desktop-vm/checks/dino-force-end.ps1:142 a failed run can leave two copies or none for later checks; opt-in check, run last (reviews/720b-check.md #5)
+- tests/Shared/Shared.Tests/Crashes/LogUserTextTests.cs:110 the guard test matches only the literal `RollingFileSystemLog.ToCurrent()`, so a writer built another way would pass it; none exists today (reviews/720b-check2.md #1)
