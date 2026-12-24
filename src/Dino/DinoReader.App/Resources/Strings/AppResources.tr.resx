@@ -15,7 +15,7 @@
   <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>İnternet bekleniyor…</value></data>
   <data name="ShelfAudio_Preparing" xml:space="preserve"><value>Hazırlanıyor…</value></data>
   <data name="ShelfAudio_Failed" xml:space="preserve"><value>{0} sesinin bir kısmı henüz alınamadı. Dino daha sonra yeniden deneyecek.</value></data>
-  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>undefined</value></data>
+  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>Bu kitabın bu dilde henüz sesi yok.</value></data>
   <data name="Reading_NoSound" xml:space="preserve"><value>Bu bölümün sesi yok</value></data>
   <data name="Reading_GettingSound" xml:space="preserve"><value>Kitapların için {0} sesi indiriliyor</value></data>
   <data name="StoryLanguages_Retry" xml:space="preserve"><value>Yeniden dene</value></data>

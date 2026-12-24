@@ -128,3 +128,51 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - plugin/scripts/report-progress.mjs:841 on a board with no projects list, the raw key prefix is sent as the project (reviews/s715-check.md #3)
 - src/domain/steps.ts:638 there before this slice: a report under a step replaces other helpers' rows there (reviews/s715-high.md #1)
 - plugin/scripts/report-progress.mjs:839 `--key` still needs a git folder and the docs do not say so (reviews/s715-high.md #2)
+
+### Slice 714: Dino: store screenshot layout defects
+
+- src/Dino/DinoReader.App/TileOverlay.xaml:38 The four menu-circle resources have no default in XAML (reviews/s714-high.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1128 Comment still says "Duo's 40 pt island strip" (reviews/s714-high.md #3)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:167 A space was lost in the `ShelfSizes` doc comment (reviews/s714-high.md #4)
+- tools/emulator/test-store-captions.ps1:145 A caption that shrinks is printed but does not fail the test (reviews/s714-check.md #1)
+- tools/emulator/store-captions.ps1:8 The help text still says the Play phone band is 15% and the status bar is cut off; the comment at line 58 is out of date too (reviews/s714-check2.md #1)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/ko/store-dino-phone-2-voices.png:1 Korean captions wrap inside a word; Chinese shot 3 leaves one character alone (reviews/s714-dm-medium.md #1)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/uk/store-dino-phone-1-picture.png:1 Small one-line captions in pl, ro, uk, ru, ar, fa (reviews/s714-dm-medium.md #2)
+- dino-marketing store-listings/screenshots/dino/phone/store-dino-phone-6-ages.png:1 Menu dots cover part of two book titles on the two column phone shelf (reviews/s714-dm-medium.md #3)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/ko/store-dino-phone-1-picture.png:1 Korean captions break inside a word; Chinese shot 3 leaves one character alone (reviews/s714-dm-high.md #1)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/uk/store-dino-phone-1-picture.png:1 Captions in uk, ro, ru, pl, ar, fa are forced onto one small line; the cause is `$MaxLineHeights = 3.0` (`tools/emulator/store-captions.ps1:39`), two lines measure 3.35 x the font size in Andika and 3.25 x in Vazirmatn (reviews/s714-dm-high.md #2)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-4-language.png:1 Shot 4 says "15 languages" in all 21 languages (reviews/s714-dm-high.md #3)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 White menu circles cover the ends of printed titles on the covers (reviews/s714-dm-high.md #4)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 Beside "My stories" is a pill holding only a lock icon (reviews/s714-dm-high.md #5)
+
+### Slice 716: Dino: the new logo on Sonos
+
+- tools/dino/icon/make-sonos-logos.mjs:266 a rename of the app leaves the support banner's dino at the old x (reviews/s716-high.md #1)
+- .claude/test-map.json:274 `sonos-logos.test.mjs` is not picked for this change, so no CI job runs it; fix: send `tools/dino/icon/*sonos-logos*.mjs` to `tools-node` (reviews/s716-high.md #2)
+- tools/dino/icon/sonos-logos.test.mjs:12 `full-logo.svg` is pinned at 180 x 20, but `make-wordmarks.mjs` computes the width from the app name (reviews/s716-high.md #3)
+- tools/dino/icon/sonos-logos.test.mjs:52 the solid-white test reads only explicit `fill=` attributes, so a path with no fill passes (reviews/s716-high.md #4)
+- tools/dino/icon/make-sonos-logos.mjs:317 `--sheet` with no file name writes all 12 files, then throws (reviews/s716-high.md #5)
+
+### Slice 718: Dino: release order and leftovers from night 2026-12-21-2247
+
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:103 the lock wait retries every `IOException` for 30 minutes, not only a held lock
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:87 the `built` marker holds the lock path instead of the commit, and `.lock` files pile up
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs `CopyBook` deletes and copies a book's folder outside the lock, so two builders on the same book and commit can still collide (already so before this slice)
+- tools/CLAUDE.md:49 the store-app rule does not say that `pm clear` or a reinstall wipes the `no-usage` marker, so it must be written again after either
+- .github/workflows/dinoreader.yml:81 the comment still names the group `dino-tests`
+
+### Slice 728: Do more with fewer GitHub Mac jobs (parts A and D)
+
+- tools/dino/ios-queue/queue.mjs:522 A file held open during cleanup can leave a full checkout behind and delays deleting the throwaway branch (reviews/728a-high.md #4)
+- tools/dino/ios-queue/queue.mjs:522 A `run` killed during `git worktree add` leaves a locked worktree that is retried for ever (reviews/728a-high.md #5)
+- tools/dino/ios-queue/queue.mjs:700 A dispatched batch whose run was deleted blocks the queue until `ios-queue.json` is edited by hand (reviews/728a-high.md #6)
+- tools/dino/ios-queue/queue.mjs:196 `ios-preview-language` can share a run with another store flow (reviews/728a-high.md #7)
+- tools/dino/ios-queue/queue.mjs:610 On `main`, a dispatch with no printed run address waits for every `main` run, then says the run could not be started and drops it (reviews/728a-high.md #8)
+- tools/dino/ios-queue/queue.mjs:583 A finished run whose log can never be downloaded keeps the batch and stops every later `run` (reviews/728a-check.md #1)
+- tools/dino/ios-queue/queue.mjs:655 A broken branch with more entries than one batch holds is merged again by the same `run` (reviews/728a-check.md #2)
+- tools/dino/ios-queue/queue.mjs:737 `run <id>` with an open entry returns only when the whole queue is done (reviews/728a-check.md #3)
+- tools/dino/ios-queue/queue.mjs:259 A failed code step is judged by name only, so an outside failure in the build or cold start answers every branch entry FAIL (reviews/728a-check.md #4)
+- tools/dino/ios-queue/queue.mjs:511 A flow deleted from `main` stays waiting, not GONE, when its batch also merges a branch (reviews/728a-check.md #5)
+- tools/dino/ios-queue/queue.mjs:588 A jobless view that already says attempt 4 is not waited on (reviews/728a-check2.md #1)
+- tools/dino/ios-queue/queue.mjs:583 The re-read checks only `status`, not `attempt` or the job list, so a later attempt that finished meanwhile is read as giving no answer (reviews/728a-check2.md #2)
+- .github/scripts/mac-minutes.mjs:33 A hand-typed `--to` of today or later counts unfinished days as whole ones, so an unfinished week can print as complete (reviews/728d-high.md #1)

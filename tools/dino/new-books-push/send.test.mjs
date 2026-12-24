@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { LANGUAGES, MESSAGES } from "./strings.mjs";
 import { allOffsets, buildMessage, dueTopics, emptyState, isDue, paidStories, pickBatch, run, stateForRun, topicName, weekKeyOf, withoutUnsellable } from "./send.mjs";
@@ -15,8 +16,13 @@ test("topic names match the app (half hours, negative and zero offsets)", () => 
   assert.equal(topicName("nb", 0), "dino-new-books-nb-p0000");
 });
 
-test("every language has a message and the 15 app languages are covered", () => {
-  assert.equal(LANGUAGES.length, 15);
+// Slice 730: the app's own codes (AppLanguage.cs), so a new app language without a notification text fails here.
+const APP_CODES = [...readFileSync(new URL("../../../src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs", import.meta.url), "utf8").matchAll(/\[AppLanguage\.\w+\] = "(\w+)"/g)].map((m) => m[1]);
+const N = APP_CODES.length;
+
+test("every language has a message and every app language is covered", () => {
+  assert.ok(N >= 22);
+  assert.deepEqual([...LANGUAGES].sort(), [...APP_CODES].sort());
   for (const language of LANGUAGES) assert.ok(MESSAGES[language].title && MESSAGES[language].body, language);
 });
 
@@ -71,9 +77,9 @@ test("next week takes only books added since the last batch", () => {
 
 test("due topics skip what was sent and cover all languages of a due zone", () => {
   const all = dueTopics(SATURDAY_0300, []);
-  assert.equal(all.length, 15 * 1);
+  assert.equal(all.length, N * 1);
   const rest = dueTopics(SATURDAY_0300, [topicName("en", 840)]);
-  assert.equal(rest.length, 14);
+  assert.equal(rest.length, N - 1);
 });
 
 test("message carries since, the Android channel and the language text", () => {
@@ -120,7 +126,7 @@ test("dry run plans and sends nothing", async () => {
   const stories = [{ addedAt: "2026-12-10T00:00:00.000Z" }];
   const result = await run({ nowMs: SATURDAY_0300, state: emptyState(), stories, account: null, fetchFn: fakeFetch(calls), dryRun: true });
   assert.equal(calls.length, 0);
-  assert.equal(result.plan.length, 15);
+  assert.equal(result.plan.length, N);
 });
 
 test("a send marks topics sent; a failed topic is left for the next run", async () => {
@@ -128,14 +134,14 @@ test("a send marks topics sent; a failed topic is left for the next run", async 
   const stories = [{ addedAt: "2026-12-10T00:00:00.000Z" }];
   const failTopic = topicName("fa", 840);
   const result = await run({ nowMs: SATURDAY_0300, state: emptyState(), stories, account: makeAccount(), fetchFn: fakeFetch(calls, failTopic) });
-  assert.equal(result.sent.length, 14);
+  assert.equal(result.sent.length, N - 1);
   assert.deepEqual(result.failed.map((f) => f.topic), [failTopic]);
   assert.equal(result.state.sent.includes(failTopic), false);
   assert.ok(calls[0].url.includes("oauth2"));
   assert.ok(calls[1].url.endsWith("/v1/projects/dino-test/messages:send"));
   const again = await run({ nowMs: SATURDAY_0300 + 900000, state: result.state, stories, account: makeAccount(), fetchFn: fakeFetch([]) });
   assert.ok(again.sent.includes(failTopic));
-  assert.equal(again.sent.length, 16); // the failed topic plus the 15 languages of the zone that reached 17:00 a quarter hour later
+  assert.equal(again.sent.length, N + 1); // the failed topic plus the N languages of the zone that reached 17:00 a quarter hour later
 });
 
 test("a thrown request fails only that topic, and the state is saved after every accepted topic", async () => {
@@ -150,9 +156,9 @@ test("a thrown request fails only that topic, and the state is saved after every
   const saved = [];
   const result = await run({ nowMs: SATURDAY_0300, state: emptyState(), stories, account: makeAccount(), fetchFn, save: (state) => saved.push(state.sent.length) });
   assert.deepEqual(result.failed.map((f) => f.topic), [throwTopic]);
-  assert.equal(result.sent.length, 14);
-  assert.equal(saved.length, 14); // one save per accepted topic, so an abort after topic 25 of 40 keeps those 25
-  assert.equal(saved.at(-1), 14);
+  assert.equal(result.sent.length, N - 1);
+  assert.equal(saved.length, N - 1); // one save per accepted topic, so an abort after topic 25 of 40 keeps those 25
+  assert.equal(saved.at(-1), N - 1);
   assert.equal(result.state.sent.includes(throwTopic), false);
 });
 
