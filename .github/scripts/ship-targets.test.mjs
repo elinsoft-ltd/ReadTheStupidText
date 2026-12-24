@@ -1135,3 +1135,37 @@ test('every workflow file that starts dinoreader.yml still starts the dino test 
         assert.ok(!picked.some((entry) => /^dino-tests-\d+$/.test(entry.group)), `${file} never runs the whole Dino project`);
     }
 });
+
+// ---- Slice 733 part A: the iPhone marker (`dino-ios-v<x.y.z>`) keeps iPhone changes due after a release without an .ipa ----
+
+const DINO_IOS_FILE = 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/IosThing.cs';
+const DINO_ANDROID_FILE = 'src/Shared/AndroidRelease.props';
+
+test('Slice 733 A2: a release without an .ipa followed by an Android-only change still selects dinoios', () => {
+    const plans = plan([], [DINO_ANDROID_FILE]);
+    plans.dino.iosChangedFiles = [DINO_IOS_FILE, DINO_ANDROID_FILE]; // the iPhone change shipped in a release that has no .ipa, so the marker is older
+    assert.equal(shipTargetsPerProduct({ plans }).dinoios, true);
+    assert.equal(shipTargetsPerProduct({ plans: plan([], [DINO_ANDROID_FILE]) }).dinoios, false); // without the marker rule the iPhone change would be forgotten
+});
+
+test('Slice 733 A2: after a release with an .ipa (marker at HEAD) an Android-only change does not select dinoios', () => {
+    const plans = plan([], [DINO_ANDROID_FILE]);
+    plans.dino.iosChangedFiles = [];
+    assert.equal(shipTargetsPerProduct({ plans }).dinoios, false);
+    plans.dino.iosChangedFiles = [DINO_ANDROID_FILE];
+    assert.equal(shipTargetsPerProduct({ plans }).dinoios, false);
+});
+
+test('Slice 733 A2: the iPhone marker tag is not a dino-v tag, and the newest one wins', () => {
+    assert.equal(newestAppTag(['dino-ios-v1.90.0', 'dino-v1.88.2'], PRODUCTS.dino.prefix), 'dino-v1.88.2');
+    assert.equal(newestAppTag(['dino-ios-v1.88.0', 'dino-ios-v1.90.0'], PRODUCTS.dino.ios.prefix), 'dino-ios-v1.90.0');
+});
+
+test('Slice 733 A2: planFor reads the iPhone marker; no marker follows the release diff', () => {
+    withRepo((dir, commit) => {
+        commit('README.txt', 'dino-v1.0.0', 'dino-ios-v1.0.0', 'rtst-v1.0.0');
+        commit(DINO_IOS_FILE, 'dino-v1.1.0'); // released without an .ipa: no dino-ios-v1.1.0
+        commit(DINO_ANDROID_FILE, 'dino-v1.2.0', 'dino-store-v1.2.0');
+        assert.deepEqual(planFor('dino', 'DINO_VERSION_UNSET', dir).iosChangedFiles.sort(), [DINO_ANDROID_FILE, DINO_IOS_FILE]);
+    });
+});
