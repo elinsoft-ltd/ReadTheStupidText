@@ -65,4 +65,5 @@ A link completed on 2026-12-22 (`sonos_link` `app_link`, `confirm_ok` from Dino 
 
 #### For plan.md (index pass)
 
+- New *Outstanding work* line (Shared, CI), a gap left by Slice 728 part C: `.github/scripts/pr-gate.mjs` ignores a cancelled run that a newer one replaced, but still counts that old run's cancelled check runs as failures. Seen on PR #2494 at `8ee658c6f`, 2026-12-24: the push and "ready for review" came 10 seconds apart, run 51667242071 was cancelled, and `all-checks` in run 51667267571 failed after 10 minutes on `reader-schema`, `no-tracked-books` and `test-map-check`, all three green in that same run. Likely fix: of several check runs with one name, count only the newest, with a test. Until then, let the draft's `pr-gate` finish before `gh pr ready`.
 - Watch line on `Server.ServiceUnknownError:unparsed`: the rows keep coming (5 on 2026-12-22, 2 on 12-23, 4 on 12-24, newest 16:24:37) and a row cannot name the method, since `worker/sonos-fault-usage.ts` writes `unparsed` for any method that is not one of the service's own. Workers logs were not read. Keep it on the Watch line, no longer pointing to this slice.
