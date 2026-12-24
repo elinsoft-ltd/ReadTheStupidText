@@ -145,6 +145,28 @@ jobs:
           -p:ApplicationDisplayVersion=99.0.0
           -p:ApplicationVersion=99
 
+      # Slice 444 (Duo store shots only), the same as store-screenshots.yml (Slice 404 Decision 5): the paid books of the full-shelf hook come from the packages the store upload
+      # already stored, read with wrangler; a package is never built here. Node 26 and the lockfile's wrangler, as there. These three steps come before the simulator boots, while the
+      # machine is quiet: right after the boot (load average 483) wrangler hit its 4 min limit on the first book (run 51631314338).
+      - name: Set up Node (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Install wrangler (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # The only step with the Cloudflare secrets. Its limit leaves room for one book failing both of its 4 min tries, so the script's own error is what ends the step.
+      - name: Fetch the stored book packages (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        timeout-minutes: 12
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node .github/scripts/fetch-shelf-packages.mjs "$RUNNER_TEMP/full-shelf"
+
       - name: Boot an iPhone simulator
         timeout-minutes: 10
         # Slice 442: the 20 s settle is for the Maestro driver start that follows (the script default is 0).
@@ -188,29 +210,13 @@ jobs:
           echo "bundle id $BUNDLE_ID, process $PROCESS_NAME"
           xcrun simctl install "$SIM_UDID" "$APP"
 
-      # Slice 444 (Duo store shots only), the same as store-screenshots.yml (Slice 404 Decision 5): the paid books of the full-shelf hook come from the packages the store upload
-      # already stored, read with wrangler; a package is never built here. Node 26 and the lockfile's wrangler, as there.
-      - name: Set up Node (Duo store shots)
-        if: ${{ env.DUO == 'yes' }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-
-      - name: Install wrangler (Duo store shots)
-        if: ${{ env.DUO == 'yes' }}
-        run: npm ci --ignore-scripts --no-audit --no-fund
-
-      # The only step with the Cloudflare secrets. It copies the newest package of every book into <app data container>/Library/full-shelf/<id>.dino (FullShelfPlan.PackageFolder;
+      # Copies the newest package of every book (downloaded before the boot) into <app data container>/Library/full-shelf/<id>.dino (FullShelfPlan.PackageFolder;
       # the container exists after the app's first start, so a launch and a terminate come first when it does not yet), the same as copy_full_shelf_packages in ios-sim-store-shots.sh.
-      - name: Fetch the stored book packages and put them on the simulator (Duo store shots)
+      - name: Put the book packages on the simulator (Duo store shots)
         if: ${{ env.DUO == 'yes' }}
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           SHELF_ROOT="$RUNNER_TEMP/full-shelf"
-          node .github/scripts/fetch-shelf-packages.mjs "$SHELF_ROOT"
           container="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
           if [ -z "$container" ]; then
             xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
