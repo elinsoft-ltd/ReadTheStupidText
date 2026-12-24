@@ -8,7 +8,7 @@
 import { readFileSync, realpathSync, writeFileSync, renameSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync, linkSync, readdirSync } from 'node:fs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { constants, cpus, tmpdir } from 'node:os';
+import { constants, cpus, homedir, tmpdir } from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -613,7 +613,7 @@ export function recordMarkdown(record) {
 }
 
 // Written to a sibling temp file and renamed over the target, so a run killed during a write leaves the earlier record whole.
-function writeAtomic(file, text, fsOps) {
+export function writeAtomic(file, text, fsOps = { writeFileSync, renameSync }) {
   const tmp = `${file}.${process.pid}.tmp`;
   try {
     fsOps.writeFileSync(tmp, text);
@@ -629,7 +629,7 @@ const HELD_CODES = ['EPERM', 'EACCES', 'EBUSY'];
 const HELD_WAITS_MS = [50, 100, 200, 400];
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-function retryWhileHeld(action) {
+export function retryWhileHeld(action) {
   for (const wait of HELD_WAITS_MS) {
     try {
       return action();
@@ -660,6 +660,7 @@ export const NOT_COUNTED = 'not counted';
 export const RAN = 'ran';
 export const PASSED_EARLIER = 'passed earlier';
 export const LEFT_TO_GITHUB = 'left to GitHub';
+export const WAITS_FOR_PUSH = 'waits for the push'; // not tested, so its row has no exit code
 // The summary lines `node --test` and `dotnet test` print (the slice file, A1). A chain of commands prints one per command.
 const CASE_LINES = [/^ℹ tests (\d+)\r?\nℹ suites /gm, /^Test run summary:.*\r?\n[ \t]+total: (\d+)/gm];
 
@@ -821,6 +822,8 @@ function reportRun(opts, run, file, io) {
   io.out(`record: ${file}`);
   io.out(`run ${number ?? '(not logged)'} for this folder`);
   io.out(runTotals(run.rows, Date.now() - run.started));
+  const waiting = run.rows.filter((r) => r.status === WAITS_FOR_PUSH).map((r) => r.group);
+  if (waiting.length) io.out(`${waiting.length} group(s) not tested, which is not a pass: ${waiting.join(', ')}: commit and push, then GitHub runs them`);
 }
 
 const howStarted = (argv) => ['--group', '--base'].find((flag) => argv.includes(flag)) ?? 'plain';
@@ -934,32 +937,45 @@ export const ASKING_GITHUB = 'asking GitHub';
 // States in which GitHub has the group: it is running there or has answered for this commit.
 const GITHUB_HAS_IT = ['success', 'failed', 'running'];
 
-// The branch has an open pull request: without one everything runs on the PC.
-function hasPullRequest(root, gh) {
+// The branch's open pull request as { head }, or null: without one everything runs on the PC.
+function openPullRequest(root, gh) {
   const branch = git(root, 'rev-parse', '--abbrev-ref', 'HEAD')[0];
-  if (branch === 'HEAD') return false;
-  return JSON.parse(budgetedGh(root, gh)(['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number', '--limit', '1'])).length > 0;
+  if (branch === 'HEAD') return null;
+  const [pull] = JSON.parse(budgetedGh(root, gh)(['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number,headRefOid', '--limit', '1']));
+  return pull ? { head: pull.headRefOid } : null;
 }
 
-// The groups GitHub runs for this head, so `run` leaves them out. Only a group whose files equal the commit's (GitHub never
-// saw an uncommitted edit). Inside a GitHub job nothing is left out: that job is the one running the group.
-function leftToGitHub(opts, list, groups, hashes, io) {
+// Slice 582: the `github` groups whose code GitHub does not have yet, each with the reason. `pull` null: none.
+function waitingForPush(list, root, groups, hashes, pull) {
+  const named = pull ? groups.filter((g) => list.groups[g.group].github) : [];
+  if (!named.length) return new Map();
+  const committed = hashesFor(list, named, commitBlobs(root, 'HEAD'));
+  const head = headSha(root);
+  const unpushed = head === pull.head ? null : `commit ${short(head)} is not the pull request's head`;
+  const why = (g) => (committed.get(g.group) === hashes.get(g.group) ? unpushed : 'its files have uncommitted changes');
+  return new Map(named.map((g) => [g.group, why(g)]).filter(([, reason]) => reason));
+}
+
+// What GitHub does for this run: `onGitHub`, the groups it runs for this head, and `waits`, those it gets with the next push.
+// Inside a GitHub job nothing is left out: that job is the one running the group.
+function askGitHub(opts, list, groups, hashes, io) {
+  const nothing = { onGitHub: new Map(), waits: new Map(), pull: null };
   const named = groups.filter((g) => list.groups[g.group].github);
-  if (opts.group || !named.length || (io.env ?? process.env).GITHUB_ACTIONS === 'true') return new Map();
-  const committed = hashesFor(list, named, commitBlobs(opts.root, 'HEAD'));
-  const same = named.filter((g) => committed.get(g.group) === hashes.get(g.group)).map((g) => g.group);
-  if (!same.length) return new Map();
+  if (opts.group || !named.length || (io.env ?? process.env).GITHUB_ACTIONS === 'true') return nothing;
   const gh = io.gh ?? runGh;
   io.out(`${ASKING_GITHUB} which groups it runs...`);
+  let pull;
   try {
-    if (!hasPullRequest(opts.root, gh)) return new Map();
+    pull = openPullRequest(opts.root, gh);
   } catch (e) {
     io.out(`GitHub can't be read (${ghError(e)}): every group runs here`);
-    return new Map();
   }
-  const states = githubStates(list, same, headSha(opts.root), opts.root, gh);
+  if (!pull) return nothing;
+  const waits = waitingForPush(list, opts.root, named, hashes, pull);
+  const pushed = named.map((g) => g.group).filter((name) => !waits.has(name));
+  const states = githubStates(list, pushed, headSha(opts.root), opts.root, gh);
   for (const [name, s] of states) if (s.state === 'unreadable') io.out(`${name}: GitHub can't be read (${s.error}): it runs here`);
-  return new Map([...states].filter(([, s]) => GITHUB_HAS_IT.includes(s.state)));
+  return { onGitHub: new Map([...states].filter(([, s]) => GITHUB_HAS_IT.includes(s.state))), waits, pull };
 }
 
 // Returns false for a job that already failed, so `run` does not end green over it.
@@ -1028,7 +1044,7 @@ function keptForAWhile(read) {
     return value;
   };
 }
-const recentStartTime = keptForAWhile(processStartTime);
+export const recentStartTime = keptForAWhile(processStartTime);
 const recentProgramName = keptForAWhile(programName);
 
 // A lock or ticket is stale when its pid is gone, when both start times are known and differ (a reused pid), or when the
@@ -1113,6 +1129,64 @@ function readHolder(file) {
   try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
 }
 
+// The live run holding the host test lock, or null; pc-lock.mjs asks it before it gives a step the whole PC.
+export function testLockHolder(file = lockPath()) {
+  const holder = readHolder(file);
+  return lockIsLive(holder, recentStartTime) ? holder : null;
+}
+
+// ---- the PC lock (Slice 572 part D): one step has the whole PC, so no other test run starts ----
+// pc-lock.mjs writes the file and frees it; this file only reads it, and does not import that script: a repo's copy of this
+// file has none beside it. The file is beside the test lock, so a test that moves the test lock moves this one too.
+export const PC_LOCK_ENV = 'PC_LOCK_FILE';
+// The token of the lock's holder, handed to the step it runs: that step's own test runs pass.
+export const PC_TOKEN_ENV = 'PC_LOCK_TOKEN';
+const PC_LOCK_STATES = ['pending', 'locked'];
+const PC_CHECK_TIMEOUT_MS = 60 * 1000;
+const PC_LOCK_SCRIPT = ['pc-lock', `pc-lock${'.mjs'}`]; // built from parts, as LIST_PATH is
+
+export const pcLockPath = (env = process.env, testLock = lockPath()) => env[PC_LOCK_ENV] || join(dirname(testLock), 'pc-lock.json');
+
+// The pending or locked state, or null for free: no file, or one that is not a lock's.
+export function readPcLock(file = pcLockPath()) {
+  if (!existsSync(file)) return null;
+  try {
+    const lock = JSON.parse(retryWhileHeld(() => readFileSync(file, 'utf8')));
+    return PC_LOCK_STATES.includes(lock?.state) && Number.isInteger(lock.pid) && lock.token ? lock : null;
+  } catch {
+    return null;
+  }
+}
+
+// Frees the lock of a dead or over-time holder. No script on this PC means no check.
+function checkPcLock(file, env) {
+  const skills = [join(dirname(fileURLToPath(import.meta.url)), '..'), join(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'skills')];
+  const script = skills.map((dir) => join(dir, ...PC_LOCK_SCRIPT)).find((path) => existsSync(path));
+  if (script) spawnSync(process.execPath, [script, 'check'], { env: { ...env, [PC_LOCK_ENV]: file }, stdio: 'ignore', timeout: PC_CHECK_TIMEOUT_MS });
+}
+
+// Returns a function that reads the PC lock: { own } when this run belongs to the holder's step, { other } with the lock when
+// it stands in the way, {} when free. Past its latest end a lock holds nobody, also where no script can free it.
+function pcLockReader(file, env) {
+  let checked = 0;
+  const expired = (lock) => Date.now() >= Date.parse(lock.freeBy);
+  return () => {
+    let lock = readPcLock(file);
+    if (lock && lock.token === env[PC_TOKEN_ENV]) return { own: true };
+    if (lock && (expired(lock) || Date.now() - checked >= PROCESS_READ_TTL_MS)) {
+      checkPcLock(file, env);
+      checked = Date.now();
+      lock = readPcLock(file);
+    }
+    return lock && !expired(lock) ? { other: lock } : {};
+  };
+}
+
+function pcLockText(lock) {
+  const wanted = lock.state === 'pending' ? 'asked for' : 'held';
+  return `the PC lock is ${wanted} by slice ${lock.slice}, step ${lock.step} (pid ${lock.pid}) for ${heldFor(lock.lockedAt ?? lock.requestedAt)}, free at the latest at ${lock.freeBy}`;
+}
+
 // Written under another name first, so no other waiter reads half a ticket.
 function addTicket(file, entry) {
   const ticket = `${file}.wait-${String(Date.now()).padStart(15, '0')}-${process.pid}-${randomUUID()}`;
@@ -1144,10 +1218,13 @@ function heldFor(started) {
 
 const WAITING_FOR_LOCK = 'waiting for the host test lock';
 
-function waitingText(holder, place, file) {
-  const who = holder
-    ? `held by pid ${holder.pid} (${holder.root ?? 'unknown worktree'}, ${holder.what ?? 'unknown run'}) for ${heldFor(holder.started)}`
-    : 'being handed to the next in line';
+function holderText(holder) {
+  if (!holder) return 'being handed to the next in line';
+  return `held by pid ${holder.pid} (${holder.root ?? 'unknown worktree'}, ${holder.what ?? 'unknown run'}) for ${heldFor(holder.started)}`;
+}
+
+function waitingText(holder, pcLock, place, file) {
+  const who = pcLock ? pcLockText(pcLock) : holderText(holder);
   return `${WAITING_FOR_LOCK}: ${who};you are number ${place} in line. It starts by itself: do not stop it or start it again. Lock: ${file}`;
 }
 
@@ -1158,9 +1235,12 @@ function inheritedHolder(file, env) {
 
 // Waits for this run's turn. `info` is { root, what }. Returns { holderPid, waited, release() }; under a holder that
 // started this process it returns at once and releases nothing.
-export async function waitForLock(info, { file = lockPath(), log = console.error, env = process.env, probe = {} } = {}) {
+// While another step has or wants the PC lock, no turn comes; a run of the step that has it goes before the whole line,
+// which waits for that step.
+export async function waitForLock(info, { file = lockPath(), log = console.error, env = process.env, probe = {}, pcFile = pcLockPath(env, file) } = {}) {
   const inherited = inheritedHolder(file, env);
   if (inherited) return { holderPid: inherited, waited: false, release() {} };
+  const readPc = pcLockReader(pcFile, env);
   const ticket = addTicket(file, { pid: process.pid, processStart: recentStartTime(process.pid), ...info });
   let reported = { key: '', at: 0 };
   try {
@@ -1168,12 +1248,19 @@ export async function waitForLock(info, { file = lockPath(), log = console.error
       // By name: join() rewrites the folder's slashes on Windows, so the whole paths may differ.
       const place = Math.max(waitingLine(file, recentStartTime, probe).map((t) => basename(t)).indexOf(basename(ticket)), 0) + 1;
       // A left-over lock of this process is taken at any place: those ahead wait for it, so waiting behind them never ends.
-      const mayTake = place === 1 || readHolder(file)?.pid === process.pid;
+      let pc = readPc();
+      const mayTake = !pc.other && (pc.own || place === 1 || readHolder(file)?.pid === process.pid);
       const holder = mayTake ? acquireLock(file, process.pid, recentStartTime, info, probe) : readHolder(file);
-      if (mayTake && !holder) return { holderPid: process.pid, waited, release: () => releaseLock(file) };
-      const key = `${holder?.pid} ${holder?.what} ${place}`;
+      if (mayTake && !holder) {
+        // Read again with the lock in hand: a step that asked for the PC in between looks for a holder only after asking, so
+        // either it sees this run or this run sees it.
+        pc = readPc();
+        if (!pc.other) return { holderPid: process.pid, waited, release: () => releaseLock(file) };
+      }
+      if (pc.other) releaseLock(file); // only ever this process's own
+      const key = `${pc.other?.token} ${pc.other?.state} ${holder?.pid} ${holder?.what} ${place}`;
       if (key !== reported.key || Date.now() - reported.at >= LOCK_REPORT_MS) {
-        log(waitingText(holder, place, file));
+        log(waitingText(holder, pc.other, place, file));
         reported = { key, at: Date.now() };
       }
       await new Promise((done) => setTimeout(done, LOCK_POLL_MS));
@@ -1208,10 +1295,19 @@ function runningRuns(recordFile) {
   });
 }
 
-// Whether to wait for that run: the same head, and each group with at least these changed files. A run this process was
-// started by is never waited for: it waits for us.
+// The PC lock's token when this run is part of its holder's step, else null.
+function heldPcToken(env = process.env) {
+  const token = env[PC_TOKEN_ENV];
+  return token && readPcLock(pcLockPath(env))?.token === token ? token : null;
+}
+
+// Whether to wait for that run: the same head, and each group with at least these changed files. Never for a run that may
+// be waiting for this one: a run this process was started by, or, from the step that has the PC lock, a run outside that
+// step (it waits for the step to end).
 function willCover(other, wanted) {
   if (other.head !== wanted.head || other.pid === Number(process.env[HELD_ENV])) return false;
+  const token = heldPcToken();
+  if (token && other.pcToken !== token) return false;
   return wanted.groups.every((g) => other.groups?.[g.group] && g.files.every((f) => other.groups[g.group].includes(f)));
 }
 
@@ -1267,7 +1363,7 @@ async function shareRun(recordFile, run, read, io) {
     if (!wanted.groups.length) return { ...now, note: null };
     const note = {
       id: run.id, pid: process.pid, processStart: recentStartTime(process.pid), started: new Date(run.started).toISOString(), head: wanted.head,
-      groups: Object.fromEntries(wanted.groups.map((g) => [g.group, g.files])),
+      groups: Object.fromEntries(wanted.groups.map((g) => [g.group, g.files])), pcToken: heldPcToken(),
     };
     let first;
     try {
@@ -1471,7 +1567,9 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
     reportRun(opts, run, file, io);
     return 1;
   }
-  const onGitHub = leftToGitHub(opts, list, result.groups, hashes, io);
+  const { onGitHub, waits, pull } = askGitHub(opts, list, result.groups, hashes, io);
+  // Once waiting, a group waits for the whole run, also when its code is pushed meanwhile: GitHub runs it then.
+  run.pushWait = (g, hash) => waits.get(g.group) ?? waitingForPush(list, opts.root, [g], new Map([[g.group, hash]]), pull).get(g.group);
   run.halves = halvesToRun(opts, list, result.groups, hashes, { groups: before }, io);
   const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
   const open = result.groups.filter((g) => !onGitHub.has(g.group) && !isCovered({ groups: before }, g.group, hashes.get(g.group), g.files));
@@ -1496,14 +1594,17 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
         continue;
       }
       const start = { g, files, hash: hashes.get(g.group), untracked };
-      const { row, entry, tested = entry.hash } = await runOneGroup(opts, list, start, run, latestRecord(), tmpDir, io);
-      own.set(g.group, entry);
-      run.tested[g.group] = tested;
-      run.hashes[g.group] = tested;
+      const { row, entry, tested = entry?.hash } = await runOneGroup(opts, list, start, run, latestRecord(), tmpDir, io);
+      const waiting = row.status === WAITS_FOR_PUSH;
+      if (!waiting) { // a waiting group keeps the entry it had, and never counts as tested
+        own.set(g.group, entry);
+        run.tested[g.group] = tested;
+        run.hashes[g.group] = tested;
+      }
       if (row.status === RAN && run.allChanged) row.changed = capped(feeding(list, g.group, run.allChanged));
       run.rows.push(row);
       run.running = undefined;
-      failed += row.exit === 0 ? 0 : 1;
+      failed += waiting || row.exit === 0 ? 0 : 1;
       save(); // after every group, so a run stopped partway keeps what it had
       logRun(opts, run, file, io, false);
     }
@@ -1536,7 +1637,13 @@ function groupNow(opts, list, group) {
   return { g, files, blobs, hash: hashesFor(list, [g], blobs).get(g.group), untracked: untrackedFiles(opts.root) };
 }
 
-// Returns the group's run-log row and its record entry; exit 0 means covered (skipped or passed).
+function leftForPush(name, why, io) {
+  io.out(`${name}: waits for the push, not tested here (${why})`);
+  return { row: unrunRow(name, WAITS_FOR_PUSH, null) };
+}
+
+// Returns the group's run-log row and its record entry (none for a group that waits for the push); exit 0 means covered
+// (skipped or passed).
 async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
   const name = start.g.group;
   let now = run.stale ? groupNow(opts, list, start.g) : start;
@@ -1557,6 +1664,8 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
     io.out(`${name}: passed before a merge of main, its files not touched by it`);
     return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true }, tested: now.hash };
   }
+  const why = run.pushWait(now.g, now.hash);
+  if (why) return leftForPush(name, why, io);
   // A manual group (a VM, a device) keeps its own lock. Every other group takes the host lock for its own run only, so
   // a waiting run gets its turn between two groups; the group's time limit starts after the wait.
   if (!isManual(list, name)) run.noteDoing(`waiting for the host test lock before group ${name}`);
@@ -1564,11 +1673,18 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
   // The load is the one just before the first test; after a wait, the one measured before it is old.
   if (!run.testing && lock?.waited) await measureLoad(run);
   run.testing = true;
+  run.stale = true;
   // Files may have changed during a wait.
-  if (lock?.waited) now = groupNow(opts, list, start.g);
+  if (lock?.waited) {
+    now = groupNow(opts, list, start.g);
+    const whyNow = run.pushWait(now.g, now.hash);
+    if (whyNow) {
+      lock.release();
+      return leftForPush(name, whyNow, io);
+    }
+  }
   if (now.blobs) run.noteReread(now.blobs);
   run.noteDoing(`testing group ${name}`);
-  run.stale = true;
   const { files, hash } = now;
   const env = lock ? { ...process.env, [HELD_ENV]: String(lock.holderPid) } : process.env;
   const head = headSha(opts.root);
