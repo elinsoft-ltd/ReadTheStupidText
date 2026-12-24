@@ -1,7 +1,7 @@
 ### Slice 722 — Every open slice says how many lines it changes in each file
 **Product:** Shared
 
-*Planned.*
+*In progress (claimed).*
 
 *Planned 2026-12-24 (owner's ask; the same pass in ClaudeSkills is its Slice 579).*
 
