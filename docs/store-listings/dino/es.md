@@ -18,7 +18,7 @@ Machine draft from the English `play.md` (live-payment version); Play only, the 
 
 En Dino cada personaje tiene su propia voz. El narrador cuenta el cuento, el lobo y los cerditos suenan cada uno distinto, y un padre, una madre o los abuelos pueden grabar su voz para cualquier personaje: la abuela puede ser el lobo.
 
-Cada cuento está en 15 idiomas, para las familias que mantienen una lengua de casa junto a la del colegio: persa, árabe, sueco, noruego, danés, finés y más. Un adulto elige dos o tres idiomas de cuento, y el niño puede cambiar entre ellos mientras lee, oyendo el mismo cuento y aprendiendo las palabras en los dos idiomas.
+Cada cuento está en 22 idiomas, para las familias que mantienen una lengua de casa junto a la del colegio: persa, árabe, sueco, noruego, danés, finés y más. Un adulto elige dos o tres idiomas de cuento, y el niño puede cambiar entre ellos mientras lee, oyendo el mismo cuento y aprendiendo las palabras en los dos idiomas.
 
 Sin anuncios. Sin cuenta. Un cuento descargado se lee sin conexión, y sus grabaciones se quedan en su dispositivo.
 
@@ -38,7 +38,7 @@ Y MÁS
 - Grabe cualquier personaje, en cualquier página y en cualquier idioma del cuento; copia de seguridad y restauración de las grabaciones.
 
 IDIOMAS
-Inglés, chino, español, árabe, francés, portugués, ruso, alemán, japonés, persa, neerlandés, sueco, danés, finés y noruego: la aplicación, los cuentos y las voces.
+Inglés, chino, hindi, español, árabe, francés, portugués, ruso, alemán, japonés, turco, persa, coreano, italiano, polaco, ucraniano, neerlandés, rumano, sueco, danés, finés y noruego: la aplicación, los cuentos y las voces.
 
 SEGURA Y PRIVADA
 - Sin anuncios y sin cuenta que crear. No guardamos nada sobre usted ni su compra; la prueba de la tienda se comprueba y se olvida.
@@ -75,6 +75,13 @@ HECHA PARA NIÑOS
 - Sus grabaciones se quedan en su dispositivo. Haga copias de seguridad y restáurelas desde la zona de adultos.
 - Contadores de uso anónimos opcionales, sin nombres ni identificadores, que se desactivan en Ajustes (tras el control para adultos).
 
+## Description, 22 languages (waits for the owner's go)
+
+Slice 664 H1: replaces the "QUINCE IDIOMAS" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
+
+VEINTIDÓS IDIOMAS
+La aplicación, los cuentos y las voces están en inglés, chino, hindi, español, árabe, francés, portugués, ruso, alemán, japonés, turco, persa, coreano, italiano, polaco, ucraniano, neerlandés, rumano, sueco, danés, finlandés y noruego.
+
 ## App Store description (live since 2026-11-15, locale es-ES (es-ES and es-MX hold the same text); read from App Store Connect 2026-11-27, equal to what was sent)
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
@@ -96,8 +103,8 @@ LEER JUNTOS
 CUENTOS Y PRECIOS
 Cuatro cuentos ilustrados son gratis: El león y el ratón, El hombrecito de jengibre, Los tres cerditos y la X marca el tesoro. Suscríbase para tener todos los demás cuentos, o compre solo los cuentos que quiera y consérvelos. La suscripción es mensual o anual, empieza con una prueba gratuita de 7 días para los nuevos suscriptores (una vez por Apple ID) y se renueva automáticamente al precio que se muestra en la aplicación hasta que la cancele en los ajustes de su Apple ID al menos 24 horas antes de que termine el periodo. Abre todos los cuentos de pago mientras está activa; cuando termina, los cuentos que solo tenía por la suscripción salen de la estantería del niño, y volver a suscribirse o comprar uno lo devuelve al instante. Los cuentos que compre son suyos para siempre, con o sin suscripción. Un adulto se suscribe o compra tras el control para adultos, y puede restaurar las compras en cualquier momento. Los cuentos que ya tiene se quedan en su dispositivo.
 
-QUINCE IDIOMAS
-La aplicación, los cuentos y las voces están en inglés, árabe, chino, danés, neerlandés, persa, finlandés, francés, alemán, japonés, noruego, portugués, ruso, español y sueco.
+VEINTIDÓS IDIOMAS
+La aplicación, los cuentos y las voces están en inglés, chino, hindi, español, árabe, francés, portugués, ruso, alemán, japonés, turco, persa, coreano, italiano, polaco, ucraniano, neerlandés, rumano, sueco, danés, finlandés y noruego.
 
 HECHA PARA NIÑOS
 - Sin anuncios.
@@ -119,3 +126,13 @@ Dino ahora se llama Dino: Libros Infantiles.
 - Nuevo cuento: Love from Seagull Island.
 - Imágenes más nítidas en ocho cuentos.
 - Corrección de cierres inesperados y pequeñas mejoras en la tienda de cuentos.
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Machine draft, not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+Dino ya habla 22 idiomas: se suman italiano, polaco, ucraniano, coreano, turco, rumano e hindi.
+
+- La aplicación, los cuentos y las voces en los siete idiomas nuevos.
+- Elige los idiomas de los cuentos en los ajustes para adultos.
+- Pequeñas mejoras.
