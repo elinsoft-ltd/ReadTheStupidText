@@ -4,7 +4,7 @@
 
 *Planned (new 2026-12-24, found by Slice 717 part C's device runs; no outside waits).*
 
-**Untried:** the cause of item 2 is not known.
+**Untried:** none
 
 **Analytics:** none: a layout fix of an existing screen and a scripted flow, no new screen, button or choice.
 
