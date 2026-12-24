@@ -76,7 +76,7 @@ No review found an important finding. In the picture review at level high, the r
 
 Each is older than this slice or outside it.
 
-1. Slice 718 (open PR 2480) changes shot 4's caption from 15 to 22 languages. Hindi captions reached main on 2026-12-24, after these pictures were made. After 2480 merges, all phone sets need a re-render with this tool, Hindi included. There is no Hindi set now.
+1. Slice 718 (PR 2480, merged 2026-12-24) changed shot 4's caption from 15 to 22 languages, and Hindi captions reached main the same day, both after these pictures were made. All phone sets now need a re-render with this tool, Hindi included. There is no Hindi set now.
 2. Captions in uk, ro, ru, pl, ar and fa are forced onto one small line. The cause is `$MaxLineHeights = 3.0` (`tools/emulator/store-captions.ps1:39`), used by `Get-FittingFont`: two lines measure 3.35 x the font size in Andika and 3.25 x in Vazirmatn. Korean shots 1 to 3 break inside a word. Chinese shot 3 leaves one character alone.
 3. dino-marketing PR 8 (raw shots, Slice 504) needs main merged in, keeping the phone captioned files of PR 12.
 4. The retaken outer Duo stills are only in the draft release above. dino-marketing PR 11 (Slice 444) holds the old ones.
