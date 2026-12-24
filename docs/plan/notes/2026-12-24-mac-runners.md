@@ -63,6 +63,14 @@ Retries: run 51569788624 got no Mac on attempts 1, 2 and 3 and got one on attemp
 `Actions macOS 3-core`, this repo (public, so free): 2 to 24 December **7,346 minutes = 122 hours**; 9 to 22 December 6,605 minutes, about 7.9 hours a day.
 Per day, December: 2:123, 3:111, 4:19, 5:113, 6:48, 7:34, 8:43, 9:471, 10:409, 11:481, 12:653, 13:308, 14:366, 15:566, 16:374, 17:336, 18:118, 19:720, 20:759, 21:364, 22:680, 23:29, 24:221 (partial). Billing does not split by workflow.
 
+## Flows per simulator run (draft releases, read 2026-12-24)
+
+109 draft releases `ios-sim-shots-dino-<run>-<attempt>` (107 runs, 11 to 22 December); the flows are the part of each asset name before `--`. Flows per run with pictures: one flow 93 runs, two 7, three 3, four 2, five 1, six 1 (135 in all, mean 1.26). A flow that saved no picture is not seen. 36 different flows; `screenshots` ran in 19 runs, `ios-subscription-flip` in 14.
+
+Minutes per run, an estimate: billed minutes of 12 to 22 December fitted against these runs per day give about 24 minutes a run plus about 250 minutes a day of other Mac work (correlation 0.77), so about 42 hours for the simulator.
+
+Setup steps before the first flow, jobs of runs 51595593002 and 51479202348: about 14 minutes each; app build 1.9 and 1.6, boot 4.3 and 3.6, Maestro warm-up 1.4 and 5.6.
+
 ## Queries
 
 - `gh api "repos/elinsoft-ltd/ReadTheStupidText/actions/workflows/<id>/runs?per_page=100&created=%3E%3D2026-12-01" --paginate` for every workflow.
