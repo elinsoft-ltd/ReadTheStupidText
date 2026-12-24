@@ -47,6 +47,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
+- [cloud] iOS on a device or simulator (compiled only).
+- [phone] Dragging by hand to the very end of a page.
+- [phone] A touch during the settling scroll on a device (unit tested only).
+- [phone] A released build.
+
 ### Slice 721: Dino: purchases that never finish (every purchase says how it ended, and why) ([slice](slices/721-dino-purchases-that-never-finish.md))
 - [phone] The six real Play sheet cases of A1 (yearly subscription and a book: sheet closed, sent to the background, card declined). Needs the store package from a Play test track with a licence-test account.
 - [owner] iOS: the cancelled and failed cases of A2 and A3 on a sandbox account.

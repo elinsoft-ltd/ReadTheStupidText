@@ -488,6 +488,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 717 | Dino: Chinese books play with no voice on every app older than 1.149.9 | built, merged #2438, #2439, #2440 (2026-12-24); parts A and C (Worker, website) not live yet; checks in unverified.md | #2438, #2439, #2440 | | [717](../slices/717-dino-chinese-narration-missing-on-older-apps.md) |
 | 720 | Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in) | built, merged #2441, #2442, #2444, #2450, #2447 (10a302097, 2026-12-24); checks in unverified.md | #2441, #2442, #2444, #2450, #2447 | | [720](../slices/720-dino-week-crashes-and-silent-books.md) |
 | 727 | Dino: book content is shared and linked into a worktree, copied only to change books | built, merged #2457 (6ab77e015, 2026-12-24); developer tooling only, no device test; checks in unverified.md | #2457 | | [727](../slices/727-dino-shared-book-content-linked-into-worktrees.md) |
+| 706 | Dino: the caption card on the upright reading page cuts the next line in half | built, merged #2461 (c9e1030dd, 2026-12-24); checks in unverified.md | #2461 | | [706](../slices/706-dino-reading-page-caption-card-cuts-next-line.md) |
 
 ## Shared
 

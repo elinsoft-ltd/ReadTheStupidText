@@ -1,7 +1,7 @@
 ### Slice 706 — Dino: the caption card on the upright reading page cuts the next line in half
 **Product:** Dino
 
-*Built (2026-12-24, PR #2461).*
+*Built 2026-12-24, merged as PR #2461 (c9e1030dd). Not yet verified: iOS, a drag to the very end of a page, a touch during the settling scroll, a released build.*
 
 *Plan cleanup 2026-12-23: keep open, items 1-4 are not started. `gh pr list` and the remote branches show none for this slice, and no commit on `origin/main` since it was planned names a fix. The 664d sighting is recorded in `664-dino-seven-new-languages.md`, part D. `user-says` found no owner report about it.*
 
@@ -26,7 +26,7 @@
 
 **Seen, not fixed.** When the lines are never read (forced by the Debug hook only; no natural read failed in either run) the card is sized from the font size and is not whole lines high; no letters were cut in the pictures.
 
-**Seen, not fixed.** A sideways swipe on the card does not turn the page, while the same swipe on the picture does. The build from before this fix does the same, so it is older than this slice; it is to get its own slice.
+**Seen, not fixed.** A sideways swipe on the card does not turn the page, while the same swipe on the picture does. The build from before this fix does the same, so it is older than this slice; it is planned as [Slice 731](731-dino-swipe-on-caption-card-turns-page.md).
 
 **Seen, not fixed.** Showing the sound pill after a hand drag redraws the card at the top, as before.
 
@@ -44,10 +44,9 @@
 
 #### Small review findings (not fixed)
 
-- tests/Dino/DinoReader.Tests/PictureTextBookTests.cs:349 a page with one taller line can still be cut by the story's own scroll (constructed test data) (reviews/706-high.md #4)
-- src/Dino/DinoReader.App/PictureTextPages.cs:495 the Debug cut verdict can fire just after a late finger lift (reviews/706-check.md #1)
+- 2 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-24)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`:
 
