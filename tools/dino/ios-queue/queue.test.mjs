@@ -408,6 +408,42 @@ test('a run no Mac took is waited for through its automatic reruns, and has no l
     assert.match(entriesOf(repo)[1].note, /no Mac took the job/);
 });
 
+const JOBLESS = { conclusion: 'failure', jobs: [] }; // what GitHub answers while it creates the next attempt
+const IN_PROGRESS = { status: 'in_progress', conclusion: '', jobs: [] };
+
+test('a failed run with no job listed is waited for through its next attempt', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ views: [JOBLESS, { ...IN_PROGRESS, attempt: 2 }, { attempt: 2 }] }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(entriesOf(repo)[0].answer.problem, null);
+});
+
+test('a run with no job listed that is not over keeps its batch when the log cannot be read', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ log: null, views: [{ ...JOBLESS, attempt: 4 }, IN_PROGRESS, {}] }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    await assert.rejects(runQueue(deps), /run 100: its log could not be read/);
+    assert.equal(entriesOf(repo)[0].state, STATE.running);
+    hub.runs.get(100).log = passLine(flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(hub.dispatches.length, 1);
+});
+
+test('a run that stays without a job ends after the grace period with its entries waiting', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ log: null, views: [JOBLESS] }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    const started = deps.now();
+    assert.equal(await runQueue(deps), 3);
+    assert.ok(deps.now() - started >= 10 * 60_000);
+    assert.equal(entriesOf(repo)[0].state, STATE.waiting);
+    assert.equal(queueOf(repo).batch, null);
+});
+
 test('a dispatch that fails puts the entries back and removes the throwaway branch', async () => {
     const repo = makeRepo({ one: { 'one.txt': '1' } });
     const deps = session(repo, fakeGitHub(repo, () => ({ error: 'HTTP 500: server error' })));

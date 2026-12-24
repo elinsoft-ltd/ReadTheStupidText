@@ -567,7 +567,7 @@ async function readGh(deps, args) {
 
 const readRun = async (deps, runId) => JSON.parse(await readGh(deps, ['run', 'view', String(runId), '--json', 'databaseId,status,conclusion,attempt,headSha,url,jobs']));
 
-/** The log of a finished run; empty when no Mac ever took the job (there is none). Any other log that cannot be read throws, so the batch is kept and the next `run` reads the same run. */
+/** The log of a finished run; empty when no Mac ever took the job (there is none) and the run is still over. Any other log that cannot be read throws, so the batch is kept and the next `run` reads the same run. */
 async function readLog(deps, run) {
     let failure = '';
     for (let left = LOG_TRIES; left > 0; left -= 1) {
@@ -579,13 +579,14 @@ async function readLog(deps, run) {
             await deps.sleep(POLL_MS);
         }
     }
-    if (run.jobs.every((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] }))) return '';
+    const noMac = run.jobs.every((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] })); // true with no job listed
+    if (noMac && (await readRun(deps, run.databaseId)).status === 'completed') return '';
     throw new QueueError(`run ${run.databaseId}: its log could not be read (${failure}); the next \`run\` reads it`);
 }
 
-/** GitHub had no free Mac and rerun-no-runner.yml starts the next attempt within minutes. */
+/** GitHub had no free Mac and rerun-no-runner.yml starts the next attempt within minutes; while GitHub creates it, no job is listed. */
 const mayBeRerun = (run) => run.conclusion === 'failure' && run.attempt < MAX_ATTEMPTS
-    && run.jobs.some((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] }));
+    && (run.jobs.length === 0 || run.jobs.some((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] })));
 
 /** Waits until a run is over, its automatic reruns included. `beat` runs at every look. */
 async function waitForRun(deps, runId, beat) {
