@@ -127,7 +127,7 @@ const isFolderLine = (pattern) => /(^|\/)\*+$/.test(pattern);
 // ---- pick ----
 // For each file: a file of a type that needs no test is left out unless a line more exact than a whole folder matches it.
 // Else the most specific folder, replace or "none" line sets its groups (equal scores combine); add lines add on top.
-// A file no such line matches is unknown, and an unknown file selects every group.
+// A file no such line matches is unknown: it selects no group, and nothing runs until it has a line (Slice 581).
 export function resolveFile(rules, file, textNeedsTests = false) {
   const hits = rules.filter((l) => matches(l.path, file));
   const type = unneededType(file, textNeedsTests);
@@ -151,10 +151,10 @@ export function pick(list, files) {
   const unknown = [];
   const noTests = [];
   const leftOut = [];
-  const take = (group, file, line, reason) => {
+  const take = (group, file, line) => {
     const entry = byGroup.get(group) ?? { group, files: [], lines: [] };
     if (!entry.files.includes(file)) entry.files.push(file);
-    const label = line ? lineLabel(line) : { path: '', kind: 'unknown', why: reason };
+    const label = lineLabel(line);
     if (!entry.lines.some((l) => l.path === label.path && l.kind === label.kind)) entry.lines.push(label);
     byGroup.set(group, entry);
   };
@@ -172,12 +172,30 @@ export function pick(list, files) {
     if (!names.length) noTests.push({ file, line: lineLabel(r.lines[0]) });
     for (const [g, l] of names) take(g, file, l);
   }
-  if (unknown.length) for (const g of groupNames(list).filter((n) => !isManual(list, n))) for (const f of unknown) take(g, f, null, 'no line matches this file: every group runs');
   const groups = [...byGroup.values()].map((e) => ({ ...e, kind: kindOf(list, e.group), ...(isManual(list, e.group) ? { manual: true } : {}) }));
   return { files, unknown, noTests, leftOut, groups: groups.sort((a, b) => a.group.localeCompare(b.group)) };
 }
 
-// F1: a manual group needs a PC run (a VM, a device): never part of the unknown-file fallback, `pick --tests`, `verify` or a plain `run`.
+const unknownLine = (unknown) => `UNKNOWN files (nothing runs for them: add a line to ${LIST_PATH} saying which tests each needs): ${unknown.join(', ')}`;
+
+// An unknown file the branch deleted needs no line (`check` refuses a line that matches no tracked file): it moves from
+// `unknown` to `deleted`. `head` null: the tree tested is the working tree.
+function pickBranch(list, files, root, base, head = null) {
+  const picked = pick(list, files);
+  const gone = picked.unknown.length ? deletedFiles(root, base, head) : new Set();
+  return { ...picked, unknown: picked.unknown.filter((f) => !gone.has(f)), deleted: picked.unknown.filter((f) => gone.has(f)) };
+}
+
+const deletedLines = (result) => (result.deleted?.length ? [`deleted, no line needed: ${result.deleted.join(', ')}`] : []);
+
+// `run` picks through this, at its start and again after every wait or group: an unknown file stops the whole run, exit 1.
+function pickOrStop(opts, list, files) {
+  const picked = pickBranch(list, files, opts.root, opts.base);
+  if (picked.unknown.length) throw Object.assign(new Error(unknownLine(picked.unknown)), { exit: 1 });
+  return picked;
+}
+
+// F1: a manual group needs a PC run (a VM, a device): never part of `pick --tests`, `verify` or a plain `run`.
 export const isManual = (list, name) => list.groups?.[name]?.manual === true;
 export const PC_RUN = 'needs a PC run';
 
@@ -269,6 +287,22 @@ export function changedFiles(root, base) {
   return [...new Set([...committedAndEdited, ...untracked])].sort();
 }
 
+const isThere = (path) => { try { lstatSync(path); return true; } catch { return false; } };
+
+// Files in the merge base and not in the tree being tested: commit `head`, or with `head` null the working tree. Empty
+// when git can't say (no repository, no base), so such a file stays unknown.
+function deletedFiles(root, base, head) {
+  const quiet = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+  const namesIn = (commit) => quiet('ls-tree', '-r', '-z', '--name-only', commit);
+  try {
+    const before = namesIn(quiet('merge-base', base, head ?? 'HEAD')[0].trim());
+    const now = new Set(head ? namesIn(head) : [...quiet('ls-files', '-z'), ...othersIn(root)].filter((f) => isThere(join(root, f))));
+    return new Set(before.filter((f) => !now.has(f)));
+  } catch {
+    return new Set();
+  }
+}
+
 // ---- which tree (Slice 567d D9) ----
 // One `rev-parse` answer for a folder, or null (no repository, no git). Paths are made real, so two spellings compare equal.
 function repoPath(dir, what) {
@@ -338,13 +372,13 @@ const leftOutLines = (result) => result.leftOut.map((l) => `left out: ${l.file} 
 
 export function formatPick(result) {
   const out = [];
-  if (result.unknown.length) out.push(`UNKNOWN files (every group runs, add a line to ${LIST_PATH}): ${result.unknown.join(', ')}`);
+  if (result.unknown.length) out.push(unknownLine(result.unknown));
   for (const g of result.groups) {
-    const why = g.lines.map((l) => `${l.path || 'unknown file'} (${l.kind})`).join('; ');
+    const why = g.lines.map((l) => `${l.path} (${l.kind})`).join('; ');
     out.push(`${g.group} [${g.kind}${g.manual ? `, ${PC_RUN}` : ''}] <- ${why}: ${g.files.join(', ')}`);
   }
   for (const n of result.noTests) out.push(`no tests: ${n.file} <- ${n.line.path}${n.line.why ? ` (${n.line.why})` : ''}`);
-  out.push(...leftOutLines(result));
+  out.push(...deletedLines(result), ...leftOutLines(result));
   if (!result.files.length) out.push('no changed files: nothing to run');
   return out.join('\n');
 }
@@ -355,10 +389,10 @@ function cmdPick(argv, io) {
   const problems = listProblems(list);
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
   const files = opts.files ?? changedFiles(opts.root, opts.base);
-  const result = pick(list, files);
-  if (opts.tests) return printTests(opts, list, result, testable(list, files), io);
+  if (opts.tests) return printTests(opts, list, pickOrStop(opts, list, files), testable(list, files), io);
+  const result = pickBranch(list, files, opts.root, opts.base);
   io.out(opts.json ? JSON.stringify(result, null, 2) : formatPick(result));
-  return 0;
+  return result.unknown.length ? 1 : 0;
 }
 
 function cmdCheck(argv, io) {
@@ -419,7 +453,7 @@ const manualNote = (result) => {
 };
 
 function printTests(opts, list, result, files, io) {
-  for (const line of leftOutLines(result)) io.err(line); // stdout is the list of test files
+  for (const line of [...deletedLines(result), ...leftOutLines(result)]) io.err(line); // stdout is the list of test files
   const tests = result.groups.some((g) => !g.manual) ? testFiles(opts, list, result, files) : [];
   io.out(tests.length ? tests.join('\n') : NO_TESTS);
   if (!result.groups.some((g) => !g.manual) && manualNote(result)) io.err(manualNote(result));
@@ -1411,7 +1445,7 @@ function groupsToRun(opts, list, result) {
 
 function nothingReason(files, picked) {
   if (!files.length) return 'no changed files';
-  return manualNote(picked) || 'every changed file has a "no tests" line or needs no test by its type';
+  return manualNote(picked) || `every changed file has a "no tests" line${picked.deleted.length ? ', is deleted' : ''} or needs no test by its type`;
 }
 
 // The groups the whole branch needs, whatever this run was narrowed to: the committed head (what `verify` reads) and the
@@ -1437,7 +1471,7 @@ function dropUnpicked(groups, branch, picked, run) {
 // What this run would test, from the tree as it is now.
 function readTree(opts, list) {
   const files = opts.files ?? changedFiles(opts.root, opts.base);
-  const picked = pick(list, files);
+  const picked = pickOrStop(opts, list, files);
   const result = { ...picked, groups: groupsToRun(opts, list, picked) };
   const blobs = workingBlobs(opts.root);
   const hashes = hashesFor(list, result.groups, blobs);
@@ -1452,7 +1486,7 @@ async function runGroups(opts, list, io, how) {
   const file = opts.record ?? recordPath(opts.root);
   const shared = await shareRun(file, run, () => readTree(opts, list), io);
   const { files, picked, result, blobs, hashes, untracked } = shared;
-  for (const line of leftOutLines(picked)) io.out(line);
+  for (const line of [...deletedLines(picked), ...leftOutLines(picked)]) io.out(line);
   if ('exit' in shared) return shared.exit;
   run.hashes = Object.fromEntries(hashes);
   const lines = []; // what a waiting run prints again
@@ -1467,6 +1501,7 @@ async function runGroups(opts, list, io, how) {
     return exit;
   } catch (e) {
     error = e.message;
+    exit = e.exit ?? exit;
     logThrown(opts, run, file, io, e);
     throw e;
   } finally {
@@ -1632,7 +1667,7 @@ function mergeRecord(latest, before, dropped, own) {
 // The group as the tree is now (its changed files and their hash), so a pass is recorded for what was tested.
 function groupNow(opts, list, group) {
   const files = opts.files ?? changedFiles(opts.root, opts.base);
-  const g = groupsToRun(opts, list, pick(list, files)).find((x) => x.group === group.group) ?? { ...group, files: [] };
+  const g = groupsToRun(opts, list, pickOrStop(opts, list, files)).find((x) => x.group === group.group) ?? { ...group, files: [] };
   const blobs = workingBlobs(opts.root);
   return { g, files, blobs, hash: hashesFor(list, [g], blobs).get(g.group), untracked: untrackedFiles(opts.root) };
 }
@@ -1676,7 +1711,7 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
   run.stale = true;
   // Files may have changed during a wait.
   if (lock?.waited) {
-    now = groupNow(opts, list, start.g);
+    try { now = groupNow(opts, list, start.g); } catch (e) { lock.release(); throw e; }
     const whyNow = run.pushWait(now.g, now.hash);
     if (whyNow) {
       lock.release();
@@ -1921,6 +1956,8 @@ function cmdCloudComment(argv, io) {
   return 0;
 }
 
+const runThemLine = (opts) => `run them with: node ${fileURLToPath(import.meta.url)} run --root "${opts.root}" --base ${opts.base}`;
+
 // The one check the merge gate and CI both call: exit 0 only when GitHub or the record covers every group the head's diff needs.
 function cmdVerify(argv, io) {
   const opts = parseArgs(argv);
@@ -1928,7 +1965,15 @@ function cmdVerify(argv, io) {
   const list = readList(opts.list);
   const problems = listProblems(list);
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
-  const result = pick(list, opts.files ?? headFiles(opts.root, opts.base, opts.head));
+  const result = pickBranch(list, opts.files ?? headFiles(opts.root, opts.base, opts.head), opts.root, opts.base, opts.head);
+  for (const line of deletedLines(result)) io.out(line);
+  if (result.unknown.length) {
+    io.out(unknownLine(result.unknown));
+    // merge-gate.mjs refuses only on the words "missing or stale test groups"; any other answer lets the merge through.
+    io.out(`missing or stale test groups for ${opts.head}: not known until each file above has a line`);
+    io.out(runThemLine(opts));
+    return 1;
+  }
   const manual = result.groups.filter((g) => g.manual);
   const required = result.groups.filter((g) => !g.manual);
   // GitHub matches full commit ids only: a short id or HEAD would read every job as missing.
@@ -1960,7 +2005,7 @@ function cmdVerify(argv, io) {
     const left = entry?.exit === 0 ? (entry.untracked ?? []).filter((f) => !committed.has(f)) : [];
     if (left.length) io.out(passedWith(n, left));
   }
-  if (uncovered.some((n) => !verdict.get(n).blocked)) io.out(`run them with: node ${fileURLToPath(import.meta.url)} run --root "${opts.root}" --base ${opts.base}`);
+  if (uncovered.some((n) => !verdict.get(n).blocked)) io.out(runThemLine(opts));
   return 1;
 }
 
@@ -1976,7 +2021,7 @@ export async function main(argv, io = { out: (s) => console.log(s), err: (s) => 
     return await COMMANDS[name](rest, io);
   } catch (e) {
     io.err(e.message);
-    return 2;
+    return e.exit ?? 2;
   }
 }
 

@@ -126,7 +126,6 @@ const SUITE_CASES = [
     ['a change to the shared tests picks both shared groups', ['tests/Shared/Shared.Tests/X.cs'], { ...NO_JOBS, shared: true, sharedwindows: true }],
     ['a change to the shared Windows tests picks only shared-windows-tests', ['tests/Shared/Shared.Windows.Tests/X.cs'], { ...NO_JOBS, sharedwindows: true }],
     ['the pin checker picks the shared groups', ['.github/scripts/check-sherpa-pins.mjs'], { ...NO_JOBS, shared: true }],
-    ['a file the list does not know picks every group (fail closed)', ['zzz-unknown-top-level-folder/x.cs'], { shared: true, sharedwindows: true, dinotests: true, dinocontent: true }],
     ['Markdown picks nothing', ['src/Shared/Sirous.Reading.Application/CLAUDE.md'], NO_JOBS],
     ['a git-ignored book file picks nothing (its line is optional, Slice 699 part C)', ['content/dino/a/audio/fa/x.m4a'], NO_JOBS],
 ];
@@ -137,12 +136,21 @@ for (const [name, files, expected] of SUITE_CASES) {
     });
 }
 
+test('a file the list does not know stops the pick, named, and selects no group (fail closed: a red `select` job)', () => {
+    const file = 'zzz-unknown-top-level-folder/x.cs';
+    assert.throws(() => pickGroups([file]), (error) => {
+        assert.equal(error.status, 1);
+        const { unknown, groups } = JSON.parse(error.stdout);
+        assert.deepEqual([unknown, groups], [[file], []]);
+        return true;
+    });
+});
+
 test('the desktop VM groups are manual: a Core file names them but no job starts them', () => {
-    const picked = pickGroups(['src/Dino/DinoReader.Core/PlaybackSteps.cs']);
+    const file = 'src/Dino/DinoReader.Core/PlaybackSteps.cs';
+    const picked = pickGroups([file]);
     assert.deepEqual(picked.groups.filter((entry) => entry.manual).map((entry) => entry.group), ['desktop-open-book', 'desktop-page-turn']);
-    assert.deepEqual(Object.keys(jobsFor(['zzz-unknown-top-level-folder/x.cs'])).sort(), Object.keys(JOB_GROUPS).sort());
-    const unknown = pickGroups(['zzz-unknown-top-level-folder/x.cs']).groups.map((entry) => entry.group);
-    assert.equal(unknown.some((group) => group.startsWith('desktop-')), false, 'an unknown file must not select a manual (VM) group');
+    assert.deepEqual(Object.keys(jobsFor([file])).sort(), Object.keys(JOB_GROUPS).sort());
 });
 
 test('a content.lock-only change ships no app (Slice 697)', () => {
@@ -162,7 +170,6 @@ const GROUP_CASES = [
     ['MauiProgram.cs runs the scanners and its narrow group', 'src/Dino/DinoReader.App/MauiProgram.cs', 'dino-scanners dino-wiring', 'shared-guards'],
     ['an unmatched app file runs the whole Dino suite', 'src/Dino/DinoReader.App/X.cs', '', 'shared-dino'],
     ['a shared file runs both whole projects', 'src/Shared/Sirous.Reading.Application/X.cs', '', ''],
-    ['a file the list does not know runs both whole projects', 'zzz-unknown-top-level-folder/x.cs', '', ''],
 ];
 
 const sortedWords = (text) => text.split(' ').sort().join(' ');
