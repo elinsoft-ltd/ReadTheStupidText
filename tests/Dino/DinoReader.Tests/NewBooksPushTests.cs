@@ -62,6 +62,45 @@ public class NewBooksPushTests
     }
 
     [Fact]
+    public void New_books_pop_up_and_tap_counts_use_the_names_and_details_the_Worker_takes()
+    {
+        Assert.Equal("new_books_shown", UsageEventName.NewBooksShown);
+        Assert.Equal("new_books_notification_opened", UsageEventName.NewBooksNotificationOpened);
+        string source = WorkerEventsSource.Read(RepoRoot());
+        Assert.Contains($"NEW_BOOKS_SOURCES = [\"{UsageDetail.NewBooksFromStart}\", \"{UsageDetail.NewBooksFromNotification}\"]", source);
+        Assert.Contains($"  {UsageEventName.NewBooksShown}: {{", source);
+        Assert.Contains($"  {UsageEventName.NewBooksNotificationOpened}: {{", source);
+    }
+
+    [Fact]
+    public void The_pop_up_counts_once_after_it_is_shown_with_its_real_total_and_its_way_in()
+    {
+        string flow = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksFlow.cs"));
+        Assert.Equal(1, Count(flow, "CountShown(from, slots.Total);"));
+        Assert.True(flow.IndexOf("NewBooksRules.RecordShown(", StringComparison.Ordinal) < flow.IndexOf("CountShown(from, slots.Total);", StringComparison.Ordinal));
+        Assert.True(flow.IndexOf("push failed", StringComparison.Ordinal) < flow.IndexOf("CountShown(from, slots.Total);", StringComparison.Ordinal)); // a failed push returns before it
+        Assert.Contains("ShowAsync(navigation, books, UsageDetail.NewBooksFromStart)", flow);
+        Assert.Contains("NewBooksRules.Since(items, since), UsageDetail.NewBooksFromNotification)", flow);
+        Assert.Contains("count: total", flow);
+    }
+
+    [Fact]
+    public void A_tap_counts_once_when_received_and_a_tap_that_started_the_app_waits_for_the_counter()
+    {
+        string router = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPushRouter.cs"));
+        Assert.Equal(1, Count(router, "_uncounted++;"));
+        Assert.Equal(1, Count(router, "UsageEventName.NewBooksNotificationOpened"));
+        Assert.Contains("public static void AttachUsage(UsageCounter usage)", router);
+        int reader = router.IndexOf("TryReadSince(read, out DateTimeOffset since))", StringComparison.Ordinal);
+        Assert.True(reader >= 0 && router.IndexOf("_uncounted++;", StringComparison.Ordinal) > reader); // a message with no release time never reaches the count
+        string app = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "App.xaml.cs"));
+        Assert.Contains("NewBooksPushRouter.AttachUsage(", app);
+        Assert.Contains("NewBooksFlow.Usage = ", app);
+    }
+
+    private static int Count(string text, string part) => text.Split(part).Length - 1;
+
+    [Fact]
     public void Only_the_new_books_push_platform_code_requests_the_notification_permission()
     {
         string root = RepoRoot();

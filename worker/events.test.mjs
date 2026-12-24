@@ -355,6 +355,23 @@ test("Dino takes the notify_ask count about no book, with a closed where:answer 
   assert.equal(parseEvent({ ...noBook, detail: "unlock:not_now", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the new-books pop-up and notification-tap counts about no book (Slice 712)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "en" };
+  for (const detail of ["start", "notification"]) {
+    const parsed = parseEvent({ ...noBook, name: "new_books_shown", detail, count: 7, deviceCount: 3 });
+    assert.notEqual(parsed, null, detail);
+    assert.equal(parsed.count, 7, detail);
+    assert.equal(parsed.deviceCount, -1, detail);
+  }
+  for (const detail of ["", "tap", "start:x", "Start"]) {
+    assert.equal(parseEvent({ ...noBook, name: "new_books_shown", detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...noBook, name: "new_books_shown", detail: "start", book: BOOK, source: "shelf" }), null);
+  assert.notEqual(parseEvent({ ...noBook, name: "new_books_notification_opened" }), null);
+  assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", detail: "notification" }), null);
+  assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", book: BOOK, source: "shelf" }), null);
+});
+
 test("Dino takes the story-language counts with closed details (Slice 173)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "fa" };
   assert.notEqual(parseEvent({ ...noBook, name: "story_languages_set", detail: "2:settings" }), null);

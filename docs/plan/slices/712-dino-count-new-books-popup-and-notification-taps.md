@@ -31,11 +31,11 @@
 
 **Work items**
 
-- [ ] **1.** New event `new_books_shown`, about no book. Detail is where it came from: `start` or `notification`. `count` is `slots.Total`. Counted once, in `NewBooksFlow.ShowAsync`, right after `RecordShown`; a pop-up that was skipped or failed to open counts nothing. The cold-start fallback after a tap that gave up counts as `start`.
-- [ ] **2.** New event `new_books_notification_opened`, about no book, no detail. Counted once per tap that carries a valid release time, when the tap is received, not on each try to show the pop-up. A tap that started the app is counted too, once the counter exists. It is counted even when the pop-up cannot open (no network, no books), so the gap between the two is visible.
-- [ ] **3.** Worker: rules for both names, with a closed list for `start` and `notification`, and `counts: true, deviceCount: false` on `new_books_shown`. Tests hold the app's and the Worker's lists equal, as for `notify_ask`.
-- [ ] **4.** Both go through `UsageCounter`, so the grown-up's usage-counts switch, the remote switch and the production-only gate apply. A failed count never stops the pop-up or the tap.
-- [ ] **5.** Add both counts to `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`.
+- [x] **1.** New event `new_books_shown`, about no book. Detail is where it came from: `start` or `notification`. `count` is `slots.Total`. Counted once, in `NewBooksFlow.ShowAsync`, right after `RecordShown`; a pop-up that was skipped or failed to open counts nothing. The cold-start fallback after a tap that gave up counts as `start`.
+- [x] **2.** New event `new_books_notification_opened`, about no book, no detail. Counted once per tap that carries a valid release time, when the tap is received, not on each try to show the pop-up. A tap that started the app is counted too, once the counter exists. It is counted even when the pop-up cannot open (no network, no books), so the gap between the two is visible.
+- [x] **3.** Worker: rules for both names, with a closed list for `start` and `notification`, and `counts: true, deviceCount: false` on `new_books_shown`. Tests hold the app's and the Worker's lists equal, as for `notify_ask`.
+- [x] **4.** Both go through `UsageCounter`, so the grown-up's usage-counts switch, the remote switch and the production-only gate apply. A failed count never stops the pop-up or the tap.
+- [x] **5.** Add both counts to `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`.
 - [ ] **6.** Tests: one count per pop-up with the real number of books (1, 5 and 7, where 7 shows four covers and "+3"); none when it is skipped or the push fails; the right detail for each way in; one count per tap when showing takes several tries; one for a tap that started the app; none for a message without a release time.
 - [ ] **7.** Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
 - [ ] **8.** At merge, without waiting for store approval or for data (an empty tile is expected), add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from.
@@ -45,3 +45,5 @@
 - `node .github/scripts/test-map.mjs run` is green; `node --test worker/events.test.mjs`.
 - Android and iOS, Debug build: `new-books-banner` and `new-books-push-tap` still pass, and the hook log shows one count per pop-up and one per tap.
 - *(Moved 2026-12-23 to a plan* Watch *line; it does not keep this slice open.)* Ninjalog after release: `index=dino_usage name=new_books_shown` has rows whose `count` is 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows. If no one taps that week, say so; do not tick it as seen.
+
+**Not yet verified:** item 6 is only partly done (the names, lists, call sites and order are tested from the sources; the counts per pop-up with 1, 5 and 7 books and per tap are not exercised in a running app, the MAUI app cannot be built or run in the cloud); the Debug hook log lines (`count new_books_shown ...`, `count new_books_notification_opened`) and `new-books-banner` / `new-books-push-tap` on Android and iOS are not run.
