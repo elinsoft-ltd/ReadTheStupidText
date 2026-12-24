@@ -1,24 +1,38 @@
 #!/usr/bin/env bash
 # Slice 444 (B2): opens (unfolds) the iPhone Duo simulator, so its inner display LCD-1 is on. simctl and devicectl have no command for it and System Events sees no window of Device Hub
 # (run 51595518591), so this presses the "fully open" pose button in Device Hub's window with a mouse click at its place on the Mac's screen.
-#   route 1: a CGEvent click from a small Swift program compiled here;  route 2: System Events `click at`.
-# The proof is a screenshot of LCD-1 that is no longer blank, never a click's exit code. Device Hub is left running. No permission setting of the Mac is changed; a refused click is only reported.
+#   route 1: a CGEvent click from a small Swift program (compiled by --build-mouse before the boot, else here);  route 2: System Events `click at`.
+# The proof is a screenshot of LCD-1 that is no longer blank, never a click's exit code. No screenshot at all is not "blank": right after the boot (load average 492, run 51652600806) simctl
+# most likely needs more than 15 s for one, so nobody can say then whether a click worked. Device Hub is left running. No permission setting of the Mac is changed; a refused click is only reported.
 # macOS bash 3.2: no associative arrays, no mapfile, no `timeout` command.
 #
-# Usage: ios-sim-duo-unfold.sh <udid>     (a booted iPhone Duo simulator; Xcode already selected)
-#   UNFOLD_BUDGET_SECONDS  no new try starts after this many seconds (default 180)
+# Usage: ios-sim-duo-unfold.sh <udid>                 (a booted iPhone Duo simulator; Xcode already selected)
+#        ios-sim-duo-unfold.sh --build-mouse <file>   (before the boot, while the Mac is quiet: only compiles the mouse program to <file>; always exit code 0, a failure is a warning)
+#   UNFOLD_MOUSE           the file --build-mouse wrote; when it is missing the program is compiled here
+#   UNFOLD_BUDGET_SECONDS  no new try starts after this many seconds (default 600)
+#   UNFOLD_SHOT_SECONDS    the limit of one simulator screenshot (default 60)
+#   UNFOLD_CALM_SECONDS    how long to wait for a first real screenshot before the first click (default 180)
+#   UNFOLD_LIGHT_SECONDS   how long to keep asking for a lit picture after a click (default 120)
 #   UNFOLD_PICTURES        a folder: the Mac's screen after each click is kept there (default: a temporary folder)
-# Exit code: 0 when the inner display shows a picture, 1 when it stays blank, 2 on a missing udid.
+# Exit code: 0 when the inner display shows a picture, 1 when none was seen, 2 on a wrong call.
 set -uo pipefail
 
 UDID="${1:-}"
-if [ -z "$UDID" ]; then
-  echo "::error::usage: ios-sim-duo-unfold.sh <udid>"
+MOUSE_OUT=""
+if [ "$UDID" = "--build-mouse" ]; then
+  MOUSE_OUT="${2:-}"
+  UDID=""
+fi
+if [ -z "$UDID" ] && [ -z "$MOUSE_OUT" ]; then
+  echo "::error::usage: ios-sim-duo-unfold.sh <udid> | --build-mouse <file>"
   exit 2
 fi
-BUDGET="${UNFOLD_BUDGET_SECONDS:-180}"
+# The longest run: the last try may start just before the budget ends and then takes about 9 minutes at the very worst (every limit below hit), so the workflow step allows 20 minutes.
+BUDGET="${UNFOLD_BUDGET_SECONDS:-600}"
+SHOT_SECONDS="${UNFOLD_SHOT_SECONDS:-60}"
+CALM_SECONDS="${UNFOLD_CALM_SECONDS:-180}"
+LIGHT_UP_SECONDS="${UNFOLD_LIGHT_SECONDS:-120}"
 WINDOW_WAIT_SECONDS=60
-LIGHT_UP_SECONDS=10
 # A blank LCD-1 is an all black PNG of 106123 bytes (run 51595518591); a home screen is about 3 MB.
 MIN_LIT_BYTES=300000
 OUTER_DISPLAY="LCD"
@@ -49,11 +63,24 @@ file_bytes() {
   if [ -s "$1" ]; then wc -c < "$1" | tr -d ' '; else echo 0; fi
 }
 
-# display_bytes <display>: the bytes of its screenshot, 0 when there is none; the file stays as $WORK/<display>.png.
+# display_bytes <display>: the bytes of its screenshot, 0 when there is none (the reason goes to the log); the file stays as $WORK/<display>.png.
 display_bytes() {
+  local rc=0
   rm -f "$WORK/$1.png"
-  limited 15 xcrun simctl io "$UDID" screenshot "--display=$1" "$WORK/$1.png" > "$WORK/shot.txt" 2>&1 < /dev/null || quoted "$WORK/shot.txt" >&2
-  file_bytes "$WORK/$1.png"
+  limited "$SHOT_SECONDS" xcrun simctl io "$UDID" screenshot "--display=$1" "$WORK/$1.png" > "$WORK/shot.txt" 2>&1 < /dev/null || rc=$?
+  if [ "$rc" = "0" ] && [ -s "$WORK/$1.png" ]; then
+    file_bytes "$WORK/$1.png"
+    return 0
+  fi
+  if [ "$rc" = "124" ]; then
+    echo "$1: no screenshot in $SHOT_SECONDS s (after $SECONDS s)" >&2
+  else
+    echo "$1: no screenshot, simctl ended with exit code $rc and left no usable file (after $SECONDS s)" >&2
+  fi
+  quoted "$WORK/shot.txt" >&2
+  # A stopped simctl can leave half a file: never measured.
+  rm -f "$WORK/$1.png"
+  echo 0
 }
 
 inner_is_lit() {
@@ -61,13 +88,36 @@ inner_is_lit() {
   [ "$INNER_BYTES" -ge "$MIN_LIT_BYTES" ]
 }
 
+# The last look at the inner display in words: no screenshot is never called blank.
+inner_state() {
+  if [ "$INNER_BYTES" -eq 0 ]; then
+    echo "no screenshot of $INNER_DISPLAY, so it is not known whether it is lit"
+  else
+    echo "$INNER_DISPLAY is still blank: $INNER_BYTES bytes (under $MIN_LIT_BYTES)"
+  fi
+}
+
 wait_until_lit() {
   local until=$((SECONDS + LIGHT_UP_SECONDS))
   while :; do
     if inner_is_lit; then return 0; fi
     if [ "$SECONDS" -ge "$until" ]; then return 1; fi
-    sleep 1
+    sleep 2
   done
+}
+
+# Waits (bounded) until simctl gives any screenshot of the inner display: the Mac has calmed down enough then to see what a click does. The caller clicks either way.
+wait_for_first_screenshot() {
+  local start=$SECONDS
+  while [ "$INNER_BYTES" -eq 0 ] && [ $((SECONDS - start)) -lt "$CALM_SECONDS" ]; do
+    sleep 2
+    inner_is_lit || true
+  done
+  if [ "$INNER_BYTES" -eq 0 ]; then
+    echo "::warning::no screenshot of $INNER_DISPLAY within $CALM_SECONDS s: clicking anyway"
+  else
+    echo "first screenshot of $INNER_DISPLAY: $INNER_BYTES bytes, after $SECONDS s"
+  fi
 }
 
 pixel_size() {
@@ -75,11 +125,15 @@ pixel_size() {
 }
 
 report_success() {
-  local outer
-  # One more look once the opening animation is over.
+  local outer lit_bytes="$INNER_BYTES"
+  # One more look once the opening animation is over. A second look without a screenshot does not take back the lit one already seen; a blank one does.
   sleep 3
   outer="$(display_bytes "$OUTER_DISPLAY")"
-  inner_is_lit || return 1
+  if ! inner_is_lit; then
+    if [ "$INNER_BYTES" -gt 0 ]; then return 1; fi
+    echo "the second look gave no screenshot: the first one counts"
+    INNER_BYTES="$lit_bytes"
+  fi
   echo "UNFOLDED ($1): $INNER_DISPLAY $INNER_BYTES bytes, $(pixel_size "$WORK/$INNER_DISPLAY.png"); $OUTER_DISPLAY $outer bytes, $(pixel_size "$WORK/$OUTER_DISPLAY.png"); after $SECONDS s"
 }
 
@@ -159,7 +213,7 @@ EOF
   if limited 90 xcrun --sdk macosx swiftc -o "$MOUSE" "$WORK/duo-mouse.swift" > "$WORK/swiftc.txt" 2>&1 < /dev/null; then
     echo "mouse program compiled after $SECONDS s"
   else
-    echo "::warning::the mouse program did not compile (or took over 90 s): only System Events can click"
+    echo "::warning::the mouse program did not compile (or took over 90 s): $1"
     quoted "$WORK/swiftc.txt"
     rm -f "$MOUSE"
   fi
@@ -238,16 +292,41 @@ try_route() {
     return 0
   fi
   mac_picture "unfold-$CLICKS-$1"
-  echo "$INNER_DISPLAY is still blank: $INNER_BYTES bytes"
+  echo "after click $CLICKS and $SECONDS s: $(inner_state)"
   return 1
 }
+
+# What the log can keep of a failed run (no Actions artifacts): the sizes of both displays' screenshots and of the Mac's screen.
+report_failure() {
+  local outer inner
+  outer="$(display_bytes "$OUTER_DISPLAY")"
+  inner="$(display_bytes "$INNER_DISPLAY")"
+  mac_picture "unfold-failed"
+  echo "EVIDENCE (0 bytes = no screenshot): $OUTER_DISPLAY $outer bytes, $(pixel_size "$WORK/$OUTER_DISPLAY.png"); $INNER_DISPLAY $inner bytes, $(pixel_size "$WORK/$INNER_DISPLAY.png"); the Mac's screen $(file_bytes "$PICTURES/unfold-failed.png") bytes, $(pixel_size "$PICTURES/unfold-failed.png")"
+}
+
+# --- only the mouse program, before the boot ----------------------------------------------------------------------------------
+
+if [ -n "$MOUSE_OUT" ]; then
+  build_mouse "the unfold step tries once more"
+  if [ -x "$MOUSE" ] && ! mv "$MOUSE" "$MOUSE_OUT"; then
+    echo "::warning::could not put the mouse program at $MOUSE_OUT: the unfold step compiles it again"
+  fi
+  exit 0
+fi
 
 # --- unfolding --------------------------------------------------------------------------------------------------------------
 
 if inner_is_lit && report_success "it was open already"; then exit 0; fi
-echo "$INNER_DISPLAY before: $INNER_BYTES bytes (under $MIN_LIT_BYTES counts as blank)"
+echo "before: $(inner_state)"
 open_device_hub
-build_mouse
+if [ -x "${UNFOLD_MOUSE:-}" ]; then
+  MOUSE="$UNFOLD_MOUSE"
+  echo "mouse program: the one compiled before the boot"
+else
+  echo "mouse program: none from before the boot, compiling it now"
+  build_mouse "only System Events can click"
+fi
 if ! wait_for_window; then
   echo "::warning::no window of Device Hub found within $WINDOW_WAIT_SECONDS s"
 fi
@@ -256,6 +335,7 @@ if [ -s "$WORK/where.txt" ]; then quoted "$WORK/where.txt"; fi
 sleep 4
 mac_picture "unfold-0-window"
 echo "the Mac's screen capture: $(pixel_size "$PICTURES/unfold-0-window.png") pixels (compare the main screen's points above; clicks are in points)"
+wait_for_first_screenshot
 
 while [ "$SECONDS" -lt "$BUDGET" ]; do
   # Brings the window to the front again, and finds it again: it may have moved or come late.
@@ -268,5 +348,6 @@ while [ "$SECONDS" -lt "$BUDGET" ]; do
   fi
   sleep 2
 done
-echo "::error::the iPhone Duo simulator did not unfold: $INNER_DISPLAY is still blank ($INNER_BYTES bytes) after $CLICKS click(s) and $SECONDS s"
+echo "::error::the iPhone Duo simulator was not seen unfolded after $CLICKS click(s) and $SECONDS s: $(inner_state)"
+report_failure
 exit 1

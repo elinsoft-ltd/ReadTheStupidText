@@ -57,7 +57,8 @@ permissions:
 
 jobs:
   simulator:
-    timeout-minutes: ${{ inputs.release_spans && 350 || 300 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    # Slice 444: an inner Duo run gets 350 too: its step caps are package fetch 12 + build 45 + mouse program 4 + boot 10 + unfold 20 + cold start 6 + driver warm-up 20 + flows 190 = 307, and the setup steps without a cap need the rest.
+    timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 350 || 300 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
       contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
@@ -167,6 +168,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node .github/scripts/fetch-shelf-packages.mjs "$RUNNER_TEMP/full-shelf"
 
+      # Slice 444 (B2): compiled before the boot, while the Mac is quiet: after it (load average 492) this took over a minute of the unfold step (run 51652600806). A failure is only a warning; the unfold step compiles it then.
+      - name: Compile the unfold mouse program (inner display only)
+        if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
+        timeout-minutes: 4
+        run: bash .github/scripts/ios-sim-duo-unfold.sh --build-mouse "$RUNNER_TEMP/duo-mouse"
+
       - name: Boot an iPhone simulator
         timeout-minutes: 10
         # Slice 442: the 20 s settle is for the Maestro driver start that follows (the script default is 0).
@@ -187,8 +194,8 @@ jobs:
       # It logs simctl's screenshot sizes of both displays; the shots themselves are Maestro's own and are still checked for the exact size in "Run the flow".
       - name: Unfold the iPhone Duo simulator (inner display only)
         if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
-        timeout-minutes: 6
-        run: bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
+        timeout-minutes: 20   # the script's budget is 600 s; a try started just before its end takes about 9 minutes at the very worst
+        run: UNFOLD_MOUSE="$RUNNER_TEMP/duo-mouse" bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
 
       - name: Show the booted device type and runtime
         run: xcrun simctl list devices booted
