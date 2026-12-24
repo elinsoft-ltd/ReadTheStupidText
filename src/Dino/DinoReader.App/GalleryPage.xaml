@@ -13,7 +13,7 @@
          open when the lock does. Under 600 dp wide the chrome is a header and a bottom bar; from 600 it is a left rail. The chrome views are built in code (GalleryPage.xaml.cs, AddChrome); the page is edge to edge
          (SafeAreaEdges None) so the cream runs under the status bar and the notch, and each piece keeps its own contents clear with its own safe area. -->
     <ContentPage.Resources>
-        <!-- Fallback until the probe below has measured two real lines; replaced at runtime (GalleryPage.xaml.cs). -->
+        <!-- Fallback until the probe below has measured the title's real lines; replaced at runtime (GalleryPage.xaml.cs). -->
         <x:Double x:Key="TileTitleHeight">36</x:Double>
         <!-- Everything below follows the window's size (GalleryPage.xaml.cs, ApplyShape): the cover's radius and shadow, the title size, the gap under the cover and the grown-ups' "⋯" dot. -->
         <!-- Slice 398 (mock SB6, SB7): the sand card of both banners: fill, the icon and title ink, the body ink, the link blue, read from the mock's own values. -->
@@ -45,7 +45,7 @@
             <Setter Property="MaxLines" Value="{DynamicResource TileTitleLines}" />
             <Setter Property="LineBreakMode" Value="TailTruncation" />
         </Style>
-        <!-- Every tile gets the same two-line title height, scaled with the font, so rows always match. -->
+        <!-- Every tile gets the same title height (TileTitleLines lines), scaled with the font, so rows always match. -->
         <Style x:Key="TileTitle" TargetType="Label" BasedOn="{StaticResource TileTitleFont}">
             <Setter Property="HeightRequest" Value="{DynamicResource TileTitleHeight}" />
         </Style>
@@ -100,9 +100,9 @@
 
     <!-- Two columns, the first only the rail (0 wide under a bar). Rows: the bar header, the content, the corner's tab bar. The chrome views are added in code; see AddChrome. Slice 646 item 4: the root says None itself, because a Layout's default is Container and on iOS that left a cream strip of the safe area around the chrome. -->
     <Grid x:Name="GalleryRoot" RowDefinitions="Auto,*,Auto" ColumnDefinitions="0,*" SafeAreaEdges="None">
-        <!-- Invisible two-line sample in the tile title font: its measured height sizes every tile title. Its lines are
-             fixed, so its height depends only on the font (not on the page or tile width) and the update cannot loop.
-             It sits in the star row: in the header's Auto row it kept that row two title lines high while a Store sub page hides the header (Slice 648 F2). -->
+        <!-- Invisible sample in the tile title font, as many lines as a tile's title (ApplyTileSizes sets its text): its measured height sizes every tile title. Its lines are
+             its own, so its height depends only on the font and the line count (not on the page or tile width) and the update cannot loop.
+             It sits in the star row: in the header's Auto row it kept that row its title lines high while a Store sub page hides the header (Slice 648 F2). -->
         <Label x:Name="TitleProbe" Grid.Row="1" Grid.ColumnSpan="2" HorizontalOptions="Start" Style="{StaticResource TileTitleFont}" Text="&#160;&#10;&#160;" Opacity="0" InputTransparent="True"
                VerticalOptions="Start" AutomationProperties.IsInAccessibleTree="False" SizeChanged="OnTitleProbeSizeChanged" />
 

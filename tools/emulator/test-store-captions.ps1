@@ -37,6 +37,7 @@ Assert-Equal 'a Duo raw name gives its shot key' '1-picture' (Get-ShotKey 'store
 Assert-Equal 'the Play phone band is at most 20%' $true ((Get-FrameSpec 'phone').Band -le 0.20)
 Assert-Equal 'the Play tablet has no caption band' 0 (Get-FrameSpec 'tablet').Band
 Assert-Equal 'band is 15% of 1920' 288 (Get-BandHeight 1920 0.15)
+Assert-Equal 'the Play phone band is 252 px (Slice 714)' 252 (Get-BandHeight (Get-FrameSpec 'phone').Height (Get-FrameSpec 'phone').Band)
 Assert-Throws 'an unknown form has no frame' { Get-FrameSpec 'watch' }
 Assert-Equal 'shot key from a file name' '1-picture' (Get-ShotKey 'store-dino-phone-1-picture.png' 'dino' 'phone')
 Assert-Equal 'another form is no shot' $null (Get-ShotKey 'store-dino-tablet-1-picture.png' 'dino' 'phone')
@@ -65,14 +66,21 @@ try {
     Assert-Equal 'no frame-info: the form default status bar' 63 (Get-FrameBars $work 'phone').StatusPx
     [IO.File]::WriteAllText((Join-Path $work 'frame-info.json'), '{ "statusBarPx": 80, "navBarPx": 48 }')
     $bars = Get-FrameBars $work 'phone'
-    Assert-Equal 'frame-info: status bar' 80 $bars.StatusPx
+    Assert-Equal 'frame-info: an 80 px status bar is cut to the end of its icons' 68 $bars.StatusPx
     Assert-Equal 'frame-info: navigation bar' 48 $bars.NavPx
+    foreach ($f in 'tablet', 'iphone-6.9', 'ipad-13') { Assert-Equal "frame-info: $f cuts the whole status bar" 80 (Get-FrameBars $work $f).StatusPx }
 } finally { Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue }
 
 # The committed frame-info.json files live in this repo (not the marketing repo, Slice 694 part B) and are read from there.
 $repoInfo = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'docs\store-listings\screenshots\dino\phone'
 Assert-Equal 'the repo keeps the phone frame-info.json' $true (Test-Path (Join-Path $repoInfo 'frame-info.json'))
 Assert-Equal 'the repo frame-info is read, not the form default' $true ((Get-FrameBars $repoInfo 'phone').StatusPx -gt 0)
+# Slice 714: the phone shot keeps 36 px of cream above the app (128 px status bar, 92 cut) and the band gives them back, so the bottom cut (the 63 px navigation bar) and the capture size (1080 x 1823) stay.
+$phoneBars = Get-FrameBars $repoInfo 'phone'
+Assert-Equal 'the phone cut and navigation bar from the repo frame-info' '92 63' "$($phoneBars.StatusPx) $($phoneBars.NavPx)"
+$phoneCrop = Get-ShotCrop 1080 1823 1080 1920 (Get-BandHeight 1920 (Get-FrameSpec 'phone').Band) $phoneBars.StatusPx $phoneBars.NavPx 0.01
+Assert-Equal 'the phone crop starts at 92 and is 1668 high' '92 1668' ($phoneCrop -join ' ')
+Assert-Equal 'the phone bottom cut is the navigation bar' 63 (1823 - $phoneCrop[0] - $phoneCrop[1])
 
 # The data file: every Dino shot has a caption in every listing language that passes the rules; English is the note's text.
 $captions = Get-Content (Join-Path $PSScriptRoot '..\..\docs\store-listings\screenshots\captions.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -92,19 +100,53 @@ Assert-Equal 'Turkish uses Andika' 'Andika-Regular.ttf' (Get-CaptionFontFile 'tr
 Assert-Throws 'a missing glyph fails' { Assert-CaptionGlyphs 'en' ([string][char]0x044F) }
 Assert-Throws 'a missing glyph in a system font fails' { Assert-CaptionGlyphs 'zh' ([string][char]0xE000) }
 
-# Font fit: a caption too long for one line wraps to two lines at the same font size as a short one (never shrinks while two lines fit).
+# Font fit, with the phone frame's own band, start size and side margins (as New-FramedShot draws it): a caption too long for one line wraps to two lines at the same font size as a short one (never shrinks while two lines fit).
+$phone = Get-FrameSpec 'phone'
+$phoneBand = Get-BandHeight $phone.Height $phone.Band
+$phoneWidth = $phone.Width - 2 * [int]($phone.Width * 0.06)
+$oldBand = 288; $oldStart = 0.28   # the phone band and start before Slice 714
+# [int] rounds: 80.64 is 81 px, before and after.
+Assert-Equal 'the phone caption start size did not change with the shorter band (Slice 714)' ([int]($oldBand * $oldStart)) ([int]($phoneBand * $phone.Start))
+Assert-Equal 'the phone caption starts at 81 px' 81 ([int]($phoneBand * $phone.Start))
 $probe = New-Object System.Drawing.Bitmap(10, 10)
+$probe.SetResolution(72, 72)
 $pg = [System.Drawing.Graphics]::FromImage($probe)
+$pg.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 $pf = New-Object System.Drawing.StringFormat
+function Get-CaptionSize([string]$Lang, [string]$Text, [int]$Band, [double]$Start) {
+    $format = New-Object System.Drawing.StringFormat
+    $format.Alignment = [System.Drawing.StringAlignment]::Center
+    $format.LineAlignment = [System.Drawing.StringAlignment]::Center
+    if ($RightToLeftLangs -contains $Lang) { $format.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft }
+    try {
+        $font = Get-FittingFont $pg (Get-CaptionFamily $Lang) $Text $phoneWidth $Band $Start $format
+        try { return [int]$font.Size } finally { $font.Dispose() }
+    } finally { $format.Dispose() }
+}
 try {
     $family = Get-CaptionFamily 'en'
-    $shortFont = Get-FittingFont $pg $family 'Stories in 22 languages' 1016 288 0.28 $pf
-    $longFont = Get-FittingFont $pg $family 'A different voice for every character' 1016 288 0.28 $pf
+    $shortFont = Get-FittingFont $pg $family 'Stories in 22 languages' $phoneWidth $phoneBand $phone.Start $pf
+    $longFont = Get-FittingFont $pg $family 'A different voice for every character' $phoneWidth $phoneBand $phone.Start $pf
     Assert-Equal 'a long caption keeps the short caption font size' $shortFont.Size $longFont.Size
-    $oneLine = $pg.MeasureString('Stories in 22 languages', $shortFont, 1016, $pf).Height
-    $twoLines = $pg.MeasureString('A different voice for every character', $longFont, 1016, $pf).Height
+    $oneLine = $pg.MeasureString('Stories in 22 languages', $shortFont, $phoneWidth, $pf).Height
+    $twoLines = $pg.MeasureString('A different voice for every character', $longFont, $phoneWidth, $pf).Height
     Assert-Equal 'the long caption wraps to a second line' $true ($twoLines -gt $oneLine * 1.5)
     $shortFont.Dispose(); $longFont.Dispose()
+
+    # Every phone caption fits the band in at most two lines (Get-FittingFont throws when not); the sizes before and after Slice 714 are printed, a smaller one is marked.
+    Write-Host "Phone caption font px per shot ($($expected.Keys -join ' ')): band $oldBand start $oldStart -> band $phoneBand start $($phone.Start)"
+    foreach ($lang in $listingLangs) {
+        $before = @(); $after = @(); $smaller = @()
+        foreach ($k in $expected.Keys) {
+            $text = [string]$captions.dino.$k.$lang
+            $old = Get-CaptionSize $lang $text $oldBand $oldStart
+            $new = Get-CaptionSize $lang $text $phoneBand $phone.Start
+            $before += $old; $after += $new
+            if ($new -lt $old) { $smaller += $k }
+        }
+        $mark = if ($smaller) { "  SMALLER: $($smaller -join ' ')" } else { '' }
+        Write-Host "  $lang  $($before -join ' ') -> $($after -join ' ')$mark"
+    }
 } finally { $pf.Dispose(); $pg.Dispose(); $probe.Dispose() }
 
 # One real render per form from a synthetic raw shot: exact output size, 24-bit (no alpha), the raw file untouched.
@@ -122,7 +164,7 @@ function Test-PaletteBlend([System.Drawing.Color]$C) {
 }
 $red = [System.Drawing.Color]::FromArgb(255, 200, 30, 30)
 $cases = @(
-    @{ Form = 'phone'; W = 1080; H = 1695; Text = 'A different voice for every character'; Band = 288 },
+    @{ Form = 'phone'; W = 1080; H = 1731; Text = 'A different voice for every character'; Band = 252 },
     @{ Form = 'tablet'; W = 1440; H = 2623; Text = ''; Band = 0 },
     @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 22 languages'; Band = 287 },
     @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 22 languages'; Band = 103 },
