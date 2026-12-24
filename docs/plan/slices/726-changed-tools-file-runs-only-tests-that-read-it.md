@@ -102,6 +102,8 @@ Expected time per run from the medians above (an estimate, not measured; the sca
 - [ ] **A3.** The guard test holds A1 and A2: the three scanners are in the scan group and nowhere else, no line names a `-powershell` group, and a line naming a `-pwsh` self-test group still turns GitHub's self-test job on.
 - [ ] **A4.** Write into this file the scan group's time and the new emulator-build, root and phone times, read from the run log of this part's own test run (`run-log.mjs`), beside the medians above.
 
+*Decision for A2 and A3 (slice session, 2026-12-24).* The test program `test-map.mjs` has no key that exempts a group no line uses, and it stays a byte copy of ClaudeSkills, so part A does not change it. The mark is one `optional: true` line in `.claude/test-map.json` whose path is a made-up name that no tracked file has (its `why` says these groups run by name or on GitHub only); it names every `-powershell` self-test group and nothing else. The guard test holds that this one line matches no tracked file and that no other line names a `-powershell` self-test group, so no changed file ever picks one.
+
 **B. Every wide line goes to its real readers**
 
 **Touches, part B:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines)
