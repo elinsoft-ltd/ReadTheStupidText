@@ -56,19 +56,51 @@ test('fails on a completed workflow run that failed without any check run, but n
 });
 
 // ---- Slice 728 C: marking a draft ready starts a second run of the same workflow on the same commit ----
-const PR_RUN = { workflow_id: 1, name: 'ios', event: 'pull_request', status: 'completed' };
+const PR_RUN = { workflow_id: 1, name: 'ios', event: 'pull_request', head_branch: 'feat/x', status: 'completed' };
 const older = { ...PR_RUN, id: 10, run_number: 5, check_suite_id: 100, conclusion: 'cancelled' };
 const newer = { ...PR_RUN, id: 11, run_number: 6, check_suite_id: 101, conclusion: 'success' };
 const inSuite = (id, status, conclusion) => ({ ...run('build', status, conclusion), check_suite: { id } });
 const gate = (checkRuns, workflowRuns) => verdict(checkRuns, [], OWN, workflowRuns, '7');
 
-test('a cancelled run superseded by a newer run of the same workflow and event is ignored', () => {
+test('a cancelled run superseded by a newer run of the same workflow, event and branch is ignored', () => {
   const runs = [inSuite(100, 'completed', 'cancelled'), inSuite(101, 'completed', 'success')];
-  assert.equal(gate(runs, [newer, older]).verdict, Verdict.Pass);
-  assert.equal(gate([runs[1]], [newer, { ...older, status: 'in_progress', conclusion: null }]).verdict, Verdict.Pass);
+  const result = gate(runs, [newer, older]);
+  assert.equal(result.verdict, Verdict.Pass);
+  assert.equal(result.counted, 1);
 });
 
-test('a superseded skipped or green run does not hide the newer run failing, cancelled or still running', () => {
+test('a cancelled run stays pending while the newer run has not finished', () => {
+  const running = { ...newer, status: 'in_progress', conclusion: null };
+  const result = gate([inSuite(100, 'completed', 'cancelled')], [older, running]);
+  assert.equal(result.verdict, Verdict.Pending);
+  assert.equal(result.counted, 0);
+});
+
+test('a newer skipped or cancelled run does not hide an older cancelled one', () => {
+  const oldCheck = inSuite(100, 'completed', 'cancelled');
+  const skipped = { ...newer, conclusion: 'skipped' };
+  assert.deepEqual(gate([oldCheck, inSuite(101, 'completed', 'skipped')], [older, skipped]).failed, ['build: cancelled']);
+  assert.deepEqual(gate([oldCheck], [older, { ...newer, conclusion: 'cancelled' }]).failed, ['build: cancelled']);
+});
+
+test('an older failed run still fails beside a newer green or check-less cancelled run', () => {
+  const failedRun = { ...older, conclusion: 'failure' };
+  const oldCheck = inSuite(100, 'completed', 'failure');
+  assert.deepEqual(gate([oldCheck, inSuite(101, 'completed', 'success')], [failedRun, newer]).failed, ['build: failure']);
+  assert.deepEqual(gate([oldCheck], [failedRun, { ...newer, conclusion: 'cancelled' }]).failed, ['build: failure']);
+});
+
+test('an unfinished older run is not ignored', () => {
+  const unfinished = { ...older, status: 'in_progress', conclusion: null };
+  assert.equal(gate([inSuite(101, 'completed', 'success')], [newer, unfinished]).verdict, Verdict.Pending);
+});
+
+test('a newer run of another branch does not supersede', () => {
+  const runs = [inSuite(100, 'completed', 'cancelled'), inSuite(101, 'completed', 'success')];
+  assert.deepEqual(gate(runs, [older, { ...newer, head_branch: 'feat/y' }]).failed, ['build: cancelled']);
+});
+
+test('an older skipped or green run does not hide the newer run failing, cancelled or still running', () => {
   for (const conclusion of ['skipped', 'success']) {
     const old = { ...older, conclusion };
     const oldCheck = inSuite(100, 'completed', conclusion);

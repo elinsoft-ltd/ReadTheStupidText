@@ -59,3 +59,7 @@ Each part reports a measured before and after. No saving is promised before it i
 - [x] **D2.** Done 2026-12-24, about 19:08 UTC (owner: yes): run and log retention raised from 1 day to 90, read back as `{"days":90,"maximum_allowed_days":90}`. No workflow used `upload-artifact` and the repo held 0 artifacts, so the 500 MB quota is not touched. Runs from before the change keep the 1-day period: [GitHub's docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository) say a new period applies only to new runs and logs.
 
 **Verification.** Per part, the before and after numbers above, written here with the run ids.
+
+#### From review
+
+- Skipped #3 (`reviews/s728c-high.md`): "The `Touches, part C` line omits `.github/scripts/pr-gate.mjs` and `.github/scripts/ship-targets.test.mjs`, which the diff changes (parallel-check reads that line)." - small and not promoted, so listed here and not fixed in this PR; at the index pass the "waits for every other check run" sentence in `.github/CLAUDE.md` should also mention superseded runs.
