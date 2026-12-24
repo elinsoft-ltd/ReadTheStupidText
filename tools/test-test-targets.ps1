@@ -36,7 +36,9 @@ $dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj 
 $testList = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') | ConvertFrom-Json
 function Get-GroupCommand([string]$Group) { return $testList.groups.$Group.command }
 # The self-tests run as one group per folder (the emulator folder as five, the phone folder as two) and shell, because one group passed the 10-minute cap; in the order pick prints them.
-$toolsSelftests = @('desktop-vm', 'emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'root' | ForEach-Object{ Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" })
+$selftestFolders = @('desktop-vm', 'emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'root', 'scan')
+$toolsSelftests = @($selftestFolders | ForEach-Object { Get-GroupCommand "tools-selftests-$_-pwsh" })   # Slice 726 A2: a line picks the pwsh groups only
+$allSelftests = @($selftestFolders | ForEach-Object { Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" })   # an unknown file still picks both shells
 $sharedDino = Get-GroupCommand 'shared-dino'
 $dinoScanners = Get-GroupCommand 'dino-scanners'
 $sharedGuards = Get-GroupCommand 'shared-guards'   # the Shared.Tests classes that scan src/: they run with every area group
@@ -52,7 +54,7 @@ $sherpaPins = Get-GroupCommand 'shared-sherpa-pins'   # Slice 707 C1: the small 
 $packsWorkflow = Get-GroupCommand 'shared-packs-workflow'
 $noTestBooks = Get-GroupCommand 'dino-no-test-books'
 $skillSize = Get-GroupCommand 'skill-size'   # Slice 707 B3: the group a SKILL.md edit picks
-$allGroups = @($dinoTests, $sharedTests, $sharedDebug, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $skillSize, $toolsPython) +$downloadHold + $toolsSelftests + @($sherpaPins, $packsWorkflow, $dinoContent, $noTestBooks) + $dinoAreas
+$allGroups = @($dinoTests, $sharedTests, $sharedDebug, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $workerNode, $toolsNode, $skillSize, $toolsPython) +$downloadHold + $allSelftests + @($sherpaPins, $packsWorkflow, $dinoContent, $noTestBooks) + $dinoAreas
 
 # Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
 function Assert-NoRtst([string]$Name, [string[]]$Files) {
@@ -96,7 +98,7 @@ $lintSelfTest = 'pwsh -NoProfile -Command ./tools/emulator/test-lint-flows.ps1'
 $contactSheet = 'pwsh -NoProfile -Command ./tools/emulator/test-contact-sheet.ps1'
 $selfTests = @($lintFlows, $lintSelfTest, $contactSheet)
 # Slice 708: a flow picks only the self-test groups that read it, in the order pick prints them.
-function Get-SelftestCommands([string[]]$Folders) { return @($Folders | ForEach-Object { Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" }) }
+function Get-SelftestCommands([string[]]$Folders) { return @($Folders | ForEach-Object { Get-GroupCommand "tools-selftests-$_-pwsh" }) }
 $dinoFlowSelftests = Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest')
 $rtstFlowSelftests = Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'phonerun')
 Assert-Lines 'Slice 376 item 4: a flow edit names the flow lint and the self-tests, no build' @('.maestro/dino/back-cover.yaml') (@($dinoFlowSelftests) + $selfTests)
