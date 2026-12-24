@@ -822,7 +822,7 @@ test("a session in order: the Slice 248 sequence reads read_started, book_left, 
 // ---- Which voice a read used and how a pack download went (Slice 267) -------------------------------------------------------
 
 const VOICE_DETAILS = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"];
-const PACK_DETAILS = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"];
+const PACK_DETAILS = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"];
 
 test("read_voice takes exactly the closed voice details for a shelf or an own book and drops any other", () => {
   for (const detail of VOICE_DETAILS) {
@@ -842,6 +842,17 @@ test("audio_pack_download takes exactly the closed outcomes for a shelf book and
     assert.equal(parseEvent({ ...shelfEvent, name: "audio_pack_download", detail: bad }), null, bad);
   }
   assert.equal(parseEvent({ ...ownEvent, name: "audio_pack_download", detail: "done" }), null);
+});
+
+test("Slice 720: pack_wait takes exactly how a wait can end, for a shelf book, and keeps the seconds waited as count", async () => {
+  for (const detail of ["installed", "cancelled", "left", "gave_up"]) assert.equal(parseEvent({ ...shelfEvent, name: "pack_wait", detail })?.detail, detail, detail);
+  for (const bad of ["", "offline", "Installed", "installed:1", "file.zip"]) {
+    assert.equal(parseEvent({ ...shelfEvent, name: "pack_wait", detail: bad }), null, bad);
+  }
+  assert.equal(parseEvent({ ...ownEvent, name: "pack_wait", detail: "installed" }), null);
+  const env = recorder();
+  await handleEvents(post({ events: [{ ...shelfEvent, name: "pack_wait", detail: "installed", count: 42, deviceCount: 7 }] }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[42, -1]]);
 });
 
 test("book_update takes result:from:to for a shelf book and drops any other detail", () => {

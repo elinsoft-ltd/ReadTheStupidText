@@ -26,6 +26,7 @@ public sealed class ShelfAudioPacks
 	private readonly ShelfRunBook<Run> _book = new(); // Slice 556: at most one live run per language, and the Completion of the language's last retired run (a new run waits for it); every call under _gate
 	private readonly Dictionary<string, ShelfAudioState> _states = [];
 	private DateTimeOffset _lastResume = DateTimeOffset.MinValue;
+	private string? _openedBook; // under _gate: the store book opened last, whose pack each run takes first (Slice 720)
 
 	private const string InstalledKey = "dino.shelfaudio.installed";
 
@@ -85,7 +86,7 @@ public sealed class ShelfAudioPacks
 	{
 		lock (_gate)
 		{
-			if (_book.MarkPlanAgain(code)) // read by RunAsync after End, which retires the run under this same lock
+			if (_book.MarkPlanAgain(code)) // read by End, under this same lock
 			{
 				return;
 			}
@@ -265,13 +266,33 @@ public sealed class ShelfAudioPacks
 	/// <summary>Raised on the main thread whenever a state changes (a run starts, a book is done, a wait begins or ends).</summary>
 	public event EventHandler? Changed;
 
-	/// <summary>Whether the live run for <paramref name="language"/> still has to fetch this book's pack. Only then does a book's status line show the run's progress.</summary>
-	public bool RunIncludes(string language, string? bookId)
+	/// <summary>Slice 720 C1: what a read of <paramref name="book"/> (a store book with the id <paramref name="id"/>) should know about its pack before it starts. The order matters, see <see cref="PackWaitLook"/>.</summary>
+	public PackWaitLook WaitLook(Story book, string id, string language)
 	{
-		string code = UiLanguage.Resolve(language);
+		string key = BundledTranslations.Key(language);
+		bool expected = ExpectationFor(book, language) == PackExpectationKind.Expected;
+		int? percent = _store.Packs.PercentOnItsWay(id, key);
+		bool onItsWay = percent is not null || RunBrings(language, id, expected);
+		bool installed = _store.Packs.InstalledVersion(id, key) is not null;
+		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
+		return new PackWaitLook($"{id}/{key}", onItsWay, installed, expected, online, percent ?? 0);
+	}
+
+	// A run still has to fetch the book, is working out its list, or was asked for it and owes a follow-up (the Core's one answer).
+	private bool RunBrings(string language, string bookId, bool expected)
+	{
 		lock (_gate)
 		{
-			return _book.RunIncludes(code, bookId);
+			return _book.IsOnItsWay(language, bookId, expected);
+		}
+	}
+
+	/// <summary>Slice 720: the book just opened: every run takes its pack before the others it has not started. A download already running goes on.</summary>
+	public void Prefer(string bookId)
+	{
+		lock (_gate)
+		{
+			_openedBook = bookId;
 		}
 	}
 
@@ -346,10 +367,7 @@ public sealed class ShelfAudioPacks
 		lock (_gate)
 		{
 			// The start decision and the registering of the run are one step: a Cancel or a removal landing meanwhile either comes before it (and is seen here) or retires the run made here.
-			bool markedCancelled = !visible && (cancelled || Marked().Contains(code));
-			bool wanted = StoryLanguages.Current().All.Contains(code) || (!visible && _opened.AnyAsksFor(code));
-			bool allowed = wanted && ShelfAudioStart.Decide(markedCancelled, visible) != ShelfAudioStartDecision.Skip;
-			begun = _book.Begin(code, visible, allowed, previous => new Run(code, visible, previous));
+			begun = _book.Begin(code, visible, MayRun(code, visible, cancelled), previous => new Run(code, visible, previous));
 			if (begun.Kind == ShelfRunBeginKind.Joined)
 			{
 				Join(begun.Run!, scope);
@@ -371,21 +389,36 @@ public sealed class ShelfAudioPacks
 			return;
 		}
 
-		Run run = begun.Run!;
-		AudioPackLog.Write($"shelf audio {code}: run starts ({(visible ? "added" : "launch")})");
+		Launch(begun.Run!);
+	}
+
+	// Call under _gate: whether a run in this language may live, for every start and for the follow-up of a run. A language of the family set, or (quietly) one an opened book is written in
+	// (Slice 720 D2), gets one, unless the start rule skips it (a remembered Cancel).
+	private bool MayRun(string code, bool visible, bool cancelled)
+	{
+		bool markedCancelled = !visible && (cancelled || Marked().Contains(code));
+		bool wanted = StoryLanguages.Current().All.Contains(code) || (!visible && _opened.AnyAsksFor(code));
+		return wanted && ShelfAudioStart.Decide(markedCancelled, visible) != ShelfAudioStartDecision.Skip;
+	}
+
+	// Starts a run the book has registered.
+	private void Launch(Run run)
+	{
+		AudioPackLog.Write($"shelf audio {run.Code}: run starts ({(run.Visible ? "added" : "launch")})");
 		BackgroundWork.Run(FallbackArea.Pack, () => Task.Run(() => RunAsync(run)), FallbackReason.PackSyncFailed);
-		PublishVisible(code);
+		PublishVisible(run.Code);
 	}
 
 	// Call under _gate. (The quiet run's turn to visible is the book's.) A scope that asks for more than the ordinary pass (a book just opened, the network back) is planned again when this run ends:
-	// the live run may already have left that pack out as not due.
-	private static void Join(Run run, RepairScope? scope)
+	// the live run may already have left that pack out as not due. Until then the book keeps what was asked for, so a read waits for it (Slice 720).
+	private void Join(Run run, RepairScope? scope)
 	{
 		if (scope is { NetworkBack: true } or { ForceBooks.Count: > 0 } or { ForceAll: true })
 		{
 			run.Scope = run.Scope.Merge(scope);
 			run.Again = run.Again.Merge(scope);
-			run.PlanAgain = true;
+			_book.Ask(run.Code, scope.NetworkBack || scope.ForceAll ? null : scope.ForceBooks);
+			run.Wake(); // Slice 720: a run waiting to try the store again tries now
 		}
 	}
 
@@ -419,21 +452,40 @@ public sealed class ShelfAudioPacks
 		foreach ((string code, bool fetchAgain) in dropped)
 		{
 			SetMarked(code, false);
-			Run? stopped = Stop(code, null);
 			if (!fetchAgain)
 			{
+				Stop(code, null);
 				AudioPackLog.Write($"shelf audio {code}: language removed, run stopped, packs kept");
 				continue;
 			}
 
-			// An opened book is written in it (Slice 720 D2): a quiet run fetches for those books only, with the stopped run's scope, so a book just opened stays due.
 			AudioPackLog.Write($"shelf audio {code}: not a family language, run restarted for the opened books only");
-			Begin(code, visible: false, cancelled: false, stopped?.Scope);
+			RestartForOpened(code);
 		}
 	}
 
-	// A null state forgets the language's entry altogether. The run (if any) is retired and the state replaced in one step, so no later update of that run can overwrite it. Returns the run it stopped.
-	private Run? Stop(string code, ShelfAudioState? state)
+	// An opened book is written in it (Slice 720 D2): a quiet run fetches for those books only, with the stopped run's scope, so a book just opened stays due. One step under the lock: a read that
+	// waits for that book's pack looks every so often, and must never find the language without a run (it would go on without sound).
+	private void RestartForOpened(string code)
+	{
+		Run? stopped;
+		Run? next;
+		lock (_gate)
+		{
+			(stopped, next) = _book.Restart(code, MayRun(code, visible: false, cancelled: false), (old, previous) => new Run(code, false, previous) { Scope = old?.Scope ?? RepairScope.Ordinary });
+			_states.Remove(code);
+		}
+
+		stopped?.Cts.Cancel(); // outside the lock, as in Stop
+		RaiseChanged();
+		if (next is not null)
+		{
+			Launch(next);
+		}
+	}
+
+	// A null state forgets the language's entry altogether. The run (if any) is retired and the state replaced in one step, so no later update of that run can overwrite it.
+	private void Stop(string code, ShelfAudioState? state)
 	{
 		Run? retired = null;
 		lock (_gate)
@@ -455,7 +507,6 @@ public sealed class ShelfAudioPacks
 
 		retired?.Cts.Cancel(); // outside the lock: continuations of the awaited wait may run inline on this thread and take _gate
 		RaiseChanged();
-		return retired;
 	}
 
 	private async Task RunAsync(Run run)
@@ -466,7 +517,7 @@ public sealed class ShelfAudioPacks
 			CancellationToken cancel = run.Token;
 			await run.Previous.WaitAsync(cancel); // a re-add waits for the run it replaced to finish unwinding
 			ShelfAudioWork? work = await PlanAsync(run, cancel);
-			MarkPlanned(run);
+			MarkPlanned(run, work);
 			if (work is not null)
 			{
 				using (BookDownloadSignal.Shared.Begin()) // Slice 656c: books go first, the music queue pauses while a shelf book's audio downloads
@@ -487,51 +538,40 @@ public sealed class ShelfAudioPacks
 		}
 		finally
 		{
-			End(run);
 			// The run's Cts is never disposed: it has no timer or wait handle to release, so the GC frees it, and a Cancel that
 			// arrives after the run ended then stays harmless (no ObjectDisposedException).
-			run.Completion.TrySetResult();
+			run.Completion.TrySetResult(); // first: the packs are no longer touched, and a follow-up waits for this
+			if (End(run) is { } next)
+			{
+				Launch(next); // in the finally: a follow-up the book holds is always started
+			}
 		}
-
-		StartAgainIfAsked(run);
 	}
 
-	// Slice 360: from here the run's Pending list says which books it fetches (FetchAllAsync fills it next), so the page no longer treats every book as maybe-covered.
-	private void MarkPlanned(Run run)
+	// Slice 360: from here the run's Pending list says which books it fetches (both in one step, so a book is never in neither), so the page no longer treats every book as maybe-covered.
+	private void MarkPlanned(Run run, ShelfAudioWork? work)
 	{
 		lock (_gate)
 		{
+			run.Pending.UnionWith(work?.Needed.Select(pick => pick.Item.Id) ?? []);
 			run.Planned = true;
 		}
 	}
 
-	// Slice 313: a text swapped in while this run was live asked for a new plan. Read after End, so a request made after the run left _runs started its own run instead; one request, one extra run.
-	private void StartAgainIfAsked(Run run)
-	{
-		bool again;
-		RepairScope scope;
-		lock (_gate)
-		{
-			again = run.PlanAgain;
-			scope = run.Again; // only what the joining requests asked for, never the first run's own scope (that would try its packs twice)
-		}
-
-		if (again)
-		{
-			Begin(run.Code, visible: false, cancelled: false, scope);
-		}
-	}
-
-	// Only if the run was not already retired by a Cancel or a removal (they replaced the state themselves).
-	private void End(Run run)
+	// Only if the run was not already retired by a Cancel or a removal (they replaced the state themselves). Returns the follow-up that a joining request or a text swapped in (Slice 313) asked for,
+	// registered in the same step (Slice 720) so a waiting read never finds no run between the two; one request, one extra run.
+	private Run? End(Run run)
 	{
 		bool published;
+		Run? next;
 		lock (_gate)
 		{
-			ShelfRunEnd ended = _book.End(run);
+			bool allowed = run.PlanAgain && MayRun(run.Code, visible: false, cancelled: false);
+			// The follow-up's scope is only what the joining requests asked for, never the first run's own scope (that would try its packs twice).
+			(ShelfRunEnd ended, next) = _book.EndAndFollow(run, allowed, previous => new Run(run.Code, false, previous) { Scope = run.Again });
 			if (!ended.Retired)
 			{
-				return;
+				return null;
 			}
 
 			published = ended.Published;
@@ -546,6 +586,8 @@ public sealed class ShelfAudioPacks
 		{
 			RaiseChanged();
 		}
+
+		return next;
 	}
 
 	// Publishes a state of the run: dropped once the run was cancelled or ended, so a late update never brings back a card the grown-up cancelled.
@@ -596,7 +638,7 @@ public sealed class ShelfAudioPacks
 			}
 
 			AudioPackLog.Write($"shelf audio {code}: the store cannot be reached ({(online ? "online" : "offline")}), tries again");
-			await Task.Delay(ShelfAudioBackoff.Delay(attempt), cancel);
+			await run.NapAsync(ShelfAudioBackoff.Delay(attempt), cancel); // a book just opened wakes it (Join)
 			await WaitForOnlineAsync(cancel);
 		}
 	}
@@ -664,21 +706,23 @@ public sealed class ShelfAudioPacks
 		}
 
 		AudioPackLog.Write($"shelf audio {code}: {total} book(s) need a pack, {noAudio.Count} without one");
-		lock (_gate)
-		{
-			run.Pending.UnionWith(work.Needed.Select(pick => pick.Item.Id));
-		}
-
 		var state = new ShelfAudioState(ShelfAudioPhase.Running, 0, total, NoAudioTitles: [.. noAudio]);
-		foreach (ShelfAudioPick pick in work.Needed)
+		var left = work.Needed.ToList();
+		while (left.Count > 0)
 		{
+			ShelfAudioPick pick;
+			lock (_gate)
+			{
+				pick = ShelfFetchOrder.TakeNext(left, waiting => waiting.Item.Id, _openedBook); // Slice 720: the book just opened goes first
+			}
+
 			cancel.ThrowIfCancellationRequested();
 			state = state with { Phase = ShelfAudioPhase.Running, CurrentTitle = pick.Item.TitleIn(LanguageChoice.Current()) ?? pick.Item.Title };
 			Publish(run, state);
 			ShelfAudioInstall result = await InstallOneAsync(run, pick, noAudio, cancel);
 			lock (_gate)
 			{
-				run.Pending.Remove(pick.Item.Id); // handled (in, no pack, or given up): the book no longer waits on this run
+				run.Handled(pick.Item.Id); // in, no pack, or given up: the book no longer waits on this run, nor on what was asked for it until now
 			}
 
 			state = result == ShelfAudioInstall.Failed ? state.WithBookFailed() : state.WithBookDone();

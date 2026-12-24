@@ -115,7 +115,15 @@ public partial class ReadingPage
 	// Slice 360: the case this slice is about shows in the data, once per book and language per visit.
 	private void ReportMissingOnPlay(Story book, string language, PackSoundView view)
 	{
-		if (view.Kind is (PackSoundKind.NoInternet or PackSoundKind.Failed) && _missingOnPlayReported.Add($"{book.SourceId}/{language}"))
+		if (view.Kind is PackSoundKind.NoInternet or PackSoundKind.Failed)
+		{
+			ReportMissingOnPlay(book, language);
+		}
+	}
+
+	private void ReportMissingOnPlay(Story book, string language)
+	{
+		if (_missingOnPlayReported.Add($"{book.SourceId}/{language}"))
 		{
 			_usage.RecordFallback(book, FallbackArea.PremadeAudio, FallbackReason.PackMissingOnPlay, language);
 		}
@@ -136,12 +144,18 @@ public partial class ReadingPage
 	// Slice 360 (Decision 2): opening a book whose sound is missing in a family language tries its packs at once, ignoring the hour; the repair state shows the result on the page.
 	private void RepairMissingSound()
 	{
-		if (_story is not { SourceId: { } id } book || _demoRead)
+		if (_story is not { SourceId: { } id } book || _preview is not null)
 		{
 			return;
 		}
 
 		var shelfAudio = _services.GetRequiredService<ShelfAudioPacks>();
+		shelfAudio.Prefer(id); // Slice 720: a read may wait for this book's pack (the onboarding's demo too), so the shelf's runs take it next
+		if (_demoRead)
+		{
+			return; // a demo read repairs nothing
+		}
+
 		IReadOnlyList<string> missing = shelfAudio.MissingExpectedLanguages(book);
 		if (missing.Count > 0)
 		{

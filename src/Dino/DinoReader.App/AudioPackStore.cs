@@ -270,6 +270,7 @@ public sealed partial class AudioPackStore
 	private readonly IAudioPackFetcher _fetcher;
 	private readonly Action<string> _log;
 	private readonly SemaphoreSlim _gate = new(1, 1);
+	private readonly PacksOnTheirWay _onTheirWay = new();
 	private readonly ConcurrentDictionary<string, InstalledPack> _opened = new();
 	private readonly ConcurrentDictionary<string, bool> _failedThisLaunch = new();
 	private bool _cleaned;
@@ -327,6 +328,9 @@ public sealed partial class AudioPackStore
 			? Enum.GetValues<PackFailureKind>().Cast<PackFailureKind?>().FirstOrDefault(kind => AudioPackUsage.PackFailed(kind!.Value) == detail)
 			: null;
 
+	/// <summary>Slice 720 C1: how much of a pack that is queued or downloading has arrived, or null when no install of it is asked for.</summary>
+	public int? PercentOnItsWay(string bookId, string language) => _onTheirWay.PercentOf(Key(bookId, language));
+
 	private void Report(string bookId, string language, string detail, int version)
 	{
 		bool failed = detail.StartsWith(AudioPackUsage.PackFailedPrefix, StringComparison.Ordinal);
@@ -335,7 +339,7 @@ public sealed partial class AudioPackStore
 			_lastFailure[Key(bookId, language)] = detail;
 		}
 
-		_failedThisLaunch.AddOrUpdate(Key(bookId, language), failed, (_, was) => detail is AudioPackUsage.PackStarted or AudioPackUsage.PackCancelled or AudioPackUsage.PackNotFitting ? was : failed);
+		_failedThisLaunch.AddOrUpdate(Key(bookId, language), failed, (_, was) => detail is AudioPackUsage.PackStarted or AudioPackUsage.PackCancelled or AudioPackUsage.PackQueued or AudioPackUsage.PackNotFitting ? was : failed);
 		try
 		{
 			Outcome?.Invoke(bookId, language, detail, version);
@@ -697,9 +701,19 @@ public sealed partial class AudioPackStore
 		}
 
 		CancellationToken waitToken = gateCancel ?? cancel; // Slice 474 item 7 (F14): a caller whose install runs on None (the zip is already local) still stops at the gate
+		using PacksOnTheirWay.Trip trip = _onTheirWay.Begin(Key(bookId, language)); // Slice 720 C1: a book that opens now sees its pack is coming, also while it queues
+		var arriving = new SyncProgress<long>(count => { trip.Percent = PackRepairLog.PercentOfBytes(count, pack.Bytes); bytes?.Report(count); });
 		try
 		{
-			await _gate.WaitAsync(waitToken);
+			if (!_gate.Wait(0, CancellationToken.None))
+			{
+				if (trip.BehindAnother && (replaceSameVersion || InstalledVersion(bookId, language) != pack.Version))
+				{
+					Report(bookId, language, AudioPackUsage.PackQueued, pack.Version); // Slice 720 C2: not for a pack that is already in, nor for a gate held only by a cleanup
+				}
+
+				await _gate.WaitAsync(waitToken);
+			}
 		}
 		catch (OperationCanceledException)
 		{
@@ -717,7 +731,7 @@ public sealed partial class AudioPackStore
 		try
 		{
 			_lastFailure.TryRemove(Key(bookId, language), out _);
-			return await InstallGuardedAsync(bookId, language, pack, bytes, cancel, fetcher ?? _fetcher, replaceSameVersion, fits);
+			return await InstallGuardedAsync(bookId, language, pack, arriving, cancel, fetcher ?? _fetcher, replaceSameVersion, fits);
 		}
 		finally
 		{

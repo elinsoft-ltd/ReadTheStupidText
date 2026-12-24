@@ -33,8 +33,11 @@ public class ShelfRun
 
     public bool Ended { get; set; }
 
-    /// <summary>A book's text was swapped in while the run was live, so the language is planned again when it ends.</summary>
-    public bool PlanAgain { get; set; }
+    /// <summary>What was asked for while this run was live (Slice 720): a follow-up run answers it (<see cref="ShelfRunBook{TRun}.EndAndFollow"/>).</summary>
+    public ShelfAsks Asked { get; } = new();
+
+    /// <summary>Something was asked for while the run was live (a book, every book, a text swap), so the language is planned again when it ends.</summary>
+    public bool PlanAgain => Asked.Any;
 
     /// <summary>Set once the run has shown a state of its own.</summary>
     public bool Published { get; set; }
@@ -42,8 +45,83 @@ public class ShelfRun
     /// <summary>Ids of the books this run still has to fetch (set when it has planned; a book leaves it once handled).</summary>
     public HashSet<string> Pending { get; } = [];
 
+    /// <summary>
+    /// The run is done with this book (installed, no pack, or given up): in one step it leaves <see cref="Pending"/> and what was asked for it until now is answered. The follow-up run is still made
+    /// (Slice 720).
+    /// </summary>
+    public void Handled(string bookId)
+    {
+        Pending.Remove(bookId);
+        Asked.Answer(bookId);
+    }
+
     /// <summary>The run has worked out its plan (<see cref="Pending"/> is final once the fetch has filled it).</summary>
     public bool Planned { get; set; }
+
+    private TaskCompletionSource? _nap; // its own signal, safe without the caller's lock
+
+    /// <summary>The run waits before it tries the store listing again (Slice 720): nothing is on its way meanwhile.</summary>
+    public bool Napping => Volatile.Read(ref _nap) is { Task.IsCompleted: false };
+
+    /// <summary>Ends the wait before the next try, if there is one: somebody asked for a book now.</summary>
+    public void Wake() => Volatile.Read(ref _nap)?.TrySetResult();
+
+    /// <summary>Waits <paramref name="delay"/> before the next try, or until <see cref="Wake"/>; a cancel throws.</summary>
+    public async Task NapAsync(TimeSpan delay, CancellationToken cancel)
+    {
+        var nap = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _nap, nap);
+        using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        await Task.WhenAny(nap.Task, Task.Delay(delay, timer.Token));
+        timer.Cancel();
+        Volatile.Write(ref _nap, null);
+        cancel.ThrowIfCancellationRequested();
+    }
+}
+
+/// <summary>
+/// The books a live run was asked for after it may have planned without them (Slice 720): named ids, or every book. A book's ask is answered once the run has handled that book; asking again makes it
+/// count again. Answering never takes back the follow-up run (<see cref="Any"/>).
+/// </summary>
+public sealed class ShelfAsks
+{
+    private readonly HashSet<string> _books = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _answered = new(StringComparer.OrdinalIgnoreCase); // handled since the last ask for them
+    private bool _everyBook;
+
+    public bool Any => _everyBook || _books.Count > 0;
+
+    public bool Covers(string bookId) => (_everyBook || _books.Contains(bookId)) && !_answered.Contains(bookId);
+
+    /// <summary>Adds the named books, or every book when <paramref name="books"/> is null.</summary>
+    public void Add(IReadOnlyCollection<string>? books)
+    {
+        if (books is null)
+        {
+            _everyBook = true;
+            _answered.Clear();
+        }
+        else
+        {
+            _books.UnionWith(books);
+            _answered.ExceptWith(books);
+        }
+    }
+
+    public void Answer(string bookId) => _answered.Add(bookId);
+}
+
+/// <summary>Which book a run fetches next (Slice 720): the one just opened if it has not been started, else the next in plan order.</summary>
+public static class ShelfFetchOrder
+{
+    /// <summary>Removes and returns the next of <paramref name="left"/>, which is not empty.</summary>
+    public static T TakeNext<T>(List<T> left, Func<T, string> bookId, string? openedBook)
+    {
+        int index = Math.Max(0, left.FindIndex(pick => bookId(pick) == openedBook));
+        T next = left[index];
+        left.RemoveAt(index);
+        return next;
+    }
 }
 
 /// <summary>What <see cref="ShelfRunBook{TRun}.Begin"/> decided.</summary>
@@ -134,21 +212,44 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
         return true;
     }
 
-    /// <summary>A book's text was swapped in: a language with a live run is marked to plan again when that run ends (joining it would keep the old plan); returns false when there is no live run.</summary>
-    public bool MarkPlanAgain(string code)
+    /// <summary>
+    /// A request joined the language's live run and wants more than the run may have planned: the named <paramref name="books"/>, or every book (null). A follow-up run answers it; returns false
+    /// when there is no live run.
+    /// </summary>
+    public bool Ask(string code, IReadOnlyCollection<string>? books)
     {
         if (!_runs.TryGetValue(code, out TRun? live))
         {
             return false;
         }
 
-        live.PlanAgain = true;
+        live.Asked.Add(books);
         return true;
     }
+
+    /// <summary>A book's text was swapped in: a language with a live run plans again when that run ends (joining it would keep the old plan), for every book; returns false when there is no live run.</summary>
+    public bool MarkPlanAgain(string code) => Ask(code, books: null);
+
+    /// <summary>
+    /// Whether a run brings this book's pack (Slice 720): the live run still has to fetch it, or, for a pack the store has (<paramref name="expected"/>), it is working out its list or was asked for the
+    /// book, has not handled it since, and the follow-up that answers has not planned yet. A run that waits before its next try brings nothing. <paramref name="language"/> is in any form
+    /// (<c>en-GB</c>, or a book's own language the app has no words for): it is looked up as the runs are, by <see cref="BundledTranslations.Key"/>.
+    /// </summary>
+    public bool IsOnItsWay(string language, string? bookId, bool expected)
+    {
+        string code = BundledTranslations.Key(language);
+        return RunIncludes(code, bookId) || (expected && bookId is not null && (IsPlanning(code) || IsAskedFor(code, bookId)));
+    }
+
+    private bool IsAskedFor(string code, string bookId) =>
+        _runs.TryGetValue(code, out TRun? run) && run is { Ended: false, Napping: false } && run.Asked.Covers(bookId);
 
     /// <summary>Whether the live run for the language still has to fetch this book's pack. Only then does a book's status line show the run's progress.</summary>
     public bool RunIncludes(string code, string? bookId) =>
         bookId is not null && _runs.TryGetValue(code, out TRun? run) && !run.Ended && run.Pending.Contains(bookId);
+
+    /// <summary>Whether the language's live run is working out what to fetch. A run that waits before its next try is not (Slice 720).</summary>
+    public bool IsPlanning(string code) => _runs.TryGetValue(code, out TRun? run) && run is { Ended: false, Planned: false, Napping: false };
 
     /// <summary>The run's end: retires it and reports whether it had shown a state of its own (a quiet run that never showed anything leaves the earlier visible state alone).</summary>
     public ShelfRunEnd End(TRun run)
@@ -159,6 +260,27 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
         }
 
         return new ShelfRunEnd(true, run.Published);
+    }
+
+    /// <summary>
+    /// <see cref="End"/> and the start of the follow-up run as one step (Slice 720), so what was asked for is never without a run. The next run (quiet; the caller starts it) is null when nothing was
+    /// asked for, the run had already left the book (a cancel, a removal) or <paramref name="allowed"/> is false.
+    /// </summary>
+    public (ShelfRunEnd Ended, TRun? Next) EndAndFollow(TRun run, bool allowed, Func<Task, TRun> create)
+    {
+        ShelfRunEnd ended = End(run);
+        TRun? next = ended.Retired && run.PlanAgain ? Begin(run.Code, visible: false, allowed, create).Run : null;
+        return (ended, next);
+    }
+
+    /// <summary>
+    /// The language's run is replaced by a fresh quiet one in one step (Slice 720: it left the family set, but an opened book is written in it), so a read that waits never finds it without a run. The
+    /// caller cancels the stopped run after leaving the lock and starts the next, which is null when <paramref name="allowed"/> is false.
+    /// </summary>
+    public (TRun? Stopped, TRun? Next) Restart(string code, bool allowed, Func<TRun?, Task, TRun> create)
+    {
+        TRun? stopped = TryGet(code, out TRun? live) && Retire(live!) ? live : null;
+        return (stopped, Begin(code, visible: false, allowed, previous => create(stopped, previous)).Run);
     }
 
     /// <summary>The state a published run leaves behind when it ends: an active one goes idle (keeping its "no audio" and "failed" lines), any other stays.</summary>
