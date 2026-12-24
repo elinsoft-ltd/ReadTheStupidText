@@ -55,9 +55,30 @@ public sealed class PackExpectationTests
     }
 
     [Fact]
-    public void The_books_own_language_is_never_expected_even_when_a_listing_lists_a_pack_for_it()
+    public void The_books_own_language_is_expected_only_when_a_listing_lists_a_pack_for_it()
     {
-        Assert.Equal(PackExpectationKind.NotExpected, PackExpectation.For(Listed("en"), false, true, "en", "en", "fa"));
+        // Slice 720 D2: a family of Farsi with an English book; the listing decides, and with none known nothing is promised.
+        Assert.Equal(PackExpectationKind.Expected, PackExpectation.For(Listed("en"), false, true, "en", "en", "fa"));
+        Assert.Equal(PackExpectationKind.NotExpected, PackExpectation.For(Listed("fa"), false, true, "en", "en", "fa"));
+        Assert.Equal(PackExpectationKind.NotExpected, PackExpectation.For(null, false, true, "en", "en", "fa"));
+        Assert.Equal(PackExpectationKind.NotExpected, PackExpectation.For(null, true, true, "en", "en", "fa"));
+    }
+
+    [Fact]
+    public void An_own_language_pack_this_reader_cannot_read_is_not_expected()
+    {
+        StoreItem listed = Listed("en");
+        AudioPackInfo newer = listed.Audio!["en"] with { Schema = new BookSchema(ReaderSchema.Version + 1, []) };
+
+        Assert.Equal(PackExpectationKind.NotExpected, PackExpectation.For(listed with { Audio = new Dictionary<string, AudioPackInfo> { ["en"] = newer } }, false, true, "en", "en", "fa"));
+    }
+
+    [Fact]
+    public void A_pack_that_did_not_fit_the_text_on_the_phone_is_not_expected()
+    {
+        // Slice 720 D3: the page must not say "getting the voice" or "failed" for a pack the app threw away.
+        Assert.Equal(PackExpectationKind.NotExpected, PackExpectation.For(Listed("fa"), false, true, "fa", "en", Main, packRejected: true));
+        Assert.Equal(PackExpectationKind.NotExpected, PackExpectation.For(Listed("en"), false, true, "en", "en", "fa", packRejected: true));
     }
 
     [Theory]

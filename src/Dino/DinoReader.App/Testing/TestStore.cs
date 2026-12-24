@@ -29,6 +29,9 @@ internal enum TestStoreMode
 #if DEBUG
 /// <summary>Slice 641: the sound pack the test store lists for one book on request, with its reader fields.</summary>
 internal sealed record TestPackSchema(string Stem, string Language, BookSchema Schema);
+
+/// <summary>Slice 720 D1: a sound pack file on the phone that the test store lists for one book on request.</summary>
+internal sealed record TestListedPack(string Stem, string Language, AudioPackInfo Pack);
 #endif
 
 /// <summary>
@@ -433,6 +436,12 @@ internal static class TestStore
 		{
 			packs[set.Language] = FixtureListing(stem) with { Schema = set.Schema };
 		}
+
+		// Slice 720 D1: the pack with the book's real texts that the list-audio-pack hook lists.
+		if (_listedPack is { } listed && listed.Stem == stem)
+		{
+			packs[listed.Language] = listed.Pack;
+		}
 #endif
 
 		return packs.Count > 0 ? packs : null;
@@ -467,6 +476,11 @@ internal static class TestStore
 
 	/// <summary>Slice 641: sets (or with null clears) the sound pack the <c>store-pack-schema</c> hook lists.</summary>
 	public static void ListPackSchema(TestPackSchema? packSchema) => _packSchema = packSchema;
+
+	private static TestListedPack? _listedPack;
+
+	/// <summary>Slice 720 D1: sets (or with null clears) the sound pack the <c>list-audio-pack</c> hook lists.</summary>
+	public static void ListPack(TestListedPack? pack) => _listedPack = pack;
 #endif
 
 	// A pack of one clip for the book in AudioLanguage, built in memory (manifest v3 + a 4-byte clip), so the real pack store's size check, unzip, completeness check and rename all run.

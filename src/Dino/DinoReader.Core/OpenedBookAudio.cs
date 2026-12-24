@@ -1,0 +1,39 @@
+using System.Collections.Concurrent;
+
+namespace DinoReader.Core;
+
+/// <summary>
+/// The books opened in this launch and the language each is written in (Slice 720 D2). Audio follows the family's languages for the whole shelf (Slice 267); an opened book also asks for the pack of its own
+/// language, for that one book only, and keeps asking on every later pass (the hourly retry, the app return) until the pack is in. Thread-safe.
+/// </summary>
+public sealed class OpenedBookAudio
+{
+    private readonly ConcurrentDictionary<string, string> _own = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The book was opened; <paramref name="ownLanguage"/> is the language it is written in.</summary>
+    public void Opened(string bookId, string ownLanguage) => _own[bookId] = BundledTranslations.Key(ownLanguage);
+
+    /// <summary>The language an opened book is written in; null for a book not opened in this launch.</summary>
+    public string? OwnLanguageOf(string bookId) => _own.GetValueOrDefault(bookId);
+
+    /// <summary>Whether <paramref name="bookId"/> was opened and <paramref name="language"/> is its own.</summary>
+    public bool AsksFor(string bookId, string language) => _own.TryGetValue(bookId, out string? own) && own == BundledTranslations.Key(language);
+
+    /// <summary>Whether some opened book is written in <paramref name="language"/>.</summary>
+    public bool AnyAsksFor(string language) => _own.Values.Contains(BundledTranslations.Key(language));
+
+    /// <summary>The languages one opened book needs sound in: the family's, then its own when the family does not have it.</summary>
+    public static IReadOnlyList<string> LanguagesOf(IEnumerable<string> family, string ownLanguage) =>
+        [.. family.Append(BundledTranslations.Key(ownLanguage)).DistinctBy(BundledTranslations.Key)];
+
+    /// <summary>The languages a pass runs in: the family's, then the own language of each opened book that still needs its pack (<paramref name="stillNeeded"/>: book id, language).</summary>
+    public IReadOnlyList<string> RunLanguages(IEnumerable<string> family, Func<string, string, bool> stillNeeded) =>
+        [.. family.Concat(_own.Where(book => stillNeeded(book.Key, book.Value)).Select(book => book.Value)).DistinctBy(BundledTranslations.Key)];
+
+    /// <summary>The shelf books a run in <paramref name="language"/> may fetch: all of them for a family language, else only the opened books written in it.</summary>
+    public ISet<string> ShelfFor(string language, IEnumerable<string> family, ISet<string> shelf)
+    {
+        string key = BundledTranslations.Key(language);
+        return family.Any(member => BundledTranslations.Key(member) == key) ? shelf : shelf.Where(id => AsksFor(id, key)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+}

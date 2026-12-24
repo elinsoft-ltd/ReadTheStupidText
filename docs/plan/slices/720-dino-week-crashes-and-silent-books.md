@@ -134,14 +134,31 @@
 - [ ] **C3.** Tests: a read opened during a download waits and then plays premade; a read with no network does not wait. A scripted phone flow opens a book right after a clean first run.
 
 **D. Packs the app never asks for**
-**Touches, part D:** `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
+**Touches, part D:** `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackFit.cs` (over 20 lines), `src/Dino/DinoReader.Core/OpenedBookAudio.cs` (over 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/PackFitCheck.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.PackNoAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/test-run-checks.ps1` (over 20 lines), `tools/phone/checks/pack-no-ask.ps1` (over 20 lines), `tools/phone/checks/_packnoask.ps1` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
 **Waits for:** none
 
-- [ ] **D1.** Probe: on the S21 dev app, reproduce causes 2, 4 and 5 one at a time (a staged update, an English book opened with no `en` pack, a cancelled download) and write which give `no_pack` and whether a reopen repairs it.
-- [ ] **D2.** Opening a book fetches the pack of the book's own language too, and keeps it on the hourly retry.
-- [ ] **D3.** A book whose text is behind holds back only the pack that needs the new text; a pack that matches the text on the phone is fetched and played. A `skipped_schema` update no longer holds the other languages.
-- [ ] **D4.** A download that was cancelled by the app (not by a grown-up's Cancel) is retried at the next open of the book.
-- [ ] **D5.** Tests for D2 to D4, each failing on today's code.
+- [x] **D1.** Probe: on the S21 dev app, reproduce causes 2, 4 and 5 one at a time (a staged update, an English book opened with no `en` pack, a cancelled download) and write which give `no_pack` and whether a reopen repairs it.
+- [x] **D2.** Opening a book fetches the pack of the book's own language too, and keeps it on the hourly retry.
+- [x] **D3.** A book whose text is behind holds back only the pack that needs the new text; a pack that matches the text on the phone is fetched and played. A `skipped_schema` update no longer holds the other languages.
+- [x] **D4.** A download that was cancelled by the app (not by a grown-up's Cancel) is retried at the next open of the book.
+- [x] **D5.** Tests for D2 to D4, each failing on today's code.
+
+*Probe result (D1), S21 dev app, unfixed app code, 2026-12-24 06:54 to 06:58 UTC, check `tools/phone/checks/pack-no-ask.ps1`:*
+
+| Cause | First open | Reopened after 30 s |
+|---|---|---|
+| 4: English book, no `en` pack on the phone | `no_pack`, no pack asked for, silent | the same: not repaired |
+| 2: text behind the store (made by a refused `skipped_schema` update), `sv` pack missing | `no_pack`, no pack asked for, silent | the same: not repaired |
+| 5: `sv` download cancelled by the app (its language left the list), language chosen again | pack asked for, installed, voice | voice |
+
+- Causes 2 and 4 are real and a reopen does not repair them. Cause 5 repairs itself at the next open on today's code. By the code, the open-book retry skips a cancelled pack only in the book's own language (D2) or when the text is behind (D3).
+- Not probed: a book behind because a normal update is staged or its text fetch failed; the code holds its packs at the same line (`ShelfAudioPlan.cs:84`).
+
+*How it is built (part D), decided from the probe and the code, 2026-12-24:*
+
+- D2: the own language counts as expected only when a known listing has a pack in it that this reader can read; with no listing, or none listed, it stays "not expected", so no false "getting the voice" or "failed" message.
+- D3: the listing does not say which text a pack is made for; only the downloaded manifest does (its text hashes). So for a book whose text is behind and that has no pack in the language, the pack is fetched and its manifest is checked against the text on the phone before it is installed. It fits: installed and played. It does not fit: thrown away, and not fetched again until the pack version or the phone's text changes. A pack already installed is kept and not replaced while the text is behind.
+- D4: no code change unless a failing case is found; a test pins that a download cancelled by the app is asked for again at the next open, and a grown-up's Cancel is not. This test cannot fail on today's code for a family language (D5's "each failing" does not hold for it).
 
 **E. Know why an app ended**
 **Touches, part E:** `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
