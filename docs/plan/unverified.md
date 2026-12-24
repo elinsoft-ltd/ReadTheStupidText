@@ -52,10 +52,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] On a Store install, a native access violation gives an `unclean_exit` row with the last screen. Only a forced end was run (on the VM, where nothing may be kept).
 - [session] On a Store install, sign-out, shutdown and an in-app Store update give no false unclean exit.
 - [session] The registration of `WindowsSystemLog` in `MobileSharedServices.Windows.cs` has no unit test; it was only compiled and started on the VM.
-- [session] The Worker change and the privacy page are not live from this merge: it carries the skip marker, which Workers Builds skips, so they wait for the next Workers Builds run of `main`.
+- [phone] iOS: compiled only; the `pack-no-ask` behaviour on an iPhone or simulator is untried.
+- [phone] Saving the story languages during an opened book's own-language download on a device: only `OpenedBookAudio.DroppedBy` has a unit test, the wiring in `ShelfAudioPacks` has none.
+- [phone] A book behind because a normal update is staged or its text fetch failed: the device run made it behind through a refused `skipped_schema` update only.
+- [session] `src/Dino/DinoReader.App/Testing/TestStore.cs` `FixtureListing` lists the fixture pack without a reader schema (only the `store-pack-schema` and `list-audio-pack` hooks set one), so other Debug flows that expect a test-store pack are probably broken since reader schema 2. Not checked.
+- [session] The Worker's `not_fitting` outcome is not live from this merge (skip marker): it waits for the next Workers Builds run of `main`.
 
 ### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9 ([slice](slices/717-dino-chinese-narration-missing-on-older-apps.md))
-- [session] Part A: after the Worker deploy, in the live `/api/stories` `zh` is within the first 20 `audio` keys of every book, and every book still lists all 21 languages.
 - [phone] Parts A and B: once part A is live, a `dino-v1.148.0` debug build (S21, dev app only, clean first run, Chinese picked) downloads and plays the `zh` pack of The Three Little Pigs. The cause has not been reproduced on a device.
 - [session] A week after the deploy, Ninjalog: `index=dino_usage language=zh name=audio_pack_download detail=done` has rows again on versions below 1.149.9, and new sessions have no `detail="premade_audio:no_pack" language=zh`.
 - [session] Part B: the report of languages cut at a limit can only fire above 50 listed languages; read `dino_usage` for it when the language count nears 50.

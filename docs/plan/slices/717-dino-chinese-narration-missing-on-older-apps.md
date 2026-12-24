@@ -1,7 +1,7 @@
 ### Slice 717 — Dino: Chinese books play with no voice on every app older than 1.149.9
 **Product:** Dino
 
-*Built 2026-12-24: part A merged as PR #2438 (8593ef3df), part B as PR #2439 (a96e25f35), part C as PR #2440 (b96183dc8). The Worker and website change (parts A and C) is not live: it deploys with the next merge to `main` without the skip-CI marker. The app change goes out with the batched release. Open checks are in `docs/plan/unverified.md`.*
+*Built 2026-12-24: part A merged as PR #2438 (8593ef3df), part B as PR #2439 (a96e25f35), part C as PR #2440 (b96183dc8). The Worker and website change (parts A and C) is live: the Worker is deployed from 77f1e200b (read 2026-12-24: `zh` is 20th of 21 audio languages in all 23 books of `/api/stories`). The app change goes out with the batched release. Open checks are in `docs/plan/unverified.md`.*
 
 **Untried:** the cause is read from the code and the live list; it has not been reproduced on a device.
 
@@ -60,7 +60,7 @@
 **Live before the change** (read 2026-12-24 from `https://dinoreader.sirous.uk/api/stories`): 23 books, each with 21 `audio` languages, `zh` at place 21 in every one.
 
 **Not yet verified:**
-- `[session]` After the Worker deploy: in the live `/api/stories`, `zh` is within the first 20 `audio` keys of every book, and every book still lists all 21 languages. A merge marked skip-CI does not deploy the Worker (Workers Builds skips it), so this waits for the next Workers Builds run of `main`.
+- Met, read live 2026-12-24 from `https://dino.elinsoft.co.uk/api/stories`: 23 books, 21 `audio` languages each, `zh` at place 20 in every one.
 - `[phone]` S21, dev app only: a `dino-v1.148.0` debug build, clean first run, Chinese picked, downloads the `zh` pack of The Three Little Pigs and plays, once part A is live. Not run on 2026-12-24, neither before nor after: no debug build with the limit of 20 was in the build cache (all three cached ones have 40), and the session was not allowed to make a second worktree to build one. The cause is therefore still not reproduced on a device.
 - `[session]` The Ninjalog check of the week after (last line of Verification).
 
