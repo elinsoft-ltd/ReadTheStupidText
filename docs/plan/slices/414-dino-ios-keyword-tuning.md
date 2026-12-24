@@ -7,7 +7,7 @@
 - Park note (night 2026-12-08-0824, parked twice again with the same reason; moved back to planned by that night's feedback loop): outside: starts after 2026-12-22 (today 2026-12-08); needs an App Store Connect analytics credential and an owner-asked iOS submission.
 - Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.
 
-*Parked 2026-12-24: outside: the owner signs in to App Store Connect in Chrome (left: items 1 and 2). Read 2026-12-24 10:48Z in Chrome: `/apps/6825053435/analytics` and `/distribution` both redirect to the sign-in page (`authResult=FAILED`); nothing was typed. ASC API with the Sales key: `analyticsReportRequests` answered 200 with 0 report requests (the 403 above was the App Manager key); only an Admin key can create a report request, and none was created. Open risk: Apple's documented App Analytics [filters](https://developer.apple.com/help/app-store-connect-analytics/reference/filters-and-dimensions) have no search-term dimension, so check that first once signed in; if there is none, item 2 needs another basis.*
+**Unparked 2026-12-24** (owner: "I've signed in to app sotre. unpark 654 and 414"). App Analytics opens in the owner's Chrome. The park note of the same day is superseded; its open risk is confirmed: neither the breakdown list nor the filter list for Impressions has a search term (offered: Device, Platform Version, Product Page, Page Type, Region, Territory, Source Type, App Referrer, Web Referrer, Campaign). API facts from that note that still hold: `analyticsReportRequests` answers the Sales key 200 with 0 report requests, and only an Admin key can create one.
 
 Source: phone scope "Dino: store name, subtitle and keywords that parents search for" (2026-11-18), milestone 4 — https://drive.google.com/file/d/1pSYzLLe3EkJs7rU6VWhTJ6reKgFn_QZ5/view?usp=drivesdk
 
@@ -51,11 +51,27 @@ Starts 4 weeks after Slice 412's English App Store name and subtitle go live; fi
 
 ## Work items
 
-1. [ ] Read App Store Connect search impressions and the search terms that brought views, GB and US
+1. [x] *(done 2026-12-24, see "Before figures" below; search terms are not available in App Analytics)* Read App Store Connect search impressions and the search terms that brought views, GB and US
    (App Analytics, https://appstoreconnect.apple.com/apps/6825053435/distribution as the app's page; through the
    App Store Connect API where it can). Record these "before" impressions, with their date range, in this file.
-2. [ ] Swap the keyword-field words that brought nothing for terms from the Slice 412 popularity table; keep 100 bytes
+2. [ ] *(2026-12-24: "words that brought nothing" cannot be read, Apple shows no per-term figures. The Slice 412 table gives no swap either: the name, subtitle and keyword field together already hold the words of every phrase in it. So first find another basis for a swap, or close this item with "no change" and that reason; never guess a swap.)* Swap the keyword-field words that brought nothing for terms from the Slice 412 popularity table; keep 100 bytes
    and no word repeated from the name or subtitle. Only the keyword field changes (name and subtitle stay). Write the new
    line in `docs/store-listings/dino/appstore.md`, marked not pushed.
 3. Moved 2026-12-23 to a *Watch* line (index, *Outstanding work*): push with the next owner-asked iOS version
    submission, read back equal, then record the "after" impressions here.
+
+## Before figures (item 1)
+
+Read 2026-12-24 in App Analytics (owner's Chrome): Impressions, Source Type "App Store Search", last 90 days, 2026-09-25 to 2026-12-23. The first counted day is 2026-11-16; the new name went live 2026-11-24.
+
+| Territory | Search impressions |
+| --- | --- |
+| All | 13,013 (all sources: 13,313) |
+| Saudi Arabia | 4,593 |
+| United States | 2,771 |
+| Denmark | 1,771 |
+| United Kingdom | 202 |
+
+- **Spike:** 2026-12-01 to 2026-12-04 holds 7,989 of the 13,013 (5,272 on 2026-12-02); cause not looked into. Compare "after" figures with the quiet days, never with the total.
+- **Quiet baseline, all territories:** 2026-12-09 to 2026-12-23, 2,758 search impressions in 15 days, about 184 a day.
+- The daily figures were not split by territory, so there is no quiet GB or US baseline yet: read it with the same filter plus Territory when the "after" figures are read (the dates stay readable).
