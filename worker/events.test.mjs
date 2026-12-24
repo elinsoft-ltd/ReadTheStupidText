@@ -356,7 +356,7 @@ test("Dino takes the notify_ask count about no book, with a closed where:answer 
 });
 
 test("Dino takes the title and ending counts about a book, with closed two-part details (Slice 486)", () => {
-  for (const detail of ["title:shown", "title:record", "title:stop", "title:record_again", "title:play", "title:next", "title:skip", "title:done", "title:back", "ending:use_dino", "ending:undo", "ending:recorded"]) {
+  for (const detail of ["title:shown", "title:record", "title:stop", "title:record_again", "title:play", "title:play_old", "ending:keep_old", "title:next", "title:skip", "title:done", "title:back", "ending:use_dino", "ending:undo", "ending:recorded"]) {
     assert.notEqual(parseEvent({ ...shelfEvent, name: "record_line", detail }), null, detail);
   }
   for (const detail of ["", "title", "title:tap", "now_story:shown", "page:skip", "title:skip:x", "skip:title"]) {

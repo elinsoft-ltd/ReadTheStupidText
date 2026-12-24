@@ -285,6 +285,8 @@ public static class UsageDetail
     public const string LineStop = "stop";
     public const string LineRecordAgain = "record_again";
     public const string LinePlay = "play";
+    public const string LinePlayOld = "play_old";
+    public const string LineKeepOld = "keep_old";
     public const string LineNext = "next";
     public const string LineSkip = "skip";
     public const string LineDone = "done";

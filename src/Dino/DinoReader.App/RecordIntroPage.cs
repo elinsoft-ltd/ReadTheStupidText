@@ -847,7 +847,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		}
 
 		_bottom.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)];
-		bool canListen = canStart && RecordSplitWalk.Recorded(story, book, _choice.Mode, _choice.Ticked, _language).Count > 0; // nothing recorded in this scope: Listen would do nothing
+		bool canListen = canStart && (RecordSplitWalk.Recorded(story, book, _choice.Mode, _choice.Ticked, _language).Count > 0 || RecordLines.AnyRecorded(story, _language)); // nothing recorded in this scope, no title and no ending: Listen would do nothing
 		_bottom.Add(OutlinedButton(AppResources.Record_Listen, ListenId, canListen, () => ListenAsync(story, book)), 0, 0);
 		bool allDone = canStart && CachedPieces() is { Count: > 0 } cut && RecordSplitWalk.FirstUnrecorded(story, cut) < 0;
 		_bottom.Add(StartButton(allDone ? AppResources.Record_Again : AppResources.Record_Rest, RestId, canStart, () => StartAsync(story, book, resume: !allDone), OutlinedLabelSize), 1, 0);

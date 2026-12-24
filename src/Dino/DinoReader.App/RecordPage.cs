@@ -780,6 +780,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		return _busy.RunAsync(async () =>
 		{
+			CountLine(UsageDetail.LineBack); // Slice 486: a swipe leaves the title or ending step the way Back does
 			await CommitTakeAsync();
 			await GoToAsync(_index - 1);
 		});
@@ -1106,6 +1107,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		if (_take is { } take)
 		{
+			CountLine(UsageDetail.LineKeepOld);
 			StopPlayback();
 			TryDelete(take.Path);
 			_take = null;
@@ -1142,6 +1144,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private Task PlayOldTakeAsync()
 	{
+		CountLine(UsageDetail.LinePlayOld);
 		if (_playing != Playing.None)
 		{
 			StopPlayback();

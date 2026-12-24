@@ -249,7 +249,7 @@ public sealed class RecordTitleEndingTests : IDisposable
         string source = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
         string[] actions =
         [
-            UsageDetail.LineShown, UsageDetail.LineRecord, UsageDetail.LineStop, UsageDetail.LineRecordAgain, UsageDetail.LinePlay, UsageDetail.LineNext, UsageDetail.LineSkip,
+            UsageDetail.LineShown, UsageDetail.LineRecord, UsageDetail.LineStop, UsageDetail.LineRecordAgain, UsageDetail.LinePlay, UsageDetail.LinePlayOld, UsageDetail.LineKeepOld, UsageDetail.LineNext, UsageDetail.LineSkip,
             UsageDetail.LineDone, UsageDetail.LineBack, UsageDetail.LineUseDino, UsageDetail.LineUndo, UsageDetail.LineRecorded,
         ];
         Assert.Contains($"RECORD_LINES = {Listed(UsageDetail.LineTitle, UsageDetail.LineEnding)}", source);
@@ -267,7 +267,9 @@ public sealed class RecordTitleEndingTests : IDisposable
     [InlineData("LineShown", "private void CountLineShown()")]
     [InlineData("LineStop", "private Task StopByButtonAsync()")]
     [InlineData("LineDone", "private Task LeaveByButtonAsync(bool toCaller)")]
-    [InlineData("LineBack", "private Task LeaveByButtonAsync(bool toCaller)")]
+    [InlineData("LineBack", "private Task LeaveByButtonAsync(bool toCaller)", 2)] // the header's Back, and the swipe back of "Listen and change"
+    [InlineData("LinePlayOld", "private Task PlayOldTakeAsync()")]
+    [InlineData("LineKeepOld", "private Task KeepOldAsync()")]
     [InlineData("LineRecord", "private async Task StartRecordingAsync()")]
     [InlineData("LineRecordAgain", "private async Task StartRecordingAsync()")]
     [InlineData("LineSkip", "SkipAsync()")]
@@ -276,20 +278,38 @@ public sealed class RecordTitleEndingTests : IDisposable
     [InlineData("LineUseDino", "private async Task GiveBackToDinoAsync()")]
     [InlineData("LineUndo", "private async Task RestoreClipAsync()")]
     [InlineData("LineRecorded", null)]
-    public void The_Record_screen_counts_each_button_of_a_line_once_in_its_own_handler(string action, string? handler)
+    public void The_Record_screen_counts_each_button_of_a_line_once_in_its_own_handler(string action, string? handler, int places = 1)
     {
         string page = AppSource("RecordPage.cs");
         string count = $"UsageDetail.{action}";
         int at = page.IndexOf(count + ")", StringComparison.Ordinal) is var direct and >= 0 ? direct : page.IndexOf(count + " ", StringComparison.Ordinal);
 
         Assert.True(at >= 0, count);
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(page, $@"UsageDetail\.{action}\b"));
+        Assert.Equal(places, System.Text.RegularExpressions.Regex.Count(page, $@"UsageDetail\.{action}\b"));
         if (handler is not null)
         {
             int start = page.LastIndexOf(handler, at, StringComparison.Ordinal);
             Assert.True(start >= 0, handler);
             Assert.DoesNotContain("\n\t}", page[start..at]); // still inside that method
         }
+    }
+
+    [Fact]
+    public void The_swipe_back_of_Listen_and_change_is_counted_as_back()
+    {
+        string page = AppSource("RecordPage.cs");
+        int start = page.IndexOf("private Task SwipeBackAsync()", StringComparison.Ordinal);
+        string swipe = page[start..page.IndexOf("\n\t}", start, StringComparison.Ordinal)];
+
+        Assert.Contains("CountLine(UsageDetail.LineBack)", swipe);
+    }
+
+    [Fact]
+    public void Listen_and_change_opens_for_a_book_with_only_a_recorded_title_or_ending()
+    {
+        string canListen = AppSource("RecordIntroPage.cs").Split('\n').Single(line => line.Contains("bool canListen ="));
+
+        Assert.Contains("RecordLines.AnyRecorded(story, _language)", canListen); // the walk of the book's own pieces leaves the two lines out
     }
 
     [Fact]

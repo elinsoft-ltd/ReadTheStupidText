@@ -83,7 +83,7 @@ name: Record only the character's words and read the book back
     id: RecordSkip
     waitToSettleTimeoutMs: 300
 # Line 1: only Pip's words, never the narration of the same sentence.
-- assertVisible:".*Yay! Now I can play all day!.*"
+- assertVisible: ".*Yay! Now I can play all day!.*"
 - assertNotVisible: ".*Pip was in a big hurry.*"
 - tapOn:
     id: RecordButton

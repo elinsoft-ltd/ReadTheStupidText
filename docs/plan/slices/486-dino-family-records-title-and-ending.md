@@ -81,3 +81,13 @@ New strings (all languages; language rule, `src/Dino/DinoReader.App/CLAUDE.md`; 
 #### Not yet verified
 
 #### Follow-ups
+
+#### From review
+
+Small findings of `reviews/486-high.md`, listed here and left as they are:
+
+- Small 4: title said again when a recorded page 1 fails while paused and the user taps Play. Needs a corrupt recording plus a pause in the same instant.
+- Small 5: dropped spaces (`inPage =StoryRecordings`, `UseDinoInk=`, the shot-195 row of `screenshot-frames.json`). Formatting only.
+- Small 6: a book update that rewords a translated title keeps family clips that say the old name. Nothing shipping is known to reword a translated title now.
+- Small 7: `HasFamilyLine` now restarts a voiced read when the screen text arrives, which can say the title again. Reach unconfirmed, bundled translations are normally instant.
+- Small 8: a book fully recorded before this slice (or one whose ending was passed with Skip) gets the new step only by walking "Record again" through every line. The slice does not say how such a book adds them.
