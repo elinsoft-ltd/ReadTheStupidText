@@ -1,36 +1,19 @@
 // Slice 354 items 4 and 7, Slice 633 item 18: reruns the jobs of a failed run that no hosted runner ever took.
-// A run that newer runs replace is left alone ("newer": same workflow and branch, higher run number):
-// - a pull_request run when any newer pull_request run exists;
-// - a release-* run (any event, a newer run of any event) when a newer run waits in this run's concurrency group (the rerun
-//   would cancel it), or newer runs already succeeded in every job this run got no runner for, or this run has published
-//   nothing and a newer run is unfinished or has published. A published release whose upload got no runner is still retried
-//   while the newer runs have not shipped it.
-// Every other run is never skipped.
+// A pull request run is left alone when a newer pull request run of the same workflow and branch exists: its rerun would take
+// the concurrency slot and cancel the newer one, which covers the same changes. No other run is checked against newer runs.
+// How many attempts a run gets (release-* once) is the workflow's `if`, not this script.
 // Run by rerun-no-runner.yml with RUN_ID, RUN_ATTEMPT, GH_REPO and GH_TOKEN; prints and writes what it did to the step summary.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
 
 const CANCELLED = 'cancelled';
-const SUCCESS = 'success';
-const FINE_CONCLUSIONS = [SUCCESS, 'skipped', null];
+const FINE_CONCLUSIONS = ['success', 'skipped', null];
 const PULL_REQUEST = 'pull_request';
-const RELEASE_WORKFLOW_PREFIX = 'release-';
-const PUBLISH_JOB_PREFIX = 'release-publish';
-const PENDING = 'pending';
-const COMPLETED = 'completed';
-const DISPATCH = 'workflow_dispatch';
-const FIX_MERGE_MARK = '/fix/';
 const GH_MAX_BUFFER_BYTES = 1 << 26;
 
-/** GitHub cancels a job no runner took after about 15 minutes; one displaced by a newer job ends sooner. */
-const MIN_NO_RUNNER_WAIT_MS = 14 * 60 * 1000;
-
-const endedWithoutAStep = (job) => job.conclusion === CANCELLED && job.steps.length === 0;
-
-/** A job that ended `cancelled` with no step run, after waiting as long as a job no runner takes. */
-export const isNoRunner = (job) => endedWithoutAStep(job)
-    && Date.parse(job.completed_at) - Date.parse(job.created_at) >= MIN_NO_RUNNER_WAIT_MS;
+/** A job that ended `cancelled` with no step run never got a runner. */
+export const isNoRunner = (job) => job.conclusion === CANCELLED && job.steps.length === 0;
 
 /** The no-runner jobs, and the other jobs that did not succeed (failed, or cancelled after running a step). */
 export function splitJobs(jobs) {
@@ -63,85 +46,38 @@ export function planRerun(runId, jobs) {
     };
 }
 
-const readJobPages = (gh, path) => JSON.parse(gh(['api', '--paginate', '--slurp', path])).flatMap((page) => page.jobs);
-
-// A job a rerun did not repeat keeps its `completed_at` but gets the new attempt's `created_at`.
-const isCarriedOver = (job) => endedWithoutAStep(job) && Date.parse(job.completed_at) < Date.parse(job.created_at);
-
-const firstCreatedAt = (job, records) => records
-    .filter((record) => record.name === job.name && record.completed_at === job.completed_at)
-    .map((record) => record.created_at)
-    .sort()[0] ?? job.created_at;
-
-/** The jobs of the attempt that just finished; a carried-over one gets the `created_at` of the attempt it ran in. */
+/** The jobs of the attempt that just finished, from every page of the jobs API. */
 export function readJobs({ repo, runId, attempt }, gh) {
-    const jobs = readJobPages(gh, `repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs`);
-    if (!jobs.some(isCarriedOver)) return jobs;
-    const records = readJobPages(gh, `repos/${repo}/actions/runs/${runId}/jobs?filter=all`);
-    return jobs.map((job) => (isCarriedOver(job) ? { ...job, created_at: firstCreatedAt(job, records) } : job));
+    const pages = JSON.parse(gh(['api', '--paginate', '--slurp', `repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs`]));
+    return pages.flatMap((page) => page.jobs);
 }
 
-/** The `candidates` of the same workflow and branch as `run` with a higher run number, newest first. */
-function newerRuns(run, candidates) {
-    return candidates
-        .filter((other) => other.workflow_id === run.workflow_id
-            && other.head_branch === run.head_branch
-            && other.run_number > run.run_number)
-        .sort((a, b) => b.run_number - a.run_number);
+/** The newest of `candidates` that replaces the pull request `run` (same workflow, branch and event, higher run number), or null. */
+function findSuperseding(run, candidates) {
+    const newer = candidates.filter((other) => other.workflow_id === run.workflow_id
+        && other.head_branch === run.head_branch
+        && other.event === run.event
+        && other.run_number > run.run_number);
+    return newer.sort((a, b) => b.run_number - a.run_number)[0] ?? null;
 }
 
-const describeRun = (run) => `${run.id} (number ${run.run_number}, ${run.event} on ${run.head_branch})`;
-
-const hasPublished = (jobs) => jobs.some((job) => job.conclusion === SUCCESS && job.name.startsWith(PUBLISH_JOB_PREFIX));
-
-// Mirrors the release workflows' `concurrency.group` (one branch is assumed; `contains` there ignores case).
-function concurrencyGroup(run) {
-    if (run.event === DISPATCH) return DISPATCH;
-    return run.head_commit.message.toLowerCase().includes(FIX_MERGE_MARK) ? `fix-${run.head_sha}` : 'push';
-}
-
-/** Why release `run` is not rerun, or null. `newer` is newest first; their jobs are read only until one settles it. */
-function releaseSkipReason(run, jobs, newer, readRunJobs) {
-    const group = concurrencyGroup(run);
-    const pending = newer.find((other) => other.status === PENDING && concurrencyGroup(other) === group);
-    if (pending) return `the newer run ${describeRun(pending)} is waiting in the concurrency group and a rerun would cancel it`;
-    const unpublished = !hasPublished(jobs);
-    const unfinished = unpublished && newer.find((other) => other.status !== COMPLETED);
-    if (unfinished) return `this run has published nothing and the newer run ${describeRun(unfinished)} is not completed`;
-    const missed = splitJobs(jobs).noRunner.map((job) => job.name);
-    const uncovered = new Set(missed);
-    for (const other of newer) {
-        const newerJobs = readRunJobs(other);
-        newerJobs.filter((job) => job.conclusion === SUCCESS).forEach((job) => uncovered.delete(job.name));
-        if (uncovered.size === 0) return `newer runs, down to ${describeRun(other)}, already succeeded in ${missed.join(', ')}`;
-        if (unpublished && hasPublished(newerJobs)) return `this run has published nothing and the newer run ${describeRun(other)} has published`;
-    }
-    return null;
-}
-
-/** Reads the run and the newer runs that can replace it; why it is not rerun, or null. */
-function readSkipReason({ repo, runId }, jobs, gh) {
+/** Reads the run and, for a pull request run, the newest runs like it; the run that supersedes it, or null. */
+function readSuperseding({ repo, runId }, gh) {
     const run = JSON.parse(gh(['api', `repos/${repo}/actions/runs/${runId}`]));
-    const isRelease = run.name.startsWith(RELEASE_WORKFLOW_PREFIX);
-    if (!isRelease && run.event !== PULL_REQUEST) return null;
-    const filter = isRelease ? { per_page: '100' } : { event: run.event, per_page: '20' };
-    const query = new URLSearchParams({ branch: run.head_branch, ...filter });
+    if (run.event !== PULL_REQUEST) return null;
+    const query = new URLSearchParams({ branch: run.head_branch, event: run.event, per_page: '20' });
     const listed = JSON.parse(gh(['api', `repos/${repo}/actions/workflows/${run.workflow_id}/runs?${query}`]));
-    const newer = newerRuns(run, listed.workflow_runs);
-    if (isRelease) return releaseSkipReason(run, jobs, newer, (other) => readJobPages(gh, `repos/${repo}/actions/runs/${other.id}/jobs`));
-    const superseding = newer.find((other) => other.event === run.event);
-    return superseding ? `the newer run ${describeRun(superseding)} supersedes it` : null;
+    return findSuperseding(run, listed.workflow_runs);
 }
 
 /** Reads the jobs, writes the summary and makes the one rerun call when there is one to make. */
 export function rerunNoRunner(run, { gh, log, summary }) {
-    const jobs = readJobs(run, gh);
-    const plan = planRerun(run.runId, jobs);
+    const plan = planRerun(run.runId, readJobs(run, gh));
     summary(plan.before);
     if (plan.args === null) return;
-    const skipReason = readSkipReason(run, jobs, gh);
-    if (skipReason) {
-        summary(`Not rerunning run ${run.runId}: ${skipReason}.`);
+    const newer = readSuperseding(run, gh);
+    if (newer) {
+        summary(`Not rerunning run ${run.runId}: the newer run ${newer.id} (number ${newer.run_number}, ${newer.event} on ${newer.head_branch}) supersedes it.`);
         return;
     }
     if (plan.warning) log(`::warning::${plan.warning}`);

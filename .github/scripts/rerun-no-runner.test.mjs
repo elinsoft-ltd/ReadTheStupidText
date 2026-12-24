@@ -14,13 +14,7 @@ const RERUN_WORKFLOW = readWorkflow('rerun-no-runner.yml');
 const NOT_WATCHED = ['ios'];
 const WATCHED = ['release-rtst', 'release-dino', 'dinoreader-ios', 'dinoreader-ios-sim', 'store-screenshots'];
 
-// A job no runner took ends about 15 minutes after it is created.
-const NO_RUNNER_MINUTES = 15;
-const at = (minutes) => new Date(Date.UTC(2026, 11, 24, 13, 0) + minutes * 60_000).toISOString();
-const job = (id, name, conclusion, stepCount, minutes = NO_RUNNER_MINUTES) => ({
-    id, name, conclusion, created_at: at(0), completed_at: at(minutes),
-    steps: Array.from({ length: stepCount }, (_, i) => ({ number: i + 1 })),
-});
+const job = (id, name, conclusion, stepCount) => ({ id, name, conclusion, steps: Array.from({ length: stepCount }, (_, i) => ({ number: i + 1 })) });
 
 // Shapes read from the jobs API on 2026-12-24 (run 50827198687, the one the item names, answers 404 by now).
 // Run 51476343002, dinoreader-ios-sim, conclusion failure: no Mac came.
@@ -43,11 +37,6 @@ test('a no-runner job is cancelled with no step; one cancelled mid-run, failed o
     assert.deepEqual(RELEASE_JOBS.filter(isNoRunner).map((j) => j.name), ['testflight-submit-dino']);
     assert.equal(isNoRunner(PERSON_CANCELLED), false);
     assert.equal(isNoRunner(REAL_FAILURE), false);
-});
-
-test('a job with no step that ended before 14 minutes was displaced, not left without a runner', () => {
-    const waited = (minutes) => isNoRunner(job(1, 'testflight-submit-dino', 'cancelled', 0, minutes));
-    assert.deepEqual([9 + 55 / 60, 12, 13.99, 14, 15].map(waited), [false, false, false, true, true]);
 });
 
 test('the other non-success jobs are the failed ones and those cancelled mid-run, not the skipped or unfinished ones', () => {
@@ -76,21 +65,17 @@ test('no no-runner job: nothing is rerun', () => {
 });
 
 const workflowRun = (runNumber, changes = {}) => ({
-    id: runNumber * 100, run_number: runNumber, workflow_id: 9, name: 'release-dino', head_branch: 'feat/a+b', event: 'push',
-    status: 'completed', head_sha: `sha${runNumber}`, head_commit: { message: 'Merge pull request #1 from o/feat/x' }, ...changes,
+    id: runNumber * 100, run_number: runNumber, workflow_id: 9, name: 'release-dino', head_branch: 'feat/a+b', event: 'push', ...changes,
 });
 
-/** Runs `rerunNoRunner` for run 5 against a fake `gh`; `newerJobs` holds the jobs of the listed runs by run id. */
-function fakeRun(pages, { run = workflowRun(5), listed = [], newerJobs = {}, records = [], attempt = '2' } = {}) {
+/** Runs `rerunNoRunner` for run 5 against a fake `gh`. */
+function fakeRun(pages, { run = workflowRun(5), listed = [], attempt = '2' } = {}) {
     const calls = [];
     const logs = [];
     const summaries = [];
     const answer = (url) => {
-        if (url.includes('/attempts/')) return pages;
-        if (url.endsWith('/jobs?filter=all')) return [{ jobs: records }];
-        if (url.includes('/workflows/')) return { workflow_runs: listed };
-        const newer = url.match(/runs\/(\d+)\/jobs$/);
-        return newer ? [{ jobs: newerJobs[newer[1]] ?? [] }] : run;
+        if (url.endsWith('/jobs')) return pages;
+        return url.includes('/workflows/') ? { workflow_runs: listed } : run;
     };
     const gh = (args) => {
         calls.push(args);
@@ -98,18 +83,10 @@ function fakeRun(pages, { run = workflowRun(5), listed = [], newerJobs = {}, rec
     };
     rerunNoRunner({ repo: 'o/r', runId: '5', attempt }, { gh, log: (l) => logs.push(l), summary: (l) => summaries.push(l) });
     const reruns = calls.filter((args) => args[0] === 'run');
-    const jobsRead = calls.map((args) => args.at(-1).match(/runs\/(\d+)\/jobs$/)?.[1]).filter(Boolean);
-    return { calls, logs, summaries, reruns, jobsRead };
+    return { calls, logs, summaries, reruns };
 }
 
 const RERUN_FAILED = [['run', 'rerun', '5', '--failed']];
-const MISSED_UPLOAD = job(1, 'testflight-submit-dino', 'cancelled', 0);
-const PUBLISHED = job(2, 'release-publish-dino', 'success', 3);
-const PUBLISHED_RUN_JOBS = [{ jobs: [PUBLISHED, MISSED_UPLOAD] }];
-const MISSED_BUILD = job(3, 'build-dinoios / build', 'cancelled', 0);
-const UNPUBLISHED_RUN_JOBS = [{ jobs: [MISSED_BUILD, job(4, 'release-publish-dino', 'skipped', 0)] }];
-const BUILT = job(5, 'build-dinoios / build', 'success', 18);
-const UPLOADED = job(6, 'testflight-submit-dino', 'success', 10);
 const DISPATCH = 'workflow_dispatch';
 
 test('a pull request run is superseded by the newest later pull request run of its workflow and branch', () => {
@@ -128,126 +105,47 @@ test('a pull request run is rerun when the only later runs are of another workfl
     assert.deepEqual(reruns, RERUN_FAILED);
 });
 
-test('a push or dispatch run of a workflow that releases nothing is never superseded', () => {
-    for (const [name, event] of [['dinoreader-ios-sim', DISPATCH], ['store-screenshots', DISPATCH], ['dinoreader-ios', 'push']]) {
+test('a push or dispatch run, release or not, is never checked against newer runs', () => {
+    const cases = [['release-dino', 'push'], ['release-rtst', DISPATCH], ['dinoreader-ios-sim', DISPATCH], ['store-screenshots', DISPATCH]];
+    for (const [name, event] of cases) {
         const run = workflowRun(5, { name, event });
-        const { reruns } = fakeRun([{ jobs: SIMULATOR_JOBS }], { run, listed: [{ ...run, run_number: 6, status: 'pending' }] });
+        const { reruns, calls } = fakeRun([{ jobs: SIMULATOR_JOBS }], { run, listed: [{ ...run, run_number: 6 }] });
         assert.deepEqual(reruns, RERUN_FAILED, name);
+        assert.ok(calls.every((args) => !args.at(-1).includes('/workflows/')), name);
     }
 });
 
-const PUSHED = {};
-const DISPATCHED = { event: DISPATCH };
-const FIX_MERGED = { head_commit: { message: 'Merge pull request #2 from o/Fix/crash' } };
+// GitHub's `startsWith` ignores case.
+const startsWith = (text, start) => text.toLowerCase().startsWith(start.toLowerCase());
 
-test('a release run is not rerun over a newer run waiting in its own concurrency group', () => {
-    for (const change of [PUSHED, DISPATCHED]) {
-        const listed = [workflowRun(6, { ...change, status: 'pending' })];
-        for (const pages of [PUBLISHED_RUN_JOBS, UNPUBLISHED_RUN_JOBS]) {
-            const { reruns, summaries, jobsRead } = fakeRun(pages, { run: workflowRun(5, change), listed });
-            assert.deepEqual(reruns, []);
-            assert.deepEqual(jobsRead, []);
-            assert.match(summaries.at(-1), /newer run 600 .*waiting in the concurrency group/);
-        }
-    }
-});
-
-test('a newer run waiting in another concurrency group does not stop a published release getting its upload', () => {
-    const pairs = [[PUSHED, DISPATCHED], [DISPATCHED, PUSHED], [PUSHED, FIX_MERGED], [FIX_MERGED, PUSHED], [FIX_MERGED, FIX_MERGED]];
-    for (const [ours, theirs] of pairs) {
-        const listed = [workflowRun(6, { ...theirs, status: 'pending' })];
-        const { reruns } = fakeRun(PUBLISHED_RUN_JOBS, { run: workflowRun(5, ours), listed });
-        assert.deepEqual(reruns, RERUN_FAILED, JSON.stringify([ours, theirs]));
-    }
-});
-
-const TWO_MISSED_RUN_JOBS = [{ jobs: [PUBLISHED, MISSED_UPLOAD, job(10, 'play-test-dino', 'cancelled', 0)] }];
-const PLAYED = job(11, 'play-test-dino', 'success', 8);
-
-test('a release run that missed two jobs is rerun while the newer runs succeeded in only one of them', () => {
-    const { reruns } = fakeRun(TWO_MISSED_RUN_JOBS, { listed: [workflowRun(6)], newerJobs: { 600: [PUBLISHED, PLAYED] } });
-    assert.deepEqual(reruns, RERUN_FAILED);
-});
-
-test('a release run that missed two jobs is not rerun once newer runs succeeded in both between them', () => {
-    const listed = [workflowRun(7), workflowRun(6)];
-    const { reruns, summaries } = fakeRun(TWO_MISSED_RUN_JOBS, { listed, newerJobs: { 700: [PLAYED], 600: [UPLOADED] } });
-    assert.deepEqual(reruns, []);
-    assert.match(summaries.at(-1), /down to 600 .*already succeeded in testflight-submit-dino, play-test-dino/);
-});
-
-test('a published release still gets its missed upload while a newer run is queued or running and has shipped nothing', () => {
-    for (const status of ['queued', 'in_progress']) {
-        const listed = [workflowRun(6, { status })];
-        const { reruns } = fakeRun(PUBLISHED_RUN_JOBS, { listed, newerJobs: { 600: [job(7, 'testflight-submit-dino', null, 0)] } });
-        assert.deepEqual(reruns, RERUN_FAILED, status);
-    }
-});
-
-test('a published release is retried past a newer run that published without that job, and past a cancelled one', () => {
-    const listed = [workflowRun(7, { event: DISPATCH }), workflowRun(6)];
-    const { reruns, jobsRead } = fakeRun(PUBLISHED_RUN_JOBS, { listed, newerJobs: { 700: [PUBLISHED] } });
-    assert.deepEqual(reruns, RERUN_FAILED);
-    assert.deepEqual(jobsRead, ['700', '600']);
-});
-
-test('a release run is not rerun once a newer run of any event succeeded in the same job; no further run is read', () => {
-    const listed = [workflowRun(7, { event: DISPATCH }), workflowRun(6)];
-    const { reruns, summaries, jobsRead } = fakeRun(PUBLISHED_RUN_JOBS, { listed, newerJobs: { 700: [PUBLISHED, UPLOADED] } });
-    assert.deepEqual(reruns, []);
-    assert.deepEqual(jobsRead, ['700']);
-    assert.match(summaries.at(-1), /down to 700 .*already succeeded in testflight-submit-dino/);
-});
-
-test('an unpublished release run is not rerun while a newer run is unfinished', () => {
-    const { reruns, summaries, jobsRead } = fakeRun(UNPUBLISHED_RUN_JOBS, { listed: [workflowRun(6, { status: 'in_progress' })] });
-    assert.deepEqual(reruns, []);
-    assert.deepEqual(jobsRead, []);
-    assert.match(summaries.at(-1), /published nothing and the newer run 600 .*is not completed/);
-});
-
-test('an unpublished release run is not rerun once a newer run published or built the same job', () => {
-    const cases = [[[PUBLISHED], /published nothing and the newer run 600 .*has published/], [[BUILT], /already succeeded in build-dinoios/]];
-    for (const [jobs, reason] of cases) {
-        const { reruns, summaries } = fakeRun(UNPUBLISHED_RUN_JOBS, { listed: [workflowRun(6, { event: DISPATCH })], newerJobs: { 600: jobs } });
-        assert.deepEqual(reruns, []);
-        assert.match(summaries.at(-1), reason);
-    }
-});
-
-test('an unpublished release run is rerun when every newer run ended without publishing', () => {
-    const newerJobs = { 600: [job(8, 'release-publish-dino', 'skipped', 0)] };
-    const { reruns } = fakeRun(UNPUBLISHED_RUN_JOBS, { listed: [workflowRun(6), workflowRun(5), workflowRun(4)], newerJobs });
-    assert.deepEqual(reruns, RERUN_FAILED);
-});
-
-test('a job carried over from an earlier attempt is timed by the attempt it ran in', () => {
-    const carried = { ...MISSED_BUILD, created_at: at(40) };
-    const records = [carried, MISSED_BUILD].map((record) => ({ ...record }));
-    const { reruns } = fakeRun([{ jobs: [PUBLISHED, carried] }], { records });
-    assert.deepEqual(reruns, RERUN_FAILED);
-    const displaced = job(9, 'build-dinoios / build', 'cancelled', 0, 10);
-    assert.deepEqual(fakeRun([{ jobs: [{ ...displaced, created_at: at(40) }] }], { records: [displaced] }).reruns, []);
-});
-
-const conditionPasses = (conclusion, attempt) => {
+const conditionPasses = (name, conclusion, attempt) => {
     const expression = RERUN_WORKFLOW.match(/^ {4}if: \$\{\{ (.+) \}\}$/m)[1];
-    return new Function('github', `return ${expression};`)({ event: { workflow_run: { conclusion, run_attempt: attempt } } });
+    const github = { event: { workflow_run: { name, conclusion, run_attempt: attempt } } };
+    return new Function('github', 'startsWith', `return ${expression};`)(github, startsWith);
 };
 
-test('a shortage that never ends is rerun three times in all: never from attempt 4', () => {
-    const rerunFrom = [];
-    for (let attempt = 1; attempt <= 20 && conditionPasses('failure', attempt); attempt += 1) {
-        const { reruns } = fakeRun([{ jobs: SIMULATOR_JOBS }], { run: workflowRun(5, { name: 'dinoreader-ios-sim' }), attempt: String(attempt) });
-        assert.deepEqual(reruns, RERUN_FAILED);
-        rerunFrom.push(attempt);
+/** The attempts a run that never gets a runner is rerun from, one `rerunNoRunner` call each. */
+function rerunAttempts(name) {
+    const attempts = [];
+    for (let attempt = 1; attempt <= 20 && conditionPasses(name, 'failure', attempt); attempt += 1) {
+        const run = workflowRun(5, { name, event: DISPATCH });
+        assert.deepEqual(fakeRun([{ jobs: SIMULATOR_JOBS }], { run, attempt: String(attempt) }).reruns, RERUN_FAILED);
+        attempts.push(attempt);
     }
-    assert.deepEqual(rerunFrom, [1, 2, 3]);
-    assert.equal(conditionPasses('failure', 5), false);
+    return attempts;
+}
+
+test('a shortage that never ends: a release run is rerun once, the other watched runs three times', () => {
+    for (const name of WATCHED) {
+        assert.deepEqual(rerunAttempts(name), name.startsWith('release-') ? [1] : [1, 2, 3], name);
+        assert.equal(conditionPasses(name, 'failure', 5), false, name);
+    }
 });
 
 test('a run somebody cancelled is never rerun, at any attempt', () => {
-    assert.deepEqual([1, 2, 3, 4, 5].filter((attempt) => conditionPasses('cancelled', attempt)), []);
+    for (const name of WATCHED) {
+        assert.deepEqual([1, 2, 3, 4, 5].filter((attempt) => conditionPasses(name, 'cancelled', attempt)), [], name);
+    }
 });
 
 test('the jobs of the attempt that just ended are read, all pages, and one rerun call is made', () => {
@@ -257,11 +155,6 @@ test('the jobs of the attempt that just ended are read, all pages, and one rerun
     assert.deepEqual(calls.filter((args) => args[0] === 'run'), [['run', 'rerun', '5', '--job', '159077840781']]);
     assert.match(logs[0], /^::warning::/);
     assert.equal(summaries.length, 2);
-});
-
-test('a release push run that is still the newest is rerun', () => {
-    const { reruns } = fakeRun([{ jobs: SIMULATOR_JOBS }], { listed: [workflowRun(5), workflowRun(4)] });
-    assert.deepEqual(reruns, RERUN_FAILED);
 });
 
 test('nothing to rerun: only the jobs are read, and the summary says so', () => {
