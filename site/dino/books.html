@@ -150,7 +150,7 @@
     tr: { name: "Türkçe", dir: "ltr", s: { title: "Tüm kitaplar", lede: "Dino: Kids Books & Stories masal mağazasındaki tüm kitaplar. Bu sayfa onları yalnızca listeler: kitaplar uygulamada seçilir ve okunur.", free: "Ücretsiz", ages: "Yaş", pages: "Sayfa", minutes: "Dakika", getApp: "Uygulamada edinin", loading: "Kitaplar yükleniyor…", error: "Kitaplar yüklenemedi.", retry: "Tekrar dene", cancel: "İptal", cancelled: "Yükleme iptal edildi.", language: "Dil", empty: "Henüz kitap yok.", home: "Ana sayfa" } },
   };
 
-  // "nb-NO", "no", "nn", "zh-Hans-CN", "pt_BR" all reduce to one of the fifteen codes; anything else is null.
+  // "nb-NO", "no", "nn", "zh-Hans-CN", "pt_BR" all reduce to one of the 22 codes; anything else is null.
   function normalizeLanguage(tag) {
     if (typeof tag !== "string") return null;
     var primary = tag.trim().toLowerCase().split(/[-_]/)[0];
@@ -213,7 +213,7 @@
   var PREFIX = location.pathname.indexOf("/dino/") === 0 ? "/dino" : "";
   var SLOW_MS = 500;
   var TIMEOUT_MS = 15000;
-  // The chooser lists the fifteen languages by total speakers, most first (Slice 417).
+  // The chooser lists the 22 languages: the first fifteen by total speakers, most first (Slice 417), then the seven of Slice 664, Korean and Hindi last (Slice 717 part C).
   var LANGUAGE_ORDER = ["en", "zh", "es", "ar", "fr", "pt", "ru", "de", "ja", "fa", "nl", "sv", "da", "fi", "nb", "it", "pl", "uk", "ro", "tr", "ko", "hi"];
   var $ = function (id) { return document.getElementById(id); };
   var state = { code: DEFAULT_LANGUAGE, stories: [], config: readConfig(null), loaded: false, controller: null, slowTimer: null, cancelled: false };

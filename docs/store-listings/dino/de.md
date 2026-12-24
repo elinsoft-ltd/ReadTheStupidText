@@ -24,7 +24,7 @@ Rewritten 2026-11-15 from the English `play.md` (live-payment version), machine 
 
 In Dino hat jede Figur ihre eigene Stimme. Der Erzähler erzählt die Geschichte, der Wolf und die kleinen Schweinchen klingen jeweils wie sie selbst, und Eltern oder Großeltern können ihre eigene Stimme für jede Figur aufnehmen: Oma kann der Wolf sein.
 
-Jede Geschichte gibt es in 15 Sprachen, für Familien, die neben der Schulsprache eine Heimatsprache pflegen: Farsi, Arabisch, Schwedisch, Norwegisch, Dänisch, Finnisch und mehr. Ein Erwachsener wählt zwei oder drei Geschichtensprachen, und das Kind kann beim Lesen zwischen ihnen wechseln, hört dieselbe Geschichte und lernt die Wörter in beiden Sprachen.
+Jede Geschichte gibt es in 22 Sprachen, für Familien, die neben der Schulsprache eine Heimatsprache pflegen: Farsi, Arabisch, Schwedisch, Norwegisch, Dänisch, Finnisch und mehr. Ein Erwachsener wählt zwei oder drei Geschichtensprachen, und das Kind kann beim Lesen zwischen ihnen wechseln, hört dieselbe Geschichte und lernt die Wörter in beiden Sprachen.
 
 Keine Werbung. Kein Konto. Eine geladene Geschichte funktioniert offline, und Ihre Aufnahmen bleiben auf Ihrem Gerät.
 
@@ -44,7 +44,7 @@ NOCH MEHR
 - Jede Figur auf jeder Seite in jeder Geschichtensprache aufnehmen; Aufnahmen sichern und wiederherstellen.
 
 SPRACHEN
-Englisch, Chinesisch, Spanisch, Arabisch, Französisch, Portugiesisch, Russisch, Deutsch, Japanisch, Farsi, Niederländisch, Schwedisch, Dänisch, Finnisch und Norwegisch: die App, die Geschichten und die Stimmen.
+Englisch, Chinesisch, Hindi, Spanisch, Arabisch, Französisch, Portugiesisch, Russisch, Deutsch, Japanisch, Türkisch, Farsi, Koreanisch, Italienisch, Polnisch, Ukrainisch, Niederländisch, Rumänisch, Schwedisch, Dänisch, Finnisch und Norwegisch: die App, die Geschichten und die Stimmen.
 
 SICHER UND PRIVAT
 - Keine Werbung und kein Konto. Wir speichern nichts über Sie oder Ihren Kauf; der Nachweis des Stores wird geprüft und vergessen.
@@ -84,8 +84,8 @@ GEMEINSAM LESEN
 GESCHICHTEN UND PREISE
 Vier bebilderte Geschichten sind kostenlos: Der Löwe und die Maus, Der Lebkuchenmann, Die drei kleinen Schweinchen und X markiert die Stelle. Abonnieren Sie alle weiteren Geschichten, oder kaufen Sie nur die Geschichten, die Sie möchten, und behalten Sie sie. Das Abo gibt es monatlich oder jährlich, beginnt für neue Abonnenten mit einer 7-tägigen kostenlosen Testphase (einmal pro Apple-ID) und verlängert sich automatisch zum in der App angezeigten Preis, bis Sie es spätestens 24 Stunden vor Ende des Zeitraums in den Einstellungen Ihrer Apple-ID kündigen. Es öffnet alle kostenpflichtigen Geschichten, solange es läuft; wenn es endet, verlassen Geschichten, die Sie nur darüber hatten, das Regal des Kindes, und ein erneutes Abonnieren oder der Kauf einer Geschichte bringt sie sofort zurück. Gekaufte Geschichten gehören Ihnen, mit oder ohne Abo. Ein Erwachsener abonniert oder kauft hinter der Erwachsenensperre und kann Käufe jederzeit wiederherstellen. Geschichten, die Sie schon haben, bleiben auf Ihrem Gerät.
 
-FÜNFZEHN SPRACHEN
-Die App, die Geschichten und die Stimmen gibt es auf Arabisch, Chinesisch, Dänisch, Deutsch, Englisch, Farsi, Finnisch, Französisch, Japanisch, Niederländisch, Norwegisch, Portugiesisch, Russisch, Schwedisch und Spanisch.
+ZWEIUNDZWANZIG SPRACHEN
+Die App, die Geschichten und die Stimmen gibt es auf Englisch, Chinesisch, Hindi, Spanisch, Arabisch, Französisch, Portugiesisch, Russisch, Deutsch, Japanisch, Türkisch, Farsi, Koreanisch, Italienisch, Polnisch, Ukrainisch, Niederländisch, Rumänisch, Schwedisch, Dänisch, Finnisch und Norwegisch.
 
 FÜR KINDER GEMACHT
 - Keine Werbung.
@@ -107,3 +107,13 @@ Dino heißt jetzt Dino: Kinderbuch & Geschichten.
 - Neue Geschichte: Love from Seagull Island.
 - Schärfere Bilder in acht Geschichten.
 - Behobene Abstürze und kleine Verbesserungen im Geschichtenladen.
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Machine draft, not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+Dino spricht jetzt 22 Sprachen: Neu sind Italienisch, Polnisch, Ukrainisch, Koreanisch, Türkisch, Rumänisch und Hindi.
+
+- Die App, die Geschichten und die Stimmen in den sieben neuen Sprachen.
+- Die Geschichtensprachen wählen Erwachsene in den Einstellungen.
+- Kleine Verbesserungen.

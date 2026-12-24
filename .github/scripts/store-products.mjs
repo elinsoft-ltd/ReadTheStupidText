@@ -94,7 +94,7 @@ const REQUEST_TIMEOUT_MS = 30000;
 const APPLE_PRICE_POINT_LIMIT = 200;
 const APPLE_PRICE_POINT_MAX_PAGES = 20;
 const APPLE_TERRITORY_LIMIT = 200;
-/** One page of the group's listings. Dino has at most about 15 locales, so en-US is never off the page; 50 stays under
+/** One page of the group's listings. Dino has at most about 23 locales, so en-US is never off the page; 50 stays under
  * every App Store Connect page maximum, since this endpoint's own maximum is not documented. */
 const APPLE_GROUP_LISTING_LIMIT = 50;
 const APPLE_LIST_MAX_PAGES = 50;
@@ -1740,7 +1740,7 @@ export function microsoftSubscriptionManual(item) {
 const SUBSCRIPTION_LISTINGS_PATH = fileURLToPath(new URL('../../docs/store-listings/dino/subscription-listings.md', import.meta.url));
 const LISTING_HEADER = /^## (\S+) \(Apple ([A-Za-z-]+), Play [^)]*\)\s*$/;
 const LISTING_NO_APPLE = /^## \S+ \(Apple no App Store listing, Play [^)]*\)\s*$/; // the one heading allowed to carry no Apple locale (fa)
-const APPLE_LISTING_COUNT = 15; // the App Store languages of the listings file; a heading lost or mistyped is caught here, not silently skipped
+const APPLE_LISTING_COUNT = 22; // the App Store languages of the listings file; a heading lost or mistyped is caught here, not silently skipped
 const LISTING_NAME_LABEL = '- Apple name: ';
 const LISTING_DESCRIPTION_LABEL = '- Description: ';
 const APPLE_SUBSCRIPTION_NAME_MAX = 30;
