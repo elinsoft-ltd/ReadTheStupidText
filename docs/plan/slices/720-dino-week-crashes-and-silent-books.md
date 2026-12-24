@@ -1,9 +1,9 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*In progress: part B built 2026-12-24 (merged as PR #2442, cc8f9b854), not yet verified on a Microsoft Store install.*
+*In progress (2026-12-24): parts A and B are built (part B merged as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install); C, D and E are not built. Planned 2026-12-23, owner ask; no outside waits.*
 
-**Untried:** the Windows crash on "Back to the store" after a free preview has been read from the event log only, never reproduced; and none of the "no audio pack" causes below has been reproduced on a device.
+**Untried:** none of the "no audio pack" causes below has been reproduced on a device. The Windows crash on "Back to the store" after a free preview is reproduced (A1) and its fix proven on the test VM (A2). Part B's Windows crash reports have not been seen on a Microsoft Store install yet (see Not yet verified, part B).
 
 **Touches:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
 
@@ -77,9 +77,22 @@
 **Touches, part A:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** Run the probe: on the test VM with a test book package, script grown-up gate, Store, a book page, preview, end sheet, "Back to the store" (`PreviewEndBack`), ten times; write here whether it crashes, how often, and the event-log stack.
-- [ ] **A2.** Fix the close of the book page on that path (the row cards are released while the page is still leaving the reading page; the cause is written here once A1 shows it). Query context7 for the WinUI and MAUI calls first.
-- [ ] **A3.** `dino-store.ps1` takes the "Back to the store" path and the Buy and Dino Plus exits of the preview end sheet, and fails on a dead app.
+- [x] **A1.** Run the probe: on the test VM with a test book package, script grown-up gate, Store, a book page, preview, end sheet, "Back to the store" (`PreviewEndBack`), ten times; write here whether it crashes, how often, and the event-log stack.
+  - **A1 result (2026-12-24, test VM, unfixed Release test package, `dino-store.ps1`):** it crashes. The first press of "Back to the store" that the probe made killed the app (round 1 of 10, opened from All books, cards in "If you like this one"), so rounds 2 to 10 and the route from the store home were not reached: 1 crash in 1 press. (A run before it stopped on a fault in the check script, before any press.)
+  - Event log: 0xc0000005 in `coreclr.dll` 11.0.26.53018, offset 0x384f74. Stack, newest first, `System.*` frames left out: `LayoutHandler.Clear` ← `Layout.Clear` ← `StorePage.CloseBookPage` ← `StorePage.PreviewChosenAsync` ← `ReadingPage.LeaveThenChooseAsync` ← `ReadingPage.LeaveBookAsync` ← `BusyGuard.RunAsync` ← `NavigationPage.MauiNavigationImpl.OnPopAsync` ← `NavigationPage.SendHandlerUpdateAsync` ← `FrameworkElementExtensions.OnLoaded` ← `StackNavigationManager.OnNavigated` ← WinUI `RoutedEventHandler`. The owner's crash of 2026-12-23 has the same `CloseBookPage` ← `PreviewChosenAsync` ← `LeaveThenChooseAsync` path.
+  - What the stack shows: MAUI ends the page pop inside WinUI's `Loaded` event of the page being returned to, and every `await` after the pop goes on in that same call. So `CloseBookPage` takes the row cards out of the page while WinUI is still raising `Loaded` on it. Likely cause: removing elements during that event. A2's ten rounds on the fixed build are the proof.
+- [x] **A2.** Fix the close of the book page on that path (the row cards are released while the page is still leaving the reading page; the cause is written here once A1 shows it). Query context7 for the WinUI and MAUI calls first.
+- [x] **A3.** `dino-store.ps1` takes the "Back to the store" path and the Buy and Dino Plus exits of the preview end sheet, and fails on a dead app.
+
+*Built (part A, 2026-12-24):*
+
+- A2: in `StorePage.Preview.cs`, what follows the end of the preview now waits for the UI thread's next turn (`PageReturnedAsync`, `Dispatcher.DispatchAsync`), at the start of `PreviewChosenAsync` (Buy, Dino Plus, Back to the store) and of `PreviewRailChosenAsync` (the rail's tabs and lock). Cause as in the A1 result. `StorePage.BookPage.cs` needed no change.
+- A3: `tools/desktop-vm/checks/dino-store.ps1` runs ten "Back to the store" rounds (1-5 from All books, 6-10 from the store home), the Dino Plus exit and the Buy exit, and fails naming process, step and round when the app dies.
+- Test VM run 1 (2026-12-24, fixed Release test package): rounds 1-4 passed, round 5 stopped with "no book in All books ..." while the app was alive. Likely cause (from the code, not proven): the script read the grid before all its cards were laid out. The script now waits for the number of cards the count line names, stays on one book, names what a page lacks and records seconds per round.
+- Test VM run 2: PASS. 10 of 10 rounds in one process, 2 row cards each, 13.8 s for round 1, then 7.1 to 7.4 s (All books) and 6.3 to 6.8 s (home). Dino Plus exit, Buy exit, Esc, Books row, member sheet and the 1024 window passed. The VM's event log is not read on a pass.
+- Checks: `test-map.mjs run` exit 0; Dino Windows and Android builds 0 errors; iOS compile 0 errors (before the script-only fixes).
+- Known and left: no unit test holds A2 (only the VM check does); if the app is closing and the UI queue refuses the work, the choice does not run.
+- Analytics: no new event, nothing a user sees is added.
 
 **B. Windows sends crash reports**
 **Touches, part B:** `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/MobileSharedServices.Windows.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/WindowsSystemLog.cs` (over 20 lines), `src/Dino/DinoReader.App/DinoLog.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashLog.cs` (under 20 lines), `tools/desktop-vm/checks/dino-force-end.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/AppTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashTestHook.cs` (under 20 lines)
@@ -163,6 +176,36 @@
 - A Windows production build that is ended by force shows one `windows` row in the crash reports at its next start; a Debug or VM build shows none.
 - S21 and an iOS simulator build: a book opened right after a clean first run shows the waiting state, then plays with its voice.
 - Ninjalog, the week after the release: `detail="premade_audio:no_pack"` outside `language=zh` has no rows from new sessions on the fixed version, and unclean-exit rows carry the last screen.
+
+## Review
+
+Part A.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-high.md` (level high): 1 important, fixed (`Select-CardOf` threw on an empty row); 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-check.md`: 0 important; 1 small, fixed in the device-fix round (`Wait-LikeCards` read any UI Automation error as an empty row).
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md` (level medium, the device-check fixes): 0 important, 4 small, none fixed.
+
+*From review (part A):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-high.md` findings 2/2 "Whether it triggers depends on the home card order"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-check.md` findings 1/1 "so a passing UI Automation error reads as an empty row"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md` findings 4/4 "Seconds are recorded only for rounds that finish"
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s720a-high.md`): "It passes only because the condition and the call are on different lines" - rated small; `Find-LikeCards` writes its own `FindAll` by name because it needs tree order.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "A one-off UI Automation error while a page is being drawn now fails the check" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "The grid failure message reads the grid again after the 10 s wait" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "Later All books rounds do not confirm the opened page is the chosen book" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "Seconds are recorded only for rounds that finish" - rated small, in the check script only, and VM run 2 passed.
+
+#### Small review findings (not fixed) (part A)
+
+- tools/desktop-vm/checks/dino-store.ps1:379 `Find-LikeCards` searches by name with its own `FindAll`, which the folder rule says the dry run fails; it needs tree order (reviews/s720a-high.md #2)
+- tools/desktop-vm/checks/dino-store.ps1:213 a one-off UI Automation error while a page is drawn fails the check (reviews/s720a-check-2.md #1)
+- tools/desktop-vm/checks/dino-store.ps1:229 the grid failure message reads the grid again after the wait, so it can contradict itself (reviews/s720a-check-2.md #2)
+- tools/desktop-vm/checks/dino-store.ps1:518 later All books rounds do not confirm the opened page is the chosen book (reviews/s720a-check-2.md #3)
+- tools/desktop-vm/checks/dino-store.ps1:586 the failed round's seconds are not reported (reviews/s720a-check-2.md #4)
+
+#### For CLAUDE.md (part A)
+
+- `src/Dino/DinoReader.App/CLAUDE.md`: on Windows a page pop ends inside WinUI's `Loaded` event of the page returned to, and every `await` after the pop goes on in that same call; taking views out there kills the app. Wait for the UI thread's next turn first (`PageReturnedAsync`, `Store/StorePage.Preview.cs`). (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
 
 #### For CLAUDE.md (part B)
 
