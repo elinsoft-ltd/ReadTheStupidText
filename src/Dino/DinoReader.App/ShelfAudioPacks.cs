@@ -84,7 +84,7 @@ public sealed class ShelfAudioPacks
 	{
 		lock (_gate)
 		{
-			if (_book.MarkPlanAgain(code)) // read by RunAsync after End, which retires the run under this same lock
+			if (_book.MarkPlanAgain(code)) // read by End, under this same lock
 			{
 				return;
 			}
@@ -261,34 +261,24 @@ public sealed class ShelfAudioPacks
 	/// <summary>Raised on the main thread whenever a state changes (a run starts, a book is done, a wait begins or ends).</summary>
 	public event EventHandler? Changed;
 
-	/// <summary>Whether the live run for <paramref name="language"/> still has to fetch this book's pack. Only then does a book's status line show the run's progress.</summary>
-	public bool RunIncludes(string language, string? bookId)
-	{
-		string code = UiLanguage.Resolve(language);
-		lock (_gate)
-		{
-			return _book.RunIncludes(code, bookId);
-		}
-	}
-
 	/// <summary>Slice 720 C1: what a read of <paramref name="book"/> (a store book with the id <paramref name="id"/>) should know about its pack before it starts. The order matters, see <see cref="PackWaitLook"/>.</summary>
 	public PackWaitLook WaitLook(Story book, string id, string language)
 	{
 		string key = BundledTranslations.Key(language);
 		bool expected = ExpectationFor(book, language) == PackExpectationKind.Expected;
 		int? percent = _store.Packs.PercentOnItsWay(id, key);
-		bool onItsWay = percent is not null || RunIncludes(language, id) || (expected && IsPlanning(language));
+		bool onItsWay = percent is not null || RunBrings(language, id, expected);
 		bool installed = _store.Packs.InstalledVersion(id, key) is not null;
 		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
 		return new PackWaitLook($"{id}/{key}", onItsWay, installed, expected, online, percent ?? 0);
 	}
 
-	// A run that is working out its list may still fetch the book.
-	private bool IsPlanning(string language)
+	// A run still has to fetch the book, is working out its list, or was asked for it and owes a follow-up (the Core's one answer).
+	private bool RunBrings(string language, string bookId, bool expected)
 	{
 		lock (_gate)
 		{
-			return _book.IsPlanning(UiLanguage.Resolve(language));
+			return _book.IsOnItsWay(UiLanguage.Resolve(language), bookId, expected);
 		}
 	}
 
@@ -372,9 +362,7 @@ public sealed class ShelfAudioPacks
 		lock (_gate)
 		{
 			// The start decision and the registering of the run are one step: a Cancel or a removal landing meanwhile either comes before it (and is seen here) or retires the run made here.
-			bool markedCancelled = !visible && (cancelled || Marked().Contains(code));
-			bool allowed = StoryLanguages.Current().All.Contains(code) && ShelfAudioStart.Decide(markedCancelled, visible) != ShelfAudioStartDecision.Skip;
-			begun = _book.Begin(code, visible, allowed, previous => new Run(code, visible, previous));
+			begun = _book.Begin(code, visible, MayRun(code, visible, cancelled), previous => new Run(code, visible, previous));
 			if (begun.Kind == ShelfRunBeginKind.Joined)
 			{
 				Join(begun.Run!, scope);
@@ -396,21 +384,33 @@ public sealed class ShelfAudioPacks
 			return;
 		}
 
-		Run run = begun.Run!;
-		AudioPackLog.Write($"shelf audio {code}: run starts ({(visible ? "added" : "launch")})");
+		Launch(begun.Run!);
+	}
+
+	// Call under _gate: a language outside the family set, or one the start rule skips (a remembered Cancel), gets no run.
+	private static bool MayRun(string code, bool visible, bool cancelled)
+	{
+		bool markedCancelled = !visible && (cancelled || Marked().Contains(code));
+		return StoryLanguages.Current().All.Contains(code) && ShelfAudioStart.Decide(markedCancelled, visible) != ShelfAudioStartDecision.Skip;
+	}
+
+	// Starts a run the book has registered.
+	private void Launch(Run run)
+	{
+		AudioPackLog.Write($"shelf audio {run.Code}: run starts ({(run.Visible ? "added" : "launch")})");
 		BackgroundWork.Run(FallbackArea.Pack, () => Task.Run(() => RunAsync(run)), FallbackReason.PackSyncFailed);
-		PublishVisible(code);
+		PublishVisible(run.Code);
 	}
 
 	// Call under _gate. (The quiet run's turn to visible is the book's.) A scope that asks for more than the ordinary pass (a book just opened, the network back) is planned again when this run ends:
-	// the live run may already have left that pack out as not due.
-	private static void Join(Run run, RepairScope? scope)
+	// the live run may already have left that pack out as not due. Until then the book keeps what was asked for, so a read waits for it (Slice 720).
+	private void Join(Run run, RepairScope? scope)
 	{
 		if (scope is { NetworkBack: true } or { ForceBooks.Count: > 0 } or { ForceAll: true })
 		{
 			run.Scope = run.Scope.Merge(scope);
 			run.Again = run.Again.Merge(scope);
-			run.PlanAgain = true;
+			_book.Ask(run.Code, scope.NetworkBack || scope.ForceAll ? null : scope.ForceBooks);
 			run.Wake(); // Slice 720: a run waiting to try the store again tries now
 		}
 	}
@@ -503,13 +503,14 @@ public sealed class ShelfAudioPacks
 		}
 		finally
 		{
-			End(run);
 			// The run's Cts is never disposed: it has no timer or wait handle to release, so the GC frees it, and a Cancel that
 			// arrives after the run ended then stays harmless (no ObjectDisposedException).
-			run.Completion.TrySetResult();
+			run.Completion.TrySetResult(); // first: the packs are no longer touched, and a follow-up waits for this
+			if (End(run) is { } next)
+			{
+				Launch(next); // in the finally: a follow-up the book holds is always started
+			}
 		}
-
-		StartAgainIfAsked(run);
 	}
 
 	// Slice 360: from here the run's Pending list says which books it fetches (both in one step, so a book is never in neither), so the page no longer treats every book as maybe-covered.
@@ -522,33 +523,20 @@ public sealed class ShelfAudioPacks
 		}
 	}
 
-	// Slice 313: a text swapped in while this run was live asked for a new plan. Read after End, so a request made after the run left _runs started its own run instead; one request, one extra run.
-	private void StartAgainIfAsked(Run run)
-	{
-		bool again;
-		RepairScope scope;
-		lock (_gate)
-		{
-			again = run.PlanAgain;
-			scope = run.Again; // only what the joining requests asked for, never the first run's own scope (that would try its packs twice)
-		}
-
-		if (again)
-		{
-			Begin(run.Code, visible: false, cancelled: false, scope);
-		}
-	}
-
-	// Only if the run was not already retired by a Cancel or a removal (they replaced the state themselves).
-	private void End(Run run)
+	// Only if the run was not already retired by a Cancel or a removal (they replaced the state themselves). Returns the follow-up that a joining request or a text swapped in (Slice 313) asked for,
+	// registered in the same step (Slice 720) so a waiting read never finds no run between the two; one request, one extra run.
+	private Run? End(Run run)
 	{
 		bool published;
+		Run? next;
 		lock (_gate)
 		{
-			ShelfRunEnd ended = _book.End(run);
+			bool allowed = run.PlanAgain && MayRun(run.Code, visible: false, cancelled: false);
+			// The follow-up's scope is only what the joining requests asked for, never the first run's own scope (that would try its packs twice).
+			(ShelfRunEnd ended, next) = _book.EndAndFollow(run, allowed, previous => new Run(run.Code, false, previous) { Scope = run.Again });
 			if (!ended.Retired)
 			{
-				return;
+				return null;
 			}
 
 			published = ended.Published;
@@ -563,6 +551,8 @@ public sealed class ShelfAudioPacks
 		{
 			RaiseChanged();
 		}
+
+		return next;
 	}
 
 	// Publishes a state of the run: dropped once the run was cancelled or ended, so a late update never brings back a card the grown-up cancelled.

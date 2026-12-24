@@ -209,6 +209,111 @@ public class ShelfRunBookTests
         Assert.False(book.IsPlanning("de"));
     }
 
+    // A live run that has planned one book only, then is asked for another (the phone run of Slice 720).
+    private static FakeRun PlannedThenAsked(ShelfRunBook<FakeRun> book)
+    {
+        FakeRun run = Begin(book, "fa").Run!;
+        run.Pending.Add("first");
+        run.Planned = true;
+        book.Ask("fa", ["asked"]);
+        return run;
+    }
+
+    private static (ShelfRunEnd Ended, FakeRun? Next) EndAndFollow(ShelfRunBook<FakeRun> book, FakeRun run, bool allowed = true) =>
+        book.EndAndFollow(run, allowed, previous => new FakeRun("fa", false, previous));
+
+    [Fact]
+    public void A_book_asked_for_after_the_plan_is_on_its_way_until_the_follow_up_has_planned_it()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = PlannedThenAsked(book);
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+
+        FakeRun next = EndAndFollow(book, run).Next!;
+        Assert.Same(run.Completion.Task, next.Previous);
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true)); // the handoff leaves no gap
+
+        next.Pending.Add("asked");
+        next.Planned = true;
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+
+        next.Pending.Remove("asked");
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+    }
+
+    [Fact]
+    public void A_follow_up_that_leaves_the_book_out_ends_the_wait()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun next = EndAndFollow(book, PlannedThenAsked(book)).Next!;
+
+        next.Planned = true; // not due, no pack, text behind, or the listing was given up on
+
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.Null(EndAndFollow(book, next).Next); // the ask is answered: nothing follows the follow-up
+    }
+
+    [Fact]
+    public void Only_an_expected_pack_of_an_asked_book_is_on_its_way()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        PlannedThenAsked(book);
+
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: false));
+        Assert.False(book.IsOnItsWay("fa", "other", expected: true));
+        Assert.False(book.IsOnItsWay("fa", null, expected: true));
+        Assert.False(book.IsOnItsWay("de", "asked", expected: true));
+    }
+
+    [Fact]
+    public void A_text_swap_asks_for_every_book()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, "fa").Run!;
+        run.Planned = true;
+
+        book.MarkPlanAgain("fa");
+
+        Assert.True(book.IsOnItsWay("fa", "any", expected: true));
+    }
+
+    [Fact]
+    public void A_retired_run_drops_what_it_was_asked_for_and_has_no_follow_up()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = PlannedThenAsked(book);
+
+        book.Retire(run); // a cancel or a removed language
+
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.Null(EndAndFollow(book, run).Next);
+        Assert.False(book.IsLive("fa"));
+    }
+
+    [Fact]
+    public void A_skipped_follow_up_drops_the_ask()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+
+        Assert.Null(EndAndFollow(book, PlannedThenAsked(book), allowed: false).Next);
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+    }
+
+    [Fact]
+    public async Task A_napping_run_brings_nothing_it_was_asked_for_until_it_is_woken()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, "fa").Run!;
+        book.Ask("fa", ["asked"]);
+
+        Task nap = run.NapAsync(TimeSpan.FromHours(1), TestContext.Current.CancellationToken);
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+
+        run.Wake();
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+        await nap.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public async Task A_cancel_ends_a_nap_and_throws()
     {
