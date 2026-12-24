@@ -58,7 +58,8 @@ permissions:
 jobs:
   simulator:
     # Slice 444: an inner Duo run gets 350 too: its step caps are package fetch 12 + build 45 + mouse program 4 + boot 10 + unfold 20 + cold start 6 + driver warm-up 20 + flows 190 = 307, and the setup steps without a cap need the rest.
-    timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 350 || 300 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    # Slice 733 B3: raised by the retry sums: workload 8 + restore 17 + npm 8 + book fetch 29 + Maestro 12 + boot 22 (2 tries) = 96 more at the very worst, so 330; release_spans and an inner Duo run get 360, GitHub's most. Every step failing every try would still pass 360 for an inner Duo run (step caps 387): that run then ends at the job limit, which is the intended last stop.
+    timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 360 || 330 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
       contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
@@ -114,10 +115,12 @@ jobs:
           xcodebuild -version
 
       - name: Install the .NET MAUI iOS workload (pinned)
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           dotnet --version
-          dotnet workload install maui-ios --version 11.0.100
+          # Slice 733 B3: 3 tries of at most 120 s (slowest seen 44 s) plus waits 20+40 s = 7 min worst case; the step limit is 8.
+          node .github/scripts/retry.mjs --label "workload install" --limit 120 --cause download -- dotnet workload install maui-ios --version 11.0.100
           dotnet workload --version
 
       # Slice 390: Dino's StoreKit 2 wrapper (Swift) as an XCFramework; same step as dinoreader-ios.yml.
@@ -134,10 +137,16 @@ jobs:
       # A test-only Debug build must clear the live remote config minVersion gate: the csproj default 1.0 is below it,
       # so the app opened the "Dino needs an update" page (run 43639865693). Same property form as dinoreader-ios.yml.
       # Slice 672: release_spans builds Release with the main-thread spans (DinoStallSpans); a Release build has no test hooks, so it goes with ios-release-stall-spans.yaml only.
+      # Slice 733 B1/B3: the restore is its own step through the retry helper (3 x 300 s + 60 s = 16 min, limit 17). Only a Debug build gets --no-restore (shown on xcode-27, run 51671453624); a Release one restores again by itself.
+      - name: Restore NuGet packages
+        timeout-minutes: 17
+        run: node .github/scripts/retry.mjs --label "NuGet restore" --limit 300 --cause service:https://api.nuget.org/v3/index.json -- dotnet restore "$PROJECT" -p:IncludeAndroid=false -p:Configuration="$CONFIG" -p:RuntimeIdentifier=iossimulator-arm64
+
       - name: Build the simulator app
         timeout-minutes: ${{ inputs.release_spans && 90 || 45 }}   # Slice 627 item 23; Slice 672: a Release simulator build (full trim/AOT) takes about 59 minutes
         run: >
           dotnet build "$PROJECT"
+          ${{ inputs.release_spans && ' ' || '--no-restore' }}
           -f net11.0-ios
           -p:IncludeAndroid=false
           -c "$CONFIG"
@@ -157,16 +166,17 @@ jobs:
 
       - name: Install wrangler (Duo store shots)
         if: ${{ env.DUO == 'yes' }}
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        timeout-minutes: 8   # Slice 733 B3: 3 tries x 120 s (slowest seen 37 s) + waits 60 s = 7 min
+        run: node .github/scripts/retry.mjs --label "npm ci" --limit 120 --cause service:https://registry.npmjs.org/ -- npm ci --ignore-scripts --no-audit --no-fund
 
-      # The only step with the Cloudflare secrets. Its limit leaves room for one book failing both of its 4 min tries, so the script's own error is what ends the step.
+      # The only step with the Cloudflare secrets. Slice 733 B3: the script keeps its own 2 tries per book (each wrangler call 4 min) and the helper runs the whole script up to 3 times (540 s a try, a kept package is not fetched again): 3 x 540 + 60 s = 28 min, limit 29.
       - name: Fetch the stored book packages (Duo store shots)
         if: ${{ env.DUO == 'yes' }}
-        timeout-minutes: 12
+        timeout-minutes: 29
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node .github/scripts/fetch-shelf-packages.mjs "$RUNNER_TEMP/full-shelf"
+        run: node .github/scripts/retry.mjs --label "book fetch" --limit 540 --cause service:https://dinoreader.sirous.uk/api/stories -- node .github/scripts/fetch-shelf-packages.mjs "$RUNNER_TEMP/full-shelf"
 
       # Slice 444 (B2): compiled before the boot, while the Mac is quiet: after it (load average 492) this took over a minute of the unfold step (run 51652600806). A failure is only a warning; the unfold step compiles it then.
       - name: Compile the unfold mouse program (inner display only)
@@ -175,7 +185,7 @@ jobs:
         run: bash .github/scripts/ios-sim-duo-unfold.sh --build-mouse "$RUNNER_TEMP/duo-mouse"
 
       - name: Boot an iPhone simulator
-        timeout-minutes: 10
+        timeout-minutes: 22   # Slice 733 B3: 2 tries x 600 s (slowest seen 308 s) + 20 s wait
         # Slice 442: the 20 s settle is for the Maestro driver start that follows (the script default is 0).
         # Slice 444 (Duo store shots only): the URL-scheme approval and Reduce Motion are written before the first boot, as the store path does (ios-sim-store-prefs.sh through SIM_BEFORE_BOOT_SCRIPT),
         # so no "Open in Dino?" alert shows up in the footage and the wait overlay does not keep XCTest from going idle. The bundle id is the project's <ApplicationId>, as in ios-sim-store-preboot.sh.
@@ -183,9 +193,9 @@ jobs:
           if [ "$DUO" = "yes" ]; then
             bundle="$(sed -n 's:.*<ApplicationId>\(.*\)</ApplicationId>.*:\1:p' "$PROJECT" | head -n 1)"
             [ -n "$bundle" ] || { echo "::error::no ApplicationId in $PROJECT"; exit 1; }
-            SIM_SETTLE_SECONDS=20 STORE_BUNDLE_ID="$bundle" SIM_BEFORE_BOOT_SCRIPT="$PWD/.github/scripts/ios-sim-store-prefs.sh" bash .github/scripts/ios-sim-boot.sh
+            SIM_SETTLE_SECONDS=20 STORE_BUNDLE_ID="$bundle" SIM_BEFORE_BOOT_SCRIPT="$PWD/.github/scripts/ios-sim-store-prefs.sh" node .github/scripts/retry.mjs --label "simulator boot" --tries 2 --limit 600 -- bash .github/scripts/ios-sim-boot.sh
           else
-            SIM_SETTLE_SECONDS=20 bash .github/scripts/ios-sim-boot.sh
+            SIM_SETTLE_SECONDS=20 node .github/scripts/retry.mjs --label "simulator boot" --tries 2 --limit 600 -- bash .github/scripts/ios-sim-boot.sh
           fi
           # Only a log line (also before each Duo flow): this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
           echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
@@ -201,6 +211,7 @@ jobs:
         run: xcrun simctl list devices booted
 
       - name: Install Maestro
+        timeout-minutes: 12   # Slice 733 B3: 3 tries x 150 s (slowest seen 74 s) + waits 60 s + the release zip 150 s = 11 min
         run: bash .github/scripts/ios-sim-install-maestro.sh
 
       - name: Install the app
@@ -345,7 +356,7 @@ jobs:
             }
             # Uploads one file; a failed upload fails the run.
             duo_upload() {
-              gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
+              node .github/scripts/retry.mjs --label "shot upload" --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
             }
             # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
             # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
@@ -581,6 +592,7 @@ jobs:
       # The draft is named ios-sim-shots-dino-<run id>-<attempt>; a run with no screenshot makes none.
       - name: Keep the flow screenshots
         if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
+        timeout-minutes: 10   # Slice 733 B3: create + upload, 3 tries of 120 s each at most
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -609,11 +621,16 @@ jobs:
           if [ "${#shots[@]}" -eq 0 ]; then echo "no flow took a screenshot: nothing to keep."; exit 0; fi
           TAG="ios-sim-shots-dino-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           # Best-effort: a GitHub API hiccup must not turn a green flow run red.
-          gh release create "$TAG" --draft --repo "$GITHUB_REPOSITORY" --title "iOS simulator flow screenshots, dino, run $GITHUB_RUN_ID" --notes "takeScreenshot files of dinoreader-ios-sim run $GITHUB_RUN_ID (Slice 592)." || { echo "::warning::could not create the draft release $TAG; the screenshots were not kept"; exit 0; }
-          gh release upload "$TAG" "${shots[@]}" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::warning::could not upload the screenshots to $TAG; deleting the empty draft"; gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" || true; exit 0; }
+          node .github/scripts/retry.mjs --label "screenshots release" --limit 60 -- gh release create "$TAG" --draft --repo "$GITHUB_REPOSITORY" --title "iOS simulator flow screenshots, dino, run $GITHUB_RUN_ID" --notes "takeScreenshot files of dinoreader-ios-sim run $GITHUB_RUN_ID (Slice 592)." || { echo "::warning::could not create the draft release $TAG; the screenshots were not kept"; exit 0; }
+          node .github/scripts/retry.mjs --label "screenshots upload" --limit 120 -- gh release upload "$TAG" "${shots[@]}" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::warning::could not upload the screenshots to $TAG; deleting the empty draft"; gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" || true; exit 0; }
           echo "kept ${#shots[@]} screenshot(s) in draft release $TAG"
           echo "### Flow screenshots kept" >> "$GITHUB_STEP_SUMMARY"
           echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
+
+      # Slice 733 B2: the helper marks an outside cause (OUTSIDE_CAUSE=1 in the job env) after its last failed try; the jobs API lists this step, which part E reads.
+      - name: Outside cause
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a download or setup step failed for a cause outside our code (see the retry lines in the job summary)"
 
       - name: Crash reports and app log
         id: collect

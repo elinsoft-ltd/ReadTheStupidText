@@ -56,10 +56,34 @@ When it publishes: **after the iPhone build's one retry is used up** (run attemp
 
 Also waits for PR #2460 to merge.
 
-- [ ] **B1.** The probe: one throwaway-branch run that shows (a) a `uses:` step failing, a second try under `if: steps.<id>.outcome == 'failure'`, and whether `timeout-minutes` works on it inline and inside a composite action (GitHub's metadata reference lists `uses` and `continue-on-error` for composite steps; no time limit was seen there, read 2026-12-24); (b) on `xcode-27`, the Java 21 and Node versions already on the image, and Maestro 2.12.0 from its GitHub release zip; (c) `dotnet restore` with the build's properties, then `build --no-restore`. Do (a) on `ubuntu-latest`. Write the results here, plus a table of each step's slowest time in recent runs: a try's limit is about twice that.
-- [ ] **B2.** `retry.mjs`: runs a command with tries (default 3), a short wait and a limit per try that kills the whole process group, writes one line per retry to the job summary and the outside-cause marker after the last failure. Tests with a fake command. Node is already used on these images before `setup-node`.
-- [ ] **B3.** The command steps go through it: workload install, NuGet restore (split out of the build if B1 shows it works), `npm ci`, book fetch, Maestro install (second source: the release zip), `brew install ffmpeg`, `gh release` downloads and uploads, simulator create and boot. Step and job limits are raised to hold all tries; write the new sums beside each limit. Add the new script to the workflows' `paths:` filters.
-- [ ] **B4.** The two upload loops of `dinoreader-ios.yml` become calls of the helper (see Replaces).
+- [x] **B1.** The probe: one throwaway-branch run that shows (a) a `uses:` step failing, a second try under `if: steps.<id>.outcome == 'failure'`, and whether `timeout-minutes` works on it inline and inside a composite action (GitHub's metadata reference lists `uses` and `continue-on-error` for composite steps; no time limit was seen there, read 2026-12-24); (b) on `xcode-27`, the Java 21 and Node versions already on the image, and Maestro 2.12.0 from its GitHub release zip; (c) `dotnet restore` with the build's properties, then `build --no-restore`. Do (a) on `ubuntu-latest`. Write the results here, plus a table of each step's slowest time in recent runs: a try's limit is about twice that.
+  - **Result (runs 51671453618 ubuntu and 51671453624 xcode-27, both green, 2026-12-24).**
+  - (a) A `uses:` step with `continue-on-error: true` and a second copy under `if: steps.<id>.outcome == 'failure'` retries (inline and inside a composite). `timeout-minutes` works on an inline `uses:` step (outcome=failure after 60 s, so the second try fires). Inside a composite action it does NOT work on `uses:` or `run:` steps ("Unexpected value 'timeout-minutes'", the action fails to load); a limit on the calling step covers all tries together, so part C's per-try limits are inline in each workflow. Not shown: a time-out of a real setup-* or checkout action, or whether a killed action leaves processes behind.
+  - (b) xcode-27 image macos27 20261216.0451.1: Java 21.0.13 Temurin is the default JAVA_HOME (also JAVA_HOME_21_arm64). Node 24.24.0 by default, toolcache 22.24.0 and 24.24.0, no 26 (so "the image's Node when the major matches" does not apply today). Maestro 2.12.0 from github.com/mobile-dev-inc/Maestro/releases/download/cli-2.12.0/maestro.zip (349 MB, `checksums_sha256.txt` beside it, sha matched) unzips to `maestro/bin/maestro`; `--version` prints 2.12.0 in 13 s. Running a flow from the zip was not shown.
+  - (c) DinoReader.App: `dotnet restore "$PROJECT" -p:IncludeAndroid=false -p:Configuration=Debug -p:RuntimeIdentifier=iossimulator-arm64` (12 s, no `-f` on restore) then `dotnet build --no-restore -f net11.0-ios ... -c Debug` passed (100 s). Release/ios-arm64 restore then `build --no-restore -p:EnableCodeSigning=false -t:ResolveReferences` passed. A signed Release `publish --no-restore` was NOT shown: split restore out and use `--no-restore` for the simulator Debug build; for a signed Release publish, run the restore through the helper as its own step but do not add `--no-restore` to the publish.
+  - Step times on xcode-27, seconds, typical / slowest (run of the slowest). A try's limit is about twice the slowest time.
+
+    | Step | typical / slowest | run |
+    |---|---|---|
+    | checkout | 7 / 12 | 51665300808 |
+    | setup-dotnet | 15 / 28 | 51652816552 |
+    | setup-java | 12 / 16 (2 samples) | 51652600806 |
+    | setup-node (sim) | 14 / 202 | 51615252127 |
+    | workload install | 30 / 44 | 51531825035 |
+    | npm ci (wrangler) | 12 / 37 | 51615252127 |
+    | book fetch (sim) | 17 / 17 | 51661529978 |
+    | book fetch + install | 32 / 41 | 51595593002 |
+    | install Maestro | 38 / 74 | 51663278325 |
+    | simulator boot | 242 / 308 | 51663278325 |
+    | Duo boot / Duo unfold | 200 / 216 and 218 / 228 | 51599403497, 51661529978 |
+    | Maestro driver warm-up | 95 / 337 | 51479202348 |
+    | .ipa upload / dSYM upload | 18 / 22 and 7 / 15 | 51531825035, 51657524266 |
+    | sim Debug build / signed publish | 103 / 132 and 215 / 229 | 51662464741, 51531825035 |
+
+    `store-screenshots` has no runs in this repo: it keeps its current limits or borrows the sim numbers.
+- [x] **B2.** `retry.mjs`: runs a command with tries (default 3), a short wait and a limit per try that kills the whole process group, writes one line per retry to the job summary and the outside-cause marker after the last failure. Tests with a fake command. Node is already used on these images before `setup-node`.
+- [ ] **B3.** The command steps go through it: workload install, NuGet restore (split out of the build if B1 shows it works), `npm ci`, book fetch, Maestro install (second source: the release zip), `brew install ffmpeg`, `gh release` downloads and uploads, simulator create and boot. Step and job limits are raised to hold all tries; write the new sums beside each limit. Add the new script to the workflows' `paths:` filters. *(Left open: `dinoreader-ios.yml`'s `paths:` must equal the list derived from `ship-targets.mjs` (`ship-targets.test.mjs` fails otherwise), so the `retry.mjs` line needs `ship-targets.mjs`, a part A file. The two other workflows are dispatch-only and have no `paths:`. Also open: `fetch-shelf-packages.mjs` keeps 2 tries per book, because raising it to 3 breaks `fetch-shelf-packages.test.mjs`, which is not on this part's Touches line; the helper runs the whole fetch 3 times instead. Not run on a Mac: the Maestro zip fallback, the simulator re-boot cleanup and every new step are untested until a real run.)*
+- [x] **B4.** The two upload loops of `dinoreader-ios.yml` become calls of the helper (see Replaces).
 
 **C. The setup actions**
 **Touches, part C:** `.github/actions/setup-toolchain/action.yml` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (over 20 lines), `.github/CLAUDE.md` (under 20 lines)

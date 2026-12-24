@@ -83,6 +83,8 @@ create_simulator() {
   return 1
 }
 
+# Slice 733 B3: the workflow runs this script again after a failed try; a half-made simulator of the same name from that try must not stay.
+xcrun simctl list devices | { grep -F "    $NAME (" || true; } | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' | while IFS= read -r old; do xcrun simctl delete "$old" >&2 || true; done
 RUNTIMES="$(runtimes_to_try)"
 echo "runtimes the image has:" >&2
 xcrun simctl list runtimes available >&2 || true

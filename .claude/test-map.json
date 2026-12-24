@@ -203,6 +203,7 @@
     { "path": ".github/workflows/tools-selftests.yml", "run": ["scripts-node", "scripts-node-owner", "tools-selftests-root-pwsh", "tools-selftests-scan-pwsh"], "why": "the workflow runs the self-tests; only the ones that read it run (Slice 707 C1: run-selftests-ci-form.ps1 and test-targets self-tests are in the root group; Slice 726: test-switch-param-assign.ps1 reads it too, in the scan group)" },
     { "path": ".github/scripts/find-release.sh", "run": ["scripts-node", "scripts-node-owner"], "why": "a runner, workflow or CI script: only the node tests that read it, not the app suites (owner, 2026-12-22; Slice 707 C1)" },
     { "path": ".github/scripts/ship-targets.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "a runner, workflow or CI script: only the node tests that read it, not the app suites (owner, 2026-12-22; Slice 707 C1)" },
+    { "path": ".github/scripts/retry.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "retry.test.mjs runs it with fake commands; every Mac workflow calls it (Slice 733 B2)" },
     { "path": ".github/scripts/check-reader-schema*.mjs", "run": ["scripts-node", "scripts-node-owner"] },
     { "path": ".github/actions/dino-content/**", "run": ["scripts-node", "scripts-node-owner"] },
 
