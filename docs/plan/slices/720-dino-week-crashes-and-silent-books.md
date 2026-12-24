@@ -60,9 +60,14 @@
 
 **Open points (not work items)**
 
-- Cause 3 keeps `fa` and `ar` of three books silent on 1.140.x until the phone updates. The owner's rule of 2026-12-13 is to raise the minimum app version, with no server fallback for old readers; the raise is the owner's own step.
-- The store and billing fallbacks above read as phones with no network. No fix is planned for them here.
-- The 15 older TestFlight crashes are left out: none is from this week or a store build.
+- Cause 3 keeps `fa` and `ar` of three books silent on older apps until the phone updates. The owner's rule of 2026-12-13 is to raise the minimum app version, with no server fallback for old readers. Owner, 2026-12-24: "for the older apps and new reading formats, I agree." The first app that reads the new format is **1.149.11** (`ReaderSchema.Version` is 2 in tag `dino-v1.149.11`, 2026-12-23, and 1 in `dino-v1.149.10` and every tag back to `dino-v1.140.0`; read 2026-12-24). So the minimum to raise to is 1.149.11, and only once 1.149.11 or later is live in the stores: the App Store had 1.149.1 on sale (read 2026-12-23) and Play production 1.148.0 (Slice 717's read, not read again). The raise is the owner's own step.
+- The billing and store fallbacks. An earlier line here said they "read as phones with no network" and planned no fix; that was written without a check and is withdrawn (owner, 2026-12-24: "I want to know more about billing fallbacks! they were potentiially paying users if they were about to pay! The ultimate goal is to get paid."). Read from the code 2026-12-24 (`Purchases/BookPurchases.cs:776-867`; at `dino-v1.140.4` `:678-744`):
+  - `store:billing_error` is a failed price or store read while the phone has internet (Play refuses billing setup, or the price query fails, times out or throws), at app start, store open, a retry, Restore, or the re-read after a Buy. It is not a failed tap on Buy. The store's code is kept in the event (`StoreCodes.cs:21-26`).
+  - At 1.140.4, while prices are missing, the paid rows say "can't be bought right now" in place of Buy (`Core/BookAccess.cs:226-234` at the tag), so that person cannot buy until a retry works. `main` also uses saved prices under 24 hours old and shows "Checking prices" with Try again.
+  - A purchase that really fails is the `purchase` event `*.failed`. Its store code and message are thrown away: no event field, no trace line (`AndroidPurchases.cs:110-116, 458-476`; iOS `DinoStoreKit.swift:110-132`).
+  - A late or unacknowledged purchase is picked up at the next store read (`AndroidPurchases.cs:325-381, 445-453`; iOS `AppDelegate.cs:18`, `IosPurchases.cs:63`); an acknowledge failure is only written to the Debug log (`:422-425`). Not run on a device.
+  - Whether the people behind this week's rows were trying to pay is being read from the logs (per session: store code, book page or Dino Plus opened while prices were missing, `purchase` started, failed, bought). The numbers and any fix are written here or in their own slice when that read is back.
+- Owner, 2026-12-24: "Ignore old test flight crashes." The 15 older TestFlight crashes are left out.
 
 **Work items**
 
