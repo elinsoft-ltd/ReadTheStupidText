@@ -9,4 +9,5 @@
   <data name="RecordLines_EndingStep" xml:space="preserve"><value>끝맺는 말 · 마지막 쪽 뒤</value></data>
   <data name="RecordLines_SayEnding" xml:space="preserve"><value>끝맺는 말을 하세요:</value></data>
   <data name="RecordLines_RecordedFor" xml:space="preserve"><value>녹음됨 · {0}</value></data>
+  <data name="RecordLines_RecordAgain" xml:space="preserve"><value>다시 녹음</value></data>
 </root>

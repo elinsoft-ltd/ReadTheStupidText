@@ -9,4 +9,5 @@
   <data name="RecordLines_EndingStep" xml:space="preserve"><value>おわりのことば · 最後のページのあと</value></data>
   <data name="RecordLines_SayEnding" xml:space="preserve"><value>おわりのことばを言いましょう：</value></data>
   <data name="RecordLines_RecordedFor" xml:space="preserve"><value>録音済み · {0}</value></data>
+  <data name="RecordLines_RecordAgain" xml:space="preserve"><value>録り直す</value></data>
 </root>

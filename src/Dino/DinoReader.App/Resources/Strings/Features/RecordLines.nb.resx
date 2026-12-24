@@ -9,4 +9,5 @@
   <data name="RecordLines_EndingStep" xml:space="preserve"><value>Slutten · etter siste side</value></data>
   <data name="RecordLines_SayEnding" xml:space="preserve"><value>Si slutten:</value></data>
   <data name="RecordLines_RecordedFor" xml:space="preserve"><value>Tatt opp · {0}</value></data>
+  <data name="RecordLines_RecordAgain" xml:space="preserve"><value>Ta opp igjen</value></data>
 </root>

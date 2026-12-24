@@ -1,5 +1,6 @@
 # Slice 486 (mock RecordTitle RC2 and RecordEnding RC3): the family records the book's name before the first line and the ending line after the last one, and the reader plays both in the family's own voice.
 # Three Little Pigs from the offline test store, English. Only Pip is ticked, so the book itself is three lines; they are skipped here. The title step has Skip, Record and Done; the ending step has no Done, and its Next reads Finish.
+# Once recorded, both steps show the big button as "Record again" beside Next, with no Play and no small Re-record (mock RC3).
 # record-state then lists two clips, rec-en-title and rec-en-ending. The book is read from page 1 (the title is said first) and once more from page 16 (the ending is said after the last page). No audio pack is installed,
 # so every page is shown for a beat and the narrator has no clip of either line: whatever says them is the family.
 # The microphone permission is granted at launch. The emulator's microphone gives silence or noise, which is enough for a file with a length.
@@ -109,6 +110,11 @@ name: Record the book's name and its ending line and hear both in a read
     timeout: 20000
 - assertNotVisible:
     id: RecordSkip
+- assertVisible: "Record again"
+- assertNotVisible:
+    id: RecordPlay
+- assertNotVisible:
+    id: RecordRedo
 - tapOn:
     id: RecordNext
     waitToSettleTimeoutMs: 300
@@ -162,6 +168,11 @@ name: Record the book's name and its ending line and hear both in a read
     visible: "Recorded · .*"
     timeout: 20000
 - assertVisible: "Finish"
+- assertVisible: "Record again"
+- assertNotVisible:
+    id: RecordPlay
+- assertNotVisible:
+    id: RecordRedo
 - assertNotVisible:
     id: RecordDone
 - assertNotVisible:
@@ -170,10 +181,10 @@ name: Record the book's name and its ending line and hear both in a read
 - tapOn:
     id: RecordNext
     waitToSettleTimeoutMs: 300
-# Finish goes back to the intro, then the shelf.
+# Finish goes back to the intro, then the shelf. With a title or ending clip saved the intro offers "Listen and change" and the rest, not "Start recording".
 - extendedWaitUntil:
     visible:
-      id: RecordIntroStart
+      id: RecordIntroRest
     timeout: 20000
 - back
 - extendedWaitUntil:

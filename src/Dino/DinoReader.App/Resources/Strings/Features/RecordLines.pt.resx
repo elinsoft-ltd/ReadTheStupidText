@@ -9,4 +9,5 @@
   <data name="RecordLines_EndingStep" xml:space="preserve"><value>O final · depois da última página</value></data>
   <data name="RecordLines_SayEnding" xml:space="preserve"><value>Diga a frase final:</value></data>
   <data name="RecordLines_RecordedFor" xml:space="preserve"><value>Gravado · {0}</value></data>
+  <data name="RecordLines_RecordAgain" xml:space="preserve"><value>Gravar de novo</value></data>
 </root>

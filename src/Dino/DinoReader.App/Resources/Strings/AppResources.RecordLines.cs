@@ -12,4 +12,5 @@ public static partial class AppResources
 	public static string RecordLines_EndingStep => GetFrom(RecordLinesSet);
 	public static string RecordLines_SayEnding => GetFrom(RecordLinesSet);
 	public static string RecordLines_RecordedFor => GetFrom(RecordLinesSet);
+	public static string RecordLines_RecordAgain => GetFrom(RecordLinesSet);
 }

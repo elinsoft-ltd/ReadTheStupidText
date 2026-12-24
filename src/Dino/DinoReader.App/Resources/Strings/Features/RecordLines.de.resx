@@ -9,4 +9,5 @@
   <data name="RecordLines_EndingStep" xml:space="preserve"><value>Der Schluss · nach der letzten Seite</value></data>
   <data name="RecordLines_SayEnding" xml:space="preserve"><value>Sag den Schlusssatz:</value></data>
   <data name="RecordLines_RecordedFor" xml:space="preserve"><value>Aufgenommen · {0}</value></data>
+  <data name="RecordLines_RecordAgain" xml:space="preserve"><value>Neu aufnehmen</value></data>
 </root>

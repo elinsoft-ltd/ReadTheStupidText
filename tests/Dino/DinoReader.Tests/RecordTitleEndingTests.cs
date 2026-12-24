@@ -146,10 +146,10 @@ public sealed class RecordTitleEndingTests : IDisposable
     [InlineData(RecordRowState.NotRecorded, true)]
     [InlineData(RecordRowState.Recorded, true)]
     [InlineData(RecordRowState.Recording, false)]
-    public void The_title_step_has_a_pages_buttons_and_the_ending_step_the_same_without_Done(RecordRowState state, bool doneOnTitle)
+    public void The_ending_step_has_the_title_steps_buttons_without_Done(RecordRowState state, bool doneOnTitle)
     {
-        RecordRowShown title = RecordStepRules.ShownFor(state, onboarding: false, listening: false);
-        RecordRowShown ending = RecordStepRules.ShownFor(state, onboarding: false, listening: false, ending: true);
+        RecordRowShown title = RecordStepRules.ShownFor(state, onboarding: false, listening: false, SpokenLine.Title);
+        RecordRowShown ending = RecordStepRules.ShownFor(state, onboarding: false, listening: false, SpokenLine.Ending);
 
         Assert.Equal(doneOnTitle, title.Done);
         Assert.False(ending.Done);

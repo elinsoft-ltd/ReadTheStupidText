@@ -9,4 +9,5 @@
   <data name="RecordLines_EndingStep" xml:space="preserve"><value>Кінцівка · після останньої сторінки</value></data>
   <data name="RecordLines_SayEnding" xml:space="preserve"><value>Скажи кінцівку:</value></data>
   <data name="RecordLines_RecordedFor" xml:space="preserve"><value>Записано · {0}</value></data>
+  <data name="RecordLines_RecordAgain" xml:space="preserve"><value>Записати ще раз</value></data>
 </root>

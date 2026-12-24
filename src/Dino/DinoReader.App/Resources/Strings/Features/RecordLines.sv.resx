@@ -9,4 +9,5 @@
   <data name="RecordLines_EndingStep" xml:space="preserve"><value>Slutet · efter sista sidan</value></data>
   <data name="RecordLines_SayEnding" xml:space="preserve"><value>Säg slutmeningen:</value></data>
   <data name="RecordLines_RecordedFor" xml:space="preserve"><value>Inspelat · {0}</value></data>
+  <data name="RecordLines_RecordAgain" xml:space="preserve"><value>Spela in igen</value></data>
 </root>

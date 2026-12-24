@@ -9,4 +9,5 @@
   <data name="RecordLines_EndingStep" xml:space="preserve"><value>Het einde · na de laatste pagina</value></data>
   <data name="RecordLines_SayEnding" xml:space="preserve"><value>Zeg de slotzin:</value></data>
   <data name="RecordLines_RecordedFor" xml:space="preserve"><value>Opgenomen · {0}</value></data>
+  <data name="RecordLines_RecordAgain" xml:space="preserve"><value>Opnieuw opnemen</value></data>
 </root>
