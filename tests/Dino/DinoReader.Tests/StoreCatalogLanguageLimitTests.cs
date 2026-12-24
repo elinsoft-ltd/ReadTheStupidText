@@ -56,7 +56,7 @@ public class StoreCatalogLanguageLimitTests
         Assert.True(StoreCatalog.MaxAudioLanguages >= languages);
 
         string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "stories.ts"));
-        MatchCollection limits = Regex.Matches(source, @"^const (MAX_\w*LANGUAGES) = (\d+)", RegexOptions.Multiline);
+        MatchCollection limits = Regex.Matches(source, @"^(?:export )?const (MAX_\w*LANGUAGES\w*) = (\d+)", RegexOptions.Multiline);
         Assert.NotEmpty(limits);
         foreach (Match limit in limits)
         {
