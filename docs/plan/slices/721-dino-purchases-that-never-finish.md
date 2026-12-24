@@ -1,7 +1,7 @@
 ### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
-*Planned (new 2026-12-24, owner ask; no outside waits). Corrected the same day: the first version had a part B on iPhone prices, written without a search of the earlier slices; Slices 590 and 647 already built that, so part B is removed (see "Earlier slices").*
+*Built 2026-12-24 (PR #2451, not merged; the real Play sheet and iOS's cancelled and failed cases not yet verified). Planned 2026-12-24 (new, owner ask; no outside waits). Corrected the same day: the first version had a part B on iPhone prices, written without a search of the earlier slices; Slices 590 and 647 already built that, so part B is removed (see "Earlier slices").*
 
 **Untried:** what the app records when the Play payment sheet is left open or the app goes to the background during a purchase. It has not been run on a device.
 
@@ -57,10 +57,12 @@
 **Waits for:** none
 
 - [ ] **A1.** Run the probe on the S21 dev app with a Play licence-test account: start the yearly subscription and a book purchase, and each time (a) close the payment sheet, (b) send the app to the background with the sheet open and come back, (c) let the test card decline. Write which events and which local trace lines appear, and whether a result ever reaches the app.
-- [ ] **A2.** `purchase.*.failed` carries the store's code (and on iOS the StoreKit error kind) in the event, and the message in the local purchase trace. Android, iOS and Windows.
-- [ ] **A3.** A started purchase always gets one outcome event. If the app comes back or starts again with no answer, it asks the store and reports `bought`, `cancelled`, `pending` or `abandoned`, with the seconds since the start.
-- [ ] **A4.** A failed acknowledge is reported as a fallback with its code, and retried at the next store read.
-- [ ] **A5.** Tests for A2 to A4, and a scripted phone flow for the three A1 cases on the dev app.
+  - Left open: the probe ran, but no payment sheet could be opened, see the A1 result below. None of the six cases (the yearly subscription and a book purchase, each closed, sent to the background and declined) was reached; they are listed under *Not yet verified*.
+- [x] **A2.** `purchase.*.failed` carries the store's code (and on iOS the StoreKit error kind) in the event, and the message in the local purchase trace. Android, iOS and Windows.
+- [x] **A3.** A started purchase always gets one outcome event. If the app comes back or starts again with no answer, it asks the store and reports `bought`, `cancelled`, `pending` or `abandoned`, with the seconds since the start.
+- [x] **A4.** A failed acknowledge is reported as a fallback with its code, and retried at the next store read.
+- [x] **A5.** Tests for A2 to A4, and a scripted phone flow for the three A1 cases on the dev app.
+  - The phone flow (`tools/phone/checks/purchase-outcomes.ps1`) runs on the Debug fake store, not on Google's sheet.
 
 **A1 result (probe on the S21, 2026-12-24 06:18-06:22Z, dev app 99.0.0): no payment sheet could be opened, so none of the six cases was reached.**
 
@@ -80,3 +82,80 @@
 - `node .github/scripts/test-map.mjs run` is green.
 - S21 dev app: each of the three A1 cases ends with exactly one outcome event, and the declined card shows its store code.
 - Ninjalog, the week after the release: no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code.
+
+**Built (2026-12-24)**
+
+*The settling rule* (`Purchases/OpenPurchases.cs`, `Purchases/BuyAnswers.cs`)
+
+- One outcome per started purchase. The open purchase is saved on the device, so a later run of the app can settle it.
+- A store read that holds the product settles it as `bought` or `pending`, even when the read is incomplete.
+- `abandoned` comes only from a complete online read, started at least 10 minutes after the purchase started, or in a later run of the app.
+- A store answer that names only other products settles no Buy.
+- Known limits: Play's cancel and failure answers name no product, so they go to the sheet on screen; two tries of one product cannot be told apart.
+
+*Events*
+
+- `purchase` has the new outcome `abandoned`.
+- A settled outcome carries `seconds`, the whole seconds since the start.
+- `failed` carries the store's code in `deviceCount`: the Play code, the Windows HRESULT or purchase status, or 200001 and up for StoreKit; the app's own codes 900000 to 900006 when the store gives none.
+- New fallback `store:acknowledge_failed`, with Play's code.
+
+*Release order:* the Worker change must be live before an app version with this code reaches people.
+
+*Files changed outside the Touches line:* `docs/analytics/dino-voice-queries.md`; in `src/Dino/DinoReader.App/`, `Purchases/{AcknowledgeFallback,BuyAnswers,IBookPurchases,OpenPurchases,PurchaseCount,PurchaseUpdates,PurchaseUsage,SheetWatch,SwitchablePurchases}.cs`, `Testing/{DinoTestCommands,DinoTestCommands.Purchases,FakePurchases,PurchasesHookPlan}.cs` and `UsageCounter.cs`; `src/Dino/DinoReader.Core/{BookAccess,StoreKit2Answers}.cs`; `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs`; `tools/phone/test-run-checks.ps1`; `worker/events.test.mjs`.
+
+*Results*
+
+- `node .github/scripts/test-map.mjs run` at 42d6bcc61: exit 0, 8655 test cases (1 group not counted). Purchase classes: 230 of 230.
+- Android and Windows x64 Debug builds: 0 errors. iOS was built in CI (`dinoreader-ios` passed on 42d6bcc61).
+- S21 dev app, `purchase-outcomes`: 3 of 3 (cancelled; `abandoned` with seconds=23 after a restart; failed with code=6). The usage batch was not sent (DebugBuild).
+
+*Changed while building:*
+
+- A store read reports `bought`, `pending` or `abandoned` only; `cancelled` comes from the store's own answer (A3 lists all four for the read).
+- `abandoned` waits as the settling rule says, instead of being reported as soon as the app comes back.
+- The A5 phone flow runs on the Debug fake store, because the probe could open no payment sheet.
+
+*From review:* every important finding was applied; the small ones left are listed below.
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s721a-high.md` findings 11/11 "any incomplete read settles nothing, even a purchase the read proves"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s721a-check.md` findings 4/4 "an answer naming another product settles the Buy whose sheet is up"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s721a-check2.md` findings 1/1 "an older try left to a newer one is not settled by the read that settles the newer one"
+
+## Review
+
+- `D:/ReadTheStupidText-worktrees/reviews/s721a-high.md`: 4 important findings, all fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s721a-check.md`: 2 important findings, both fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s721a-check2.md`: 0 important findings.
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs:276 iOS Ask to Buy, with the app killed while the sheet is open, reads as `abandoned`, not `pending`; very narrow, since the pending mark lives only in memory and is set from an answer (reviews/s721a-high.md #6)
+- src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs:185 an iOS failure or cancel that arrives after the wait was cancelled loses its code and reads as `abandoned`; not reachable today, since every `BuyAsync` caller passes `CancellationToken.None` (reviews/s721a-high.md #7)
+- src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs:71 `BuyAsync` is far over the 30-line method rule; a code-shape point with no wrong behaviour named, and only important findings are fixed (reviews/s721a-high.md #10)
+- src/Dino/DinoReader.App/Purchases/SwitchablePurchases.cs:31 missing space before `=>`; spelling of the code only, no effect on behaviour (reviews/s721a-high.md #11)
+- src/Dino/DinoReader.App/Purchases/BuyAnswers.cs:36 a second `Next` drops the waiting attempt, whose `Answer` then never completes; no reachable path was found, since both Buy surfaces run under a busy guard and the wait overlay (reviews/s721a-check.md #3)
+- src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:163 an older try left to a newer one is settled only by the next store read, with a larger seconds value; nothing is lost while the app is opened again (reviews/s721a-check2.md #1)
+
+#### Event catalogue rows to add
+
+For `docs/analytics/events.md`, which Slice 724 part E creates (it is not on `origin/main` yet).
+
+| Event | Fields | When it fires | Question it answers | Slice |
+| --- | --- | --- | --- | --- |
+| `purchase` | detail `<what>.<outcome>[.<offer>]`, outcomes now including `abandoned`; `seconds` on a settled outcome; `deviceCount` = store code on `failed` | A started buy settles, by the store's answer or by a later store read | How does every started purchase end, and why did the failed ones fail? | 721 |
+| `fallback` `store:acknowledge_failed` | `deviceCount` = Play's response code | Google Play refuses to acknowledge a paid purchase (Android) | Are paid purchases at risk of being refunded? | 721 |
+
+#### For CLAUDE.md
+
+For `src/Dino/DinoReader.App/CLAUDE.md`:
+
+- A started Buy is noted and settled only through `Purchases/OpenPurchases.cs`, which counts one outcome; never record a Buy outcome directly. A store read says `abandoned` only when complete and online, 10 minutes after the start or in a later run. (Slice 721: docs/plan/slices/721-dino-purchases-that-never-finish.md)
+- A store answer goes to its Buy through `Purchases/BuyAnswers.cs`; an answer that names only other products settles no Buy. (Slice 721: docs/plan/slices/721-dino-purchases-that-never-finish.md)
+
+#### Not yet verified
+
+- [phone] The six real Play sheet cases of A1 (yearly subscription and a book: sheet closed, sent to the background, card declined). Needs the store package from a Play test track with a licence-test account.
+- [owner] iOS: the cancelled and failed cases of A2 and A3 on a sandbox account.
+- [phone] The full ten-minute wait before `abandoned` in one run of the app.
+- [session] **Watch:** the week after the release, Ninjalog shows no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code.
