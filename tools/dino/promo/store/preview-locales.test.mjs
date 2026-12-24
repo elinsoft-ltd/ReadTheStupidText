@@ -20,7 +20,7 @@ test('every App Store locale has a language with all seven lines; all 16 locales
 
 test('English keeps the accepted 2026-11-25 captions', () => {
     assert.deepEqual(data.lines.en, {
-        cap1: 'Stories read aloud', cap2: 'A voice for every character', cap3: 'Record Grandma as the wolf', cap4: 'Stories in 21 languages',
+        cap1: 'Stories read aloud', cap2: 'A voice for every character', cap3: 'Record Grandma as the wolf', cap4: 'Stories in 22 languages',
         cap5: 'New books on the shelf', cap6: 'Some books need a subscription', endSub: 'Kids Books & Stories',
     });
 });

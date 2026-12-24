@@ -70,5 +70,6 @@ if (isEntryPoint(import.meta.url)) {
   const found = await check({ source: readFileSync(option('--source', SCHEMA_FILE), 'utf8'), url: option('--list-url', LIST_URL) });
   for (const line of found) console.error(`::error::${line}`);
   if (found.length === 0) console.log('check-schema-packs passed: every live sound pack is published for this reader.');
-  process.exit(found.length === 0 ? 0 : 1);
+  // Not process.exit(): right after a fetch it crashes node on Windows (libuv assertion in async.c), so node ends by itself.
+  process.exitCode = found.length === 0 ? 0 : 1;
 }

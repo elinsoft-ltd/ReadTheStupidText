@@ -23,7 +23,7 @@ Before a big listing rewrite, a new store or language, a price change, and at le
   Pickatale, Polyglutt/Polylino, Epic, Qesseh Shab, Ay Ghesse, I Read Arabic, Hekayat Belaraby, Inklingo,
   and retry Bookful, Moonbeam, Amazon Kids+.
 - The listing **leads with what only we do**, never with what every app does ("stories read aloud" is
-  table stakes). Dino today: a voice per character + a family member recording one character + 21
+  table stakes). Dino today: a voice per character + a family member recording one character + 22
   languages + buying single books to keep; no competitor combines all four.
 - **Never sell a feature where we are weaker than the market.** Dino's catalogue is 15 books against
   hundreds or thousands: no counts, no "library", no "hundreds of stories". Sell it as quality: classic
@@ -74,7 +74,7 @@ The first screen of text says, in this order:
 
 1. Every character has its own voice, and a parent or grandparent can record their voice as any character
    ("Grandma can be the wolf").
-2. Each story comes in 21 languages, for families keeping a home language (Farsi, Arabic, Nordic...) next
+2. Each story comes in 22 languages, for families keeping a home language (Farsi, Arabic, Nordic...) next
    to the school language; a grown-up picks two or three story languages and the child can switch while reading.
 3. No ads, no account, reads offline, recordings stay on the device.
 4. Payment: **live** 4 free stories, buy each other book once and keep it; **after Slice 384 ships**
@@ -125,7 +125,7 @@ or book shot: no empty rows, no "no stories" state, only the last row may be par
 | 1 | A full-page picture (Three Little Pigs) | Picture books, read aloud |
 | 2 | Reading page, a character's line lit | A different voice for every character |
 | 3 | Record screen, "Who will you record?" | Record your voice. Be the wolf. |
-| 4 | The same story page in Spanish (Japanese as an extra file) | Stories in 21 languages |
+| 4 | The same story page in Spanish (Japanese as an extra file) | Stories in 22 languages |
 | 5 | Kids' shelf, 12 books | New books on the shelf |
 | 6 | Grown-ups page (books), no prices | For ages 1 to 9. No ads. |
 

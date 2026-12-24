@@ -76,7 +76,7 @@ Assert-Equal 'the repo frame-info is read, not the form default' $true ((Get-Fra
 
 # The data file: every Dino shot has a caption in every listing language that passes the rules; English is the note's text.
 $captions = Get-Content (Join-Path $PSScriptRoot '..\..\docs\store-listings\screenshots\captions.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$expected = [ordered]@{ '1-picture' = 'Picture books, read aloud'; '2-voices' = 'A different voice for every character'; '3-record' = 'Record your voice. Be the wolf.'; '4-language' = 'Stories in 21 languages'; '5-shelf' = 'New books on the shelf'; '6-ages' = 'For ages 1 to 9. No ads.' }
+$expected = [ordered]@{ '1-picture' = 'Picture books, read aloud'; '2-voices' = 'A different voice for every character'; '3-record' = 'Record your voice. Be the wolf.'; '4-language' = 'Stories in 22 languages'; '5-shelf' = 'New books on the shelf'; '6-ages' = 'For ages 1 to 9. No ads.' }
 foreach ($k in $expected.Keys) { Assert-Equal "caption $k" $expected[$k] (Get-CaptionLine $captions 'dino' $k 'en') }
 $listingLangs = 'en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'hi', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'
 foreach ($lang in $listingLangs) { foreach ($k in $expected.Keys) { Assert-Equal "caption $k in $lang passes the rules" '' (Test-CaptionLine ([string]$captions.dino.$k.$lang)) } }
@@ -98,10 +98,10 @@ $pg = [System.Drawing.Graphics]::FromImage($probe)
 $pf = New-Object System.Drawing.StringFormat
 try {
     $family = Get-CaptionFamily 'en'
-    $shortFont = Get-FittingFont $pg $family 'Stories in 21 languages' 1016 288 0.28 $pf
+    $shortFont = Get-FittingFont $pg $family 'Stories in 22 languages' 1016 288 0.28 $pf
     $longFont = Get-FittingFont $pg $family 'A different voice for every character' 1016 288 0.28 $pf
     Assert-Equal 'a long caption keeps the short caption font size' $shortFont.Size $longFont.Size
-    $oneLine = $pg.MeasureString('Stories in 21 languages', $shortFont, 1016, $pf).Height
+    $oneLine = $pg.MeasureString('Stories in 22 languages', $shortFont, 1016, $pf).Height
     $twoLines = $pg.MeasureString('A different voice for every character', $longFont, 1016, $pf).Height
     Assert-Equal 'the long caption wraps to a second line' $true ($twoLines -gt $oneLine * 1.5)
     $shortFont.Dispose(); $longFont.Dispose()
@@ -124,10 +124,10 @@ $red = [System.Drawing.Color]::FromArgb(255, 200, 30, 30)
 $cases = @(
     @{ Form = 'phone'; W = 1080; H = 1695; Text = 'A different voice for every character'; Band = 288 },
     @{ Form = 'tablet'; W = 1440; H = 2623; Text = ''; Band = 0 },
-    @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 21 languages'; Band = 287 },
-    @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 21 languages'; Band = 103 },
-    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 21 languages'; Band = 203 },
-    @{ Form = 'iphone-duo-inner'; W = 2007; H = 2853; Text = 'Stories in 21 languages'; Band = 285 }
+    @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 22 languages'; Band = 287 },
+    @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 22 languages'; Band = 103 },
+    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 22 languages'; Band = 203 },
+    @{ Form = 'iphone-duo-inner'; W = 2007; H = 2853; Text = 'Stories in 22 languages'; Band = 285 }
 )
 $work = Join-Path ([IO.Path]::GetTempPath()) ("rtst-caps-" + [guid]::NewGuid().ToString('N'))
 try {
