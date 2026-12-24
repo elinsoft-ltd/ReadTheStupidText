@@ -126,9 +126,11 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 
 **B. Every wide line goes to its real readers**
 
-**Touches, part B:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines; added at the claim: it hard-codes which self-test groups a change picks)
+**Touches, part B:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines; added at the claim: it hard-codes which self-test groups a change picks), `.github/workflows/dinoreader.yml` (under 20 lines; added while building: its `pull_request.paths` must start it for every file the list sends to `dino-tests`)
 
 **Waits for:** A (its lines name the scan group and the pwsh-only groups)
+
+`.github/workflows/dinoreader.yml` changed because B's lines now pick `dino-tests` for `tools/dino/full-shelf-books.json`, `tools/dino/sound-words-test/apply_marks.py` and `tools/emulator/fold-profiles.json`, and the workflow did not start for them (`ship-targets.test.mjs`, Slice 699 C2 check).
 
 - [x] **B1.** Lines for `tools/desktop-vm/checks/**`, `tools/desktop-vm/**`, `tools/phone/**`, `tools/dino/**/*.ps1`, the shared root scripts and `tools/run-selftests-ci-form.ps1`, each running the groups in the table above. `tools-node` is picked only by a path its tests live in or read.
 - [x] **B2.** The non-script lines run their readers only, as in the table: the icon and book-builder lines, both `dino-icon.png` lines, the two fixture lines, the fonts, `PSScriptAnalyzerSettings.psd1`, and `tools/dino/iap-review-screenshot.png` (now `scripts-node`, fixing the bug above).
@@ -195,7 +197,7 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 **Part B: where the code differs from the table "What each changed file runs after this slice".**
 
 - `speed.ps1`, `dialog-guard.ps1` and `tools/detached-process.ps1` keep all 10 groups, because the runner of every group loads them.
-- Readers the table missed: `worker-node` reads `pull-crashes.mjs` and `report-problem-stub.mjs`; `dino-tests` reads `fold-profiles.json`, `full-shelf-books.json` and `apply_marks.py`; `tools-node` reads `picture-log.ps1` and the iOS video flows (`store-media.test.mjs:123`); emulator-rest checks that `stub-server.mjs` exists.
+- Readers the table missed: `worker-node` reads `pull-crashes.mjs` and `report-problem-stub.mjs`; `dino-tests` reads `fold-profiles.json`, `full-shelf-books.json` and `apply_marks.py`; `tools-node` reads `picture-log.ps1`, `picture-review-copy.ps1` (through `after-save.ps1`) and the iOS video flows (`store-media.test.mjs:123`); emulator-rest checks that `stub-server.mjs` exists.
 - `tools/dino/icon/old-ipa-icon-digests.txt` picks nothing: only `check-ios-icon.mjs` reads it, and no test runs that on the file.
 - `phone` does not read `tools/emulator/run-flows.ps1`, and the lint and rest groups do not read `tools/path-length.ps1`.
 - Scanners of the whole repo (`check-sherpa-pins.mjs`, the store-writes list check, `NoPictureInTheRepo_IsAnOldBookHugPicture`) are not counted as readers of each file.
@@ -240,7 +242,15 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s726a-high.md` findings 2/2 "the loop at the end of the A3 test cannot fail"
 - Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`): "the loop at the end of the A3 test cannot fail" - small, so listed below and not fixed in this PR; the assertions above the loop do the real check.
 - Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`): "this sentence becomes false with part A" - `.github/CLAUDE.md` is a shared file a feature branch does not edit; the lift line under *For CLAUDE.md* above carries the change to the index pass.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "a change to the test list alone runs no test, so neither guard of the list runs (pre-existing)." - small, listed below and not fixed in this PR; the old list did the same.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "the reader guard only checks that each cited `file:line` is a non-blank line." - small, listed below and not fixed in this PR.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "the help still says a tools change gets `tools-node` and `tools-selftests`, which this slice makes untrue for narrowed paths." - small, listed below and not fixed in this PR.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "flow files that Dino .NET tests read pick no `dino-tests` (pre-existing: the old list did not either)." - small, listed below and not fixed in this PR; the old list did not pick them either.
 
 #### Small review findings (not fixed)
 
 - .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
+- .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
+- .github/scripts/test-map-selftests.test.mjs:250 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
+- tools/test-targets.ps1:15 the help still says a tools change gets `tools-node` and `tools-selftests`, untrue for narrowed paths (reviews/s726b-high.md #4)
+- .claude/test-map.json:285 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)

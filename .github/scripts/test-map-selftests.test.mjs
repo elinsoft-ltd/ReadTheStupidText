@@ -142,6 +142,7 @@ const READERS = {
     'tools/crashes/stub-server.mjs': { 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:42' },
     'tools/dino/**/*.ps1': { scan: SCAN },
     'tools/dino/picture-log.ps1': { scan: SCAN },
+    'tools/dino/picture-review-copy.ps1': { scan: SCAN },
 
     'tools/emulator/common.ps1': {
         'emulator-build': 'tools/emulator/test-build-prune.ps1:8',
@@ -349,6 +350,7 @@ for (const [file, groupsPicked] of [
     ['tools/dino/iap-review-screenshot.png', ['scripts-node']],
     ['tools/dino/sound-words-test/requirements.txt', ['shared-sherpa-pins', 'tools-python']],
     ['tools/dino/icon/old-ipa-icon-digests.txt', []],
+    ['tools/dino/picture-review-copy.ps1', ['tools-node', ...inPwsh(['scan'])]],
 ]) {
     test(`Slice 726 B: a change of ${file} picks ${groupsPicked.length} groups`, () => {
         assert.deepEqual(everyPicked(file), groupsPicked);

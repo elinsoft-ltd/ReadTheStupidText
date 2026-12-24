@@ -263,8 +263,9 @@
     { "path": "tools/emulator/fold-follow.sh", "none": true, "why": "run by hand on a device; no test reads it (Slice 726)" },
 
     { "path": "tools/dino/**", "run": ["tools-node"], "why": "its own node tests; no PowerShell self-test reads it (Slice 726)" },
-    { "path": "tools/dino/**/*.ps1", "run": ["tools-selftests-scan-pwsh"], "why": "no node test and no self-test names them; the scan group reads every script under tools/ (tools/test-switch-param-assign.ps1, Slice 726)" },
+    { "path": "tools/dino/**/*.ps1", "run": ["tools-selftests-scan-pwsh"], "why": "no test runs or loads them (the ones a test does have their own lines); the scan group reads every script under tools/ (tools/test-switch-param-assign.ps1, Slice 726)" },
     { "path": "tools/dino/picture-log.ps1", "run": ["tools-node", "tools-selftests-scan-pwsh"], "why": ".claude/skills/create-dino-story/picture-log.test.mjs:12 runs it (Slice 726)" },
+    { "path": "tools/dino/picture-review-copy.ps1", "run": ["tools-node", "tools-selftests-scan-pwsh"], "why": ".claude/skills/create-dino-story/after-save.ps1:25 dot-sources it, and save-guard-and-lineup.test.mjs:141 runs that script (Slice 726)" },
     { "path": "tools/dino/full-shelf-books.json", "run": ["dino-tests"], "why": "FullShelfPlanTests.cs:48 reads it (Slice 726)" },
     { "path": "tools/dino/sound-words-test/apply_marks.py", "run": ["dino-tests"], "why": "FarsiGlossaryTests.cs:58 reads it; tools-python comes from the folder's add line (Slice 726)" },
     { "path": "tools/dino/content/**", "run": ["tools-node", "scripts-node"], "why": "its own node tests (shared.test.mjs and the rest) and the .github scripts that call content.mjs; no PowerShell self-test reads it (Slice 727)" },
