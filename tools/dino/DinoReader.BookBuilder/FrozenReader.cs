@@ -43,11 +43,22 @@ internal static class FrozenReader
 
         string source = Build(commit);
         string bin = Path.Combine(source, BinFolder);
-        CopyBook(Path.Combine(Books.ContentRoot(), stem), Path.Combine(source, Books.ContentFolder, stem), bin);
+        HashSet<string> newer = LanguagesNewerThan(bin);
+        if (newer.Contains(language))
+        {
+            return NothingFound(File.ReadAllText(manifest));
+        }
+
+        CopyBook(Path.Combine(Books.ContentRoot(), stem), Path.Combine(source, Books.ContentFolder, stem), bin, newer);
         string listing = Path.Combine(source, $"sentences-{stem}-{language}.json");
         Run("dotnet", source, Path.Combine(bin, BuilderAssembly), "dump-sentences", stem, "--lang", language, "--out", listing);
         return Match(bin, File.ReadAllText(listing), File.ReadAllText(manifest), clipsFolder);
     }
+
+    private const string BuiltMarker = "built";
+    private const string LockExtension = ".lock";
+    private static readonly TimeSpan LockWait = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan LockRetry = TimeSpan.FromMilliseconds(500);
 
     // Builds the frozen builder once per commit and returns its source folder. A half-built folder is started again.
     private static string Build(string commit)
@@ -55,8 +66,18 @@ internal static class FrozenReader
         string root = Books.RepoRoot();
         string sha = Run("git", root, "rev-parse", "--verify", commit + "^{commit}").Trim();
         string cache = Path.Combine(root, "artifacts", "reader-schema", sha);
+        return EnsureBuilt(cache, () => BuildInto(root, sha, commit, cache));
+    }
+
+    /// <summary>
+    /// Slice 718: the cache folder is checked, deleted and built by one process at a time (several builder processes ran at once and deleted each other's folder).
+    /// Whoever gets the lock looks at the <c>built</c> marker again, so a caller that waited finds the folder done and builds nothing.
+    /// </summary>
+    internal static string EnsureBuilt(string cache, Action build)
+    {
         string source = Path.Combine(cache, SourceFolder);
-        string built = Path.Combine(cache, "built");
+        string built = Path.Combine(cache, BuiltMarker);
+        using FileStream held = WaitForLock(cache + LockExtension, LockWait, LockRetry);
         if (File.Exists(built))
         {
             return source;
@@ -68,17 +89,88 @@ internal static class FrozenReader
         }
 
         Directory.CreateDirectory(source);
+        build();
+        File.WriteAllText(built, held.Name);
+        return source;
+    }
+
+    /// <summary>A lock file beside (never inside) the cache folder, opened with <see cref="FileShare.None"/>: the operating system frees it when its process dies, so a leftover file never blocks.</summary>
+    internal static FileStream WaitForLock(string lockFile, TimeSpan limit, TimeSpan retry)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(lockFile)!);
+        DateTime until = DateTime.UtcNow + limit;
+        bool told = false;
+        while (true)
+        {
+            try
+            {
+                return new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException) when (DateTime.UtcNow < until)
+            {
+                // no-fallback: another process holds the lock; wait and try again until the time limit.
+                if (!told)
+                {
+                    Console.WriteLine($"waiting for another builder process to finish {Path.GetFileName(lockFile)}");
+                    told = true;
+                }
+
+                Thread.Sleep(retry);
+            }
+        }
+    }
+
+    private static void BuildInto(string root, string sha, string commit, string cache)
+    {
+        string source = Path.Combine(cache, SourceFolder);
         string zip = Path.Combine(cache, "source.zip");
         Run("git", root, ["archive", "--format=zip", "-o", zip, sha, .. SourcePaths]);
         ZipFile.ExtractToDirectory(zip, source);
         Console.WriteLine($"building the frozen reader {commit} ({sha[..9]})");
         Run("dotnet", source, "build", BuilderProject, "-c", "Release", "--disable-build-servers", "-o", Path.Combine(source, BinFolder));
-        File.WriteAllText(built, sha);
-        return source;
+    }
+
+    // Today's languages that the frozen reader does not offer: it cannot read them, and its book checks refuse a file that names one.
+    private static HashSet<string> LanguagesNewerThan(string bin)
+    {
+        IReadOnlyList<string> offered = InFrozen(bin, "DinoReader.Core.dll", "DinoReader.Core.UiLanguage", ui => (IReadOnlyList<string>)ui.GetProperty("Supported")!.GetValue(null)!);
+        return [.. AudioCoverage.OfferedLanguages.Except(offered, StringComparer.Ordinal)];
+    }
+
+    // A reader without the language finds none of the clips.
+    private static ProbeResult NothingFound(string manifest)
+    {
+        using JsonDocument document = JsonDocument.Parse(manifest);
+        int total = document.RootElement.GetProperty("entries").GetArrayLength();
+        return new ProbeResult(total, [.. Enumerable.Range(0, total)]);
+    }
+
+    /// <summary>Removes every member named by one of <paramref name="languages"/>, at any depth (<c>creditsByLanguage</c>, <c>titles.json</c>, <c>audioPacks</c>).</summary>
+    internal static void Strip(JsonNode? node, IReadOnlySet<string> languages)
+    {
+        if (node is JsonObject map)
+        {
+            foreach (string key in map.Select(p => p.Key).Where(languages.Contains).ToList())
+            {
+                map.Remove(key);
+            }
+
+            foreach (JsonNode? child in map.Select(p => p.Value).ToList())
+            {
+                Strip(child, languages);
+            }
+        }
+        else if (node is JsonArray list)
+        {
+            foreach (JsonNode? child in list)
+            {
+                Strip(child, languages);
+            }
+        }
     }
 
     // Today's text, pictures and translations for the old builder; its book.json reader refuses a key it does not know, so those are left out.
-    private static void CopyBook(string from, string to, string bin)
+    private static void CopyBook(string from, string to, string bin, IReadOnlySet<string> newer)
     {
         if (Directory.Exists(to))
         {
@@ -95,6 +187,17 @@ internal static class FrozenReader
         }
 
         File.WriteAllText(bookFile, book.ToJsonString(Books.JsonOptions));
+        foreach (string file in Directory.GetFiles(to, "*.json"))
+        {
+            JsonNode? json = JsonNode.Parse(File.ReadAllText(file));
+            Strip(json, newer);
+            File.WriteAllText(file, json!.ToJsonString(Books.JsonOptions));
+        }
+
+        foreach (string language in newer)
+        {
+            File.Delete(Path.Combine(to, "translations", language + ".json"));
+        }
     }
 
     private static void CopyFolder(string from, string to)
@@ -134,7 +237,7 @@ internal static class FrozenReader
     // The frozen assemblies have today's names, so they are loaded apart from today's.
     private static T InFrozen<T>(string bin, string assembly, string type, Func<Type, T> use)
     {
-        var context = new AssemblyLoadContext("frozen-reader", isCollectible: true);
+        var context = new FrozenContext(bin);
         try
         {
             return use(context.LoadFromAssemblyPath(Path.Combine(bin, assembly)).GetType(type, throwOnError: true)!);
@@ -142,6 +245,16 @@ internal static class FrozenReader
         finally
         {
             context.Unload();
+        }
+    }
+
+    // Its dependencies come from the frozen folder too; without this the default context would hand it today's.
+    private sealed class FrozenContext(string bin) : AssemblyLoadContext("frozen-reader", isCollectible: true)
+    {
+        protected override Assembly? Load(AssemblyName name)
+        {
+            string file = Path.Combine(bin, name.Name + ".dll");
+            return File.Exists(file) ? LoadFromAssemblyPath(file) : null;
         }
     }
 

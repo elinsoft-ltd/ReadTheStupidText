@@ -20,7 +20,7 @@ public class StoreCatalogLanguageLimitTests
     [Fact]
     public void Forty_five_languages_most_of_them_unknown_still_give_the_chinese_pack()
     {
-        string[] known = ["ar", "da", "de", "en", "es", "fa", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk"];
+        string[] known = ["ar", "da", "de", "en", "es", "fa", "fi", "fr", "hi", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk"];
         string json = Listing([.. known, .. Unknown(24), "zh"]);
 
         StoreItem item = Assert.Single(StoreCatalog.Parse(json, out int skipped, out int cut));
@@ -34,7 +34,8 @@ public class StoreCatalogLanguageLimitTests
     [Fact]
     public void Fifty_entries_are_read_in_full_when_every_known_language_fits()
     {
-        string json = Listing([.. Unknown(29), .. Enum.GetValues<AppLanguage>().Select(AppLanguages.Code)]);
+        List<string> known = Enum.GetValues<AppLanguage>().Select(AppLanguages.Code).ToList();
+        string json = Listing([.. Unknown(StoreCatalog.MaxAudioLanguages - known.Count), .. known]);
 
         StoreItem item = Assert.Single(StoreCatalog.Parse(json));
 

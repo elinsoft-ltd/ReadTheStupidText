@@ -18,7 +18,7 @@ Machine draft from the English `play.md` (live-payment version); Play only, the 
 
 I Dino har hver figur sin egen stemme. Fortælleren fortæller historien, ulven og de små grise lyder hver for sig, og en forælder eller bedsteforælder kan indtale sin egen stemme til enhver figur: mormor kan være ulven.
 
-Hver historie findes på 15 sprog, til familier der holder fast i et hjemmesprog ved siden af skolesproget: persisk, arabisk, svensk, norsk, dansk, finsk og flere. En voksen vælger to eller tre historiesprog, og barnet kan skifte mellem dem under læsningen, høre den samme historie og lære ordene på begge sprog.
+Hver historie findes på 22 sprog, til familier der holder fast i et hjemmesprog ved siden af skolesproget: persisk, arabisk, svensk, norsk, dansk, finsk og flere. En voksen vælger to eller tre historiesprog, og barnet kan skifte mellem dem under læsningen, høre den samme historie og lære ordene på begge sprog.
 
 Ingen reklamer. Ingen konto. En hentet historie virker offline, og dine optagelser bliver på din enhed.
 
@@ -38,7 +38,7 @@ OG MERE
 - Indtal enhver figur, på enhver side, på ethvert historiesprog; tag backup og gendan optagelserne.
 
 SPROG
-Engelsk, kinesisk, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, persisk, hollandsk, svensk, dansk, finsk og norsk: appen, historierne og stemmerne.
+Engelsk, kinesisk, hindi, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, tyrkisk, persisk, koreansk, italiensk, polsk, ukrainsk, hollandsk, rumænsk, svensk, dansk, finsk og norsk: appen, historierne og stemmerne.
 
 TRYGT OG PRIVAT
 - Ingen reklamer og ingen konto at oprette. Vi gemmer intet om dig eller dit køb; butikkens bevis tjekkes og glemmes.
@@ -75,6 +75,13 @@ LAVET TIL BØRN
 - Dine optagelser bliver på din enhed. Tag sikkerhedskopi og gendan dem fra de voksnes område.
 - Valgfri anonyme brugstællinger uden navne eller identifikatorer, som kan slås fra i Indstillinger (bag de voksnes lås).
 
+## Description, 22 languages (waits for the owner's go)
+
+Slice 664 H1: replaces the "FEMTEN SPROG" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
+
+TOOGTYVE SPROG
+Appen, historierne og stemmerne findes på engelsk, kinesisk, hindi, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, tyrkisk, persisk, koreansk, italiensk, polsk, ukrainsk, hollandsk, rumænsk, svensk, dansk, finsk og norsk.
+
 ## App Store description (live since 2026-11-15, locale da; read from App Store Connect 2026-11-27, equal to what was sent)
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
@@ -96,8 +103,8 @@ LÆS SAMMEN
 HISTORIER OG PRISER
 Fire illustrerede historier er gratis: Løven og musen, Honningkagemanden, De tre små grise og X markerer skatten. Abonner for at få alle de andre historier, eller køb kun de historier, du vil have, og behold dem. Abonnementet er månedligt eller årligt, begynder med 7 dages gratis prøveperiode for nye abonnenter (én gang pr. Apple-ID) og fornys automatisk til den pris, der vises i appen, indtil du opsiger det i dine Apple-ID-indstillinger mindst 24 timer før periodens udløb. Det åbner alle betalte historier, mens det kører; når det slutter, forlader historier, du kun havde via det, barnets hylde, og et nyt abonnement eller køb af én bringer den straks tilbage. Historier, du køber, er dine at beholde, med eller uden abonnement. En voksen abonnerer eller køber bag de voksnes lås og kan gendanne køb når som helst. Historier, du allerede har, bliver på din enhed.
 
-FEMTEN SPROG
-Appen, historierne og stemmerne findes på engelsk, arabisk, kinesisk, dansk, hollandsk, persisk, finsk, fransk, tysk, japansk, norsk, portugisisk, russisk, spansk og svensk.
+TOOGTYVE SPROG
+Appen, historierne og stemmerne findes på engelsk, kinesisk, hindi, spansk, arabisk, fransk, portugisisk, russisk, tysk, japansk, tyrkisk, persisk, koreansk, italiensk, polsk, ukrainsk, hollandsk, rumænsk, svensk, dansk, finsk og norsk.
 
 LAVET TIL BØRN
 - Ingen reklamer.
@@ -119,3 +126,13 @@ Dino hedder nu Dino: Børnebøger & Historier.
 - Ny historie: Love from Seagull Island.
 - Skarpere billeder i otte historier.
 - Rettelser af nedbrud og små forbedringer i historiebutikken.
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Machine draft, not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+Dino taler nu 22 sprog: italiensk, polsk, ukrainsk, koreansk, tyrkisk, rumænsk og hindi er nye.
+
+- Appen, historierne og stemmerne på de syv nye sprog.
+- Vælg historiesprog i de voksnes indstillinger.
+- Små forbedringer.

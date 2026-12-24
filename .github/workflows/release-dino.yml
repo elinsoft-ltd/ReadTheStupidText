@@ -33,7 +33,7 @@ name: release-dino
 #
 # Flow: shared (release-shared.yml: version + ship-targets, shared + Dino tests, the draft release) -> build-dinoapp / build-dinoios /
 # build-dinowin (reusable workflows; they upload into the draft) -> release-publish-dino (only if every affected build succeeded; the
-# tag is created here, so a failed run leaves no tag) -> store-submit-dino / testflight-submit-dino / play-test-dino (Play internal + closed testing only, Slice 599).
+# tag is created here, so a failed run leaves no tag) -> [schema-packs-gate: every live sound pack is published for this ReaderSchema.Version, Slice 718] -> store-submit-dino / testflight-submit-dino / play-test-dino (Play internal + closed testing only, Slice 599).
 # The Dino store upload (Slice 158) lives in `dino-store.yml`, not here, so a story merge never queues behind this workflow's
 # concurrency group (Slice 239, "Changed after merge").
 
@@ -259,14 +259,43 @@ jobs:
           gh release edit "dino-v${VERSION}" --repo "$REPO" --draft=false --latest=false
           echo "released=true" >> "$GITHUB_OUTPUT"
 
+  # Slice 718 item 1: a release that raises ReaderSchema.Version must not reach testers before the sound packs for that version are in the
+  # store (Dino 1.149.11 offered no book sound for about 6 hours). Reads the live story list the app reads and applies the app's own rule
+  # (check-schema-packs.mjs); every submit job needs it and tests its result, because they run under `!cancelled()`. After publishing the
+  # books (dino-store.yml), rerun the failed jobs of the same run.
+  schema-packs-gate:
+    needs: shared
+    if: >-
+      !cancelled()
+      && needs.shared.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (the released commit's schema file and the script)
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts/check-schema-packs.mjs
+            tools/dino/music/music-lib.mjs
+            src/Dino/DinoReader.Core/ReaderSchema.cs
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Every live sound pack is published for this reader
+        run: node .github/scripts/check-schema-packs.mjs
+
   # Dino Reader's Microsoft Store submission (Slice 67) - only when Dino Reader's MSIX were rebuilt AND
   # the Partner Center listing exists, i.e. the repository variable DINOREADER_STORE_APP_ID (its Store
   # id) is set. With the variable empty the job is skipped cleanly. Same store-submit.yml and the same
   # AZURE_AD_*/SELLER_ID secrets as Read The Stupid Text; only the package and product id differ.
   store-submit-dino:
-    needs: [shared, release-publish-dino]
+    needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
       !cancelled()
+      && needs.schema-packs-gate.result == 'success'
       && needs.release-publish-dino.outputs.released == 'true'
       && needs.shared.outputs.dinowin_store == 'true'
       && vars.DINOREADER_STORE_APP_ID != ''
@@ -325,9 +354,10 @@ jobs:
   # requires DINOREADER_PLAY_SERVICE_ACCOUNT_JSON). play-upload.mjs commits with ERROR_IF_IN_REVIEW and, when a submission is in
   # review, skips that track with a ::warning:: naming it (exit 0). The secret is set on the upload step only (Slice 521 review).
   play-test-dino:
-    needs: [shared, release-publish-dino]
+    needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
       !cancelled()
+      && needs.schema-packs-gate.result == 'success'
       && needs.release-publish-dino.outputs.released == 'true'
       && needs.shared.outputs.dinoapp == 'true'
       && needs.shared.outputs.android_signed == 'true'
@@ -359,9 +389,10 @@ jobs:
   # release was published with its signed .ipa, which needs DINOREADER_IOS_PROVISIONING_PROFILE_BASE64: with that
   # secret empty ios_signed is false, nothing is built signed and this job is skipped.
   testflight-submit-dino:
-    needs: [shared, release-publish-dino]
+    needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
       !cancelled()
+      && needs.schema-packs-gate.result == 'success'
       && needs.release-publish-dino.outputs.released == 'true'
       && needs.shared.outputs.dinoios == 'true'
       && needs.shared.outputs.ios_signed == 'true'

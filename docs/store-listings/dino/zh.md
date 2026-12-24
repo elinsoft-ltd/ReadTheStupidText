@@ -18,7 +18,7 @@ Machine draft from the English `play.md` (live-payment version); Play only, the 
 
 Dino 里每个角色都有自己的声音。旁白讲故事，大灰狼和小猪各有各的声音，爸爸妈妈或爷爷奶奶还能为任何角色录上自己的声音：奶奶可以来当大灰狼。
 
-每个故事都有 15 种语言，适合在学校语言之外保留家庭语言的家庭：波斯语、阿拉伯语、瑞典语、挪威语、丹麦语、芬兰语等。大人选好两三种故事语言，孩子读的时候可以随时切换，听同一个故事，同时学会两种语言里的词。
+每个故事都有 22 种语言，适合在学校语言之外保留家庭语言的家庭：波斯语、阿拉伯语、瑞典语、挪威语、丹麦语、芬兰语等。大人选好两三种故事语言，孩子读的时候可以随时切换，听同一个故事，同时学会两种语言里的词。
 
 没有广告，不需要账号。下载好的故事可离线阅读，您的录音只保存在您的设备上。
 
@@ -38,7 +38,7 @@ Dino 里每个角色都有自己的声音。旁白讲故事，大灰狼和小猪
 - 任何角色、任何一页、任何故事语言都能录音；录音可备份和恢复。
 
 语言
-英语、中文、西班牙语、阿拉伯语、法语、葡萄牙语、俄语、德语、日语、波斯语、荷兰语、瑞典语、丹麦语、芬兰语和挪威语：应用、故事和配音都支持。
+英语、中文、印地语、西班牙语、阿拉伯语、法语、葡萄牙语、俄语、德语、日语、土耳其语、波斯语、韩语、意大利语、波兰语、乌克兰语、荷兰语、罗马尼亚语、瑞典语、丹麦语、芬兰语和挪威语：应用、故事和配音都支持。
 
 安全与隐私
 - 没有广告，无需创建账号。我们不保存任何关于您或您购买的信息；商店的凭证验证后即丢弃。
@@ -75,6 +75,13 @@ Dino 为 1 至 9 岁的孩子朗读绘本故事，每个角色都有不同的声
 - 您的录音保留在您的设备上。可在大人专区备份和恢复。
 - 可选的匿名使用统计，不含姓名或标识符，可在设置中关闭（在家长锁后面）。
 
+## Description, 22 languages (waits for the owner's go)
+
+Slice 664 H1: replaces the "十五种语言" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
+
+二十二种语言
+应用、故事和配音提供英语、中文、印地语、西班牙语、阿拉伯语、法语、葡萄牙语、俄语、德语、日语、土耳其语、波斯语、韩语、意大利语、波兰语、乌克兰语、荷兰语、罗马尼亚语、瑞典语、丹麦语、芬兰语和挪威语。
+
 ## App Store description (live since 2026-11-15, locale zh-Hans; read from App Store Connect 2026-11-27, equal to what was sent)
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
@@ -96,8 +103,8 @@ Dino 为 1 至 9 岁的孩子朗读绘本故事，每个角色都有不同的声
 故事与价格
 四个插图故事免费：狮子和老鼠、姜饼人、三只小猪、X 标出宝藏。订阅即可阅读其他所有故事，也可以只购买您想要的故事并永久保留。订阅分按月和按年两种，新订阅用户可享 7 天免费试用（每个 Apple ID 一次），并按应用内显示的价格自动续订，直到您在当前周期结束前至少 24 小时在 Apple ID 设置中取消。订阅有效期间，所有付费故事均可阅读；订阅结束后，仅通过订阅获得的故事会离开孩子的书架，重新订阅或购买该故事即可立刻恢复。您购买的故事永远属于您，无论是否订阅。大人在家长锁后面订阅或购买，并可随时恢复购买。您已有的故事会保留在您的设备上。
 
-十五种语言
-应用、故事和配音提供英语、阿拉伯语、中文、丹麦语、荷兰语、波斯语、芬兰语、法语、德语、日语、挪威语、葡萄牙语、俄语、西班牙语和瑞典语。
+二十二种语言
+应用、故事和配音提供英语、中文、印地语、西班牙语、阿拉伯语、法语、葡萄牙语、俄语、德语、日语、土耳其语、波斯语、韩语、意大利语、波兰语、乌克兰语、荷兰语、罗马尼亚语、瑞典语、丹麦语、芬兰语和挪威语。
 
 专为孩子设计
 - 没有广告。
@@ -119,3 +126,13 @@ Dino 现在更名为 Dino: 儿童绘本与故事。
 - 新故事：Love from Seagull Island。
 - 八个故事的图片更清晰。
 - 修复崩溃问题，并对故事商店做了小幅改进。
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Machine draft, not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+Dino 现在支持 22 种语言：新增意大利语、波兰语、乌克兰语、韩语、土耳其语、罗马尼亚语和印地语。
+
+- 应用、故事和配音支持这七种新语言。
+- 在家长设置里选择故事语言。
+- 一些小改进。

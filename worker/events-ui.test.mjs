@@ -50,6 +50,15 @@ test("a setting change takes only the values of its own setting", () => {
   assert.deepEqual([...SETTINGS], ["usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language"]);
 });
 
+test("every event that carries a language takes Hindi (Slice 664 part G)", () => {
+  const opened = { ...shelf, name: "read_started", language: "hi", uiLang: "hi" };
+  assert.equal(parseEvent(opened)?.language, "hi");
+  assert.equal(parseEvent(opened)?.uiLang, "hi");
+  assert.equal(parseEvent(ui("setting_changed", "app_language:hi"))?.detail, "app_language:hi");
+  assert.equal(parseEvent({ ...base, name: "reading_language_changed", language: "hi", detail: "en" })?.language, "hi");
+  assert.equal(parseEvent({ ...base, name: "reading_language_changed", language: "en", detail: "hi" })?.detail, "hi");
+});
+
 test("app_backgrounded and app_resumed carry a screen or none, nothing else", () => {
   for (const name of ["app_backgrounded", "app_resumed"]) {
     assert.equal(parseEvent(ui(name, "reading"))?.detail, "reading");

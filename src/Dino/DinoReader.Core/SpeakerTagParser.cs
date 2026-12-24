@@ -55,6 +55,7 @@ internal sealed class SpeakerTagParser
     public SpeakerTag? ParseAfter(string narration, StoryNames story)
     {
         var sentence = SentenceBoundaries.First(narration, _rules);
+        if (story.Hindi is { } hindi) return Named(hindi.After(sentence));
         return ToTag(_after.Match(sentence), story);
     }
 
@@ -62,8 +63,11 @@ internal sealed class SpeakerTagParser
     {
         var sentence = SentenceBoundaries.UnfinishedLast(narration, _rules);
         if (sentence is null) return null;
+        if (story.Hindi is { } hindi) return Named(hindi.Before(sentence));
         return ToTag(_before.Match(sentence), story) ?? FromVerbAtEnd(sentence, story);
     }
+
+    private static SpeakerTag? Named(string? name) => name is null ? null : new SpeakerTag(name, Gender.Unknown);
 
     private SpeakerTag? FromVerbAtEnd(string sentence, StoryNames story)
     {

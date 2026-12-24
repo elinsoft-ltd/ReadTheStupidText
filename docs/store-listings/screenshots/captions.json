@@ -21,7 +21,8 @@
       "ja": "声に出して読む絵本",
       "zh": "有声绘本，睡前故事",
       "ar": "كتب مصورة تُقرأ بصوت عالٍ",
-      "fa": "کتاب‌های تصویری با صدای بلند"
+      "fa": "کتاب‌های تصویری با صدای بلند",
+      "hi": "पढ़कर सुनाई जाने वाली चित्र-कथाएँ"
     },
     "2-voices": {
       "en": "A different voice for every character",
@@ -44,7 +45,8 @@
       "ja": "キャラクターごとに違う声",
       "zh": "每个角色都有自己的声音",
       "ar": "صوت مختلف لكل شخصية",
-      "fa": "برای هر شخصیت یک صدای جدا"
+      "fa": "برای هر شخصیت یک صدای جدا",
+      "hi": "हर किरदार की अलग आवाज़"
     },
     "3-record": {
       "en": "Record your voice. Be the wolf.",
@@ -67,30 +69,32 @@
       "ja": "あなたの声を録音。オオカミになろう",
       "zh": "录下你的声音，扮演大灰狼",
       "ar": "سجّل صوتك وكن الذئب",
-      "fa": "صدای خودتان را ضبط کنید. گرگ باشید"
+      "fa": "صدای خودتان را ضبط کنید. گرگ باشید",
+      "hi": "अपनी आवाज़ रिकॉर्ड करें। भेड़िया बनें।"
     },
     "4-language": {
-      "en": "Stories in 15 languages",
-      "de": "Geschichten in 15 Sprachen",
-      "it": "Storie in 15 lingue",
-      "pl": "Bajki w 15 językach",
-      "ro": "Povești în 15 limbi",
-      "uk": "Історії 15 мовами",
-      "ko": "15개 언어의 이야기",
-      "tr": "15 dilde masallar",
-      "es": "Cuentos en 15 idiomas",
-      "fr": "Histoires en 15 langues",
-      "pt": "Histórias em 15 idiomas",
-      "nl": "Verhalen in 15 talen",
-      "da": "Historier på 15 sprog",
-      "sv": "Sagor på 15 språk",
-      "nb": "Historier på 15 språk",
-      "fi": "Tarinoita 15 kielellä",
-      "ru": "Сказки на 15 языках",
-      "ja": "15の言語で読めるお話",
-      "zh": "15种语言的故事",
-      "ar": "قصص بـ 15 لغة",
-      "fa": "قصه‌ها به ۱۵ زبان"
+      "en": "Stories in 22 languages",
+      "de": "Geschichten in 22 Sprachen",
+      "it": "Storie in 22 lingue",
+      "pl": "Bajki w 22 językach",
+      "ro": "Povești în 22 de limbi",
+      "uk": "Історії 22 мовами",
+      "ko": "22개 언어의 이야기",
+      "tr": "22 dilde masallar",
+      "es": "Cuentos en 22 idiomas",
+      "fr": "Histoires en 22 langues",
+      "pt": "Histórias em 22 idiomas",
+      "nl": "Verhalen in 22 talen",
+      "da": "Historier på 22 sprog",
+      "sv": "Sagor på 22 språk",
+      "nb": "Historier på 22 språk",
+      "fi": "Tarinoita 22 kielellä",
+      "ru": "Сказки на 22 языках",
+      "ja": "22の言語で読めるお話",
+      "zh": "22种语言的故事",
+      "ar": "قصص بـ 22 لغة",
+      "fa": "قصه‌ها به ۲۲ زبان",
+      "hi": "22 भाषाओं में कहानियाँ"
     },
     "5-shelf": {
       "en": "New books on the shelf",
@@ -113,7 +117,8 @@
       "ja": "本棚に新しい絵本",
       "zh": "书架上有新书",
       "ar": "كتب جديدة على الرف",
-      "fa": "کتاب‌های تازه روی قفسه"
+      "fa": "کتاب‌های تازه روی قفسه",
+      "hi": "अलमारी में नई किताबें"
     },
     "6-ages": {
       "en": "For ages 1 to 9. No ads.",
@@ -136,7 +141,8 @@
       "ja": "1〜9歳向け。広告なし",
       "zh": "适合1至9岁，没有广告",
       "ar": "للأطفال من 1 إلى 9 سنوات. بلا إعلانات",
-      "fa": "برای کودکان ۱ تا ۹ ساله. بدون تبلیغ"
+      "fa": "برای کودکان ۱ تا ۹ ساله. بدون تبلیغ",
+      "hi": "1 से 9 साल के लिए। कोई विज्ञापन नहीं।"
     }
   }
 }

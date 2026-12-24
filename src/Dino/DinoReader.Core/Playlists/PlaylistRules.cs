@@ -21,7 +21,7 @@ public static class PlaylistRules
     public static string CleanName(string? name)
     {
         string trimmed = (name ?? string.Empty).Trim();
-        return trimmed.Length <= MaxNameLength ? trimmed : trimmed[..MaxNameLength].TrimEnd();
+        return trimmed.Length <= MaxNameLength ? trimmed : trimmed[..Devanagari.SafeCut(trimmed, MaxNameLength)].TrimEnd();
     }
 
     public static bool IsNameValid(string? name) => CleanName(name).Length > 0;

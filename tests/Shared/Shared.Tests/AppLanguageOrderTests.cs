@@ -23,6 +23,6 @@ public class AppLanguageOrderTests
     [Fact]
     public void EveryLaterLanguageComesAfterThem()
     {
-        Assert.Equal(["ko"], Shown().Skip(Original.Length));
+        Assert.Equal(["ko", "hi"], Shown().Skip(Original.Length));
     }
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CAPTION_KEYS, captionStyle, faceFullNames, faceHasGlyph, fontFaces, linesProblem, loadPreviewCaptions, previewLanguages, previewRows, previewVariables } from './preview-locales.mjs';
+import { CAPTION_KEYS, captionStyle, faceFullNames, faceHasGlyph, fontFaces, linesProblem, loadPreviewCaptions, missingGlyphs, previewLanguages, previewRows, previewVariables } from './preview-locales.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const data = loadPreviewCaptions();
@@ -20,7 +20,7 @@ test('every App Store locale has a language with all seven lines; all 16 locales
 
 test('English keeps the accepted 2026-11-25 captions', () => {
     assert.deepEqual(data.lines.en, {
-        cap1: 'Stories read aloud', cap2: 'A voice for every character', cap3: 'Record Grandma as the wolf', cap4: 'Stories in 15 languages',
+        cap1: 'Stories read aloud', cap2: 'A voice for every character', cap3: 'Record Grandma as the wolf', cap4: 'Stories in 22 languages',
         cap5: 'New books on the shelf', cap6: 'Some books need a subscription', endSub: 'Kids Books & Stories',
     });
 });
@@ -52,6 +52,7 @@ test('the caption font and direction follow store-captions.ps1: Andika for Russi
     assert.equal(captionStyle('ja').family, 'CapJa');
     assert.equal(captionStyle('zh').family, 'CapZh');
     assert.equal(captionStyle('ko').family, 'CapKo');
+    assert.equal(captionStyle('hi').family, 'CapHi');
     const ar = previewVariables(data, 'ar');
     assert.equal(ar.dir, 'rtl');
     assert.equal(ar.capFont, 'Vazirmatn');
@@ -72,6 +73,14 @@ test('every language passes its glyph check (Windows fonts needed for Japanese a
     const rows = previewRows(data);
     assert.equal(rows.length, 14);
     assert.deepEqual(rows.map((row) => row.lang).sort(), previewLanguages(data).sort());
+});
+
+test('the Hindi screenshot captions all have glyphs in the Hindi caption font (Slice 664 part G)', { skip: !existsSync(join(windowsFonts, 'Nirmala.ttc')) && 'no Nirmala UI on this machine' }, () => {
+    const lines = Object.fromEntries(CAPTION_KEYS.map((key) => [key, 'क']));
+    Object.values(screenshots).forEach((shot, i) => { lines[CAPTION_KEYS[i]] = shot.hi; });
+    assert.ok(Object.values(lines).every((line) => typeof line === 'string' && line !== ''));
+    assert.equal(missingGlyphs({ lines: { hi: lines } }, 'hi'), '');
+    assert.match(missingGlyphs({ lines: { hi: { ...lines, cap1: '猫' } } }, 'hi'), /U\+732B/);
 });
 
 const unescapeHtml = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');

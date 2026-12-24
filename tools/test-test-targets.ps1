@@ -23,7 +23,6 @@ function Assert-Lines([string]$Name, [string[]]$Files, [string[]]$Expected) {
 $dinoAndroid = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-android'
 $dinoWindows = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-windows10.0.19041.0 -p:IncludeAndroid=false -p:Platform=x64'
 # The test commands are the `command` of each group in .claude/test-map.json; the lines come out in the order pick prints the groups (by group name).
-$dinoTests = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj'
 $sharedTests = 'dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj'
 $sharedWinTests = 'dotnet test tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj'
 $scriptsNode = 'node --test ".github/scripts/*.test.mjs"'
@@ -42,6 +41,10 @@ $selftestFolders = @('desktop-vm', 'emulator-build', 'emulator-lint', 'emulator-
 function Get-SelftestCommands([string[]]$Folders) { return @($Folders | ForEach-Object { Get-GroupCommand "tools-selftests-$_-pwsh" }) }
 $allSelftests = @($selftestFolders | ForEach-Object { Get-GroupCommand "tools-selftests-$_-powershell"; Get-GroupCommand "tools-selftests-$_-pwsh" })   # an unknown file still picks both shells
 $sharedDino = Get-GroupCommand 'shared-dino'
+# Slice 718: the whole Dino project is three groups (letters A-L, M-T, and every class they leave out), each under the 600 s cap of one group.
+$dinoTests1 = Get-GroupCommand 'dino-tests-1'
+$dinoTests2 = Get-GroupCommand 'dino-tests-2'
+$dinoTests3 = Get-GroupCommand 'dino-tests-3'
 $dinoScanners = Get-GroupCommand 'dino-scanners'
 $sharedGuards = Get-GroupCommand 'shared-guards'   # the Shared.Tests classes that scan src/: they run with every area group
 $sharedDebug = Get-GroupCommand 'shared-debug-hooks'   # Slice 705b: the Debug-only hook tests GitHub's Release run leaves out; with every shared-tests line
@@ -56,7 +59,7 @@ $sherpaPins = Get-GroupCommand 'shared-sherpa-pins'   # Slice 707 C1: the small 
 $packsWorkflow = Get-GroupCommand 'shared-packs-workflow'
 $noTestBooks = Get-GroupCommand 'dino-no-test-books'
 $skillSize = Get-GroupCommand 'skill-size'   # Slice 707 B3: the group a SKILL.md edit picks
-$allGroups = @($dinoTests, $sharedTests, $sharedDebug, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $scriptsNodeOwner, $workerNode,$toolsNode, $skillSize, $toolsPython) +$downloadHold + $allSelftests + @($sherpaPins, $packsWorkflow, $dinoContent, $noTestBooks) + $dinoAreas
+$allGroups = @($dinoTests1, $dinoTests2, $dinoTests3, $sharedTests, $sharedDebug, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $scriptsNodeOwner, $workerNode,$toolsNode, $skillSize, $toolsPython) +$downloadHold + $allSelftests + @($sherpaPins, $packsWorkflow, $dinoContent, $noTestBooks) + $dinoAreas
 
 # Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
 function Assert-NoRtst([string]$Name, [string[]]$Files) {
@@ -67,7 +70,7 @@ function Assert-NoRtst([string]$Name, [string[]]$Files) {
 
 # Mobile.Shared always names the Dino Android app and the shared and Dino test projects, even for iOS-only code (which CI maps to iOS alone).
 $shared = Get-CheckLines @('src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/X.cs')
-foreach ($line in $dinoAndroid, $sharedDebug, $sharedTests, $sharedWinTests, $dinoTests) {
+foreach ($line in $dinoAndroid, $sharedDebug, $sharedTests, $sharedWinTests, $dinoTests1, $dinoTests2, $dinoTests3) {
     if ($shared -notcontains $line) { $failed++; Write-Host "FAIL: Mobile.Shared iOS file is missing [$line]; got: $($shared -join ' | ')" }
 }
 Assert-NoRtst 'a Mobile.Shared file' @('src/Shared/Sirous.Reading.Mobile.Shared/PackDownloadHost.cs')
@@ -77,7 +80,7 @@ Assert-NoRtst 'a shared build input' @('Directory.Build.props')
 Assert-NoRtst 'the shared fake files' @('tests/Shared/Shared.Tests/TestFakes.cs', 'tests/Shared/Shared.Tests/TranslationFakes.cs')
 Assert-NoRtst 'an unreadable change' @('*')
 Assert-NoRtst 'an unknown file (every group runs)' @('weird/never-listed.bin')
-Assert-Lines 'Dino.Core reaches the Dino and shared tests (the repo-wide guards scan it) and the Dino builds only' @('src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests, $sharedDino, $sharedWinTests)
+Assert-Lines 'Dino.Core reaches the Dino and shared tests (the repo-wide guards scan it) and the Dino builds only' @('src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests1, $dinoTests2, $dinoTests3, $sharedDino, $sharedWinTests)
 $purchases = 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs'
 Assert-Lines 'Slice 699 E3: a store file runs the store, scanner and Shared source guard classes, not a whole test project' @($purchases) @($dinoAndroid, $dinoWindows, $dinoScanners, $dinoStore, $sharedGuards)
 foreach ($startup in 'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs', 'src/Dino/DinoReader.App/MauiProgram.cs') {
@@ -86,13 +89,13 @@ foreach ($startup in 'src/Dino/DinoReader.App/Registration/PurchasesRegistration
 Assert-Lines 'Slice 616: an RTST tray file prints nothing to run (RTST is dropped)' @('src/Rtst/ReadTheStupidText.Windows.Tray/A.cs') @()
 Assert-Lines 'Slice 616: an RTST App file prints nothing to run' @('src/Rtst/ReadTheStupidText.App/A.xaml.cs') @()
 Assert-Lines 'Slice 616: the RTST solution file prints nothing to run' @('ReadTheStupidText.Rtst.slnx') @()
-Assert-Lines 'Slice 616: an RTST file next to a Dino file leaves only the Dino checks' @('src/Rtst/ReadTheStupidText.Mobile/A.cs', 'src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests, $sharedDino, $sharedWinTests)
+Assert-Lines 'Slice 616: an RTST file next to a Dino file leaves only the Dino checks' @('src/Rtst/ReadTheStupidText.Mobile/A.cs', 'src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests1, $dinoTests2, $dinoTests3, $sharedDino, $sharedWinTests)
 Assert-Lines 'Slice 616: TestFakes.cs (a Shared.Tests file) runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/TestFakes.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 616: MainThreadStub.cs runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/MainThreadStub.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
 Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) and the script tests, with no Dino build (Slice 633 item 5)' @('src/Shared/AndroidSherpaPackaging.props') @($scriptsNode, $sharedDebug,$sharedTests, $sharedWinTests)
 Assert-Lines 'a Shared.Tests file runs the shared tests with no build' @('tests/Shared/Shared.Tests/A.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only shared tests, with no build' @('tests/Shared/Shared.Windows.Tests/A.cs') @($sharedWinTests)
-Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests)
+Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests1, $dinoTests2, $dinoTests3)
 Assert-Lines 'Slice 616: an RTST test file prints nothing to run (RTST is dropped)' @('tests/Rtst/ReadTheStupidText.Tests/A.cs') @()
 Assert-Lines 'test tooling alone names no build line and runs the self-tests that load it' @('tools/lease-common.ps1') (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'scan'))
 Assert-Lines 'Slice 726: a Windows check script runs the self-tests that read it, not the emulator or phone ones' @('tools/desktop-vm/checks/dino-store.ps1') (Get-SelftestCommands @('desktop-vm', 'root', 'scan'))
@@ -121,7 +124,7 @@ Assert-Lines 'Slice 635 item 65: a Worker source file names the Worker tests and
 Assert-Lines 'Slice 635 item 65: the check itself names the tool tests and the public-name check' @('tools/dino/check-public-name.mjs') @($toolsNode, $publicName)
 Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') (@($dinoFlowSelftests) + $selfTests + @($publicName))
 Assert-Lines 'Slice 635 item 65: a non-Dino store-listing file names no public-name check' @('docs/store-listings/other/notes.txt') @()
-Assert-Lines 'a shared build input names every Dino build and the Dino, shared and script tests' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $dinoTests, $scriptsNode, $sharedDebug,$sharedTests, $sharedWinTests)
+Assert-Lines 'a shared build input names every Dino build and the Dino, shared and script tests' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $dinoTests1, $dinoTests2, $dinoTests3, $scriptsNode, $sharedDebug,$sharedTests, $sharedWinTests)
 Assert-Lines 'an unreadable change names every Dino build, every test group and every self-check' @('*') (@($dinoAndroid, $dinoWindows) + $allGroups + $selfTests + @($publicName))
 Assert-Lines 'Slice 699: a file no line matches (UNKNOWN) names every test group, the program rule' @('weird/never-listed.bin') $allGroups
 Assert-Lines 'Slice 699: a docs-only change names no test' @('docs/notes/x.txt') @()
@@ -133,7 +136,7 @@ if ($unknownNote -notmatch 'UNKNOWN files.*weird/never-listed\.bin') { $failed++
 # Review finding 1: a change set too long for one command line (600 paths of about 100 characters) is sent to pick in batches and still gives the right lines.
 $bigDino = 1..300 | ForEach-Object { 'tests/Dino/DinoReader.Tests/' + ('Long' * 15) + "$_.cs" }
 $bigShared = 1..300 | ForEach-Object { 'tests/Shared/Shared.Windows.Tests/' + ('Long' * 15) + "$_.cs" }
-Assert-Lines 'Slice 699 review 1: a 600-path change set (over one command line) picks the Dino and Windows-only shared tests' (@($bigDino) + @($bigShared)) @($dinoTests, $sharedWinTests)
+Assert-Lines 'Slice 699 review 1: a 600-path change set (over one command line) picks the Dino and Windows-only shared tests' (@($bigDino) + @($bigShared)) @($dinoTests1, $dinoTests2, $dinoTests3, $sharedWinTests)
 
 # Review finding 1: a pick that fails prints every group with a note, even with $ErrorActionPreference = 'Stop'. The fixture repo has a test-map.mjs that exits 3.
 $fixture = Join-Path (Join-Path $PSScriptRoot '..') ('tmp/selftest-pick-fail-' + [guid]::NewGuid().ToString('N'))
@@ -154,10 +157,10 @@ try {
 }
 
 $infra = Get-CheckLines @('src/Shared/Sirous.Reading.Infrastructure/A.cs')
-if ($infra -notcontains $dinoTests) { $failed++; Write-Host "FAIL: Infrastructure (used by Dino's Windows head) is missing [$dinoTests]; got: $($infra -join ' | ')" }
+foreach ($line in $dinoTests1, $dinoTests2, $dinoTests3) { if ($infra -notcontains $line) { $failed++; Write-Host "FAIL: Infrastructure (used by Dino's Windows head) is missing [$line]; got: $($infra -join ' | ')" } }
 
 $domain = Get-CheckLines @('src/Shared/Sirous.Reading.Domain/A.cs')
-foreach ($line in $sharedDebug, $sharedTests, $sharedWinTests, $dinoTests) {
+foreach ($line in $sharedDebug, $sharedTests, $sharedWinTests, $dinoTests1, $dinoTests2, $dinoTests3) {
     if ($domain -notcontains $line) { $failed++; Write-Host "FAIL: Domain is missing [$line]; got: $($domain -join ' | ')" }
 }
 

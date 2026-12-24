@@ -23,7 +23,7 @@ public static partial class EarlyStartPlan
 
     private const string ParagraphJoin = "\n\n";
     private const string SentenceJoin = " ";
-    private const string Terminators = ".!?؟۔。！？";
+    private const string Terminators = ".!?؟۔।॥。！？";
 
     // A blank line (two line breaks with only white space between), the paragraph break the chunker reads (the same pattern).
     [GeneratedRegex(@"\r?\n\s*\r?\n")]

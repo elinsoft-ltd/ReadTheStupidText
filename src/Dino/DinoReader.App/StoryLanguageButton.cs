@@ -95,6 +95,7 @@ internal sealed class FlagDrawable : IDrawable
 			case "UA": Part(canvas, r, "#0057B7", 0, 0, 1, 0.5f); Part(canvas, r, "#FFD700", 0, 0.5f, 1, 0.5f); break;
 			case "KR": Korea(canvas, r); break;
 			case "TR": Turkey(canvas, r); break;
+			case "IN": India(canvas, r); break;
 			default: Fill(canvas, r, "#C9C3D6"); break;
 		}
 	}
@@ -171,6 +172,26 @@ internal sealed class FlagDrawable : IDrawable
 		Disc(canvas, r, "#E30A17", 0.44f, 0.5f, 0.19f);
 		canvas.FillColor = Colors.White;
 		canvas.FillPath(Star(r, 0.68f, 0.5f, 0.13f));
+	}
+
+	// Saffron, white and green, with the blue wheel as a ring and eight spokes (the real one has 24, too fine at this size).
+	private static void India(ICanvas canvas, RectF r)
+	{
+		Stripes(canvas, r, true, "#FF9933", "#FFFFFF", "#138808");
+		float cx = r.X + 0.5f * r.Width;
+		float cy = r.Y + 0.5f * r.Height;
+		float radius = 0.13f * r.Width;
+		canvas.StrokeColor = Color.FromArgb("#000080");
+		canvas.StrokeSize = 0.025f * r.Width;
+		canvas.DrawCircle(cx, cy, radius);
+		const int Lines = 4;
+		for (int i = 0; i < Lines; i++)
+		{
+			double angle = i * Math.PI / Lines;
+			float dx = (float)Math.Cos(angle) * radius;
+			float dy = (float)Math.Sin(angle) * radius;
+			canvas.DrawLine(cx - dx, cy - dy, cx + dx, cy + dy);
+		}
 	}
 
 	private static void Spain(ICanvas canvas, RectF r)

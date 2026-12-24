@@ -15,6 +15,9 @@ internal sealed class StoryNames(string text, IReadOnlyList<NameMatch> all, Hash
 
     public string Text { get; } = text;
 
+    /// <summary>The Hindi reader of this story, which finds names and tags instead of the patterns; null in every other language.</summary>
+    public HindiNames? Hindi { get; init; }
+
     /// <summary>Accepted names in the story, with absolute positions, sorted by position.</summary>
     public IReadOnlyList<NameMatch> All { get; } = all;
 

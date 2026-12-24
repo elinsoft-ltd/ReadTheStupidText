@@ -90,7 +90,7 @@ internal sealed class AttributionRun(
         var quote = segments[index].Text.TrimEnd();
         if (quote.Length == 0 || !rules.SentenceTerminators.Contains(quote[^1])) return false;
         var narration = segments[index + 1].Text;
-        if (!StartsNewSentence(narration)) return false;
+        if (!(rules.MarkedSubjects ? StartsNewHindiSentence(quote, narration) : StartsNewSentence(narration))) return false;
         return SentenceBoundaries.First(narration, rules).Length == narration.Length;
     }
 
@@ -99,6 +99,10 @@ internal sealed class AttributionRun(
         var trimmed = narration.TrimStart();
         return trimmed.Length > 0 && char.IsUpper(trimmed[0]);
     }
+
+    // Hindi has no capitals. A quote that ends in a danda is finished (“चलो।” शेर बोला, “आओ।”), one that ends in ! or ? goes on into its tag.
+    private static bool StartsNewHindiSentence(string quote, string narration) =>
+        quote[^1] is '।' or '॥' or '.' || narration.TrimEnd().EndsWith(':');
 
     private SpeakerTag? TagBefore(int index) =>
         index > 0 && segments[index - 1].Kind == SegmentKind.Narration
@@ -133,7 +137,7 @@ internal sealed class AttributionRun(
     {
         var subject = Enumerable.Range(earlierIndex + 1, laterIndex - earlierIndex - 1)
             .Where(i => segments[i].Kind == SegmentKind.Narration)
-            .Select(i => NarrationSubjects.Last(story, segments[i], rules))
+            .Select(i => story.Hindi is { } hindi ? hindi.LastSubject(segments[i].Text, rules) : NarrationSubjects.Last(story, segments[i], rules))
             .LastOrDefault(name => name is not null);
         return subject is not null && !CharacterAliases.Same(subject, previous) ? subject : null;
     }
