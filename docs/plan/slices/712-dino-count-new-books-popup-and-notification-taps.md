@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-23: not started (no PR, no branch), keep open. The code facts were re-read on `origin/main` f79253957 and hold; the dashboard `new-book-notifications` was read live (6 widgets, its first tile counts `notify_ask`). Item 8 no longer waits on the release, and the after-release data check moved out to a plan* Watch *line.*
 
-*Planned (new 2026-12-23, owner ask; no outside waits).*
+*In progress (claimed).*
 
 **Untried:** none
 
