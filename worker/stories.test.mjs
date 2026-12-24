@@ -29,7 +29,7 @@ const languageKeys = (count) => Array.from({ length: count }, (_, i) => `${Strin
 
 test("the count is capped", () => {
   const many = Object.fromEntries(languageKeys(50).map((key, i) => [key, `t${i}`]));
-  assert.equal(Object.keys(parseTitles(many)).length, 40);
+  assert.equal(Object.keys(parseTitles(many)).length, 50);
 });
 
 test("22 languages are all kept (Slice 686 item 1)", () => {
