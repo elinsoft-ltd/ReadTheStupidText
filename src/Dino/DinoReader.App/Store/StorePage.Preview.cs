@@ -128,11 +128,12 @@ public partial class StorePage
 		(language, cancel) => _previewStore.OpenAsync(item, language, cancel);
 
 	// Slice 648 F1 (W3): a tab or the lock pressed in the Windows preview's rail. The reading page has already closed the preview (voice stopped, the page left); the corner now does what the same press does from the store.
-	private Task PreviewRailChosenAsync(CornerTab? tab)
+	private async Task PreviewRailChosenAsync(CornerTab? tab)
 	{
+		await PageReturnedAsync();
 		if (!_mode.IsGrownUp)
 		{
-			return Task.CompletedTask; // the corner locked while the preview was open: the gallery has closed the store already
+			return; // the corner locked while the preview was open: the gallery has closed the store already
 		}
 
 		if (tab is { } open)
@@ -143,13 +144,15 @@ public partial class StorePage
 		{
 			_mode.Lock(LockReason.ByHand);
 		}
-
-		return Task.CompletedTask;
 	}
+
+	// Slice 720 A2: on Windows a page pop ends inside WinUI's Loaded event of the page returned to, and taking views out during that event kills the app, so what follows a pop waits here for the UI thread's next turn (always queued, never inline).
+	private Task PageReturnedAsync() => Dispatcher.DispatchAsync(() => { });
 
 	// The reading screen closed on the grown-up's choice (rule 6): Buy runs the book page's main button, Dino Plus opens its page over the book page, Back closes the book page too.
 	private async Task PreviewChosenAsync(StoreRow row, PreviewEndChoice choice)
 	{
+		await PageReturnedAsync(); // before the check below: the page can change during the wait
 		if (!_bookOpen || !ReferenceEquals(_bookRow, row) || !_mode.IsGrownUp || _mode.Tab != CornerTab.Store)
 		{
 			return; // the book page is gone, or the grown-up mode ended or the tab changed while the preview was open (the gallery closes the store as it does today): nothing to act on

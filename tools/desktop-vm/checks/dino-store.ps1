@@ -7,7 +7,11 @@
 # Screens photographed (store-<nn>-<name>.png in the results folder): 01 home, 02 All books with no filter, 03 All books with two filters, 04 the book page, 05 the Dino Plus page, 06 the free preview with its rail,
 # 07 the end-of-preview pop-up, 08 the member sheet, 09 All books at 1024 wide. Asserted: the rail's Store row is selected on the home and in the preview; the filter panel (345 wide) is docked with no "Add filter" chip, at 1280 and at 1024;
 # two chips pressed change the count line; a book with a free preview shows its button (a card without one is a FAIL, never skipped); Next sentence through the two preview pages shows the end pop-up and Esc closes it;
-# a press on the rail's Books row closes the preview and shows the Books tab. Designed to finish inside 10 minutes (each wait is 10 to 30 s, no fixed sleeps over 1 s).
+# a press on the rail's Books row closes the preview and shows the Books tab.
+# Slice 720 part A, the three exits of the preview's end pop-up: "Back to the store" ten times in a row (five from All books, five from the store home), each round on a book page with cards in its "If you like this one" row,
+# closes the preview and the book page and leaves the store; Dino Plus opens its page and Back returns to the book page; Buy puts the book on the shelf (last, since a bought book has no preview).
+# The app must stay the same live process from start to end: a dead or replaced one is a FAIL that says "the app died" and names the step and the round.
+# Designed to finish inside 10 minutes (each wait is 10 to 45 s, no fixed sleeps over 1 s).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
@@ -24,10 +28,53 @@ $VkEscape = 0x1B
 $TraceFileName = 'window-trace.log'
 $StoreFakeFileName = 'store-fake.request'   # FullShelfRequest.StoreFakeFileName on the app side
 $ResultsDir = Split-Path $ResultFile
+$BackRounds = 10
+$LikeTitle = 'If you like this one'   # BookPage_IfYouLike
+$BuyTimeoutSec = 45
+$MaxWheelTurns = 15
+$WheelFlag = 0x0800
+$WheelDown = [uint32]4294966936   # -360 as an unsigned number: three notches down
+$WheelUp = [uint32]360   # three notches up
+$WheelHeights = 0.5, 0.25, 0.8   # where over the window the wheel turns, as a part of its height
+$DyingSec = 15  # Windows writes the crash dump before a dead app's process ends
+$script:App = $null   # the process every step must still find alive
+$script:StoreStep = 'opening the store'
+$script:RoundCard = 0   # the All books card the Back to the store rounds press
+
+function Start-AppWatch {
+    # Remembers the process that owns the Dino window; every later look at the window goes through Assert-AppAlive.
+    $window = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
+    if (-not $window) { throw 'Dino Reader is not running' }
+    $script:App = Get-Process -Id $window.Current.ProcessId
+    $script:App.Handle | Out-Null   # held open, so HasExited stays true for this process even when its id is given out again
+    return "process $($script:App.Id)"
+}
+
+function Assert-AppAlive {
+    if (-not $script:App -or -not $script:App.HasExited) { return }
+    $others = @(Get-Process -Name DinoReader.App -ErrorAction SilentlyContinue | ForEach-Object Id | Where-Object { $_ -ne $script:App.Id })   # a dead app can stay listed while Windows finishes with it
+    $now = if ($others.Count -gt 0) { "replaced by process $($others -join ', ')" } else { 'no other process took its place' }
+    throw "FAIL the app died: process $($script:App.Id) ended during $script:StoreStep ($now)"
+}
+
+function Get-FailureWithAppState {
+    # The failure text, led by "the app died" when the app is dead or dies within the time Windows needs to write its crash dump (until then a crashed app only stops answering).
+    param([string] $Message)
+    if (-not $script:App -or $Message -match 'the app died') { return $Message }
+    $deadline = (Get-Date).AddSeconds($DyingSec)
+    while (-not $script:App.HasExited -and (Get-Date) -lt $deadline) {
+        $script:App.Refresh()
+        if ($script:App.MainWindowHandle -ne [IntPtr]::Zero -and $script:App.Responding) { break }   # without a window, Responding is always true
+        Start-Sleep -Milliseconds 500
+    }
+    try { Assert-AppAlive } catch { return "$($_.Exception.Message) | $Message" }
+    return "$Message | during $script:StoreStep"
+}
 
 function Get-DinoWindow {
-    $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
-    if (-not $w) { throw 'Dino Reader is not running' }
+    Assert-AppAlive
+    $w = Get-AppWindows 'DinoReader.App' | Where-Object { -not $script:App -or $_.Current.ProcessId -eq $script:App.Id } | Select-Object -First 1
+    if (-not $w) { Assert-AppAlive; throw 'Dino Reader is running but has no window' }
     return $w
 }
 
@@ -227,13 +274,25 @@ function Test-PlusPage {
     return $shot
 }
 
-function Test-Preview {
-    $notes = @()
+function Show-PreviewButton {
+    # Turns the wheel up over the open book page, at least once, until its preview button is in view: focus alone does not scroll it back. At the top the turn moves nothing, but it still counts as the grown-up's touch,
+    # so every preview starts with the full two minutes of the lock.
+    for ($turn = 0; $turn -lt $MaxWheelTurns; $turn++) {
+        Send-Wheel $WheelUp $WheelHeights[$turn % $WheelHeights.Count]
+        $button = Find-UiaById (Get-DinoWindow) 'StoreBookPreview'
+        if ($button -and (Test-CardInView $button)) { return }
+    }
+    throw "FAIL no preview button in view on the book page after $MaxWheelTurns wheel turns up"
+}
+
+function Open-Preview {
+    Show-PreviewButton
     Invoke-Uia (Wait-VisibleId 'StoreBookPreview' 10 'FAIL no preview button on the book page')
     Wait-Until { Find-Preview } 30 'FAIL the free preview did not open' | Out-Null
-    Wait-VisibleId 'GalleryStore' 10 'FAIL the free preview shows no rail' | Out-Null
-    Assert-RowSelected (Get-DinoWindow) 'GalleryStore' $true 'the preview rail'
-    $notes += Save-StoreShot '06-preview' $WindowWidth $WindowHeight
+}
+
+function Step-ToPreviewEnd {
+    # Presses Next sentence until the end pop-up shows; returns the number of presses.
     $presses = 0
     while (-not (Find-UiaVisibleById (Get-DinoWindow) $PreviewEndMark)) {
         if ($presses -ge $MaxNext) { throw "FAIL no end pop-up after $MaxNext presses of Next sentence" }
@@ -242,6 +301,16 @@ function Test-Preview {
         $presses++
         Start-Sleep -Milliseconds 400   # fixed-wait: the page turns
     }
+    return $presses
+}
+
+function Test-Preview {
+    $notes = @()
+    Open-Preview
+    Wait-VisibleId 'GalleryStore' 10 'FAIL the free preview shows no rail' | Out-Null
+    Assert-RowSelected (Get-DinoWindow) 'GalleryStore' $true 'the preview rail'
+    $notes += Save-StoreShot '06-preview' $WindowWidth $WindowHeight
+    $presses = Step-ToPreviewEnd
     $notes += Save-StoreShot '07-preview-end' $WindowWidth $WindowHeight
     Send-Escape
     Wait-GoneId $PreviewEndMark 10 'FAIL Esc did not close the end pop-up'
@@ -258,6 +327,213 @@ function Test-BooksRow {
     return 'Books row closed the preview and showed the Books tab'
 }
 
+function Invoke-EndExit {
+    # Walks the open book page's preview to its end sheet and leaves by one of the sheet's buttons; the reading page must be gone and the app the same live process. Returns the presses of Next sentence.
+    param([string] $ButtonId)
+    Open-Preview
+    $presses = Step-ToPreviewEnd
+    Invoke-Uia (Wait-VisibleId $ButtonId 10 "FAIL the end pop-up has no $ButtonId button")
+    Wait-Until { -not (Find-Preview) } 20 "FAIL the preview did not close after a press on $ButtonId" | Out-Null
+    Assert-AppAlive
+    return $presses
+}
+
+function Test-PlusExit {
+    # Dino Plus on the end sheet opens the Dino Plus page over the book page, which is still there after Back.
+    $presses = Invoke-EndExit 'PreviewEndPlus'
+    Wait-VisibleId $PlusPageMark 15 'FAIL Dino Plus on the end pop-up did not open the Dino Plus page' | Out-Null
+    Wait-VisibleId 'StorePlusYearly' 15 'FAIL the Dino Plus page opened from the end pop-up shows no yearly plan' | Out-Null
+    Invoke-Uia (Wait-VisibleId 'StorePlusBack' 10 'FAIL no back button on the Dino Plus page')
+    Wait-GoneId $PlusPageMark 15 'FAIL the Dino Plus page opened from the end pop-up did not close'
+    Wait-VisibleId $BookPageMark 15 'FAIL the book page did not come back from the Dino Plus page opened by the end pop-up' | Out-Null
+    Wait-VisibleId 'StoreBookPreview' 10 'FAIL the book page has no preview button after the Dino Plus exit' | Out-Null
+    return "Dino Plus exit after $presses presses opened its page, Back returned to the book page"
+}
+
+function Test-BuyExit {
+    # Buy on the end sheet presses the book page's own Buy: the pretend store sells the book and it lands on the shelf, so its Buy and preview buttons go. The book has no preview any more, so this
+    # comes after every step that needs one. It starts and ends on the Books tab (leaving the Store tab closes the open pages).
+    Open-StoreTab
+    Open-BookWithPreview | Out-Null
+    $title = Get-BookTitle
+    Wait-VisibleId 'StoreRowBuy' 10 "FAIL the page of '$title' has no Buy button before the Buy exit" | Out-Null
+    Invoke-EndExit 'PreviewEndBuy' | Out-Null
+    Wait-VisibleId $BookPageMark 15 'FAIL the book page is not there after Buy on the end pop-up' | Out-Null
+    Wait-Until { Find-UiaExact (Get-DinoWindow) 'On the shelf' } $BuyTimeoutSec "FAIL '$title' is not on the shelf after Buy on the end pop-up" | Out-Null
+    foreach ($id in 'StoreRowBuy', 'StoreBookPreview') { Wait-GoneId $id 10 "FAIL $id still shows on the page of the bought book '$title'" }
+    if ((Get-BookTitle) -ne $title) { throw "FAIL after Buy the open book page is '$(Get-BookTitle)', not '$title'" }
+    Invoke-Uia (Wait-VisibleId 'CornerTabBooks' 10 'FAIL no Books row on the rail after the Buy exit')
+    Wait-Until { $row = Find-UiaVisibleById (Get-DinoWindow) 'CornerTabBooks'; $row -and $row.Current.Name -match 'selected' } 15 'FAIL the Books tab is not selected after the Buy exit' | Out-Null
+    return "Buy exit put '$title' on the shelf"
+}
+
+function Get-BookTitle {
+    # The title is in the tree only while the book page is open; it may be scrolled off the top.
+    return (Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreBookTitle' } 10 'FAIL the book page shows no title').Current.Name
+}
+
+function Find-LikeCards {
+    # The cards of the open book page's "If you like this one" row, scrolled into view or not. Every page under the book page draws the same card id, but comes before it in the tree: only cards after the row's
+    # title count. The title is hidden with an empty row. (The "More by the same author" row is always empty here: the test books name no author.)
+    $byCard = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
+    $byTitle = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::NameProperty, $LikeTitle)
+    $either = New-Object System.Windows.Automation.OrCondition($byCard, $byTitle)
+    $inRow = $false
+    $cards = foreach ($element in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, $either)) {
+        if ($element.Current.AutomationId -eq 'StoreCard') { if ($inRow) { $element } } else { $inRow = $true }
+    }
+    return @($cards)
+}
+
+function Find-HomeCards {
+    # Every card in the window, scrolled into view or not: the home's own ones while no page is open over it.
+    $byCard = New-Object System.Windows.Automation.PropertyCondition($script:AutomationElement::AutomationIdProperty, 'StoreCard')
+    return @((Get-DinoWindow).FindAll($script:TreeScope::Descendants, $byCard))
+}
+
+function Select-CardOf {
+    # The card of one book: a card's name is its title, alone or followed by ", " and its price or state.
+    param($Cards, [string] $Book)
+    return @($Cards) | Where-Object { $_.Current.Name -eq $Book -or $_.Current.Name.StartsWith("$Book, ") } | Select-Object -First 1
+}
+
+function Send-Wheel {
+    # A real wheel turn ($WheelUp or $WheelDown) over the window, $Down of its height from the top: scrolls the page under it and counts as the grown-up's touch (a press made through UI Automation does not).
+    param([uint32] $Turn, [double] $Down)
+    $r = (Get-DinoWindow).Current.BoundingRectangle
+    Move-MouseTo ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height * $Down))
+    Start-Sleep -Milliseconds 100   # fixed-wait: the pointer move settles before the wheel
+    [Win32.Mouse]::mouse_event($WheelFlag, 0, 0, $Turn,[UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 400   # fixed-wait: the page scrolls
+}
+
+function Test-CardInView {
+    # Whether the middle of the element, where a card is pressed, lies inside the window.
+    param($Element)
+    $r = $Element.Current.BoundingRectangle
+    if ($r.IsEmpty) { return $false }
+    $client = [NativeWindow]::Client([IntPtr](Get-DinoWindow).Current.NativeWindowHandle)
+    $x = $r.X + $r.Width / 2 - $client[0]
+    $y = $r.Y + $r.Height / 2 - $client[1]
+    return $x -gt 0 -and $x -lt $client[2] -and $y -gt 0 -and $y -lt $client[3]
+}
+
+function Invoke-ScrolledCard {
+    # Presses a card that may be scrolled out of view: the wheel turns down, then back up past the start, until it is in view, at three heights in turn because a sideways row under the pointer may keep the wheel for itself.
+    param([scriptblock] $FindCard, [string] $What)
+    for ($turn = 0; $turn -lt $MaxWheelTurns; $turn++) {
+        $card = & $FindCard
+        if ($card -and (Test-CardInView $card)) { Invoke-Uia $card; return }
+        Send-Wheel $(if ($turn -lt $MaxWheelTurns / 3) { $WheelDown } else { $WheelUp }) $WheelHeights[$turn % $WheelHeights.Count]
+    }
+    throw "FAIL $What did not come into view after $MaxWheelTurns wheel turns"
+}
+
+function Test-RoundBookOpen {
+    # Whether the open book page can take a round: a free preview, and cards in its "If you like this one" row (the cards CloseBookPage lets go of).
+    if (-not (Find-UiaById (Get-DinoWindow) 'StoreBookPreview')) { return $false }   # scrolled into view or not
+    try { Wait-Until { @(Find-LikeCards).Count -gt 0 } 3 'no cards' | Out-Null } catch { Assert-AppAlive; return $false }
+    return $true
+}
+
+function Close-BookPageByBack {
+    # Back goes to the book the page was opened from, when there is one, else to the store: pressed until no book page is left.
+    for ($i = 0; $i -lt $MaxCards; $i++) {
+        $back = Find-UiaVisibleById (Get-DinoWindow) 'StoreBookBack'
+        if (-not $back) { return }
+        Invoke-Uia $back
+        Start-Sleep -Milliseconds 700   # fixed-wait: the page before it is drawn
+    }
+    Wait-GoneId $BookPageMark 5 'FAIL the store did not come back from the book page'
+}
+
+function Open-RoundBookFromAllBooks {
+    # All books stays open between these rounds, with "Not on my shelf" on. The first round finds the book (cards in turn); the later ones press the same card. Good Enough has a preview but no row of cards: it is passed over.
+    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')) {
+        Invoke-Uia (Wait-StoreHome 'FAIL no All books button')
+        $before = (Wait-VisibleId 'AllBooksCount' 15 'FAIL no count line').Current.Name
+        Invoke-Uia (Wait-VisibleId 'FilterPanelNotOnShelf' 15 'FAIL the panel has no "Not on my shelf" chip')
+        Wait-Until { $line = Find-UiaVisibleById (Get-DinoWindow) 'AllBooksCount'; $line -and $line.Current.Name -ne $before } 10 "FAIL the count line stayed '$before' after the Not on my shelf chip" | Out-Null
+        Start-Sleep -Milliseconds 600   # fixed-wait: the filtered cards are drawn
+    }
+    Wait-Until { @(Find-GridCards).Count -gt 0 } 10 'FAIL no book that is not on the shelf' | Out-Null
+    for (; $script:RoundCard -lt $MaxCards; $script:RoundCard++) {
+        $cards = @(Find-GridCards)
+        if ($script:RoundCard -ge $cards.Count) { break }
+        Invoke-Uia $cards[$script:RoundCard]
+        Wait-VisibleId $BookPageMark 15 'FAIL the book page did not open' | Out-Null
+        if (Test-RoundBookOpen) { return }
+        Close-BookPageByBack
+    }
+    throw 'FAIL no book in All books has both a free preview and cards in its "If you like this one" row'
+}
+
+function Open-RoundBookFromHome {
+    # The round's book from the store home, All books closed: its own card there, or (a home book is mostly on the shelf already) the "If you like this one" row of a home book.
+    param([string] $Book)
+    $names = @(Find-HomeCards | ForEach-Object { $_.Current.Name } | Select-Object -Unique)
+    if (Select-CardOf (Find-HomeCards) $Book) { $names = @($Book) }
+    foreach ($name in $names) {
+        Invoke-ScrolledCard { @(Find-HomeCards) | Where-Object { $_.Current.Name -eq $name -or $_.Current.Name.StartsWith("$name, ") } | Select-Object -First 1 } "the home card '$name'"
+        Wait-VisibleId $BookPageMark 15 "FAIL the book page did not open from the home card '$name'" | Out-Null
+        if ((Get-BookTitle) -eq $Book) { return 'its home card' }
+        if (Select-CardOf (Find-LikeCards) $Book) {
+            Invoke-ScrolledCard { Select-CardOf (Find-LikeCards) $Book } "the card of '$Book' on the page of '$name'"
+            Wait-Until { (Get-BookTitle) -eq $Book } 15 "FAIL the card of '$Book' on the page of '$name' did not open its book page" | Out-Null
+            return "the page of home book '$name'"
+        }
+        Close-BookPageByBack
+    }
+    throw "FAIL the store home leads to no page of '$Book' (home cards: $($names -join ' / '))"
+}
+
+function Invoke-BackToStoreRound {
+    # One round on the open book page: preview, end sheet, "Back to the store"; then the same process lives, the preview and the book page are gone and the store is there. Returns the number of row cards the page held.
+    param([string] $StoreMark, [string] $RoundName)
+    if (-not (Test-RoundBookOpen)) { throw 'FAIL the book page has no free preview or no cards in its "If you like this one" row' }
+    $count = @(Find-LikeCards).Count
+    $script:StoreStep = "$RoundName, the preview"
+    Open-Preview
+    Step-ToPreviewEnd | Out-Null
+    $script:StoreStep = "$RoundName, Back to the store"
+    Invoke-Uia (Wait-VisibleId $PreviewEndMark 10 'FAIL the end pop-up has no "Back to the store" button')
+    Wait-Until { -not (Find-Preview) } 20 'FAIL the preview did not close' | Out-Null
+    Wait-GoneId $BookPageMark 15 'FAIL the book page is still open'
+    Wait-Until { Find-UiaById (Get-DinoWindow) $StoreMark } 15 "FAIL the store is not there (no $StoreMark)" | Out-Null
+    Start-Sleep -Milliseconds 1000   # fixed-wait: a crash in the closing page may come a moment after the store is drawn
+    if (-not (Find-UiaById (Get-DinoWindow) $StoreMark)) { throw "FAIL the store went away again (no $StoreMark)" }
+    return $count
+}
+
+function Test-BackToStoreRounds {
+    # Slice 720 A1: "Back to the store" on the end sheet closes the reading page and the book page at once, which killed the app on Windows. Ten rounds in a row, the first half from All books, the rest from the store home.
+    # Starts and ends on the store home with no page open over it.
+    $seen = @()
+    $book = $null
+    for ($round = 1; $round -le $BackRounds; $round++) {
+        $fromHome = $round -gt $BackRounds / 2
+        $roundName = "Back to the store round $round of $BackRounds from $(if ($fromHome) { 'the home' } else { 'All books' })"
+        $script:StoreStep = "$roundName, opening the book page"
+        try {
+            if ($fromHome) {
+                if (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack') {
+                    Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')
+                    Wait-GoneId 'AllBooksBack' 15 'FAIL All books did not close'
+                }
+                $route = Open-RoundBookFromHome $book
+                $count = Invoke-BackToStoreRound 'StoreAllBooks' $roundName
+            } else {
+                Open-RoundBookFromAllBooks
+                $book = Get-BookTitle
+                $route = 'All books'
+                $count = Invoke-BackToStoreRound 'AllBooksBack' $roundName
+            }
+        } catch { throw "$($_.Exception.Message) [$script:StoreStep; rounds done: $($seen -join ', ')]" }
+        $seen += "$round via $route $count cards"
+    }
+    return "Back to the store $BackRounds of $BackRounds with '$book' in process $($script:App.Id) ($($seen -join ', '))"
+}
+
 function Test-Member {
     # The second request makes the account a Dino Plus member; the home shows the badge and its sheet opens.
     $notes = @(Send-StoreFake 'paid=all state=active')
@@ -272,25 +548,37 @@ function Test-Member {
 
 Invoke-Check -ResultFile $ResultFile -Body {
     try {
-        $notes = @()
+        $notes = @(Start-AppWatch)
         $notes += "display $FullWidth x $FullHeight (ChangeDisplaySettings returned $(Set-ScreenResolution $FullWidth $FullHeight))"
         $notes += "window $(Set-ClientSize $WindowWidth $WindowHeight)"
         $notes += Send-StoreFake 'paid=all state=none price=$2.99'
         Open-StoreTab
         Assert-RowSelected (Get-DinoWindow) 'GalleryStore' $true 'the corner rail'
         $notes += Save-StoreShot '01-home' $WindowWidth $WindowHeight
+        $script:StoreStep = 'All books and its filters'
         $notes += Test-AllBooks
+        $notes += Test-BackToStoreRounds
+        $script:StoreStep = 'the book page and the Dino Plus page'
         $notes += Open-BookWithPreview
         $notes += Save-StoreShot '04-book-page' $WindowWidth $WindowHeight
         $notes += Test-PlusPage
+        $script:StoreStep = 'the Dino Plus exit of the preview end sheet'
+        $notes += Test-PlusExit
+        $script:StoreStep = 'the free preview and Esc on its end pop-up'
         $notes += Test-Preview
+        $script:StoreStep = 'the Books row of the preview rail'
         $notes += Test-BooksRow
+        $script:StoreStep = 'the Buy exit of the preview end sheet'
+        $notes += Test-BuyExit
+        $script:StoreStep = 'the Dino Plus member'
         $notes += Test-Member
+        $script:StoreStep = 'All books at 1024 wide'
         $notes += Test-NarrowAllBooks
+        Assert-AppAlive
         "Windows store: $($notes -join '; ')"
     } catch {
-        # What the window held when a step failed: its picture (store-failed.png, copied out with the others) and its first names.
-        $failure = $_.Exception.Message
+        # What the window held when a step failed: its picture (store-failed.png, copied out with the others) and its first names. A dead app is named first, whatever error it caused.
+        $failure = Get-FailureWithAppState $_.Exception.Message
         try {
             Save-Screen (Join-Path $ResultsDir 'store-failed.png') | Out-Null
             $failure += ' | UI: ' + ((Get-VisibleNames (Get-DinoWindow) 60) -join ' / ')
