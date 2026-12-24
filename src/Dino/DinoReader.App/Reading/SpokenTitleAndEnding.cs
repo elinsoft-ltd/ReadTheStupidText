@@ -18,8 +18,12 @@ public static class SpokenTitleAndEnding
 
 	private const string NoVoiceId = "";
 
+	/// <summary>Slice 486: the family's own clip of a line: which one it is in the book and the file it plays.</summary>
+	public sealed record FamilyClip(StoryClipKey Key, string Path);
+
 	/// <summary>Marks a segment as the title or ending line (carried inside the clip marker), so the session plays it without moving the highlight.</summary>
-	public sealed record LineTag(SpokenLine Line) : IVoicedAudioTransform
+	/// <remarks>Slice 486: <paramref name="Family"/> is set when the clip is the family's own, and <paramref name="Narrator"/> is then the narrator's segment of the line (null when there is none), played instead when the family's file will not play.</remarks>
+	public sealed record LineTag(SpokenLine Line, StoryClipKey? Family = null, VoicedSegment? Narrator = null) : IVoicedAudioTransform
 	{
 		public string CacheTag => $"spoken-{Line}";
 
@@ -42,8 +46,25 @@ public static class SpokenTitleAndEnding
 		return new VoicedSegment(text, NoVoiceId, at, at, at, new PremadeClipMarker(new LineTag(line), clipPath));
 	}
 
+	/// <summary>Slice 486: the segment a line of the read plays: the family's own clip when there is one, else the <paramref name="narrator"/>'s, else null (the line is left out).
+	/// A family title is the book's name, so it also opens a later playlist book in place of the narrator's "Now, the story of ...".</summary>
+	public static VoicedSegment? Choose(SpokenLine line, FamilyClip? family, VoicedSegment? narrator)
+	{
+		if (family is null)
+		{
+			return narrator;
+		}
+
+		SpokenLine said = line == SpokenLine.Ending ? SpokenLine.Ending : SpokenLine.Title;
+		int at = said == SpokenLine.Ending ? AfterStory : BeforeStory;
+		return new VoicedSegment(narrator?.Text ?? string.Empty, NoVoiceId, at, at, at, new PremadeClipMarker(new LineTag(said, family.Key, narrator), family.Path));
+	}
+
+	/// <summary>What the segment says and whose voice it is, or null for a piece of the story.</summary>
+	public static LineTag? TagOf(VoicedSegment segment) => (segment.Transform as PremadeClipMarker)?.Inner as LineTag;
+
 	/// <summary>True for the title or ending segment of a read.</summary>
-	public static bool IsSpokenLine(VoicedSegment segment) => (segment.Transform as PremadeClipMarker)?.Inner is LineTag;
+	public static bool IsSpokenLine(VoicedSegment segment) => TagOf(segment) is not null;
 
 	/// <summary>The pieces of a read in order: the title (only when the read <paramref name="fromFirstPage"/>), the story's pieces, then the ending. A missing line is left out.</summary>
 	public static IReadOnlyList<VoicedSegment> Surround(IReadOnlyList<VoicedSegment> pieces, bool fromFirstPage, VoicedSegment? title, VoicedSegment? ending)

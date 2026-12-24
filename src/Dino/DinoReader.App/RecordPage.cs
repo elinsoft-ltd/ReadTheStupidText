@@ -45,6 +45,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	private readonly IMicRecorder _recorder;
 	private readonly IRecordingPlayer _player;
 	private readonly UsageCounter _usage;
+	private readonly StoryTranslator _translator; // Slice 486: the book's name in the language being recorded
 	private readonly BusyGuard _busy = new();
 	private readonly WaitOverlay _waitOverlay = DinoWait.OverPage();
 	private readonly WaitController _wait;
@@ -97,9 +98,10 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	/// <summary>A clip the grown-up gave back to Dino's voice: the model no longer has it, the file goes when the 4 second window ends (Undo puts the entry back).</summary>
 	private sealed record Undo(StoryClipKey Key, PageRecording Recording, RecordPiece Piece, int Index, CancellationTokenSource Window);
 
-	public RecordPage(IStoryLibrary library, IMicRecorder recorder, IRecordingPlayer player, UsageCounter usage)
+	public RecordPage(IStoryLibrary library, IMicRecorder recorder, IRecordingPlayer player, UsageCounter usage, StoryTranslator translator)
 	{
 		_usage = usage;
+		_translator = translator;
 		_library = library;
 		_recorder = recorder;
 		_player = player;
@@ -107,8 +109,8 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
 		BackgroundColor = DinoTokens.Get(DinoTokens.Sand);
 		_wait = new WaitController(_waitOverlay);
-		_header.BackRequested += async (_, _) => await RunHandlerAsync(() => LeaveOnceAsync(toCaller: false));
-		_header.DoneRequested += async (_, _) => await RunHandlerAsync(() => LeaveOnceAsync(toCaller: true)); // leaving stops and keeps a recording in progress, as Back does
+		_header.BackRequested += async (_, _) => await RunHandlerAsync(() => LeaveByButtonAsync(toCaller: false));
+		_header.DoneRequested += async (_, _) => await RunHandlerAsync(() => LeaveByButtonAsync(toCaller: true)); // leaving stops and keeps a recording in progress, as Back does
 		_root = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)] };
 		_root.Add(_header, 0, 0);
 		_root.Add(_column, 0, 1);
@@ -137,8 +139,9 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		_setup = setup;
 		_story = setup.Story;
-		_pieces = [.. setup.Pieces];
-		_index = Math.Clamp(start, 0, Math.Max(0, _pieces.Count - 1));
+		_pieces = StepsOf(setup);
+		_index = Math.Clamp(Onboarding is null && !setup.Listening ? RecordLines.StartIndex(start) : start, 0, Math.Max(0, _pieces.Count - 1));
+		_lineCounted = null;
 		_left = false;
 		_finishUp = null;
 		_appeared = false;
@@ -154,6 +157,68 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		Log($"[Record] open mode={setup.Choice.Mode} pieces={_pieces.Count} start={_index} listening={setup.Listening}");
 		_playOnAppear = setup.Listening; // each recording plays by itself on open (frame 190), once the screen is up
 		Render();
+	}
+
+	// Slice 486: the book's name goes before the pieces and its ending line after them (mock RC2 and RC3); "Listen and change" has only the ones the family recorded, and the onboarding walks its one character's lines alone.
+	private List<RecordPiece> StepsOf(RecordSetup setup)
+	{
+		if (Onboarding is not null)
+		{
+			return [.. setup.Pieces];
+		}
+
+		string title = _translator.ShelfTitle(setup.Story, setup.Language);
+		return [.. setup.Listening ? RecordLines.AroundRecorded(setup.Story, setup.Pieces, title, setup.Language) : RecordLines.Around(setup.Pieces, title, setup.Language)];
+	}
+
+	// ---- counting the title and ending steps (Slice 486) ----
+
+	private StoryClipKey? _lineCounted; // the step whose "shown" was counted last: once per showing, not on every redraw
+
+	// The page's shown step; nothing is counted for a piece of the book, which has its own counts.
+	private void CountLine(string action)
+	{
+		if (Piece is { } piece)
+		{
+			CountLine(piece.Key, action);
+		}
+	}
+
+	private void CountLine(StoryClipKey key, string action)
+	{
+		if (key.Line is { } line && _story is { } story)
+		{
+			_usage.Record(UsageEventName.RecordLine, story, UsageDetail.RecordLine(line, action), key.Language);
+		}
+	}
+
+	private void CountLineShown()
+	{
+		if (_visible && Piece is { } piece && _lineCounted != piece.Key)
+		{
+			_lineCounted = piece.Key;
+			CountLine(UsageDetail.LineShown);
+		}
+	}
+
+	private Task LeaveByButtonAsync(bool toCaller)
+	{
+		if (!_left) // a second tap while the page is leaving is not a second Done or Back
+		{
+			CountLine(toCaller ? UsageDetail.LineDone : UsageDetail.LineBack);
+		}
+
+		return LeaveOnceAsync(toCaller);
+	}
+
+	private Task StopByButtonAsync()
+	{
+		if (Recording)
+		{
+			CountLine(UsageDetail.LineStop);
+		}
+
+		return StopRecordingAsync();
 	}
 
 	// Slice 362: the step bar goes above the header once, in the onboarding's recording (mock N6a).
@@ -218,6 +283,8 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			Render(); // review 1 #2: a take stopped while another page was on top skipped its Render, so the row and the header buttons are refreshed on return
 		}
 
+		CountLineShown();
+
 		if (!Idle)
 		{
 			ShowHeaderButtons(); // review 3 #3: OnDisappearing gave the edge swipe back; a recording still running switches it off again
@@ -279,7 +346,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return true;
 		}
 
-		InBackground(() => LeaveOnceAsync(toCaller: false)); // never throws; the one leave, queued behind a running action
+		InBackground(() => LeaveByButtonAsync(toCaller: false)); // never throws; the one leave, queued behind a running action
 		return true;
 	}
 
@@ -439,6 +506,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_column.Add(Bottom(), 0, 1);
 		ShowHeaderButtons();
 		FocusRecordButton();
+		CountLineShown();
 	}
 
 	private Border? _bookPicture;
@@ -533,19 +601,30 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return AppResources.Format(AppResources.Record_YourRecordings, _index + 1, _pieces.Count);
 		}
 
-		if (setup.Choice.Mode == RecordMode.PerCharacter)
+		if (piece.Key.Line is { } around)
 		{
-			return AppResources.Format(AppResources.Record_LineOf, _index + 1, _pieces.Count);
+			return around == SpokenLine.Ending ? AppResources.RecordLines_EndingStep : AppResources.RecordLines_TitleStep;
 		}
 
-		int parts = RecordSplit.PartsOf(_pieces, piece.Key.Page);
+		List<RecordPiece> own = RecordLines.OwnOf(_pieces); // Slice 486: the title and ending steps are no line and no page of the book
+		if (setup.Choice.Mode == RecordMode.PerCharacter)
+		{
+			return AppResources.Format(AppResources.Record_LineOf, own.IndexOf(piece) + 1, own.Count);
+		}
+
+		int parts = RecordSplit.PartsOf(own, piece.Key.Page);
 		return parts <= 1
 			? AppResources.Format(AppResources.Record_PageOf, piece.Key.Page + 1, story.Pages.Count)
-			: AppResources.Format(AppResources.Record_PagePart, piece.Key.Page + 1, story.Pages.Count, RecordSplit.PartNumber(_pieces, piece), parts);
+			: AppResources.Format(AppResources.Record_PagePart, piece.Key.Page + 1, story.Pages.Count, RecordSplit.PartNumber(own, piece), parts);
 	}
 
 	private Border WordsCardFor(RecordSetup setup, RecordPiece piece)
 	{
+		if (piece.Key.Line is { } around)
+		{
+			return LineCardFor(setup, piece, around);
+		}
+
 		bool whole = setup.Choice.Mode == RecordMode.WholePage;
 		string? says = whole ? null : RecordCard.SaysOf(setup.Book, piece.Speaker);
 		RecordChip chip = _take is not null ? RecordChip.NewTake : KeptClip() is not null ? RecordChip.Recorded : RecordChip.None;
@@ -556,13 +635,27 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		return RecordViews.WordsCard(view, PlayOldTakeAsync, KeepOldAsync);
 	}
 
+	// Slice 486 (mock RC2 and RC3): the words to say centred under their prompt, with the take's length in its green tag.
+	private Border LineCardFor(RecordSetup setup, RecordPiece piece, SpokenLine line)
+	{
+		RecordChip chip = _take is not null ? RecordChip.NewTake : KeptClip() is not null ? RecordChip.Recorded : RecordChip.None;
+		int seconds = _story is { } story ? StoryRecordings.ClipOf(story, piece.Key)?.Seconds ?? 0 : 0;
+		return RecordViews.LineCard(new RecordLineView(line, piece.Text, setup.Language, chip, TimeSpan.FromSeconds(seconds), Recording), PlayOldTakeAsync, KeepOldAsync);
+	}
+
+	// The picture over the words: the piece's page; for the title (Slice 486) the book's cover, else its first page; for the ending the last page.
 	private string? PicturePathOf(Story story, RecordPiece piece)
 	{
-		StoryPage page = story.Pages[piece.Key.Page];
-		string key = $"{story.Id}/{piece.Key.Page}/{page.ImageFile}";
+		string? file = piece.Key.Line switch
+		{
+			SpokenLine.Ending => story.Pages[^1].ImageFile,
+			SpokenLine.Title => story.CoverImageFile ?? story.Pages[0].ImageFile,
+			_ => story.Pages[piece.Key.Page].ImageFile,
+		};
+		string key = $"{story.Id}/{file}";
 		if (_pictureKey != key)
 		{
-			string? picture = page.ImageFile is null ? null : _library.TryResolveFile(story.Id, page.ImageFile);
+			string? picture = file is null ? null : _library.TryResolveFile(story.Id, file);
 			_picturePath = picture is not null && File.Exists(picture) ? picture : null;
 			_pictureKey = key;
 		}
@@ -600,14 +693,14 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		return new RecordButtons(
 			Step, _playing != Playing.None, IsLast: _index >= _pieces.Count - 1, Listening, DesktopTips.IsWindows, running ? _clock : null,
-			SkipAsync, StartRecordingAsync, StopRecordingAsync, RecordAgainAsync, TogglePlaybackAsync, NextAsync, Shown());
+			SkipAsync, StartRecordingAsync, StopByButtonAsync, RecordAgainAsync, TogglePlaybackAsync, NextAsync, Shown());
 	}
 
 	// Slice 481 (mock RC1): what shows follows the step; Starting counts as recording. Back and Done keep their space while hidden.
 	private RecordRowShown Shown()
 	{
 		RecordRowState state = RecordStepRules.StateOf(_state, Step == RecordStep.Recorded);
-		return RecordStepRules.ShownFor(state, Onboarding is not null, Listening);
+		return RecordStepRules.ShownFor(state, Onboarding is not null, Listening, Piece?.Key.Line, newTake: _take is not null);
 	}
 
 	private void ShowHeaderButtons()
@@ -630,6 +723,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return Task.CompletedTask;
 		}
 
+		CountLine(UsageDetail.LineSkip);
 		Log($"[Record] skipped piece={_index + 1} key={Piece?.Key}");
 		return GoToAsync(_index + 1);
 	}
@@ -642,6 +736,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return;
 		}
 
+		CountLine(UsageDetail.LineNext);
 		await CommitTakeAsync();
 		await SettleUndoAsync();
 		if (next == NextStep.Finish)
@@ -685,6 +780,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		return _busy.RunAsync(async () =>
 		{
+			CountLine(UsageDetail.LineBack); // Slice 486: a swipe leaves the title or ending step the way Back does
 			await CommitTakeAsync();
 			await GoToAsync(_index - 1);
 		});
@@ -717,6 +813,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return;
 		}
 
+		CountLine(Step == RecordStep.Recorded ? UsageDetail.LineRecordAgain : UsageDetail.LineRecord); // the button and the R key both come here
 		_state = RecorderState.Starting;
 		ShowHeaderButtons(); // review 2 #1: Starting counts as recording, so Back and Done go at once, not at the next Render
 		try
@@ -992,7 +1089,8 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		TryDelete(take.Path);
 		await RecordTakeCommit.DeleteReplacedAsync(_library, storyId, committed.ReplacedFiles, (name, ex) => Debug.WriteLine($"Dino Reader could not delete a replaced recording file {name}: {ex.Message}")); // the recording is saved; an orphan a later read can adopt again is named in the log
 		Log($"[Record] saved key={key} file={fileName} seconds={StoryRecordings.WholeSeconds(take.Length)} clips={StoryRecordings.Count(committed.Story)} replacedFiles={committed.ReplacedFiles.Count} replacesBeyond={committed.ReplacesBeyond}"); // the card's warning is from the page's earlier story; this is the commit-time answer, so a late orphan reaching past the key is on record
-		CountFirstRecording(committed.First, committed.Story, key.Language);
+		CountLine(key, UsageDetail.LineRecorded);
+		CountFirstRecording(committed.First && key.Line is null, committed.Story, key.Language); // Slice 486: the title and the ending are no pages of the book; record_line counts them
 	}
 
 	// Which kind of book and how many of its clips are recorded, as a bucket (Slice 134); a re-recorded piece is not counted again.
@@ -1000,7 +1098,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		if (first)
 		{
-			_usage.Record(UsageEventName.RecordingMade, updated, UsageDetail.PagesBucket(StoryRecordings.Count(updated, language))); // Slice 286: the progress in the language just recorded
+			_usage.Record(UsageEventName.RecordingMade, updated, UsageDetail.PagesBucket(StoryRecordings.CountOfPages(updated, language))); // Slice 286: the progress in the language just recorded
 		}
 	}
 
@@ -1009,6 +1107,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		if (_take is { } take)
 		{
+			CountLine(UsageDetail.LineKeepOld);
 			StopPlayback();
 			TryDelete(take.Path);
 			_take = null;
@@ -1030,6 +1129,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return Task.CompletedTask;
 		}
 
+		CountLine(UsageDetail.LinePlay);
 		if (_take is { } take)
 		{
 			PlayFile(take.Path, Playing.Take);
@@ -1044,6 +1144,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private Task PlayOldTakeAsync()
 	{
+		CountLine(UsageDetail.LinePlayOld);
 		if (_playing != Playing.None)
 		{
 			StopPlayback();
@@ -1160,6 +1261,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return;
 		}
 
+		CountLine(UsageDetail.LineUseDino);
 		var undo = new Undo(key, recording, piece, _index, new CancellationTokenSource());
 		_undo = undo;
 		_pieces.RemoveAt(_index);
@@ -1292,6 +1394,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_toastHost.Children.Clear();
 		_pieces.Insert(Math.Min(undo.Index, _pieces.Count), undo.Piece);
 		_index = Math.Min(undo.Index, _pieces.Count - 1);
+		CountLine(undo.Key, UsageDetail.LineUndo);
 		_take = null;
 		StopPlayback();
 		Log($"[Record] undo key={undo.Key}");
@@ -1316,7 +1419,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 				return true;
 			}
 
-			InBackground(() => LeaveOnceAsync(toCaller: false)); // Esc is Back; the one leave waits for a running action and never throws
+			InBackground(() => LeaveByButtonAsync(toCaller: false)); // Esc is Back; the one leave waits for a running action and never throws
 			return true;
 		}
 
@@ -1328,7 +1431,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		switch (key)
 		{
 			case RecordKey.Record when Recording:
-				InBackground(StopRecordingAsync);
+				InBackground(StopByButtonAsync);
 				return true;
 			case RecordKey.Record when Idle && !Listening && (Shown().Record || Shown().Redo): // review 3 #7: never while listening; review 1 #8: R follows the Record or Record again button that is drawn (also while listening)
 				InBackground(StartRecordingAsync);

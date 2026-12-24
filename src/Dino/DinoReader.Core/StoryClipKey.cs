@@ -17,10 +17,20 @@ public readonly record struct StoryClipKey(int Page, int First, int Last, string
     /// and its file name carries a <c>p</c> before the range (<c>rec-&lt;lang&gt;-&lt;page&gt;-p&lt;first&gt;-&lt;last&gt;.m4a</c>). Every key made before this slice has it false.</summary>
     public bool IsPart { get; init; }
 
-    /// <summary>Equal when page, range, kind and language match; a null and an empty language are the same.</summary>
-    public bool Equals(StoryClipKey other) => Page == other.Page && First == other.First && Last == other.Last && Language == other.Language && IsPart == other.IsPart;
+    /// <summary>Slice 486: the line around the book this clip says (its title or its ending), null for a clip of the book's own pages. Such a clip belongs to no page: its range is 0 to 0 of page 0 and means nothing,
+    /// it never overlaps a page's clip, and its file is <c>rec-&lt;lang&gt;-title.m4a</c> or <c>rec-&lt;lang&gt;-ending.m4a</c>.</summary>
+    public SpokenLine? Line { get; init; }
 
-    public override int GetHashCode() => HashCode.Combine(Page, First, Last, Language, IsPart);
+    /// <summary>Whether the clip stands for whole sentences of a page: neither parts of one (<see cref="IsPart"/>) nor a line around the book (<see cref="Line"/>).</summary>
+    public bool IsSentences => !IsPart && Line is null;
+
+    /// <summary>Equal when page, range, kind, line and language match; a null and an empty language are the same.</summary>
+    public bool Equals(StoryClipKey other) => Page == other.Page && First == other.First && Last == other.Last && Language == other.Language && IsPart == other.IsPart && Line == other.Line;
+
+    public override int GetHashCode() => HashCode.Combine(Page, First, Last, Language, IsPart, Line);
+
+    /// <summary>The key of the family's own <paramref name="line"/> (the title or the ending) in <paramref name="language"/> (Slice 486).</summary>
+    public static StoryClipKey OfLine(SpokenLine line, string language) => new StoryClipKey(0, 0, 0, NoLanguage) { Line = line }.In(language);
 
     /// <summary>This key for <paramref name="language"/> (resolved to the app's short code).</summary>
     public StoryClipKey In(string language) => this with { Language = UiLanguage.Resolve(language) };
@@ -38,11 +48,11 @@ public readonly record struct StoryClipKey(int Page, int First, int Last, string
     public static StoryClipKey OfParts(int page, int first, int last, string language) => new(page, first, last, language) { IsPart = true };
 
     /// <summary>Whether this is a whole-page clip made before pieces existed (its file is <c>rec-&lt;page&gt;.m4a</c>).</summary>
-    public bool IsWholePage => !IsPart && First == 0 && Last == WholePage;
+    public bool IsWholePage => IsSentences && First == 0 && Last == WholePage;
 
     /// <summary>Whether the two clips of the same language and kind share a sentence (or a part, for two part clips), so only one of them can stand (clips of different languages never overlap).
     /// A part clip and a sentence clip never overlap, whatever sentences the parts lie in: saving one kind never removes the other.</summary>
-    public bool Overlaps(StoryClipKey other) => Page == other.Page && Language == other.Language && IsPart == other.IsPart && First <= other.Last && other.First <= Last;
+    public bool Overlaps(StoryClipKey other) => Page == other.Page && Language == other.Language && IsPart == other.IsPart && Line == other.Line && First <= other.Last && other.First <= Last;
 
     /// <summary>Whether the key is a usable range (not negative, first not after last).</summary>
     public bool IsValid => Page >= 0 && First >= 0 && Last >= First;
