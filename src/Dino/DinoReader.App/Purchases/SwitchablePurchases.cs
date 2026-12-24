@@ -26,7 +26,9 @@ public sealed class SwitchablePurchases(IBookPurchases real) : IBookPurchases, I
 
     public BuyNote LastBuyNote => Current.LastBuyNote;
 
-    public IReadOnlyList<string> CodeRedemptions => Current.CodeRedemptions;
+    public bool BuyStillOpen(string productId) => Current.BuyStillOpen(productId);
+
+    public IReadOnlyList<string> CodeRedemptions=> Current.CodeRedemptions;
 
     public Task<PurchaseSnapshot> RestoreAsync(IReadOnlyCollection<string> productIds, CancellationToken cancel) => Current.RestoreAsync(productIds, cancel);
 

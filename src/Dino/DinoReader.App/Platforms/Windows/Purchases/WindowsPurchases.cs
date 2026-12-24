@@ -54,24 +54,47 @@ public sealed class WindowsPurchases : IBookPurchases
         if (context is null)
         {
             PurchaseTrace.Line("buy: no store context"); // Slice 647a
+            LastBuyNote = new BuyNote(StoreCode: StoreCodes.PurchaseNoWindow); // Slice 721
             return SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable;
         }
 
-        ProductAsk asked = await BuyTimeAsk.AskAsync(() => _products.ContainsKey(productId), async () => !(await QueryPricesAsync(context)).Failed);
+        int? askCode = null; // Slice 721: the Store's code when the Buy-time ask failed
+        ProductAsk asked = await BuyTimeAsk.AskAsync(() => _products.ContainsKey(productId), async () =>
+        {
+            (_, bool failed, int? queryCode, _, _) = await QueryPricesAsync(context);
+            askCode = failed ? queryCode : null;
+            return !failed;
+        });
         if (!_products.TryGetValue(productId, out StoreProduct? product))
         {
             PurchaseTrace.Line("buy: the product ask gave no product"); // Slice 647a
+            LastBuyNote = new BuyNote(StoreCode: StoreCodes.IsCode(askCode) ? askCode : asked == ProductAsk.NotSold ? StoreCodes.PurchaseNotForSale : StoreCodes.PurchaseNoProduct);
             return SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : asked == ProductAsk.NotSold ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
         }
 
         StorePurchaseResult result = await product.RequestPurchaseAsync();
-        LastBuyNote = new BuyNote(Offer: null, AlreadyOwned: result.Status == StorePurchaseStatus.AlreadyPurchased); // Slice 455: no offer from the buy itself; BookPurchases reads the subscription's trial state (collection data) after the buy
+        int? storeCode = null; // Slice 721
+        if (result.Status is not (StorePurchaseStatus.Succeeded or StorePurchaseStatus.AlreadyPurchased or StorePurchaseStatus.NotPurchased))
+        {
+            storeCode = StoreCodes.OfWindowsPurchase((int)result.Status, result.ExtendedError?.HResult ?? 0);
+            PurchaseTrace.Line($"buy failed status={result.Status} error=0x{result.ExtendedError?.HResult ?? 0:X8} message='{OneLine(result.ExtendedError?.Message)}'"); // the Store's message stays on the device
+        }
+
+        LastBuyNote = new BuyNote(Offer: null, AlreadyOwned: result.Status == StorePurchaseStatus.AlreadyPurchased, StoreCode: storeCode); // Slice 455: no offer from the buy itself; BookPurchases reads the subscription's trial state (collection data) after the buy
         return result.Status switch
         {
             StorePurchaseStatus.Succeeded or StorePurchaseStatus.AlreadyPurchased => BuyOutcome.Bought,
             StorePurchaseStatus.NotPurchased => BuyOutcome.Cancelled,
             _ => BuyOutcome.Failed,
         };
+    }
+
+    private const int MaxMessageLength = 160;
+
+    private static string OneLine(string? text)
+    {
+        string line = (text ?? string.Empty).ReplaceLineEndings(" ");
+        return line.Length <= MaxMessageLength ? line : line[..MaxMessageLength];
     }
 
     public async Task<bool> RedeemCodeAsync() => await Launcher.Default.OpenAsync(new Uri(RedeemAddress));

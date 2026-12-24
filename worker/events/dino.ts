@@ -3,11 +3,11 @@
 
 import { STORY_ID_PATTERN } from "../download-keys.mjs";
 import {
-  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAIL,
+  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAILS,
   PRICES_MAX_CODE, PRICES_MAX_TRY, PRICES_SHOWN_SOURCES,
   INSTALL_AGES, INTRO_ACTIONS, INTRO_ENDS, INTRO_STARTS, INTRO_STEPS, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_COUNT, MAX_SECONDS, MAX_SEQ, MAX_SINCE_LAUNCH, MIN_SAMPLE_RATE,
   NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_OUTCOMES, PACK_WAIT_ENDS, PAGE_BUCKETS,
-  PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
+  PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_FAILED, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, VOICE_CHANGES, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
@@ -24,9 +24,9 @@ interface EventRule {
   readonly counts?: boolean;
   /** Slice 376: false keeps `deviceCount` at -1 for a `counts` event that has no device count (`audio_pack_download`). */
   readonly deviceCount?: boolean;
-  /** Slice 565: when set, `deviceCount` is kept only for a count with exactly this detail (the `fallback` that carries a store code). */
-  readonly deviceCountDetail?: string;
-  /** Slice 288: true for the events whose `seconds` (whole seconds of audio played, 0 to a day) is kept (`read_paused`, `read_stopped`). */
+  /** Slice 565, 721: when set, `deviceCount` is a store code and is kept only for a detail this accepts (two `fallback` reasons, a failed `purchase`), with or without `counts`. */
+  readonly storeCodeOn?: (detail: string) => boolean;
+  /** Slice 288: true for the events whose `seconds` is kept, 0 to a day: seconds of audio played (`read_paused`, `read_stopped`), or since the purchase was started (`purchase`, Slice 721). */
   readonly seconds?: boolean;
   /** Slice 455: when set, the source the event's detail demands (a `purchase` about a book is a shelf count, every other one is about no book). */
   readonly sourceOf?: (detail: string) => string;
@@ -118,6 +118,9 @@ const purchaseDetail = (value: unknown): boolean => {
 };
 const purchaseSource = (detail: string): string => (detail.startsWith(PURCHASE_BOOK + PURCHASE_SEPARATOR) ? SHELF_SOURCE : NO_BOOK);
 
+/** Slice 721: true for a purchase count about a buy that failed, the one outcome with a store code. */
+const isFailedPurchase = (detail: string): boolean => detail.split(PURCHASE_SEPARATOR)[1] === PURCHASE_FAILED;
+
 // Slice 604: the reorder mode's closed lists (ReorderUsage in DinoReader.Core holds the same two; ReorderUsageTests compares them).
 const REORDER_BOOK_BUCKETS = ["1_5", "6_12", "13_25", "26_plus"] as const;
 const REORDER_LEFT_DETAILS = ["moved", "unchanged"] as const;
@@ -180,9 +183,10 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   // Slice 313: a shelf book was behind the store; one count per book and outcome (result:from:to).
   book_update: { sources: [SHELF_SOURCE], detail: bookUpdateDetail },
   // Slice 273: a feature fell back (area:reason); about a book or about no book. Its `count` is how many times in that session.
-  fallback: { sources: [...BOOK_SOURCES, NO_BOOK], detail: fallbackDetail, counts: true, deviceCountDetail: FALLBACK_STORE_CODE_DETAIL }, // Slice 565: deviceCount is the store code of store:billing_error only
+  fallback: { sources: [...BOOK_SOURCES, NO_BOOK], detail: fallbackDetail, counts: true, storeCodeOn: (detail) => oneOf(FALLBACK_STORE_CODE_DETAILS, detail) }, // Slice 565: deviceCount is the store code of store:billing_error (and store:acknowledge_failed, Slice 721) only
   // Slice 455: a buy, restore or code outcome (what.outcome[.offer]); a book's count names the book (shelf), every other one names none.
-  purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourceOf: purchaseSource },
+  // Slice 721: an outcome's `seconds` is the time since the buy started, a `failed` one's deviceCount the store's code; both -1 from an app before it.
+  purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourceOf: purchaseSource, seconds: true, storeCodeOn: isFailedPurchase },
   // Slice 647: the store's price read. prices_shown: the first time a paid book had a price to show in the session ("live:2": a read, the 2nd try; "saved:1": the saved price, nothing was read in time);
   // prices_recovered: a live price after a failure ("billing_error:12": the first failure's reason and store code). Once per session each, about no book.
   prices_shown: { sources: [NO_BOOK], detail: pricesShownDetail },
@@ -338,7 +342,7 @@ export function parseEvent(raw: unknown): UsageEvent | null {
   const session = matches(SESSION_PATTERN, raw["session"]) ? raw["session"] : NO_SESSION;
   const seq = session !== NO_SESSION && isSeq(raw["seq"]) ? raw["seq"] : NO_SEQ;
   const premadeAudioDetail = name === "fallback" && detail.startsWith(PREMADE_AUDIO_DETAIL_PREFIX); // Slice 622
-  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: rule.counts && rule.deviceCount !== false && (rule.deviceCountDetail === undefined || rule.deviceCountDetail === detail) ? countOrNone(raw["deviceCount"]) : NO_COUNT, textVersion: premadeAudioDetail ? countOrNone(raw["textVersion"]) : NO_COUNT, packVersion: premadeAudioDetail ? countOrNone(raw["packVersion"]) : NO_COUNT, missedPosition: premadeAudioDetail ? countOrNone(raw["missedPosition"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw) };
+  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: keepsDeviceCount(rule, detail) ? countOrNone(raw["deviceCount"]) : NO_COUNT, textVersion: premadeAudioDetail ? countOrNone(raw["textVersion"]) : NO_COUNT, packVersion: premadeAudioDetail ? countOrNone(raw["packVersion"]) : NO_COUNT, missedPosition: premadeAudioDetail ? countOrNone(raw["missedPosition"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw) };
 }
 
 /** Slice 458: true when the Worker's own `store` count is well formed: a closed detail, the source that detail demands (a book kind names a shelf book, a subscription kind a plan or none) and a book that matches its source. */
@@ -360,6 +364,11 @@ function contextOf(raw: Record<string, unknown>): Pick<UsageEvent, "uiLang" | "i
     planState: oneOf(PLAN_STATES, raw["planState"]) ? raw["planState"] : NO_CONTEXT_FIELD,
     sinceLaunch: Number.isInteger(since) && (since as number) >= 0 && (since as number) <= MAX_SINCE_LAUNCH ? (since as number) : NO_COUNT,
   };
+}
+
+/** Slice 721: true when the row keeps the count's `deviceCount`: a store code on the details that carry one, else the device count of a `counts` event. */
+function keepsDeviceCount(rule: EventRule, detail: string): boolean {
+  return rule.storeCodeOn !== undefined ? rule.storeCodeOn(detail) : rule.counts === true && rule.deviceCount !== false;
 }
 
 /** A count's optional number, 0 to a million, else -1: a malformed one is dropped from the row, never the event. */

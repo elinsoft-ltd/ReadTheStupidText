@@ -111,6 +111,9 @@ public static class PurchaseDetail
     public const string Restored = "restored";
     public const string NothingToRestore = "nothing_to_restore";
 
+    /// <summary>Slice 721: a started purchase the store never answered, and a later store read that answered knows no such purchase.</summary>
+    public const string Abandoned = "abandoned";
+
     public const string OfferTrial = "trial";
     public const string OfferPaid = "paid";
     public const string OfferCode = "code";
@@ -119,7 +122,7 @@ public static class PurchaseDetail
 
     public static IReadOnlyList<string> Whats { get; } = [Book, SubMonthly, SubYearly, Restore, Code];
 
-    public static IReadOnlyList<string> Outcomes { get; } = [Shown, Started, Bought, Pending, Cancelled, Failed, AlreadyOwned, Restored, NothingToRestore];
+    public static IReadOnlyList<string> Outcomes { get; } = [Shown, Started, Bought, Pending, Cancelled, Failed, AlreadyOwned, Restored, NothingToRestore, Abandoned];
 
     public static IReadOnlyList<string> Offers { get; } = [OfferTrial, OfferPaid, OfferCode];
 
@@ -353,10 +356,10 @@ public static class IntroSteps
 /// the UTC date, no finer. <see cref="SampleRate"/> is the share of launches counted when this was queued, so the Worker can weight each count by 1 / rate.
 /// <see cref="Detail"/> (Slice 134) is the event's one extra closed value (see <see cref="UsageDetail"/>), empty for the reader events; a count about no book has <see cref="UsageSource.None"/> as book and source.
 /// <see cref="Session"/> and <see cref="Seq"/> (Slice 250) are the per-launch random session id (32 hex digits, in memory and on disk only inside unsent queued counts, never reused for a later launch) and the count's order inside it; null for a count made before they existed.
-/// <see cref="Count"/> and <see cref="DeviceCount"/> (Slice 273) are two optional whole numbers: a <c>fallback</c> count's number of times in the session, and a <c>read_voice</c> count's pieces read by clips (<see cref="Count"/>) and by the device voice (<see cref="DeviceCount"/>); left out of the JSON when null.
+/// <see cref="Count"/> and <see cref="DeviceCount"/> (Slice 273) are two optional whole numbers: a <c>fallback</c> count's number of times in the session, and a <c>read_voice</c> count's pieces read by clips (<see cref="Count"/>) and by the device voice (<see cref="DeviceCount"/>); on a failed <c>purchase</c> count <see cref="DeviceCount"/> is the store's code (Slice 721, <c>StoreCodes</c>); left out of the JSON when null.
 /// <see cref="Screen"/> (Slice 352) is the screen the app was on when the count was made (a <see cref="UiScreens"/> name; the Worker keeps it as <c>blob20</c>), left out of the JSON when null.
 /// <see cref="ListenNo"/> and <see cref="PlanState"/> (Slice 500) are two more closed values every count carries: the range of this phone's listen number and its plan state (see <see cref="UsageContext"/>); the Worker keeps them as <c>double7</c> and <c>double8</c> codes and leaves them out of the JSON when null.
-/// <see cref="Seconds"/> (Slice 288) is the whole seconds of audio played since the previous paused or stopped row of the reading, on <c>read_paused</c> and <c>read_stopped</c> (always, 0 allowed; never on <c>book_listened</c>); left out of the JSON when null.
+/// <see cref="Seconds"/> (Slice 288) is the whole seconds of audio played since the previous paused or stopped row of the reading, on <c>read_paused</c> and <c>read_stopped</c> (always, 0 allowed; never on <c>book_listened</c>), and on a <c>purchase</c> outcome the whole seconds since that purchase was started (Slice 721); left out of the JSON when null.
 /// <see cref="Test"/> and <see cref="Unverified"/> (Slice 502) are set only on a <c>purchase</c> count: Test when the store says the buy was a test one (a Play license tester, an Apple sandbox buy), Unverified when the store check gave no answer. The Worker writes such a count to <c>dino_usage_beta</c>, never <c>dino_usage</c>; left out of the JSON when null.
 /// <see cref="Id"/> (Slice 523) is a stable random id (32 hex digits) on a <c>purchase</c> count only, so the queued count can be replaced in place by the check's answer and the Worker ignores an id it has already seen; tied to no install or person; left out of the JSON when null.
 /// <see cref="TextVersion"/> and <see cref="PackVersion"/> (Slice 622) are on a <c>premade_audio</c> fallback only: the book text version installed on the phone and the audio pack version installed for the reading language (null when unknown), so a stale text can be told from a stale pack; the Worker keeps them as <c>double9</c> and <c>double10</c>.
