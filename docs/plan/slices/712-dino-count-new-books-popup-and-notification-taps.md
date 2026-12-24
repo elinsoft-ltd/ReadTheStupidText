@@ -53,7 +53,11 @@ All six code items shipped. `new_books_shown` is counted in `NewBooksFlow.ShowAs
 
 #### Reviews
 
-Cloud review `high` on 632870bb: 0 important. Its small findings 1 and 2 (Work item 6 not tested by behaviour) were fixed anyway. Cloud check pass `medium` on c9afcfc: 0 important.
+Cloud review `high` on 632870bb: 0 important. Its small findings 1 and 2 (Work item 6 not tested by behaviour) were fixed anyway. Cloud check pass `medium` on c9afcfc: 0 important. A second cloud check pass on the head with `main` merged in (daf9886) found 1 important (the public privacy text still denied the new counts), fixed in c8121d1; it also noted a visible "Slice 712:" label in the privacy page, removed in the same commit.
+
+Fixed finding #1 (s712-medium-2.md): PRIVACY.md site/dino/privacy.html - tests/Dino/DinoReader.Tests/NewBooksUsageTests.cs
+
+third review: code conflict with main (Slice 486) in worker/events.test.mjs and worker/events/lists.ts
 
 #### Small review findings (not fixed)
 
@@ -73,4 +77,4 @@ None.
 - [phone] The same two flows (`new-books-banner`, `new-books-push-tap`) on iOS: no iOS device or harness on the PC.
 - [phone] A real notification tap, on Android and iOS, including a tap that starts the app before the counter exists (the debug hook calls `Receive` after the app started).
 - [cloud] Item 7: that the Worker with the new rules is live before the app version that sends the events; no live read yet.
-- [owner] After release, `index=dino_usage name=new_books_shown` has rows with `count` 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows (tracked as a plan Watch line).
+- [session] After release, `index=dino_usage name=new_books_shown` has rows with `count` 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows (tracked as a plan Watch line).
