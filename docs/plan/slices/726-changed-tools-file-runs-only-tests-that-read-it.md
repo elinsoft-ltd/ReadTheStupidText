@@ -3,7 +3,7 @@
 
 *Planned.*
 
-*Planned 2026-12-24 (owner's ask; no outside waits). Priority 8 in `night-priorities.json` (owner, 2026-12-24: "priorite them priority 8").*
+*Planned 2026-12-24 (owner's ask; no outside waits). Priority 9 in `night-priorities.json` (owner, 2026-12-24: "if that is the case, give them pririty 9"; it was 8).*
 
 **Untried:** none
 
@@ -124,10 +124,16 @@ Expected time per run from the medians above (an estimate, not measured; the sca
 
 **Waits for:** B (the per-folder lines must exist before the catch-alls go)
 
-- [ ] **C1.** Copy ClaudeSkills `skills/test-map/test-map.mjs` byte for byte as ClaudeSkills Slice 581 leaves it (`test-map-copy.test.mjs` passes on the PC).
+- [x] **C1.** Copy ClaudeSkills `skills/test-map/test-map.mjs` byte for byte as ClaudeSkills Slice 581 leaves it (`test-map-copy.test.mjs` passes on the PC). *Done alone on 2026-12-24, ahead of A and B (branch `fix/tm-copy-581`): Slice 581 was installed on the PC, so `scripts-node` failed there for every branch until the copy matched. The two cases in `ship-targets.test.mjs` that expected an unknown file to pick every group now expect the pick to stop and name it.*
 - [ ] **C2.** Remove the lines `tools/**` and `.maestro/**`. `node .github/scripts/test-map.mjs check` names no tracked file; every folder under `tools/` and `.maestro/` that holds tracked files has its own line with its real readers (a folder nothing tests gets a `none` line with its reason).
-- [ ] **C3.** The comment and the `scope` step in `.github/workflows/tools-selftests.yml` (`:101-106`: "A path the list does not know picks every group") follow the new rule: an unknown path fails the step with the file named.
+- [ ] **C3.** The comment and the `scope` step in `.github/workflows/tools-selftests.yml` (`:101-106`: "A path the list does not know picks every group") follow the new rule: an unknown path fails the step with the file named. The same old sentence is also in `.github/workflows/tests.yml` (above the step *Pick the suites*), `.github/scripts/ship-targets.mjs` (above `isDinoArea`), `.github/scripts/test-map-areas.mjs` (`sourceLines`) and `.github/CLAUDE.md`; editing `tests.yml` or `ship-targets.mjs` builds every app on merge, so leave those two for a change that edits them anyway.
 - [ ] **C4.** A test: a made-up file `tools/newfolder/x.ps1` and one under `.maestro/newfolder/` select no group and `pick` exits 1 naming them.
+
+**From review of C1** (`D:/ReadTheStupidText-worktrees/reviews/tm-copy-581-high.md`): 1 important finding, fixed in the same change (`tools/test-targets.ps1` read the new exit 1 as a failed pick and lost the file's name). Small, not fixed:
+
+- `.github/scripts/ship-targets.test.mjs`, "no job starts them": the assertion compares job names only, so it cannot fail; assert that no `JOB_GROUPS` predicate accepts a `desktop-*` group.
+- The red pick step in `tools-selftests.yml`, `tests.yml` and `dinoreader.yml` does not print the unknown file's name (the `test-map-check` job of `pr-gate.yml` does).
+- `tools-selftests.yml` reads `git diff --name-only` with quoted names, so a changed file with a non-ASCII name would fail `scope` (no such file is tracked today).
 
 **Verification**
 
