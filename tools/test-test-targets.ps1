@@ -89,7 +89,7 @@ Assert-Lines 'Slice 616: the RTST solution file prints nothing to run' @('ReadTh
 Assert-Lines 'Slice 616: an RTST file next to a Dino file leaves only the Dino checks' @('src/Rtst/ReadTheStupidText.Mobile/A.cs', 'src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests, $sharedDino, $sharedWinTests)
 Assert-Lines 'Slice 616: TestFakes.cs (a Shared.Tests file) runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/TestFakes.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 616: MainThreadStub.cs runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/MainThreadStub.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
-Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) and the script tests, with no Dino build (Slice 633 item 5)' @('src/Shared/AndroidSherpaPackaging.props') @($scriptsNode, $scriptsNodeOwner, $sharedDebug,$sharedTests, $sharedWinTests)
+Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) and the script tests, with no Dino build (Slice 633 item 5)' @('src/Shared/AndroidSherpaPackaging.props') @($scriptsNode, $sharedDebug,$sharedTests, $sharedWinTests)
 Assert-Lines 'a Shared.Tests file runs the shared tests with no build' @('tests/Shared/Shared.Tests/A.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only shared tests, with no build' @('tests/Shared/Shared.Windows.Tests/A.cs') @($sharedWinTests)
 Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests)
@@ -121,7 +121,7 @@ Assert-Lines 'Slice 635 item 65: a Worker source file names the Worker tests and
 Assert-Lines 'Slice 635 item 65: the check itself names the tool tests and the public-name check' @('tools/dino/check-public-name.mjs') @($toolsNode, $publicName)
 Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') (@($dinoFlowSelftests) + $selfTests + @($publicName))
 Assert-Lines 'Slice 635 item 65: a non-Dino store-listing file names no public-name check' @('docs/store-listings/other/notes.txt') @()
-Assert-Lines 'a shared build input names every Dino build and the Dino, shared and script tests' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $dinoTests, $scriptsNode, $scriptsNodeOwner, $sharedDebug,$sharedTests, $sharedWinTests)
+Assert-Lines 'a shared build input names every Dino build and the Dino, shared and script tests' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $dinoTests, $scriptsNode, $sharedDebug,$sharedTests, $sharedWinTests)
 Assert-Lines 'an unreadable change names every Dino build, every test group and every self-check' @('*') (@($dinoAndroid, $dinoWindows) + $allGroups + $selfTests + @($publicName))
 Assert-Lines 'Slice 699: a file no line matches (UNKNOWN) names every test group, the program rule' @('weird/never-listed.bin') $allGroups
 Assert-Lines 'Slice 699: a docs-only change names no test' @('docs/notes/x.txt') @()
