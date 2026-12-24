@@ -21,7 +21,7 @@ public static class PhraseSplitter
     /// <summary>A phrase of this many letters or fewer is short enough to be a sound word the voice may drop.</summary>
     public const int ShortPhraseLetters = 6;
 
-    private const string Terminators = ".!?…,،؟";
+    private const string Terminators = ".!?…,،؟।॥";
     private const string Commas = ",،";
 
     /// <summary>The phrases of <paramref name="text"/> in order; a mark-only piece joins its neighbour. Never empty for non-blank text.</summary>

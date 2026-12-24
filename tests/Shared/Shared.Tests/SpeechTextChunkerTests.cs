@@ -13,6 +13,19 @@ public class SpeechTextChunkerTests
     private const int FirstChunkMax = 120;
 
     [Theory]
+    [InlineData("।")]
+    [InlineData("॥")]
+    public void A_long_Hindi_text_is_cut_after_a_danda(string danda)
+    {
+        // Slice 664 part G: without the danda as an end, the whole page was one sentence cut at any word.
+        string sentence = "श्री क्षमा ज़ोर से हँसी और त्रिशूल लेकर घर चली गई" + danda;
+        IReadOnlyList<string> chunks = SpeechTextChunker.Split(string.Join(" ", Enumerable.Repeat(sentence, 12)));
+
+        Assert.True(chunks.Count > 1);
+        Assert.All(chunks, chunk => Assert.EndsWith(danda, chunk.TrimEnd()));
+    }
+
+    [Theory]
     [InlineData("\u200B")]
     [InlineData("\uFEFF")]
     [InlineData("\u00AD")]

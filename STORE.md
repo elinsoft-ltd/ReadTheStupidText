@@ -452,7 +452,7 @@ Store forms (Claude drafts and fills them in the signed-in browser; the user rev
 | `Microsoft.ML.OnnxRuntime` (iOS only) | the same binding plus its own static onnxruntime for PaddleOCR; sherpa-onnx's iOS framework does not export one | MIT |
 | `PdfPig` | PDF text extraction (file upload) | Apache-2.0 |
 | `DocumentFormat.OpenXml` | DOCX text extraction (file upload) | MIT |
-| Fredoka, Andika, Vazirmatn, Noto Sans KR fonts (Dino only, bundled in `src/Dino/DinoReader.App/Resources/Fonts/`) | Dino UI, reading, Farsi/Arabic and Korean text | SIL OFL 1.1 (texts in `src/Dino/DinoReader.App/Licenses/`) |
+| Fredoka, Andika, Vazirmatn, Noto Sans KR, Noto Sans Devanagari fonts (Dino only, bundled in `src/Dino/DinoReader.App/Resources/Fonts/`) | Dino UI, reading, Farsi/Arabic, Korean and Hindi text | SIL OFL 1.1 (texts in `src/Dino/DinoReader.App/Licenses/`) |
 
 No GPL/LGPL components ship in the package. There is one deliberate, scoped
 exception (Decision 63): the Persian voice is a Piper voice that needs the
@@ -837,7 +837,7 @@ capability). Pictures are read on the device with `Windows.Media.Ocr`; PDFs are 
 
 **Third-party components and licenses.** Same stack as Read The Stupid Text (see the table above):
 `PdfPig` (Apache-2.0), `DocumentFormat.OpenXml` (MIT), Windows App SDK and .NET MAUI (MIT), and the bundled
-Fredoka, Andika, Vazirmatn and Noto Sans KR fonts (SIL OFL 1.1, texts in `src/Dino/DinoReader.App/Licenses/`). No GPL/LGPL
+Fredoka, Andika, Vazirmatn, Noto Sans KR and Noto Sans Devanagari fonts (SIL OFL 1.1, texts in `src/Dino/DinoReader.App/Licenses/`). No GPL/LGPL
 component ships in the package.
 
 **Store submission.** `store-submit-dino` in `release-dino.yml` calls `store-submit.yml` with

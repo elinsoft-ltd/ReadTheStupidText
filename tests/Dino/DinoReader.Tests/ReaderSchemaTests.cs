@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
 
@@ -37,6 +38,18 @@ public sealed class ReaderSchemaTests : IDisposable
     private static string Pack(string language, string fields = "") => $$"""  "{{language}}":{"version":1,"bytes":5,"url":"/u"{{fields}}}""";
 
     private static string Fields(int version, string older = "") => $$""","Schema-version":{{version}},"Compatibility-Schema-Versions":[{{older}}]""";
+
+    [Fact]
+    public void ALanguageTheOldReaderDoesNotKnow_IsStrippedFromABookAtAnyDepth_AndTheRestIsKept()
+    {
+        // Slice 664 part G: an older reader's book checks refuse a file that names a language it does not offer.
+        JsonNode book = JsonNode.Parse("""{"title":"hi","hi":"x","creditsByLanguage":{"en":"By","hi":"द्वारा"},"audioPacks":{"ko":{"bytes":5},"hi":{"bytes":6}},"parts":[{"hi":1,"en":2},"hi",null]}""")!;
+
+        FrozenReader.Strip(book, new HashSet<string> { "hi" });
+        FrozenReader.Strip(null, new HashSet<string> { "hi" });
+
+        Assert.Equal("""{"title":"hi","creditsByLanguage":{"en":"By"},"audioPacks":{"ko":{"bytes":5}},"parts":[{"en":2},"hi",null]}""", book.ToJsonString());
+    }
 
     [Fact]
     public void AFileWithNoFields_IsReadAsVersionOne_WithNoOlderReader()

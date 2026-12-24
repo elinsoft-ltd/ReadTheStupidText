@@ -349,12 +349,10 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		return navigation;
 	}
 
-	// The language's own UI font (Farsi/Arabic, Korean) is written into the shared styles before the pages of that language are built.
+	// The language's own UI font (Farsi/Arabic, Korean, Hindi) is written into the shared styles before the pages of that language are built.
 	private void ApplyScriptFonts()
 	{
-		string? family = UiCulture.IsRightToLeft ? DinoFonts.Persian
-			: DinoFonts.IsKorean(DinoReader.Resources.Strings.AppResources.Culture.Name) ? DinoFonts.Korean
-			: null;
+		string? family = UiCulture.IsRightToLeft ? DinoFonts.Persian : DinoFonts.ForLanguage(DinoReader.Resources.Strings.AppResources.Culture.Name);
 		if (family != _uiScriptFont)
 		{
 			DinoFonts.UseForUi(Resources, family);

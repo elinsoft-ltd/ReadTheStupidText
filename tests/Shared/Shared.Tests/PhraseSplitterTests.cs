@@ -49,4 +49,14 @@ public sealed class PhraseSplitterTests
         Assert.Equal(2, PhraseSplitter.Split("رفت.تق!").Count);
         Assert.Equal(2, PhraseSplitter.Split("He said go.» تق!").Count);
     }
+
+    [Theory]
+    [InlineData("क्षमा ने श्री को देखा। वह ज़ोर से हँसा।", "क्षमा ने श्री को देखा।", "वह ज़ोर से हँसा।")]
+    [InlineData("त्रिशूल चमका॥ सब चुप थे॥", "त्रिशूल चमका॥", "सब चुप थे॥")]
+    [InlineData("ज़रा रुको। शेर बोला।", "ज़रा रुको।", "शेर बोला।")]
+    public void A_danda_ends_a_Hindi_sentence_and_no_syllable_is_split(string text, string first, string second)
+    {
+        // Slice 664 part G.
+        Assert.Equal([first, second], PhraseSplitter.Split(text).Select(p => p.Text.Trim()));
+    }
 }

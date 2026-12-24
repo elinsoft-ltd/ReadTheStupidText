@@ -15,7 +15,7 @@ public static class StoryTranslation
     /// <summary>The longest spoken piece: the speech chunker keeps text up to this length in one chunk.</summary>
     public const int MaxSpokenChars = 200;
 
-    private const string SentenceEnds = ".!?…؟。！？";
+    private const string SentenceEnds = ".!?…؟।॥。！？";
 
     /// <summary>How many pieces are translated at once: the first audio waits for the whole story, so the wait is divided.</summary>
     public const int DefaultParallelism = 4;
@@ -158,7 +158,7 @@ public static class StoryTranslation
         {
             int cut = sentence.LastIndexOf(' ', MaxSpokenChars);
             bool hardCut = cut <= 0;
-            if (hardCut) cut = char.IsLowSurrogate(sentence[MaxSpokenChars]) ? MaxSpokenChars - 1 : MaxSpokenChars; // Slice 546: never split a surrogate pair
+            if (hardCut) cut = char.IsLowSurrogate(sentence[MaxSpokenChars]) ? MaxSpokenChars - 1 : Devanagari.SafeCut(sentence, MaxSpokenChars); // Slice 546: never split a surrogate pair
             yield return (sentence[..cut].TrimEnd(), gap);
             // Slice 512: a hard cut inside a run with no spaces (ja, zh) leaves no gap: a space there would be added to the spoken text.
             gap = hardCut && !char.IsWhiteSpace(sentence[cut]) ? string.Empty : " ";

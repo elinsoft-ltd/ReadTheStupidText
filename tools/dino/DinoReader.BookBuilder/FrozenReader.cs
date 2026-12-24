@@ -43,7 +43,13 @@ internal static class FrozenReader
 
         string source = Build(commit);
         string bin = Path.Combine(source, BinFolder);
-        CopyBook(Path.Combine(Books.ContentRoot(), stem), Path.Combine(source, Books.ContentFolder, stem), bin);
+        HashSet<string> newer = LanguagesNewerThan(bin);
+        if (newer.Contains(language))
+        {
+            return NothingFound(File.ReadAllText(manifest));
+        }
+
+        CopyBook(Path.Combine(Books.ContentRoot(), stem), Path.Combine(source, Books.ContentFolder, stem), bin, newer);
         string listing = Path.Combine(source, $"sentences-{stem}-{language}.json");
         Run("dotnet", source, Path.Combine(bin, BuilderAssembly), "dump-sentences", stem, "--lang", language, "--out", listing);
         return Match(bin, File.ReadAllText(listing), File.ReadAllText(manifest), clipsFolder);
@@ -124,8 +130,47 @@ internal static class FrozenReader
         Run("dotnet", source, "build", BuilderProject, "-c", "Release", "--disable-build-servers", "-o", Path.Combine(source, BinFolder));
     }
 
+    // Today's languages that the frozen reader does not offer: it cannot read them, and its book checks refuse a file that names one.
+    private static HashSet<string> LanguagesNewerThan(string bin)
+    {
+        IReadOnlyList<string> offered = InFrozen(bin, "DinoReader.Core.dll", "DinoReader.Core.UiLanguage", ui => (IReadOnlyList<string>)ui.GetProperty("Supported")!.GetValue(null)!);
+        return [.. AudioCoverage.OfferedLanguages.Except(offered, StringComparer.Ordinal)];
+    }
+
+    // A reader without the language finds none of the clips.
+    private static ProbeResult NothingFound(string manifest)
+    {
+        using JsonDocument document = JsonDocument.Parse(manifest);
+        int total = document.RootElement.GetProperty("entries").GetArrayLength();
+        return new ProbeResult(total, [.. Enumerable.Range(0, total)]);
+    }
+
+    /// <summary>Removes every member named by one of <paramref name="languages"/>, at any depth (<c>creditsByLanguage</c>, <c>titles.json</c>, <c>audioPacks</c>).</summary>
+    internal static void Strip(JsonNode? node, IReadOnlySet<string> languages)
+    {
+        if (node is JsonObject map)
+        {
+            foreach (string key in map.Select(p => p.Key).Where(languages.Contains).ToList())
+            {
+                map.Remove(key);
+            }
+
+            foreach (JsonNode? child in map.Select(p => p.Value).ToList())
+            {
+                Strip(child, languages);
+            }
+        }
+        else if (node is JsonArray list)
+        {
+            foreach (JsonNode? child in list)
+            {
+                Strip(child, languages);
+            }
+        }
+    }
+
     // Today's text, pictures and translations for the old builder; its book.json reader refuses a key it does not know, so those are left out.
-    private static void CopyBook(string from, string to, string bin)
+    private static void CopyBook(string from, string to, string bin, IReadOnlySet<string> newer)
     {
         if (Directory.Exists(to))
         {
@@ -142,6 +187,17 @@ internal static class FrozenReader
         }
 
         File.WriteAllText(bookFile, book.ToJsonString(Books.JsonOptions));
+        foreach (string file in Directory.GetFiles(to, "*.json"))
+        {
+            JsonNode? json = JsonNode.Parse(File.ReadAllText(file));
+            Strip(json, newer);
+            File.WriteAllText(file, json!.ToJsonString(Books.JsonOptions));
+        }
+
+        foreach (string language in newer)
+        {
+            File.Delete(Path.Combine(to, "translations", language + ".json"));
+        }
     }
 
     private static void CopyFolder(string from, string to)
@@ -181,7 +237,7 @@ internal static class FrozenReader
     // The frozen assemblies have today's names, so they are loaded apart from today's.
     private static T InFrozen<T>(string bin, string assembly, string type, Func<Type, T> use)
     {
-        var context = new AssemblyLoadContext("frozen-reader", isCollectible: true);
+        var context = new FrozenContext(bin);
         try
         {
             return use(context.LoadFromAssemblyPath(Path.Combine(bin, assembly)).GetType(type, throwOnError: true)!);
@@ -189,6 +245,16 @@ internal static class FrozenReader
         finally
         {
             context.Unload();
+        }
+    }
+
+    // Its dependencies come from the frozen folder too; without this the default context would hand it today's.
+    private sealed class FrozenContext(string bin) : AssemblyLoadContext("frozen-reader", isCollectible: true)
+    {
+        protected override Assembly? Load(AssemblyName name)
+        {
+            string file = Path.Combine(bin, name.Name + ".dll");
+            return File.Exists(file) ? LoadFromAssemblyPath(file) : null;
         }
     }
 
