@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { IOS_JOB_NAME, decideNoIpa } from './ios-no-runner.mjs';
+
+const job = (name, conclusion, steps = []) => ({ name, status: 'completed', conclusion, steps });
+const noRunner = job(IOS_JOB_NAME, 'cancelled');
+const others = [job('shared / version', 'success', [{}]), job('build-dinowin / build', 'success', [{}])];
+const decide = (over = {}) => decideNoIpa({ attempt: 2, runCancelled: false, jobs: [...others, noRunner], ...over });
+
+test('Slice 733 A3: attempt 2 with a cancelled, step-less iPhone build publishes without the .ipa', () => {
+    assert.equal(decide().publishWithoutIpa, true);
+    assert.equal(decide({ attempt: 3 }).publishWithoutIpa, true);
+});
+
+test('Slice 733 A3: attempt 1 never does (the retry is not used up)', () => {
+    assert.equal(decide({ attempt: 1 }).publishWithoutIpa, false);
+});
+
+test('Slice 733 A3: a cancelled run never does', () => {
+    assert.equal(decide({ runCancelled: true }).publishWithoutIpa, false);
+});
+
+test('Slice 733 A3: a build that ran and failed, timed out or was cancelled after a step stops the release', () => {
+    for (const build of [job(IOS_JOB_NAME, 'failure', [{}]), job(IOS_JOB_NAME, 'cancelled', [{}]), job(IOS_JOB_NAME, 'timed_out', [{}]), job(IOS_JOB_NAME, 'failure')]) {
+        assert.equal(decide({ jobs: [...others, build] }).publishWithoutIpa, false, build.conclusion);
+    }
+});
+
+test('Slice 733 A3: a missing or doubled iPhone build job never publishes without it', () => {
+    assert.equal(decide({ jobs: others }).publishWithoutIpa, false);
+    assert.equal(decide({ jobs: [...others, noRunner, noRunner] }).publishWithoutIpa, false);
+    assert.equal(decide({ jobs: [...others, job('build-dinoios', 'cancelled')] }).publishWithoutIpa, false);
+});
+
+test('Slice 733 A3: a job with no steps list (still queued) is not a no-runner job', () => {
+    assert.equal(decide({ jobs: [...others, { name: IOS_JOB_NAME, status: 'queued', conclusion: null }] }).publishWithoutIpa, false);
+});
+
+test('Slice 733 A3/A4/A5: release-dino.yml wires the decision, the draft guard and the TestFlight skip', () => {
+    const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
+    const publish = yml.split('release-publish-dino:')[1].split('schema-packs-gate:')[0];
+    assert.match(publish, /needs\.build-dinoios\.result == 'cancelled' && github\.run_attempt >= 2/);
+    assert.match(publish, /actions: read/);
+    assert.match(publish, /node \.github\/scripts\/ios-no-runner\.mjs/);
+    assert.match(publish, /isDraft/);
+    const testflight = yml.split('testflight-submit-dino:')[1].split('steps:')[0];
+    assert.match(testflight, /release-publish-dino\.outputs\.ipa == 'true'/);
+});
