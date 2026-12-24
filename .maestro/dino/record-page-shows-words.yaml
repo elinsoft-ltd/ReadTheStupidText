@@ -52,6 +52,17 @@ name: Record page shows the words
 - tapOn:
     id: RecordIntroStart
     waitToSettleTimeoutMs: 300
+# Slice 486: the book's name is asked first; it is skipped here.
+- extendedWaitUntil:
+    visible:
+      id: RecordButton
+    timeout: 20000
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*(Line|Page) 1 of .*"
+    timeout: 15000
 # The first piece: its words (the card's label id is RecordViews.PageWordsId) and the three controls, nothing else around it.
 - extendedWaitUntil:
     visible:

@@ -12,11 +12,11 @@ public sealed partial class ReadingSession
 	private readonly PendingVoiceCount<VoiceToCount> _voiceCount = new(); // Slice 297: the read's voice, counted when its first clip plays (not when the read starts), so a read that fails before any audio counts nothing; also the once-per-book key (one read_voice count per book and reading language in this session, not one per mid-book start)
 
 	// A superseded or stopped read never alerts and never touches the current read's loading state.
-	private async Task TryStartReadAsync(Story story, int fromPosition, int id, CancellationToken cancellation)
+	private async Task TryStartReadAsync(Story story, int fromPosition, int id, CancellationToken cancellation, bool openingSaid)
 	{
 		try
 		{
-			await StartVoicedReadAsync(story, fromPosition, id, cancellation);
+			await StartVoicedReadAsync(story, fromPosition, id, cancellation, openingSaid);
 		}
 		catch (OperationCanceledException)
 		{
@@ -30,11 +30,11 @@ public sealed partial class ReadingSession
 		}
 	}
 
-	private async Task StartVoicedReadAsync(Story story, int fromPosition, int id, CancellationToken cancellation)
+	private async Task StartVoicedReadAsync(Story story, int fromPosition, int id, CancellationToken cancellation, bool openingSaid)
 	{
 		string reading = _reading; // this read keeps the language it started in, whatever the screen switches to meanwhile
 		bool untranslated = false;
-		var why = new StoryVoicing.VoiceWhy { OpeningLine = OpeningLine };
+		StoryVoicing.VoiceWhy why = LinesOf(story, reading, fromPosition, openingSaid);
 		IReadOnlyList<VoicedSegment> segments = await _voicing.VoiceAsync(story, reading, fromPosition, cancellation, () => untranslated = true, why);
 		_startTrace?.Voiced(id, segments.Count, untranslated);
 		if (id != _pendingReadId)
@@ -46,7 +46,7 @@ public sealed partial class ReadingSession
 		if (segments.Count == 0 && _continueRead is { } cut && cut.ReadId == id)
 		{
 			_continueRead = null;
-			_ = ContinueAtAsync(cut.Sentence);
+			_ = ContinueAtAsync(cut.Sentence, cut.OpeningSaid);
 			return;
 		}
 

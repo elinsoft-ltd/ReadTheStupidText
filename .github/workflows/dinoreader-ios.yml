@@ -240,6 +240,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Slice 733 A4: a later run never adds files to a release that is already published.
+          [ "$(gh release view "dino-v${VERSION}" --repo "${{ github.repository }}" --json isDraft --jq .isDraft)" = "true" ] || { echo "::error::dino-v${VERSION} is already published, not a draft; nothing uploaded."; exit 1; }
           for attempt in 1 2 3 4 5; do
             if gh release upload "dino-v${VERSION}" dist/symbols/*.dSYM.zip --repo "${{ github.repository }}" --clobber; then
               echo "dSYM upload succeeded on attempt ${attempt}"; exit 0
@@ -255,6 +257,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Slice 252 item 4: a network blip must not throw away a 50-minute build; retry with back-off.
+          # Slice 733 A4: a later run never adds files to a release that is already published.
+          [ "$(gh release view "dino-v${VERSION}" --repo "${{ github.repository }}" --json isDraft --jq .isDraft)" = "true" ] || { echo "::error::dino-v${VERSION} is already published, not a draft; nothing uploaded."; exit 1; }
           for attempt in 1 2 3 4 5; do
             if gh release upload "dino-v${VERSION}" "dist/DinoReader-${VERSION}.ipa" --repo "${{ github.repository }}" --clobber; then
               echo "Upload succeeded on attempt ${attempt}"; exit 0
