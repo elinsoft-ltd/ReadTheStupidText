@@ -75,3 +75,13 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - `.claude/test-map.json:151`: a change to only `worker/stories.ts` does not pick `StoreCatalogLanguageLimitTests`, which compares the app limit with the Worker limit.
 - worker/catalogue.test.mjs:10 The test's own copy of the 21 codes still lists `ko` after `uk` (compared after `.sort()`, so it still passes), and the comment above it says 15 languages (reviews/s717c-medium.md #1)
 - site/dino/books.html:215 The comment above `LANGUAGE_ORDER` says fifteen languages by total speakers; there are 21 and Korean is last by the Slice 717 part C rule (reviews/s717c-high.md #1)
+
+### add-dino-language (PR #2473): Dino: translations keep the English speakers
+
+- tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:35 a new speaker-first language gets no speaker check, although SKILL.md:72 calls this test "the whole speaker check" (reviews/add-language-medium.md #3)
+- .claude/test-map.json:167 the voice check does not run on a PR that only moves the book pin (`content.lock`) (reviews/add-language-medium.md #4)
+- tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:37 a missing audio manifest is skipped silently; `compared > 0` is met by the older languages alone (reviews/add-language-medium.md #5)
+- tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:19 the "no new parser" guard compares only `SpeechVerbs`, although SKILL.md:21 says the test fails a new parser (reviews/add-language-medium.md #6)
+- src/Dino/DinoReader.Core/CLAUDE.md:14 broken sentence left by the rewrite: "Also, and every shipped book needs a translation table" (reviews/add-language-medium.md #7)
+- tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:10 the comment says "hi" was built in Slice 664 part G, but Hindi is not on origin/main (no `HindiRules.cs` here; it is on the unmerged branch feat/s664g) (reviews/add-language-medium.md #8)
+- tests/Dino/DinoReader.Tests/AudioPackWaitTests.cs:129 `CancelOrLeave_EndsAHeldRead(Cancelled)` failed once in a full dino-tests run under load (`MissesPack` True), 35/35 passed when the class ran alone, 2026-12-24; not from this change
