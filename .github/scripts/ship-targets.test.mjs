@@ -35,6 +35,7 @@ const CASES = [
     ['iOS bundle check script', ['.github/scripts/check-ios-bundle.sh'], { dinoios: true }],
     ['iOS icon check script (Slice 636)', ['.github/scripts/check-ios-icon.mjs'], { dinoios: true }],
     ['iOS Firebase plist check script (Slice 642)', ['.github/scripts/check-ios-firebase-plist.mjs'], { dinoios: true }],
+    ['retry helper of the Mac jobs (Slice 733 B3)', ['.github/scripts/retry.mjs'], { dinoios: true }],
     ['old icon hashes (Slice 636)', ['tools/dino/icon/old-icon-hashes.txt'], { dinoreader: true, dinoios: true }],
     ['old IPA icon digests (Slice 636)', ['tools/dino/icon/old-ipa-icon-digests.txt'], { dinoreader: true, dinoios: true }],
     ['Android stage script', ['.github/scripts/stage-android-package.sh'], { android: true, dinoapp: true }],

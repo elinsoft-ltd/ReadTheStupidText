@@ -23,6 +23,7 @@ test('parseArgs refuses a missing command, a bad option and a bad cause', () => 
     assert.throws(() => parseArgs(['--nope', '1', '--', 'x']));
     assert.throws(() => parseArgs(['--tries', 'abc', '--', 'x']));
     assert.throws(() => parseArgs(['--cause', 'guess', '--', 'x']));
+    assert.equal(parseArgs(['--cause', 'none', '--', 'x']).cause, 'none');
     assert.throws(() => parseArgs(['--tries', '0', '--', 'x']));
 });
 test('a first-try success runs once and writes nothing', async () => {
@@ -96,3 +97,46 @@ test('runOnce: the limit kills the whole process group, a grandchild too', { ski
 test('the marker line is the one the workflows read', () => {
     assert.equal(OUTSIDE_CAUSE_LINE, 'OUTSIDE_CAUSE=1');
 });
+
+test('cause none never marks, not even after a time limit, a download or a down service', async () => {
+    const h = harness([{ code: 124, timedOut: true }, { code: 1 }, { code: 1 }], { probe: async () => 503 });
+    assert.equal(await retry({ ...base, cause: 'none' }, h.deps), 1);
+    assert.equal(h.marks.length, 0);
+});
+test('the last failure prints one ::error:: line with the label and the number of tries', async () => {
+    const logged = [];
+    const h = harness([{ code: 1 }, { code: 1 }, { code: 1 }], { log: (l) => logged.push(l) });
+    await retry({ ...base, label: 'shot upload' }, h.deps);
+    assert.ok(logged.includes('::error::shot upload failed after 3 tries'), logged.join('\n'));
+    const ok = [];
+    await retry(base, harness([{ code: 0 }], { log: (l) => ok.push(l) }).deps);
+    assert.equal(ok.some((l) => l.startsWith('::error::')), false);
+});
+test('each try gets RETRY_ATTEMPT, the second source tries + 1', async () => {
+    const envs = [];
+    const h = harness([{ code: 1 }, { code: 1 }, { code: 1 }, { code: 0 }], { run: async (c, l, env) => { envs.push(env.RETRY_ATTEMPT); return h.results.shift(); } });
+    h.results = [{ code: 1 }, { code: 1 }, { code: 1 }, { code: 0 }];
+    assert.equal(await retry({ ...base, fallback: 'true' }, h.deps), 0);
+    assert.deepEqual(envs, ['1', '2', '3', '4']);
+});
+test('runOnce passes its extra environment to the command', async () => {
+    const result = await runOnce([process.execPath, '-e', 'process.exit(process.env.RETRY_ATTEMPT === "2" ? 0 : 9)'], 0, { RETRY_ATTEMPT: '2' });
+    assert.equal(result.code, 0);
+});
+
+const WORKFLOWS = ['dinoreader-ios', 'dinoreader-ios-sim', 'store-screenshots'].map((name) => [name, readFileSync(new URL(`../workflows/${name}.yml`, import.meta.url), 'utf8')]);
+for (const [name, text] of WORKFLOWS) {
+    test(`${name}.yml: the Outside cause step is the last step of the job, after every step that can call the helper`, () => {
+        const steps = [...text.matchAll(/^      - name: (.+)$/gm)];
+        assert.equal(steps.at(-1)[1], 'Outside cause');
+        const body = text.slice(steps.at(-1).index);
+        assert.match(body, /if: \$\{\{ failure\(\) && env\.OUTSIDE_CAUSE == '1' \}\}/);
+        assert.equal((text.match(/name: Outside cause/g) ?? []).length, 1);
+    });
+    test(`${name}.yml: a best-effort helper call (|| true, || { ... exit 0 } or a warning only) never writes the marker`, () => {
+        for (const line of text.split('\n').filter((l) => l.includes('retry.mjs --label'))) {
+            const bestEffort = /\|\| true\s*$/.test(line) || /\|\| \{[^}]*(exit 0|rc=1)/.test(line);
+            if (bestEffort) assert.match(line, /--cause none/, line.trim().slice(0, 100));
+        }
+    });
+}

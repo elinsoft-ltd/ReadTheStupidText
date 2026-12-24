@@ -43,6 +43,7 @@ on:
       - '.github/scripts/check-ios-bundle.sh'
       - '.github/scripts/check-ios-icon.mjs'
       - '.github/scripts/check-ios-firebase-plist.mjs'
+      - '.github/scripts/retry.mjs'
       - 'tools/dino/icon/old-icon-hashes.txt'
       - 'tools/dino/icon/old-ipa-icon-digests.txt'
       - '.github/workflows/dinoreader-ios.yml'
@@ -266,11 +267,12 @@ jobs:
         # Slice 252 item 4: a network blip must not throw away a 50-minute build; retry with back-off (Slice 733: the helper keeps 5 tries and waits of try number x 30 s).
         run: node .github/scripts/retry.mjs --label ".ipa upload" --tries 5 --wait 30 --limit 240 -- gh release upload "dino-v${VERSION}" "dist/DinoReader-${VERSION}.ipa" --repo "${{ github.repository }}" --clobber
 
-      # Slice 733 B2: the helper marks an outside cause (OUTSIDE_CAUSE=1 in the job env) after its last failed try; the jobs API then lists this step, which part E reads.
-      - name: Outside cause
-        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
-        run: echo "::warning::a download or setup step failed for a cause outside our code (see the retry lines in the job summary)"
-
       - name: Remove signing material
         if: ${{ always() && env.SIGN_RELEASE == 'true' }}
         run: bash .github/scripts/ios-signing.sh cleanup || true
+
+      # Slice 733 B2: the helper marks an outside cause (OUTSIDE_CAUSE=1 in the job env) after its last failed try that fails its step (never a best-effort call: `--cause none`).
+      # This is the last step of the job, after every step that can call the helper, so the jobs API lists it whenever the marker was written; part E reads it.
+      - name: Outside cause
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a download or setup step failed for a cause outside our code (see the retry lines in the job summary)"

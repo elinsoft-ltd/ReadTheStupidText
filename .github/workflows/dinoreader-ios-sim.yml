@@ -169,14 +169,14 @@ jobs:
         timeout-minutes: 8   # Slice 733 B3: 3 tries x 120 s (slowest seen 37 s) + waits 60 s = 7 min
         run: node .github/scripts/retry.mjs --label "npm ci" --limit 120 --cause service:https://registry.npmjs.org/ -- npm ci --ignore-scripts --no-audit --no-fund
 
-      # The only step with the Cloudflare secrets. Slice 733 B3: the script keeps its own 2 tries per book (each wrangler call 4 min) and the helper runs the whole script up to 3 times (540 s a try, a kept package is not fetched again): 3 x 540 + 60 s = 28 min, limit 29.
+      # The only step with the Cloudflare secrets. Slice 733 B3: the script keeps its own 3 tries per book (each wrangler call 4 min) and the helper runs the whole script up to 3 times (780 s a try, so one book that hangs through its 3 tries of 4 min fits one try; a kept package is not fetched again): 3 x 780 + 60 s = 40 min, limit 41.
       - name: Fetch the stored book packages (Duo store shots)
         if: ${{ env.DUO == 'yes' }}
-        timeout-minutes: 29
+        timeout-minutes: 41   # 3 tries x 780 s + waits 60 s = 40 min
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node .github/scripts/retry.mjs --label "book fetch" --limit 540 --cause service:https://dinoreader.sirous.uk/api/stories -- node .github/scripts/fetch-shelf-packages.mjs "$RUNNER_TEMP/full-shelf"
+        run: node .github/scripts/retry.mjs --label "book fetch" --limit 780 --cause service:https://dinoreader.sirous.uk/api/stories -- node .github/scripts/fetch-shelf-packages.mjs "$RUNNER_TEMP/full-shelf"
 
       # Slice 444 (B2): compiled before the boot, while the Mac is quiet: after it (load average 492) this took over a minute of the unfold step (run 51652600806). A failure is only a warning; the unfold step compiles it then.
       - name: Compile the unfold mouse program (inner display only)
@@ -356,7 +356,7 @@ jobs:
             }
             # Uploads one file; a failed upload fails the run.
             duo_upload() {
-              node .github/scripts/retry.mjs --label "shot upload" --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
+              node .github/scripts/retry.mjs --label "shot upload" --cause none --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
             }
             # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
             # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
@@ -592,7 +592,7 @@ jobs:
       # The draft is named ios-sim-shots-dino-<run id>-<attempt>; a run with no screenshot makes none.
       - name: Keep the flow screenshots
         if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
-        timeout-minutes: 10   # Slice 733 B3: create + upload, 3 tries of 120 s each at most
+        timeout-minutes: 12   # Slice 733 B3: create 3 x 60 s + waits 60 s = 240 s, upload 3 x 120 s + waits 60 s = 420 s: 660 s
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -621,16 +621,12 @@ jobs:
           if [ "${#shots[@]}" -eq 0 ]; then echo "no flow took a screenshot: nothing to keep."; exit 0; fi
           TAG="ios-sim-shots-dino-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           # Best-effort: a GitHub API hiccup must not turn a green flow run red.
-          node .github/scripts/retry.mjs --label "screenshots release" --limit 60 -- gh release create "$TAG" --draft --repo "$GITHUB_REPOSITORY" --title "iOS simulator flow screenshots, dino, run $GITHUB_RUN_ID" --notes "takeScreenshot files of dinoreader-ios-sim run $GITHUB_RUN_ID (Slice 592)." || { echo "::warning::could not create the draft release $TAG; the screenshots were not kept"; exit 0; }
-          node .github/scripts/retry.mjs --label "screenshots upload" --limit 120 -- gh release upload "$TAG" "${shots[@]}" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::warning::could not upload the screenshots to $TAG; deleting the empty draft"; gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" || true; exit 0; }
+          # Safe to run twice: a first try killed at its limit after the draft was made must not turn the next tries into "already exists".
+          node .github/scripts/retry.mjs --label "screenshots release" --cause none --limit 60 -- bash -c 'gh release view "$1" --repo "$2" >/dev/null 2>&1 || gh release create "$1" --draft --repo "$2" --title "iOS simulator flow screenshots, dino, run $3" --notes "takeScreenshot files of dinoreader-ios-sim run $3 (Slice 592)."' _ "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" || { echo "::warning::could not create the draft release $TAG; the screenshots were not kept"; exit 0; }
+          node .github/scripts/retry.mjs --label "screenshots upload" --cause none --limit 120 -- gh release upload "$TAG" "${shots[@]}" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::warning::could not upload the screenshots to $TAG; deleting the empty draft"; gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" || true; exit 0; }
           echo "kept ${#shots[@]} screenshot(s) in draft release $TAG"
           echo "### Flow screenshots kept" >> "$GITHUB_STEP_SUMMARY"
           echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
-
-      # Slice 733 B2: the helper marks an outside cause (OUTSIDE_CAUSE=1 in the job env) after its last failed try; the jobs API lists this step, which part E reads.
-      - name: Outside cause
-        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
-        run: echo "::warning::a download or setup step failed for a cause outside our code (see the retry lines in the job summary)"
 
       - name: Crash reports and app log
         id: collect
@@ -911,3 +907,9 @@ jobs:
             echo "::error::The flow failed or the app left a crash report (see the steps above and the summary)."
             exit 1
           fi
+
+      # Slice 733 B2: the helper marks an outside cause (OUTSIDE_CAUSE=1 in the job env) after its last failed try that fails its step (never a best-effort call: `--cause none`).
+      # This is the last step of the job, after every step that can call the helper, so the jobs API lists it whenever the marker was written; part E reads it.
+      - name: Outside cause
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a download or setup step failed for a cause outside our code (see the retry lines in the job summary)"

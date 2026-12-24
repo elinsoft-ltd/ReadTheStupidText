@@ -3,15 +3,18 @@
  * Slice 733 part B: runs one command with tries, a wait between tries and a time limit per try that kills the whole process group.
  * Only for downloads and setup (never a build or a test, which must never write the outside-cause marker).
  *
- *   node .github/scripts/retry.mjs [--tries 3] [--wait 20] [--limit 300] [--label <name>] [--cause download|timeout|service:<url>]
+ *   node .github/scripts/retry.mjs [--tries 3] [--wait 20] [--limit 300] [--label <name>] [--cause none|download|timeout|service:<url>]
  *                                  [--fallback '<shell command>'] -- <command> [args...]
  *   --tries     tries of the command (default 3; the release uploads pass 5)
  *   --wait      seconds; the wait after try n is n times this (default 20)
  *   --limit     seconds per try; 0 = none. On the limit the command and every child it started get KILL
- *   --cause     when the outside-cause marker is written after the last failure: `download` always (the step only fetches a pinned tool),
+ *   --cause     when the outside-cause marker is written after the last failure: `none` never (a best-effort call whose failure does not fail its step: `|| true`, `exit 0`),
+ *               `download` always (the step only fetches a pinned tool),
  *               `service:<url>` when that URL then fails the reachability check (no answer, 5xx or 403), `timeout` (default) only when a try hit its limit
  *   --fallback  a second source: a shell command run once after the last failed try (same limit)
  * Each retry adds one line to $GITHUB_STEP_SUMMARY. The marker is `OUTSIDE_CAUSE=1` appended to $GITHUB_ENV: the workflow's `Outside cause` step runs on `env.OUTSIDE_CAUSE == '1'`.
+ * Each try gets RETRY_ATTEMPT=<n> in its environment (the second source: tries + 1), so a script can clean up after an earlier try only when it is a retry.
+ * After the last failed try it prints `::error::<label> failed after <n> tries`. The marker may only come from a failure that fails its step: a best-effort call passes `--cause none`.
  * Exit code: that of the last try (124 on a time limit).
  */
 import { spawn } from 'node:child_process';
@@ -36,7 +39,7 @@ export function parseArgs(argv) {
         if (typeof DEFAULTS[name] === 'number' && !(options[name] >= 0)) throw new Error(`${flags[i]} needs a number, got ${value}`);
     }
     if (options.tries < 1) throw new Error('--tries must be at least 1');
-    if (!/^(download|timeout|service:\S+)$/.test(options.cause)) throw new Error(`--cause must be download, timeout or service:<url>, got ${options.cause}`);
+    if (!/^(none|download|timeout|service:\S+)$/.test(options.cause)) throw new Error(`--cause must be none, download, timeout or service:<url>, got ${options.cause}`);
     return { ...options, command: argv.slice(split + 1) };
 }
 
@@ -51,9 +54,9 @@ export function serviceIsDown(status) {
 }
 
 /** Runs the command once in its own process group; resolves `{ code, timedOut }`. On the limit the whole group gets KILL. */
-export function runOnce(command, limitSeconds) {
+export function runOnce(command, limitSeconds, extraEnv = {}) {
     return new Promise((resolve) => {
-        const child = spawn(command[0], command.slice(1), { stdio: 'inherit', detached: true });
+        const child = spawn(command[0], command.slice(1), { stdio: 'inherit', detached: true, env: { ...process.env, ...extraEnv } });
         let timedOut = false;
         const timer = limitSeconds > 0 ? setTimeout(() => {
             timedOut = true;
@@ -87,7 +90,7 @@ export async function retry(options, deps = {}) {
     let result = { code: 1, timedOut: false };
     let anyTimeout = false;
     for (let attempt = 1; attempt <= options.tries; attempt++) {
-        result = await run(options.command, options.limit);
+        result = await run(options.command, options.limit, { RETRY_ATTEMPT: String(attempt) });
         if (result.code === 0) return 0;
         anyTimeout ||= result.timedOut;
         if (attempt >= options.tries) break;
@@ -100,11 +103,12 @@ export async function retry(options, deps = {}) {
         const line = `- retry: ${label} failed ${options.tries} times, trying its second source`;
         log(`::warning::${line.slice(2)}`);
         summary(line);
-        result = await run(['bash', '-c', options.fallback], options.limit);
+        result = await run(['bash', '-c', options.fallback], options.limit, { RETRY_ATTEMPT: String(options.tries + 1) });
         if (result.code === 0) return 0;
         anyTimeout ||= result.timedOut;
     }
     summary(`- retry: ${label} failed after its last try (exit ${result.code})`);
+    log(`::error::${label} failed after ${options.tries + (options.fallback ? 1 : 0)} tries`);
     if (await outsideCause(options.cause, anyTimeout, deps.probe ?? probe)) {
         mark();
         log(`${label}: marked an outside cause`);
@@ -113,6 +117,7 @@ export async function retry(options, deps = {}) {
 }
 
 async function outsideCause(cause, anyTimeout, probeUrl) {
+    if (cause === 'none') return false;
     if (anyTimeout || cause === 'download') return true;
     if (cause.startsWith('service:')) return serviceIsDown(await probeUrl(cause.slice('service:'.length)));
     return false;
