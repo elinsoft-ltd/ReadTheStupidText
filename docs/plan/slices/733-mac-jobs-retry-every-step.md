@@ -1,0 +1,106 @@
+### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
+**Product:** Shared
+
+*Planned (new 2026-12-24, owner ask). Part A can start now; parts B to G start after PR #2460 merges (that PR only, not the rest of Slice 444: it edits `dinoreader-ios-sim.yml` and `store-screenshots.yml`).*
+
+**Owner (2026-12-24):** "we should add the retry for all the steps. not just these 2. mac resource is not availble and is hard to get. we need to be resilience".
+
+**Decisions 1 to 4 (owner, 2026-12-24, "1,2,3 ok"):**
+- **1:** A download or setup step in a Mac job is tried 3 times with a short wait; if it still fails it comes from a second source where one exists.
+- **2:** If it still fails after that, one new run about 30 minutes later, only when the cause was outside our code. A failed build or test never starts again by itself. App releases (`release-dino`, `release-rtst`) are left out: a late rerun can put an older version over a newer one.
+- **3:** A failed store picture or video is tried once more on the same Mac and the rest carry on either way. A real test is never retried.
+- **4:** No retry work for the TestFlight upload jobs. Owner: "I dont really care that it gets to test flight. its a fire and forget for me"; "I only care about app store itself. Failing to upload to test flight is not important. I just need to have an update every now and then on test flight".
+
+**Decision 5 (owner, 2026-12-24, "yes").** Asked: "when the iPhone build can't get a Mac, should Android and Windows be published without it?", with the iPhone version catching up in the next release that gets a Mac, so iPhone is sometimes a version behind. This is release timing only: the rule that Android and iOS have the same features is unchanged.
+
+Also told to the owner, no objection: every job that uses a Mac, both apps; a time limit per try; the outside services are checked before a Mac is asked for; the run summary shows what was retried; priority 7.
+
+**Losses that led here.** Run 51641338718 attempt 3: `setup-java`, `api.adoptium.net` answered 403 "temporarily offline ... security incident ... pause automatic retries" (retrying alone would not have helped; Slice 444 moves to the `microsoft` distribution). Run 51631314338 attempt 2: wrangler hit its 4-minute limit right after the simulator boot, at load 483. Releases [51164736929](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51164736929) (2026-12-22) and 51629337961 (2026-12-24, `dino-v1.149.14`, left a draft with its Android and Windows files): `build-dinoios` got no `xcode-27` runner, so nothing was published.
+
+**Mac jobs in scope:** `dinoreader-ios.yml` `build` (also the iOS build inside `release-dino`), `dinoreader-ios-sim.yml`, `store-screenshots.yml`, `ios.yml` `build`. Out: `testflight-submit-dino` and RTST's TestFlight job (Decision 4).
+
+**Outside cause (what Decision 2 reads).** Never guessed from log text. Only the retry helper and the preflight write it, after their last try: the job then runs a step named `Outside cause`, which the jobs API lists. It is written when
+- a try hit its time limit, or
+- the step only downloads a pinned tool (SDK, Java, Node, Maestro, ffmpeg, workload, checkout), or
+- the step also reads repo files or content (NuGet restore, `npm ci`, book fetch) and the service then fails the reachability check.
+
+A build or a test is never run through the helper, so it can never write it. A wrong version pin on a pull request can cost one extra run.
+
+**Untried:** how the jobs API names and lists a release's `build-dinoios` job that got no runner when it is read from a later job of the same run; a `uses:` step repeated with `continue-on-error` and a time limit; the second sources (the image's own Java and Node, Maestro's GitHub release zip); `dotnet restore` as its own step followed by `build --no-restore` on the iOS projects.
+
+**Analytics:** none: build pipeline only, nothing a user sees.
+
+**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/ios-no-runner.mjs` (new) (over 20 lines), `.github/scripts/ios-no-runner.test.mjs` (new) (over 20 lines), `.github/scripts/ship-targets.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.github/workflows/release-shared.yml` (under 20 lines), `.github/scripts/retry.mjs` (new) (over 20 lines), `.github/scripts/retry.test.mjs` (new) (over 20 lines), `.github/actions/setup-toolchain/action.yml` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (over 20 lines), `.github/workflows/ios.yml` (over 20 lines), `.github/scripts/ios-sim-install-maestro.sh` (under 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines), `.github/scripts/fetch-shelf-packages.mjs` (under 20 lines), `.github/scripts/mac-preflight.mjs` (new) (over 20 lines), `.github/scripts/mac-preflight.test.mjs` (new) (over 20 lines), `.github/workflows/rerun-no-runner.yml` (over 20 lines), `.github/scripts/rerun-no-runner.mjs` (over 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (over 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/scripts/ios-sim-store-shots.sh` (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+
+**Replaces:** (1) the rule in `release-publish-dino` that every affected build succeeded: kept, with the one exception of part A; its Windows and Android checks, the stale-draft discard and "never marked latest" stay. (2) `dinoios` measured from the newest `dino-v` tag: moves to the iPhone marker tag, with the same result while every release carries its own `.ipa`. (3) The four copied upload loops (`dinoreader-ios.yml` two, `ios.yml` two): 5 tries, a wait of try number times 30 s, a warning per failed try, an error and a failed job after the last; the helper keeps all of it (5 tries passed as an option). `fetch-shelf-packages.mjs` keeps its own per-book tries, raised to 3, and the Maestro driver warm-up its own 3 attempts.
+
+**Migrations:** none
+
+**Overlap with Slice 728:** its parts A to C edit `dinoreader-ios-sim.yml`, `dinoreader-ios.yml`, `ios-sim-boot.sh` and `pr-gate.test.mjs`; the sizes on the Touches lines say what may run side by side.
+
+**A. Publish Dino without the iPhone build when no Mac came**
+**Touches, part A:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/ios-no-runner.mjs` (new) (over 20 lines), `.github/scripts/ios-no-runner.test.mjs` (new) (over 20 lines), `.github/scripts/ship-targets.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.github/workflows/release-shared.yml` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Waits for:** none
+
+When it publishes: **after the iPhone build's one retry is used up** (run attempt 2 or later), not at once. Publishing at once would leave `rerun-no-runner` to rerun the build and everything after it on a published release: it could upload a late `.ipa`, send the Store and Play again, or, with a newer release out, delete the published one (the stale-draft step). Cost: the release is about one retry later.
+
+1. [ ] **A1.** The probe: read the jobs API of run 51629337961 (and, from a throwaway-branch run, of a job reading its own run) and write here how the no-runner `build-dinoios` job is named and listed.
+- [ ] **A2.** The iPhone stays due (the main risk, on its own). Today `ship-targets.mjs` measures `dinoios` from the newest `dino-v` tag, and there is no iPhone marker, so a release without the `.ipa` would count its iPhone changes as shipped and they would never be built. Add a `dino-ios-v<x.y.z>` marker tag, like `dino-store-v*`, made only after a release carries its own `.ipa`; `dinoios` is measured from the newest one. The first marker goes on the newest release with its own `.ipa` before anything can publish without one. Test: a release without `.ipa` followed by an Android-only change still selects `dinoios`; after a release with `.ipa` it does not.
+- [ ] **A3.** `ios-no-runner.mjs` says yes only when the `build-dinoios` job of this attempt is `cancelled` with zero steps (`isNoRunner` of `rerun-no-runner.mjs`). `release-publish-dino` publishes without the `.ipa` only then, only from attempt 2, and never when the run itself was cancelled. A build that ran and failed, or timed out, still stops the release. The release notes get a line saying the iPhone version comes with a later release. Tests for each case.
+- [ ] **A4.** A later run cannot damage a published release: the publish step does nothing to an already published release (no delete, no republish, no store or Play send), and the two uploads in `dinoreader-ios.yml` refuse a release that is not a draft.
+- [ ] **A5.** `testflight-submit-dino` is skipped, not failed, when the release has no `.ipa`. Note in `.github/CLAUDE.md`. Read on 2026-12-24: nothing else reads a release's `.ipa` (`testflight-external.yml` and `appstore-submit.yml` read App Store Connect and keep offering the previous build; the sites, the Worker and the release notes read none; that version has no iPhone crash symbols, and no iPhone build to crash).
+
+`release-rtst.yml` has the same rule in its own copy (line 180), not shared code. The question named Dino and RTST is dropped, so it stays as it is.
+
+**B. One retry helper for every download a script does (covers the book fetch that lost a Mac)**
+**Touches, part B:** `.github/scripts/retry.mjs` (new) (over 20 lines), `.github/scripts/retry.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (over 20 lines), `.github/scripts/ios-sim-install-maestro.sh` (under 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines), `.github/scripts/fetch-shelf-packages.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Waits for:** none
+
+Also waits for PR #2460 to merge.
+
+- [ ] **B1.** The probe: one throwaway-branch run that shows (a) a `uses:` step failing, a second try under `if: steps.<id>.outcome == 'failure'`, and whether `timeout-minutes` works on it inline and inside a composite action (GitHub's metadata reference lists `uses` and `continue-on-error` for composite steps; no time limit was seen there, read 2026-12-24); (b) on `xcode-27`, the Java 21 and Node versions already on the image, and Maestro 2.12.0 from its GitHub release zip; (c) `dotnet restore` with the build's properties, then `build --no-restore`. Do (a) on `ubuntu-latest`. Write the results here, plus a table of each step's slowest time in recent runs: a try's limit is about twice that.
+- [ ] **B2.** `retry.mjs`: runs a command with tries (default 3), a short wait and a limit per try that kills the whole process group, writes one line per retry to the job summary and the outside-cause marker after the last failure. Tests with a fake command. Node is already used on these images before `setup-node`.
+- [ ] **B3.** The command steps go through it: workload install, NuGet restore (split out of the build if B1 shows it works), `npm ci`, book fetch, Maestro install (second source: the release zip), `brew install ffmpeg`, `gh release` downloads and uploads, simulator create and boot. Step and job limits are raised to hold all tries; write the new sums beside each limit. Add the new script to the workflows' `paths:` filters.
+- [ ] **B4.** The two upload loops of `dinoreader-ios.yml` become calls of the helper (see Replaces).
+
+**C. The setup actions**
+**Touches, part C:** `.github/actions/setup-toolchain/action.yml` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (over 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Waits for:** B (uses its summary line and marker, and the probe's answers)
+
+- [ ] **C1.** `checkout`, `setup-dotnet`, `setup-java`, `setup-node`: 3 tries with a short wait and a limit per try, in one shared composite action if the probe shows it can hold the limit (checkout stays in the workflow: the action is not there before it), else inline. Java falls back to the image's own Java 21, Node to the image's Node when its major version matches. .NET and the checkout have no second source.
+- [ ] **C2.** Show on the part's own pull request run that a forced first-try failure is retried and listed in the summary.
+
+**D. Check the services before asking for a Mac**
+**Touches, part D:** `.github/scripts/mac-preflight.mjs` (new) (over 20 lines), `.github/scripts/mac-preflight.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.claude/test-map.json` (under 20 lines)
+**Waits for:** B (uses its marker)
+
+- [ ] **D1.** An `ubuntu-latest` job before each Mac job asks only the services that job uses (NuGet, npm, the .NET and Java download hosts, Maestro, Homebrew, Cloudflare), 3 tries each; one of two sources answering is enough. No answer, a 5xx or a 403 fails it with the marker, and no Mac is asked for. Any other answer counts as up.
+
+**E. The one later run**
+**Touches, part E:** `.github/workflows/rerun-no-runner.yml` (over 20 lines), `.github/scripts/rerun-no-runner.mjs` (over 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (over 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Waits for:** B (reads its marker), D (reruns its failed check)
+
+- [ ] **E1.** Inside `rerun-no-runner` (no second retry path): a failed job of `dinoreader-ios`, `dinoreader-ios-sim` or `store-screenshots` whose `Outside cause` step ran is rerun once, after a 30-minute wait in the `ubuntu-latest` job (its time limit goes up). Once per run: an earlier attempt with the marker means no more. `release-rtst` and `release-dino` get no such rerun. Other failed jobs of the run are not repeated (`--job`, as today), and the newer-run check is made after the wait. Tests for each of these.
+- [ ] **E2.** `pr-gate` fails a pull request once a failure has stood 10 minutes, so it waits 45 when the failed job has the marker.
+- [ ] **E3.** Reword the rule in `.github/CLAUDE.md` ("Release jobs only name the cancelled job ... never a second retry path"): `rerun-no-runner` stays the only path, for two causes: no runner took the job, or the job marked an outside cause (once, never releases).
+
+**F. Store pictures and videos**
+**Touches, part F:** `.github/scripts/ios-sim-store-shots.sh` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Waits for:** none
+
+Also waits for PR #2460 to merge.
+
+- [ ] **F1.** `store-screenshots` already gives a shot or clip a second try. Its fail-fast stop (the rest of the device is skipped after the first 2 units fail, or 3 in a row) goes, so the rest carry on; it still stops when the simulator does not come back or no time is left.
+- [ ] **F2.** The Duo flows in `dinoreader-ios-sim` get one more try each. A retry starts only when it fits the step's limit, and the limits are raised for it. When flow 1 (the shelf) fails twice the others cannot run, as today.
+- [ ] **F3.** Write the exception beside the rule: a store picture or video is tried twice; a test is never rerun (`tools/CLAUDE.md`'s rule stays for tests; the "no per-flow retry" words for Duo in `.github/CLAUDE.md` go).
+
+**G. RTST's iOS build (hand-run only)**
+**Touches, part G:** `.github/workflows/ios.yml` (over 20 lines)
+**Waits for:** B (uses its helper), C (uses its setup action), D (uses its check)
+
+- [ ] **G1.** The same retries, limits and check in `ios.yml`'s `build`, its two upload loops included. It is not in `rerun-no-runner`, so Decision 2 does not reach it. (Planned because the owner was told "both apps"; the root `CLAUDE.md` says no RTST work, so this part is dropped on the owner's word.)
+
+**Verification**
+- `node --test ".github/scripts/*.test.mjs"` passes, with the new tests (the iPhone marker, the no-runner publish cases, each retry, limit, marker and rerun rule).
+- Part A: a release run's log shows the marker tag made; the first real run that gets no Mac twice publishes Android and Windows with no `.ipa`, skips TestFlight, and the next release builds iOS (run ids written here; this one waits for the event, so it is a *Watch* line, not a box).
+- Per workflow one real run whose summary shows its tries, with the run id written here; a throwaway-branch run with a forced outside failure shows exactly one rerun about 30 minutes later, and one with a forced build failure shows none.
