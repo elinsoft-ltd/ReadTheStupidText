@@ -4,6 +4,16 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 727: Dino: book content is shared and linked into a worktree, copied only when a worktree changes books
+
+- `tools/dino/content/shared.mjs:187` on Linux and macOS only files are chmod 0444, so a rename-over writer changes the shared version; small: the shared folders several worktrees read exist only on the Windows PC, and CI's `--from-bucket` pull never links (`reviews/s727-high.md` #2)
+- `tools/dino/picture-lessons/run.ps1:93` the logs-only pull now links, building the whole shared version, and `--include` is ignored; small: harmless on this PC whose cache is full, its comment goes to the small-findings list (`reviews/s727-high.md` #3)
+- `tools/dino/content/pull.mjs:386` a `pull --own` that fails while placing files leaves a half copy and does not restore the link; small: no data is lost and a rerun finishes it (`reviews/s727-high.md` #4)
+- `tools/dino/content/shared.mjs:280` a leftover that cannot be deleted fails a pull whose link succeeded, or hides the build error; small: needs a held file, and a later prune removes the leftover (`reviews/s727-high.md` #5)
+- `tools/dino/content/shared.mjs:124` clearing a dead lock can overwrite a newer holder's lock, so two pulls hold it; small: needs a dead lock and three pulls in one narrow window (`reviews/s727-high.md` #6)
+- `.claude/skills/dino-cover/SKILL.md:75` some book-writing routines and hints still do not say `pull --own`; small: hints only, the write is refused either way (`reviews/s727-high.md` #7)
+- `tools/dino/premade-audio/clip_manifest.py:79` the unreadable-manifest rename skips the shared-books guard: raw `PermissionError`, no hint, nothing lost; small: listed, not fixed (`reviews/s727-check.md` #1)
+
 ### Slice 720: Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 
 - site/dino/privacy.html:119 the list of what a report holds omits build number, memory and app state; the same gap already existed for phones (reviews/720b-high.md #2)
