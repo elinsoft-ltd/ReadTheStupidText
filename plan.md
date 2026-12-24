@@ -51,7 +51,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 723 | Dino: the test sound packs carry the app's reader version | planned (new 2026-12-24, found by 717 part B's phone run; no outside waits) | | | [723](docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md) |
 | 724 | Dino: count the screens and presses that send nothing today | planned (new 2026-12-24, owner ask; parts A-D wait on nothing, E waits for them; no outside waits) | | | [724](docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md) |
 | 725 | Dino: first-run language names cut off, and the iPad onboarding flow fails | planned (new 2026-12-24, found by 717c; no outside waits) | | | [725](docs/plan/slices/725-dino-first-run-language-names-and-ipad-flow.md) |
-| 727 | Dino: book content is shared and linked into a worktree, copied only when a worktree changes books (about 3.8 GB less per worktree) | in progress (new 2026-12-24, owner ask; built by the interactive session that planned it; no outside waits) | | | [727](docs/plan/slices/727-dino-shared-book-content-linked-into-worktrees.md) |
+| 727 | Dino: book content is shared and linked into a worktree, copied only to change books | in progress (new 2026-12-24, owner ask; interactive session builds it) | | | [727](docs/plan/slices/727-dino-shared-book-content-linked-into-worktrees.md) |
 
 ### Notes
 
