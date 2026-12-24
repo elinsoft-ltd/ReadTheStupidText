@@ -207,6 +207,32 @@ public static class OnboardingLayout
         _ => 34,
     };
 
+    /// <summary>Inside a language button (boards i8_O2, px_O2): the side padding, the border of one that is not picked (a picked one has none in the board, so it keeps the whole padding for its name), the gap after the flag and before the tick, and the tick.</summary>
+    public const double LanguageTilePadding = 12;
+
+    public const double LanguageTileBorder = 2;
+    public const double LanguageTileGap = 10;
+    public const double LanguageTickSize = 18;
+
+    // Device pixels are whole, so a name that fits to the last fraction of a dp can still be cut; and a fitted size is rounded down to this step.
+    private const double LanguageNameSlack = 1;
+    private const double LanguageNameSizeStep = 0.25;
+
+    /// <summary>The width a language's name has in a button <paramref name="tileWidth"/> wide. A tick that is not shown takes no width and no gap.</summary>
+    public static double LanguageNameRoom(double tileWidth, double flag, bool picked, bool ticked)
+    {
+        double border = picked ? 0 : LanguageTileBorder;
+        double tick = ticked ? LanguageTileGap + LanguageTickSize : 0;
+        return tileWidth - (2 * (LanguageTilePadding + border)) - flag - LanguageTileGap - tick - LanguageNameSlack;
+    }
+
+    /// <summary>
+    /// The size a language's name is drawn at: <paramref name="size"/> when the <paramref name="nameWidth"/> it measures there fits <paramref name="room"/>, else as much smaller as keeps the whole name (a name is never cut: narrow phones, larger
+    /// system fonts). A width or room that is not known yet leaves the size alone.
+    /// </summary>
+    public static double FittedNameSize(double size, double nameWidth, double room) =>
+        nameWidth <= room || nameWidth <= 0 || room <= 0 ? size : Math.Floor(size * room / nameWidth / LanguageNameSizeStep) * LanguageNameSizeStep;
+
     /// <summary>The heading of a language step: 28 (24 on the iPhone 8), 34 on a tablet, and the panes' sizes as before.</summary>
     public static double LanguagesHeading(OnboardingShape shape) => shape switch
     {
