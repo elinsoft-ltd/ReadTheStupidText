@@ -1,7 +1,7 @@
 ### Slice 722 — Every open slice says how many lines it changes in each file
 **Product:** Shared
 
-*Built 2026-12-24 (PR #2448; docs only).*
+*Built 2026-12-24, merged as PR #2448 (1e9940673); docs only.*
 
 *Planned 2026-12-24 (owner's ask; the same pass in ClaudeSkills is its Slice 579).*
 
