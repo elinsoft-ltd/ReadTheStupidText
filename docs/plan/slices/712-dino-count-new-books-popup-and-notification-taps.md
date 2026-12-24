@@ -7,7 +7,7 @@
 
 **Untried:** none
 
-**Touches:** `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushRouter.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/Testing/**`, `worker/events/lists.ts`, `worker/events/dino.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/**`, `site/dino/privacy.html`, `PRIVACY.md`, `STORE.md`
+**Touches:** `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushRouter.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/**`, `worker/events/lists.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events.test.mjs` (over 20 lines), `tests/Dino/DinoReader.Tests/**`, `site/dino/privacy.html` (under 20 lines), `PRIVACY.md` (under 20 lines), `STORE.md` (under 20 lines)
 
 **Migrations:** none
 

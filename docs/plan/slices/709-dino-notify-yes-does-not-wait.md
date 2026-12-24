@@ -7,7 +7,7 @@
 
 **Untried:** none
 
-**Touches:** `src/Dino/DinoReader.Core/NewBooksPush.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs`, `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.NewBooksPush.cs`, `src/Dino/DinoReader.App/Resources/Strings/Features/NewBooksPush*.resx`, `.maestro/dino/notify-ask-*.yaml`, `.maestro/dino/ios-notify-ask-unlock.yaml`, `tests/Dino/DinoReader.Tests/**`
+**Touches:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.NewBooksPush.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/NewBooksPush*.resx`, `.maestro/dino/notify-ask-*.yaml`, `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `tests/Dino/DinoReader.Tests/**`
 
 **Migrations:** none
 

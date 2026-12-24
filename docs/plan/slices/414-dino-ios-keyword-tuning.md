@@ -11,7 +11,7 @@
 
 Source: phone scope "Dino: store name, subtitle and keywords that parents search for" (2026-11-18), milestone 4 — https://drive.google.com/file/d/1pSYzLLe3EkJs7rU6VWhTJ6reKgFn_QZ5/view?usp=drivesdk
 
-**Touches:** `docs/store-listings/dino/appstore.md` (keyword line only)
+**Touches:** `docs/store-listings/dino/appstore.md` (2 lines) (keyword line only)
 
 Starts 4 weeks after Slice 412's English App Store name and subtitle go live; finish by week 6.
 
