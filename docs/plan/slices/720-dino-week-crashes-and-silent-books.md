@@ -1,7 +1,7 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*In progress (2026-12-24): parts A and B are built and merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install); C, D and E are not built. Planned 2026-12-23, owner ask; no outside waits.*
+*In progress (2026-12-24): parts A, B and D are built and merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install; part D as PR #2450, 0c3ecae49); C and E are not built. Planned 2026-12-23, owner ask; no outside waits.*
 
 **Untried:** The Windows crash on "Back to the store" after a free preview is reproduced (A1) and its fix proven on the test VM (A2). Part B's Windows crash reports have not been seen on a Microsoft Store install yet (see Not yet verified, part B). Of the "no audio pack" causes below, 2, 4 and 5 were tried on the S21 in part D (2 and 4 reproduced, 5 repairs itself: *Probe result (D1)*); the others have not been reproduced on a device.
 
@@ -271,13 +271,13 @@ For `src/Shared/Sirous.Reading.Mobile.Shared/CLAUDE.md`:
 - [session] On a Store install, a native access violation gives an `unclean_exit` row with the last screen. Only a forced end was run (on the VM, where nothing may be kept).
 - [session] On a Store install, sign-out, shutdown and an in-app Store update give no false unclean exit.
 - [session] The registration of `WindowsSystemLog` in `MobileSharedServices.Windows.cs` has no unit test; it was only compiled and started on the VM.
-- [session] The Worker change and the privacy page are not live from this merge: it carries the skip marker, which Workers Builds skips, so they wait for the next Workers Builds run of `main`.
+- Met 2026-12-24: part B's Worker change and privacy page are live. The Worker is deployed from 77f1e200b and https://dino.elinsoft.co.uk/privacy shows 24 December 2026 and "Crash reports (Android, iPhone and Windows)".
 
 #### Small review findings (not fixed) (part B)
 
 - 7 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md (part D)
+#### For CLAUDE.md (part D, lifted 2026-12-24)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`, replacing the bullet that starts "Audio packs follow only the family's languages" (it says "never the book's written language", which is now wrong):
 
@@ -293,13 +293,5 @@ For `src/Dino/DinoReader.App/CLAUDE.md`, replacing the bullet that starts "Audio
 
 #### Small review findings (not fixed) (part D)
 
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:73 after a text swap a family language with no pack installed is not planned again; the filter predates part D (reviews/720d-high.md #2)
-- src/Dino/DinoReader.Core/ShelfAudioPlan.cs:91 the rejected record and `MustFit` apply only while the book is in `textBehind`, so a failed text check downloads a rejected pack again and installs it unchecked (reviews/720d-high.md #3)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:736 a pack is downloaded in full when the phone's texts are already known to be null (reviews/720d-high.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:152 a removed book keeps asking for its own-language run (reviews/720d-high.md #5)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:631 the log line still says a behind book's packs wait, and the summary comments of `BookUpdater.SyncTextAsync` and `FetchAndStageAsync` describe the old hold-back (reviews/720d-high.md #6)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:431 untick then re-tick shows a card for the opened books only, a gap, then a second card (reviews/720d-check.md #1)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:422 every later save restarts a live own-language run that was never a family language (reviews/720d-check.md #2, reviews/720d-check2.md #1)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:431 the stopped run's joined scope is applied twice (reviews/720d-check.md #3, reviews/720d-check2.md #2)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:416 `FetchAgain` comes from a `LiveCodes` snapshot, but `Stop` retires whatever run is live later (reviews/720d-check.md #4)
+- 9 lines, moved to docs/plan/small-findings.md
 - src/Dino/DinoReader.App/ShelfAudioPacks.cs:467 two saves in a row can leave two runs for one language running at once (reviews/720d-check.md #5)

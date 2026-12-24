@@ -18,6 +18,15 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - tools/desktop-vm/checks/dino-store.ps1:229 the grid failure message reads the grid again after the wait, so it can contradict itself (reviews/s720a-check-2.md #2)
 - tools/desktop-vm/checks/dino-store.ps1:518 later All books rounds do not confirm the opened page is the chosen book (reviews/s720a-check-2.md #3)
 - tools/desktop-vm/checks/dino-store.ps1:586 the failed round's seconds are not reported (reviews/s720a-check-2.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:73 after a text swap a family language with no pack installed is not planned again; the filter predates part D (reviews/720d-high.md #2)
+- src/Dino/DinoReader.Core/ShelfAudioPlan.cs:91 the rejected record and `MustFit` apply only while the book is in `textBehind`, so a failed text check downloads a rejected pack again and installs it unchecked (reviews/720d-high.md #3)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:736 a pack is downloaded in full when the phone's texts are already known to be null (reviews/720d-high.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:152 a removed book keeps asking for its own-language run (reviews/720d-high.md #5)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:631 the log line still says a behind book's packs wait, and the summary comments of `BookUpdater.SyncTextAsync` and `FetchAndStageAsync` describe the old hold-back (reviews/720d-high.md #6)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:431 untick then re-tick shows a card for the opened books only, a gap, then a second card (reviews/720d-check.md #1)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:422 every later save restarts a live own-language run that was never a family language (reviews/720d-check.md #2, reviews/720d-check2.md #1)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:431 the stopped run's joined scope is applied twice (reviews/720d-check.md #3, reviews/720d-check2.md #2)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:416 `FetchAgain` comes from a `LiveCodes` snapshot, but `Stop` retires whatever run is live later (reviews/720d-check.md #4)
 
 ### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9
 
