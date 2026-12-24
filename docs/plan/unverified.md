@@ -21,7 +21,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Not an owner step yet (owner, 2026-12-17: "why the fuck do I have a card for something I cannot fucking do?"): once the story-writer has filled part A2, the session adds an `[owner] **You:**` line here asking the owner to read the English and Farsi book blurbs as one list (the other languages are not the owner's to review).
 
 ### Slice 414: ASC keyword swap ([slice](slices/414-dino-ios-keyword-tuning.md))
-- [owner] **You:** sign in to App Store Connect in Chrome | open https://appstoreconnect.apple.com/apps/6825053435/analytics, sign in and leave Chrome signed in; a session then reads the GB and US search figures and writes the keyword line (read 2026-12-24: the page showed the sign-in)
+- [owner] ~~Sign in to App Store Connect in Chrome~~ Done 2026-12-24: owner, "I've signed in to app sotre"; read in Chrome the same evening: the analytics page opens and the search figures are in the slice file.
 
 ### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
 - [session] Slice 480 item 3 runs only after a night, never inside one (a night keeps the host busy: "host not idle: 17 claude.exe, 4 MSBuild" 2026-12-17): the first session after a night's final report starts it with the host idle, per the Slice 480 lines above; no night offers it.
