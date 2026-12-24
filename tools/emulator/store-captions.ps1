@@ -8,7 +8,7 @@
   Layout: a solid band across the top (Play phone 15% of the height, under the 20% Play allows; the App Store sets 10% and 7%) holds the caption, centred, one or two lines. The raw shot is scaled to the output WIDTH (one scale for both axes, so never stretched) and cropped
   at the top by the status bar and at the bottom by the navigation bar plus a small remainder; it fills exactly the area under the band. A shot whose ratio does not fit (the app would be cropped by more than the form allows, or would have to be letterboxed) FAILS the run (Get-ShotCrop): nothing is stretched, letterboxed or cut beyond the allowance.
   The forms (Get-FrameSpec): phone = Play phone 1080 x 1920 (the emulator runs with `wm size` set by store-screenshots.ps1 so the shot fits exactly); tablet = Play tablet 1440 x 2560, NO caption (large-screen guidance), written to tablet-framed/;
-  iphone-6.9 = App Store iPhone 1320 x 2868; ipad-13 = App Store iPad 13" landscape 2752 x 2064; iphone-duo-outer = iPhone Duo outer display 1398 x 2034 and iphone-duo-inner = inner display 2007 x 2853 (Slice 444, both portrait, band 10%).
+  iphone-6.9 = App Store iPhone 1320 x 2868; ipad-13 = App Store iPad 13" landscape 2752 x 2064; iphone-duo-outer = iPhone Duo outer display 1398 x 2034 and iphone-duo-inner = inner display 2007 x 2853 (Slice 444, both portrait; bands 7% and 10%; the outer display's clock stands beside the app and is painted out, Hide-StatusBox).
   The status bar and navigation bar heights of the raw shots are read from <ShotsRoot>/<app>/<form>/frame-info.json when it exists (a custom -ShotsRoot run of store-screenshots.ps1 writes it there), else from the tracked docs/store-listings/screenshots/<app>/<form>/frame-info.json in this repo ({ "statusBarPx": n, "navBarPx": n }, written by store-screenshots.ps1 from the device); without either the form's default is used.
   Raw shots and outputs live under <marketing repo>/store-listings/screenshots (env DINO_MARKETING_REPO, default D:\DinoMarketing; Slice 694 part B).
   Caption lines live in docs/store-listings/screenshots/captions.json (this repo): { "<app>": { "<n>-<screen>": { "<lang>": "line" } } }. A shot with no line for the language fails the run (never a blank band).
@@ -244,6 +244,19 @@ function Add-ScreenArea([System.Drawing.Graphics]$G, [System.Drawing.Image]$Src,
     } finally { $attributes.Dispose() }
 }
 
+# Paints a clock that no crop can remove out of the loaded picture (never the file): each row of the box (x, y, width, height) gets the colour of the pixel just left of it.
+# Throws unless every pixel of the line just around the box is within 8 levels per channel of its first one (iOS draws a glow of up to 4 levels round the clock): anything more means the box cuts the clock or touches the app.
+function Hide-StatusBox([System.Drawing.Bitmap]$Bmp, [int[]]$Box) {
+    $left = $Box[0] - 1; $top = $Box[1] - 1; $right = $Box[0] + $Box[2]; $bottom = $Box[1] + $Box[3]
+    $first = $Bmp.GetPixel($left, $top)
+    $edge = @(foreach ($x in $left..$right) { , @($x, $top); , @($x, $bottom) }) + @(foreach ($y in $top..$bottom) { , @($left, $y); , @($right, $y) })
+    foreach ($p in $edge) {
+        $c = $Bmp.GetPixel($p[0], $p[1])
+        if ([math]::Abs($c.R - $first.R) -gt 8 -or [math]::Abs($c.G - $first.G) -gt 8 -or [math]::Abs($c.B - $first.B) -gt 8) { throw "The status box is not on a plain background (pixel $($p[0]),$($p[1])): it cuts the clock or touches the app. Not painted; correct StatusBox in store-frames.ps1." }
+    }
+    for ($y = $Box[1]; $y -lt $bottom; $y++) { $fill = $Bmp.GetPixel($left, $y); for ($x = $Box[0]; $x -lt $right; $x++) { $Bmp.SetPixel($x, $y, $fill) } }
+}
+
 # Writes the framed copy of $RawPath to $OutPath at the form's exact size; $Text empty = no band (the screen fills the whole picture below the status bar). The raw file is only read. 24-bit, so no alpha.
 function New-FramedShot([string]$RawPath, [string]$OutPath, [string]$Form, [string]$Text, [string]$Lang, [hashtable]$Bars) {
     $spec = Get-FrameSpec $Form
@@ -252,7 +265,8 @@ function New-FramedShot([string]$RawPath, [string]$OutPath, [string]$Form, [stri
     $src = [System.Drawing.Image]::FromFile($RawPath)
     try {
         $crop = Get-ShotCrop $src.Width $src.Height $w $h $band $Bars.StatusPx $Bars.NavPx $spec.MaxBottom
-        $bmp = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        if ($spec.StatusBox) { Hide-StatusBox $src $spec.StatusBox }
+        $bmp = New-Object System.Drawing.Bitmap($w, $h,[System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
         $g = $null; $fmt = $null; $font = $null; $brush = $null
         try {
             $bmp.SetResolution(72, 72)

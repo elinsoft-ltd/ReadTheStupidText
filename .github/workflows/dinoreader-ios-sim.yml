@@ -51,53 +51,12 @@ on:
         required: false
         type: boolean
         default: false
-      duo_probe:
-        description: 'Slice 444: only test unfolding the iPhone Duo simulator and recording its inner display, into the job log and the draft release duo-probe-<run id>; no app build, no flow, every other input is ignored'
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 jobs:
-  # Slice 444 (B2): a cheap test of what an inner-display store run needs: ios-sim-duo-unfold.sh opens the Duo and the xcrun wrapper records LCD-1. Fails when either does not work.
-  # Read from its job log and the pictures in its draft release duo-probe-<run id>. No app, no Maestro, no artifacts.
-  duo-probe:
-    if: ${{ inputs.duo_probe }}
-    timeout-minutes: 25
-    runs-on: xcode-27
-    permissions:
-      contents: write   # gh release create --draft, the pictures' home; the checkout does not keep the token, only the probe step gets GH_TOKEN
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      # The same pin as the simulator job.
-      - name: Select Xcode 27.2
-        run: |
-          set -euo pipefail
-          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
-          xcodebuild -version
-
-      - name: Boot the iPhone Duo simulator
-        timeout-minutes: 10
-        env:
-          SIM_DEVICE_PATTERNS: 'iPhone Duo'
-          SIM_SETTLE_SECONDS: '20'
-        run: bash .github/scripts/ios-sim-boot.sh
-
-      # About 3 minutes for the unfold at most, the rest is pictures and one short recording.
-      - name: Probe the iPhone Duo simulator
-        timeout-minutes: 10
-        env:
-          GH_TOKEN: ${{ github.token }}   # only this step; the script keeps it out of every command but gh
-        run: bash .github/scripts/ios-sim-duo-probe.sh "$SIM_UDID"
-
   simulator:
-    if: ${{ !inputs.duo_probe }}
     timeout-minutes: ${{ inputs.release_spans && 350 || 300 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
@@ -199,6 +158,8 @@ jobs:
           else
             SIM_SETTLE_SECONDS=20 bash .github/scripts/ios-sim-boot.sh
           fi
+          # Only a log line (also before each Duo flow): this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
+          echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
 
       # Slice 444 (B2): the Duo boots folded and its inner display is black then, so an inner run opens it first and stops here when that fails. Device Hub stays open: it holds the pose.
       # It logs simctl's screenshot sizes of both displays; the shots themselves are Maestro's own and are still checked for the exact size in "Run the flow".
@@ -329,14 +290,14 @@ jobs:
       - name: Run the flow
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
-        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note), and for the inner display the orientation trials add 22 min at most.
+        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note) plus about 1 min of diagnostics per failed flow, and for the inner display the orientation trials add 22 min at most.
         timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 190 || 170) || 200 }}
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
         run: |
           set -uo pipefail
-          # Slice 444: the iPhone Duo store set. One Maestro run per flow (the first failed flow stops the set; 40 minutes at most for flow 1, 20 for each other flow; the step fails at the end), the shot files named
+          # Slice 444: the iPhone Duo store set. One Maestro run per flow (only a failed flow 1 stops the set, the others need just its shelf; 40 minutes at most for flow 1, 20 for each other flow; the step fails at the end), the shot files named
           # store-dino-iphone-duo-<display>-<n>-<screen>.png and checked for the Duo display's exact portrait size (a wrong size is a failure: never cropped, stretched or rotated),
           # the footage flow's recording (+ its commands.json, the cut marks) named store-dino-iphone-duo-<display>-video-1-reading.mp4. Everything goes to the draft release as it is taken.
           if [ "$DUO" = "yes" ]; then
@@ -349,7 +310,7 @@ jobs:
             # It adds the display DUO_DISPLAY names and hands every other call to the real xcrun. Only the Duo's Maestro calls get this PATH.
             bash .github/scripts/ios-sim-duo-xcrun.sh --self-check || { echo "::error::the self-check of ios-sim-duo-xcrun.sh failed"; exit 1; }
             DUO_BIN="$RUNNER_TEMP/duo-bin"
-            mkdir -p "$DUO_BIN" && cp .github/scripts/ios-sim-duo-xcrun.sh "$DUO_BIN/xcrun" && chmod +x "$DUO_BIN/xcrun" || { echo "::error::could not install the Duo xcrun in $DUO_BIN"; exit 1; }
+            if ! { mkdir -p "$DUO_BIN" && cp .github/scripts/ios-sim-duo-xcrun.sh "$DUO_BIN/xcrun" && chmod +x "$DUO_BIN/xcrun"; }; then echo "::error::could not install the Duo xcrun in $DUO_BIN"; exit 1; fi
             TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
               --title "Store screenshots, dino, iPhone Duo $DUO_DISPLAY, run $GITHUB_RUN_ID" \
@@ -366,7 +327,7 @@ jobs:
                 echo "::warning::The app is not running: it crashed or was killed; see the crash reports and log below."
               fi
               echo "::group::maestro hierarchy"
-              (export PATH="$DUO_BIN:$PATH"; duo_limited 60 maestro --device "$SIM_UDID" hierarchy) || true
+              PATH="$DUO_BIN:$PATH" duo_limited 60 maestro --device "$SIM_UDID" hierarchy || true
               echo "::endgroup::"
             }
             # Uploads one file; a failed upload fails the run.
@@ -407,22 +368,25 @@ jobs:
                 sed -e "/^---\$/r $DUO_ORIENTATION/orientation.yaml" "$run" > "$run.turned" && mv "$run.turned" "$run"
                 [ "$(grep -A 2 '^---$' "$run" | tail -n 2)" = "$(cat "$DUO_ORIENTATION/orientation.yaml")" ] || { echo "::error::the orientation lines were not put at the start of $run"; exit 1; }
               fi
+              echo "load average before $name: $(sysctl -n vm.loadavg 2>&1 || true)"
               echo "::group::$name"
               step_rc=0
               # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
               limit=1200
               case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; esac
-              (cd "$out" && export PATH="$DUO_BIN:$PATH" && duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
+              (cd "$out" && PATH="$DUO_BIN:$PATH" duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
               echo "::endgroup::"
               echo "$name: exit code $step_rc"
               if [ "$step_rc" != "0" ]; then
                 rc=1
-                # Maestro's own picture of the moment it failed (its file name holds a symbol, so it is copied to a plain one).
-                failpng="$(find "$out/maestro" -name 'screenshot-*.png' | head -n 1)"
+                # Maestro's own picture of the moment it failed: screenshots/step-<NNN>-<type>-<detail>.png (Maestro 2.12). A step that only warned (optional) leaves one too, so the highest step number is the failure.
+                failpng="$(find "$out/maestro" -path '*/screenshots/step-*.png' | sort | tail -n 1)"
                 if [ -n "$failpng" ]; then cp "$failpng" "$RUNNER_TEMP/failed-$name.png"; duo_upload "$RUNNER_TEMP/failed-$name.png"; fi
                 duo_diagnose
-                echo "::error::$name failed; the flows after it need its shelf and are not run"
-                break
+                # Every flow restarts the app and sets its own language (and orientation, on the inner display), and only the last one records, so a failed flow leaves nothing behind for the next.
+                case "$name" in store-shot-ios-duo-1-*) echo "::error::$name failed; the flows after it need its shelf and are not run"; break ;; esac
+                echo "::error::$name failed; the next flows still run"
+                continue
               fi
               found=0
               while IFS= read -r png; do

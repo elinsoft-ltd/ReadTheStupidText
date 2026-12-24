@@ -126,7 +126,7 @@ $cases = @(
     @{ Form = 'tablet'; W = 1440; H = 2623; Text = ''; Band = 0 },
     @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 15 languages'; Band = 287 },
     @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 15 languages'; Band = 103 },
-    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 15 languages'; Band = 203 },
+    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 15 languages'; Band = 142 },
     @{ Form = 'iphone-duo-inner'; W = 2007; H = 2853; Text = 'Stories in 15 languages'; Band = 285 }
 )
 $work = Join-Path ([IO.Path]::GetTempPath()) ("rtst-caps-" + [guid]::NewGuid().ToString('N'))
@@ -167,6 +167,49 @@ try {
     New-SolidPng $bad 1080 1500 $red
     Assert-Throws 'a too-short phone shot fails the render' { New-FramedShot $bad (Join-Path $work 'out\bad.png') 'phone' 'x' 'en' @{ StatusPx = 63; NavPx = 0 } }
     Assert-Equal 'a failed render leaves no file' $false (Test-Path (Join-Path $work 'out\bad.png'))
+
+    # StatusBox (Slice 444): the outer Duo's clock is painted over row by row; a box that cuts the clock or touches the app is refused; a form without a box keeps every pixel.
+    # $Marks: black rectangles (x, y, width, height). The page is $red, 4 levels darker from row 300 down, so a painted row must follow its own row.
+    function New-ClockPng([string]$Path, [int]$W, [int]$H, [object[]]$Marks) {
+        $bmp = New-Object System.Drawing.Bitmap($W, $H, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear($red)
+        $dark = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 196, 26, 26))
+        $g.FillRectangle($dark, 0, 300, $W, ($H - 300)); $dark.Dispose()
+        foreach ($m in $Marks) { $g.FillRectangle([System.Drawing.Brushes]::Black, $m[0], $m[1], $m[2], $m[3]) }
+        $g.Dispose(); $bmp.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+    }
+    function Get-PixelText([System.Drawing.Bitmap]$B, [int]$X, [int]$Y) { $c = $B.GetPixel($X, $Y); return "$($c.R),$($c.G),$($c.B)" }
+    $duoBars = @{ StatusPx = 0; NavPx = 0 }
+    $clock = Join-Path $work 'clock.png'; $clockOut = Join-Path $work 'out\clock.png'
+    New-ClockPng $clock 1398 2034 @(, @(1193, 260, 123, 193))
+    $before = Get-RawHash $clock
+    New-FramedShot $clock $clockOut 'iphone-duo-outer' 'x' 'en' $duoBars
+    $img = [System.Drawing.Bitmap]::FromFile($clockOut)
+    try {
+        $black = 0; for ($y = 142; $y -lt 700; $y += 2) { for ($x = 1100; $x -lt 1398; $x += 2) { if ($img.GetPixel($x, $y).R -lt 190) { $black++ } } }
+        Assert-Equal 'StatusBox: no pixel of the clock is left' 0 $black
+        Assert-Equal 'StatusBox: a row above the shade takes its own colour' (Get-PixelText $img 1100 (142 + 280)) (Get-PixelText $img 1250 (142 + 280))
+        Assert-Equal 'StatusBox: a row under the shade takes its own colour' (Get-PixelText $img 1100 (142 + 400)) (Get-PixelText $img 1250 (142 + 400))
+        Assert-Equal 'StatusBox: the two rows differ (the shade is kept)' $true ((Get-PixelText $img 1250 (142 + 280)) -ne (Get-PixelText $img 1250 (142 + 400)))
+    } finally { $img.Dispose() }
+    Assert-Equal 'StatusBox: the raw file is untouched' $before (Get-RawHash $clock)
+    $refused = [ordered]@{ 'app content over the left edge' = @(1100, 300, 100, 20); 'app content over the right edge' = @(1330, 300, 68, 20); 'a clock higher than the box' = @(1200, 200, 60, 100); 'a clock lower than the box' = @(1200, 440, 60, 60) }
+    foreach ($name in $refused.Keys) {
+        $bad = Join-Path $work 'refused.png'; New-ClockPng $bad 1398 2034 @(, $refused[$name])
+        $message = ''; try { New-FramedShot $bad (Join-Path $work 'out\refused.png') 'iphone-duo-outer' 'x' 'en' $duoBars } catch { $message = "$_" }
+        Assert-Equal "StatusBox: refused, $name" $true ($message -like '*not on a plain background*')
+        Assert-Equal "StatusBox: no file after a refusal, $name" $false (Test-Path (Join-Path $work 'out\refused.png'))
+    }
+    Assert-Equal 'only the outer Duo has a StatusBox' 'iphone-duo-outer' ((@($FrameSpecs.Keys) | Where-Object { $FrameSpecs[$_].StatusBox }) -join ',')
+    # Without a box nothing is painted: every pixel is the raw shot's, a clock included.
+    $plain = Join-Path $work 'nobox.png'; $plainOut = Join-Path $work 'out\nobox.png'
+    New-ClockPng $plain 1320 2868 @(, @(1100, 260, 123, 193))
+    New-FramedShot $plain $plainOut 'iphone-6.9' 'x' 'en' @{ StatusPx = 186; NavPx = 0 }
+    $img = [System.Drawing.Bitmap]::FromFile($plainOut); $rawImg = [System.Drawing.Bitmap]::FromFile($plain)
+    try {
+        $moved = 0; for ($y = 287; $y -lt 700; $y += 3) { for ($x = 1000; $x -lt 1320; $x += 3) { if ($img.GetPixel($x, $y).ToArgb() -ne $rawImg.GetPixel($x, ($y - 287 + 186)).ToArgb()) { $moved++ } } }
+        Assert-Equal 'a form without a StatusBox keeps every pixel of the shot' 0 $moved
+    } finally { $img.Dispose(); $rawImg.Dispose() }
 
     # store-size-check: size, ratio and alpha.
     $rgba = Join-Path $work 'rgba.png'

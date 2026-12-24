@@ -8,11 +8,13 @@ $script:FrameSpecs = @{
     'tablet'     = @{ Width = 1440; Height = 2560; Band = 0.0;  Start = 0.28; StatusPx = 63; NavPx = 0; MaxBottom = 0.01; Target = 'play-tablet' }
     'iphone-6.9' = @{ Width = 1320; Height = 2868; Band = 0.10; Start = 0.28; StatusPx = 186; NavPx = 0; MaxBottom = 0.06; Target = 'appstore-iphone-6.9' }
     # iPad: the raw shot is 2752 x 2064, so the band height is the crop; 5% (103 px) cuts 48 px of status bar and 55 px at the bottom, a little over the 40 px home-indicator zone, and MaxBottom (3%, 62 px) stops anything bigger.
-    # Slice 444 iPhone Duo (portrait, one set per display; the raw shot is exactly the output size). Band 10% like the iPhone. StatusPx is the iPhone 6.9's 6.5% of the height (186 / 2868) scaled to the Duo heights: an estimate until a real Duo shot is read
-    # (the extra cut at the bottom is then 3.5% of the height, inside MaxBottom 6%); frame-info.json in the raw folder overrides it. Raw files: <app>/iphone-duo-<display>/store-<app>-iphone-duo-<display>-<n>-<screen>.png (the dinoreader-ios-sim.yml draft release names).
-    'iphone-duo-outer' = @{ Width = 1398; Height = 2034; Band = 0.10; Start = 0.28; StatusPx = 132; NavPx = 0; MaxBottom = 0.06; Target = 'appstore-duo-outer' }
-    'iphone-duo-inner' = @{ Width = 2007; Height = 2853; Band = 0.10; Start = 0.28; StatusPx = 185; NavPx = 0; MaxBottom = 0.06; Target = 'appstore-duo-inner' }
     'ipad-13'    = @{ Width = 2752; Height = 2064; Band = 0.05; Start = 0.5; StatusPx = 48; NavPx = 0; MaxBottom = 0.03; Target = 'appstore-ipad-13' }
+    # Slice 444 iPhone Duo (portrait, one set per display; the raw shot is exactly the output size, so the band height is the crop; frame-info.json in the raw folder overrides the bars). Raw files: the dinoreader-ios-sim.yml draft release names.
+    # Outer, measured on two real shots (run 51595593002): no status band; the app fills y 24 to 1853, so nothing is cut at the top and the 7% band (142 px) takes only empty rows at the bottom (39 px stay under the play button).
+    # The clock (x 1193-1315, y 260-452) stands in a side column no crop reaches: StatusBox = x, y, width, height in raw pixels, painted over by Hide-StatusBox in store-captions.ps1. A form without the field is drawn as it is.
+    'iphone-duo-outer' = @{ Width = 1398; Height = 2034; Band = 0.07; Start = 0.5; StatusPx = 0; NavPx = 0; MaxBottom = 0.07; StatusBox = @(1165, 240, 180, 232); Target = 'appstore-duo-outer' }
+    # Inner: an ESTIMATE (the iPhone 6.9's numbers scaled) until the inner shots are read.
+    'iphone-duo-inner' = @{ Width = 2007; Height = 2853; Band = 0.10; Start = 0.28; StatusPx = 185; NavPx = 0; MaxBottom = 0.06; Target = 'appstore-duo-inner' }
 }
 
 # Pure: the frame spec of a form (throws on an unknown form).

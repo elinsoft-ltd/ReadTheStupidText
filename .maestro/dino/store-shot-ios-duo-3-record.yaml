@@ -49,7 +49,8 @@ name: Store screenshot Duo 3 of 6, record, Dino Reader, iOS
     visible:
       id: LockChip
     timeout: 30000
-# The button itself is the target, not the tile: a whole tile may not fit on the short outer display, and the search then runs past it (run 51595593002). Down first, then back up.
+# The tile's button is the target, not the whole tile: the search for the whole tile found nothing in 30 s on the outer display (run 51595593002). Likely, not proven: the tile is too tall there to be wholly in view.
+# Down first (it may find nothing), then back up.
 - scrollUntilVisible:
     element:
       id: TileMore
