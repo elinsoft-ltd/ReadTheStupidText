@@ -45,6 +45,16 @@ public class ShelfRun
     /// <summary>Ids of the books this run still has to fetch (set when it has planned; a book leaves it once handled).</summary>
     public HashSet<string> Pending { get; } = [];
 
+    /// <summary>
+    /// The run is done with this book (installed, no pack, or given up): in one step it leaves <see cref="Pending"/> and what was asked for it until now is answered. The follow-up run is still made
+    /// (Slice 720).
+    /// </summary>
+    public void Handled(string bookId)
+    {
+        Pending.Remove(bookId);
+        Asked.Answer(bookId);
+    }
+
     /// <summary>The run has worked out its plan (<see cref="Pending"/> is final once the fetch has filled it).</summary>
     public bool Planned { get; set; }
 
@@ -69,15 +79,19 @@ public class ShelfRun
     }
 }
 
-/// <summary>The books a live run was asked for after it may have planned without them (Slice 720): named ids, or every book.</summary>
+/// <summary>
+/// The books a live run was asked for after it may have planned without them (Slice 720): named ids, or every book. A book's ask is answered once the run has handled that book; asking again makes it
+/// count again. Answering never takes back the follow-up run (<see cref="Any"/>).
+/// </summary>
 public sealed class ShelfAsks
 {
     private readonly HashSet<string> _books = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _answered = new(StringComparer.OrdinalIgnoreCase); // handled since the last ask for them
     private bool _everyBook;
 
     public bool Any => _everyBook || _books.Count > 0;
 
-    public bool Covers(string bookId) => _everyBook || _books.Contains(bookId);
+    public bool Covers(string bookId) => (_everyBook || _books.Contains(bookId)) && !_answered.Contains(bookId);
 
     /// <summary>Adds the named books, or every book when <paramref name="books"/> is null.</summary>
     public void Add(IReadOnlyCollection<string>? books)
@@ -85,12 +99,16 @@ public sealed class ShelfAsks
         if (books is null)
         {
             _everyBook = true;
+            _answered.Clear();
         }
         else
         {
             _books.UnionWith(books);
+            _answered.ExceptWith(books);
         }
     }
+
+    public void Answer(string bookId) => _answered.Add(bookId);
 }
 
 /// <summary>Which book a run fetches next (Slice 720): the one just opened if it has not been started, else the next in plan order.</summary>
@@ -214,7 +232,7 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
 
     /// <summary>
     /// Whether a run brings this book's pack (Slice 720): the live run still has to fetch it, or, for a pack the store has (<paramref name="expected"/>), it is working out its list or was asked for the
-    /// book and the follow-up that answers has not planned yet. A run that waits before its next try brings nothing.
+    /// book, has not handled it since, and the follow-up that answers has not planned yet. A run that waits before its next try brings nothing.
     /// </summary>
     public bool IsOnItsWay(string code, string? bookId, bool expected) =>
         RunIncludes(code, bookId) || (expected && bookId is not null && (IsPlanning(code) || IsAskedFor(code, bookId)));

@@ -314,6 +314,59 @@ public class ShelfRunBookTests
         await nap.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
+    // A live run that has planned two books and is asked for the second while it still has to fetch it.
+    private static FakeRun AskedWhileStillToFetch(ShelfRunBook<FakeRun> book)
+    {
+        FakeRun run = Begin(book, "fa").Run!;
+        run.Pending.UnionWith(["first", "asked"]);
+        run.Planned = true;
+        book.Ask("fa", ["asked"]);
+        return run;
+    }
+
+    [Fact]
+    public void A_book_handled_after_it_was_asked_for_is_not_on_its_way_and_the_follow_up_is_still_made()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+
+        run.Handled("asked"); // its download failed, or the store has no pack
+
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.NotNull(EndAndFollow(book, run).Next);
+    }
+
+    [Fact]
+    public void A_book_asked_for_again_after_it_was_handled_is_on_its_way()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+        run.Handled("asked");
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+
+        book.Ask("fa", ["asked"]);
+
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+    }
+
+    [Fact]
+    public void An_ask_for_every_book_leaves_out_only_the_ones_handled_since()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+        book.MarkPlanAgain("fa");
+
+        run.Handled("first");
+
+        Assert.False(book.IsOnItsWay("fa", "first", expected: true));
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.True(book.IsOnItsWay("fa", "other", expected: true));
+
+        book.MarkPlanAgain("fa"); // a later ask counts for the handled book again
+
+        Assert.True(book.IsOnItsWay("fa", "first", expected: true));
+    }
+
     [Fact]
     public async Task A_cancel_ends_a_nap_and_throws()
     {

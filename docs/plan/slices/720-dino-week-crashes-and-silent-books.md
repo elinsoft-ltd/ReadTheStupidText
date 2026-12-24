@@ -135,3 +135,6 @@
 - Skipped #2 (`reviews/720c-check.md`): "`pack_wait` is also sent for the onboarding demo read, which the other reading counts leave out." - small, listed here, not fixed in the part C PR
 - Skipped #3 (`reviews/720c-check.md`): "The reported seconds include the time the read was held after the download ended." - small, listed here, not fixed in the part C PR
 - Skipped #4 (`reviews/720c-check.md`): "A pack already in when the book opens still fails the check on a working build." - small, listed here, not fixed in the part C PR
+- Skipped #2 (`reviews/720c-check2.md`): "A book the live run planned without is fetched only after all the others." - small, listed here, not fixed in the part C PR
+- Skipped #3 (`reviews/720c-check2.md`): "A wake that arrives while the listing request is in flight is lost." - small, listed here, not fixed in the part C PR
+- Skipped #4 (`reviews/720c-check2.md`): "`MayRun` now runs before the run is retired." - small, listed here, not fixed in the part C PR

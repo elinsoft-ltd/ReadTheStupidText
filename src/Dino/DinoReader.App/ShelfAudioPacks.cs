@@ -687,7 +687,7 @@ public sealed class ShelfAudioPacks
 			ShelfAudioInstall result = await InstallOneAsync(run, pick, noAudio, cancel);
 			lock (_gate)
 			{
-				run.Pending.Remove(pick.Item.Id); // handled (in, no pack, or given up): the book no longer waits on this run
+				run.Handled(pick.Item.Id); // in, no pack, or given up: the book no longer waits on this run, nor on what was asked for it until now
 			}
 
 			state = result == ShelfAudioInstall.Failed ? state.WithBookFailed() : state.WithBookDone();
