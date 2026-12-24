@@ -25,6 +25,7 @@ public partial class ReadingPage
 	private int _packWaitSessionStarts;
 	private bool _packWaitShown; // the overlay's wait is the pack wait's
 	private string? _packWaitLine;
+	private bool _languageChoosing; // the story-language list is open or its pick is being applied
 
 	// Slice 143: a read that is waiting for its first audio (the voice, or the translation it needs) shows the wait overlay after 500 ms
 	// and hides it the moment audio plays, or the read stops or fails. Cancel stops the read and goes back to the shelf.
@@ -63,6 +64,8 @@ public partial class ReadingPage
 		}
 
 		_packWaitSessionStarts = _session.StartRequests;
+		Story waitingBook = _story;
+		long waitStarted = Stopwatch.GetTimestamp();
 		PackWaitResult result;
 		try
 		{
@@ -74,6 +77,11 @@ public partial class ReadingPage
 		}
 
 		LogPackWait($"ended={result.End}");
+		if (result.Waited)
+		{
+			RecordPackWait(waitingBook, result.End, Stopwatch.GetElapsedTime(waitStarted));
+		}
+
 		if (result.End == PackWaitEnd.Left || PackWaitOvertaken)
 		{
 			return null;
@@ -88,6 +96,12 @@ public partial class ReadingPage
 	}
 
 	private bool PackWaitOvertaken => _readRequests != _packWaitRequest || _session.StartRequests != _packWaitSessionStarts;
+
+	// The waiting read stays pending while this says no: it never starts under the language list, on a covered page or with the window stopped (lock, screen off, another app).
+	private bool MayStartWaitingRead() => !_languageChoosing && _visible && !_session.WindowStopped;
+
+	private void RecordPackWait(Story book, PackWaitEnd end, TimeSpan waited) =>
+		_usage.Record(UsageEventName.PackWait, book, AudioPackUsage.WaitEnd(end, PackWaitOvertaken), ReadIn(book), count: (int)waited.TotalSeconds);
 
 	private PackWaitLook LookForPack() =>
 		_story is { SourceId: { } id } book && _onStack
@@ -115,6 +129,7 @@ public partial class ReadingPage
 			_packWaitShown = true;
 			_packWaitLine = line;
 			_wait.Begin(WaitStage.GettingFile, line, canCancel: true); // while the wait runs this re-words it
+			ApplyScreenAwake();
 		}
 	}
 
@@ -124,6 +139,7 @@ public partial class ReadingPage
 		{
 			_packWaitShown = false;
 			EndWait();
+			ApplyScreenAwake();
 		}
 	}
 

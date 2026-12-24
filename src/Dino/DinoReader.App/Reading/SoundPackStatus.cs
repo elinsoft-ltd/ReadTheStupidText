@@ -150,6 +150,7 @@ public partial class ReadingPage
 		}
 
 		var shelfAudio = _services.GetRequiredService<ShelfAudioPacks>();
+		shelfAudio.Prefer(id); // Slice 720: a read may wait for this book's pack, so the shelf's runs take it next
 		IReadOnlyList<string> missing = shelfAudio.MissingExpectedLanguages(book);
 		if (missing.Count > 0)
 		{

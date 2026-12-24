@@ -31,15 +31,17 @@ Set-DevNoUsageMarker $Phone $package
 
 $appPid = Start-DevAppWithHook $Phone $package 'skip-first-run' $language
 if (-not (Wait-LogMatch $Phone $package $appPid 'HOOK skip-first-run ok' 60 0 'waiting for the app to skip first run')) { throw 'The skip-first-run hook did not report ok within 60 s.' }
-$asked = Send-DevHook $Phone $App 'shelf-audio' @{ lang = $language }
-if (-not (Wait-LogMatch $Phone $package $appPid "shelf audio ${language}: run starts" 30 $asked 'waiting for the shelf to ask for its sound packs')) { throw 'The shelf audio run did not start within 30 s.' }
+Send-DevHook $Phone $App 'shelf-audio' @{ lang = $language } | Out-Null
+# The app's own launch resume may have started the run before this hook, which then joins it and logs nothing new: the line counts from the app's start (logcat was cleared at launch).
+if (-not (Wait-LogMatch $Phone $package $appPid "shelf audio ${language}: run starts" 30 0 'waiting for the shelf to ask for its sound packs')) { throw 'The shelf audio run did not start within 30 s.' }
 
 $opened = Send-DevHook $Phone $App 'open-book' @{ id = $Book; play = 'auto' }
 $ended = Wait-LogMatch $Phone $package $appPid '\[Reading\] pack-wait ended=\w+' $PackSeconds $opened 'waiting for the book to stop waiting for its sound'
 if (-not $ended) { return (New-CheckResult $false "no 'pack-wait ended' line within $PackSeconds s: the read still waits, or never started") }
 $how = if ($ended.Line -match 'pack-wait ended=(\w+)') { $Matches[1] } else { 'unknown' }
 $waited = Wait-LogMatch $Phone $package $appPid '\[Reading\] pack-wait waiting percent=\d+' 1 $opened 'reading whether the book waited'
-if (-not $waited -or $how -ne 'Installed') { return (New-CheckResult $false "the read did not wait for its pack to come in: waited=$([bool]$waited), ended=$how") }
+$hint = if ($how -eq 'NotNeeded') { ' (the pack was in before the book opened, or nobody was fetching it: this run saw no wait)' } else { '' }
+if (-not $waited -or $how -ne 'Installed') { return (New-CheckResult $false "the read did not wait for its pack to come in: waited=$([bool]$waited), ended=$how$hint") }
 
 $played = Wait-LogMatch $Phone $package $appPid 'premade clip plays' 30 $opened 'waiting for the first clip'
 Stop-DevApp $Phone $package

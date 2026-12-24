@@ -80,7 +80,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_session.StateChanged += OnSessionStateChanged;
 		_session.PieceAudio += OnPieceAudio;
 		_wait = BuildWait();
-		_packWaiter = new PackWaiter(LookForPack, stop => Task.Delay(PackLookEvery, stop), ShowPackWait);
+		_packWaiter = new PackWaiter(LookForPack, stop => Task.Delay(PackLookEvery, stop), ShowPackWait, MayStartWaitingRead);
 		_playNotes = NewPlayNotes(usage);
 		WireCounts();
 		WireMusic(); // Slice 484
@@ -1129,7 +1129,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 		bool moved = _session.CurrentSentence != plan.Target;
 		_session.MoveTo(plan.Target);
-		if (moved)
+		bool joined = _packWaiter.TryJoin(plan.Target); // Slice 720 C1: a read waiting for its pack stays pending and starts at the new mark
+		if (!joined && moved)
 		{
 			_readRequests++; // Slice 593 (item 11): only a skip that moved the mark is a grown-up's touch: an auto-start waiting for the language does not read from the skipped-to sentence
 		}
@@ -1138,7 +1139,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// A recorded page is one unit: skipping forward leaves from its last sentence, skipping back from its first (Slice 111). A part take's sentences are one unit too (Slice 443 review): Next never replays the take.
 	private int SkipFrom(int delta)
 	{
-		int current = _session.CurrentSentence;
+		int current = _packWaiter.MarkFrom(_session.CurrentSentence);
 		return _session.SkipRangeOf(current) is { } range ? (delta > 0 ? range.Last : range.First) : current;
 	}
 

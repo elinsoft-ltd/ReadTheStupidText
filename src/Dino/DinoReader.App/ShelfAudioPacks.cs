@@ -26,6 +26,7 @@ public sealed class ShelfAudioPacks
 	private readonly ShelfRunBook<Run> _book = new(); // Slice 556: at most one live run per language, and the Completion of the language's last retired run (a new run waits for it); every call under _gate
 	private readonly Dictionary<string, ShelfAudioState> _states = [];
 	private DateTimeOffset _lastResume = DateTimeOffset.MinValue;
+	private string? _openedBook; // under _gate: the store book opened last, whose pack each run takes first (Slice 720)
 
 	private const string InstalledKey = "dino.shelfaudio.installed";
 
@@ -282,12 +283,21 @@ public sealed class ShelfAudioPacks
 		return new PackWaitLook($"{id}/{key}", onItsWay, installed, expected, online, percent ?? 0);
 	}
 
-	// A run that has not worked out its list yet may still fetch the book.
+	// A run that is working out its list may still fetch the book.
 	private bool IsPlanning(string language)
 	{
 		lock (_gate)
 		{
-			return _book.TryGet(UiLanguage.Resolve(language), out Run? run) && run is { Ended: false, Planned: false };
+			return _book.IsPlanning(UiLanguage.Resolve(language));
+		}
+	}
+
+	/// <summary>Slice 720: the book just opened: every run takes its pack before the others it has not started. A download already running goes on.</summary>
+	public void Prefer(string bookId)
+	{
+		lock (_gate)
+		{
+			_openedBook = bookId;
 		}
 	}
 
@@ -401,6 +411,7 @@ public sealed class ShelfAudioPacks
 			run.Scope = run.Scope.Merge(scope);
 			run.Again = run.Again.Merge(scope);
 			run.PlanAgain = true;
+			run.Wake(); // Slice 720: a run waiting to try the store again tries now
 		}
 	}
 
@@ -602,7 +613,7 @@ public sealed class ShelfAudioPacks
 			}
 
 			AudioPackLog.Write($"shelf audio {code}: the store cannot be reached ({(online ? "online" : "offline")}), tries again");
-			await Task.Delay(ShelfAudioBackoff.Delay(attempt), cancel);
+			await run.NapAsync(ShelfAudioBackoff.Delay(attempt), cancel); // a book just opened wakes it (Join)
 			await WaitForOnlineAsync(cancel);
 		}
 	}
@@ -671,8 +682,15 @@ public sealed class ShelfAudioPacks
 
 		AudioPackLog.Write($"shelf audio {code}: {total} book(s) need a pack, {noAudio.Count} without one");
 		var state = new ShelfAudioState(ShelfAudioPhase.Running, 0, total, NoAudioTitles: [.. noAudio]);
-		foreach (ShelfAudioPick pick in work.Needed)
+		var left = work.Needed.ToList();
+		while (left.Count > 0)
 		{
+			ShelfAudioPick pick;
+			lock (_gate)
+			{
+				pick = ShelfFetchOrder.TakeNext(left, waiting => waiting.Item.Id, _openedBook); // Slice 720: the book just opened goes first
+			}
+
 			cancel.ThrowIfCancellationRequested();
 			state = state with { Phase = ShelfAudioPhase.Running, CurrentTitle = pick.Item.TitleIn(LanguageChoice.Current()) ?? pick.Item.Title };
 			Publish(run, state);

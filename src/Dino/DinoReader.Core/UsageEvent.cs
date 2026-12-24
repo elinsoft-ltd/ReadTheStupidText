@@ -48,6 +48,9 @@ public static class UsageEventName
     public const string ReadVoice = "read_voice";
     public const string AudioPackDownload = "audio_pack_download";
 
+    // Slice 720: a read that waited for its sound pack stopped waiting (detail: AudioPackUsage.WaitEnd; Count: whole seconds waited; blob3: the reading language).
+    public const string PackWait = "pack_wait";
+
     // Slice 273: a feature fell back to something else (detail: FallbackUsage.Detail, "<area>:<reason>"; Count: how many times in the session).
     public const string Fallback = "fallback";
 

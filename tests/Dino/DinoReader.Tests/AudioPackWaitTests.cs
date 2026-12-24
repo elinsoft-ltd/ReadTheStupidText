@@ -30,14 +30,16 @@ public sealed class AudioPackWaitTests : IDisposable
     private static PackWaitLook Coming(int percent = 0, string subject = "book/fa") => new(subject, OnItsWay: true, Installed: false, Expected: true, Online: true, percent);
 
     // A waiter that is shown the given looks one after another, with no real time in between.
-    private PackWaiter Waiter(params PackWaitLook[] looks)
+    private PackWaiter Waiter(params PackWaitLook[] looks) => Waiter(() => true, looks);
+
+    private PackWaiter Waiter(Func<bool> mayStart, params PackWaitLook[] looks)
     {
         var next = new Queue<PackWaitLook>(looks);
-        return new PackWaiter(next.Dequeue, _ => Task.CompletedTask, _shown.Add);
+        return new PackWaiter(next.Dequeue, _ => Task.CompletedTask, _shown.Add, mayStart);
     }
 
     // A waiter that stays in its first pause until it is stopped.
-    private PackWaiter Held() => new(() => Coming(), stop => Task.Delay(Timeout.Infinite, stop), _shown.Add);
+    private PackWaiter Held() => new(() => Coming(), stop => Task.Delay(Timeout.Infinite, stop), _shown.Add, () => true);
 
     [Theory]
     [InlineData(true, false, true, true, PackWaitDecision.Wait)]
@@ -75,8 +77,70 @@ public sealed class AudioPackWaitTests : IDisposable
     {
         PackWaitResult result = await Waiter(Coming(0), Coming(40), Coming(90), Coming(90) with { Installed = true }).RunAsync(0);
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false), result);
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false, Waited: true), result);
         Assert.Equal([0, 40, 90], _shown.Select(look => look.Percent));
+    }
+
+    [Fact]
+    public async Task Run_ThePackComesInWhileTheReadMayNotStart_HoldsTheRead_UntilItMay()
+    {
+        PackWaitLook installed = Coming(90) with { Installed = true };
+        var answers = new Queue<bool>([false, false, true]); // the language list is open, or the page is covered, for two looks
+
+        PackWaitResult result = await Waiter(answers.Dequeue, Coming(), installed, installed, installed).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false, Waited: true), result);
+        Assert.Empty(answers);
+    }
+
+    [Fact]
+    public async Task Run_ALanguagePickedWhileTheReadIsHeld_WaitsForThatPack()
+    {
+        PackWaitLook persian = Coming(90) with { Installed = true };
+        PackWaitLook swedish = Coming(5, "book/sv");
+        var answers = new Queue<bool>([false, true]);
+
+        PackWaitResult result = await Waiter(answers.Dequeue, Coming(), persian, swedish, swedish with { Installed = true }).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false, Waited: true), result);
+        Assert.Equal(["book/fa", "book/sv"], _shown.Select(look => look.Subject));
+    }
+
+    [Theory]
+    [InlineData(PackWaitEnd.Cancelled)]
+    [InlineData(PackWaitEnd.Left)]
+    public async Task CancelOrLeave_EndsAHeldRead(PackWaitEnd expected)
+    {
+        var looks = 0;
+        var waiter = new PackWaiter(() => looks++ == 0 ? Coming() : Coming() with { Installed = true }, stop => Task.Delay(5, stop), _shown.Add, () => false);
+        Task<PackWaitResult> run = waiter.RunAsync(0);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.False(run.IsCompleted);
+
+        if (expected == PackWaitEnd.Cancelled)
+        {
+            waiter.Cancel();
+        }
+        else
+        {
+            waiter.Leave();
+        }
+
+        Assert.Equal(new PackWaitResult(expected, false, Waited: true), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task MarkFrom_DuringAWait_IsTheWaitingSentence_AndTheCurrentOneOtherwise()
+    {
+        PackWaiter waiter = Held();
+        Assert.Equal(3, waiter.MarkFrom(3));
+
+        Task<PackWaitResult> run = waiter.RunAsync(2);
+        waiter.TryJoin(7); // a skip forward during the wait
+        Assert.Equal(7, waiter.MarkFrom(3)); // the next skip goes on from there, not from the page's old mark
+
+        waiter.Leave();
+        await run.WaitAsync(Patience, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -84,7 +148,7 @@ public sealed class AudioPackWaitTests : IDisposable
     {
         PackWaitResult result = await Waiter(Coming(), Coming(10) with { Online = false }).RunAsync(0);
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.Offline, true), result);
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Offline, true, Waited: true), result);
     }
 
     [Fact]
@@ -92,7 +156,7 @@ public sealed class AudioPackWaitTests : IDisposable
     {
         PackWaitResult result = await Waiter(Coming(), Coming(10) with { OnItsWay = false }).RunAsync(0);
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true), result);
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true, Waited: true), result);
     }
 
     [Fact]
@@ -100,7 +164,7 @@ public sealed class AudioPackWaitTests : IDisposable
     {
         PackWaitResult result = await Waiter(Coming(), Coming(0, "book/en") with { OnItsWay = false }).RunAsync(0);
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, false), result);
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, false, Waited: true), result);
     }
 
     [Fact]
@@ -108,7 +172,7 @@ public sealed class AudioPackWaitTests : IDisposable
     {
         PackWaitResult result = await Waiter(Coming(50), Coming(5, "book/sv"), Coming(5, "book/sv") with { OnItsWay = false }).RunAsync(0);
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true), result);
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true, Waited: true), result);
         Assert.Equal(["book/fa", "book/sv"], _shown.Select(look => look.Subject));
     }
 
@@ -121,7 +185,7 @@ public sealed class AudioPackWaitTests : IDisposable
 
         waiter.Cancel();
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.Cancelled, true), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Cancelled, true, Waited: true), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
         Assert.False(waiter.IsWaiting);
     }
 
@@ -134,7 +198,7 @@ public sealed class AudioPackWaitTests : IDisposable
         waiter.Leave();
         waiter.Cancel();
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.Left, false), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Left, false, Waited: true), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -200,7 +264,7 @@ public sealed class AudioPackWaitTests : IDisposable
         Assert.NotEmpty(_shown);
         fetcher.Release.Set();
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false), await read.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false, Waited: true), await read.WaitAsync(Patience, TestContext.Current.CancellationToken));
         Assert.NotNull(store.Open(Book, Language)?.PathOf(0, Line));
         Assert.Equal(PackInstall.Installed, await download);
         Assert.Null(store.PercentOnItsWay(Book, Language));
@@ -234,7 +298,7 @@ public sealed class AudioPackWaitTests : IDisposable
         Task<PackWaitResult> read = ReaderOf(store).RunAsync(0);
         fetcher.Release.Set();
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true), await read.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true, Waited: true), await read.WaitAsync(Patience, TestContext.Current.CancellationToken));
         await download;
     }
 
@@ -293,7 +357,7 @@ public sealed class AudioPackWaitTests : IDisposable
         Task.Run(() => store.InstallAsync(book, Language, fetcher.Pack, null, CancellationToken.None), TestContext.Current.CancellationToken);
 
     // The page's look, on a real store: on its way first, then installed.
-    private PackWaiter ReaderOf(AudioPackStore store) => new(() => LookAt(store), stop => Task.Delay(10, stop), _shown.Add);
+    private PackWaiter ReaderOf(AudioPackStore store) => new(() => LookAt(store), stop => Task.Delay(10, stop), _shown.Add, () => true);
 
     private static PackWaitLook LookAt(AudioPackStore store)
     {

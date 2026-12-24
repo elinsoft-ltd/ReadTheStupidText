@@ -56,14 +56,15 @@ public readonly record struct PackWaitLook(string Subject, bool OnItsWay, bool I
     };
 }
 
-/// <summary>How a wait ended, and whether the read now goes on without sound it should have had (the caller reports that as a fallback).</summary>
-public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack);
+/// <summary>How a wait ended, and whether the read now goes on without sound it should have had (the caller reports that as a fallback). <paramref name="Waited"/> is false when there was nothing to wait for.</summary>
+public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, bool Waited = false);
 
 /// <summary>
 /// One page's wait for a sound pack (Slice 720 C1). It looks again every <paramref name="pause"/>, so a pack that comes in, fails, loses its network or is no longer the one wanted always ends it.
-/// One wait at a time: a second start joins it (<see cref="TryJoin"/>), so there is only ever one read. Used on one thread (the page's).
+/// One wait at a time: a second start joins it (<see cref="TryJoin"/>), so there is only ever one read. While <paramref name="mayStart"/> says no (the language list is open, the page is covered or the
+/// window stopped) the read stays pending, whatever the pack does; Cancel and <see cref="Leave"/> still end it. Used on one thread (the page's).
 /// </summary>
-public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, Task> pause, Action<PackWaitLook> waiting)
+public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, Task> pause, Action<PackWaitLook> waiting, Func<bool> mayStart)
 {
     private CancellationTokenSource? _stop;
     private PackWaitEnd _stoppedAs;
@@ -83,6 +84,9 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
 
         return IsWaiting;
     }
+
+    /// <summary>Where a skip moves from: the waiting read's sentence while there is one, else <paramref name="current"/>.</summary>
+    public int MarkFrom(int current) => IsWaiting ? Sentence : current;
 
     /// <summary>The reader's Cancel: the book is read without its pack.</summary>
     public void Cancel() => Stop(PackWaitEnd.Cancelled);
@@ -105,7 +109,7 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
         _stop = stop;
         try
         {
-            return await WaitAsync(now, stop.Token);
+            return await WaitAsync(now, stop.Token) with { Waited = true };
         }
         finally
         {
@@ -115,22 +119,26 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
 
     private async Task<PackWaitResult> WaitAsync(PackWaitLook now, CancellationToken stopped)
     {
+        PackWaitLook waitedFor = now;
         while (true)
         {
-            waiting(now);
+            if (now.Decision == PackWaitDecision.Wait)
+            {
+                waitedFor = now;
+                waiting(now);
+            }
+
             await PauseAsync(stopped);
             if (stopped.IsCancellationRequested)
             {
-                return new PackWaitResult(_stoppedAs, _stoppedAs == PackWaitEnd.Cancelled);
+                return new PackWaitResult(_stoppedAs, _stoppedAs == PackWaitEnd.Cancelled && now.Decision != PackWaitDecision.Read);
             }
 
-            PackWaitLook next = look();
-            if (next.Decision != PackWaitDecision.Wait)
+            now = look();
+            if (now.Decision != PackWaitDecision.Wait && mayStart())
             {
-                return EndOf(next, now.Subject);
+                return EndOf(now, waitedFor.Subject);
             }
-
-            now = next;
         }
     }
 

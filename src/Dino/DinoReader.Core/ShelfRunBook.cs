@@ -44,6 +44,39 @@ public class ShelfRun
 
     /// <summary>The run has worked out its plan (<see cref="Pending"/> is final once the fetch has filled it).</summary>
     public bool Planned { get; set; }
+
+    private TaskCompletionSource? _nap; // its own signal, safe without the caller's lock
+
+    /// <summary>The run waits before it tries the store listing again (Slice 720): nothing is on its way meanwhile.</summary>
+    public bool Napping => Volatile.Read(ref _nap) is { Task.IsCompleted: false };
+
+    /// <summary>Ends the wait before the next try, if there is one: somebody asked for a book now.</summary>
+    public void Wake() => Volatile.Read(ref _nap)?.TrySetResult();
+
+    /// <summary>Waits <paramref name="delay"/> before the next try, or until <see cref="Wake"/>; a cancel throws.</summary>
+    public async Task NapAsync(TimeSpan delay, CancellationToken cancel)
+    {
+        var nap = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _nap, nap);
+        using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        await Task.WhenAny(nap.Task, Task.Delay(delay, timer.Token));
+        timer.Cancel();
+        Volatile.Write(ref _nap, null);
+        cancel.ThrowIfCancellationRequested();
+    }
+}
+
+/// <summary>Which book a run fetches next (Slice 720): the one just opened if it has not been started, else the next in plan order.</summary>
+public static class ShelfFetchOrder
+{
+    /// <summary>Removes and returns the next of <paramref name="left"/>, which is not empty.</summary>
+    public static T TakeNext<T>(List<T> left, Func<T, string> bookId, string? openedBook)
+    {
+        int index = Math.Max(0, left.FindIndex(pick => bookId(pick) == openedBook));
+        T next = left[index];
+        left.RemoveAt(index);
+        return next;
+    }
 }
 
 /// <summary>What <see cref="ShelfRunBook{TRun}.Begin"/> decided.</summary>
@@ -149,6 +182,9 @@ public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
     /// <summary>Whether the live run for the language still has to fetch this book's pack. Only then does a book's status line show the run's progress.</summary>
     public bool RunIncludes(string code, string? bookId) =>
         bookId is not null && _runs.TryGetValue(code, out TRun? run) && !run.Ended && run.Pending.Contains(bookId);
+
+    /// <summary>Whether the language's live run is working out what to fetch. A run that waits before its next try is not (Slice 720).</summary>
+    public bool IsPlanning(string code) => _runs.TryGetValue(code, out TRun? run) && run is { Ended: false, Planned: false, Napping: false };
 
     /// <summary>The run's end: retires it and reports whether it had shown a state of its own (a quiet run that never showed anything leaves the earlier visible state alone).</summary>
     public ShelfRunEnd End(TRun run)

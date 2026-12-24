@@ -52,6 +52,21 @@ public static class AudioPackUsage
     /// <summary>The reader ended the download (Slice 275): not a failure, so it adds no retry count and no pack_failed fallback.</summary>
     public const string PackCancelled = "cancelled";
 
+    // Slice 720 C1: how a read's wait for its sound pack ended, the detail of `pack_wait` (whose count is the whole seconds waited). The Worker checks the same list.
+    public const string WaitInstalled = "installed";
+    public const string WaitCancelled = "cancelled";
+    public const string WaitLeft = "left";
+    public const string WaitGaveUp = "gave_up";
+
+    /// <summary>The detail of <c>pack_wait</c>. <paramref name="overtaken"/>: another read took over, so the waiting one was left; no network and a download that is not coming are both "gave_up".</summary>
+    public static string WaitEnd(PackWaitEnd end, bool overtaken) => overtaken ? WaitLeft : end switch
+    {
+        PackWaitEnd.Installed => WaitInstalled,
+        PackWaitEnd.Cancelled => WaitCancelled,
+        PackWaitEnd.Left => WaitLeft,
+        _ => WaitGaveUp,
+    };
+
     /// <summary>
     /// What a read used (Slice 273): <c>premade</c> when every spoken piece had a clip, <c>partial</c> when some had one and the others fell back to the device voice (Slice 272: a read that
     /// falls back from page 5 on is not a premade read), else <c>device:&lt;reason&gt;</c>. Carries the number of pieces read by clips and by the device voice.

@@ -172,6 +172,55 @@ public class ShelfRunBookTests
     public void A_pack_is_missing_when_absent_or_older_than_the_listing(int? installed, int? listed, bool expected) =>
         Assert.Equal(expected, ShelfPackMissing.IsMissing(installed, listed));
 
+    [Theory]
+    [InlineData("c", "c", "a", "b")] // the book just opened goes first
+    [InlineData(null, "a", "b", "c")]
+    [InlineData("gone", "a", "b", "c")] // already fetched, or not in this run
+    public void The_opened_book_is_fetched_next(string? opened, string first, string second, string third)
+    {
+        List<string> left = ["a", "b", "c"];
+        List<string> taken = [];
+
+        while (left.Count > 0)
+        {
+            taken.Add(ShelfFetchOrder.TakeNext(left, id => id, opened));
+        }
+
+        Assert.Equal([first, second, third], taken);
+    }
+
+    [Fact]
+    public async Task A_run_napping_before_its_next_try_is_not_planning_until_it_is_woken()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, "fa").Run!;
+        Assert.True(book.IsPlanning("fa"));
+
+        Task nap = run.NapAsync(TimeSpan.FromHours(1), TestContext.Current.CancellationToken);
+        Assert.True(run.Napping);
+        Assert.False(book.IsPlanning("fa")); // nothing is on its way while it sleeps
+
+        run.Wake();
+        Assert.True(book.IsPlanning("fa"));
+        await nap.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        run.Planned = true;
+        Assert.False(book.IsPlanning("fa"));
+        Assert.False(book.IsPlanning("de"));
+    }
+
+    [Fact]
+    public async Task A_cancel_ends_a_nap_and_throws()
+    {
+        var run = new FakeRun("fa", false, Task.CompletedTask);
+        using var cts = new CancellationTokenSource();
+
+        Task nap = run.NapAsync(TimeSpan.FromHours(1), cts.Token);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => nap.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task Waiting_while_online_returns_at_once()
     {
