@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned 2026-12-24, found while building Slice 664 part G. No outside waits.*
+*In progress (claimed).*
 
 **Untried:** none
 
