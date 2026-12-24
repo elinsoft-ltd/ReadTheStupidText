@@ -13,6 +13,9 @@ public sealed class UiScreenTracker
     /// <summary>The screen now shown, or <see cref="UiScreens.None"/> before the first page.</summary>
     public string Current => _current;
 
+    /// <summary>The screen the grown-up's lock follows: the current one, except while the rate popup is up, which is only a name for the usage counts, so the lock sees the screen beneath it (as it did before the popup was counted).</summary>
+    public string LockScreen => _current == UiScreens.RatePopup && _beneath.Count > 0 ? _beneath.Peek().Screen : _current;
+
     /// <summary>Makes <paramref name="screen"/> current, shown by <paramref name="owner"/> (the page; a modal one is matched against the page that closes in <see cref="Restore"/>); true when that is a change (the caller counts <c>screen:shown</c> then).</summary>
     public bool Show(string screen, object? owner = null)
     {

@@ -268,10 +268,25 @@ public sealed class RatePopupUsageTests
         Assert.Equal(UiScreens.CornerStore, tracker.Restore(popup));
     }
 
-    [Fact]
-    public void The_lock_clock_keeps_running_under_the_popup()
+    [Theory]
+    [InlineData(UiScreens.CornerStore, LockArea.Store)]
+    [InlineData(UiScreens.Shelf, LockArea.None)]
+    [InlineData(UiScreens.CornerBooks, LockArea.GrownUp)]
+    [InlineData(UiScreens.Reading, LockArea.None)]
+    public void The_lock_follows_the_screen_beneath_the_popup(string beneath, LockArea expected)
     {
-        Assert.Equal(LockArea.GrownUp, LockTapRules.AreaOf(UiScreens.RatePopup, previewOnTop: false));
+        var tracker = new UiScreenTracker();
+        var popup = new object();
+        tracker.Show(beneath);
+        tracker.Show(UiScreens.RatePopup, popup);
+
+        Assert.Equal(UiScreens.RatePopup, tracker.Current); // the counts carry the popup's name
+        Assert.Equal(beneath, tracker.LockScreen);
+        Assert.Equal(expected, LockTapRules.AreaOf(tracker.LockScreen, previewOnTop: false));
+        Assert.Equal(LockTapRules.IsGrownUpScreen(beneath), LockTapRules.IsGrownUpKey(tracker.LockScreen, true));
+        Assert.False(LockTapRules.IsGrownUpScreen(UiScreens.RatePopup));
+        tracker.Restore(popup);
+        Assert.Equal(beneath, tracker.LockScreen);
     }
 
     [Fact]

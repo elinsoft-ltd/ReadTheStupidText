@@ -24,7 +24,7 @@ public static class LockTapRules
     private static readonly HashSet<string> GrownUpScreens =
     [
         UiScreens.CornerBooks, UiScreens.CornerStore, UiScreens.CornerSettings, UiScreens.CornerPlaylists, UiScreens.StoryLanguages, UiScreens.Language, UiScreens.ReadingSpeed, UiScreens.AnimalSounds, UiScreens.Music,
-        UiScreens.RecordIntro, UiScreens.Record, UiScreens.Backup, UiScreens.UsageCounts, UiScreens.About, UiScreens.ReportProblem, UiScreens.DropLanguage, UiScreens.RatePopup,
+        UiScreens.RecordIntro, UiScreens.Record, UiScreens.Backup, UiScreens.UsageCounts, UiScreens.About, UiScreens.ReportProblem, UiScreens.DropLanguage,
     ];
 
     /// <summary>True for a screen that is a grown-up place: any press, toggle, drag or key there (not on a cover) counts as a grown-up tap.</summary>
