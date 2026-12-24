@@ -64,9 +64,12 @@
 **Touches, part C:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `tests/Shared/Shared.Tests/**` (under 20 lines)
 **Waits for:** none
 
-- [ ] **C1.** Read how the chosen language is saved on the phone and sent in usage events (by name or by enum number), and write the answer here. By name: move `Ko` to the end of the enum. By number: keep the numbers and order the shown list by a named display order.
+- [x] **C1.** Read how the chosen language is saved on the phone and sent in usage events (by name or by enum number), and write the answer here. By name: move `Ko` to the end of the enum. By number: keep the numbers and order the shown list by a named display order.
+  *Answer: by name.* The language is a code string (`ISettingsStore.Language`, read as `AppLanguages.Code(...)` in `MobileSharedServices.{Android,iOS,Windows}.cs`; usage events carry the code and `READING_LANGUAGES` lists codes). No cast of `AppLanguage` to or from a number exists in `src/` (searched `(int)`, `(AppLanguage)`, `Enum.Parse/ToObject`); the only use of position is `Enum.GetValues<AppLanguage>()` in `LanguageNames.All` (`LanguageNames.cs:12`), `RuleSets.Codes` (`RuleSets.cs:52`) and `AndroidSpeechReader.cs:127`, which is the shown order. So `Korean` moves to the end of the enum.
 - [ ] **C2.** The language list in the app shows Korean after Turkish, on Android, iOS and Windows. `worker/events/lists.ts` and `site/dino/books.html` follow the same order.
-- [ ] **C3.** A test fixes the rule: a language added to `AppLanguage` is last in the shown list, and the 20 languages of apps up to 1.149.8 keep their order.
+- [x] **C3.** A test fixes the rule: a language added to `AppLanguage` is last in the shown list, and the 20 languages of apps up to 1.149.8 keep their order.
+
+*Not yet verified, part C:* the list as seen on a phone (Android, iOS, Windows); the Worker and site follow in the next deploy.
 
 Slice 664 part G now says Hindi is appended last (edited in the same plan change).
 
