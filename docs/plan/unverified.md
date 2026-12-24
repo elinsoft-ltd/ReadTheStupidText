@@ -47,6 +47,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 718: Dino: release order and leftovers from night 2026-12-21-2247 ([slice](slices/718-dino-night-2247-leftovers.md))
+- [session] The next Dino release run's `schema-packs-gate` job reads the live story list and is green; the live read was not possible from the cloud run.
+- [session] The three `dino-tests-N` groups each end well under 600 s on the PC, and `tools/test-test-targets.ps1` passes in both shells.
+
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only).
 - [phone] Dragging by hand to the very end of a page.

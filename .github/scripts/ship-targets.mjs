@@ -297,18 +297,20 @@ export function shipTargets({ changedFiles, bump, forceAll = false }) {
  * Part F: the jobs run those groups' own commands (see groupOutputs and `--run-groups`). The list names the shared group each area needs
  * (`shared-guards`), so an area group starts no shared job by itself.
  */
-const isDinoArea = (group) => group.startsWith('dino-') && group !== 'dino-tests' && group !== 'dino-content';
+// Slice 718: the whole Dino project is split in three groups (`dino-tests-1`, `-2`, `-3`) to stay under the 600 s cap of one group on the PC.
+const isWholeDinoGroup = (group) => /^dino-tests-\d+$/.test(group);
+const isDinoArea = (group) => group.startsWith('dino-') && !isWholeDinoGroup(group) && group !== 'dino-content';
 
 export const JOB_GROUPS = {
     // By prefix, so an area group added to the list later is run, never silently dropped.
     shared: (group) => group.startsWith('shared-') && group !== 'shared-windows-tests',
     sharedwindows: (group) => group === 'shared-windows-tests',
-    dinotests: (group) => group === 'dino-tests' || isDinoArea(group),
+    dinotests: (group) => isWholeDinoGroup(group) || isDinoArea(group),
     dinocontent: (group) => group === 'dino-content',
 };
 
 // The group that is its job's whole test project: when it is picked, the job runs the whole project and no narrower group.
-const WHOLE_GROUPS = { shared: 'shared-tests', dinotests: 'dino-tests' };
+const WHOLE_GROUPS = { shared: (group) => group === 'shared-tests', dinotests: isWholeDinoGroup };
 
 const pickedGroupNames = (pickResult) => (pickResult?.groups ?? []).map((entry) => entry.group);
 
@@ -322,7 +324,7 @@ export function suiteOutputs(pickResult) {
 export function groupOutputs(pickResult) {
     const picked = pickedGroupNames(pickResult);
     return Object.fromEntries(Object.entries(WHOLE_GROUPS).map(([job, whole]) =>
-        [`${job}_groups`, picked.includes(whole) ? '' : picked.filter(JOB_GROUPS[job]).join(' ')]));
+        [`${job}_groups`, picked.some(whole) ? '' : picked.filter(JOB_GROUPS[job]).join(' ')]));
 }
 
 // The workflows test a Release build; the commands of the list name no configuration.

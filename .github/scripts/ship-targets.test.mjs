@@ -1130,6 +1130,6 @@ test('every workflow file that starts dinoreader.yml still starts the dino test 
         const picked = pickGroups([file]).groups;
         assert.ok(picked.some((entry) => entry.group === 'dino-no-test-books'), `${file} picks dino-no-test-books`);
         assert.equal(jobsFor([file]).dinotests, true, file);
-        assert.ok(!picked.some((entry) => entry.group === 'dino-tests'), `${file} never runs the whole Dino project`);
+        assert.ok(!picked.some((entry) => /^dino-tests-\d+$/.test(entry.group)), `${file} never runs the whole Dino project`);
     }
 });
