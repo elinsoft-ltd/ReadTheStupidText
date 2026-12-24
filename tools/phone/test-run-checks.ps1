@@ -642,6 +642,7 @@ $expected = [ordered]@{
     'book-end'                    = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 320 item 4; Slice 372: 40 s start-up + about 110 s play at 2x (102 s measured silent) + 60 s doze poll, with margin: Dino has no voice pack
     'book-update'                 = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }
     'cold-start'                  = @{ Apps = 'rtst,dino'; Estimate = 240; PerRun = 80; Pack = $true; Variant = 'aot' }
+    'first-run-voice'             = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 C3
     'highlight'                   = @{ Apps = 'rtst'; Estimate = 120; PerRun = $null; Pack = $true; Variant = 'debug' }
     'language'                    = @{ Apps = 'rtst,dino'; Estimate = 180; PerRun = $null; Pack = $true; Variant = 'debug' }
     'memory-read'                 = @{ Apps = 'dino'; Estimate = 480; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 E2
