@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Planned (new 2026-12-23, plan cleanup); not started.*
+*In progress (claimed).*
 
 **Touches:** agent-progress-board `scripts/hooks/session-done.mjs` (under 20 lines), `scripts/report-progress.mjs` (under 20 lines); ClaudeSkills `skills/run-wave/*.md`
 
