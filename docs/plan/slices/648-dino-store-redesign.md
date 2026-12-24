@@ -3,8 +3,6 @@
 
 *Plan-cleanup check 2026-12-23 (slice stays closed): the three small part A review items are still in the code on `origin/main`: `StoreValidation.cs` `BlurbProblems` counts raw blurb keys (`++kept`, `en` and `EN` count twice) and trims with .NET `Trim()`, which leaves U+FEFF that the Worker's `trim()` strips; `StoreCatalog.cs` uses `UiLanguage.Resolve` (lines 42, 86, 90, 320), so `pt` and `pt-br` share one key. They are small and listed, not slice work: they live in one Outstanding work line, and no open slice owns them (704 does not name them).*
 
-**Not live until** a merge to `main` without `[skip ci]` ships part B (store redesign): a `[skip ci]` merge ships nothing (Slice 686).
-
 *Done 2026-12-21: parts A to F are all merged (E: #2274, #2275, fix #2277, 2026-12-20; part F piece 1 (tablets, F2) #2278; piece 2 (Windows, F1) #2280; piece 3 (fold-out phones, F3) #2289, merge 1d73b25dd). Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
