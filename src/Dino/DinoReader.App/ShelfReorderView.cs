@@ -36,6 +36,7 @@ internal sealed class ShelfReorderView : Grid
 	private ShelfOrderGrid _grid;
 	private WindowShapeSeam.ShelfGeometry _geometry; // copied from the shelf list (Slice 319): its margins and columns
 	private double _titleHeight;
+	private int _titleLines; // as many as the shelf's own tiles (ShelfTitleRules.TileSizesOf)
 	private ReorderEntry? _dragged;
 	private readonly ShelfDragSession _drag = new(); // the drag's end decisions (undo on cancel, keep a landed drop, either event order) live here in Core
 	private bool _closing;
@@ -136,7 +137,7 @@ internal sealed class ShelfReorderView : Grid
 	}
 
 	/// <summary>Shows the mode over the gallery with <paramref name="tiles"/> in their shelf order. Slice 628: however the mode is entered, no book starts lifted; every tile is the same size and wiggles, and a plain drag moves any of them.</summary>
-	public void Open(IReadOnlyList<StoryTile> tiles, WindowShapeSeam.ReorderLayerShape shape, double titleHeight)
+	public void Open(IReadOnlyList<StoryTile> tiles, WindowShapeSeam.ReorderLayerShape shape, double titleHeight, int titleLines)
 	{
 		ReorderTrace.Step($"view open begin books={tiles.Count}");
 		_frames.Start(); // before the tiles are built: a freeze while building them is the first frame gap
@@ -145,6 +146,7 @@ internal sealed class ShelfReorderView : Grid
 		_geometry = shape.Grid; // the mock's grid for this platform (Slice 321)
 		ApplyHint(shape.Hint);
 		_titleHeight = titleHeight;
+		_titleLines = titleLines;
 		_bookCount = tiles.Count;
 		_closing = false;
 		_kbIndex = -1;
@@ -212,7 +214,7 @@ internal sealed class ShelfReorderView : Grid
 
 	private void AddEntry(StoryTile tile, int index)
 	{
-		Grid view = ShelfReorderTiles.Build(tile, _grid, _titleHeight, TitleSpacing, Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn);
+		Grid view = ShelfReorderTiles.Build(tile, _grid, _titleHeight, _titleLines, TitleSpacing, Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn);
 		var entry = new ReorderEntry(tile, view, index); // Slice 628: never lifted at the start
 		_entries.Add(entry);
 		AttachGestures(entry);
@@ -361,6 +363,25 @@ internal sealed class ShelfReorderView : Grid
 
 		Relayout();
 		_lastLayoutWidth = -1; // a rotation lands here before the scroll has its new width: the next width change, however small, must lay out again
+	}
+
+	/// <summary>Takes the shelf's newly measured title height and line count into the open mode (a fold or unfold, a font size change); nothing when it is closed, the next Open brings them.</summary>
+	public void ResizeTitles(double titleHeight, int titleLines)
+	{
+		if (!IsVisible)
+		{
+			return;
+		}
+
+		_titleHeight = titleHeight;
+		_titleLines = titleLines;
+		foreach (ReorderEntry entry in _entries)
+		{
+			ShelfReorderTiles.ResizeTitle(entry, titleHeight, titleLines);
+		}
+
+		DebugLog($"titles resized lines={titleLines} height={titleHeight:0}");
+		Relayout();
 	}
 
 	// The grid floors its tile to whole dp, so a value that moves by a fraction (the Windows side margin above 1600 dp) is not a new layout: only the decision to lay out again compares

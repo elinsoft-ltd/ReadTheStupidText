@@ -127,7 +127,7 @@ No second review: no code changed after it.
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s707a-high.md findings 8/8 "A run that waited in line does not check again whether the group already passed, so it can repeat it."
-- Skipped #1 (`reviews/s707a-high.md`): "A leftover lock or ticket whose pid now belongs to a protected process" - the fix cannot live in this copy (item A1: the program is copied from ClaudeSkills, and test-map-copy.test.mjs requires equality); the same code is on ClaudeSkills main as a documented limit (lockIsLive). Planned as ClaudeSkills Slice 560 part C.
+- Skipped #1 (`reviews/s707a-high.md`): "A leftover lock or ticket whose pid now belongs to a protected process" - the fix cannot live in this copy (item A1: the program is copied from ClaudeSkills, and test-map-copy.test.mjs requires equality); the same code is on ClaudeSkills main as a documented limit (lockIsLive). Built as ClaudeSkills Slice 560 part C (merged 2026-12-23, ClaudeSkills PR #901).
 
 #### Small review findings (not fixed) (part A)
 
@@ -135,7 +135,7 @@ No second review: no code changed after it.
 
 #### Planned in ClaudeSkills (part A; nothing waits on the user)
 
-- The fix is ClaudeSkills Slice 560 part C (planned 2026-12-23, not built); part B here copies it with the program. The bug: after a killed run or power cut, if the dead run's pid is reused by a protected process, every later `test-map.mjs run` waits forever. Until it is fixed, delete `%TEMP%\run-suite.lock` and `%TEMP%\run-suite.lock.wait-*` by hand.
+- The fix is ClaudeSkills Slice 560 part C (built, merged 2026-12-23 as ClaudeSkills PR #901); part B here copies it with the program. The bug: after a killed run or power cut, if the dead run's pid is reused by a protected process, every later `test-map.mjs run` waits forever. Until it is fixed, delete `%TEMP%\run-suite.lock` and `%TEMP%\run-suite.lock.wait-*` by hand.
 - Proposed rule (untested): when the pid answers EPERM and its start time is unknown, the entry is stale only if its process image is readable and is not node.
 - A session in ReadTheStupidText could not make the fix: the wave gate refused the ClaudeSkills claim against this repo's wave ledger (the reading of the agent that tried). That gate problem is ClaudeSkills Slice 563 item 24.
 

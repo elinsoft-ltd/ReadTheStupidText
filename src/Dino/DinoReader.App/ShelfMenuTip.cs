@@ -13,12 +13,9 @@ namespace DinoReader;
 internal sealed class ShelfMenuTip : Grid, IPageOverlay
 {
 	private const int OverlayZ = 55;
-	private const double ButtonSize = 34;
-	private const double ButtonInset = 8;
 	private const double TapArea = 48;
-	// Sizes and colours are the mock's (docs/design/dino-reader/2026-12-10-playlists/project/ShelfTip.dc.html, screen 12, drawn at 390 x 844).
-	private const double RingSize = 42; // a 4 dp amber band hugging the 34 circle
-	private const double RingThickness = 4;
+	// Sizes and colours are the mock's (docs/design/dino-reader/2026-12-10-playlists/project/ShelfTip.dc.html, screen 12, drawn at 390 x 844). The button's own sizes come from the shelf (ShelfTileSizes, Slice 714).
+	private const double RingThickness = 4; // the amber band hugs the circle: 42 round the 34 one
 	private const double CardMargin = 24;
 	private const double WideHostWidth = 600; // the app's bar-to-rail width; under it the card fills the shelf less the side margins
 	private const double WideCardWidth = 342; // the mock's card width, kept on wider windows (the mock draws only the phone)
@@ -52,9 +49,12 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 	private readonly Action _closed;
 	private readonly Grid _host;
 	private readonly string _storyId;
+	private readonly Func<ShelfTileSizes> _tileSizes; // the shelf's now: a fold or unfold under the open tip changes the button
 	private View _anchor;
 	private readonly Border _ring;
 	private readonly Border _copy;
+	private readonly IconView _copyGlyph = new() { Kind = IconKind.MoreDotsVertical, Color = DinoTokens.Get(DinoTokens.Ink), Filled = true };
+	private double _sizedCircle; // the circle the ring and the copy are drawn for
 	private readonly BoxView _pointer;
 	private readonly Border _card;
 	private readonly ScrollView _words = new(); // the title and body; scrolls when the card is capped, so "Got it" under it stays on screen
@@ -64,10 +64,11 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 	private const int MaxFailedTicks = 3; // consecutive failed re-placements (about 0.5 s) before the tip ends unread
 	private int _failedTicks;
 
-	private ShelfMenuTip(Grid host, string storyId, View anchor, Action closed)
+	private ShelfMenuTip(Grid host, string storyId, View anchor, Func<ShelfTileSizes> tileSizes, Action closed)
 	{
 		_host = host;
 		_storyId = storyId;
+		_tileSizes = tileSizes;
 		_anchor = anchor;
 		_closed = closed;
 		BackgroundColor = Color.FromArgb(ScrimFill);
@@ -85,15 +86,41 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		Add(_card);
 	}
 
-	/// <summary>The centre of the white circle in the host's coordinates, from the native screen positions (the circle sits ButtonInset in from the top-right of the 48 dp tap area); null while the button has no native view.</summary>
-	internal static Point? ButtonCenter(View host, View button)
+	/// <summary>The centre of the white circle in the host's coordinates, from the native screen positions (the circle sits its inset in from the top-right of the 48 dp tap area); null while the button has no native view.</summary>
+	internal static Point? ButtonCenter(View host, View button, ShelfTileSizes sizes)
 	{
 		if (ViewPlace.Of(button, host) is not { } corner)
 		{
 			return null;
 		}
 
-		return new Point(corner.X + TapArea - ButtonInset - ButtonSize / 2, corner.Y + ButtonInset + ButtonSize / 2);
+		double edgeToCenter = sizes.MenuInset + sizes.MenuCircle / 2;
+		return new Point(corner.X + TapArea - edgeToCenter, corner.Y + edgeToCenter);
+	}
+
+	/// <summary>The ring's width round the shelf's menu circle; the ringed button needs half of it on every side.</summary>
+	internal static double RingSize(ShelfTileSizes sizes) => sizes.MenuCircle + 2 * RingThickness;
+
+	// Draws the ring and the copy at the shelf's button size; only when it changed, the tip re-places itself several times a second.
+	private void SizeButton(ShelfTileSizes sizes)
+	{
+		if (_sizedCircle == sizes.MenuCircle)
+		{
+			return;
+		}
+
+		_sizedCircle = sizes.MenuCircle;
+		SizeCircle(_ring, RingSize(sizes));
+		SizeCircle(_copy, sizes.MenuCircle);
+		_copyGlyph.Size = sizes.MenuGlyph;
+		Log($"button size={sizes.MenuCircle:0} inset={sizes.MenuInset:0}");
+	}
+
+	private static void SizeCircle(Border circle, double size)
+	{
+		circle.WidthRequest = size;
+		circle.HeightRequest = size;
+		circle.StrokeShape = new RoundRectangle { CornerRadius = size / 2 };
 	}
 
 	// Puts the ring, the button copy, the pointer and the card where the button is now; false (nothing moved) when the button cannot be located.
@@ -101,20 +128,23 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 	{
 		// Read the button against this overlay's own screen origin once it is attached (so a host padding, safe area or row offset cannot shift the ring); before that, against the host.
 		View reference = IsLoaded() && ViewPlace.ScreenOrigin(this) is not null ? this : _host;
-		if (ButtonCenter(reference, _anchor) is not { } center)
+		ShelfTileSizes sizes = _tileSizes();
+		if (ButtonCenter(reference, _anchor, sizes) is not { } center)
 		{
 			return false;
 		}
 
+		SizeButton(sizes);
+		double ringRadius = RingSize(sizes) / 2;
 		double cardWidth = _host.Width < WideHostWidth ? _host.Width - 2 * CardMargin : WideCardWidth;
 		double cardLeft = Math.Clamp(center.X - PointerFromCardLeft, CardMargin, Math.Max(CardMargin, _host.Width - cardWidth - CardMargin));
-		double pointedTop = center.Y + RingSize / 2 + CardGap;
+		double pointedTop = center.Y + ringRadius + CardGap;
 		(double cardTop, double maxCardHeight) = ShelfMenuTipRule.CardSpan(pointedTop, _host.Height, CardEdge, CardChromeHeight + MinTextHeight);
 		_words.MaximumHeightRequest = Math.Max(0, maxCardHeight - CardChromeHeight);
 		_pointer.IsVisible = cardTop >= pointedTop; // a card moved up over the ring has nothing to point from
 		// Every piece sits at the overlay's top-left (Start / Start, no margin) and is moved with a translation, so the layout never adds an offset of its own.
-		MoveTo(_ring, center.X - RingSize / 2, center.Y - RingSize / 2);
-		MoveTo(_copy, center.X - ButtonSize / 2, center.Y - ButtonSize / 2);
+		MoveTo(_ring, center.X - ringRadius, center.Y - ringRadius);
+		MoveTo(_copy, center.X - sizes.MenuCircle / 2, center.Y - sizes.MenuCircle / 2);
 		MoveTo(_pointer, center.X - PointerSize / 2, cardTop - PointerSize / 2);
 		_card.WidthRequest = cardWidth;
 		MoveTo(_card, cardLeft, cardTop);
@@ -188,7 +218,7 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		if (TileOverlay.MoreButtonOf(_storyId) is { } button)
 		{
 			_anchor = button;
-			if (Place() && ButtonInView(_host, _anchor))
+			if (Place() && ButtonInView(_host, _anchor, _tileSizes()))
 			{
 				_failedTicks = 0;
 				return;
@@ -202,36 +232,30 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 	}
 
 	/// <summary>True when the button's ring lies wholly inside the host (Slice 618 review: not off screen, not under the status bar).</summary>
-	internal static bool ButtonInView(Grid host, View button) =>
-		ButtonCenter(host, button) is { } center
-		&& center.X - RingSize / 2 >= 0 && center.X + RingSize / 2 <= host.Width
-		&& ShelfMenuTipRule.ButtonInViewport(center.Y, RingSize / 2, 0, host.Height);
+	internal static bool ButtonInView(Grid host, View button, ShelfTileSizes sizes) =>
+		ButtonCenter(host, button, sizes) is { } center
+		&& center.X - RingSize(sizes) / 2 >= 0 && center.X + RingSize(sizes) / 2 <= host.Width
+		&& ShelfMenuTipRule.ButtonInViewport(center.Y, RingSize(sizes) / 2, 0, host.Height);
 
 	private static Border Ring() => new()
 	{
-		WidthRequest = RingSize,
-		HeightRequest = RingSize,
 		Stroke = DinoTokens.Get(DinoTokens.Amber),
 		StrokeThickness = RingThickness,
 		BackgroundColor = Colors.Transparent,
-		StrokeShape = new RoundRectangle { CornerRadius = RingSize / 2 },
 		HorizontalOptions = LayoutOptions.Start,
 		VerticalOptions = LayoutOptions.Start,
 		InputTransparent = true,
 	};
 
 	// The scrim also dims the real button under it; this copy, drawn above the scrim inside the ring, keeps it as bright as it is on the shelf.
-	private static Border ButtonCopy() => new()
+	private Border ButtonCopy() => new()
 	{
-		WidthRequest = ButtonSize,
-		HeightRequest = ButtonSize,
 		BackgroundColor = Colors.White,
 		StrokeThickness = 0,
-		StrokeShape = new RoundRectangle { CornerRadius = ButtonSize / 2 },
 		HorizontalOptions = LayoutOptions.Start,
 		VerticalOptions = LayoutOptions.Start,
 		InputTransparent = true,
-		Content = new IconView { Kind = IconKind.MoreDotsVertical, Color = DinoTokens.Get(DinoTokens.Ink), Size = 18, Filled = true },
+		Content = _copyGlyph,
 	};
 
 	private static BoxView Pointer() => new()
@@ -339,9 +363,6 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		}
 	}
 
-	/// <summary>Half the ring's width: the room the ringed button needs on every side.</summary>
-	internal const double RingRadius = RingSize / 2;
-
 #if DEBUG || DINO_TEST_BOOKS
 	/// <summary>Test builds only (Slice 618 review): the tip is off until a flow turns it on (<c>shelf-tip mode=on</c>), because the existing flows and VM checks tap a book's dots button right after the first unlock.</summary>
 	internal static bool Suppressed { get; set; } = true;
@@ -367,10 +388,10 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		return true;
 	}
 
-	/// <summary>Opens the tip over <paramref name="host"/> (the page's root grid), ringing <paramref name="button"/>, the dots button of book <paramref name="storyId"/>; <paramref name="closed"/> runs once when it closes. False (nothing shown, nothing counted) when the button cannot be located right now.</summary>
-	public static bool Open(Grid host, string storyId, View button, Action closed)
+	/// <summary>Opens the tip over <paramref name="host"/> (the page's root grid), ringing <paramref name="button"/>, the dots button of book <paramref name="storyId"/>, sized by <paramref name="tileSizes"/> (the shelf's current tile); <paramref name="closed"/> runs once when it closes. False (nothing shown, nothing counted) when the button cannot be located right now.</summary>
+	public static bool Open(Grid host, string storyId, View button, Func<ShelfTileSizes> tileSizes, Action closed)
 	{
-		var tip = new ShelfMenuTip(host, storyId, button, closed);
+		var tip = new ShelfMenuTip(host, storyId, button, tileSizes, closed);
 		if (!tip.Place())
 		{
 			return false;

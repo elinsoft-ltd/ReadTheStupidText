@@ -55,14 +55,29 @@ internal static class FrozenReader
         return Match(bin, File.ReadAllText(listing), File.ReadAllText(manifest), clipsFolder);
     }
 
+    private const string BuiltMarker = "built";
+    private const string LockExtension = ".lock";
+    private static readonly TimeSpan LockWait = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan LockRetry = TimeSpan.FromMilliseconds(500);
+
     // Builds the frozen builder once per commit and returns its source folder. A half-built folder is started again.
     private static string Build(string commit)
     {
         string root = Books.RepoRoot();
         string sha = Run("git", root, "rev-parse", "--verify", commit + "^{commit}").Trim();
         string cache = Path.Combine(root, "artifacts", "reader-schema", sha);
+        return EnsureBuilt(cache, () => BuildInto(root, sha, commit, cache));
+    }
+
+    /// <summary>
+    /// Slice 718: the cache folder is checked, deleted and built by one process at a time (several builder processes ran at once and deleted each other's folder).
+    /// Whoever gets the lock looks at the <c>built</c> marker again, so a caller that waited finds the folder done and builds nothing.
+    /// </summary>
+    internal static string EnsureBuilt(string cache, Action build)
+    {
         string source = Path.Combine(cache, SourceFolder);
-        string built = Path.Combine(cache, "built");
+        string built = Path.Combine(cache, BuiltMarker);
+        using FileStream held = WaitForLock(cache + LockExtension, LockWait, LockRetry);
         if (File.Exists(built))
         {
             return source;
@@ -74,13 +89,45 @@ internal static class FrozenReader
         }
 
         Directory.CreateDirectory(source);
+        build();
+        File.WriteAllText(built, held.Name);
+        return source;
+    }
+
+    /// <summary>A lock file beside (never inside) the cache folder, opened with <see cref="FileShare.None"/>: the operating system frees it when its process dies, so a leftover file never blocks.</summary>
+    internal static FileStream WaitForLock(string lockFile, TimeSpan limit, TimeSpan retry)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(lockFile)!);
+        DateTime until = DateTime.UtcNow + limit;
+        bool told = false;
+        while (true)
+        {
+            try
+            {
+                return new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException) when (DateTime.UtcNow < until)
+            {
+                // no-fallback: another process holds the lock; wait and try again until the time limit.
+                if (!told)
+                {
+                    Console.WriteLine($"waiting for another builder process to finish {Path.GetFileName(lockFile)}");
+                    told = true;
+                }
+
+                Thread.Sleep(retry);
+            }
+        }
+    }
+
+    private static void BuildInto(string root, string sha, string commit, string cache)
+    {
+        string source = Path.Combine(cache, SourceFolder);
         string zip = Path.Combine(cache, "source.zip");
         Run("git", root, ["archive", "--format=zip", "-o", zip, sha, .. SourcePaths]);
         ZipFile.ExtractToDirectory(zip, source);
         Console.WriteLine($"building the frozen reader {commit} ({sha[..9]})");
         Run("dotnet", source, "build", BuilderProject, "-c", "Release", "--disable-build-servers", "-o", Path.Combine(source, BinFolder));
-        File.WriteAllText(built, sha);
-        return source;
     }
 
     // Today's languages that the frozen reader does not offer: it cannot read them, and its book checks refuse a file that names one.

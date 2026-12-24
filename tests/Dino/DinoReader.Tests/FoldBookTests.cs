@@ -262,9 +262,10 @@ public class FoldBookTests
     }
 
     [Fact]
-    public void The_Duo_keeps_content_off_its_island_strip_and_no_other_device_does()
+    public void The_inner_Duo_keeps_content_off_its_island_strip_and_no_other_screen_does()
     {
         Assert.Equal(40, FoldLayout.ContentLeftInset(new FoldScreen(FoldDevice.Duo, true)));
+        Assert.Equal(0, FoldLayout.ContentLeftInset(new FoldScreen(FoldDevice.Duo, false))); // Slice 714: the outer screen's island is the system safe area's
         Assert.Equal(0, FoldLayout.ContentLeftInset(new FoldScreen(FoldDevice.Fold8, true)));
         Assert.Equal(0, FoldLayout.ContentLeftInset(FoldScreen.None));
         Assert.Equal(20, FoldLayout.BottomInset(new FoldScreen(FoldDevice.Duo, false)));

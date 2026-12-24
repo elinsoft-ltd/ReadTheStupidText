@@ -348,7 +348,7 @@ for (const [file, folders] of [
 for (const [file, groupsPicked] of [
     ['tools/desktop-vm/checks/dino-store.ps1', inPwsh(['desktop-vm', 'root', 'scan'])],
     ['tools/phone/test-run-checks.ps1', inPwsh(['emulator-rest', 'phone', 'phonerun', 'scan'])],
-    ['tools/dino/icon/expected-sizes.txt', ['dino-tests']],
+    ['tools/dino/icon/expected-sizes.txt', ['dino-tests-1', 'dino-tests-2', 'dino-tests-3']],
     ['tools/dino/iap-review-screenshot.png', ['scripts-node']],
     ['tools/dino/sound-words-test/requirements.txt', ['shared-sherpa-pins', 'tools-python']],
     ['tools/dino/icon/old-ipa-icon-digests.txt', []],
