@@ -10,6 +10,7 @@
 # a press on the rail's Books row closes the preview and shows the Books tab.
 # Slice 720 part A, the three exits of the preview's end pop-up: "Back to the store" ten times in a row (five from All books, five from the store home), each round on a book page with cards in its "If you like this one" row,
 # closes the preview and the book page and leaves the store; Dino Plus opens its page and Back returns to the book page; Buy puts the book on the shelf (last, since a bought book has no preview).
+# Every round takes the same book: the first round looks for it, and a later page of it that lacks the preview button or the row cards is a FAIL with that page still open, never another book.
 # The app must stay the same live process from start to end: a dead or replaced one is a FAIL that says "the app died" and names the step and the round.
 # Designed to finish inside 10 minutes (each wait is 10 to 45 s, no fixed sleeps over 1 s).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
@@ -39,7 +40,6 @@ $WheelHeights = 0.5, 0.25, 0.8   # where over the window the wheel turns, as a p
 $DyingSec = 15  # Windows writes the crash dump before a dead app's process ends
 $script:App = $null   # the process every step must still find alive
 $script:StoreStep = 'opening the store'
-$script:RoundCard = 0   # the All books card the Back to the store rounds press
 
 function Start-AppWatch {
     # Remembers the process that owns the Dino window; every later look at the window goes through Assert-AppAlive.
@@ -204,10 +204,30 @@ function Find-GridCards {
     return @(Find-AllById $grid 'StoreCard')
 }
 
+function Test-WaitMet {
+    # Waits for the condition: $false only when the wait itself times out, "the app died" when the app is gone; any other error is thrown on.
+    param([scriptblock] $Condition, [int] $TimeoutSec)
+    $unmet = 'not met'
+    try { Wait-Until $Condition $TimeoutSec $unmet | Out-Null } catch {
+        Assert-AppAlive
+        if ($_.Exception.Message -ne "$unmet (waited $TimeoutSec s)") { throw }
+        return $false
+    }
+    return $true
+}
+
+function Get-CountLineBooks {
+    # The number of books the All books count line names ("4 books · Not on my shelf").
+    param([string] $Line)
+    return [int]($Line -replace '^\D*(\d+).*$', '$1')
+}
+
 function Wait-GridCards {
     # The grid draws the number of books its count line says (both test-book filters fit one row).
     param([int] $Expected)
-    Wait-Until { @(Find-GridCards).Count -eq $Expected } 10 "FAIL the grid does not draw the $Expected books its count line names" | Out-Null
+    if (-not (Test-WaitMet { @(Find-GridCards).Count -eq $Expected } 10)) {
+        throw "FAIL the grid draws $(@(Find-GridCards).Count) cards, its count line names $Expected books (waited 10 s)"
+    }
     Start-Sleep -Milliseconds 600   # fixed-wait: the cards' fade-in ends
     return "$Expected cards drawn"
 }
@@ -225,7 +245,7 @@ function Test-AllBooks {
     Invoke-Uia (Wait-VisibleId $SecondChip 10 'FAIL no second highlight chip in the panel')
     $after = (Wait-Until { $line = Find-UiaVisibleById (Get-DinoWindow) 'AllBooksCount'; if ($line -and $line.Current.Name -match ',') { $line } } 10 'FAIL the count line names no two filters').Current.Name
     $notes += "count '$before' -> '$after' with two chips"
-    $notes += Wait-GridCards ([int]($after -replace '^\D*(\d+).*$', '$1'))
+    $notes += Wait-GridCards (Get-CountLineBooks $after)
     $notes += Save-StoreShot '03-all-books-two-filters' $WindowWidth $WindowHeight
     Invoke-Uia (Wait-VisibleId 'FilterPanelClearAll' 10 'FAIL no Clear all in the panel with filters on')
     Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')
@@ -249,15 +269,12 @@ function Test-NarrowAllBooks {
 function Open-BookWithPreview {
     # The home's own books are on the shelf already (no preview, no buy button), so this goes through All books with "Not on my shelf" on, and opens the cards in turn until one shows its free preview button;
     # no card with one is a FAIL (the test package's paid books all list a preview). The book page stays open over All books; leaving the Store tab closes both.
-    Invoke-Uia (Wait-StoreHome 'FAIL no All books button')
-    Invoke-Uia (Wait-VisibleId 'FilterPanelNotOnShelf' 15 'FAIL the panel has no "Not on my shelf" chip')
-    Wait-Until { @(Find-GridCards).Count -gt 0 } 10 'FAIL no book that is not on the shelf' | Out-Null
+    Show-AllBooksNotOnShelf
     for ($i = 0; $i -lt $MaxCards; $i++) {
-        $cards = @(Find-GridCards)
+        $cards = @(Read-GridCards)
         if ($i -ge $cards.Count) { break }
-        Invoke-Uia $cards[$i]
-        Wait-VisibleId $BookPageMark 15 'FAIL the book page did not open' | Out-Null
-        if (Find-UiaVisibleById (Get-DinoWindow) 'StoreBookPreview') { return "book card $($i + 1) has the free preview button" }
+        Open-GridCard $cards[$i]
+        if (Test-WaitMet { Find-UiaVisibleById (Get-DinoWindow) 'StoreBookPreview' } 3) { return "book card $($i + 1) has the free preview button" }
         Invoke-Uia (Wait-VisibleId 'StoreBookBack' 10 'FAIL no back button on the book page')
         Wait-GoneId $BookPageMark 15 'FAIL the store did not come back from the book page'
     }
@@ -430,15 +447,15 @@ function Invoke-ScrolledCard {
 }
 
 function Wait-LikeCards {
-    # Gives the open book page's "If you like this one" row a short while to be drawn: $false when it stays empty (no failure), "the app died" when the app is gone.
-    try { Wait-Until { @(Find-LikeCards).Count -gt 0 } 3 'no cards' | Out-Null } catch { Assert-AppAlive; return $false }
-    return $true
+    # Gives the open book page's "If you like this one" row a short while to be drawn: $false only when it stays empty (no failure), "the app died" when the app is gone, any other error is thrown on.
+    return Test-WaitMet { @(Find-LikeCards).Count -gt 0 } 3
 }
 
-function Test-RoundBookOpen {
-    # Whether the open book page can take a round: a free preview, and cards in its "If you like this one" row (the cards CloseBookPage lets go of).
-    if (-not (Find-UiaById (Get-DinoWindow) 'StoreBookPreview')) { return $false }   # scrolled into view or not
-    return Wait-LikeCards
+function Get-RoundBookLack {
+    # What the open book page lacks for a round, '' when nothing: the free preview button (scrolled into view or not), or cards in its "If you like this one" row (the cards CloseBookPage lets go of).
+    if (-not (Test-WaitMet { Find-UiaById (Get-DinoWindow) 'StoreBookPreview' } 3)) { return 'no free preview button' }
+    if (-not (Wait-LikeCards)) { return 'no cards in its "If you like this one" row' }
+    return ''
 }
 
 function Close-BookPageByBack {
@@ -452,25 +469,53 @@ function Close-BookPageByBack {
     Wait-GoneId $BookPageMark 5 'FAIL the store did not come back from the book page'
 }
 
-function Open-RoundBookFromAllBooks {
-    # All books stays open between these rounds, with "Not on my shelf" on. The first round finds the book (cards in turn); the later ones press the same card. Good Enough has a preview but no row of cards: it is passed over.
-    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')) {
-        Invoke-Uia (Wait-StoreHome 'FAIL no All books button')
-        $before = (Wait-VisibleId 'AllBooksCount' 15 'FAIL no count line').Current.Name
-        Invoke-Uia (Wait-VisibleId 'FilterPanelNotOnShelf' 15 'FAIL the panel has no "Not on my shelf" chip')
-        Wait-Until { $line = Find-UiaVisibleById (Get-DinoWindow) 'AllBooksCount'; $line -and $line.Current.Name -ne $before } 10 "FAIL the count line stayed '$before' after the Not on my shelf chip" | Out-Null
-        Start-Sleep -Milliseconds 600   # fixed-wait: the filtered cards are drawn
-    }
-    Wait-Until { @(Find-GridCards).Count -gt 0 } 10 'FAIL no book that is not on the shelf' | Out-Null
-    for (; $script:RoundCard -lt $MaxCards; $script:RoundCard++) {
-        $cards = @(Find-GridCards)
-        if ($script:RoundCard -ge $cards.Count) { break }
-        Invoke-Uia $cards[$script:RoundCard]
-        Wait-VisibleId $BookPageMark 15 'FAIL the book page did not open' | Out-Null
-        if (Test-RoundBookOpen) { return }
+function Show-AllBooksNotOnShelf {
+    # All books with "Not on my shelf" on: opened from the store home when it is not open already.
+    if (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack') { return }
+    Invoke-Uia (Wait-StoreHome 'FAIL no All books button')
+    $before = (Wait-VisibleId 'AllBooksCount' 15 'FAIL no count line').Current.Name
+    Invoke-Uia (Wait-VisibleId 'FilterPanelNotOnShelf' 15 'FAIL the panel has no "Not on my shelf" chip')
+    Wait-Until { $line = Find-UiaVisibleById (Get-DinoWindow) 'AllBooksCount'; $line -and $line.Current.Name -ne $before } 10 "FAIL the count line stayed '$before' after the Not on my shelf chip" | Out-Null
+}
+
+function Read-GridCards {
+    # A card not laid out yet is not in Find-GridCards' list, so the cards are read only once the grid draws every book the count line names.
+    $line = (Wait-VisibleId 'AllBooksCount' 15 'FAIL no count line').Current.Name
+    Wait-GridCards (Get-CountLineBooks $line) | Out-Null
+    return @(Find-GridCards)
+}
+
+function Open-GridCard {
+    param($Card)
+    Invoke-Uia $Card
+    Wait-VisibleId $BookPageMark 15 'FAIL the book page did not open' | Out-Null
+}
+
+function Find-RoundBook {
+    # The first round's search: the cards in turn until one's page can take a round, and that page stays open. Good Enough has a preview but no row of cards: it is passed over.
+    $tried = @()
+    for ($i = 0; $i -lt $MaxCards; $i++) {
+        $cards = @(Read-GridCards)
+        if ($i -ge $cards.Count) { break }
+        Open-GridCard $cards[$i]
+        $title = Get-BookTitle
+        $lack = Get-RoundBookLack
+        if (-not $lack) { return }
+        $tried += "'$title' had $lack"
         Close-BookPageByBack
     }
-    throw 'FAIL no book in All books has both a free preview and cards in its "If you like this one" row'
+    throw "FAIL no book in All books has both a free preview and cards in its ""If you like this one"" row (tried: $($tried -join '; '))"
+}
+
+function Open-RoundBookFromAllBooks {
+    # All books stays open between these rounds. With no book yet (the first round) the cards are searched; after that only that book's card is pressed, and Invoke-BackToStoreRound judges its page.
+    param([string] $Book)
+    Show-AllBooksNotOnShelf
+    if (-not $Book) { Find-RoundBook; return }
+    $cards = @(Read-GridCards)
+    $card = Select-CardOf $cards $Book
+    if (-not $card) { throw "FAIL All books draws no card of '$Book' (cards: $(@($cards | ForEach-Object { $_.Current.Name }) -join ' / '))" }
+    Open-GridCard $card
 }
 
 function Open-RoundBookFromHome {
@@ -494,8 +539,9 @@ function Open-RoundBookFromHome {
 
 function Invoke-BackToStoreRound {
     # One round on the open book page: preview, end sheet, "Back to the store"; then the same process lives, the preview and the book page are gone and the store is there. Returns the number of row cards the page held.
-    param([string] $StoreMark, [string] $RoundName)
-    if (-not (Test-RoundBookOpen)) { throw 'FAIL the book page has no free preview or no cards in its "If you like this one" row' }
+    param([string] $StoreMark, [string] $RoundName, [string] $Book)
+    $lack = Get-RoundBookLack
+    if ($lack) { throw "FAIL the page of '$Book' has $lack" }
     $count = @(Find-LikeCards).Count
     $script:StoreStep = "$RoundName, the preview"
     Open-Preview
@@ -510,6 +556,22 @@ function Invoke-BackToStoreRound {
     return $count
 }
 
+function Invoke-RoundByRoute {
+    # Opens the round's book by All books or by the store home and runs the round on it. Returns the book, the route taken and the number of row cards.
+    param([bool] $FromHome, [string] $Book, [string] $RoundName)
+    if ($FromHome) {
+        if (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack') {
+            Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')
+            Wait-GoneId 'AllBooksBack' 15 'FAIL All books did not close'
+        }
+        $route = Open-RoundBookFromHome $Book
+        return @{ Book = $Book; Route = $route; Cards = (Invoke-BackToStoreRound 'StoreAllBooks' $RoundName $Book) }
+    }
+    Open-RoundBookFromAllBooks $Book
+    if (-not $Book) { $Book = Get-BookTitle }
+    return @{ Book = $Book; Route = 'All books'; Cards = (Invoke-BackToStoreRound 'AllBooksBack' $RoundName $Book) }
+}
+
 function Test-BackToStoreRounds {
     # Slice 720 A1: "Back to the store" on the end sheet closes the reading page and the book page at once, which killed the app on Windows. Ten rounds in a row, the first half from All books, the rest from the store home.
     # Starts and ends on the store home with no page open over it.
@@ -519,22 +581,11 @@ function Test-BackToStoreRounds {
         $fromHome = $round -gt $BackRounds / 2
         $roundName = "Back to the store round $round of $BackRounds from $(if ($fromHome) { 'the home' } else { 'All books' })"
         $script:StoreStep = "$roundName, opening the book page"
-        try {
-            if ($fromHome) {
-                if (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack') {
-                    Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')
-                    Wait-GoneId 'AllBooksBack' 15 'FAIL All books did not close'
-                }
-                $route = Open-RoundBookFromHome $book
-                $count = Invoke-BackToStoreRound 'StoreAllBooks' $roundName
-            } else {
-                Open-RoundBookFromAllBooks
-                $book = Get-BookTitle
-                $route = 'All books'
-                $count = Invoke-BackToStoreRound 'AllBooksBack' $roundName
-            }
-        } catch { throw "$($_.Exception.Message) [$script:StoreStep; rounds done: $($seen -join ', ')]" }
-        $seen += "$round via $route $count cards"
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        try { $done = Invoke-RoundByRoute $fromHome $book $roundName }
+        catch { throw "$($_.Exception.Message) [$script:StoreStep; rounds done: $($seen -join ', ')]" }
+        $book = $done.Book
+        $seen += "$round via $($done.Route) $($done.Cards) cards $([math]::Round($watch.Elapsed.TotalSeconds, 1)) s"
     }
     return "Back to the store $BackRounds of $BackRounds with '$book' in process $($script:App.Id) ($($seen -join ', '))"
 }
