@@ -289,6 +289,15 @@ export function groupReports(reports) {
   return [...groups.values()].sort((a, b) => b.count - a.count);
 }
 
+/** Slice 720 E1: what the launch that died was doing ("last screen ReadingPage, in use 12 min, memory warning no"), only the parts the report carries; "" when it carries none. */
+export function lastLaunchText(report) {
+  const parts = [];
+  if (report.lastScreen !== undefined) parts.push(`last screen ${report.lastScreen}`);
+  if (report.minutesInUse !== undefined) parts.push(`in use ${report.minutesInUse} min`);
+  if (report.memoryWarning !== undefined) parts.push(`memory warning ${report.memoryWarning ? "yes" : "no"}`);
+  return parts.join(", ");
+}
+
 const counts = (map) => Object.entries(map).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${v}`).join(" ");
 
 // Slice 249: a "Report a problem" report is kind user_report with the message `user report <CODE>` (8 letters and digits, no 0 O 1 I L); it is kept as
@@ -384,6 +393,8 @@ async function printGroups(app, allReports, top, tailLines, symbolicate) {
     console.log(`\n${group.count} x ${group.key}`);
     console.log(`   platforms ${counts(group.platforms)} | versions ${counts(group.versions)} | channels ${counts(group.channels)} | newest ${group.newest.minute}`);
     if (group.newest.message) console.log(`   message: ${String(group.newest.message).slice(0, 300)}`);
+    const lastLaunch = lastLaunchText(group.newest);
+    if (lastLaunch) console.log(`   the launch that died (newest report): ${lastLaunch}`);
     const tail = String(group.newest.logTail ?? "").split("\n").slice(-tailLines);
     if (tail.length > 0 && tail[0] !== "") console.log(`   log tail (newest report):\n${tail.map((l) => `     ${l}`).join("\n")}`);
     const pathText = await heaviestPathLines(group.newest, symbolicate);
