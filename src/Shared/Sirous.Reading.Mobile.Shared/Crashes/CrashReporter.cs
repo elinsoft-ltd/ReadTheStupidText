@@ -38,7 +38,8 @@ public static partial class CrashReporter
     private static volatile LaunchFacts? previousLaunch;
     private static bool factsBegun;
 
-    // Slice 720 E1: this launch's time in front and memory-warning answer (null until the platform can tell), guarded by FactsGate like the facts they are written into.
+    // Slice 720 E1: this launch's time in front and memory-warning answer (null until a warning or a shortage is seen, or the platform's warnings are heard), guarded by FactsGate like the facts
+    // they are written into.
     private static readonly TimeSpan UseTick = TimeSpan.FromMinutes(1);
     private static readonly ForegroundClock UseClock = new(() => Environment.TickCount64);
     private static Timer? useTimer;
@@ -223,14 +224,10 @@ public static partial class CrashReporter
         }
     }
 
-    // One look of the timer: asks the platform whether memory is short right now, then writes the facts file. Never throws.
+    // One look of the timer: looks at the memory, then writes the facts file. Never throws.
     private static void RecordUse()
     {
-        if (CrashPlatform.MemoryIsLow() is { } low)
-        {
-            SetMemoryWarning(low);
-        }
-
+        LookAtMemory();
         RecordLaunchState(null, null);
 #if DEBUG
         Note($"in use {thisLaunch?.UseSeconds?.ToString() ?? "unknown"} s, memory warning {thisLaunch?.MemoryWarning?.ToString() ?? "unknown"}");
@@ -245,14 +242,24 @@ public static partial class CrashReporter
         Note("memory warning kept for this launch");
     }
 
-    /// <summary>Slice 720 E1: the platform's memory warnings are listened to from now on, so "none came" can be told from "unknown".</summary>
+    /// <summary>Slice 720 E1: the system notifies the app of short memory from now on (iOS, Android before 14), so "none came" can be told from "unknown".</summary>
     internal static void MemoryWarningsAreHeard() => SetMemoryWarning(false);
 
     private static void SetMemoryWarning(bool came)
     {
         lock (FactsGate)
         {
-            memoryWarning = came || memoryWarning == true; // one warning counts for the whole launch
+            memoryWarning = LaunchMemoryWarning.AfterNotice(memoryWarning, came);
+        }
+    }
+
+    // One sampled look whether memory is short right now (Android, Windows), off the UI thread; the caller writes the facts file.
+    private static void LookAtMemory()
+    {
+        bool? low = CrashPlatform.MemoryIsLow(); // asked outside the lock
+        lock (FactsGate)
+        {
+            memoryWarning = LaunchMemoryWarning.AfterLook(memoryWarning, low);
         }
     }
 
@@ -283,7 +290,8 @@ public static partial class CrashReporter
         }
     }
 
-    // Slice 424 item 5: a page change reaches the log file at once (and the page into the facts file), so a death loses at most a few seconds of the log.
+    // Slice 424 item 5: a page change reaches the log file at once (and the page into the facts file), so a death loses at most a few seconds of the log. Slice 720 E1: it is also a look at the
+    // memory, so a shortage that comes with opening a book is seen before the next minute's look; the same one facts write keeps both.
     // The UI thread only queues the work: the flush and the facts write run one after another on a background task, and a page shown again with no change in between does nothing.
     // Going to the background still flushes at once on its own thread (SetRunning), so that guarantee does not wait for this queue.
     private static void OnPageShown(string pageName)
@@ -303,6 +311,7 @@ public static partial class CrashReporter
     private static void FlushAndRecordPage(string pageName)
     {
         CrashLog.Current?.Flush();
+        LookAtMemory();
         RecordLaunchState(pageName, null);
     }
 

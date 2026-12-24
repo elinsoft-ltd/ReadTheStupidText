@@ -12,6 +12,7 @@ namespace Sirous.Reading.Mobile.Shared.Crashes;
 /// </summary>
 public static class AndroidLifecycleTrace
 {
+    private const int FirstVersionWithoutShortageLevels = 34; // Android 14: apps are no longer told of the trim levels that mean memory is short
     private static bool memoryHooked;
 
     /// <summary>Logs every memory trim level the system sends the app. Once per process; never throws.</summary>
@@ -26,6 +27,10 @@ public static class AndroidLifecycleTrace
 
             memoryHooked = true;
             global::Android.App.Application.Context.RegisterComponentCallbacks(new MemoryCallbacks());
+            if (!OperatingSystem.IsAndroidVersionAtLeast(FirstVersionWithoutShortageLevels))
+            {
+                CrashReporter.MemoryWarningsAreHeard(); // Slice 720 E1: only here can "none came" be an answer
+            }
         }
         catch (Exception ex)
         {

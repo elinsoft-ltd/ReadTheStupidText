@@ -12,7 +12,7 @@ namespace Sirous.Reading.Application.Crashes;
 /// <param name="AppState">A <see cref="CrashAppState"/> value.</param>
 /// <param name="LastScreen">Slice 720 E1: the type name of the last page the launch that died showed, never text.</param>
 /// <param name="MinutesInUse">Slice 720 E1: whole minutes the launch that died was in front; null (not 0) when that launch kept no count.</param>
-/// <param name="MemoryWarning">Slice 720 E1: whether the system said memory was short during the launch that died; null (not false) when that launch could not tell.</param>
+/// <param name="MemoryWarning">Slice 720 E1: whether the system said memory was short during the launch that died; null (not false) when that launch could not tell; false only where the system notifies the app and no warning came (iOS, Android before 14).</param>
 public sealed record CrashFacts(
     string? Build = null, string? BinaryUuid = null, string? MemoryHeadroom = null, string? MemoryApp = null, string? AppState = null,
     string? LastScreen = null, int? MinutesInUse = null, bool? MemoryWarning = null)

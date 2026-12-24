@@ -7,7 +7,8 @@ namespace Sirous.Reading.Application.Crashes;
 /// The build one launch of the app ran (Slice 243 findings 1-5): version, build number and executable UUID, each null when not known. A report is made with the facts of the launch it is
 /// about, never another launch's: the running launch holds its own in memory and in <see cref="LaunchFactsFile"/>, the previous launch's are in that file's previous copy, a MetricKit
 /// diagnostic carries its own. <paramref name="Since"/> is when the launch started (set by <see cref="LaunchFactsFile"/>), so a system exit record can be matched to it.
-/// <paramref name="UseSeconds"/> (time in front so far) and <paramref name="MemoryWarning"/> are Slice 720 E1; null means that launch could not tell (an older app version), never 0 or false.
+/// <paramref name="UseSeconds"/> (time in front so far) and <paramref name="MemoryWarning"/> are Slice 720 E1; null means that launch could not tell (an older app version; for the warning also
+/// a platform that does not notify, while no look saw a shortage), never 0 or false.
 /// </summary>
 public sealed record LaunchFacts(
     string? Version, string? Build, string? BinaryUuid, DateTimeOffset? Since = null, bool Foreground = false, string? Session = null, string? LastPage = null, string? State = null,
@@ -80,9 +81,23 @@ public sealed class ForegroundClock(Func<long> nowMs)
 }
 
 /// <summary>
+/// What changes a launch's memory-warning answer (Slice 720 E1): null unknown, true memory was short, false none came. A sampled look at "is memory short now" says nothing of the time between
+/// looks, so only a "short" changes the answer. False comes only from a platform that notifies the app of a shortage (iOS, Android before 14). One true stays for the whole launch.
+/// </summary>
+public static class LaunchMemoryWarning
+{
+    /// <summary>The answer after one sampled look (<paramref name="low"/> null when the platform cannot tell).</summary>
+    public static bool? AfterLook(bool? answer, bool? low) => low == true ? true : answer;
+
+    /// <summary>The answer after the system's notification: a warning <paramref name="came"/>, or (false) warnings are heard from now on.</summary>
+    public static bool? AfterNotice(bool? answer, bool came) => came || answer == true;
+}
+
+/// <summary>
 /// Which Android <c>onTrimMemory</c> levels say that memory is short (Slice 720 E1). Counted: RUNNING_MODERATE, RUNNING_LOW and RUNNING_CRITICAL (the device is running low while the app is in
 /// use) and COMPLETE (the app is about to be ended if no memory is found). Not counted: UI_HIDDEN and BACKGROUND, which come every time the app is left, and MODERATE, which only says where the
-/// app stands in the background list. Android 14 and later send none of the counted ones, so there the system's low-memory flag is read instead (<c>AndroidLifecycleTrace.MemoryIsLow</c>).
+/// app stands in the background list. Android 14 and later send none of the counted ones, so there only the system's low-memory flag is looked at (<c>AndroidLifecycleTrace.MemoryIsLow</c>), which
+/// can show a shortage but never that there was none (<see cref="LaunchMemoryWarning"/>).
 /// </summary>
 public static class AndroidTrimLevel
 {

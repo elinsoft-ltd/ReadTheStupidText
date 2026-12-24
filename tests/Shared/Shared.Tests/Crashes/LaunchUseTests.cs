@@ -107,6 +107,45 @@ public sealed class LaunchUseTests : IDisposable
         Assert.True(Launch.WithUse(1, false).WithUse(2, true).WithUse(3, false).MemoryWarning);
     }
 
+    [Theory]
+    [InlineData(null, false, null)] // a look that sees no shortage leaves it unknown: memory may have run short between looks
+    [InlineData(null, null, null)]
+    [InlineData(null, true, true)]
+    [InlineData(true, false, true)] // one shortage counts for the whole launch
+    [InlineData(true, null, true)]
+    [InlineData(false, false, false)] // warnings are heard and none came
+    [InlineData(false, true, true)]
+    public void A_sampled_look_only_ever_turns_the_answer_to_true(bool? answer, bool? low, bool? expected)
+    {
+        Assert.Equal(expected, LaunchMemoryWarning.AfterLook(answer, low));
+    }
+
+    [Theory]
+    [InlineData(null, false, false)] // warnings are heard and none came
+    [InlineData(null, true, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    public void A_notification_says_whether_a_warning_came(bool? answer, bool came, bool? expected)
+    {
+        Assert.Equal(expected, LaunchMemoryWarning.AfterNotice(answer, came));
+    }
+
+    // Pinned in the source (Mobile.Shared is not referenced here): the minute's look and each page change sample the memory on the way to their one facts write, and only a system
+    // that notifies the app may answer "none came".
+    [Fact]
+    public void The_reporter_looks_at_memory_each_minute_and_page_and_only_a_notifying_system_says_none_came()
+    {
+        string shared = Path.Combine(RepoRoot(), "src/Shared/Sirous.Reading.Mobile.Shared");
+        string reporter = File.ReadAllText(Path.Combine(shared, "Crashes/CrashReporter.cs")).ReplaceLineEndings("\n");
+        string android = File.ReadAllText(Path.Combine(shared, "Platforms/Android/Crashes/AndroidLifecycleTrace.cs")).ReplaceLineEndings("\n");
+
+        Assert.Contains("LookAtMemory();\n        RecordLaunchState(null, null);", reporter);
+        Assert.Contains("LookAtMemory();\n        RecordLaunchState(pageName, null);", reporter);
+        Assert.Contains("memoryWarning = LaunchMemoryWarning.AfterLook(memoryWarning, low);", reporter);
+        Assert.Contains("if (!OperatingSystem.IsAndroidVersionAtLeast(FirstVersionWithoutShortageLevels))\n            {\n                CrashReporter.MemoryWarningsAreHeard();", android);
+        Assert.Contains("FirstVersionWithoutShortageLevels = 34;", android);
+    }
+
     [Fact]
     public void Time_counts_only_while_the_app_is_in_front()
     {
