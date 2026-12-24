@@ -290,15 +290,17 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	}
 
 	// Slice 706: a hand leaves the upright card anywhere, also in the middle of a line. Once the finger is up and the card is still, a short scroll of its own brings its bottom edge between two lines.
-	// The timer runs only while such a hand scroll is open and stops with the page: a redrawn page has a new card, and an old one is out of the window.
+	// The timer ticks only while such a hand scroll is open and stops with the page: a redrawn page has a new card, and an old one is out of the window.
+	// It repeats and is stopped by hand: MAUI stops a one-shot timer after its Tick, so a Start from inside the tick would be lost.
 	private void StartSettleTimer(ScrollView scroll)
 	{
 		if (_settleTimer is null)
 		{
-			_settleTimer = scroll.Dispatcher.CreateTimer();
-			_settleTimer.Interval = TimeSpan.FromMilliseconds(CaptionSettle.QuietMs);
-			_settleTimer.IsRepeating = false;
-			_settleTimer.Tick += (_, _) => SettleOnce(scroll);
+			IDispatcherTimer timer = scroll.Dispatcher.CreateTimer();
+			timer.Interval = TimeSpan.FromMilliseconds(CaptionSettle.QuietMs);
+			timer.IsRepeating = true;
+			timer.Tick += (_, _) => OnSettleTick(scroll, timer);
+			_settleTimer = timer;
 		}
 
 		if (!_settleTimer.IsRunning)
@@ -307,13 +309,31 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		}
 	}
 
-	private void SettleOnce(ScrollView scroll)
+	private void OnSettleTick(ScrollView scroll, IDispatcherTimer timer)
 	{
-		if (!ReferenceEquals(scroll, _scroll) || scroll.Window is null || _settle is not { } settle)
+		if (!ReferenceEquals(scroll, _scroll) || _settle is not { } settle)
 		{
+			timer.Stop();
 			return;
 		}
 
+		if (scroll.Window is null)
+		{
+			EndSettle(scroll); // dropped, so nothing still waits on it when the card comes back
+		}
+		else
+		{
+			SettleOnce(scroll, settle);
+		}
+
+		if (!settle.Pending)
+		{
+			timer.Stop();
+		}
+	}
+
+	private void SettleOnce(ScrollView scroll, CaptionSettle settle)
+	{
 		bool touched = CardScrolls.Platform.IsTouched(scroll);
 		double target = SettleTargetOf(scroll);
 		SettleStep step = settle.Next(Environment.TickCount64, touched, scroll.ScrollY, target);
@@ -324,11 +344,6 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		{
 			_appTargetY = target;
 			CardScrolls.Platform.SettleTo(scroll, target);
-		}
-
-		if (settle.Pending)
-		{
-			StartSettleTimer(scroll);
 		}
 	}
 
@@ -468,12 +483,24 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		IDispatcherTimer timer = scroll.Dispatcher.CreateTimer();
 		timer.Interval = TimeSpan.FromMilliseconds(StillMs);
 		timer.IsRepeating = false;
+		bool sawFinger = false;
 		timer.Tick += (_, _) =>
 		{
-			if (ReferenceEquals(scroll, _scroll) && _label is { } label)
+			if (!ReferenceEquals(scroll, _scroll) || _label is not { } label)
 			{
-				LogCard(scroll, label);
+				return;
 			}
+
+			// The verdict on a dragged card waits until the finger has been up for a whole still time, well past the short gap before its settle starts.
+			bool touched = _settle is not null && _movedByHand && CardScrolls.Platform.IsTouched(scroll);
+			if (touched || sawFinger)
+			{
+				sawFinger = touched;
+				scroll.Dispatcher.Dispatch(() => _logWhenStill?.Invoke()); // after the tick: a one-shot timer started inside it is stopped again
+				return;
+			}
+
+			LogCard(scroll, label);
 		};
 		return timer;
 	}
@@ -523,10 +550,10 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		}
 	}
 
-	// The verdict a flow fails on (expect-no-log): an upright card at rest after a hand drag still runs through a line's letters.
+	// The verdict a flow fails on (expect-no-log): an upright card still after a hand drag, the finger up, runs through a line's letters, whether its settle ended or stalled.
 	private void LogHandCut(TextLines? fresh, double edge)
 	{
-		if (_settle is { Pending: false } && _movedByHand && fresh is not null && PictureTextBook.CutsLetters(fresh, edge))
+		if (_settle is not null && _movedByHand && fresh is not null && PictureTextBook.CutsLetters(fresh, edge))
 		{
 			TestHookLog.Write(FormattableString.Invariant($"[Reading] text-card hand drag cuts letters page={_drawnPage + 1} edgeIn={DepthIn(fresh, edge):0.##}"));
 		}

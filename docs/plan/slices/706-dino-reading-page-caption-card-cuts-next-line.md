@@ -25,3 +25,7 @@
 - [ ] **4.** Device check: the upright reading page with the sound pill shown: after a slow drag, a fling, and a drag with a resting finger; the pill coming and going over a card scrolled by the story; the story still scrolls the card after the pause.
 
 **Seen, not fixed.** When the lines are never read (forced by the Debug hook only; no natural read failed in either run) the card is sized from the font size and is not whole lines high; no letters were cut in the pictures.
+
+#### From review
+
+- Skipped #4 (`reviews/706-high.md`): "a test asserts that the story's own scroll still cuts a line on a page with one taller line; not fixed and not listed in the slice." - small finding, not promoted by the coordinator: the case is constructed test data (one 70 dp line among 50 dp lines), not a page seen on a device.

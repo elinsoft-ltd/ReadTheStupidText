@@ -315,3 +315,21 @@ public sealed class CaptionSettle
         return SettleStep.Move;
     }
 }
+
+/// <summary>Where the fingers now on the screen went down (Slice 706), by pointer id, so only a finger that is still down can hold the caption card.</summary>
+public sealed class FingersOnScreen
+{
+    private readonly Dictionary<int, (float X, float Y)> _down = [];
+
+    public bool Any => _down.Count > 0;
+
+    public void Down(int id, float x, float y) => _down[id] = (x, y);
+
+    public void Lift(int id) => _down.Remove(id);
+
+    public void Clear() => _down.Clear();
+
+    /// <summary>A finger that is still down went down inside this box.</summary>
+    public bool AnyIn(float left, float top, float width, float height) =>
+        _down.Values.Any(at => at.X >= left && at.X < left + width && at.Y >= top && at.Y < top + height);
+}

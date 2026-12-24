@@ -509,6 +509,46 @@ public class PictureTextBookTests
         Assert.False(settle.Pending);
     }
 
+    // A thumb rests on the picture while a second finger drags the card and lifts: only the thumb is left, so nothing holds the card.
+    [Fact]
+    public void Fingers_ASecondFingerLifting_LeavesTheCardFree()
+    {
+        var fingers = new FingersOnScreen();
+        fingers.Down(0, 10, 10); // the picture
+        fingers.Down(1, 50, 150); // the card
+        Assert.True(fingers.AnyIn(0, 100, 100, 100));
+
+        fingers.Lift(1);
+
+        Assert.False(fingers.AnyIn(0, 100, 100, 100));
+        Assert.True(fingers.AnyIn(0, 0, 100, 100));
+    }
+
+    [Fact]
+    public void Fingers_ACancel_ForgetsThemAll()
+    {
+        var fingers = new FingersOnScreen();
+        fingers.Down(0, 10, 10);
+        fingers.Down(1, 50, 150);
+
+        fingers.Clear();
+
+        Assert.False(fingers.Any);
+    }
+
+    [Fact]
+    public void Fingers_AnIdUsedAgain_StandsWhereTheNewFingerLanded()
+    {
+        var fingers = new FingersOnScreen();
+        fingers.Down(1, 50, 150);
+        fingers.Lift(1);
+
+        fingers.Down(1, 10, 10);
+
+        Assert.False(fingers.AnyIn(0, 100, 100, 100));
+        Assert.True(fingers.AnyIn(0, 0, 100, 100));
+    }
+
     // A card whose settling scroll started at 300 ms.
     private static CaptionSettle Moving()
     {

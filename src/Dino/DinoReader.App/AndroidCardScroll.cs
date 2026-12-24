@@ -1,43 +1,48 @@
 #if ANDROID
 using Android.Views;
 using AndroidX.Core.Widget;
+using DinoReader.Core;
 
 namespace DinoReader;
 
 /// <summary>
 /// Android's part (Slice 706). A <c>NestedScrollView</c> does not say whether a finger is on it, and its own touch event never sees the press its text takes, so the activity passes every touch of the window here
-/// (<see cref="Watch"/>, beside <see cref="GrownUpTouch"/>) and the places where the fingers went down are kept until the last one lifts.
+/// (<see cref="Watch"/>, beside <see cref="GrownUpTouch"/>) and the place where each finger went down is kept until that finger lifts.
 /// </summary>
 public sealed class AndroidCardScroll : ICardScroll
 {
 	private const int SettleMs = 200;
-	private static readonly List<(float X, float Y)> FingersDown = [];
+	private static readonly FingersOnScreen Fingers = new();
 
-	/// <summary>Notes where fingers go down, in window pixels, and forgets them when the last one lifts. Only looks; the event goes on unchanged.</summary>
+	/// <summary>Notes where each finger goes down, in window pixels, and forgets it when it lifts. Only looks; the event goes on unchanged.</summary>
 	public static void Watch(MotionEvent e)
 	{
 		MotionEventActions action = e.ActionMasked;
 		if (action is MotionEventActions.Down or MotionEventActions.Up or MotionEventActions.Cancel)
 		{
-			FingersDown.Clear();
+			Fingers.Clear();
 		}
 
 		if (action is MotionEventActions.Down or MotionEventActions.PointerDown)
 		{
-			FingersDown.Add((e.GetX(e.ActionIndex), e.GetY(e.ActionIndex)));
+			Fingers.Down(e.GetPointerId(e.ActionIndex), e.GetX(e.ActionIndex), e.GetY(e.ActionIndex));
+		}
+		else if (action == MotionEventActions.PointerUp)
+		{
+			Fingers.Lift(e.GetPointerId(e.ActionIndex));
 		}
 	}
 
 	public bool IsTouched(ScrollView scroll)
 	{
-		if (FingersDown.Count == 0 || Native(scroll) is not { } view)
+		if (!Fingers.Any || Native(scroll) is not { } view)
 		{
 			return false;
 		}
 
 		int[] at = new int[2];
 		view.GetLocationInWindow(at);
-		return FingersDown.Exists(finger => finger.X >= at[0] && finger.X < at[0] + view.Width && finger.Y >= at[1] && finger.Y < at[1] + view.Height);
+		return Fingers.AnyIn(at[0], at[1], view.Width, view.Height);
 	}
 
 	public void SettleTo(ScrollView scroll, double y)
