@@ -1,29 +1,43 @@
+#if DINO_STALL_SPANS
 #if DEBUG
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Sirous.Reading.Mobile.Shared.Testing;
+#endif
 
 namespace DinoReader.Testing;
 
 /// <summary>
 /// Slice 400 item 3 (Debug builds only, never Release, never analytics): watches each page that appears for layout events (<c>SizeChanged</c> and <c>MeasureInvalidated</c>, the
-/// latter also raised for a descendant that invalidates its measure) and writes one <c>[Layout] slow page=... passes=... ms=...</c> line when a burst is long or large (<see cref="LayoutPassTally"/>).
+/// latter also raised for a descendant that invalidates its measure) and writes one <c>[Layout] slow page=... passes=... ms=...</c> line when a burst is long or large (<c>LayoutPassTally</c>).
 /// Aim: name the page behind the iOS scene-update 0x8BADF00D block (main thread in <c>ContentView layoutSubviews</c>). The counts are events, not native passes, so they point at a page, they do not measure a pass.
 /// The line goes to the test-hook log (RTST-TEST tag) and to layout-trace.log in the app's data folder, which dinoreader-ios-sim.yml prints (the iOS unified log does not carry app output).
+/// Slice 672: a Release measuring build (<c>DINO_STALL_SPANS</c>) has only <see cref="Note"/> and the file (opened by <see cref="Open"/>); the page watching stays Debug only.
 /// </summary>
 internal static class LayoutPassTrace
 {
 	internal const string FileName = "layout-trace.log";
 	internal const string StartedLine = "[Layout] trace started";
 
+	private static readonly object FileLock = new();
+	private static readonly List<string> Held = []; // lines (StartupMarks, stall lines) written before the first page was attached; the file is created only by Attach (or Open), so in Debug "file exists" still proves a page was reached
+	private static bool _attached;
+	private static bool _fileStarted;
+
+	/// <summary>Creates the file now, for a build that attaches no page (Release measuring build).</summary>
+	internal static void Open()
+	{
+		if (!_attached)
+		{
+			StartFile();
+		}
+	}
+
+#if DEBUG
 	private static readonly ConditionalWeakTable<Page, LayoutPassTally> Attached = new();
 	private static readonly ConditionalWeakTable<Page, LayoutSourceTally> Sources = new();
 	private static readonly ConditionalWeakTable<VisualElement, LayoutSourceTally> Watched = new();
 	private static readonly Stopwatch Clock = Stopwatch.StartNew();
-	private static readonly object FileLock = new();
-	private static readonly List<string> Held = []; // lines (StartupMarks, stall lines) written before the first page was attached; the file is created only by Attach, so "file exists" still proves a page was reached
-	private static bool _attached;
-	private static bool _fileStarted;
 	private const int SettledCheckMs = 400; // above the tally's 300 ms quiet gap, so a page that keeps laying out never counts as settled
 	private static long _lastEventMs;
 
@@ -71,13 +85,6 @@ internal static class LayoutPassTrace
 		}
 	}
 
-	/// <summary>Slice 601: one more diagnostic line (the subscription flip's shelf and rebuild markers) to the hook log and to layout-trace.log, so the iOS run sees it next to the [Layout] slow lines.</summary>
-	internal static void Note(string line)
-	{
-		TestHookLog.Write(line);
-		WriteFile(line);
-	}
-
 	/// <summary>Slice 648 D2: writes <paramref name="line"/> once no page had a layout event for a whole check, or nothing when <paramref name="open"/> turns false first. A flow expects the line, so a page that
 	/// lays itself out without end (All books, 640 passes in 8 s) fails the flow.</summary>
 	internal static void NoteWhenSettled(IDispatcher dispatcher, string line, Func<bool> open) =>
@@ -119,6 +126,16 @@ internal static class LayoutPassTrace
 		{
 			Note(LayoutSourceTally.Format(pageName, passes, top));
 		}
+	}
+#endif
+
+	/// <summary>Slice 601: one more diagnostic line (the subscription flip's shelf and rebuild markers) to the hook log (Debug) and to layout-trace.log, so the iOS run sees it next to the [Layout] slow lines.</summary>
+	internal static void Note(string line)
+	{
+#if DEBUG
+		TestHookLog.Write(line);
+#endif
+		WriteFile(line);
 	}
 
 	// The first Attach creates the file with the started line, then the lines held until then.

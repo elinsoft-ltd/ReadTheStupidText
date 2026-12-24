@@ -55,9 +55,11 @@ public class NordicLanguageTests
 
         var readable = PackConstants.NaturallyReadable.Select(AppLanguages.Code).Order().ToList();
 
-        // Italian, Polish, Ukrainian and Turkish have no voice pack yet (Slice 664): their books ship premade audio, so they are not "naturally readable".
+        // Italian, Polish, Ukrainian, Korean, Hindi and Turkish have no voice pack yet (Slice 664): their books ship premade audio, so they are not "naturally readable".
         Assert.Equal(shipped, readable);
         Assert.DoesNotContain("it", readable);
+        Assert.DoesNotContain("ko", readable);
+        Assert.DoesNotContain("hi", readable);
         Assert.DoesNotContain("pl", readable);
         Assert.DoesNotContain("ro", readable);
         Assert.DoesNotContain("uk", readable);

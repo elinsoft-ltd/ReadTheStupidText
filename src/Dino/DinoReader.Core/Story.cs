@@ -171,6 +171,9 @@ public sealed record Story(
     /// the child's saved choice, else picture only when the pictures carry the words (<see cref="TextInPictures"/>), else picture and text.</summary>
     public ReadingMode Mode => HasPictures ? PreferredMode ?? (TextInPictures ? ReadingMode.PictureOnly : ReadingMode.PictureAndText) : ReadingMode.Text;
 
+    /// <summary>The offset in <see cref="Text"/> where each page starts: the real page boundaries (a blank line inside a page is a paragraph break, not a page turn).</summary>
+    public IReadOnlyList<int> PageStarts() => ScanLayout.PageStarts(Pages);
+
     public static string JoinPages(IEnumerable<StoryPage> pages) =>
         string.Join(PageSeparator, pages.Select(p => p.Text));
 

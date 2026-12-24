@@ -9,6 +9,9 @@ using Sirous.Reading.Domain.Reading;
 using Sirous.Reading.Mobile.Shared;
 using Sirous.Reading.Mobile.Shared.Crashes;
 using Sirous.Reading.Mobile.Shared.Testing;
+using BackgroundWork = Sirous.Reading.Application.BackgroundWork;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 
 namespace DinoReader.Testing;
 
@@ -73,7 +76,7 @@ internal static partial class DinoTestCommands
 	{
 		TestHookDispatcher.AppCommands = Run;
 		TestHookDispatcher.PastFirstRunSkip = () => (Microsoft.Maui.Controls.Application.Current as DinoApp)?.ClearPendingOnboarding() ?? true; // Slice 376 item 2
-		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, KeptKey, PriceKey, BuyKey, OfflineKey, TabKey, SecondsKey, SchemaKey, CompatibleKey, .. SoundPillHookPlan.LaunchKeys, .. PurchasesHookPlan.LaunchKeys];
+		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, KeptKey, PriceKey, BuyKey, OfflineKey, TabKey, SecondsKey, SchemaKey, CompatibleKey, PickKey, .. SoundPillHookPlan.LaunchKeys, .. PurchasesHookPlan.LaunchKeys];
 	}
 
 	private static string? Run(TestHookCommand command)
@@ -81,6 +84,11 @@ internal static partial class DinoTestCommands
 		if (command.Name == SetLanguageName)
 		{
 			return SetLanguage(command);
+		}
+
+		if (RunPackNoAsk(command) is { } packNoAsk)
+		{
+			return packNoAsk;
 		}
 
 		if (command.Name == DinoWaitHookPlan.Name)
@@ -163,6 +171,12 @@ internal static partial class DinoTestCommands
 		if (command.Name == FakePurchasesName)
 		{
 			_ = FakePurchasesAsync(command);
+			return StartedOutcome;
+		}
+
+		if (command.Name == PressBuyName)
+		{
+			BackgroundWork.Run(FallbackArea.Store, () => PressBuyAsync(command), FallbackReason.StoreFailed);
 			return StartedOutcome;
 		}
 
@@ -259,6 +273,11 @@ internal static partial class DinoTestCommands
 			return FoldStateHook(command);
 		}
 
+		if (command.Name == TextCardName)
+		{
+			return TextCardHook(command);
+		}
+
 		if (command.Name != Name)
 		{
 			return null;
@@ -338,7 +357,7 @@ internal static partial class DinoTestCommands
 
 			string key = BundledTranslations.Key(language);
 			string zip = await WriteFixturePackAsync(bookId, key, await FixtureTextsAsync(services, story, key, table), mismatch);
-			var pack = new AudioPackInfo(version, new FileInfo(zip).Length, "fixture");
+			var pack = new AudioPackInfo(version, new FileInfo(zip).Length, "fixture") { Schema = ThisReader };
 			AudioPackStore packs = services.GetRequiredService<AudioPackStore>();
 			await packs.RemoveAsync(bookId, key); // always replace: a pack left by an earlier run must never make this install "already installed"
 			PackInstall result = await packs.InstallAsync(bookId, key, pack, null, CancellationToken.None, new FixtureFetcher(zip));

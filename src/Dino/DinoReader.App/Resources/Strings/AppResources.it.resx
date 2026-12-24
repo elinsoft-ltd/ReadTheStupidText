@@ -264,8 +264,8 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} di {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Ancora niente</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Tocca per riprovare</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:inglese,fa:persiano,fr:francese,es:spagnolo,pt:portoghese,zh:cinese,ar:arabo,ru:russo,ja:giapponese,da:danese,fi:finlandese,sv:svedese,nb:norvegese,nl:olandese,de:tedesco,it:italiano,pl:polacco,ro:rumeno,tr:turco</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ro:RO,tr:TR</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:inglese,fa:persiano,fr:francese,es:spagnolo,pt:portoghese,zh:cinese,ar:arabo,ru:russo,ja:giapponese,da:danese,fi:finlandese,sv:svedese,nb:norvegese,nl:olandese,de:tedesco,it:italiano,pl:polacco,ko:coreano,ro:rumeno,tr:turco,hi:hindi</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: impossibile ottenere le parole.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Inizia a registrare</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Le pagine lunghe sono divise in parti, così le parole stanno sempre sullo schermo.</value></data>

@@ -37,3 +37,4 @@ Assert-Equal 'an empty problem is nothing' $false (Test-TcNothingToRelease '')
 
 if ($script:failed -gt 0) { Write-Host "$($script:failed) failure(s)"; exit 1 }
 Write-Host 'test-download-hold: all passed'
+exit 0

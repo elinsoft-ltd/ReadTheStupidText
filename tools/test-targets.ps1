@@ -117,7 +117,7 @@ $buildCommands = [ordered]@{
     'dino-windows' = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-windows10.0.19041.0 -p:IncludeAndroid=false -p:Platform=x64'
 }
 
-# Every group's command, in the list's own order: what an unknown file selects (the program's rule: unknown selects everything except a `manual` group, a check that needs a PC run, Slice 699 part C).
+# Every group's command, in the list's own order: what this script prints for an unknown file or a failed pick (everything except a `manual` group, a check that needs a PC run, Slice 699 part C). `test-map.mjs run` itself stops on an unknown file.
 function Get-AllTestCommands {
     $list = Get-Content -Raw -LiteralPath $testMapList | ConvertFrom-Json
     return @($list.groups.PSObject.Properties | Where-Object { $_.Value.command -and -not $_.Value.manual } | ForEach-Object { $_.Value.command })
@@ -156,8 +156,10 @@ function Invoke-Pick([string[]]$Changed) {
     $groups = @(); $unknown = @()
     foreach ($batch in $batches) {
         $json = & node $testMapScript pick --json --root $repoRoot --files $batch
-        if ($LASTEXITCODE -ne 0) { throw "exit code $LASTEXITCODE" }
-        $result = ($json | Out-String) | ConvertFrom-Json
+        $pickExit = $LASTEXITCODE
+        $result = if ($json) { ($json | Out-String) | ConvertFrom-Json }
+        # Exit 1 with files under `unknown` is an answer: those files have no line. Any other non-zero exit is a failed pick.
+        if ($pickExit -ne 0 -and -not ($pickExit -eq 1 -and $result.unknown)) { throw "exit code $pickExit" }
         $groups += @($result.groups | ForEach-Object { $_.group })
         $unknown += @($result.unknown)
     }

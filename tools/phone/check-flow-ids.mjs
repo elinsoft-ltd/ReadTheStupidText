@@ -35,14 +35,27 @@ function isCheckable(value) {
   return value.length > 0 && !REGEX_CHARS.test(value) && !value.includes(':') && !SENTINEL_ID.test(value);
 }
 
-/** Every `id:` / `text:` entry and every `- tapOn: Some text` scalar of a flow, with its line. A comment line gives nothing. */
+// Slice 703 C3: an absence check on an id no code defines can never fail, so ids under notVisible are looked up too. These ids may be absent from the code and still be checked for absence.
+export const ALLOWED_ABSENT_IDS = new Set([
+  // Removed on purpose; a flow asserts they stay gone.
+  'BookSheetEdit',
+  'OnboardingLanguage-en', 'OnboardingLanguage-sv',   // the listen step's language bar (Slice 418)
+  // Built by the code in a way idExists cannot follow ("FilterChip" + name, a CoverId constant + number).
+  'FilterChipKidsFavourite', 'FilterChipShortReads', 'NewBooksCover-4',
+]);
+
+/** Every `id:` / `text:` entry and every `- tapOn: Some text` scalar of a flow, with its line. A comment line gives nothing. Under notVisible only ids are kept, marked `absent`. */
 export function parseFlow(yamlText) {
   const entries = [];
   let negativeIndent = -1;
   yamlText.split(/\r?\n/).forEach((line, index) => {
     if (/^\s*#/.test(line) || !line.trim()) return;
     const indent = line.search(/\S/);
-    if (negativeIndent >= 0 && indent > negativeIndent) return;   // inside a notVisible block: the element is meant to be absent
+    if (negativeIndent >= 0 && indent > negativeIndent) {   // inside a notVisible block: a text is meant to be absent, an id must still exist
+      const absent = line.match(KEY_VALUE);
+      if (absent?.[1] === 'id') entries.push({ kind: 'id', value: unquote(absent[2]), line: index + 1, absent: true });
+      return;
+    }
     negativeIndent = -1;
     if (/^\s*(?:-\s*)?(?:notVisible|assertNotVisible):/.test(line)) { negativeIndent = indent; return; }
     const pair = line.match(KEY_VALUE);
@@ -95,6 +108,7 @@ export function checkFlow(yamlText, corpus) {
   let skipped = 0;
   for (const entry of parseFlow(yamlText)) {
     if (!isCheckable(entry.value)) { skipped++; continue; }
+    if (entry.absent && ALLOWED_ABSENT_IDS.has(entry.value)) continue;
     const found = entry.kind === 'id' ? idExists(entry.value, corpus) : textExists(entry.value, corpus);
     if (!found) missing.push(entry);
   }
@@ -156,7 +170,7 @@ export function run(argv, log = console.log) {
   let missingCount = 0;
   for (const flow of flows) {
     const { missing } = checkFlow(readFileSync(flow, 'utf8'), corpus);
-    for (const entry of missing) log(`MISSING ${relative(options.root, flow)}:${entry.line} ${entry.kind} '${entry.value}' is not in the app code or the test-store fixture`);
+    for (const entry of missing) log(`MISSING ${relative(options.root, flow)}:${entry.line} ${entry.absent ? 'notVisible ' : ''}${entry.kind} '${entry.value}' is not in the app code or the test-store fixture`);
     missingCount += missing.length;
   }
   log(`check-flow-ids: ${flows.length} flow(s), ${missingCount} missing`);

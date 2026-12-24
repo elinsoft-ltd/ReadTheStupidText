@@ -124,7 +124,7 @@ public sealed class LanguageCard : Border
 
 		var text = new FormattedString();
 		text.Spans.Add(new Span { Text = full[..at] });
-		text.Spans.Add(new Span { Text = shown, FontFamily = rtl ? DinoFonts.Persian : null });
+		text.Spans.Add(new Span { Text = shown, FontFamily = rtl ? DinoFonts.Persian : DinoReader.Core.Hangul.Contains(shown) ? DinoFonts.Korean : DinoReader.Core.Devanagari.Contains(shown) ? DinoFonts.Hindi : null });
 		text.Spans.Add(new Span { Text = full[(at + shown.Length)..] });
 		return text;
 	}

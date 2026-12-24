@@ -1,6 +1,8 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-23 (verdict: stays closed). Scheduled task `DinoPictureLessons`, read on this PC with `Get-ScheduledTaskInfo`: last run 2026-12-16 03:00 (result 0, before part C merged 2026-12-20), next run 2026-12-30 03:00, so the new pull step has not run yet. The primary checkout's `run.ps1`, which the task runs, has `Invoke-ContentPull`. The build-preview "$-patterns" item is done (E4). What is left is a Watch line, not slice work.*
+
 *Done 2026-12-21 (B5 closed by the owner's decision below; wave 2026-12-20).* Part A merged (#2302); part B merged (#2304; B5 open: its youtube half waits for PRs #2291-#2293); part C merged (#2303); part D merged (#2307); all merged 2026-12-20. Part E (small findings of A-D) merged as PR #2324 (90d259a6d) on 2026-12-21; E5 verified with a real picture. Slice stays in progress for B5 only.
 
 **Touches:** see each part.

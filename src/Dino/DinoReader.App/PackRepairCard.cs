@@ -119,7 +119,7 @@ public sealed class PackRepairCard : Border
 		{
 			_flag.SetLanguage(code);
 			_buttonLabel.Text = AppResources.Format(AppResources.Reading_ReadIn, switchToName ?? code);
-			_buttonLabel.FontFamily = DinoFonts.UiMediumForText(_buttonLabel.Text) == DinoFonts.Persian ? DinoFonts.Persian : DinoFonts.Ui;
+			_buttonLabel.FontFamily = DinoFonts.ForText(_buttonLabel.Text, DinoFonts.Ui);
 			SemanticProperties.SetDescription(_button, _buttonLabel.Text);
 		}
 	}

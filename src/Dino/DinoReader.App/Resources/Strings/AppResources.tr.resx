@@ -248,7 +248,7 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Henüz yok</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Yeniden denemek için dokunun</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:İngilizce,fa:Farsça,fr:Fransızca,es:İspanyolca,pt:Portekizce,zh:Çince,ar:Arapça,ru:Rusça,ja:Japonca,da:Danca,fi:Fince,sv:İsveççe,nb:Norveççe,nl:Felemenkçe,de:Almanca,it:İtalyanca,pl:Lehçe,uk:Ukraynaca,ro:Romence,tr:Türkçe</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:İngilizce,fa:Farsça,fr:Fransızca,es:İspanyolca,pt:Portekizce,zh:Çince,ar:Arapça,ru:Rusça,ja:Japonca,da:Danca,fi:Fince,sv:İsveççe,nb:Norveççe,nl:Felemenkçe,de:Almanca,it:İtalyanca,pl:Lehçe,uk:Ukraynaca,ko:Korece,ro:Romence,tr:Türkçe,hi:Hintçe</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: sözler alınamadı.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Kayda başla</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Uzun sayfalar bölümlere ayrılır, böylece sözler hep ekrana sığar.</value></data>
@@ -347,7 +347,7 @@
   <data name="Reading_ReadIn" xml:space="preserve"><value>Okuma dili: {0}</value></data>
   <data name="Reading_SoundFailed" xml:space="preserve"><value>{0} sesi alınamadı. Dino birazdan yeniden deneyecek.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>İnternet yok. Yazılar yine görünür, ses çevrimiçi olunca gelir.</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ro:RO,tr:TR</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Kitaplarınız güncelleniyor…</value></data>
   <data name="BackCover_StoryBy" xml:space="preserve"><value>Yazan: {0}</value></data>
   <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>Özgün hikâye: {0}</value></data>

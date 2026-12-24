@@ -1,0 +1,124 @@
+# Slice 672: iOS main-thread spans in a RELEASE simulator build (dinoreader-ios-sim.yml with release_spans=true). A Release build has no dino-test:// hooks and ignores launch arguments, so this flow drives the app by taps only:
+# the first run (skipped when already done), the REAL grown-up gate, the Store tab, then twice: Home, back to the app, and the Store tab again (the app locks the corner when it goes to the background, so the gate is passed again).
+# The numbers are not judged here: the job's "Layout trace lines" step prints the [Main] lines of layout-trace.log ([Main] activated, [Main] active-to-idle ms=, [Main] view=Store ..., [Main] stall ms= with its spans) and fails when there is no [Main] activated line.
+# FRESH SIMULATOR: run it alone (the default clean install). iOS only; no clearState; dinoreader-ios-sim.yml swaps the appId for the bundle id. No expect-log markers: they are read from logs that only a Debug build writes.
+appId: uk.sirous.dinoreader.dbg
+name: iOS Release spans, Store tab and two background returns
+---
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Step [1-5] of 5.*|Settings|Store"
+    timeout: 300000
+- runFlow:
+    when:
+      visible: ".*Step 1 of 5.*"
+    commands:
+      - tapOn:
+          text: "Continue"
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: ".*Step 2 of 5.*"
+          timeout: 60000
+      - tapOn:
+          id: OnboardingLanguagesContinue
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: ".*Step 3 of 5.*"
+          timeout: 60000
+      # One book (The Three Little Pigs) is already ticked and Continue needs two; the card order can differ, so the count label decides what else to tap.
+      - tapOn:
+          id: FirstBookCard-0
+          waitToSettleTimeoutMs: 300
+      # Card 0 was the ticked book and is now unticked: tick it again.
+      - runFlow:
+          when:
+            visible: "Pick 2 books to start"
+          commands:
+            - tapOn:
+                id: FirstBookCard-0
+                waitToSettleTimeoutMs: 300
+      - runFlow:
+          when:
+            visible: "Pick 1 more"
+          commands:
+            - tapOn:
+                id: FirstBookCard-1
+                waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: ".*2 picked.*"
+          timeout: 15000
+      - tapOn:
+          id: FirstBooksContinue
+          waitToSettleTimeoutMs: 300
+      # The first book downloads before step 4.
+      - extendedWaitUntil:
+          visible: ".*Step [4-5] of 5.*"
+          timeout: 300000
+      - repeat:
+          times: 45
+          while:
+            notVisible: ".*Step 5 of 5.*"
+          commands:
+            - tapOn:
+                id: OnboardingContinue
+                optional: true
+                waitToSettleTimeoutMs: 1500
+      - extendedWaitUntil:
+          visible: ".*Step 5 of 5.*"
+          timeout: 15000
+      - tapOn:
+          id: OnboardingSkipStep
+          waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 120000
+- runFlow:
+    file: helpers/pass-grown-up-gate-ios.yaml
+# A Release build shows the one-time menu tip over the shelf after the first unlock; its scrim would swallow the Store tap, so close it first.
+- extendedWaitUntil:
+    visible:
+      id: ShelfMenuTipGotIt
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: ShelfMenuTipGotIt
+    commands:
+      - tapOn:
+          id: ShelfMenuTipGotIt
+          waitToSettleTimeoutMs: 800
+# The tab bar by position (Store 50% across, 95% down): on the CI simulator the tab ids report COMPLETED without switching (runs 49655704929, 49667454904).
+- tapOn:
+    point: "50%,95%"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 60000
+- repeat:
+    times: 2
+    commands:
+      - pressKey: home
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: GalleryLock
+          timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - runFlow:
+          file: helpers/pass-grown-up-gate-ios.yaml
+      - tapOn:
+          point: "50%,95%"
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: StoreHome
+          timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 5000

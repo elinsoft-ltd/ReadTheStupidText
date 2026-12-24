@@ -1,6 +1,8 @@
 # Slice 635 — Feedback loop 2026-12-12-0955: store-guard, night-driver and store-product leftovers
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-23: item 39's timed live run is done. `docs/plan/unverified.md` (Slice 635) records it on 2026-12-16 (owner: "Submit the store-products job to the App Store now."): `store-products-local.mjs --apply --store apple` took about 25 s, no timeout. The owner line in `plan.md` *Outstanding work* is stale. The same run got HTTP 409 on the subscription group rename.*
+
 *Plan-cleanup check 2026-12-15 (unattended): verdict close. Every item is ticked; the last two open ones (19, 39) were owner steps, not own work: 19 is owned by Slice 640, 39 became an owner/Watch line.*
 
 Note (2026-12-15-0131 feedback loop): moved from `parked` back to `planned` so the next night retries. Park reason was: "outside: owner runs install.ps1 (item 19) and times one live Apple product apply (item 39); everything else ticked".

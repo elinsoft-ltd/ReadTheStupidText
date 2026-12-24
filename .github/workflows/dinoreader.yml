@@ -63,6 +63,9 @@ on:
       - '.github/workflows/dinoreader-ios.yml'
       - '.github/workflows/dinoreader-windows.yml'
       - '.github/workflows/dinoreader.yml'
+      - 'tools/dino/full-shelf-books.json'
+      - 'tools/dino/sound-words-test/apply_marks.py'
+      - 'tools/emulator/fold-profiles.json'
       - '!**/*.md'
   workflow_dispatch:
   workflow_call:
@@ -83,6 +86,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       dinotests: ${{ steps.pick.outputs.dinotests }}
+      dinotests_groups: ${{ steps.pick.outputs.dinotests_groups }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -96,6 +100,64 @@ jobs:
         run: |
           node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
           node .github/scripts/ship-targets.mjs --pick-outputs < "$RUNNER_TEMP/pick.json"
+
+  # Slice 726d: the tests that skip or return early on the Linux runner of `test` (Windows file locking, ffmpeg) and its Debug-only cases, on Windows in Debug.
+  # WindowsOnlyTestsGuardTests fails when a test file gets such a case and is not named here. Pull requests only; a release's gate is unchanged.
+  test-windows:
+    needs: select
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.dinotests == 'true') }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # PartTakePlaybackTests reads a book's story.md, so the same fetch as in `test`.
+      - name: Fetch the book files from the content store
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/audio/*/manifest.json
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      - name: Install ffmpeg
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Run the Windows-only Dino tests
+        shell: bash
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+        run: >-
+          dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj
+          --filter-class "DinoReader.Tests.AudioPackStoreTests"
+          --filter-class "DinoReader.Tests.HighResStateFileTests"
+          --filter-class "DinoReader.Tests.LibraryHardeningTests"
+          --filter-class "DinoReader.Tests.ListenTrackTests"
+          --filter-class "DinoReader.Tests.OldVoicePacksTests"
+          --filter-class "DinoReader.Tests.OwnBooksCleanupTests"
+          --filter-class "DinoReader.Tests.PartTakePlaybackTests"
+
+  # Slice 726d: the job the Dino test groups of .claude/test-map.json name: green only when `test` and `test-windows` both passed. Skipped when `test` did not run,
+  # so the PC then runs the group.
+  suite:
+    needs: [test, test-windows]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both Dino test jobs passed
+        env:
+          TEST: ${{ needs.test.result }}
+          WINDOWS: ${{ needs.test-windows.result }}
+        run: test "$TEST" = success && test "$WINDOWS" = success
 
   test:
     needs: select
@@ -123,12 +185,23 @@ jobs:
           r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
 
       # Slice 675: one test runs `BookBuilder check` itself, so it reads each book's version on main from the content store and needs the read key too.
+      # Slice 699 part F: the whole project, unless a successful `select` named narrower groups (fail closed: a release, a hand run and a red `select` run it all).
       - name: Run Dino Reader core tests
+        if: needs.select.result != 'success' || needs.select.outputs.dinotests_groups == ''
         env:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
         run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release
+
+      - name: Run the picked Dino test groups
+        if: needs.select.result == 'success' && needs.select.outputs.dinotests_groups != ''
+        env:
+          TEST_GROUPS: ${{ needs.select.outputs.dinotests_groups }}
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+        run: node .github/scripts/ship-targets.mjs --run-groups dinotests
 
       # Slice 157: a book changed without a version bump, or a committed starter is stale, fails here.
       # Slice 675: `check` reads a book's version on main through `content.mjs show` (the read key below; node and its packages are set up by the step above) once the merge base no longer tracks content/dino.

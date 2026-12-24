@@ -344,12 +344,11 @@ public class ReadingModesTests
     }
 
     [Fact]
-    public void A_drafts_picture_only_choice_survives_a_save_without_pictures_and_applies_again_when_they_return()
+    public void A_picture_only_choice_survives_a_save_without_pictures_and_applies_again_when_they_return()
     {
         var withPictures = Make([new StoryPage("a", "page-01.jpg")], ReadingMode.PictureOnly);
-        var draft = new StoryDraft(withPictures);
 
-        Story noPictures = draft.Current with { Pages = [new StoryPage("a", null)] };
+        Story noPictures = withPictures with { Pages = [new StoryPage("a", null)] };
         Assert.Equal(ReadingMode.Text, noPictures.Mode);
 
         Assert.Equal(ReadingMode.PictureOnly, (noPictures with { Pages = withPictures.Pages }).Mode);
@@ -418,6 +417,21 @@ public class ReadingModesTests
         Assert.All(pieces, p => Assert.Equal(p.TextStart, p.Segment.SourceStart));
         Assert.Equal(text.Length, pieces[^1].Segment.SourceEnd);
         Assert.All(pieces, p => Assert.Equal(p.Segment.Text, text.Substring(p.TextStart, p.Segment.Text.Length)));
+    }
+
+    // Slice 695 review finding 3: a piece that runs over a real page turn is cut at the page start; a paragraph break inside a page is not a cut.
+    [Fact]
+    public void A_page_start_cuts_a_piece_but_a_paragraph_break_inside_a_page_does_not()
+    {
+        string text = "Said Freddy, no\n\nI know\n\nmore";
+        Segment whole = new(SegmentKind.Narration, text, 0, text.Length);
+        IReadOnlyList<SentenceSpan> one = [new SentenceSpan(0, text.Length)];
+
+        IReadOnlyList<SplitSegment> turned = SegmentSentenceSplitter.Split([whole], text, one, [0, text.IndexOf("I know", StringComparison.Ordinal)]);
+        IReadOnlyList<SplitSegment> paragraphs = SegmentSentenceSplitter.Split([whole], text, one, [0]);
+
+        Assert.Equal(["Said Freddy, no", "I know\n\nmore"], turned.Select(p => p.Segment.Text));
+        Assert.Single(paragraphs);
     }
 
     [Fact]
@@ -585,19 +599,6 @@ public class ReadingModesTests
         Assert.Equal(new SkipPlan(9, true), SkipPlanner.Plan(9, 1, 10, true));
         Assert.Equal(new SkipPlan(0, false), SkipPlanner.Plan(-1, 0, 10, false));
         Assert.Equal(new SkipPlan(-1, false), SkipPlanner.Plan(0, 1, 0, true));
-    }
-
-    [Fact]
-    public void MarkingPicturesAsPages_OpensPictureOnly_UnlessAChoiceWasMade()
-    {
-        Story story = Story.NewOwnBook(Guid.NewGuid().ToString("N"), "en", DateTimeOffset.UnixEpoch, 0);
-        var draft = new StoryDraft(story);
-        draft.MarkPicturesAsPages();
-        Assert.Equal(ReadingMode.PictureOnly, draft.Current.PreferredMode);
-
-        var chosen = new StoryDraft(story with { PreferredMode = ReadingMode.Text });
-        chosen.MarkPicturesAsPages();
-        Assert.Equal(ReadingMode.Text, chosen.Current.PreferredMode);
     }
 
     private static Story Make(IReadOnlyList<StoryPage> pages, ReadingMode? mode) =>

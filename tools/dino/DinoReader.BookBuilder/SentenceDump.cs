@@ -131,7 +131,7 @@ internal static class SentenceDump
             return (translated, source, source.Select(p => StorySentences.IndexAt(spans, p.Segment.SourceStart)).ToList());
         }
 
-        return (SpeakerFirst.Join(translated, key, story.Language, story.Text, spans), SpeakerFirst.JoinedSourceOrder(source, key, story.Text, spans), SpeakerFirst.HighlightSentences(source, key, story.Text, spans));
+        return (SpeakerFirst.Join(translated, key, story.Language, story.Text, spans, story.PageStarts()), SpeakerFirst.JoinedSourceOrder(source, key, story.Text, spans, story.PageStarts()), SpeakerFirst.HighlightSentences(source, key, story.Text, spans, story.PageStarts()));
     }
 
     private static string? SpeakerName(Story story, string? id) =>

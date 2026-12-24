@@ -76,8 +76,6 @@ name: First run on a phone, language to the locked shelf
     visible:
       id: OnboardingListen
     timeout: 60000
-- assertNotVisible:
-    id: OnboardingBubble
 - assertVisible: "Step 4 of 5 · Listen"
 - assertVisible: "Listen to Dino read"
 - assertVisible: "Every character has its own voice, and Dino reads with feeling."

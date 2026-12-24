@@ -37,6 +37,8 @@ Add a row when you publish a page and update it when its book merges (same PR as
 ## Steps
 
 1. **Worktree** from `origin/main`: `feat/dino-farsi-marks-<stem>` in `D:\ReadTheStupidText-worktrees\fa-marks-<stem>`.
+   First `npm ci --prefix tools/dino/content --ignore-scripts`, then `node tools/dino/content/content.mjs pull --own --dir content/dino`:
+   this review writes book files, and the plain pull only links to shared, read-only books (Slice 727).
    Book text: `content/dino/<stem>/translations/fa.json`. Order: starters first, then store books.
 2. **Page.** Copy the newest page above (read it with the Artifact tool), change only the title, publish it as a new artifact
    with `capabilities {"assets":{}, "db":{"rules":[{"path":"words","write":"admin"},{"path":"pages","write":"admin"}]}, "user":{}}`.

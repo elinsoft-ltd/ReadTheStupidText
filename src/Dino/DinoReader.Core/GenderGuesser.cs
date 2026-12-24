@@ -26,10 +26,13 @@ public sealed class GenderGuesser
 
     internal Gender Guess(string name, StoryNames story)
     {
+        if (story.Hindi is { } hindi) return hindi.GenderOf(name);
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Select(w => w.TrimEnd('.')).ToArray();
         if (words.Length == 0) return Gender.Unknown;
         var byTitle = FromTitle(words[0]);
+        // A Korean title follows the name (토끼 할머니).
+        if (byTitle == Gender.Unknown && _rules.NameSuffix.Length > 0) byTitle = FromTitle(words[^1]);
         if (byTitle != Gender.Unknown) return byTitle;
         var byName = FromFirstName(words.SkipWhile(IsTitle).ToArray());
         if (byName != Gender.Unknown) return byName;

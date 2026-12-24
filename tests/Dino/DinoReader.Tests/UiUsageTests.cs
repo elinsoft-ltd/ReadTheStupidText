@@ -90,10 +90,10 @@ public sealed class UiUsageTests
     }
 
     [Fact]
-    public void The_app_language_setting_takes_exactly_the_twenty_app_languages()
+    public void The_app_language_setting_takes_exactly_the_twenty_two_app_languages()
     {
         Assert.Equal(UiLanguage.Supported, UiSettings.Values[UiSettings.AppLanguage]);
-        Assert.Equal(20, UiSettings.Values[UiSettings.AppLanguage].Count);
+        Assert.Equal(22,UiSettings.Values[UiSettings.AppLanguage].Count);
     }
 
     [Fact]

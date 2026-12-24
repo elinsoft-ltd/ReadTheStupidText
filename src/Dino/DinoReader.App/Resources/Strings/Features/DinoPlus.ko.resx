@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DinoPlus_Button" xml:space="preserve"><value>Dino Plus로 모든 책 보기</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Dino Plus로 스토어의 모든 책을</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>모든 책 읽고 듣기</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>새 책은 나오자마자</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>언제든지 해지</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>가장 알뜰해요</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>연간</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>1년에 한 번 결제</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>월간</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>매월 결제</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>계속</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>복원</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>가격을 불러오지 못했어요. 인터넷을 확인하고 다시 해 보세요.</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>다시 시도</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>가격을 불러오는 중</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>뒤로</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Dino Plus 회원이에요</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>스토어의 모든 책이 포함돼 있어요.</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>요금제</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>갱신일</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>포함된 책</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>전부, 새 책까지</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>App Store에서 관리</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Google Play에서 관리</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Microsoft Store에서 관리</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>닫기</value></data>
+</root>

@@ -80,24 +80,4 @@ public class ReadingChoicesTests
         Assert.Equal(ReadingMode.PictureAndText, ReadingLayoutRules.Offered(ReadingMode.PictureAndText, true));
         Assert.Equal(ReadingMode.Text, ReadingLayoutRules.Offered(ReadingMode.Text, false));
     }
-
-    [Fact]
-    public void Wizard_buttons_follow_the_step()
-    {
-        Assert.False(WizardSteps.ShowsBack(WizardSteps.Pages));
-        Assert.True(WizardSteps.ShowsBack(WizardSteps.Cover));
-        Assert.Equal(2, WizardSteps.NextColumnSpan(WizardSteps.Pages));
-        Assert.Equal(1, WizardSteps.NextColumnSpan(WizardSteps.Text));
-        Assert.Equal(NextAction.GoToCover, WizardSteps.NextActionFor(WizardSteps.Pages));
-        Assert.Equal(NextAction.Next, WizardSteps.NextActionFor(WizardSteps.Cover));
-        Assert.Equal(NextAction.Save, WizardSteps.NextActionFor(WizardSteps.Text));
-    }
-
-    [Fact]
-    public void Next_on_the_first_step_needs_a_page()
-    {
-        Assert.False(WizardSteps.NextEnabled(WizardSteps.Pages, 0));
-        Assert.True(WizardSteps.NextEnabled(WizardSteps.Pages, 1));
-        Assert.True(WizardSteps.NextEnabled(WizardSteps.Cover, 0));
-    }
 }

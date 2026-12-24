@@ -264,7 +264,7 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} z {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Jeszcze nic</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Stuknij, by spróbować ponownie</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:angielski,fa:perski,fr:francuski,es:hiszpański,pt:portugalski,zh:chiński,ar:arabski,ru:rosyjski,ja:japoński,da:duński,fi:fiński,sv:szwedzki,nb:norweski,nl:niderlandzki,de:niemiecki,it:włoski,pl:polski,uk:ukraiński,ro:rumuński,tr:turecki</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:angielski,fa:perski,fr:francuski,es:hiszpański,pt:portugalski,zh:chiński,ar:arabski,ru:rosyjski,ja:japoński,da:duński,fi:fiński,sv:szwedzki,nb:norweski,nl:niderlandzki,de:niemiecki,it:włoski,pl:polski,uk:ukraiński,ko:koreański,ro:rumuński,tr:turecki,hi:hindi</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: nie udało się pobrać słów.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Zacznij nagrywać</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Długie strony są podzielone na części, by słowa zawsze mieściły się na ekranie.</value></data>
@@ -370,7 +370,7 @@
   <data name="Reading_ReadIn" xml:space="preserve"><value>Czytane po: {0}</value></data>
   <data name="Reading_SoundFailed" xml:space="preserve"><value>Nie udało się pobrać dźwięku ({0}). Dino wkrótce spróbuje ponownie.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Brak internetu. Słowa nadal się pokazują, a dźwięk pojawi się, gdy wrócisz do sieci.</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ro:RO,tr:TR</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
   <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Aktualizuję Twoje książki…</value></data>
   <!-- /Slice 181 -->

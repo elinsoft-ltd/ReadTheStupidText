@@ -20,6 +20,7 @@ import { CONTENT_ROOT, FILES_LIST_NAME, PRIVATE_REPO, assertLowerCaseExtension, 
 import { lockFileOf, writeLock } from './lock.mjs';
 import { PRIVATE_REPO_URL, placedOf } from './pull.mjs';
 import { PLACED_RECORD, PUSH_RECORD, assertCloneOf, clearRecord, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
+import { assertNotShared } from './shared.mjs';
 import { createR2Client } from './store.mjs';
 import { closeOlderOfSlice, ensureSliceLine, realGh, resolveSliceId, sliceLine } from './supersede.mjs';
 import { publishText } from './textindex.mjs';
@@ -213,6 +214,7 @@ export async function runPush(options, deps = {}, write) {
     if (!options.values.dir) throw new Error('push needs --dir <the pulled folder>');
     if (options.values.slice !== undefined) resolveSliceId(options.values.slice, null); // a malformed --slice is refused before anything is uploaded, committed or pushed
     const dir = resolve(options.values.dir);
+    assertNotShared(dir, 'push');
     assertCloneOf(dir, options.values['repo-url'] ?? PRIVATE_REPO_URL);
     const lockFile = options.flags.has('dry-run') ? null : lockFileOf(options);
     const skipped = [];

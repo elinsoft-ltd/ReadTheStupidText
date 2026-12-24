@@ -1,6 +1,8 @@
 ### Slice 641 — Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-23: the minimum-version Watch has fired for Windows. The Microsoft catalog lists 1.149.11 (changed 2026-12-23T14:22Z), while `/api/app-config` still has `windows.minVersion` 1.136.3 (android and ios 1.140.4). Raising it to 1.136.13 or higher is the owner's step (owner, 2026-12-13: "I will increase teh min version").*
+
 *Built 2026-12-14, merged as PR #2016 (30f8b37f9); Android emulator flows and the iOS simulator flow passed, real phone not run.*
 
 **Touches:** `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `tools/dino/DinoReader.BookBuilder/**`, `tools/dino/reader-schema/` (new), `worker/**`, `.github/scripts/check-reader-schema.mjs` (new), `.github/scripts/check-reader-schema.test.mjs` (new), `.github/workflows/tests.yml`, `.github/workflows/pr-gate.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/dino-store.yml`, `.claude/skills/reader-schema-bump/SKILL.md` (new), `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`

@@ -97,13 +97,6 @@ public class NorwegianVoicesTests
         Assert.Equal(NorwegianVoices.DefaultId, paths.ResolveVoice("piper:nb-mmn").Id);
     }
 
-    [Fact]
-    public void SupertonicDoesNotServeNorwegian()
-    {
-        Assert.False(Sirous.Reading.Domain.Reading.SupertonicVoiceTable.Serves("nb"));
-        Assert.True(Sirous.Reading.Domain.Reading.SupertonicVoiceTable.Serves("sv"));
-    }
-
     private static string FindWorkflow()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

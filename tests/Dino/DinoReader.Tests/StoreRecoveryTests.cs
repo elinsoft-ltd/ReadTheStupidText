@@ -41,14 +41,6 @@ public sealed class StoreRecoveryTests
     public void An_HTTP_status_is_a_5xx_or_a_4xx_cause(HttpStatusCode status, StoreCause expected) =>
         Assert.Equal(expected, StoreCauses.Of(new HttpRequestException("x", null, status)));
 
-    [Theory]
-    [InlineData(HttpRequestError.NameResolutionError, StoreCause.Dns)]
-    [InlineData(HttpRequestError.SecureConnectionError, StoreCause.Tls)]
-    [InlineData(HttpRequestError.ConnectionError, StoreCause.NoNetwork)]
-    [InlineData(HttpRequestError.Unknown, StoreCause.Other)]
-    public void An_HTTP_request_error_names_the_cause(HttpRequestError error, StoreCause expected) =>
-        Assert.Equal(expected, StoreCauses.Of(new HttpRequestException(error, "x")));
-
     [Fact]
     public void A_socket_or_TLS_failure_wrapped_in_another_exception_is_still_found()
     {

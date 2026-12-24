@@ -24,6 +24,15 @@ on:
       - 'src/**/*.csproj'
       - 'src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs'
       - 'tools/dino/sound-words-test/requirements.txt'
+      # Slice 726d: the rest of what .claude/test-map.json sends to scripts-node, so GitHub's pass covers them.
+      - 'tools/dino/content/**'
+      - '.claude/store-writes.json'
+      - '.gitattributes'
+      - 'Directory.Build.props'
+      - 'GitVersion.yml'
+      - 'GitVersion.dino.yml'
+      - '.github/actions/dino-content/**'
+      - '.github/dependabot.yml'
       - '!**/*.md'
   workflow_dispatch:
 

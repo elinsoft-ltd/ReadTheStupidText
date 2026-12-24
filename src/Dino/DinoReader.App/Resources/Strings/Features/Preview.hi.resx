@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Preview_Button" xml:space="preserve"><value>2 पन्ने मुफ़्त सुनें</value></data>
+  <data name="Preview_Chip" xml:space="preserve"><value>मुफ़्त झलक · {0} / {1}</value></data>
+  <data name="Preview_EndTitle" xml:space="preserve"><value>आगे क्या होगा?</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>“{0}” किताब का मुफ़्त हिस्सा यहीं तक था।</value></data>
+  <data name="Preview_Buy" xml:space="preserve"><value>पूरी किताब खरीदें · {0}</value></data>
+  <data name="Preview_BuyNoPrice" xml:space="preserve"><value>पूरी किताब खरीदें</value></data>
+  <data name="Preview_Back" xml:space="preserve"><value>स्टोर पर वापस</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>बंद करें</value></data>
+  <data name="Preview_Waiting" xml:space="preserve"><value>मुफ़्त झलक आ रही है</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>मुफ़्त झलक नहीं आ सकी। इंटरनेट जाँचकर फिर कोशिश करें।</value></data>
+</root>

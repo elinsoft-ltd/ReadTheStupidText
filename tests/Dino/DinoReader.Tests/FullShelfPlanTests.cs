@@ -82,6 +82,21 @@ public class FullShelfPlanTests
     }
 
     [Fact]
+    public void Every_shelf_book_stays_readable_after_its_download_records_it_as_not_bought()
+    {
+        var records = new Dictionary<string, BookUnlock> { ["test-book"] = BookUnlock.FromBefore };
+
+        FullShelfPlan.RecordAsBought(["test-book"], (id, now) => records[id] = BookUnlockRecords.Merge(records.TryGetValue(id, out BookUnlock held) ? held : null, now));
+        foreach (string id in FullShelfPlan.BookIds) // the download's own record comes after
+        {
+            records[id] = BookUnlockRecords.Merge(records[id], BookUnlock.FromBefore);
+        }
+
+        Assert.Equal(FullShelfPlan.BookIds.Count + 1, records.Count);
+        Assert.All(records.Values, recorded => Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(true, true, recorded, false, false, true)));
+    }
+
+    [Fact]
     public void An_empty_list_plans_nothing_to_download()
     {
         FullShelfPlan plan = FullShelfPlan.For([], ["x"]);

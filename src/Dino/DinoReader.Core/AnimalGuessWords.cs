@@ -50,6 +50,29 @@ internal static class AnimalGuessWords
         (AnimalKind.Rabbit, "iepuri iepurii iepurași iepurașii"),
         (AnimalKind.Bear, "urși urșii ursuleți ursuleții ursoaice ursoaicele"));
 
+    // Hindi plurals change the vowel sign at the end (बिल्ली, बिल्लियाँ). The -े form of a masculine word (कुत्ते) is also its singular before a postposition,
+    // so it is left out: it is an entry name in AnimalSoundTables and describes one animal.
+    private static readonly IReadOnlyDictionary<string, AnimalKind> HindiPlurals = PluralsOf(
+        (AnimalKind.Owl, "उल्लुओं"),
+        (AnimalKind.Rooster, "मुर्गों"),
+        (AnimalKind.Goat, "बकरियाँ बकरियां बकरियों बकरों मेमनों"),
+        (AnimalKind.Sheep, "भेड़ें भेड़ों"),
+        (AnimalKind.Cow, "गायें गायों बछड़ों बैलों"),
+        (AnimalKind.Cat, "बिल्लियाँ बिल्लियां बिल्लियों"),
+        (AnimalKind.Dog, "कुत्तों पिल्लों"),
+        (AnimalKind.Duck, "बत्तखें बत्तखों बतखें बतखों"),
+        (AnimalKind.Pig, "सूअरों सुअरों"),
+        (AnimalKind.Hen, "मुर्गियाँ मुर्गियां मुर्गियों चूज़ों"),
+        (AnimalKind.Horse, "घोड़ों"),
+        (AnimalKind.Frog, "मेंढकों मेढकों"),
+        (AnimalKind.Mouse, "चूहों"),
+        (AnimalKind.Lion, "शेरों"),
+        (AnimalKind.Bee, "मधुमक्खियाँ मधुमक्खियां मधुमक्खियों भौंरों"),
+        (AnimalKind.Wolf, "भेड़ियों"),
+        (AnimalKind.Bird, "चिड़ियाँ चिड़ियां चिड़ियों पक्षियों पंछियों"),
+        (AnimalKind.Rabbit, "खरगोशों"),
+        (AnimalKind.Bear, "भालुओं"));
+
     // The word sets are built once per language: the guess runs on every cast render and story analysis.
     private static readonly ConcurrentDictionary<AppLanguage, HashSet<string>> LinkSets = new();
     private static readonly ConcurrentDictionary<AppLanguage, HashSet<string>> CueSets = new();
@@ -70,6 +93,7 @@ internal static class AnimalGuessWords
             AppLanguage.German => GermanEndings,
             // Its plurals are listed (RomanianPlurals); an ending would only find other words ("porcar", a swineherd).
             AppLanguage.Romanian => [],
+            AppLanguage.Hindi => [], // listed too (HindiPlurals)
             AppLanguage.Turkish => TurkishEndings,
             _ => OtherEndings,
         };
@@ -81,13 +105,14 @@ internal static class AnimalGuessWords
         return Which(language) == AppLanguage.English;
     }
 
-    /// <summary>The plural forms of <paramref name="language"/> that carry no ending, with their animal (English and Romanian).</summary>
+    /// <summary>The plural forms of <paramref name="language"/> that carry no ending, with their animal (English, Romanian and Hindi).</summary>
     public static IReadOnlyDictionary<string, AnimalKind> IrregularPlurals(string? language)
     {
         return Which(language) switch
         {
             AppLanguage.English => EnglishIrregularPlurals,
             AppLanguage.Romanian => RomanianPlurals,
+            AppLanguage.Hindi => HindiPlurals,
             _ => NoIrregularPlurals,
         };
     }
@@ -111,8 +136,10 @@ internal static class AnimalGuessWords
             AppLanguage.Italian => "il lo la i gli le l un uno una chiamato chiamata",
             AppLanguage.Polish => "zwany zwana zwane o imieniu",
             AppLanguage.Ukrainian => "званий звана зване називався називалася",
+            AppLanguage.Korean => "라는 이라는",
             AppLanguage.Romanian => "un o numit numită",
             AppLanguage.Turkish => "bir adlı isimli",
+            AppLanguage.Hindi => "नाम नामक",
             AppLanguage.Danish => "en et den det kaldet",
             AppLanguage.Swedish => "en ett den det kallad",
             AppLanguage.Norwegian => "en et den det kalt",
@@ -134,8 +161,10 @@ internal static class AnimalGuessWords
             AppLanguage.Italian => "chiamati chiamate chiamavano erano sono nomi",
             AppLanguage.Polish => "nazywali nazywały nazywano zwani zwane byli były są imiona imionami",
             AppLanguage.Ukrainian => "звані називалися називались були є імена",
+            AppLanguage.Korean => "이름은 이름이 이름을",
             AppLanguage.Romanian => "numiți numite chemau erau sunt nume",
             AppLanguage.Turkish => "adları isimleri adlarıydı isimleriydi",
+            AppLanguage.Hindi => "नाम थे थीं",
             AppLanguage.Danish => "hed hedder kaldet var navne",
             AppLanguage.Swedish => "hette heter kallade var namn",
             AppLanguage.Norwegian => "het heter kalt var navn",
@@ -157,8 +186,10 @@ internal static class AnimalGuessWords
             AppLanguage.Italian => "e ed o oppure",
             AppLanguage.Polish => "i oraz a lub albo",
             AppLanguage.Ukrainian => "і й та або чи",
+            AppLanguage.Korean => "그리고 와 과 또는 하고",
             AppLanguage.Romanian => "și iar sau ori",
             AppLanguage.Turkish => "ve veya ile ya",
+            AppLanguage.Hindi => "और या व तथा",
             AppLanguage.Danish => "og eller",
             AppLanguage.Swedish => "och eller",
             AppLanguage.Norwegian => "og eller",
@@ -180,8 +211,10 @@ internal static class AnimalGuessWords
             AppLanguage.Italian => "vicino con senza di del della in su sotto per contro accanto",
             AppLanguage.Polish => "obok blisko z ze bez od w we na pod nad przez dla przeciw koło przy",
             AppLanguage.Ukrainian => "біля з із зі без в у на під над для проти поруч",
+            AppLanguage.Korean => "옆에 곁에 함께 없이 위에 아래 앞에 뒤에",
             AppLanguage.Romanian => "lângă aproape cu fără de din în pe sub la pentru contra spre",
             AppLanguage.Turkish => "yanında yakınında ile için gibi karşı üstünde altında içinde",
+            AppLanguage.Hindi => "पास साथ बिना में पर से को नीचे सामने ऊपर पीछे",
             AppLanguage.Danish => "ved med uden af i på under af for mod nær",
             AppLanguage.Swedish => "vid med utan av i på under av för mot nära",
             AppLanguage.Norwegian => "ved med uten av i på under for mot nær",

@@ -92,7 +92,7 @@ function Get-ShotKey([string]$FileName, [string]$App, [string]$Form) {
 # Pure: the caption key of a shot key: an extra file of the same screen in another language (4-language-ja) uses the caption of its screen (4-language).
 function Get-CaptionKey([string]$ShotKey) { return ($ShotKey -replace '^(\d+-[a-z]+)-[a-z]{2}$', '$1') }
 
-# Pure: the status bar and navigation bar heights of a form's raw shots, from <raw folder>/frame-info.json when it exists, else the form's defaults.
+# Pure: what to cut off a form's raw shots at the top (Get-TopCut of the status bar height) and at the bottom (the navigation bar height); the heights are <raw folder>/frame-info.json's when it exists, else the form's defaults.
 function Get-FrameBars([string]$RawDir, [string]$Form) {
     $spec = Get-FrameSpec $Form
     $bars = @{ StatusPx = $spec.StatusPx; NavPx = $spec.NavPx }
@@ -102,12 +102,13 @@ function Get-FrameBars([string]$RawDir, [string]$Form) {
         if ($null -ne $info.statusBarPx) { $bars.StatusPx = [int]$info.statusBarPx }
         if ($null -ne $info.navBarPx) { $bars.NavPx = [int]$info.navBarPx }
     }
+    $bars.StatusPx = Get-TopCut $spec $bars.StatusPx
     return $bars
 }
 
 $script:PrivateFonts = $null
 $CyrillicLangs = @('ru', 'pl', 'ro', 'tr', 'uk') # pl, ro, tr: Fredoka has no Latin Extended (ą, ż, ł, ș, ț, ğ, ş...), so Polish, Romanian and Turkish use Andika too (Slice 664 B3, E, F3)
-$SystemFonts = @{ 'ja' = 'Yu Gothic UI Semibold'; 'zh' = 'Microsoft YaHei UI' }
+$SystemFonts = @{ 'ja' = 'Yu Gothic UI Semibold'; 'zh' = 'Microsoft YaHei UI'; 'ko' = 'Malgun Gothic'; 'hi' = 'Nirmala UI' }
 
 # Pure: the app font file (in Resources/Fonts) a language's captions use. Fredoka has no Cyrillic, so Russian uses Andika, the app's reading font.
 function Get-CaptionFontFile([string]$Lang) {

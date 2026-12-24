@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>재생목록</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>어른이 이야기를 고르면 Dino가 차례로 읽어 줘요.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>배경 음악 목록</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>휴대전화 잠금 화면에 표시</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>끄면 잠금 화면에 아무것도 표시하지 않고 재생해요</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>기본</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>책장의 모든 책</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>모든 책을 책장 순서대로</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>책 {0}권</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>책 1권</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0}권 건너뜀</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>음악 켬</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>음악 끔</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>약 {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0}분</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0}시간 {1}분</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>지금 재생할 것이 없어요</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>{0} 재생</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>새 재생목록</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>재생목록 수정</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>이름</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>배경 음악</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>이 이야기들에 내 음악 목록을 함께 틀어요</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>이 순서대로 읽기</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{1}권 중 {0}권 재생</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>지금 책장에 없어요 · 건너뜀</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>책장에서 책 추가</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>책장의 모든 책이 이미 이 재생목록에 있어요</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>재생목록 저장</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>재생목록 삭제</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>‘{0}’ 재생목록을 삭제할까요?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>{0} 빼기</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>{0} 옮기기</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>뒤로</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>재생목록으로 돌아가기</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>이전 이야기</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>다음 이야기</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · 이야기 {1} / {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>잠금 해제 · {0}초 후 잠겨요</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>취소</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>이 재생목록은 책장을 저절로 따라가요. 음악만 바꿀 수 있어요.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>재생목록을 저장하지 못했어요. 잠시 후 다시 해 보세요.</value></data>
+</root>

@@ -34,7 +34,7 @@ export const STORE_FILTERS = ["none", "age", "author", "age+author"] as const;
 export const OWN_BOOK_KINDS = ["photo", "pdf", "scan", "typed", "docx", "txt", "mixed", "restore"] as const;
 export const PAGE_BUCKETS = ["1", "2-5", "6-10", "11+"] as const;
 // The app's supported reading languages (UiLanguage.Supported in DinoReader.Core); UsageEventTests fails when this list and the app's drift apart.
-export const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ro", "tr"] as const;
+export const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ro", "tr", "ko", "hi"] as const;
 export const VOICE_CHANGES = ["character_voice", "flavour", "narrator"] as const;
 /** The waits the phone apps' overlay can show (WaitStage in the app, Slice 148); both products count them, and a test keeps this list and the app's `UsageWaitStage` the same. */
 export const WAIT_STAGES = ["preparing_voice", "stalled", "downloading_model", "translating", "reading_pictures", "saving", "getting_file", "getting_quick_file"] as const;
@@ -112,6 +112,8 @@ export const FALLBACK_REASONS = [
   "own_books_cleanup_failed", "own_book_delete_failed", "backup_book_unapplied",
   // Slice 647: a paid book's Buy asked the store for the book's own product and the ask failed
   "buy_ask_failed",
+  // Slice 721: Google Play refused to acknowledge a paid purchase (its code is the row's `deviceCount`); the app tries again at the next store read
+  "acknowledge_failed",
 ] as const;
 // Slice 425: the reasons whose detail may carry a third part, the store book's catalogue id ("library:story_empty:<id>"); every other reason takes exactly two parts.
 export const FALLBACK_BOOK_AREA = "library";
@@ -126,8 +128,9 @@ export const FALLBACK_GROUP_PATTERN = /^[a-z0-9_]{1,24}(\+[a-z0-9_]{1,24}){0,3}$
 export const PRICES_SHOWN_SOURCES = ["live", "saved"] as const;
 export const PRICES_MAX_TRY = 9;
 export const PRICES_MAX_CODE = 1_000_000;
-// Slice 565: the one fallback that carries the store's own error number, as the row's `deviceCount` (double4, "store_code" in the docs; -1 for none). Any other fallback's `deviceCount` is dropped.
-export const FALLBACK_STORE_CODE_DETAIL = "store:billing_error";
+// Slice 565: the fallbacks that carry the store's own error number, as the row's `deviceCount` (double4, "store_code" in the docs; -1 for none). Any other fallback's `deviceCount` is dropped.
+// Slice 721: store:acknowledge_failed too (StoreCodes.Carries in Sirous.Reading.Application).
+export const FALLBACK_STORE_CODE_DETAILS = ["store:billing_error", "store:acknowledge_failed"] as const;
 export const MAX_COUNT = 1_000_000;
 export const MAX_SECONDS = 86_400;
 export const NO_COUNT = -1;
@@ -135,7 +138,9 @@ export const NO_COUNT = -1;
 // Slice 641: "skipped_schema:<app reader schema>:<book's reader schema>", an update the app cannot read.
 export const BOOK_UPDATE_RESULTS = ["staged", "updated", "skipped_edited", "failed", "skipped_schema"] as const;
 export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
-export const AUDIO_PACK_OUTCOMES = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled"] as const;
+export const AUDIO_PACK_OUTCOMES = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"] as const;
+// Slice 720: how a read's wait for its sound pack ended (the app's AudioPackUsage.WaitEnd; a test keeps the two lists the same).
+export const PACK_WAIT_ENDS = ["installed", "cancelled", "left", "gave_up"] as const;
 // Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is sent (Slice 477) when the system tore the page down while the window was stopped.
 export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
 
@@ -215,7 +220,8 @@ export const PURCHASE_SEPARATOR = ".";
 export const PURCHASE_BOOK = "book";
 export const PURCHASE_SUBSCRIPTIONS = ["sub_monthly", "sub_yearly"] as const;
 export const PURCHASE_WHATS = [PURCHASE_BOOK, ...PURCHASE_SUBSCRIPTIONS, "restore", "code"] as const;
-export const PURCHASE_OUTCOMES = ["shown", "started", "bought", "pending", "cancelled", "failed", "already_owned", "restored", "nothing_to_restore"] as const;
+export const PURCHASE_OUTCOMES = ["shown", "started", "bought", "pending", "cancelled", "failed", "already_owned", "restored", "nothing_to_restore", "abandoned"] as const; // Slice 721: abandoned = nobody answered and the store knows no such purchase
+export const PURCHASE_FAILED = "failed"; // Slice 721: the one outcome whose store code (`deviceCount`) is kept
 export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
 
 // ---- The store redesign's counts (Slice 648 E5) --------------------------------------------------------------------------

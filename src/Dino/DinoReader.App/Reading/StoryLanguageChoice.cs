@@ -130,6 +130,19 @@ public partial class ReadingPage
 			return; // a preview's switch is still fetching: a second tap does nothing (Slice 693 B3)
 		}
 
+		_languageChoosing = true; // Slice 720 C1: a read waiting for its pack stays pending while the list is open and the pick is applied, then reads in the chosen language
+		try
+		{
+			await ChooseLanguageAsync(story);
+		}
+		finally
+		{
+			_languageChoosing = false;
+		}
+	}
+
+	private async Task ChooseLanguageAsync(Story story)
+	{
 		SessionState before = _session.State;
 		bool wasActive = before is SessionState.Playing or SessionState.Loading;
 		if (wasActive)

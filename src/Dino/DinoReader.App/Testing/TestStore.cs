@@ -29,6 +29,9 @@ internal enum TestStoreMode
 #if DEBUG
 /// <summary>Slice 641: the sound pack the test store lists for one book on request, with its reader fields.</summary>
 internal sealed record TestPackSchema(string Stem, string Language, BookSchema Schema);
+
+/// <summary>Slice 720 D1: a sound pack file on the phone that the test store lists for one book on request.</summary>
+internal sealed record TestListedPack(string Stem, string Language, AudioPackInfo Pack);
 #endif
 
 /// <summary>
@@ -103,7 +106,8 @@ internal static class TestStore
 		string[] copyParts = assetName.Split(CopyMark);
 		if (copyParts.Length > 1)
 		{
-			return OpenCopyAsync(copyParts[0], copyParts[1], retitle: copyParts.Length > 2 && copyParts[2] == LastMark);
+			string mark = copyParts.Length > 2 ? copyParts[2] : string.Empty;
+			return OpenCopyAsync(copyParts[0], copyParts[1], retitle: mark == LastMark, thanks: mark == ThanksMark);
 		}
 
 		return assetName.StartsWith(AudioAssetPrefix, StringComparison.Ordinal) ? Task.FromResult<Stream>(new MemoryStream(FixturePack(PackLanguageOf(assetName)), writable: false)) : FileSystem.OpenAppPackageFileAsync(assetName);
@@ -111,6 +115,20 @@ internal static class TestStore
 
 	private const char CopyMark = '#';
 	private const string LastMark = "last";
+	private const string ThanksMark = "thanks";
+
+	/// <summary>Slice 686 item 10: the <c>import-test-book</c> name of a copy of a test book whose back cover carries a made-up thanks sentence (no test book has one; the only real book with one is paid).</summary>
+	public const string ThanksBookName = "thanks-book";
+	private const string ThanksStem = "three-little-pigs";
+	private const string ThanksBookId = "7ba11686000000000000000000000001";
+	private const string ThanksSentence = "Thank you for reading this test book.";
+
+	/// <summary>The listing line of the thanks copy: the test book's own, under the copy's id and address.</summary>
+	public static async Task<StoreItem> ThanksBookAsync()
+	{
+		StoreItem original = await FindAsync(ThanksStem) ?? throw new InvalidOperationException($"No test book {ThanksStem}");
+		return original with { Id = ThanksBookId, DownloadUrl = CopyUrlOf(ThanksStem, ThanksBookId) + CopyMark + ThanksMark, Audio = null };
+	}
 
 	/// <summary>Slice 648 E6: the address of a paid test book's free preview, <c>testbook:&lt;stem&gt;.dino@preview</c>: the same package with its story cut to <see cref="PreviewPages"/> pages and no back cover, with the real book id, as the Worker's preview file is.</summary>
 	public const string PreviewSuffix = "@preview";
@@ -153,7 +171,15 @@ internal static class TestStore
 	/// With <paramref name="last"/> (<c>#last</c> after the id) its title is also <see cref="BigShelfPlan.LastTitle"/>, which a flow waits for.</summary>
 	public static string CopyUrlOf(string stem, string copyId, bool last = false) => UrlScheme + AssetNameOf(stem) + CopyMark + copyId + (last ? CopyMark + LastMark : string.Empty);
 
-	private static async Task<Stream> OpenCopyAsync(string assetName, string copyId, bool retitle)
+	private static Story WithThanks(Story story) => story with
+	{
+		BackCover = (story.BackCover ?? throw new InvalidOperationException("The test book has no back cover.")) with
+		{
+			ThanksByLanguage = new() { [BackCover.ThanksFallbackLanguage] = ThanksSentence },
+		},
+	};
+
+	private static async Task<Stream> OpenCopyAsync(string assetName, string copyId, bool retitle, bool thanks)
 	{
 		await using Stream asset = await FileSystem.OpenAppPackageFileAsync(assetName);
 		using var source = new MemoryStream();
@@ -174,11 +200,11 @@ internal static class TestStore
 					continue;
 				}
 
-				if (retitle && entry.FullName == StoryPackageManifest.StoryFileName)
+				if ((retitle || thanks) && entry.FullName == StoryPackageManifest.StoryFileName)
 				{
 					using var reader = new StreamReader(entry.Open());
 					Story story = StoryJson.Deserialize(await reader.ReadToEndAsync());
-					await to.WriteAsync(System.Text.Encoding.UTF8.GetBytes(StoryJson.Serialize(story with { Title = BigShelfPlan.LastTitle })));
+					await to.WriteAsync(System.Text.Encoding.UTF8.GetBytes(StoryJson.Serialize(thanks ? WithThanks(story) : story with { Title = BigShelfPlan.LastTitle })));
 					continue;
 				}
 
@@ -410,6 +436,12 @@ internal static class TestStore
 		{
 			packs[set.Language] = FixtureListing(stem) with { Schema = set.Schema };
 		}
+
+		// Slice 720 D1: the pack with the book's real texts that the list-audio-pack hook lists.
+		if (_listedPack is { } listed && listed.Stem == stem)
+		{
+			packs[listed.Language] = listed.Pack;
+		}
 #endif
 
 		return packs.Count > 0 ? packs : null;
@@ -444,6 +476,11 @@ internal static class TestStore
 
 	/// <summary>Slice 641: sets (or with null clears) the sound pack the <c>store-pack-schema</c> hook lists.</summary>
 	public static void ListPackSchema(TestPackSchema? packSchema) => _packSchema = packSchema;
+
+	private static TestListedPack? _listedPack;
+
+	/// <summary>Slice 720 D1: sets (or with null clears) the sound pack the <c>list-audio-pack</c> hook lists.</summary>
+	public static void ListPack(TestListedPack? pack) => _listedPack = pack;
 #endif
 
 	// A pack of one clip for the book in AudioLanguage, built in memory (manifest v3 + a 4-byte clip), so the real pack store's size check, unzip, completeness check and rename all run.

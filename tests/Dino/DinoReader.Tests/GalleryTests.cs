@@ -322,24 +322,6 @@ public class StoryHelpersTests
     }
 
     [Fact]
-    public void ChoosingAColour_DropsThePictureState_SoPageEditsLeaveTheColourAlone()
-    {
-        Story story = new(StoryIds.New(), "T", "en", DateTimeOffset.UnixEpoch,
-            [new StoryPage("1", "a.jpg"), new StoryPage("2", "b.jpg"), new StoryPage("3", "c.jpg")], [], CoverStyle.Picture, 0, "F1", CoverPageIndex: 2);
-
-        var draft = new StoryDraft(story);
-        draft.LoadPageDrafts(name => name);
-        draft.PendingCoverPhoto = "x.jpg";
-        draft.ChooseCover(CoverStyle.Colour);
-        draft.RemovePageDraft(2);
-
-        Assert.Equal(CoverStyle.Colour, draft.CoverStyle);
-        Assert.Null(draft.CoverPageIndex);
-        Assert.Null(draft.CoverFile);
-        Assert.Null(draft.PendingCoverPhoto);
-    }
-
-    [Fact]
     public void Text_JoinsPagesWithABlankLine_AndCoverImageNeedsAFirstPageImage()
     {
         var story = new Story(StoryIds.New(), "T", "en", DateTimeOffset.UnixEpoch,
@@ -357,23 +339,6 @@ public class StoryHelpersTests
         Assert.True(StoryIds.IsValid(StoryIds.New()));
         Assert.False(StoryIds.IsValid(".."));
         Assert.False(StoryIds.IsValid(null));
-    }
-}
-
-public class StoryDraftTests
-{
-    private static StoryDraft Draft(params string[] pages) => new(new Story(
-        StoryIds.New(), "T", "en", DateTimeOffset.UnixEpoch, pages.Select(p => new StoryPage(p)).ToList(), [],
-        CoverStyle.Colour, 0, "F1"));
-
-    [Fact]
-    public void TextChanged_TracksEditsAndReorders()
-    {
-        StoryDraft draft = Draft("a", "b");
-        Assert.False(draft.TextChanged);
-
-        draft.Pages[0] = new StoryPage("a!");
-        Assert.True(draft.TextChanged);
     }
 }
 
@@ -397,11 +362,4 @@ public class GalleryLayoutTests
     [Fact]
     public void EmptyLibrary_IsAnEmptyGrid_InEveryMode() =>
         Assert.Empty(GalleryLayout.Build([]));
-
-    [Fact]
-    public void Overlay_FollowsTheMode()
-    {
-        Assert.True(GalleryLayout.ShowsOverlay(true));
-        Assert.False(GalleryLayout.ShowsOverlay(false));
-    }
 }

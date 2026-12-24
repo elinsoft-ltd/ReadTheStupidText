@@ -6,7 +6,7 @@ using Sirous.Reading.Mobile.Shared;
 namespace DinoReader;
 
 #if WINDOWS
-/// <summary>Windows fallback when no system log is registered yet (early startup): the debugger output.</summary>
+/// <summary>Windows fallback when no system log is registered yet (early startup): the debugger output, and the crash report's log (see <c>DinoLog.Resolve</c>).</summary>
 internal sealed class DebugSystemLog : ISystemLog
 {
 	public void Info(string message, int? activityId = null) => Write(message, null);
@@ -45,7 +45,8 @@ internal static class DinoLog
 #elif IOS
 		return services?.GetService<ISystemLog>() ?? new IosSystemLog();
 #else
-		return services?.GetService<ISystemLog>() ?? new DebugSystemLog();
+		return services?.GetService<ISystemLog>()
+			?? new Sirous.Reading.Application.Crashes.ReportedSystemLog(new DebugSystemLog(), Sirous.Reading.Application.Crashes.RollingFileSystemLog.ToCurrentScrubbed());
 #endif
 	}
 }

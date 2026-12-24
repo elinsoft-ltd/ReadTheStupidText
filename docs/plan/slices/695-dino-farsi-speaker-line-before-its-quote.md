@@ -1,9 +1,7 @@
 ### Slice 695 — Dino: Farsi reads a speaker line written before its quote in the right place, and book titles come from the book
 **Product:** Dino
 
-*Planned.*
-
-*Plan-cleanup check 2026-12-21: keep open, nothing built, no outside waits. `origin/main` still has `ReaderSchema.Version = 1`, no page-break handling in `SpeakerFirst.cs`/`SegmentSentenceSplitter.cs` (last touched by Slice 491 and the language slices), and `ShippedTitles.cs` still holds the old rows (X Marks the Treasure! fa «ایکس یعنی گنج!», line 302; Freddy fa already reads «فردی و دمپایی روفرشی», line 322). No PR for items 1-4 exists. The Added-2026-12-21 owner question (drop a repeated speaker line across a page turn) is not a wait: it stays out of the build until the owner answers, listed as an Outstanding line in the index.*
+*Built 2026-12-23, merged as [PR #2398](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2398) (504234625); shelf title, heard audio, real Android phone and iOS not yet verified.*
 
 **Touches:** `src/Dino/DinoReader.Core/SpeakerFirst.cs`, `src/Dino/DinoReader.Core/SegmentSentenceSplitter.cs`, `src/Dino/DinoReader.Core/ReaderSchema.cs`, `src/Dino/DinoReader.App/ShippedTitles.cs`, `tests/Dino/DinoReader.Tests/SpeakerFirstTests.cs`, `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs`, `tools/dino/DinoReader.BookBuilder/SpeakerFirstBaseline.txt`
 
@@ -25,13 +23,52 @@
 **Added 2026-12-21 (owner, Jack and the Beanstalk page 5: "why it says twice that jack goft? it is the same person. 1 time is enough").** Page 5 reads «جَک گفت. سلام مُرغ کوچولو. جَک گفت. گم شدی؟»: the second speaker line is page 6's, pulled back over the page turn (item 2 puts it on page 6). Item 2's test also checks that page 5 holds one «جَک گفت.». **Decision (owner, 2026-12-21, run-all-waves start question): drop it.** When the same speaker goes on talking on the next page, that page starts straight with the words, with no second «جَک گفت.»; build it with item 2 and test it on page 6.
 
 **Work items**
-- [ ] 1. `SpeakerFirst`: a dialogue tag that ends with a continuing mark and is followed by an opening quote is the tag of the quote after it; it is never moved in front of the quote before it. Test with the Freddy page 11 line (expected order: asked Tummy, A clog?, A flip-flop?, Said Freddy, Oh!, Wait!, Now I know!).
-- [ ] 2. A page break ends the sentence: no piece of the next page shares a sentence with the page before, in the splitter and in the join. Test with Freddy pages 6 and 7 and Jack pages 5 and 6.
-- [ ] 3. Raise `ReaderSchema.Version`; update `SpeakerFirstBaseline.txt`; run `join-audio` for the books whose order changes (at least freddy-and-the-slipper and jack-and-the-beanstalk; `check-speaker-first` names the rest) and `check-audio` for them; save through the content store (`content.mjs push`).
-- [ ] 4. `ShippedTitles.ForBook`: the shelf shows a downloaded store book's title from the book's own titles (the installed listing's `titles`), the code table only for a book that has none; correct or drop the Farsi rows of the three books. Android and iOS and Windows share this code; one test on the title choice.
+- [x] 1. `SpeakerFirst`: a dialogue tag that ends with a continuing mark and is followed by an opening quote is the tag of the quote after it; it is never moved in front of the quote before it. Test with the Freddy page 11 line (expected order: asked Tummy, A clog?, A flip-flop?, Said Freddy, Oh!, Wait!, Now I know!).
+- [x] 2. A page break ends the sentence: no piece of the next page shares a sentence with the page before, in the splitter and in the join. Test with Freddy pages 6 and 7 and Jack pages 5 and 6.
+- [x] 3. Raise `ReaderSchema.Version`; update `SpeakerFirstBaseline.txt`; run `join-audio` for the books whose order changes (at least freddy-and-the-slipper and jack-and-the-beanstalk; `check-speaker-first` names the rest) and `check-audio` for them; save through the content store (`content.mjs push`).
+- [x] 4. `ShippedTitles.ForBook`: the shelf shows a downloaded store book's title from the book's own titles (the installed listing's `titles`), the code table only for a book that has none; correct or drop the Farsi rows of the three books. Android and iOS and Windows share this code; one test on the title choice.
 
 **Verification**
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (SpeakerFirstTests, ReaderSchemaTests, the title test).
 - `dump-sentences freddy-and-the-slipper --lang fa`: page 6 holds one speaker line before «اممم... نه.», page 7 starts with «فِرِدی یواشکی گفت.» then «فهمیدم!», page 11 reads Tummy's two questions before «فِرِدی گفت،».
 - `check-audio freddy-and-the-slipper jack-and-the-beanstalk` prints no gap.
 - On a phone (Android and iOS), Freddy in Farsi: pages 6, 7 and 11 are heard in that order, and the shelf shows «فِرِدی و دمپایی روفرشی».
+
+*Changed while building:*
+- Item 3 ran on the owner's PC (2026-12-23): content PR elinsoft-ltd/dino-content#17 is merged (d5cd447) and `content.lock` points to its content; reader schema is 2; `SpeakerFirstBaseline.txt` needed no line; all 483 packs rebuilt with new listening tracks. The superseded listening tracks stay listed in `files.json`. One manifest entry of a dropped repeated speaker line was removed by hand in Jack and Red Riding Hood (fa, ar): `join-audio` has no option for it.
+- The rebuild of all 23 books did not stop at 20: it ended normally (23 of 23 `exit 0`, 2026-12-23 01:34Z); `wave-step.mjs agent-log` prints only its last 20 lines by default, and that was read as "stopped at 20". The real failure was the run of 2026-12-22 23:47Z, which ended with all 23 `exit 1` (`IOException`) because parallel builder processes rebuilt the same frozen-reader folder with no lock (fixed in Slice 718 item 5).
+- New in the code: an optional `pageStarts` argument, `Story.PageStarts()` and `DialogueLine.TagsDropped`.
+- Files touched outside the Touches line: `StoryTranslator.cs`, `Story.cs`, `StoryPieces.cs`, `StoryTranslation.cs`, `WrittenLines.cs`, `SentenceDump.cs`, `SpeakerFirstLines.cs`, `tools/dino/reader-schema/versions.json`, `content.lock` and further `DinoReader.Tests` files (pack fixtures follow the reader version, through the new `CurrentReader.cs`; `git diff --stat origin/main...HEAD` lists them).
+- Item 2: the join and the splitter stop at a page turn (`SpeakerFirst`, `SegmentSentenceSplitter`); the sentence numbers `StorySentences.Build` hands out still run over a page turn, so the highlight sentence of a piece after a turn may still equal the one before it.
+- Item 2 drop rule: the second speaker line of the next page is dropped only when the same speaker goes on and the line is the very same text as the previous page's last speaker line (Jack: "said Jack."); Freddy page 7 keeps "whispered Freddy.".
+- Item 4: the shelf and reading screen already take the book's own table first (`ShelfTitleChoice`, `StoryTranslator.TitleAsync`); the code table is the fallback. X Marks the Treasure! fa is now «ایکس جای گنج رو نشون می‌ده!»; Freddy's fa row was already right; Jack's fa row is unchanged (no corrected wording in the slice).
+
+**Checks run**
+- `check-audio` (483 manifests), `check-speaker-first` and `check-schema` passed.
+- Full tests: the `test-map.mjs run` exit code was 0.
+- Android emulator, pages 6, 7 and 11: sentence order and piece counts match in the app log. The emulator had no audio pack, so the pieces were silent.
+- Harness gap: `install-audio-pack` returns `NotFound` for a locally imported paid book (cause not checked).
+
+## Review
+- `reviews/s695-high.md`: 2 important, both fixed.
+- `reviews/s695-medium.md`: 0 important.
+- `reviews/s695-content-high.md`: 0 important.
+- `reviews/s695-tests-medium.md`: 0 important.
+
+#### From review
+- review read: `reviews/s695-high.md` findings 7/7 "the new page-start cut has no test"
+- review read: `reviews/s695-medium.md` findings 4/4 "a read that starts mid-book"
+- review read: `reviews/s695-content-high.md` findings 0/0 "None, important or small."
+- review read: `reviews/s695-tests-medium.md` findings 2/2 "committed-record test no longer checks the hash suffix"
+- Applied, high #1: the dropped speaker line and the written-line tables and highlight.
+- Applied, high #2: a paragraph break inside a page is no longer taken for a page turn.
+- Closed since the review: high #3 (a splitter page-start test was added); medium #4 and tests-medium #1 (this file's notes are brought up to date).
+
+#### Small review findings (not fixed)
+- 8 lines, moved to docs/plan/small-findings.md
+
+#### Not yet verified
+- [phone] The shelf shows the Farsi title from the book.
+- [phone] The audio is heard in order with the new listening tracks (packs not published, the emulator had no pack).
+- [phone] Any real Android phone: Freddy in Farsi, pages 6, 7 and 11.
+- [owner] iOS.

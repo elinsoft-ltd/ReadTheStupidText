@@ -16,7 +16,8 @@ public enum ScriptStyle
 /// <summary>
 /// Every language-specific rule table the parser, attributor and gender guesser use, so
 /// another language is a new instance rather than a change to the algorithms. The trailing
-/// optional members (Slice 66) default to English behaviour.
+/// optional members (Slice 66) default to English behaviour. <c>MarkedSubjects</c> is Hindi (Slice 664):
+/// a word after the name says who speaks, so <see cref="HindiNames"/> finds names and tags.
 /// </summary>
 public sealed record LanguageRules(
     char StraightQuote,
@@ -54,7 +55,9 @@ public sealed record LanguageRules(
     string QuotePairs = "",
     string PluralVerbSuffix = "",
     string NameArticle = "",
-    string VerbNameGuard = "")
+    string VerbNameGuard = "",
+    string NameSuffix = "",
+    bool MarkedSubjects = false)
 {
     private static readonly IReadOnlySet<string> NoWords = new HashSet<string>();
     private static readonly IReadOnlyList<string> NoEndings = [];

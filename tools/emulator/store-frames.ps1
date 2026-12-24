@@ -4,7 +4,8 @@
 # The frames: output size, caption band (fraction of the output height; 0 = no caption), the caption's start font size (fraction of the band height), the default status bar and navigation bar heights of a raw shot (px), and how much of the raw shot's height
 # may be cropped at the bottom beyond the navigation bar (the home indicator zone on an iPhone; an Android shot is made to fit exactly, so 1%).
 $script:FrameSpecs = @{
-    'phone'      = @{ Width = 1080; Height = 1920; Band = 0.15; Start = 0.28; StatusPx = 63; NavPx = 0; MaxBottom = 0.01; Target = 'play-phone' }
+    # Slice 714: the Play phone keeps TopAir px of the status bar's cream above the app (Get-TopCut) and its band is as much shorter (252 px, was 288), so the app's picture and the capture size stay. Start is 0.32 so the caption's start size stays too (252 x 0.32 = 288 x 0.28).
+    'phone'      = @{ Width = 1080; Height = 1920; Band = 0.13125; TopAir = 36; Start = 0.32; StatusPx = 63; NavPx = 0; MaxBottom = 0.01; Target = 'play-phone' }
     'tablet'     = @{ Width = 1440; Height = 2560; Band = 0.0;  Start = 0.28; StatusPx = 63; NavPx = 0; MaxBottom = 0.01; Target = 'play-tablet' }
     'iphone-6.9' = @{ Width = 1320; Height = 2868; Band = 0.10; Start = 0.28; StatusPx = 186; NavPx = 0; MaxBottom = 0.06; Target = 'appstore-iphone-6.9' }
     # iPad: the raw shot is 2752 x 2064, so the band height is the crop; 5% (103 px) cuts 48 px of status bar and 55 px at the bottom, a little over the 40 px home-indicator zone, and MaxBottom (3%, 62 px) stops anything bigger.
@@ -19,6 +20,14 @@ $script:FrameSpecs = @{
 function Get-FrameSpec([string]$Form) {
     if (-not $script:FrameSpecs.ContainsKey($Form)) { throw "No frame for form '$Form'." }
     return $script:FrameSpecs[$Form]
+}
+
+$script:StatusIconsEndPx = 68   # where the status icons end in a raw Play phone shot: never kept as air
+
+# Pure: how much of a raw shot's status bar is cut off the top: all of it, less the form's TopAir, but always past the status icons (a bar shorter than that is cut whole).
+function Get-TopCut([hashtable]$Spec, [int]$StatusPx) {
+    if (-not $Spec.TopAir) { return $StatusPx }
+    return [math]::Max($StatusPx - [int]$Spec.TopAir, [math]::Min($StatusPx, $script:StatusIconsEndPx))
 }
 
 # Pure: the band height in pixels for an image height and a band fraction.

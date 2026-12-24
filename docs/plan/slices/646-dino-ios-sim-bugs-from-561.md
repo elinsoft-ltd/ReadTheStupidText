@@ -10,7 +10,7 @@
 
 *Plan-cleanup check 2026-12-21: keep open. `git log origin/main --since=2026-12-18` on the gallery, pages and `OnboardingVoicePage.cs` shows only Slice 648 parts D and F (store layout), nothing for items 5 or 6, so both are still unbuilt with no cause found. `.github/workflows/dinoreader-ios-sim.yml` exists, so a simulator screenshot run can be started to find the cause. No waits; items 5 and 6 are the slice's own work.*
 
-*Status: built. Items 1, 2, 3, 4 and 7 built 2026-12-17; items 5 and 6 checked on the iOS simulator 2026-12-22 (iPhone 11 Pro Max, not reproduced; log lines added). The same portrait shelf shot showed no cream strips (item 4). From the 2026-12-14-1531 feedback loop; the bugs were seen in Slice 561's iOS simulator runs on the 2026-12-14 nights.*
+*Status: built, merged as PR #2140 and PR #2360 (73b3c3763, 2026-12-22). Items 1, 2, 3, 4 and 7 built 2026-12-17; items 5 and 6 checked on the iOS simulator 2026-12-22 (iPhone 11 Pro Max, not reproduced; log lines added). The same portrait shelf shot showed no cream strips (item 4). From the 2026-12-14-1531 feedback loop; the bugs were seen in Slice 561's iOS simulator runs on the 2026-12-14 nights.*
 
 Android and iOS are the same app: each fix checks Android shows the same screen right.
 

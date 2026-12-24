@@ -9,6 +9,10 @@ on:
     branches: [main]
     paths:
       - 'tools/**'
+      # Slice 705 B3: the rest of what .claude/test-map.json sends to the tool-tests job (the groups tools-node and skill-size), so GitHub's pass covers them; the `scope` job keeps the self-tests off these.
+      - '.claude/skills/**'
+      - 'tests/skill-size.test.mjs'
+      - 'docs/analytics/**'
       - '.maestro/**'
       - '.github/workflows/tools-selftests.yml'
       - 'PSScriptAnalyzerSettings.psd1'
@@ -41,6 +45,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tooling: ${{ steps.scope.outputs.tooling }}
+      node: ${{ steps.scope.outputs.node }}
       flowlint: ${{ steps.scope.outputs.flowlint }}
       audio: ${{ steps.scope.outputs.audio }}
       guard: ${{ steps.scope.outputs.guard }}
@@ -93,12 +98,17 @@ jobs:
             changed="$(printf '%s\n' "$changed" | grep -vx 'content.lock' || true)"
             changed="$(printf '%s\n%s\n' "$changed" "$moved")"
           fi
-          # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks a tools-selftests-* group for the change. A path the list does not know picks every group
-          # (so it runs them too); an empty change set picks nothing. `pick` failing fails this step, which the jobs below treat as a red `scope` (they do not start).
-          # The output goes to a file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
+          # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks a tools-selftests-* group for the change; an empty change set picks nothing.
+          # A path the list does not know fails this step with the path named (Slice 726 part C), as does any other failing `pick`: the jobs below treat it as a red `scope` (they do not start).
+          # The output goes to a file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout. `--base`: a file main deleted after BASE (the diff lists it) counts as deleted, not unknown.
           picked_file="$(mktemp)"
-          printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from - > "$picked_file"
+          if ! printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --base "$BASE" --files-from - > "$picked_file"; then
+            printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --base "$BASE" --files-from - 2>/dev/null | grep '^UNKNOWN' | sed 's/^/::error::/'
+            exit 1
+          fi
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
+          # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node, skill-size or tools-python without any self-test group (a skill, a dashboard template).
+          if grep -qE '"group": "(tools-node|skill-size|tools-python)"' "$picked_file"; then echo "node=true" >> "$GITHUB_OUTPUT"; else echo "node=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^src/.*\.(cs|swift|kt|java)$'; then echo "flowlint=true" >> "$GITHUB_OUTPUT"; else echo "flowlint=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)'; then echo "audio=true" >> "$GITHUB_OUTPUT"; else echo "audio=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$'; then echo "guard=true" >> "$GITHUB_OUTPUT"; else echo "guard=false" >> "$GITHUB_OUTPUT"; fi
@@ -248,6 +258,76 @@ jobs:
       - name: Lint the Maestro flows against the app source
         run: ./tools/emulator/lint-flows.ps1
 
+  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) and the self-tests that `selftests` below has no time left for (both shells).
+  # The node and Python commands are read from .claude/test-map.json, so this job runs what the PC runs. Keep it above `selftests`: test-map-selftests.test.mjs reads from that job to the end of the file.
+  tool-tests:
+    needs: scope
+    if: needs.scope.outputs.tooling == 'true' || needs.scope.outputs.node == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Text files (and pointer stubs for the rest) plus the cover thumbnails the Alexa name test reads. The action also sets up Node and runs `npm ci` in tools/dino/content.
+      - name: Fetch the book files from the content store
+        if: matrix.shell == 'pwsh'
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/cover-thumb.jpg
+          plain-binaries: 'false'
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      - name: Set up Python
+        if: matrix.shell == 'pwsh'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      # The picture line-up tests skip themselves without Pillow.
+      - name: Install Pillow
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: python -m pip install pillow
+
+      # The encode tests of the pre-made audio tools skip themselves without ffmpeg (Slice 726d).
+      - name: Install ffmpeg
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Node tests of tools and skills
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: |
+          command="$(node -p "require('./.claude/test-map.json').groups['tools-node'].command")"
+          bash -c "$command"
+
+      # A failing assert can quote a book's sentences and the logs of a public repository are public, so only the failing test names and the totals are printed (run the command on the PC for the rest).
+      - name: Python tests of tools
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: |
+          command="$(node -p "require('./.claude/test-map.json').groups['tools-python'].command")"
+          status=0
+          bash -c "$command" > "$RUNNER_TEMP/tools-python.log" 2>&1 || status=$?
+          grep -E '^(ERROR|FAIL):|^Ran [0-9]+ tests?|^OK|^FAILED \(' "$RUNNER_TEMP/tools-python.log" || true
+          exit "$status"
+
+      - name: Download hold self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-download-hold.ps1
+
   # Slice 215: one job, two shells (pwsh = PowerShell 7, powershell = Windows PowerShell 5.1), instead of two copies of the same steps.
   selftests:
     needs: scope
@@ -271,6 +351,11 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 26
+
+      # The unreadable-trailer checks of the store size check self-test skip themselves without ffprobe (Slice 726d). `shell:` keeps the local CI-form runner off this step.
+      - name: Install ffmpeg
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
 
       - name: Flow lint self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-lint-flows.ps1
@@ -391,6 +476,9 @@ jobs:
       # Slice 393 items 14 and 15: the store-shot status bar demo mode and the Dino in-app language reset.
       - name: Store screenshots self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-store-screenshots.ps1
+
+      - name: Store captions self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-store-captions.ps1
 
       # Slice 445: the Microsoft Store targets of store-size-check.ps1 (screenshot range, thumbnail, trailer).
       - name: Store size check self-test (${{ matrix.shell }})

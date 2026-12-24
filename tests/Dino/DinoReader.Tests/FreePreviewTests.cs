@@ -16,8 +16,8 @@ public class FreePreviewTests
 
     private static StoreItem Book(int version = 3, string? previewUrl = PreviewAddress, params (string Language, int Version)[] previewPacks) =>
         new(BookId, "Bear", "en", 1, version, 12, 6, null, "/d", Sale: BookSale.Paid, PreviewUrl: previewUrl,
-            PreviewAudio: previewPacks.Length == 0 ? null : previewPacks.ToDictionary(p => p.Language, p => new AudioPackInfo(p.Version, null, $"https://example.test/preview-audio/{p.Language}?v={p.Version}")),
-            Audio: new Dictionary<string, AudioPackInfo> { ["fa"] = new(2, 1000, "/a/fa"), ["en"] = new(4, 1000, "/a/en") });
+            PreviewAudio: previewPacks.Length == 0 ? null : previewPacks.ToDictionary(p => p.Language, p => CurrentReader.Pack(p.Version, null, $"https://example.test/preview-audio/{p.Language}?v={p.Version}")),
+            Audio: new Dictionary<string, AudioPackInfo> { ["fa"] = CurrentReader.Pack(2, 1000, "/a/fa"), ["en"] = CurrentReader.Pack(4, 1000, "/a/en") });
 
     // ---- the listing's fields --------------------------------------------------------------------------------------------
 

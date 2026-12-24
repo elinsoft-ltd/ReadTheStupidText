@@ -60,6 +60,10 @@ $runnable = @($real | Where-Object { -not $_.SkipReason })
 Assert-Equal 'the real workflow has self-test steps' $true ($runnable.Count -gt 10)
 Assert-Equal 'every runnable real step is a ./tools script' 0 @($runnable | Where-Object { $_.Command -notmatch '^\./tools/\S+\.ps1(\s.*)?$' }).Count
 Assert-Equal 'the PSScriptAnalyzer lint block is listed as skipped, not dropped' $true (@($real | Where-Object { $_.SkipReason -like '*multi-line*' }).Count -ge 1)
+# Slice 703 part A: the second job (`tool-tests`) is read too.
+foreach ($script in @('./tools/emulator/test-store-captions.ps1', './tools/emulator/test-download-hold.ps1')) {
+    Assert-Equal "$script is a runnable step, once" 1 @($runnable | Where-Object { $_.Command -eq $script }).Count
+}
 
 $text = New-CiScriptText './x.ps1'
 Assert-Equal 'script text starts with the stop preference' $true $text.StartsWith("`$ErrorActionPreference = 'stop'")
@@ -70,6 +74,10 @@ Assert-Equal 'all steps ran and passed: 0' 0 (Get-CiFormExitCode 0 0 3)
 Assert-Equal 'a failing step: 1' 1 (Get-CiFormExitCode 1 0 3)
 Assert-Equal 'a shell NOT RUN: 1' 1 (Get-CiFormExitCode 0 1 3)
 Assert-Equal 'nothing executed: 1' 1 (Get-CiFormExitCode 0 0 0)
+
+# Slice 705 A1: each step's result line carries its seconds.
+Assert-Equal 'a passing step line' 'PASS [pwsh] ./x.ps1 (exit 0, 13 s)' (Format-StepResult 'pwsh' './x.ps1' 0 12.6)
+Assert-Equal 'a failing step line' 'FAIL [powershell] ./x.ps1 (exit 124, 600 s)' (Format-StepResult 'powershell' './x.ps1' 124 600)
 
 # The CI form fails a script that ends with a stale non-zero $LASTEXITCODE even though it printed "all passed": this is the Slice 284 / test-layout-check failure.
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('rtst-ci-form-' + [guid]::NewGuid().ToString('N'))

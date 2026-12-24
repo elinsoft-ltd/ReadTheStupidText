@@ -1,11 +1,11 @@
-#if DEBUG
+#if DINO_STALL_SPANS
 using System.Diagnostics;
 using DinoReader.Core;
 
 namespace DinoReader.Testing;
 
 /// <summary>
-/// Slice 601 (Debug builds only, never Release, never analytics): the main-thread stall meter. The layout tally counts layout events and the age of a burst, not main-thread time (a 3-book shelf printed 371 to 1043 ms with no hang), so the verdict is this meter: a background timer
+/// Slice 601 (Debug builds, and since Slice 672 a Release measuring build with <c>DINO_STALL_SPANS</c>; never a store build, never analytics): the main-thread stall meter. The layout tally counts layout events and the age of a burst, not main-thread time (a 3-book shelf printed 371 to 1043 ms with no hang), so the verdict is this meter: a background timer
 /// posts a tick to the main thread every <see cref="PeriodMilliseconds"/> and <see cref="MainThreadStallMeter"/> measures how long it waited to run. A wait of 250 ms or more writes <c>[Main] stall ms=&lt;n&gt;</c> when the stall ENDS (through <see cref="LayoutPassTrace.Note"/>:
 /// the hook log and layout-trace.log); the <c>main-stall</c> hook writes <c>[Main] worst stall ms=&lt;n&gt; since=&lt;label&gt;</c> and starts counting again. It starts with the Debug hooks (<see cref="Start"/>), once.
 /// </summary>

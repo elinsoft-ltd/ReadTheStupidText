@@ -414,10 +414,10 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			using GuardedResponse response = await GetGuardedAsync(ListPath, timeout.Token);
 			response.Message.EnsureSuccessStatusCode();
 			string json = await ReadCappedTextAsync(response, timeout.Token);
-			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped);
-			if (skipped > 0)
+			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped, out int languagesCut);
+			if (skipped > 0 || languagesCut > 0)
 			{
-				Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 275: the listing lost books the server sent (malformed entries); the rest is shown
+				Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 275: the listing lost books the server sent (malformed entries); Slice 717 B1: or languages past a limit; the rest is shown
 			}
 
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(parsed);
@@ -954,16 +954,23 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	}
 
 	/// <summary>Installs one pack of a shelf book and says exactly what happened (Slice 262: the shelf audio run maps NotFound and Failed differently).</summary>
-	public Task<PackInstall> InstallPackAsync(StoreItem item, string language, AudioPackInfo pack, CancellationToken cancel, IProgress<long>? bytes = null) =>
-		InstallOnePackAsync(item.Id, language, pack, null, cancel, bytes);
+	public Task<PackInstall> InstallPackAsync(StoreItem item, string language, AudioPackInfo pack, CancellationToken cancel, IProgress<long>? bytes = null, Func<PremadeAudio, bool>? fits = null) =>
+		InstallOnePackAsync(item.Id, language, pack, null, cancel, bytes, fits);
+
+	/// <summary>Slice 720 D3: what the phone's own copy of a shelf book says in <paramref name="language"/>, piece by piece (<see cref="PackFit.PhoneTextsAsync"/>); null when the book is not on the shelf or not read in it.</summary>
+	public async Task<IReadOnlyList<string>?> SpokenTextsAsync(string bookId, string language, CancellationToken cancel)
+	{
+		Story? story = (await library.ListAsync()).FirstOrDefault(s => string.Equals(s.SourceId, bookId, StringComparison.OrdinalIgnoreCase));
+		return story is null ? null : await Task.Run(() => PackFit.PhoneTextsAsync(story, language, cancel), cancel); // off the page's thread: it splits the whole book
+	}
 
 	// Audio never fails the book or the update check: whatever the install throws is a failed pack. The pack bytes reach the summed progress on the downloading thread, in order.
-	private async Task<PackInstall> InstallOnePackAsync(string bookId, string language, AudioPackInfo pack, SummedProgress? summed, CancellationToken cancel, IProgress<long>? bytes = null)
+	private async Task<PackInstall> InstallOnePackAsync(string bookId, string language, AudioPackInfo pack, SummedProgress? summed, CancellationToken cancel, IProgress<long>? bytes = null, Func<PremadeAudio, bool>? fits = null)
 	{
 		try
 		{
 			await SettlePurchasesAsync(cancel);
-			return await packs.InstallAsync(bookId, language, pack, bytes ?? (summed is null ? null : new SyncProgress<long>(summed.Pack)), cancel); // Slice 463 item 6: a quick book gets the standard audio pack, there is no quick copy
+			return await packs.InstallAsync(bookId, language, pack, bytes ?? (summed is null ? null : new SyncProgress<long>(summed.Pack)), cancel, fits: fits); // Slice 463 item 6: a quick book gets the standard audio pack, there is no quick copy
 		}
 		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
 		{
@@ -1238,11 +1245,11 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		ex is HttpRequestException or IOException or OperationCanceledException or TimeoutException or JsonException or StoreListFormatException;
 
 	// Slice 453: only the live listing's own parse failure is marked, so the page can tell it from a local read that threw JsonException.
-	private static IReadOnlyList<StoreItem> ParseListing(string json, out int skipped)
+	private static IReadOnlyList<StoreItem> ParseListing(string json, out int skipped, out int languagesCut)
 	{
 		try
 		{
-			return StoreCatalog.Parse(json, out skipped);
+			return StoreCatalog.Parse(json, out skipped, out languagesCut);
 		}
 		catch (JsonException ex)
 		{

@@ -3,20 +3,14 @@ using Sirous.Reading.Mobile.Shared.Usage;
 
 namespace DinoReader;
 
-/// <summary>
-/// Slice 455: where <see cref="BookPurchases"/> records a buy, restore or code outcome (the <c>purchase</c> usage count). <paramref name="BookId"/> and <paramref name="Language"/> are the store book's package id and language
-/// for a book count and null for everything else. Never a price, an account, a transaction or a receipt.
-/// </summary>
-public sealed record PurchaseCount(string What, string Outcome, string? Offer = null, string? BookId = null, string? Language = null, PurchaseMark Mark = PurchaseMark.None, string? Id = null)
-{
-    public string Detail => PurchaseDetail.Of(What, Outcome, Offer);
-}
-
 /// <summary>Records <see cref="PurchaseCount"/>s, and remembers (on this device only) which offer-code redemptions it has counted.</summary>
 public interface IPurchaseUsage
 {
     /// <summary>Queues the count; true when it was queued (false when counting is off or the config has no copy yet).</summary>
     bool Record(PurchaseCount count);
+
+    /// <summary>Slice 721: false while no real config is held yet, when every count is dropped: an open purchase from an earlier run is then left for the next store read.</summary>
+    bool CanCount => true;
 
     /// <summary>Slice 623 (review finding 1): a Test answer marks the install as a tester install whether or not the buy was counted; None and Unverified do nothing.</summary>
     void NoteMark(PurchaseMark mark);
@@ -57,11 +51,13 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
         bool? unverified = count.Mark == PurchaseMark.Unverified ? true : null;
         if (count.BookId is { } bookId)
         {
-            return usage.RecordShelfBook(UsageEventName.Purchase, bookId, count.Language ?? UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id); // same meaning as the general count: true only when queued
+            return usage.RecordShelfBook(UsageEventName.Purchase, bookId, count.Language ?? UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id, deviceCount: count.StoreCode, seconds: count.Seconds); // same meaning as the general count: true only when queued
         }
 
-        return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id);
+        return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id, deviceCount: count.StoreCode, seconds: count.Seconds);
     }
+
+    public bool CanCount => usage.ConfigKnown;
 
     public void NoteMark(PurchaseMark mark) => UsageCounter.TesterFlag.Note(mark); // Slice 623
 

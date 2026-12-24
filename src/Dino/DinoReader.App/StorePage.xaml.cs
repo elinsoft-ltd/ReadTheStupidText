@@ -81,7 +81,7 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public string Title => ShippedTitles.ShownInStore(Item, LanguageChoice.Current());
 
 	/// <summary>Titles in Farsi and Arabic are set in Vazirmatn and run right to left, as the mock's Farsi row does.</summary>
-	public string TitleFont => TextDirection.StartsRightToLeft(Title) ? DinoFonts.Persian : DinoFonts.Ui;
+	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
 
 	/// <summary>The detail line, "Ages 5–8 · 7 min" (Slice 397, mock SB1): the age range leads the length (each part is left out when the server gave none).</summary>
 	public string Detail => StoreText.Detail(Item);
@@ -423,7 +423,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _loading;
 	private bool _loadCancelled; // Slice 593: the last load ended cancelled; set when it ends, cleared when the next one starts
 
-#if DEBUG
+#if DINO_STALL_SPANS
 	// Slice 606: the page's own measure and arrange passes (the whole Store tree is inside them), only wrapped for the stall lines' spans; the 782 ms at a lapse had its time here, in no span.
 	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
 	{
@@ -444,6 +444,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
+		DinoReader.Testing.StallSpanProbe.Watch(this, "Store"); // Slice 672
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
 		ListPanel.SizeChanged += OnListPanelSizeChanged; // Slice 648 F3: the home's list is cut at the bar's top, worked out from where the list really is
 		BookHeaderGrid.SizeChanged += OnBookHeaderSizeChanged; // Slice 648 F1 (review 1 item 7): the Windows buttons column is capped at 420 from the details column's left edge
@@ -1013,10 +1014,26 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		using var span = MainThreadSpans.Measure(nameof(RenderStore));
 		ApplyJustArrived();
-		RenderHome();
-		DinoFonts.ApplyBoldTree(HomeStack); // the rows, tiles and "All books" are built or retexted by RenderHome
-		RenderAllBooksIfOpen();
-		SyncRightPane(); // Slice 648 F3: the home's first book, in two panes
+		using (MainThreadSpans.Measure("RenderStore.Home"))
+		{
+			RenderHome();
+		}
+
+		using (MainThreadSpans.Measure("RenderStore.Bold"))
+		{
+			DinoFonts.ApplyBoldTree(HomeStack); // the rows, tiles and "All books" are built or retexted by RenderHome
+		}
+
+		using (MainThreadSpans.Measure("RenderStore.AllBooks"))
+		{
+			RenderAllBooksIfOpen();
+		}
+
+		using (MainThreadSpans.Measure("RenderStore.RightPane"))
+		{
+			SyncRightPane(); // Slice 648 F3: the home's first book, in two panes
+		}
+
 		MainThreadSpans.AfterLayout(nameof(RenderStore), this); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
 	}
 

@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 import { ascLogText } from "./crash-frames.mjs";
-import { groupReports } from "./pull-crashes.mjs";
+import { groupReports, lastLaunchText } from "./pull-crashes.mjs";
 import { symbolicateText } from "./symbolicate.mjs";
 
 const run = promisify(execFile);
@@ -235,6 +235,8 @@ export function formatSummary({ args, reports, crashes, pairs, symbolized, notRu
   }
   for (const { report, crash, diffMinutes } of pairs) {
     out.push(`\nunclean_exit ${report.version} (${report.platform}) at ${report.minute}: ${crash ? `matches the ${crash.source} crash ${diffMinutes} min away` : "no Apple/Play crash within 24 h of the same build"}`);
+    const lastLaunch = lastLaunchText(report);
+    if (lastLaunch) out.push(`   ${lastLaunch}`);
     if (crash && symbolized.get(crash)) out.push(`   top frames:\n${symbolized.get(crash).split("\n").map((l) => `     ${l}`).join("\n")}`);
     else if (crash?.issue) out.push(`   Play issue: ${crash.issue}`);
     const followUp = reports.find((r) => r.kind === KIND_FOLLOWUP && r.platform === report.platform && r.version === report.version && reportTime(r) >= reportTime(report) && reportTime(r) - reportTime(report) <= PAIR_WINDOW_MS * 3);

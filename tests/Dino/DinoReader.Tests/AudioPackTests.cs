@@ -143,7 +143,7 @@ public sealed class AudioPackTests : IDisposable
         AudioPackRecord record = AudioPacks.Build(book, Language, clips, store);
 
         string json = JsonSerializer.Serialize(AudioPacks.MetaOf(book));
-        Assert.Equal("{\"fa\":{\"version\":1,\"bytes\":" + record.Bytes + ",\"Schema-version\":1,\"Compatibility-Schema-Versions\":[]}}", json);
+        Assert.Equal("{\"fa\":{\"version\":1,\"bytes\":" + record.Bytes + CurrentReader.Fields + "}}", json);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class AudioPackTests : IDisposable
         Assert.All(Books.All, b => Assert.All(AudioPacks.RecordsIn(b.Dir), r =>
         {
             Assert.Contains(r.Key, DinoReader.Core.UiLanguage.Supported);
-            Assert.True(r.Value.Version >= 1 && r.Value.Bytes > 0 && r.Value.Hash.Length == 64, $"{b.Stem}/{r.Key}");
+            Assert.True(r.Value.Version >= 1 && r.Value.Bytes > 0 && r.Value.Hash.Split('+')[0].Length == 64, $"{b.Stem}/{r.Key}");
         }));
     }
 
