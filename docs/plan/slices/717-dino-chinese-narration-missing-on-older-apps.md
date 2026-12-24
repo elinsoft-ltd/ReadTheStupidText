@@ -57,10 +57,17 @@
 
 *Added at the claim, 2026-12-24:* `StoreClient.cs` is where the listing's losses are reported (`Fallbacks.Report` after `ParseListing`), so B1's report goes there with an existing `FallbackReason` (a new one would also need the Worker's list). `ShelfAudioPacks.cs` and `PackRepair.cs` change only if B4 finds that recovery does not work. B3's test reads the language limits in `worker/stories.ts` whatever their constant names are and only asks that each holds every `AppLanguage`, so it passes before and after part A merges.
 
-- [ ] **B1.** App: `AudioOf` drops unsupported languages before it counts, as the text maps already do, so a language this app does not know can never push out one it does. Audio gets its own limit name instead of borrowing the titles one. If a limit is ever hit, report it as a fallback instead of dropping it silently.
-- [ ] **B2.** App: the titles limit and the new audio limit are 50.
-- [ ] **B3.** App test: a list with 45 languages, most of them unknown, still gives the `zh` pack; a list with 50 known-shaped entries is read in full. A test ties the app's and the Worker's limits to the number of languages in `AppLanguage`, so adding a language past a limit fails the build.
-- [ ] **B4.** Check that a phone that already has silent books recovers by itself: after part A is live, the next launch or opening the book downloads the `zh` pack (`PackRepair`, `ShelfAudioPacks`). If it does not, fix that here.
+- [x] **B1.** App: `AudioOf` drops unsupported languages before it counts, as the text maps already do, so a language this app does not know can never push out one it does. Audio gets its own limit name instead of borrowing the titles one. If a limit is ever hit, report it as a fallback instead of dropping it silently.
+- [x] **B2.** App: the titles limit and the new audio limit are 50.
+- [x] **B3.** App test: a list with 45 languages, most of them unknown, still gives the `zh` pack; a list with 50 known-shaped entries is read in full. A test ties the app's and the Worker's limits to the number of languages in `AppLanguage`, so adding a language past a limit fails the build.
+- [x] **B4.** Check that a phone that already has silent books recovers by itself: after part A is live, the next launch or opening the book downloads the `zh` pack (`PackRepair`, `ShelfAudioPacks`). If it does not, fix that here.
+
+*B4 trace, 2026-12-24 (code read, no phone).* For a phone whose saved listing had no `zh` and whose next live listing has it:
+
+- Launch and every return to the app: `App.xaml.cs:291` `ShelfAudioPacks.Resume` → `ResumeWith` (`ShelfAudioPacks.cs:302`) → `Begin` per family language → `PlanAsync` (`:559`) reads the live listing with `_store.ListAsync`, which fills the live listing (`StoreClient.cs:417-425`) and saves it. The plan (`ShelfAudioPlan.For`, `:571`) takes every shelf book without a pack in that language whose listing now names one.
+- `OnlyDue` (`:597`) → `PackRepair.IsDue` (`PackRepair.cs:62`) → `PackRepairDue.IsDue` (`PackRepairDue.cs:25`): a pack never tried has no log entry, so it is due at once. The old listing named no `zh` pack, so no try, and no failure entry, was ever recorded.
+- Opening a book: `SoundPackStatus.RepairMissingSound` (`SoundPackStatus.cs:136`) → `MissingExpectedLanguages` (`ShelfAudioPacks.cs:125`) → `ExpectationFor` (`:117`) → `StoreClient.ListedItem` (`StoreClient.cs:71`), which prefers the live listing once it is read this launch, so `zh` is Expected (`PackExpectation.cs:33-36`) and missing (`PackIsMissing`, `:137`), and `PackRepair.OnBookOpened` (`PackRepair.cs:156`) forces the try.
+- Limit: a phone that stays offline keeps the old saved listing and recovers on the first online launch. Pinned in `StoreCatalogLanguageLimitTests` (`A_pack_the_old_listing_did_not_name...`). `ShelfAudioPacks.cs` and `PackRepair.cs` are unchanged.
 
 **C. Korean and Hindi are last in the list the app shows**
 **Touches, part C:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `tests/Shared/Shared.Tests/**` (under 20 lines)
@@ -85,6 +92,12 @@ Slice 664 part G now says Hindi is appended last (edited in the same plan change
 - Every book in the live `/api/stories` still lists all its languages after the limit change (none cut at 40 or 50).
 - The language list on the S21 dev app and an iOS simulator build ends with Turkish, Korean.
 - Ninjalog, the week after: `index=dino_usage language=zh name=audio_pack_download detail=done` has rows again on versions below 1.149.9, and `detail="premade_audio:no_pack" language=zh` has none from new sessions.
+
+**Not yet verified (part B)**
+
+- B4 on a real phone: the S21 dev app on a `dino-v1.148.0` build downloads the `zh` pack after the Worker lists it (only the code is traced above).
+- B1's report in `StoreClient.LoadAsync` (`ParseListing` out value `languagesCut`) cannot fire until a book lists more than 50 known languages; no test reaches it.
+- The MAUI app head was not built on Linux; only `DinoReader.Core` and `DinoReader.Tests` were.
 
 **Not in this slice**
 
