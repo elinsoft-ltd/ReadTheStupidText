@@ -10,6 +10,7 @@ namespace DinoReader.Core;
 public static partial class PictureTextBook
 {
     private const double LineEpsilon = 0.01;
+    private const double CutTolerance = 1; // dp
 
     /// <summary>The most of the visible picture the text panel may cover with the phone upright (Slice 122), its bottom margin included (the drop shadow is not counted).</summary>
     public const double PanelHeightShare = 0.30;
@@ -101,6 +102,53 @@ public static partial class PictureTextBook
         return lines.Top(TopLineFor(startLine, lines.Count, visible));
     }
 
+    /// <summary>The bottom edge of what the card shows, in dp from the top of the text (Slice 706): the viewport's bottom less <paramref name="verticalPadding"/>, the label's margin above the text.</summary>
+    public static double VisibleBottom(double scrollY, double viewportHeight, double verticalPadding) => scrollY + viewportHeight - verticalPadding;
+
+    /// <summary>The line the card's bottom <paramref name="edge"/> (<see cref="VisibleBottom"/>) runs through (Slice 706), or null when it falls between lines or past the text. An edge within
+    /// <see cref="CutTolerance"/> of a line's top or bottom is not a cut: it hides no part of a letter.</summary>
+    public static int? CutLine(TextLines lines, double edge)
+    {
+        for (int line = 0; line < lines.Count; line++)
+        {
+            if (lines.Top(line) + CutTolerance < edge && edge < lines.Bottom(line) - CutTolerance)
+            {
+                return line;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>How far (dp) an edge may reach into a line before it runs through its letters (Slice 706): less shows only the blank above them. The one threshold, for the settle and for the Debug log's verdict.</summary>
+    public const double BlankAboveLetters = 3;
+
+    /// <summary>Whether the card's bottom <paramref name="edge"/> runs through the letters of a line, not only the blank above them.</summary>
+    public static bool CutsLetters(TextLines lines, double edge) => CutLine(lines, edge) is { } line && edge - lines.Top(line) > BlankAboveLetters;
+
+    /// <summary>Where a card left at <paramref name="scrollY"/> by hand settles (Slice 706): where it is when its bottom edge cuts no letters or it is at the start or the end of the text, else the nearest offset
+    /// (0 to <paramref name="lastOffset"/>) whose bottom edge falls between two lines.</summary>
+    public static double SettleTarget(TextLines lines, double scrollY, double viewportHeight, double verticalPadding, double lastOffset)
+    {
+        double last = Math.Max(0, lastOffset);
+        double from = Math.Clamp(scrollY, 0, last);
+        bool atAnEnd = from < CutTolerance || last - from < CutTolerance;
+        if (atAnEnd || !Cuts(from))
+        {
+            return from;
+        }
+
+        double? nearest = Enumerable.Range(0, lines.Count)
+            .Select(line => Math.Clamp(lines.Bottom(line) - viewportHeight + verticalPadding, 0, last))
+            .Append(last)
+            .Where(offset => !Cuts(offset))
+            .Cast<double?>()
+            .MinBy(offset => Math.Abs(offset!.Value - from));
+        return nearest ?? from;
+
+        bool Cuts(double offset) => CutsLetters(lines, VisibleBottom(offset, viewportHeight, verticalPadding));
+    }
+
     /// <summary>The offset of the first character at or after <paramref name="from"/> that is not white space (a sentence that starts with a space or a line break begins at its first word).</summary>
     public static int FirstInk(string text, int from)
     {
@@ -174,5 +222,96 @@ public static partial class PictureTextBook
             int byLength = a.Length.CompareTo(b.Length);
             return byLength != 0 ? byLength : string.CompareOrdinal(a, b);
         }
+    }
+}
+
+/// <summary>What a caption card left mid-line by hand does next (<see cref="CaptionSettle.Next"/>).</summary>
+public enum SettleStep
+{
+    /// <summary>No hand moved the card since it last came to rest.</summary>
+    None,
+
+    /// <summary>A finger is on the card, or it still moves: ask again a moment later.</summary>
+    Wait,
+
+    /// <summary>Scroll to the target now, then ask again.</summary>
+    Move,
+
+    /// <summary>The card is at rest where it should be.</summary>
+    Rest,
+
+    /// <summary>The scroll never moved the card: left where it is.</summary>
+    GaveUp,
+}
+
+/// <summary>
+/// When a caption card dragged or flung by hand may settle on whole lines (Slice 706), apart from any view so it can be tested: only with the finger up and the card still for <see cref="QuietMs"/>.
+/// The settling scroll is the app's own; a touch during it makes the movement the hand's again, and the card settles once more after that.
+/// </summary>
+public sealed class CaptionSettle
+{
+    /// <summary>How long the card must be still before it settles (a fling's last steps come further apart).</summary>
+    public const long QuietMs = 150;
+
+    private const double Reached = 1; // dp
+    private const int MostTries = 3;
+
+    private long _movedAt;
+    private int _tries;
+
+    /// <summary>A hand moved the card and it has not come to rest yet.</summary>
+    public bool Pending { get; private set; }
+
+    /// <summary>The settling scroll is running.</summary>
+    public bool Moving { get; private set; }
+
+    /// <summary>The card moved. True when the movement is the settling scroll's own, so it is not the hand's; <paramref name="byHand"/> is what the view makes of any other movement.</summary>
+    public bool Scrolled(long now, bool touched, bool byHand)
+    {
+        _movedAt = now;
+        _tries = 0;
+        if (Moving && !touched)
+        {
+            return true;
+        }
+
+        Moving = false;
+        Pending |= touched || byHand;
+        return false;
+    }
+
+    /// <summary>The story scrolls the card itself: nothing is left to settle.</summary>
+    public void Cancel()
+    {
+        Pending = false;
+        Moving = false;
+        _tries = 0;
+    }
+
+    /// <summary>The next step for a card at <paramref name="scrollY"/> whose settled position is <paramref name="target"/>.</summary>
+    public SettleStep Next(long now, bool touched, double scrollY, double target)
+    {
+        if (!Pending)
+        {
+            return SettleStep.None;
+        }
+
+        if (touched || now - _movedAt < QuietMs)
+        {
+            Moving &= !touched;
+            return SettleStep.Wait;
+        }
+
+        bool there = Math.Abs(target - scrollY) < Reached;
+        if (there || _tries == MostTries)
+        {
+            Cancel();
+            return there ? SettleStep.Rest : SettleStep.GaveUp;
+        }
+
+        _tries++;
+        _movedAt = now;
+        Moving = true;
+        return SettleStep.Move;
     }
 }

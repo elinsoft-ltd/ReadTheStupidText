@@ -7,7 +7,7 @@
 
 **Untried:** none
 
-**Touches:** `src/Dino/DinoReader.App/**`, `src/Dino/DinoReader.Core/PictureTextBook.cs`, `src/Dino/DinoReader.Core/TextLines.cs`, `tests/Dino/DinoReader.Tests/**`
+**Touches:** `src/Dino/DinoReader.App/**`, `src/Dino/DinoReader.Core/PictureTextBook.cs`, `src/Dino/DinoReader.Core/TextLines.cs`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/text-card-cut-lines.yaml`, `tools/emulator/screenshot-frames.json`
 
 **Analytics:** none: a layout fix of an existing card, nothing new to see or tap
 
@@ -15,7 +15,13 @@
 
 **Work items**
 
-- [ ] **1.** Reproduce it on the upright reading page with the sound pill shown.
-- [ ] **2.** Find the cause.
-- [ ] **3.** Fix it on Android and iOS, and on the Windows head if it shares the layout.
-- [ ] **4.** Device check: the upright reading page with the sound pill shown.
+- [x] **1.** Reproduce it on the upright reading page with the sound pill shown. *(S21, 2026-12-24, two scripted runs of `text-card-cut-lines`, The Gingerbread Man, English: a small hand drag of the card leaves it at scrollY 63.67 with only the tops of the letters of the next line showing (`cut=3 edgeIn=13`). With the pill shown and no drag every card had whole lines, so the pill itself is not shown to matter.)*
+- [x] **2.** Find the cause. *(The card's height is whole lines, and the app's own scrolls stop on a line, but after a hand drag or fling nothing moves the card to a line: `WatchScroll` in `PictureTextPages.cs` only notes the time.)*
+- [x] **3.** Fix it on Android and iOS, and on the Windows head if it shares the layout. *(Built, not yet run on a device: item 4. `PictureTextBook.SettleTarget` picks the place, `CaptionSettle` decides when, `ICardScroll` says whether a finger is on the card and makes the short scroll, one part each for Android and iOS. While a finger rests on the dragged card the story waits too.)*
+  - After a hand drag or fling of the upright card ends (finger up and movement over), the card settles by a short animated scroll on the nearest position where its bottom edge cuts no line; the start and the end of the text stay reachable. It never moves while the finger is still down, even when the finger rests.
+  - The settling scroll is the app's own: it neither starts nor lengthens the pause that a hand scroll puts on following the story, and a new touch during it wins.
+  - Only the upright card, which is sized in whole lines; the stacked and sideways cards keep their free scroll.
+  - Where the line positions are not known (Windows always), the card is left where the hand put it, as today.
+- [ ] **4.** Device check: the upright reading page with the sound pill shown: after a slow drag, a fling, and a drag with a resting finger; the pill coming and going over a card scrolled by the story; the story still scrolls the card after the pause.
+
+**Seen, not fixed.** When the lines are never read (forced by the Debug hook only; no natural read failed in either run) the card is sized from the font size and is not whole lines high; no letters were cut in the pictures.
