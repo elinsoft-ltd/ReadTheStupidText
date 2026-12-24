@@ -93,6 +93,38 @@ public class ShelfTitleRulesTests
         Assert.Equal(columns, ShelfTitleRules.Columns(shape, w));
     }
 
+    [Theory] // Slice 714: covers three abreast on a phone-width screen
+    [InlineData(466, 678)] // the outer Duo
+    [InlineData(412, 915)]
+    public void Narrow_covers_have_three_title_lines_and_a_small_menu_circle(double w, double h)
+    {
+        ChromeShape shape = CornerLayout.ChromeOf(w, h, false);
+
+        ShelfTileSizes sizes = ShelfTitleRules.TileSizesOf(shape, 3);
+
+        Assert.Equal((3, 13d), (sizes.TitleLines, sizes.TitleSize));
+        Assert.Equal((26d, 4d, 14d), (sizes.MenuCircle, sizes.MenuInset, sizes.MenuGlyph));
+        Assert.Equal(sizes, ShelfTitleRules.TileSizesOf(shape, 4));
+    }
+
+    [Theory] // Slice 618's tile everywhere else, with the shelf's own title size
+    [InlineData(375, 667, false, 2)]
+    [InlineData(393, 852, false, 2)]
+    [InlineData(440, 956, false, 2)]
+    [InlineData(852, 393, false, 4)]
+    [InlineData(820, 1180, false, 3)] // three columns on a tablet are wide covers
+    [InlineData(1180, 820, false, 4)]
+    [InlineData(1100, 760, true, 4)]
+    public void Every_other_shelf_keeps_two_title_lines_and_the_34_circle(double w, double h, bool windows, int columns)
+    {
+        ChromeShape shape = CornerLayout.ChromeOf(w, h, windows);
+
+        ShelfTileSizes sizes = ShelfTitleRules.TileSizesOf(shape, columns);
+
+        Assert.Equal((2, ShelfTitleRules.SizesOf(shape).TileTitle), (sizes.TitleLines, sizes.TitleSize));
+        Assert.Equal((34d, 8d, 18d), (sizes.MenuCircle, sizes.MenuInset, sizes.MenuGlyph));
+    }
+
     [Fact]
     public void The_header_sizes_follow_frames_K1_to_K4()
     {
