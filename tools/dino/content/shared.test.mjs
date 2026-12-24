@@ -29,6 +29,28 @@ const quiet = () => {};
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const cannotLink = () => { throw Object.assign(new Error('no right to do that'), { code: 'EPERM' }); };
 
+/**
+ * Why this process writes through a deny-write permission, or false when the permission holds: the skip reason of every
+ * assertion that a write is refused. GitHub's windows runner writes through it (PR #2457), this PC does not. The probe sets its
+ * own permission, so a `makeReadOnly` that stops working still fails wherever the permission holds.
+ */
+function denyIgnored() {
+    if (process.platform !== 'win32') return false;
+    const file = join(root, 'deny-probe');
+    writeFileSync(file, '');
+    execFileSync('icacls', [file, '/deny', '*S-1-1-0:(WD,AD)', '/q'], { stdio: 'pipe' });
+    try {
+        writeFileSync(file, 'x');
+    } catch (error) {
+        if (error.code === 'EPERM' || error.code === 'EACCES') return false;
+        throw error;
+    }
+    const privileges = execFileSync(join(process.env.SystemRoot, 'System32', 'whoami.exe'), ['/priv'], { encoding: 'utf8' })
+        .split(/\r?\n/).filter((line) => /^Se(Backup|Restore)Privilege/.test(line)).map((line) => line.trim().replace(/\s.*\s/, ' '));
+    return `this process writes through a deny-write permission (${privileges.join(', ') || 'it holds no backup or restore privilege'})`;
+}
+const DENY_IGNORED = denyIgnored();
+
 /** Runs `action` and returns `[result, everything it printed]`. */
 async function printed(action) {
     const { log, error } = console;
@@ -138,14 +160,14 @@ test('--include and --book are accepted and say that a linked folder is complete
     await assert.rejects(pull(world, books, { commit: 'abc123' }), /full 40-character commit id/);
 });
 
-test('a hard link that cannot be made falls back to a copy inside the shared folder', async () => {
+test('a hard link that cannot be made falls back to a copy inside the shared folder', async (t) => {
     const world = makeWorld();
     const { books } = addWorktree(world);
     const [result, output] = await printed(() => pull(world, books, { deps: { link: cannotLink } }));
     assert.equal(result.linked, true);
     assert.match(output, /3 files are copies.*EPERM/);
     assert.equal(statSync(picture(books)).nlink, 1);
-    assert.throws(() => writeFileSync(picture(books), 'x'));
+    await t.test('the copy is read-only', { skip: DENY_IGNORED }, () => assert.throws(() => writeFileSync(picture(books), 'x')));
 });
 
 test('two pulls at once leave one whole version and no working folder', async () => {
@@ -176,14 +198,17 @@ test('a damaged version is built again under the same name', async () => {
     assert.equal(readFileSync(picture(books, 'p2'), 'utf8'), 'picture two');
 });
 
-test('the shared books are read-only (change, new file), a copy of one is an ordinary file, and .git stays writable', async () => {
+test('the shared books are read-only (change, new file), a copy of one is an ordinary file, and .git stays writable', async (t) => {
     const world = makeWorld();
     const { books, top } = addWorktree(world);
     await pull(world, books);
-    for (const file of [picture(books), join(books, 'b1', 'story.json')]) assert.throws(() => writeFileSync(file, 'changed'), /EPERM|EACCES/, file);
-    if (process.platform === 'win32') {
+    await t.test('a change and a new file are refused', { skip: DENY_IGNORED }, () => {
+        for (const file of [picture(books), join(books, 'b1', 'story.json')]) assert.throws(() => writeFileSync(file, 'changed'), /EPERM|EACCES/, file);
+        if (process.platform !== 'win32') return;
         assert.throws(() => writeFileSync(picture(books, 'new'), 'x'), /EPERM|EACCES/);
         assert.throws(() => mkdirSync(join(books, 'b2')), /EPERM|EACCES/);
+    });
+    if (process.platform === 'win32') {
         const copy = join(top, 'copy.jpg');
         copyFileSync(picture(books), copy);
         writeFileSync(copy, 'mine'); // a tool that copies a book file and changes the copy keeps working
@@ -255,7 +280,7 @@ test('push and every other command that writes books refuse a linked folder and 
     assert.equal(dry.binary, 3);
 });
 
-test('prune deletes the versions no worktree links to and a killed pull\'s leftovers, never a folder being built', async () => {
+test('prune deletes the versions no worktree links to and a killed pull\'s leftovers, never a folder being built', async (t) => {
     const world = makeWorld();
     const [a, b] = [addWorktree(world), addWorktree(world)];
     await pull(world, a.books);
@@ -267,7 +292,7 @@ test('prune deletes the versions no worktree links to and a killed pull\'s lefto
     unlinkSync(b.books);
     assert.deepEqual(await pruneShared(world.shared, world.main), [world.commits[1]]);
     assert.deepEqual(readdirSync(world.shared).sort(), [world.commits[0], building].sort());
-    assert.throws(() => writeFileSync(picture(a.books), 'x'), /EPERM|EACCES/, 'the kept version stays read-only');
+    await t.test('the kept version stays read-only', { skip: DENY_IGNORED }, () => assert.throws(() => writeFileSync(picture(a.books), 'x'), /EPERM|EACCES/));
 });
 
 test('content.mjs shared lists the versions, their size and the worktrees that use each; --prune deletes the unused ones', async () => {

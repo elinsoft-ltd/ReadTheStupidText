@@ -80,6 +80,8 @@ Decided while building, 2026-12-24, from a probe on this PC: on Windows "read-on
 - Skipped #7 (`reviews/s727-high.md`): "Some book-writing routines and hints still do not say `pull --own`." - small: hints only, the write is refused either way.
 - Fixed #8 (`reviews/s727-high.md`): the comment on `makeReadOnly` in `shared.mjs` now says the deny-write permission lands on the cache file and stays after a prune.
 - Skipped #1 (`reviews/s727-check.md`): "the unreadable-manifest rename skips the guard: raw PermissionError, no hint." - small: listed below, not sent to a fixer.
+- Fixed #1 (`reviews/s727-check2.md`): "three read-only tests fail on the GitHub windows runner" - writes go through the deny there, so the write-refused assertions of those tests in `shared.test.mjs` are now subtests that do not run (and say why) only where a probe file with its own deny can still be written; on this PC they run.
+- Known limit of #1 (`reviews/s727-check2.md`): the protection does not hold for every process. The cause is likely the runner's backup and restore privileges (Node opens files with backup semantics), not proven: the job log does not show them, and the skip reason of the next run prints them. Not tried in an elevated shell on a PC.
 - review read: D:/ReadTheStupidText-worktrees/reviews/s727-high.md findings 8/8 "Only add and write are denied."
 - review read: D:/ReadTheStupidText-worktrees/reviews/s727-check.md findings 1/1 "the message does not say to run pull --own."
 
@@ -99,8 +101,7 @@ Nothing to lift: the slice already changed the lines in `tools/CLAUDE.md` and `t
 #### Not yet verified
 
 - [session] `content.mjs shared --prune` on this PC, once a second content version exists.
-- [session] `node .github/scripts/test-map.mjs run` passing: the last record (`reviews/s727-tests.md`, 2026-12-24) has `scripts-node`, `tools-node` and `tools-python` at exit 1 (the lines read show `test-map.mjs` differing from the owner's original, and a missing `content/dino`); no later run is recorded.
-- [session] The Dino content tests in the linked worktree (`node .github/scripts/test-map.mjs run --group dino-content`): no run reported.
+- [session] The Dino content tests in the linked worktree (`node .github/scripts/test-map.mjs run --group dino-content`): not run; `node .github/scripts/test-map.mjs run` did not pick that group for this change. (That run, 2026-12-24 in the linked worktree after `main` was merged in: exit 0, `scripts-node`, `tools-python` and the two emulator-rest self-test groups passed on the PC; the PC run did not include `tools-node`. On GitHub at `daa9777c` three write-refusal tests of `shared.test.mjs` failed in `tool-tests (pwsh)` and `selftests (pwsh)`. After the change for them, `node --test tools/dino/content/shared.test.mjs` on this PC: 23 of 23 passed, 0 skipped; not yet run on GitHub.)
 - [session] The disk space a linked pull takes, read from free space (under 400 MB for the first, under 1 MB for a second worktree): free-space readings on 2026-12-24 were not usable, a night run was writing to the same drive; `content.mjs shared` printed 38.8 MB of its own for the version.
 - [session] `content.mjs push --dry-run` not refusing an own copy: not run. (`pull --own` itself ran on the real books in a scratch worktree, 2026-12-24: a real, writable folder of 4,106,039,179 bytes in 32 seconds, 41,926 files from the cache; `git worktree remove --force` on it left the shared version at 43,579 files.)
 

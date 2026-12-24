@@ -186,6 +186,9 @@ function filesBelow(folder, withGit) {
  * A permission belongs to the file, not to the name, and a shared version's binaries are the cache files themselves: the deny
  * lands on the cache file, is never lifted from it and stays after the version is pruned. A cache file is therefore never
  * written in place; it is only replaced by a rename over it (`writeAtomic`) or deleted.
+ *
+ * It does not stop every process: on GitHub's windows runner writes go through it (PR #2457). Likely cause: Node opens files with
+ * backup semantics, so a token holding the backup and restore privileges passes every permission. No elevated shell on a PC was tried.
  */
 export function makeReadOnly(folder) {
     if (process.platform !== 'win32') return filesBelow(folder, false).forEach(({ file }) => chmodSync(file, 0o444));
