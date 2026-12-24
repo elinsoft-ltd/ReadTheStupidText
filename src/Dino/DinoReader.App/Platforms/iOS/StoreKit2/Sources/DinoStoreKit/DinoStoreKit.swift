@@ -1,7 +1,7 @@
 // Slice 390: Dino Reader's StoreKit 2 wrapper. Every function is a plain C function (@_cdecl) that takes its input as a UTF-8 JSON string and a
 // request id and answers once through the callback with a UTF-8 JSON string, so IosPurchases.cs needs no Objective-C binding. The answers carry
 // the transaction's JWS (`jws`), the proof the Worker verifies against Apple's root. Nothing here keeps state besides the transaction-updates listener.
-// Error answers carry only `domain:code` (never the localized text).
+// Error answers carry only `domain:code` (never the localized text); a failed buy also carries StoreKit's message, for the local trace only.
 import Foundation
 import StoreKit
 import UIKit
@@ -13,9 +13,11 @@ private func deliver(_ callback: DinoCallback, _ requestId: Int32, _ object: [St
     String(decoding: data, as: UTF8.self).withCString { callback(requestId, $0) }
 }
 
-private func fail(_ callback: DinoCallback, _ requestId: Int32, _ error: Error) {
+private func fail(_ callback: DinoCallback, _ requestId: Int32, _ error: Error, message: String? = nil) {
     let ns = error as NSError
-    deliver(callback, requestId, ["ok": false, "error": "\(ns.domain):\(ns.code)"])
+    var answer: [String: Any] = ["ok": false, "error": "\(ns.domain):\(ns.code)"]
+    answer["message"] = message
+    deliver(callback, requestId, answer)
 }
 
 private func millis(_ date: Date?) -> Any {
@@ -107,20 +109,92 @@ public func dinoSkProducts(_ idsJson: UnsafePointer<CChar>, _ requestId: Int32, 
     }
 }
 
-/// Buys one product: `{"ok":true,"outcome":"bought|cancelled|pending|failed","transaction":{...}}`; a verified purchase is finished here (the entitlement stays in `currentEntitlements`).
+// Slice 721: why a Buy failed, as a fixed number per StoreKit case (a Swift enum's own NSError code is only its position, which can move between SDKs). 200001-200099 is StoreKitError,
+// 200101-200199 Product.PurchaseError, 200201 on this wrapper's own exits. The numbers are in the usage counts: never reuse or renumber one.
+private enum BuyFailure {
+    static let noProduct = 200_201
+    static let unverified = 200_202
+    static let unknownResult = 200_203
+}
+
+private func buyFailureCode(_ error: Error) -> Int? {
+    if let known = error as? StoreKitError {
+        switch known {
+        case .networkError: return 200_001
+        case .systemError: return 200_002
+        case .userCancelled: return 200_003
+        case .notAvailableInStorefront: return 200_004
+        case .notEntitled: return 200_005
+        case .unknown: return 200_006
+        default: return 200_099 // a case of a newer SDK
+        }
+    }
+    if let known = error as? Product.PurchaseError {
+        switch known {
+        case .invalidQuantity: return 200_101
+        case .productUnavailable: return 200_102
+        case .purchaseNotAllowed: return 200_103
+        case .ineligibleForOffer: return 200_104
+        case .invalidOfferIdentifier: return 200_105
+        case .invalidOfferPrice: return 200_106
+        case .invalidOfferSignature: return 200_107
+        case .missingOfferParameters: return 200_108
+        default: return 200_199 // a case of a newer SDK
+        }
+    }
+    return nil
+}
+
+// What StoreKit wrapped (the network or system error), else the error itself.
+private func buyFailureCause(_ error: Error) -> Error {
+    if let known = error as? StoreKitError {
+        switch known {
+        case .networkError(let inner): return inner
+        case .systemError(let inner): return inner
+        default: break
+        }
+    }
+    return error
+}
+
+// Slice 721: StoreKit can also throw the cancel, alone or wrapped in its system error: it is a cancel, not a failure.
+private func isUserCancel(_ error: Error) -> Bool {
+    guard let known = error as? StoreKitError else { return false }
+    switch known {
+    case .userCancelled: return true
+    case .systemError(let inner): return isUserCancel(inner)
+    default: return false
+    }
+}
+
+// `domain:code` of the cause, for the local trace only.
+private func buyFailureKind(_ error: Error) -> String {
+    let ns = buyFailureCause(error) as NSError
+    return "\(ns.domain):\(ns.code)"
+}
+
+// `message` is StoreKit's own text (no account, price or token), for the local trace only, never for an event.
+private func failBuy(_ callback: DinoCallback, _ requestId: Int32, code: Int, kind: String, message: String? = nil) {
+    var answer: [String: Any] = ["ok": true, "outcome": "failed", "error": "DinoStoreKit:\(code)", "kind": kind]
+    answer["message"] = message
+    deliver(callback, requestId, answer)
+}
+
+/// Buys one product: `{"ok":true,"outcome":"bought|cancelled|pending|failed","transaction":{...}}`; a failed one also has `error` (`DinoStoreKit:<number>`, or StoreKit's `domain:code` for an error of another kind) and `kind` (for the trace);
+/// a verified purchase is finished here (the entitlement stays in `currentEntitlements`).
 @_cdecl("dino_sk_buy")
 public func dinoSkBuy(_ productId: UnsafePointer<CChar>, _ requestId: Int32, _ callback: DinoCallback) {
     let id = String(cString: productId)
     Task {
         do {
             guard let product = try await Product.products(for: [id]).first else {
-                deliver(callback, requestId, ["ok": true, "outcome": "failed"])
+                failBuy(callback, requestId, code: BuyFailure.noProduct, kind: "no-product")
                 return
             }
             switch try await product.purchase() {
             case .success(let verification):
                 guard case .verified(let transaction) = verification else {
-                    deliver(callback, requestId, ["ok": true, "outcome": "failed"])
+                    failBuy(callback, requestId, code: BuyFailure.unverified, kind: "unverified")
                     return
                 }
                 let answer = describe(transaction, jws: verification.jwsRepresentation)
@@ -131,10 +205,19 @@ public func dinoSkBuy(_ productId: UnsafePointer<CChar>, _ requestId: Int32, _ c
             case .pending:
                 deliver(callback, requestId, ["ok": true, "outcome": "pending"])
             @unknown default:
-                deliver(callback, requestId, ["ok": true, "outcome": "failed"])
+                failBuy(callback, requestId, code: BuyFailure.unknownResult, kind: "unknown-result")
             }
         } catch {
-            fail(callback, requestId, error)
+            if isUserCancel(error) {
+                deliver(callback, requestId, ["ok": true, "outcome": "cancelled"]) // the same answer as the result's cancel
+                return
+            }
+            let message = buyFailureCause(error).localizedDescription
+            guard let code = buyFailureCode(error) else {
+                fail(callback, requestId, error, message: message)
+                return
+            }
+            failBuy(callback, requestId, code: code, kind: buyFailureKind(error), message: message)
         }
     }
 }

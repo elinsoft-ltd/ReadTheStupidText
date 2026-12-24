@@ -207,6 +207,20 @@ public class PurchaseUsageTests
         Assert.Equal(id, UsageBatch.ParseQueue(UsageBatch.QueueToJson([plain with { Id = id, Unverified = true }]))[0].Id);
     }
 
+    [Fact]
+    public void A_purchase_outcomes_store_code_and_seconds_are_sent_survive_the_stored_queue_and_are_left_out_when_not_set()
+    {
+        UsageEvent plain = UsageEvent.ForNoBook(UsageEventName.Purchase, UsageEvent.NoLanguage, "sub_yearly.failed.trial", 1, "1.0.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);
+        UsageEvent failed = plain with { DeviceCount = 6, Seconds = 12 };
+
+        Assert.DoesNotContain("\"deviceCount\"", UsageBatch.ToJson([plain]));
+        Assert.DoesNotContain("\"seconds\"", UsageBatch.ToJson([plain]));
+        Assert.Contains("\"deviceCount\":6", UsageBatch.ToJson([failed]));
+        Assert.Contains("\"seconds\":12", UsageBatch.ToJson([failed]));
+        UsageEvent kept = UsageBatch.ParseQueue(UsageBatch.QueueToJson([failed]))[0];
+        Assert.Equal((6, 12), (kept.DeviceCount, kept.Seconds));
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
