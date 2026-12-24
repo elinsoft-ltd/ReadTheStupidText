@@ -37,7 +37,7 @@
 - [x] **4.** Both go through `UsageCounter`, so the grown-up's usage-counts switch, the remote switch and the production-only gate apply. A failed count never stops the pop-up or the tap.
 - [x] **5.** Add both counts to `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`.
 - [x] **6.** Tests: one count per pop-up with the real number of books (1, 5 and 7, where 7 shows four covers and "+3"); none when it is skipped or the push fails; the right detail for each way in; one count per tap when showing takes several tries; one for a tap that started the app; none for a message without a release time.
-- [ ] **7.** *(Not ticked: the merge deploys the Worker before the night's release, but no live read shows the rules are live yet.)* Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
+- [ ] **7.** *(Not ticked: a batched `[skip ci]` merge does not deploy the Worker; the night's batch release calls the Workers Builds deploy hook, and no live read shows the rules are live yet.)* Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
 - [x] **8.** At merge, without waiting for store approval or for data (an empty tile is expected), add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from. *Done 2026-12-24: dashboard saved and read back with 10 widgets; the 4 new ones are `Notifications opened` (`name=new_books_notification_opened`), `Books per pop-up, average` (`stats avg(count)`), `New-books pop-ups shown, per day` (`timechart count by detail`) and `Pop-ups by how many books they held` (`stats count by count`), all with `version!=99.0.0` and the note "Counted from 24 Dec 2026 (Slice 712), in Dino versions released after 1.149.14". Dashboard: https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/d/new-book-notifications*
 
 **Verification**
@@ -58,6 +58,8 @@ Cloud review `high` on 632870bb: 0 important. Its small findings 1 and 2 (Work i
 Fixed finding #1 (s712-medium-2.md): PRIVACY.md site/dino/privacy.html - tests/Dino/DinoReader.Tests/NewBooksUsageTests.cs
 
 third review: code conflict with main (Slice 486) in worker/events.test.mjs and worker/events/lists.ts
+
+*From review:* no findings skipped. The check pass on the merged head (68a7a6f) found 0 important and one small one: `NewBooksUsageTests` runs twice (listed in `dino-store`, also matched by `dino-shelf`).
 
 #### Small review findings (not fixed)
 
