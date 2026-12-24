@@ -126,7 +126,7 @@ Part A's normal run left these groups to GitHub, so the PC times come from `run 
 
 **B. Every wide line goes to its real readers**
 
-**Touches, part B:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines)
+**Touches, part B:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines; added at the claim: it hard-codes which self-test groups a change picks)
 
 **Waits for:** A (its lines name the scan group and the pwsh-only groups)
 
