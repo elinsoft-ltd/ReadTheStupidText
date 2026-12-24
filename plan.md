@@ -49,6 +49,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 717 | Dino: Chinese books play with no voice on every app older than 1.149.9 | planned (new 2026-12-23, owner ask; live bug, part A is a Worker-only fix that needs no app release; extended 2026-12-23: limits of 50 languages, Korean and Hindi last in the list; merge before 664 part G publishes Hindi; no outside waits) | | | [717](docs/plan/slices/717-dino-chinese-narration-missing-on-older-apps.md) |
 | 720 | Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in) | planned (new 2026-12-23, owner ask; no outside waits) | | | [720](docs/plan/slices/720-dino-week-crashes-and-silent-books.md) |
 | 721 | Dino: purchases that never finish (every purchase says how it ended, and why) | planned (new 2026-12-24, owner ask; no outside waits) | | | [721](docs/plan/slices/721-dino-purchases-that-never-finish.md) |
+| 723 | Dino: the test sound packs carry the app's reader version | planned (new 2026-12-24, found by 717 part B's phone run; no outside waits) | | | [723](docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md) |
 
 ### Notes
 
