@@ -52,7 +52,7 @@ on:
         type: boolean
         default: false
       duo_probe:
-        description: 'Slice 444: only probe the iPhone Duo simulator (how to unfold it) into the job log and the draft release duo-probe-<run id>; no app build, no flow, every other input is ignored'
+        description: 'Slice 444: only test unfolding the iPhone Duo simulator and recording its inner display, into the job log and the draft release duo-probe-<run id>; no app build, no flow, every other input is ignored'
         required: false
         type: boolean
         default: false
@@ -61,7 +61,8 @@ permissions:
   contents: read
 
 jobs:
-  # Slice 444 (B1, B2): a diagnostic run, read from its job log and its draft release duo-probe-<run id>: how the Duo is unfolded, so its inner display shows something. No app, no Maestro, no artifacts.
+  # Slice 444 (B2): a cheap test of what an inner-display store run needs: ios-sim-duo-unfold.sh opens the Duo and the xcrun wrapper records LCD-1. Fails when either does not work.
+  # Read from its job log and the pictures in its draft release duo-probe-<run id>. No app, no Maestro, no artifacts.
   duo-probe:
     if: ${{ inputs.duo_probe }}
     timeout-minutes: 25
@@ -88,11 +89,10 @@ jobs:
           SIM_SETTLE_SECONDS: '20'
         run: bash .github/scripts/ios-sim-boot.sh
 
-      # The script starts no new command after PROBE_BUDGET_SECONDS (6 minutes), so it ends before this step's limit.
+      # About 3 minutes for the unfold at most, the rest is pictures and one short recording.
       - name: Probe the iPhone Duo simulator
         timeout-minutes: 10
         env:
-          PROBE_BUDGET_SECONDS: '360'
           GH_TOKEN: ${{ github.token }}   # only this step; the script keeps it out of every command but gh
         run: bash .github/scripts/ios-sim-duo-probe.sh "$SIM_UDID"
 
@@ -199,6 +199,13 @@ jobs:
           else
             SIM_SETTLE_SECONDS=20 bash .github/scripts/ios-sim-boot.sh
           fi
+
+      # Slice 444 (B2): the Duo boots folded and its inner display is black then, so an inner run opens it first and stops here when that fails. Device Hub stays open: it holds the pose.
+      # It logs simctl's screenshot sizes of both displays; the shots themselves are Maestro's own and are still checked for the exact size in "Run the flow".
+      - name: Unfold the iPhone Duo simulator (inner display only)
+        if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
+        timeout-minutes: 6
+        run: bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
 
       - name: Show the booted device type and runtime
         run: xcrun simctl list devices booted

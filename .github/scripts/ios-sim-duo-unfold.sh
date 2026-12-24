@@ -1,0 +1,272 @@
+#!/usr/bin/env bash
+# Slice 444 (B2): opens (unfolds) the iPhone Duo simulator, so its inner display LCD-1 is on. simctl and devicectl have no command for it and System Events sees no window of Device Hub
+# (run 51595518591), so this presses the "fully open" pose button in Device Hub's window with a mouse click at its place on the Mac's screen.
+#   route 1: a CGEvent click from a small Swift program compiled here;  route 2: System Events `click at`.
+# The proof is a screenshot of LCD-1 that is no longer blank, never a click's exit code. Device Hub is left running. No permission setting of the Mac is changed; a refused click is only reported.
+# macOS bash 3.2: no associative arrays, no mapfile, no `timeout` command.
+#
+# Usage: ios-sim-duo-unfold.sh <udid>     (a booted iPhone Duo simulator; Xcode already selected)
+#   UNFOLD_BUDGET_SECONDS  no new try starts after this many seconds (default 180)
+#   UNFOLD_PICTURES        a folder: the Mac's screen after each click is kept there (default: a temporary folder)
+# Exit code: 0 when the inner display shows a picture, 1 when it stays blank, 2 on a missing udid.
+set -uo pipefail
+
+UDID="${1:-}"
+if [ -z "$UDID" ]; then
+  echo "::error::usage: ios-sim-duo-unfold.sh <udid>"
+  exit 2
+fi
+BUDGET="${UNFOLD_BUDGET_SECONDS:-180}"
+WINDOW_WAIT_SECONDS=60
+LIGHT_UP_SECONDS=10
+# A blank LCD-1 is an all black PNG of 106123 bytes (run 51595518591); a home screen is about 3 MB.
+MIN_LIT_BYTES=300000
+OUTER_DISPLAY="LCD"
+INNER_DISPLAY="LCD-1"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+PICTURES="${UNFOLD_PICTURES:-$WORK}"
+mkdir -p "$PICTURES"
+DEVICE_HUB="$(dirname "$(xcode-select -p)")/Applications/DeviceHub.app"
+MOUSE="$WORK/duo-mouse"
+TARGET_X=""
+TARGET_Y=""
+CLICKS=0
+
+# Runs a command in its own process group with a time limit; exit code 124 on the limit (the same perl form as the workflow's duo_limited).
+limited() {
+  perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid, $pid; sleep 2; kill "KILL", -$pid, $pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
+}
+
+# Prints a command's output behind "| ", so no output line can be read as a workflow command.
+quoted() {
+  LC_ALL=C sed 's/^/| /' "$1" | head -n 40
+}
+
+# --- the inner display ------------------------------------------------------------------------------------------------------
+
+file_bytes() {
+  if [ -s "$1" ]; then wc -c < "$1" | tr -d ' '; else echo 0; fi
+}
+
+# display_bytes <display>: the bytes of its screenshot, 0 when there is none; the file stays as $WORK/<display>.png.
+display_bytes() {
+  rm -f "$WORK/$1.png"
+  limited 15 xcrun simctl io "$UDID" screenshot "--display=$1" "$WORK/$1.png" > "$WORK/shot.txt" 2>&1 < /dev/null || quoted "$WORK/shot.txt" >&2
+  file_bytes "$WORK/$1.png"
+}
+
+inner_is_lit() {
+  INNER_BYTES="$(display_bytes "$INNER_DISPLAY")"
+  [ "$INNER_BYTES" -ge "$MIN_LIT_BYTES" ]
+}
+
+wait_until_lit() {
+  local until=$((SECONDS + LIGHT_UP_SECONDS))
+  while :; do
+    if inner_is_lit; then return 0; fi
+    if [ "$SECONDS" -ge "$until" ]; then return 1; fi
+    sleep 1
+  done
+}
+
+pixel_size() {
+  limited 10 sips -g pixelWidth -g pixelHeight "$1" 2>/dev/null < /dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print (w ? w : "?") " x " (h ? h : "?") }'
+}
+
+report_success() {
+  local outer
+  # One more look once the opening animation is over.
+  sleep 3
+  outer="$(display_bytes "$OUTER_DISPLAY")"
+  inner_is_lit || return 1
+  echo "UNFOLDED ($1): $INNER_DISPLAY $INNER_BYTES bytes, $(pixel_size "$WORK/$INNER_DISPLAY.png"); $OUTER_DISPLAY $outer bytes, $(pixel_size "$WORK/$OUTER_DISPLAY.png"); after $SECONDS s"
+}
+
+# --- Device Hub and the mouse -----------------------------------------------------------------------------------------------
+
+# `duo-mouse where` prints the screen, the permissions and the line "TARGET x y" (exit code 3: no window of Device Hub yet); `duo-mouse click x y` clicks there. All positions are points, the origin top left.
+build_mouse() {
+  cat > "$WORK/duo-mouse.swift" <<'EOF'
+import ApplicationServices
+import CoreGraphics
+import Foundation
+
+// Measured on a 1024 x 768 screen (run 51595518591): window x 0 to 1024, bottom edge at 705; the two groups of buttons are centred between the 240 wide sidebar and
+// the right edge (x 632), the "fully open" button is at (743, 679).
+let sidebarWidth: CGFloat = 240
+let fullyOpenFromCentre: CGFloat = 111
+let fullyOpenFromBottom: CGFloat = 26
+
+func deviceHubWindow() -> CGRect? {
+    let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+    let windows = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
+    var largest: CGRect?
+    for window in windows {
+        guard let layer = window[kCGWindowLayer as String] as? Int, layer == 0,
+              let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+              let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { continue }
+        let owner = window[kCGWindowOwnerName as String] as? String ?? ""
+        print("window of \(owner): \(frame)")
+        guard owner.replacingOccurrences(of: " ", with: "").lowercased() == "devicehub", frame.width > 500, frame.height > 300 else { continue }
+        if frame.width * frame.height > (largest?.width ?? 0) * (largest?.height ?? 0) { largest = frame }
+    }
+    return largest
+}
+
+func printWhere() -> Int32 {
+    let display = CGMainDisplayID()
+    let screen = CGDisplayBounds(display)
+    let mode = CGDisplayCopyDisplayMode(display)
+    print("main screen: \(Int(screen.width)) x \(Int(screen.height)) points, \(mode?.pixelWidth ?? 0) x \(mode?.pixelHeight ?? 0) pixels")
+    print("may post events: \(CGPreflightPostEventAccess()), trusted for accessibility: \(AXIsProcessTrusted())")
+    guard let window = deviceHubWindow() else {
+        print("no window of Device Hub")
+        return 3
+    }
+    let centre = (window.minX + sidebarWidth + window.maxX) / 2
+    print("TARGET \(Int(centre + fullyOpenFromCentre)) \(Int(window.maxY - fullyOpenFromBottom))")
+    return 0
+}
+
+func click(at point: CGPoint) -> Int32 {
+    let allowed = CGPreflightPostEventAccess()
+    print(allowed ? "permission: this process may post events" : "PERMISSION PROBLEM: this process may not post events; the click is posted anyway and is probably dropped")
+    let source = CGEventSource(stateID: .hidSystemState)
+    let types: [CGEventType] = [.mouseMoved, .leftMouseDown, .leftMouseUp]
+    for type in types {
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left) else {
+            print("could not create a mouse event")
+            return 1
+        }
+        if type != .mouseMoved { event.setIntegerValueField(.mouseEventClickState, value: 1) }
+        event.post(tap: .cghidEventTap)
+        usleep(150_000)
+    }
+    return 0
+}
+
+let arguments = CommandLine.arguments
+if arguments.count == 2, arguments[1] == "where" {
+    exit(printWhere())
+}
+if arguments.count == 4, arguments[1] == "click", let x = Double(arguments[2]), let y = Double(arguments[3]) {
+    exit(click(at: CGPoint(x: x, y: y)))
+}
+print("usage: duo-mouse where | duo-mouse click <x> <y>")
+exit(2)
+EOF
+  if limited 90 xcrun --sdk macosx swiftc -o "$MOUSE" "$WORK/duo-mouse.swift" > "$WORK/swiftc.txt" 2>&1 < /dev/null; then
+    echo "mouse program compiled after $SECONDS s"
+  else
+    echo "::warning::the mouse program did not compile (or took over 90 s): only System Events can click"
+    quoted "$WORK/swiftc.txt"
+    rm -f "$MOUSE"
+  fi
+}
+
+open_device_hub() {
+  limited 20 open -a "$DEVICE_HUB" --args -CurrentDeviceUDID "$UDID" > "$WORK/open.txt" 2>&1 < /dev/null || { echo "open -a DeviceHub.app failed:"; quoted "$WORK/open.txt"; }
+}
+
+# Sets TARGET_X and TARGET_Y from the window's real place; fails while there is no window.
+find_target() {
+  [ -x "$MOUSE" ] || return 1
+  limited 15 "$MOUSE" where > "$WORK/where.txt" 2>&1 < /dev/null || return 1
+  read -r TARGET_X TARGET_Y <<< "$(awk '$1 == "TARGET" { print $2, $3 }' "$WORK/where.txt")"
+  [ -n "$TARGET_X" ] && [ -n "$TARGET_Y" ]
+}
+
+# Without a window frame: the place on the desktop's size, for a window that fills the screen above the Dock (63 points high) as it did in run 51595518591.
+guess_target() {
+  local bounds
+  bounds="$(limited 15 osascript -e 'tell application "Finder" to get bounds of window of desktop' 2> "$WORK/finder.txt" < /dev/null | tr -d ' ')"
+  case "$bounds" in
+    *,*,*,*) ;;
+    *) echo "no desktop size from Finder:"; quoted "$WORK/finder.txt"; return 1 ;;
+  esac
+  TARGET_X="$(echo "$bounds" | awk -F, '{ print int((240 + $3) / 2 + 111) }')"
+  TARGET_Y="$(echo "$bounds" | awk -F, '{ print int($4 - 63 - 26) }')"
+  echo "GUESSED TARGET: ($TARGET_X, $TARGET_Y) from the desktop bounds $bounds"
+}
+
+wait_for_window() {
+  local until=$((SECONDS + WINDOW_WAIT_SECONDS))
+  while [ -x "$MOUSE" ] && [ "$SECONDS" -lt "$until" ]; do
+    if find_target; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+
+mac_picture() {
+  limited 15 screencapture -x "$PICTURES/$1.png" > "$WORK/capture.txt" 2>&1 < /dev/null || { echo "screencapture failed:"; quoted "$WORK/capture.txt"; }
+}
+
+click_with_cgevent() {
+  if [ ! -x "$MOUSE" ]; then
+    echo "not tried: no mouse program"
+    return 1
+  fi
+  limited 15 "$MOUSE" click "$TARGET_X" "$TARGET_Y" > "$WORK/click.txt" 2>&1 < /dev/null
+  echo "exit code $?"
+  quoted "$WORK/click.txt"
+}
+
+click_with_system_events() {
+  local rc
+  limited 15 osascript -e "tell application \"System Events\" to click at {$TARGET_X, $TARGET_Y}" > "$WORK/click.txt" 2>&1 < /dev/null
+  rc=$?
+  echo "exit code $rc"
+  quoted "$WORK/click.txt"
+  if grep -qiE 'not allowed|not authori[sz]ed|assistive access|-1719|-1743|-25211' "$WORK/click.txt"; then
+    echo "PERMISSION PROBLEM: System Events may not click for this process"
+  elif [ "$rc" = "124" ]; then
+    echo "possible PERMISSION PROBLEM: no answer in 15 s (a permission question may be open on the Mac's screen)"
+  else
+    echo "permission: no problem reported"
+  fi
+}
+
+# try_route <route name> <click function>: succeeds when the inner display lights up after the click.
+try_route() {
+  CLICKS=$((CLICKS + 1))
+  echo "click $CLICKS, $1 at ($TARGET_X, $TARGET_Y), after $SECONDS s"
+  "$2" || return 1
+  if wait_until_lit && report_success "$1"; then
+    mac_picture "unfold-$CLICKS-$1"
+    return 0
+  fi
+  mac_picture "unfold-$CLICKS-$1"
+  echo "$INNER_DISPLAY is still blank: $INNER_BYTES bytes"
+  return 1
+}
+
+# --- unfolding --------------------------------------------------------------------------------------------------------------
+
+if inner_is_lit && report_success "it was open already"; then exit 0; fi
+echo "$INNER_DISPLAY before: $INNER_BYTES bytes (under $MIN_LIT_BYTES counts as blank)"
+open_device_hub
+build_mouse
+if ! wait_for_window; then
+  echo "::warning::no window of Device Hub found within $WINDOW_WAIT_SECONDS s"
+fi
+if [ -s "$WORK/where.txt" ]; then quoted "$WORK/where.txt"; fi
+# The device's picture and the buttons under it come a little after the window.
+sleep 4
+mac_picture "unfold-0-window"
+echo "the Mac's screen capture: $(pixel_size "$PICTURES/unfold-0-window.png") pixels (compare the main screen's points above; clicks are in points)"
+
+while [ "$SECONDS" -lt "$BUDGET" ]; do
+  # Brings the window to the front again, and finds it again: it may have moved or come late.
+  open_device_hub
+  sleep 1
+  if find_target || guess_target; then
+    if try_route cgevent click_with_cgevent; then exit 0; fi
+    if [ "$SECONDS" -ge "$BUDGET" ]; then break; fi
+    if try_route system-events click_with_system_events; then exit 0; fi
+  fi
+  sleep 2
+done
+echo "::error::the iPhone Duo simulator did not unfold: $INNER_DISPLAY is still blank ($INNER_BYTES bytes) after $CLICKS click(s) and $SECONDS s"
+exit 1
