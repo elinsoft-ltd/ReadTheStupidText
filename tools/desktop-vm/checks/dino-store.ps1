@@ -394,7 +394,7 @@ function Find-HomeCards {
 function Select-CardOf {
     # The card of one book: a card's name is its title, alone or followed by ", " and its price or state.
     param($Cards, [string] $Book)
-    return @($Cards) | Where-Object { $_.Current.Name -eq $Book -or $_.Current.Name.StartsWith("$Book, ") } | Select-Object -First 1
+    return @($Cards) | Where-Object { $_ -and ($_.Current.Name -eq $Book -or $_.Current.Name.StartsWith("$Book, ")) } | Select-Object -First 1   # an empty row arrives as $null
 }
 
 function Send-Wheel {
@@ -429,11 +429,16 @@ function Invoke-ScrolledCard {
     throw "FAIL $What did not come into view after $MaxWheelTurns wheel turns"
 }
 
+function Wait-LikeCards {
+    # Gives the open book page's "If you like this one" row a short while to be drawn: $false when it stays empty (no failure), "the app died" when the app is gone.
+    try { Wait-Until { @(Find-LikeCards).Count -gt 0 } 3 'no cards' | Out-Null } catch { Assert-AppAlive; return $false }
+    return $true
+}
+
 function Test-RoundBookOpen {
     # Whether the open book page can take a round: a free preview, and cards in its "If you like this one" row (the cards CloseBookPage lets go of).
     if (-not (Find-UiaById (Get-DinoWindow) 'StoreBookPreview')) { return $false }   # scrolled into view or not
-    try { Wait-Until { @(Find-LikeCards).Count -gt 0 } 3 'no cards' | Out-Null } catch { Assert-AppAlive; return $false }
-    return $true
+    return Wait-LikeCards
 }
 
 function Close-BookPageByBack {
@@ -477,7 +482,7 @@ function Open-RoundBookFromHome {
         Invoke-ScrolledCard { @(Find-HomeCards) | Where-Object { $_.Current.Name -eq $name -or $_.Current.Name.StartsWith("$name, ") } | Select-Object -First 1 } "the home card '$name'"
         Wait-VisibleId $BookPageMark 15 "FAIL the book page did not open from the home card '$name'" | Out-Null
         if ((Get-BookTitle) -eq $Book) { return 'its home card' }
-        if (Select-CardOf (Find-LikeCards) $Book) {
+        if ((Wait-LikeCards) -and (Select-CardOf (Find-LikeCards) $Book)) {
             Invoke-ScrolledCard { Select-CardOf (Find-LikeCards) $Book } "the card of '$Book' on the page of '$name'"
             Wait-Until { (Get-BookTitle) -eq $Book } 15 "FAIL the card of '$Book' on the page of '$name' did not open its book page" | Out-Null
             return "the page of home book '$name'"
