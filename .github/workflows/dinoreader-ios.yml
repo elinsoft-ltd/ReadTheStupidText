@@ -85,6 +85,10 @@ jobs:
       PROJECT: src/Dino/DinoReader.App/DinoReader.App.csproj
       VERSION: ${{ inputs.version }}
     steps:
+      # TEMPORARY probe (Slice 728 C2): fails on purpose to show that a red iOS build blocks the merge. Reverted before the merge.
+      - name: Probe, fail on purpose
+        run: exit 1
+
       # No LFS: the iOS package carries no voice model (Slice 50).
       - name: Checkout
         uses: actions/checkout@v7
