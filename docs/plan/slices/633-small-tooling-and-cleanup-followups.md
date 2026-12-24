@@ -74,8 +74,8 @@ Fixed finding #1 (no-runner-rerun-medium.md): .github/scripts/rerun-no-runner.mj
 Fixed finding #2 (no-runner-rerun-medium.md): .github/scripts/rerun-no-runner.mjs - .github/scripts/rerun-no-runner.test.mjs
 - `D:/ReadTheStupidText-worktrees/reviews/no-runner-rerun-check.md` (item 18, second check pass): 1 finding, resolved by removing the logic.
 Fixed finding #1 (no-runner-rerun-check.md): .github/scripts/rerun-no-runner.mjs - .github/scripts/rerun-no-runner.test.mjs
-- Skipped #1 (no-runner-rerun-check2.md): "real failure plus several missed jobs: only some get retried" - one job per attempt on purpose.
-- Skipped #2 (no-runner-rerun-check2.md): "merged or closed PR's dinoreader-ios run is still rerun" - costs only a free Mac build.
+- Skipped #1 (`reviews/no-runner-rerun-check2.md`): "small .github/scripts/rerun-no-runner.mjs:40 With a real failure and several jobs that" - real failure plus several missed jobs: one job per attempt on purpose.
+- Skipped #2 (`reviews/no-runner-rerun-check2.md`): "small .github/scripts/rerun-no-runner.mjs:65 A `dinoreader-ios` pull request run is still rerun" - a merged or closed PR's rerun costs only a free Mac build.
 
 ## Checks
 Node tests 645/645 (after the check-pass fixes); `Shared.Tests` Sherpa and FallbackGuard 53/53; actionlint clean on the changed workflows.
