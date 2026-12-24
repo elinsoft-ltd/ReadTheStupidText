@@ -822,7 +822,7 @@ test("a session in order: the Slice 248 sequence reads read_started, book_left, 
 // ---- Which voice a read used and how a pack download went (Slice 267) -------------------------------------------------------
 
 const VOICE_DETAILS = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"];
-const PACK_DETAILS = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled"];
+const PACK_DETAILS = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"];
 
 test("read_voice takes exactly the closed voice details for a shelf or an own book and drops any other", () => {
   for (const detail of VOICE_DETAILS) {
@@ -856,7 +856,7 @@ test("book_update takes result:from:to for a shelf book and drops any other deta
 
 // ---- The purchase count (Slice 455) ---------------------------------------------------------------------------------------
 test("purchase takes what.outcome[.offer] from the closed lists: a book is a shelf count, everything else names no book", () => {
-  const shelfDetails = ["book.shown", "book.started", "book.bought", "book.pending", "book.cancelled", "book.failed", "book.already_owned"];
+  const shelfDetails = ["book.shown", "book.started", "book.bought", "book.pending", "book.cancelled", "book.failed", "book.already_owned", "book.abandoned"];
   const otherDetails = ["restore.restored", "restore.nothing_to_restore", "code.started", "code.bought", "sub_monthly.shown.trial", "sub_yearly.started.paid", "sub_monthly.bought.code", "sub_yearly.already_owned.paid"];
   for (const detail of shelfDetails) assert.equal(parseEvent({ ...shelfEvent, name: "purchase", detail })?.detail, detail, detail);
   for (const detail of otherDetails) assert.equal(parseEvent({ ...noBook, name: "purchase", detail })?.detail, detail, detail);
@@ -871,6 +871,20 @@ test("purchase drops an unknown or malformed detail, a wrong offer part and a so
   assert.equal(parseEvent({ ...shelfEvent, name: "purchase", detail: "restore.restored" }), null, "a restore naming a book");
   assert.equal(parseEvent({ ...ownEvent, name: "purchase", detail: "book.bought" }), null, "an own book");
   assert.equal(parseEvent({ ...shelfEvent, book: "not-a-guid", name: "purchase", detail: "book.bought" }), null, "a book without a valid GUID");
+});
+
+test("Slice 721: a purchase outcome keeps its seconds, only a failed one keeps the store's code, and an older app's row is unchanged", async () => {
+  const env = recorder();
+  const events = [
+    { ...shelfEvent, name: "purchase", detail: "book.failed", deviceCount: 900003, seconds: 12 },
+    { ...noBook, name: "purchase", detail: "sub_yearly.failed.trial", deviceCount: 6, seconds: 3 },
+    { ...noBook, name: "purchase", detail: "sub_yearly.abandoned.paid", seconds: 3600 },
+    { ...shelfEvent, name: "purchase", detail: "book.cancelled", deviceCount: 1, count: 4, seconds: 0 },
+    { ...shelfEvent, name: "purchase", detail: "book.failed", deviceCount: "declined", seconds: 86401 },
+    { ...shelfEvent, name: "purchase", detail: "book.failed" },
+  ];
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 5)), [[-1, 900003, 12], [-1, 6, 3], [-1, -1, 3600], [-1, -1, 0], [-1, -1, -1], [-1, -1, -1]]);
 });
 
 // ---- The fallback count (Slice 273 part A) ----------------------------------------------------------------------------------
@@ -910,9 +924,10 @@ test("Slice 565: store:billing_error keeps its store code as double4, every othe
     { ...noBook, name: "fallback", detail: "store:billing_error", count: 1 },
     { ...noBook, name: "fallback", detail: "store:billing_error", count: 1, deviceCount: -5 },
     { ...noBook, name: "fallback", detail: "store:prices_missing", count: 1, deviceCount: 3 },
+    { ...noBook, name: "fallback", detail: "store:acknowledge_failed", count: 2, deviceCount: 6 }, // Slice 721
   ];
   await handleEvents(post({ events }), env, on);
-  assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[1, 3], [1, 101], [1, -1], [1, -1], [1, -1]]);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[1, 3], [1, 101], [1, -1], [1, -1], [1, -1], [2, 6]]);
 });
 
 test("count and deviceCount are kept only for fallback and read_voice and dropped from every other event", async () => {

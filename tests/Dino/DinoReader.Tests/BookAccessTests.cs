@@ -235,6 +235,20 @@ public class BookAccessTests
         Assert.Null(BookAccess.ProofHeader(true, Book(), new Dictionary<string, string>(), PurchaseProofs.AndroidStore));
     }
 
+    // Slice 721: Play's snapshot keys a plan's proof by its one subscription product, the App Store by the plan bought.
+    [Fact]
+    public void ABoughtPlansProof_IsFoundUnderTheKeyTheStoresSnapshotUses()
+    {
+        var play = new Dictionary<string, string> { [SubscriptionProducts.Subscription] = "tok" };
+        var apple = new Dictionary<string, string> { [SubscriptionProducts.Yearly] = "tok" };
+
+        Assert.Equal($"android:{SubscriptionProducts.Subscription}:tok", PurchaseProofs.HeaderValue(PurchaseProofs.AndroidStore, SubscriptionProducts.Yearly, play));
+        Assert.Equal($"android:{SubscriptionProducts.Subscription}:tok", PurchaseProofs.HeaderValue(PurchaseProofs.AndroidStore, SubscriptionProducts.Monthly, play));
+        Assert.Equal($"ios:{SubscriptionProducts.Yearly}:tok", PurchaseProofs.HeaderValue(PurchaseProofs.IosStore, SubscriptionProducts.Yearly, apple));
+        Assert.Equal($"android:{Product}:tok", PurchaseProofs.HeaderValue(PurchaseProofs.AndroidStore, Product, new Dictionary<string, string> { [Product] = "tok" }));
+        Assert.Null(PurchaseProofs.HeaderValue(PurchaseProofs.AndroidStore, Product, play));
+    }
+
     [Fact]
     public void TheListing_ReadsAccessAndProducts_AndAnOlderListingIsAllFree()
     {

@@ -135,9 +135,12 @@ public sealed class ReaderSchemaTests : IDisposable
     [Fact]
     public void InstallAudioPackHook_NamesThisAppsReader()
     {
-        string hook = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Testing", "DinoTestCommands.cs"));
+        string testing = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Testing");
+        string hook = File.ReadAllText(Path.Combine(testing, "DinoTestCommands.cs"));
+        string thisReader = File.ReadAllText(Path.Combine(testing, "DinoTestCommands.PackNoAsk.cs"));
 
-        Assert.Contains("new AudioPackInfo(version, new FileInfo(zip).Length, \"fixture\") { Schema = new BookSchema(ReaderSchema.Version, []) };", hook);
+        Assert.Matches(@"new AudioPackInfo\([^;]*\bSchema = ThisReader\b", hook);
+        Assert.Contains("BookSchema ThisReader => new(ReaderSchema.Version", thisReader);
     }
 
     [Fact]

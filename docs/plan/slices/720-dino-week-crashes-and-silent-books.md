@@ -1,9 +1,9 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*In progress: part B built 2026-12-24 (merged as PR #2442, cc8f9b854), not yet verified on a Microsoft Store install.*
+*In progress (2026-12-24): parts A, B and D are built and merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install; part D as PR #2450, 0c3ecae49); C and E are not built. Planned 2026-12-23, owner ask; no outside waits.*
 
-**Untried:** the Windows crash on "Back to the store" after a free preview has been read from the event log only, never reproduced; and none of the "no audio pack" causes below has been reproduced on a device.
+**Untried:** The Windows crash on "Back to the store" after a free preview is reproduced (A1) and its fix proven on the test VM (A2). Part B's Windows crash reports have not been seen on a Microsoft Store install yet (see Not yet verified, part B). Of the "no audio pack" causes below, 2, 4 and 5 were tried on the S21 in part D (2 and 4 reproduced, 5 repairs itself: *Probe result (D1)*); the others have not been reproduced on a device.
 
 **Touches:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
 
@@ -77,9 +77,22 @@
 **Touches, part A:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** Run the probe: on the test VM with a test book package, script grown-up gate, Store, a book page, preview, end sheet, "Back to the store" (`PreviewEndBack`), ten times; write here whether it crashes, how often, and the event-log stack.
-- [ ] **A2.** Fix the close of the book page on that path (the row cards are released while the page is still leaving the reading page; the cause is written here once A1 shows it). Query context7 for the WinUI and MAUI calls first.
-- [ ] **A3.** `dino-store.ps1` takes the "Back to the store" path and the Buy and Dino Plus exits of the preview end sheet, and fails on a dead app.
+- [x] **A1.** Run the probe: on the test VM with a test book package, script grown-up gate, Store, a book page, preview, end sheet, "Back to the store" (`PreviewEndBack`), ten times; write here whether it crashes, how often, and the event-log stack.
+  - **A1 result (2026-12-24, test VM, unfixed Release test package, `dino-store.ps1`):** it crashes. The first press of "Back to the store" that the probe made killed the app (round 1 of 10, opened from All books, cards in "If you like this one"), so rounds 2 to 10 and the route from the store home were not reached: 1 crash in 1 press. (A run before it stopped on a fault in the check script, before any press.)
+  - Event log: 0xc0000005 in `coreclr.dll` 11.0.26.53018, offset 0x384f74. Stack, newest first, `System.*` frames left out: `LayoutHandler.Clear` ← `Layout.Clear` ← `StorePage.CloseBookPage` ← `StorePage.PreviewChosenAsync` ← `ReadingPage.LeaveThenChooseAsync` ← `ReadingPage.LeaveBookAsync` ← `BusyGuard.RunAsync` ← `NavigationPage.MauiNavigationImpl.OnPopAsync` ← `NavigationPage.SendHandlerUpdateAsync` ← `FrameworkElementExtensions.OnLoaded` ← `StackNavigationManager.OnNavigated` ← WinUI `RoutedEventHandler`. The owner's crash of 2026-12-23 has the same `CloseBookPage` ← `PreviewChosenAsync` ← `LeaveThenChooseAsync` path.
+  - What the stack shows: MAUI ends the page pop inside WinUI's `Loaded` event of the page being returned to, and every `await` after the pop goes on in that same call. So `CloseBookPage` takes the row cards out of the page while WinUI is still raising `Loaded` on it. Likely cause: removing elements during that event. A2's ten rounds on the fixed build are the proof.
+- [x] **A2.** Fix the close of the book page on that path (the row cards are released while the page is still leaving the reading page; the cause is written here once A1 shows it). Query context7 for the WinUI and MAUI calls first.
+- [x] **A3.** `dino-store.ps1` takes the "Back to the store" path and the Buy and Dino Plus exits of the preview end sheet, and fails on a dead app.
+
+*Built (part A, 2026-12-24):*
+
+- A2: in `StorePage.Preview.cs`, what follows the end of the preview now waits for the UI thread's next turn (`PageReturnedAsync`, `Dispatcher.DispatchAsync`), at the start of `PreviewChosenAsync` (Buy, Dino Plus, Back to the store) and of `PreviewRailChosenAsync` (the rail's tabs and lock). Cause as in the A1 result. `StorePage.BookPage.cs` needed no change.
+- A3: `tools/desktop-vm/checks/dino-store.ps1` runs ten "Back to the store" rounds (1-5 from All books, 6-10 from the store home), the Dino Plus exit and the Buy exit, and fails naming process, step and round when the app dies.
+- Test VM run 1 (2026-12-24, fixed Release test package): rounds 1-4 passed, round 5 stopped with "no book in All books ..." while the app was alive. Likely cause (from the code, not proven): the script read the grid before all its cards were laid out. The script now waits for the number of cards the count line names, stays on one book, names what a page lacks and records seconds per round.
+- Test VM run 2: PASS. 10 of 10 rounds in one process, 2 row cards each, 13.8 s for round 1, then 7.1 to 7.4 s (All books) and 6.3 to 6.8 s (home). Dino Plus exit, Buy exit, Esc, Books row, member sheet and the 1024 window passed. The VM's event log is not read on a pass.
+- Checks: `test-map.mjs run` exit 0; Dino Windows and Android builds 0 errors; iOS compile 0 errors (before the script-only fixes).
+- Known and left: no unit test holds A2 (only the VM check does); if the app is closing and the UI queue refuses the work, the choice does not run.
+- Analytics: no new event, nothing a user sees is added.
 
 **B. Windows sends crash reports**
 **Touches, part B:** `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/MobileSharedServices.Windows.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/WindowsSystemLog.cs` (over 20 lines), `src/Dino/DinoReader.App/DinoLog.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashLog.cs` (under 20 lines), `tools/desktop-vm/checks/dino-force-end.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/AppTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashTestHook.cs` (under 20 lines)
@@ -134,17 +147,73 @@
 - [ ] **C3.** Tests: a read opened during a download waits and then plays premade; a read with no network does not wait. A scripted phone flow opens a book right after a clean first run.
 
 **D. Packs the app never asks for**
-**Touches, part D:** `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
+**Touches, part D:** `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackFit.cs` (over 20 lines), `src/Dino/DinoReader.Core/OpenedBookAudio.cs` (over 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/PackFitCheck.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.PackNoAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/TestStore.cs` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/dino-voice-queries.md` (under 20 lines), `tools/phone/test-run-checks.ps1` (over 20 lines), `tools/phone/checks/pack-no-ask.ps1` (over 20 lines), `tools/phone/checks/_packnoask.ps1` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** none
 
-- [ ] **D1.** Probe: on the S21 dev app, reproduce causes 2, 4 and 5 one at a time (a staged update, an English book opened with no `en` pack, a cancelled download) and write which give `no_pack` and whether a reopen repairs it.
-- [ ] **D2.** Opening a book fetches the pack of the book's own language too, and keeps it on the hourly retry.
-- [ ] **D3.** A book whose text is behind holds back only the pack that needs the new text; a pack that matches the text on the phone is fetched and played. A `skipped_schema` update no longer holds the other languages.
-- [ ] **D4.** A download that was cancelled by the app (not by a grown-up's Cancel) is retried at the next open of the book.
-- [ ] **D5.** Tests for D2 to D4, each failing on today's code.
+- [x] **D1.** Probe: on the S21 dev app, reproduce causes 2, 4 and 5 one at a time (a staged update, an English book opened with no `en` pack, a cancelled download) and write which give `no_pack` and whether a reopen repairs it.
+- [x] **D2.** Opening a book fetches the pack of the book's own language too, and keeps it on the hourly retry.
+- [x] **D3.** A book whose text is behind holds back only the pack that needs the new text; a pack that matches the text on the phone is fetched and played. A `skipped_schema` update no longer holds the other languages.
+- [x] **D4.** A download that was cancelled by the app (not by a grown-up's Cancel) is retried at the next open of the book.
+- [x] **D5.** Tests for D2 to D4, each failing on today's code.
+
+*Probe result (D1), S21 dev app, unfixed app code, 2026-12-24 06:54 to 06:58 UTC, check `tools/phone/checks/pack-no-ask.ps1`:*
+
+| Cause | First open | Reopened after 30 s |
+|---|---|---|
+| 4: English book, no `en` pack on the phone | `no_pack`, no pack asked for, silent | the same: not repaired |
+| 2: text behind the store (made by a refused `skipped_schema` update), `sv` pack missing | `no_pack`, no pack asked for, silent | the same: not repaired |
+| 5: `sv` download cancelled by the app (its language left the list), language chosen again | pack asked for, installed, voice | voice |
+
+- Causes 2 and 4 are real and a reopen does not repair them. Cause 5 repairs itself at the next open on today's code. By the code, the open-book retry skips a cancelled pack only in the book's own language (D2) or when the text is behind (D3).
+- Not probed: a book behind because a normal update is staged or its text fetch failed; the code holds its packs at the same line (`ShelfAudioPlan.cs:84`).
+
+*How it is built (part D), decided from the probe and the code, 2026-12-24:*
+
+- D2: the own language counts as expected only when a known listing has a pack in it that this reader can read; with no listing, or none listed, it stays "not expected", so no false "getting the voice" or "failed" message.
+- D3: the listing does not say which text a pack is made for; only the downloaded manifest does (its text hashes). So for a book whose text is behind and that has no pack in the language, the pack is fetched and its manifest is checked against the text on the phone before it is installed. It fits: installed and played. It does not fit: thrown away, and not fetched again until the pack version or the phone's text changes. A pack already installed is kept and not replaced while the text is behind.
+- D4: no code change unless a failing case is found; a test pins that a download cancelled by the app is asked for again at the next open, and a grown-up's Cancel is not. This test cannot fail on today's code for a family language (D5's "each failing" does not hold for it).
+
+*From review (part D):*
+
+- review read: `reviews/720d-high.md` findings 6/6 "A removed book keeps asking for its own-language run."
+- review read: `reviews/720d-check.md` findings 5/5 "Two saves in a row can leave two runs for one language running at once."
+- review read: `reviews/720d-check2.md` findings 2/2 "The stopped run's joined scope is applied twice."
+- Fixed: 720d-high #1, in commit 484ddf7eb; the second check pass ran after that commit.
+- Skipped #2 (`reviews/720d-high.md`): "After a text swap a family language with no pack installed is not planned again." - the filter predates part D and the next book open or app return fetches the pack.
+- Skipped #3 (`reviews/720d-high.md`): "The rejected record and `MustFit` apply only while the book is in" - small and not promoted; same behaviour as before part D on that failure path.
+- Skipped #4 (`reviews/720d-high.md`): "A pack is downloaded in full when the phone's texts are already known to be null." - only when a book is removed mid-run or has no whole table; it costs one download and nothing wrong is installed.
+- Skipped #5 (`reviews/720d-high.md`): "A removed book keeps asking for its own-language run." - nothing is downloaded.
+- Skipped #6 (`reviews/720d-high.md`): "The log line still says a behind book's packs wait." - log and comment wording only.
+- Skipped #1 (`reviews/720d-check.md`): "Untick then re-tick shows a card for the opened books only, a gap, then a second card." - the card with Cancel does come back, after a short gap only.
+- Skipped #2 (`reviews/720d-check.md`): "Every later save restarts a live own-language run that was never a family language." - before the fix the download was stopped for good, so this is not worse.
+- Skipped #3 (`reviews/720d-check.md`): "The stopped run's joined scope is applied twice." - the cost is one extra retry.
+- Skipped #4 (`reviews/720d-check.md`): "snapshot, but `Stop` retires whatever run is live later." - very narrow race, and the next pass fetches the pack.
+- Skipped #5 (`reviews/720d-check.md`): "Two saves in a row can leave two runs for one language running at once." - installs are serialised in `AudioPackStore`, no harm found.
+- Skipped #1 (`reviews/720d-check2.md`): "A save restarts a live own-language run even when that language was never in the family." - repeats finding 2 of the first check pass: before the fix the download was stopped for good, so this is not worse.
+- Skipped #2 (`reviews/720d-check2.md`): "The stopped run's joined scope is applied twice." - repeats finding 3 of the first check pass: the cost is one extra retry.
+
+*Built (part D):*
+
+- D2: opening a book fetches the pack of its own language too, for that book only, and keeps it on the hourly retry until the pack is in (`OpenedBookAudio`).
+- D3: for a book whose text is behind, with no pack installed in the language, the pack is fetched and its manifest is checked against the text on the phone before install (`PackFit`). One that does not fit is thrown away and not fetched again until the pack version or the text changes. An installed pack is kept and not replaced while the text is behind.
+- D4: no code change; a test pins it.
+- Analytics: `audio_pack_download` has the new outcome `not_fitting` (`worker/events/lists.ts`, test in `worker/events.test.mjs`, described in `docs/analytics/dino-voice-queries.md`).
+- New phone check `tools/phone/checks/pack-no-ask.ps1`.
+
+*Changed while building (part D):*
+
+- More files than first planned (the Touches line lists them).
+- Review 1 found that saving the story languages stopped an opened book's own voice download for good; now it is restarted quietly (`OpenedBookAudio.DroppedBy`).
+- The test map (`.claude/test-map.json`) now lists the three new test classes (`OpenedBookAudioTests`, `PackFitTests`, `PackRejectionsTests`); CI's `test-map-check` failed without them.
+
+*Verified (part D):*
+
+- `test-map.mjs run` exit 0 on `484ddf7eb`: no group ran then, all 30 were skipped as passed earlier with files unchanged or as run by GitHub.
+- Android, Windows and iOS (`-p:IncludeIos=true`, compile only) builds 0 errors; Worker typecheck exit 0.
+- S21 over USB, dev app, 2026-12-24, check `pack-no-ask` on `484ddf7eb`: causes 2, 4 and 5 all PASS (pack asked for, installed, one download, voice, no `no_pack`). On the unfixed code causes 2 and 4 failed.
 
 **E. Know why an app ended**
-**Touches, part E:** `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashFacts.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/LaunchFacts.cs` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/Crashes/AndroidLifecycleTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/Crashes/IosLifecycleTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**` (under 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (over 20 lines), `tools/crashes/**` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (under 20 lines)
+**Touches, part E:** `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashFacts.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/LaunchFacts.cs` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/Crashes/AndroidLifecycleTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/Crashes/IosLifecycleTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**` (under 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (over 20 lines), `tools/crashes/**` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (under 20 lines)
 **Waits for:** none
 
 - [ ] **E1.** The unclean-exit report carries the last screen, the minutes in use and whether a memory warning came, as fields the Worker stores, on Android, iOS and Windows.
@@ -164,7 +233,33 @@
 - S21 and an iOS simulator build: a book opened right after a clean first run shows the waiting state, then plays with its voice.
 - Ninjalog, the week after the release: `detail="premade_audio:no_pack"` outside `language=zh` has no rows from new sessions on the fixed version, and unclean-exit rows carry the last screen.
 
-#### For CLAUDE.md (part B)
+## Review
+
+Part A.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-high.md` (level high): 1 important, fixed (`Select-CardOf` threw on an empty row); 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-check.md`: 0 important; 1 small, fixed in the device-fix round (`Wait-LikeCards` read any UI Automation error as an empty row).
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md` (level medium, the device-check fixes): 0 important, 4 small, none fixed.
+
+*From review (part A):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-high.md` findings 2/2 "Whether it triggers depends on the home card order"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-check.md` findings 1/1 "so a passing UI Automation error reads as an empty row"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md` findings 4/4 "Seconds are recorded only for rounds that finish"
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s720a-high.md`): "It passes only because the condition and the call are on different lines" - rated small; `Find-LikeCards` writes its own `FindAll` by name because it needs tree order.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "A one-off UI Automation error while a page is being drawn now fails the check" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "The grid failure message reads the grid again after the 10 s wait" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "Later All books rounds do not confirm the opened page is the chosen book" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "Seconds are recorded only for rounds that finish" - rated small, in the check script only, and VM run 2 passed.
+
+#### Small review findings (not fixed) (part A)
+
+- 5 lines, moved to docs/plan/small-findings.md
+
+#### For CLAUDE.md (part A, lifted 2026-12-24)
+
+- `src/Dino/DinoReader.App/CLAUDE.md`: on Windows a page pop ends inside WinUI's `Loaded` event of the page returned to, and every `await` after the pop goes on in that same call; taking views out there kills the app. Wait for the UI thread's next turn first (`PageReturnedAsync`, `Store/StorePage.Preview.cs`). (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
+
+#### For CLAUDE.md (part B, lifted 2026-12-24)
 
 For `src/Shared/Sirous.Reading.Mobile.Shared/CLAUDE.md`:
 
@@ -176,14 +271,27 @@ For `src/Shared/Sirous.Reading.Mobile.Shared/CLAUDE.md`:
 - [session] On a Store install, a native access violation gives an `unclean_exit` row with the last screen. Only a forced end was run (on the VM, where nothing may be kept).
 - [session] On a Store install, sign-out, shutdown and an in-app Store update give no false unclean exit.
 - [session] The registration of `WindowsSystemLog` in `MobileSharedServices.Windows.cs` has no unit test; it was only compiled and started on the VM.
-- [session] The Worker change and the privacy page are not live from this merge: it carries the skip marker, which Workers Builds skips, so they wait for the next Workers Builds run of `main`.
+- Met 2026-12-24: part B's Worker change and privacy page are live. The Worker is deployed from 77f1e200b and https://dino.elinsoft.co.uk/privacy shows 24 December 2026 and "Crash reports (Android, iPhone and Windows)".
 
 #### Small review findings (not fixed) (part B)
 
-- site/dino/privacy.html:119 the list of what a report holds omits build number, memory and app state; the same gap already existed for phones (reviews/720b-high.md #2)
-- site/dino/privacy.html:126 "test devices store review tools use send none" has no check on Windows; unconfirmed whether Microsoft certification runs a Store-signed install (reviews/720b-high.md #4)
-- src/Dino/DinoReader.App/Platforms/Windows/StoreUpdater.windows.cs:62 an in-app Store update may be reported as an unclean exit; unconfirmed, needs a Store install (reviews/720b-high.md #5)
-- src/Dino/DinoReader.App/SettingsPage.cs:426 and ReportProblemPage.cs:14 stale comments, comments only; the builder also named stale comments in InstallChannel.cs and AppTrace.cs, and tools/crashes/report.mjs:127, which would label Windows unclean exits with source "play" (reviews/720b-high.md #6)
-- src/Shared/Sirous.Reading.Application/Crashes/LogLineFormatter.cs:31 an unquoted path whose user name has a space leaves one word of it; existing scrubber shared with phones (reviews/720b-check.md #2)
-- tools/desktop-vm/checks/dino-force-end.ps1:142 a failed run can leave two copies or none for later checks; opt-in check, run last (reviews/720b-check.md #5)
-- tests/Shared/Shared.Tests/Crashes/LogUserTextTests.cs:110 the guard test matches only the literal `RollingFileSystemLog.ToCurrent()`, so a writer built another way would pass it; none exists today (reviews/720b-check2.md #1)
+- 7 lines, moved to docs/plan/small-findings.md
+
+#### For CLAUDE.md (part D, lifted 2026-12-24)
+
+For `src/Dino/DinoReader.App/CLAUDE.md`, replacing the bullet that starts "Audio packs follow only the family's languages" (it says "never the book's written language", which is now wrong):
+
+- Audio packs follow the family's languages (Slice 267: docs/plan/slices/267-dino-old-voice-and-wizard-buttons.md): main plus story languages (`AudioPackDue`, `StoreClient.WantedPacks`, so a book's download never adds its written language); `ShelfAudioPacks.Resume` runs for each on every cold start. An opened book also gets its own language's pack, for that book only (`OpenedBookAudio`). A book whose text is behind the store's gets a pack only when none is installed in that language, and keeps it only if `PackFit` says its manifest fits the text on the phone. (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
+
+#### Not yet verified (part D)
+
+- [phone] iOS: compiled only; the `pack-no-ask` behaviour on an iPhone or simulator is untried.
+- [phone] Saving the story languages during an opened book's own-language download on a device: only `OpenedBookAudio.DroppedBy` has a unit test, the wiring in `ShelfAudioPacks` has none.
+- [phone] A book behind because a normal update is staged or its text fetch failed: the device run made it behind through a refused `skipped_schema` update only.
+- [session] `src/Dino/DinoReader.App/Testing/TestStore.cs` `FixtureListing` lists the fixture pack without a reader schema (only the `store-pack-schema` and `list-audio-pack` hooks set one), so other Debug flows that expect a test-store pack are probably broken since reader schema 2. Not checked.
+- [session] The Worker's `not_fitting` outcome is not live from this merge (skip marker): it waits for the next Workers Builds run of `main`.
+
+#### Small review findings (not fixed) (part D)
+
+- 9 lines, moved to docs/plan/small-findings.md
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:467 two saves in a row can leave two runs for one language running at once (reviews/720d-check.md #5)

@@ -448,6 +448,54 @@ public sealed class AudioPackStoreTests : IDisposable
         Assert.False(store.FailedThisLaunch(Book, "fa"));
     }
 
+    // Slice 720 D4: a download the app itself stopped leaves nothing that holds the pack back; the next open of the book gets it.
+    [Fact]
+    public async Task Install_AfterACancelledDownload_TheNextTryInstallsThePack()
+    {
+        using var cancel = new CancellationTokenSource();
+        byte[] zip = Zip();
+        AudioPackStore store = Store(new FakeFetcher(zip) { OnFetch = cancel.Cancel });
+        await store.InstallAsync(Book, "fa", Info(zip), null, cancel.Token);
+        Assert.Null(store.InstalledVersion(Book, "fa"));
+
+        PackInstall result = await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None);
+
+        Assert.Equal(PackInstall.Installed, result);
+        Assert.Equal(1, store.InstalledVersion(Book, "fa"));
+    }
+
+    // Slice 720 D3: a pack made for another text than the phone's is thrown away before it is installed, counted with its own outcome, and is not a failure the reader is told about.
+    [Fact]
+    public async Task Install_APackThatDoesNotFitThePhonesText_IsNotKept_AndHasItsOwnOutcome()
+    {
+        byte[] zip = Zip();
+        AudioPackStore store = Store(new FakeFetcher(zip));
+        var details = new List<string>();
+        store.Outcome += (_, _, detail, _) => details.Add(detail);
+
+        PackInstall result = await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None, fits: audio => PackFit.Fits(audio, ["another text"]));
+
+        Assert.Equal(PackInstall.NotFitting, result);
+        Assert.Equal([AudioPackUsage.PackStarted, AudioPackUsage.PackNotFitting], details);
+        Assert.Null(store.InstalledVersion(Book, "fa"));
+        Assert.Null(store.Open(Book, "fa"));
+        Assert.Empty(Directory.EnumerateFiles(Cache));
+        Assert.Empty(Directory.Exists(Path.Combine(Root, Book)) ? Directory.EnumerateDirectories(Path.Combine(Root, Book)) : []);
+        Assert.False(store.FailedThisLaunch(Book, "fa"));
+    }
+
+    [Fact]
+    public async Task Install_APackThatFitsThePhonesText_IsInstalled()
+    {
+        byte[] zip = Zip();
+        AudioPackStore store = Store(new FakeFetcher(zip));
+
+        PackInstall result = await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None, fits: audio => PackFit.Fits(audio, [Text + "a.m4a"]));
+
+        Assert.Equal(PackInstall.Installed, result);
+        Assert.Equal(1, store.InstalledVersion(Book, "fa"));
+    }
+
     [Fact]
     public async Task Install_EveryOutcomeCarriesThePackVersionAskedFor()
     {
