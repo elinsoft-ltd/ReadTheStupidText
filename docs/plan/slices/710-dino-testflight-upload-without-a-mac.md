@@ -37,8 +37,10 @@ split-ok: two unrelated release steps in two workflows (this one and Slice 711),
 | --- | --- | --- |
 | Upload from `ubuntu-latest` through the API (recommended) | no Mac queue at all; `asc-confirm-build.mjs` already uses the same key from Node | new script; untried here |
 | Upload inside the iPhone build job | that job already holds a Mac | the upload would happen before the release is published, also for a release that then fails |
-| `runs-on: xcode-27` | one line | the same kind of queue (two misses in run 51164736929); public preview image; `altool` there is untried |
+| `runs-on: xcode-27` | one line | the same kind of queue (two misses in run 51164736929); generally available since 2026-10-15 ([#15397](https://github.com/actions/runner-images/issues/15397)), but `altool` there is untried |
 | `rerun-no-runner.yml` retries longer | small change | only helps if a Mac appears; each try adds 15 minutes to an unfinished release |
+
+**More data (2026-12-24, [note](../notes/2026-12-24-mac-runners.md)):** that day 16 `xcode-27` jobs and 1 of 3 finished `macos-26` jobs got no runner, so a move to `xcode-27` would not remove the wait.
 
 **Recommendation:** the API upload, because it removes the wait instead of moving it. If the probe fails, `runs-on: xcode-27` with a probe of `altool` there.
 
