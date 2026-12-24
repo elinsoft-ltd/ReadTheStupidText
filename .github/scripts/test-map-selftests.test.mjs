@@ -263,6 +263,16 @@ test('Slice 726 C4: a file in a new folder under tools/ or .maestro/ selects no 
     assert.deepEqual({ unknown, selected }, { unknown: files, selected: [] });
 });
 
+// `base.sha` can lag the tip the merge commit was built on, so the diff also lists files main deleted since; without
+// `--base` `pick` judges "deleted" from origin/main, calls such a file unknown and fails a pull request that never touched it.
+test('Slice 726 C3: both pick calls of the scope step judge a deleted file against the base of their diff', () => {
+    const scope = workflow.slice(workflow.indexOf('\n        id: scope\n'), workflow.indexOf('\n  reader-schema-selftest:'));
+    assert.ok(scope.includes('changed="$(git diff --name-only "$BASE" "$GITHUB_SHA")"'), 'the diff of the scope step');
+    const picks = scope.match(/test-map\.mjs pick [^\n|>]*/g) ?? [];
+    assert.equal(picks.length, 2, 'the pick calls of the scope step');
+    assert.deepEqual(picks.filter((call) => !call.includes(' --base "$BASE" ')), []);
+});
+
 test('Slice 726 B4: the self-tests that read a whole folder run for every script in it', () => {
     const folders = [
         [/^tools\/.*\.ps1$/, 'scan'],

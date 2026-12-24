@@ -264,6 +264,7 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "the reader guard only checks that each cited `file:line` is a non-blank line." - small, listed below and not fixed in this PR.
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "the help still says a tools change gets `tools-node` and `tools-selftests`, which this slice makes untrue for narrowed paths." - small, listed below and not fixed in this PR.
 - Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s726b-high.md`): "flow files that Dino .NET tests read pick no `dino-tests` (pre-existing: the old list did not either)." - small, listed below and not fixed in this PR; the old list did not pick them either.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726c-medium.md`): "deleting a tools file with its line now runs no test" - `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs` and is not edited here. For ClaudeSkills: judge a deleted file against the merge base's list, so it picks the groups it had.
 
 #### Small review findings (not fixed)
 
