@@ -69,8 +69,7 @@ public class HindiSpeakerTests
     [InlineData("शेर आया, टिंकू बोला।")]
     [InlineData("शेर आया लेकिन टिंकू बोला।")]
     [InlineData("शेर आया और टिंकू बोला।")]
-    [InlineData("शेर आया तो टिंकू डर गया और बोला।")]
-    [InlineData("शेर ने पंजा उठाया फिर टिंकू डर गया और बोला।")]
+    [InlineData("शेर ने चूहे को देखा तो टिंकू चिल्लाया।")]
     public void A_new_name_in_a_later_part_is_never_the_earlier_subject(string sentence)
     {
         Assert.Null(QuoteSpeaker($"“अरे!” {sentence}"));
@@ -86,6 +85,31 @@ public class HindiSpeakerTests
     [InlineData("शेर ने सिर उठाया फिर पूँछ हिलाई और बोला।", "शेर")]
     [InlineData("शेर आया, गहरी आवाज़ में बोला।", "शेर")]
     [InlineData("शेर आया, नन्ही-सी आवाज़ में बोला।", "शेर")]
+    [InlineData("शेर आया और काँपता हुआ बोला।", "शेर")]
+    [InlineData("शेर आया और गरजता हुआ बोला।", "शेर")]
+    [InlineData("लोमड़ी आई और इठलाती हुई बोली।", "लोमड़ी")]
+    [InlineData("शेर रुका और हँसता हुआ बोला।", "शेर")]
+    [InlineData("चूहा दौड़ा आया और हाँफता हुआ बोला।", "चूहा")]
+    [InlineData("शेर जब उठा तो बोला।", "शेर")]
+    [InlineData("शेर जब लौटा तो बोला।", "शेर")]
+    [InlineData("शेर तो काँप गया और बोला।", "शेर")]
+    [InlineData("शेर फिर दहाड़ने लगा और बोला।", "शेर")]
+    [InlineData("शेर तो हक्का-बक्का होकर बोला।", "शेर")]
+    [InlineData("शेर ने सिर उठाया फिर दहाड़ लगाई और बोला।", "शेर")]
+    [InlineData("शेर ने चूहे को देखा तो हँसकर बोला।", "शेर")]
+    [InlineData("शेर ने जब चूहे को देखा तब बोला।", "शेर")]
+    [InlineData("शेर ने पंजा उठाया तो डर गया और बोला।", "शेर")]
+    // Ordinary narration.
+    [InlineData("कछुआ धीरे-धीरे चला और बोला।", "कछुआ")]
+    [InlineData("बंदर पेड़ से कूदा और हँसकर बोला।", "बंदर")]
+    [InlineData("हाथी नदी पर पहुँचा तो खुश होकर बोला।", "हाथी")]
+    [InlineData("लोमड़ी ने अंगूर देखे, फिर मुँह बनाकर बोली।", "लोमड़ी")]
+    [InlineData("चूहा बिल से निकला और काँपते हुए बोला।", "चूहा")]
+    [InlineData("शेर ने आँखें खोलीं और दहाड़कर कहा।", "शेर")]
+    [InlineData("बिल्ली दबे पाँव आई, फिर मीठी आवाज़ में बोली।", "बिल्ली")]
+    [InlineData("गधा थोड़ी देर सोचता रहा, फिर बोला।", "गधा")]
+    [InlineData("खरगोश उछलता हुआ आया और बोला।", "खरगोश")]
+    [InlineData("मुर्गी ने चूज़े को बुलाया तो प्यार से बोली।", "मुर्गी")]
     public void A_later_part_keeps_the_earlier_subject_only_without_its_own(string sentence, string name)
     {
         Assert.Equal(name, QuoteSpeaker($"“अरे!” {sentence}"));
@@ -93,11 +117,16 @@ public class HindiSpeakerTests
     }
 
     [Theory]
-    [InlineData("शेर ने पंजा उठाया तो डर गया और बोला, “अरे!”")]
     [InlineData("शेर ने पंजा उठाया तो वह डर गया और बोला, “अरे!”")]
-    public void A_new_part_after_तो_with_no_clear_subject_names_nobody(string text)
+    public void A_pronoun_in_a_later_part_names_nobody(string text)
     {
         Assert.Empty(Speakers(text));
+    }
+
+    [Fact]
+    public void A_name_the_story_vouches_for_speaks_in_a_later_part()
+    {
+        Assert.Equal("टिंकू", QuoteSpeaker("टिंकू ने हाथ हिलाया। शेर आया तो टिंकू बोला, “अरे!”"));
     }
 
     [Theory]

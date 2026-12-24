@@ -8,17 +8,14 @@ internal static class HindiWords
     /// <summary>The word after the one who did it: शेर ने.</summary>
     public const string Agent = "ने";
 
-    /// <summary>"Then": what follows it in a clause is another part (शेर आया तो चूहा बोला).</summary>
+    /// <summary>"Then": what follows it in a clause is another part (शेर आया तो चूहा बोला); said twice, the second only stresses.</summary>
     public const string Then = "तो";
 
     /// <summary>Words inside a clause after which somebody else may be the subject: तो, फिर, जब, तब.</summary>
     public static readonly IReadOnlySet<string> Joiners = Folded(Then + ", फिर, जब, तब, तभी");
 
-    /// <summary>What the word before it describes (गहरी आवाज़ में): that word names nobody.</summary>
-    public static readonly IReadOnlySet<string> Voices = Folded("आवाज़, स्वर, सुर, अंदाज़, लहजे");
-
-    /// <summary>"-like", written on a word (पतली-सी): how something is, never who.</summary>
-    public static readonly IReadOnlyList<string> Likeness = ["-सा", "-सी", "-से"];
+    /// <summary>Endings of "while doing" and "to do" forms (काँपता, दहाड़ने): such a word is no name. कर and ते are ruled out apart.</summary>
+    public static readonly IReadOnlyList<string> VerbForms = ["ता", "ती", "ना", "ने", "नी"];
 
     /// <summary>The respectful word after a name (दादी जी), written on it too (दादीजी).</summary>
     public const string Honorific = "जी";

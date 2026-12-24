@@ -16,6 +16,7 @@ internal sealed class HindiNames
     private const int MinTagged = 2;
     private const double PairShare = 0.6;
     private const int SizeFamily = 1;
+    private const string HavingDone = "कर";
 
     private static readonly Regex Pieces = new(
         @"(?<w>[\p{L}\p{M}\p{N}\u200C\u200D]+(?:-[\p{L}\p{M}\p{N}\u200C\u200D]+)*)|(?<b>[^\s\p{L}\p{M}\p{N}]|\n)", RegexOptions.CultureInvariant);
@@ -129,65 +130,60 @@ internal sealed class HindiNames
     /// <summary>The subject among the first <paramref name="end"/> words of a clause, for a verb in that clause (<paramref name="ownVerb"/>) or in a later one.</summary>
     private Subject SubjectOf(Clause clause, int end, HindiVerb verb, bool ownVerb = false)
     {
+        if (ownVerb) end = BeforeStress(clause, end);
         int agent = clause.Words.Take(end).ToList().FindLastIndex(w => w.Key == HindiWords.Agent);
         if (agent == 0) return Unsayable;
         if (agent > 0) return WithAgent(clause, agent, end, verb, ownVerb);
-        if (HasPronounSubject(clause, end)) return Unsayable;
+        if (HasPronounSubject(clause, 0, end)) return Unsayable;
+        // शेर आया तो टिंकू बोला
+        if (ownVerb && IsNewName(clause, LastJoiner(clause, 0, end) + 1, end)) return Unsayable;
         List<Phrase> phrases = Unmarked(clause, 0, end, verb);
-        // शेर आया तो टिंकू बोला: a word nothing vouches for may be the subject of the later part, so the lion is not.
-        if (HasNewName(clause, phrases, end, ownVerb)) return Unsayable;
         // शेर आया तो चूहा बोला: the first noun belongs to what happened before.
-        int joiner = phrases.Count > 1 ? LastJoiner(clause, phrases[^1].Start) : -1;
+        int joiner = phrases.Count > 1 ? LastJoiner(clause, 0, phrases[^1].Start) : -1;
         if (phrases.Count < 2 || joiner < phrases[0].End) return Pick(clause, phrases, verb);
         return ownVerb ? Beside(clause, end, phrases, verb) : Opening(clause, joiner + 1, end, verb);
     }
 
-    private static int LastJoiner(Clause clause, int end) =>
-        clause.Words.Take(end).ToList().FindLastIndex(w => HindiWords.Joiners.Contains(w.Key));
+    // शेर आया तो टिंकू तो बोला: the second तो only stresses the name.
+    private static int BeforeStress(Clause clause, int end) =>
+        end >= 3 && clause.Words[end - 1].Key == HindiWords.Then && clause.Words[end - 3].Key == HindiWords.Then ? end - 1 : end;
 
-    // Looked for where no known noun can be the subject: the whole clause, or what follows a joining word after the last one.
-    private static bool HasNewName(Clause clause, List<Phrase> phrases, int end, bool ownVerb)
+    private static int LastJoiner(Clause clause, int from, int end)
     {
-        int from = phrases.Count == 0 ? 0 : clause.Words.FindIndex(phrases[^1].End, w => HindiWords.Joiners.Contains(w.Key));
-        return from >= 0 && HasSubjectWord(clause, from, end, ownVerb);
+        int joiner = clause.Words.Take(end).ToList().FindLastIndex(w => HindiWords.Joiners.Contains(w.Key));
+        return joiner >= from ? joiner : -1;
     }
 
-    // For a later verb the clause ends in its own verb, which is no name.
-    private static bool HasSubjectWord(Clause clause, int from, int end, bool ownVerb)
+    // The only word of a part, not shaped like a verb form and never heard of: somebody this reader cannot name.
+    private bool IsNewName(Clause clause, int from, int end)
     {
-        int stop = ownVerb ? end : end - 1;
-        return Enumerable.Range(from, Math.Max(0, stop - from)).Any(i => CouldName(clause, i));
+        List<string> keys = clause.Words.Take(end).Skip(from).Select(w => w.Key).Where(k => !HindiWords.Particles.Contains(k)).ToList();
+        return keys is [var key] && MayBeSubject(key) && !IsKnown(Direct(key)) && HindiWords.EndingGender(key) == Gender.Unknown
+            && !HindiWords.VerbForms.Any(f => key.EndsWith(f, StringComparison.Ordinal));
     }
 
-    // प्यार से, खरगोश देखकर, गहरी आवाज़ में, पतली-सी: none of these words is who the clause is about.
-    private static bool CouldName(Clause clause, int index)
-    {
-        string key = clause.Words[index].Key;
-        if (!MayBeSubject(key) || HindiWords.Likeness.Any(l => key.EndsWith(l, StringComparison.Ordinal))) return false;
-        return KeyAfter(clause, index) is not { } next
-            || !(HindiWords.Postpositions.Contains(next) || HindiWords.Takes.Contains(next) || HindiWords.Voices.Contains(next));
-    }
-
-    // A ने phrase names who says कहा. बोला and चिल्लाया take none, so beside them it belongs to an earlier action (शेर ने पंजा उठाया तो चूहा चिल्लाया).
+    // A ने phrase names who says कहा. For another verb it stays the subject unless a later part shows its own (… तो चूहा चिल्लाया).
     private Subject WithAgent(Clause clause, int agent, int end, HindiVerb verb, bool ownVerb)
     {
         if (HasOtherAgent(clause, agent, end)) return Unsayable;
-        if (ownVerb && !verb.NeedsAgent) return Beside(clause, end, Unmarked(clause, agent + 1, end, verb), verb);
-        // For a later verb: what follows तो is another part, with its own subject or one this reader cannot tell (ने तो is only stress).
-        // फिर and जब start one only when somebody is named after them.
-        int joiner = ownVerb ? -1 : LastJoiner(clause, end);
-        if (joiner > agent + 1 && (clause.Words[joiner].Key == HindiWords.Then || NamesSomebody(clause, joiner + 1, end, verb)))
-        {
-            return Opening(clause, joiner + 1, end, verb);
-        }
-
-        return PhraseAt(clause, HeadBefore(clause, agent), changedForm: true) is { } marked && !IsGroup(clause, marked)
-            ? new Subject(marked.Name, Marked: true)
-            : Unsayable;
+        if (ownVerb && verb.NeedsAgent) return ByAgent(clause, agent);
+        // ने तो is only stress, so a joining word starts a part from the second word on.
+        int joiner = LastJoiner(clause, agent + 2, end);
+        if (joiner < 0 && !ownVerb) return ByAgent(clause, agent);
+        int part = joiner < 0 ? agent + 1 : joiner + 1;
+        if (HasPronounSubject(clause, part, end)) return Unsayable;
+        List<Phrase> named = Unmarked(clause, part, end, verb);
+        if (named.Count > 0) return ownVerb ? Beside(clause, end, named, verb) : Opening(clause, part, end, verb);
+        if (!ownVerb) return ByAgent(clause, agent);
+        // Beside बोला, an unmarked thing the ने subject acted on may be who is meant (पंजा उठाया तो चिल्लाया). An earlier part ends in its own verb.
+        bool isClear = !IsNewName(clause, part, end) && OnlyAsides(clause, agent + 1, joiner < 0 ? end : joiner - 1);
+        return isClear ? ByAgent(clause, agent) : Unsayable;
     }
 
-    private bool NamesSomebody(Clause clause, int from, int end, HindiVerb verb) =>
-        Unmarked(clause, from, end, verb).Count > 0 || HasSubjectWord(clause, from, end, ownVerb: false);
+    private Subject ByAgent(Clause clause, int agent) =>
+        PhraseAt(clause, HeadBefore(clause, agent), changedForm: true) is { } marked && !IsGroup(clause, marked)
+            ? new Subject(marked.Name, Marked: true)
+            : Unsayable;
 
     // उसने, उन्होंने: somebody else did what comes after the named one's action.
     private static bool HasOtherAgent(Clause clause, int agent, int end) => clause.Words.Take(end).Skip(agent + 1)
@@ -211,10 +207,11 @@ internal sealed class HindiNames
         return !isPair && OnlyAsides(clause, last.End, end) ? Pick(clause, [last], verb) : Unsayable;
     }
 
-    // ज़ोर से, शेर से, भी: words that leave the noun before them the subject.
-    private static bool OnlyAsides(Clause clause, int from, int end) => Enumerable.Range(from, end - from).All(i =>
+    // ज़ोर से, शेर से, चूहे को, हँसकर, भी: words that leave the noun before them the subject.
+    private static bool OnlyAsides(Clause clause, int from, int end) => Enumerable.Range(from, Math.Max(0, end - from)).All(i =>
         !HindiWords.SubjectPronouns.Contains(clause.Words[i].Key)
-        && (HindiWords.Never.Contains(clause.Words[i].Key) || (KeyAfter(clause, i) is { } next && HindiWords.Postpositions.Contains(next))));
+        && (HindiWords.Never.Contains(clause.Words[i].Key) || clause.Words[i].Key.EndsWith(HavingDone, StringComparison.Ordinal)
+            || (KeyAfter(clause, i) is { } next && HindiWords.Postpositions.Contains(next))));
 
     private Subject Pick(Clause clause, List<Phrase> phrases, HindiVerb verb)
     {
@@ -240,9 +237,9 @@ internal sealed class HindiNames
         return listed != Gender.Unknown && listed != verb.Speaker;
     }
 
-    private static bool HasPronounSubject(Clause clause, int end)
+    private static bool HasPronounSubject(Clause clause, int from, int end)
     {
-        for (int i = 0; i < end; i++)
+        for (int i = from; i < end; i++)
         {
             if (!HindiWords.SubjectPronouns.Contains(clause.Words[i].Key)) continue;
             // यह सुनकर शेर बोला: "this" is what was heard, not who spoke.
@@ -376,7 +373,7 @@ internal sealed class HindiNames
 
     // Before बोला an unknown word is as often how it was said, so the shapes of "having done" and "while doing" are out.
     private static bool MayBeSubject(string key) =>
-        Nameable(key) && !key.EndsWith("कर", StringComparison.Ordinal) && !key.EndsWith("ते", StringComparison.Ordinal) && !key.EndsWith("के", StringComparison.Ordinal);
+        Nameable(key) && !key.EndsWith(HavingDone, StringComparison.Ordinal) &&!key.EndsWith("ते", StringComparison.Ordinal) && !key.EndsWith("के", StringComparison.Ordinal);
 
     private void Count(Clause clause)
     {
@@ -408,7 +405,7 @@ internal sealed class HindiNames
             if (VerbIn(clause, last: false, reactions: false) is not { Verb.NeedsAgent: false } verb || verb.Start == 0) continue;
             int head = HeadBefore(clause, verb.Start);
             string key = clause.Words[head].Key;
-            if (!MayBeSubject(key) || head > MaxWordsBesideName || HasPronounSubject(clause, verb.Start) || Unmarked(clause, 0, verb.Start, default).Count > 0) continue;
+            if (!MayBeSubject(key) || head > MaxWordsBesideName || HasPronounSubject(clause, 0, verb.Start) || Unmarked(clause, 0, verb.Start, default).Count > 0) continue;
             tagged[key] = tagged.GetValueOrDefault(key) + 1;
         }
 
