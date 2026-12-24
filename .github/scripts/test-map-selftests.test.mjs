@@ -3,6 +3,7 @@
 // Slice 726 part A: the lines pick the pwsh groups only; the powershell groups run by name or on GitHub.
 // Slice 726 part B: a line picks only the groups whose tests read its files, and the table READERS below names the reader of each.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ const workflow = read('.github/workflows/tools-selftests.yml');
 const PREFIX = 'tools-selftests-';
 const COMMAND = /^pwsh -NoProfile -File tools\/run-selftests-ci-form\.ps1 -Shell (pwsh|powershell) -Only (\S+)$/;
 // The steps run-selftests-ci-form.ps1 cannot reproduce (Get-StepSkipReason). A new one must be added here on purpose: no group runs it.
-const NOT_REPRODUCED = ['Cloud .NET SDK hook self-tests', 'Dino content store self-tests', 'PowerShell lint (${{ matrix.shell }})'];
+const NOT_REPRODUCED = ['Install ffmpeg', 'Cloud .NET SDK hook self-tests','Dino content store self-tests', 'PowerShell lint (${{ matrix.shell }})'];
 
 const job = workflow.slice(workflow.indexOf('\n  selftests:\n'));
 const shells = job.match(/shell: \[([^\]]+)\]/)[1].split(',').map((s) => s.trim());
@@ -82,10 +83,7 @@ const PLANNED_ON_PHONE = 'tools/phone/test-run-flows.ps1:203';
 // Not a reader but the owner's rule (Slice 726 B5): build-cache.ps1 keeps every emulator family, also the ones that load it from nowhere.
 const B5_RULE = 'docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md:1';
 
-// The two catch-alls keep every group until part C removes them; no tracked file reaches them (tested below).
-const PART_C_REMOVES = ['tools/**', '.maestro/**'];
-
-// Slice 726 B4: every other line that picks a self-test group -> each group it must name, with the reader (file:line) that needs it.
+// Slice 726 B4: every line that picks a self-test group -> each group it must name, with the reader (file:line) that needs it.
 // Adding a group to a line means naming its reader here; a group with no reader does not belong on the line.
 const READERS = {
     'PSScriptAnalyzerSettings.psd1': { phone: 'tools/phone/test-phone-leftovers.ps1:657' },
@@ -187,7 +185,7 @@ const READERS = {
         scan: 'tools/emulator/test-build-key.ps1:132',
     },
     'tools/emulator/lint-flows.ps1': {
-        'emulator-lint': '.github/workflows/tools-selftests.yml:353',
+        'emulator-lint': '.github/workflows/tools-selftests.yml:356',
         'emulator-lintselftest': 'tools/emulator/test-lint-flows.ps1:8',
         'emulator-nobuild': 'tools/emulator/run-flows.ps1:64',
         scan: SCAN,
@@ -236,10 +234,9 @@ const READERS = {
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 test('Slice 726 B4: a line names exactly the self-test groups the READERS table justifies', () => {
-    const lines = pickingLines.filter((line) => !PART_C_REMOVES.includes(line.path));
-    assert.deepEqual(lines.map((line) => line.path).sort(), Object.keys(READERS).sort(), 'the lines that pick a self-test group and the rows of READERS');
+    assert.deepEqual(pickingLines.map((line) => line.path).sort(), Object.keys(READERS).sort(), 'the lines that pick a self-test group and the rows of READERS');
     const wrong = [];
-    for (const line of lines) {
+    for (const line of pickingLines) {
         const named = selfTestGroupsOf(line);
         const justified = inPwsh(Object.keys(READERS[line.path]));
         for (const group of named.filter((g) => !justified.includes(g))) wrong.push(`${line.path}: ${group} has no reader in READERS`);
@@ -257,16 +254,23 @@ test('Slice 726 B4: every reader named in READERS is a line of a file that exist
     assert.deepEqual(stale, []);
 });
 
-test('Slice 726 B4: only the two catch-alls part C removes name every group, and no tracked file reaches them', () => {
-    for (const path of PART_C_REMOVES) {
-        const line = list.rules.find((rule) => rule.path === path);
-        assert.ok(line, `${path} is gone: take it out of PART_C_REMOVES`);
-        assert.deepEqual(selfTestGroupsOf(line), inPwsh(EVERY_FOLDER), path);
-    }
-    const tracked = trackedFiles(REPO_ROOT).filter((file) => /^(tools|\.maestro)\//.test(file));
-    assert.ok(tracked.length > 100);
-    const fallen = tracked.filter((file) => pick(list, [file]).groups.some((g) => g.lines.some((line) => PART_C_REMOVES.includes(line.path))));
-    assert.deepEqual(fallen, []);
+test('Slice 726 C4: a file in a new folder under tools/ or .maestro/ selects no group, and pick exits 1 naming it', () => {
+    assert.deepEqual(list.rules.filter((line) => ['tools/**', '.maestro/**'].includes(line.path)), [], 'a catch-all line is back');
+    const files = ['tools/newfolder/x.ps1', '.maestro/newfolder/a.yaml', '.maestro/dino/newfolder/a.yaml'];
+    const run = spawnSync(process.execPath, ['.github/scripts/test-map.mjs', 'pick', '--json', '--files', files.join(',')], { cwd: REPO_ROOT, encoding: 'utf8' });
+    assert.equal(run.status, 1, run.stderr);
+    const { unknown, groups: selected } = JSON.parse(run.stdout);
+    assert.deepEqual({ unknown, selected }, { unknown: files, selected: [] });
+});
+
+// `base.sha` can lag the tip the merge commit was built on, so the diff also lists files main deleted since; without
+// `--base` `pick` judges "deleted" from origin/main, calls such a file unknown and fails a pull request that never touched it.
+test('Slice 726 C3: both pick calls of the scope step judge a deleted file against the base of their diff', () => {
+    const scope = workflow.slice(workflow.indexOf('\n        id: scope\n'), workflow.indexOf('\n  reader-schema-selftest:'));
+    assert.ok(scope.includes('changed="$(git diff --name-only "$BASE" "$GITHUB_SHA")"'), 'the diff of the scope step');
+    const picks = scope.match(/test-map\.mjs pick [^\n|>]*/g) ?? [];
+    assert.equal(picks.length, 2, 'the pick calls of the scope step');
+    assert.deepEqual(picks.filter((call) => !call.includes(' --base "$BASE" ')), []);
 });
 
 test('Slice 726 B4: the self-tests that read a whole folder run for every script in it', () => {
@@ -334,8 +338,6 @@ for (const [file, folders] of [
     ['.maestro/dino/helpers/ios-hook.yaml', [...EVERY_FLOW, 'phonerun']],
     ['.maestro/dino/helpers/fold-state.yaml', EVERY_FLOW],
     ['.maestro/rtst/first-run.yaml', [...EVERY_FLOW, 'phonerun']],
-    ['.maestro/new-folder/a.yaml', EVERY_FOLDER],
-    ['.maestro/dino/new-folder/a.yaml', EVERY_FOLDER],
 ]) {
     test(`a change of ${file} picks the self-test groups that read it`, () => {
         assert.deepEqual(picked(file), inPwsh(folders));

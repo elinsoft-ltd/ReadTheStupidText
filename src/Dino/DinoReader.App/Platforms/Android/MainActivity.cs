@@ -82,6 +82,7 @@ public class MainActivity : MauiAppCompatActivity
 	{
 		if (e is not null)
 		{
+			AndroidCardScroll.Watch(e); // Slice 706: whether a finger is still on the caption card
 			GrownUpTouch.Observe(PhaseOf(e.ActionMasked));
 		}
 
