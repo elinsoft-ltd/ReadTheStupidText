@@ -9,9 +9,9 @@
     "3-language-ja": { "markStep": 1, "markAt": "end", "snap": "none", "beforeMark": 1.0, "seconds": 1.0 },
     "4-shelf": { "markStep": 2, "markAt": "start", "snap": "nextChange", "beforeMark": 1.1, "seconds": 3.0 }
   },
-  "_duoComment": "Slice 444 item 4: the iPhone Duo preview has ONE footage clip (the flow store-shot-ios-duo-video-1-reading.yaml: its steps after startRecording: 1 a waitForAnimationToEnd (timeout 3000: it returns as soon as the screen is still, so the lead-in is not a fixed 3 s), 2 the turn-page hook, 3 the Open-in check, 4 the dialog tap, 5 a wait), so, as 1a-reading, it is marked at the start of step 2 and anchored on the first screen change after it; the other four segments are the Duo screenshots (stills) of the same set. Nothing here has run on a Duo simulator yet: tune after the first recording.",
+  "_duoComment": "Slice 444 item 4: the iPhone Duo preview has ONE footage clip (the flow store-shot-ios-duo-video-1-reading.yaml: its steps after startRecording: 1 a waitForAnimationToEnd (timeout 3000: it returns as soon as the screen is still, so the lead-in is not a fixed 3 s), 2 the turn-page hook, 3 the Open-in check, 4 the dialog tap, 5 a wait), so, as 1a-reading, it is marked at the start of step 2 and anchored on the first screen change after it; the other four segments are the Duo screenshots (stills) of the same set. Tuned on the outer display's recording of run 51615252127: simctl wrote 4 frames, the first change after the mark (2.32 s) still shows the old page and the new page is there from 2.52 s, so beforeMark 1.0 puts the page turn 1.2 s into the clip.",
   "duoClips": {
-    "1-reading": { "markStep": 2, "markAt": "start", "snap": "nextChange", "beforeMark": 1.2, "seconds": 3.0 }
+    "1-reading": { "markStep": 2, "markAt": "start", "snap": "nextChange", "beforeMark": 1.0, "seconds": 3.0 }
   },
   "devices": {
     "iphone": { "label": "iphone-6.9", "width": 886, "height": 1920, "target": "preview-iphone", "composition": "index.html" },
