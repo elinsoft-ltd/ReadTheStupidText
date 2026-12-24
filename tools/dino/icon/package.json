@@ -1,0 +1,9 @@
+{
+  "name": "dino-icon",
+  "private": true,
+  "type": "module",
+  "description": "The tracer make-sonos-logos.mjs uses for the Sonos SVG logos (Slice 716); sharp comes from the repo root's npm ci.",
+  "devDependencies": {
+    "imagetracerjs": "1.2.6"
+  }
+}
