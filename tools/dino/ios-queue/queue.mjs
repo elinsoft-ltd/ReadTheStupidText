@@ -1,10 +1,12 @@
 // Slice 728 part A: one queue for the iPhone simulator checks, so one GitHub Mac job answers many of them.
 //   node tools/dino/ios-queue/queue.mjs add <flow> [--branch <b>] [--device <pattern>]
 //   node tools/dino/ios-queue/queue.mjs run        dispatches dinoreader-ios-sim.yml for everything waiting, waits, writes each answer
+//   node tools/dino/ios-queue/queue.mjs run <id>.. the answers of these entries (`add` prints the id); runs the queue only if one has no answer yet
 //   node tools/dino/ios-queue/queue.mjs status
 // <flow> is the full path .maestro/dino/<name>.yaml. Without --branch the flow runs on main's code. --device is the workflow's device_patterns.
 // The queue is one JSON file beside the worktrees (<primary>-worktrees/ios-queue.json), shared by every session on this PC, never in git.
 // `run` exits 0 when everything passed, 1 when something failed, 3 when something got no answer (it stays waiting), 2 on a refusal or an error.
+// "Everything" is the ids named; without ids, what was waiting when it started.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -227,6 +229,8 @@ const FLOW_LINE = /^FLOW (PASS|FAIL) (\S+) \((.*)\)$/;
 const CRASH_LINE = /^flow exit code: .*; crash-report check: (.*)$/;
 const UMBRELLA_STEPS = new Set(['Run the flow', 'Fail when the flow failed or the app crashed']);
 const BAD_CONCLUSIONS = new Set(['failure', 'timed_out', 'cancelled']);
+// Workflow steps that build or start the batch's own code before any flow: a run that fails there was stopped by that code. An earlier setup step that fails is an outside failure.
+const CODE_STEPS = new Set(['Build the StoreKit 2 XCFramework', 'Build the simulator app', 'Cold-start the app without Maestro']);
 // Workflow steps that judge one flow after all flows ran: Maestro's PASS does not count when the step failed.
 const JUDGING_STEPS = {
     'Subscription flip verdict': /subscription-flip/,
@@ -251,6 +255,8 @@ export function parseLog(log) {
 }
 
 const badSteps = (run) => run.jobs.flatMap((job) => job.steps ?? []).filter((step) => BAD_CONCLUSIONS.has(step.conclusion)).map((step) => step.name);
+
+const failedCodeStep = (run) => run.jobs.flatMap((job) => job.steps ?? []).find((step) => CODE_STEPS.has(step.name) && step.conclusion === 'failure')?.name ?? null;
 
 /** What went wrong in the run that no single flow explains, or null. */
 function runProblem(run, { flows, crashed }, blamed) {
@@ -501,7 +507,8 @@ function prepareCode(deps, batch, tried) {
 function keepExistingFlows(deps, batch, tried, code) {
     for (const flow of batch.flows) {
         if (gitSays(deps.git, ['cat-file', '-e', `${code.sha}:${flow}`])) continue;
-        leaveOut(deps, batch, tried, (entry) => entry.flow === flow, { reason: `${flow} is not in the code of this batch` });
+        // With no branch merged in the code is main, so the flow was deleted and waiting would not bring it back.
+        leaveOut(deps, batch, tried, (entry) => entry.flow === flow, { reason: `${flow} is not in the code of this batch`, gone: code.ref === TRUNK });
     }
     return updateBatch(deps, batch, (queue, live) => {
         const flows = new Set(batchEntries(queue, batch).map((entry) => entry.flow));
@@ -560,18 +567,20 @@ async function readGh(deps, args) {
 
 const readRun = async (deps, runId) => JSON.parse(await readGh(deps, ['run', 'view', String(runId), '--json', 'databaseId,status,conclusion,attempt,headSha,url,jobs']));
 
-/** The log of a finished run; empty when GitHub answers but has no log (no Mac ever took the job). With no network it throws, so the batch is kept. */
-async function readLog(deps, runId) {
+/** The log of a finished run; empty when no Mac ever took the job (there is none). Any other log that cannot be read throws, so the batch is kept and the next `run` reads the same run. */
+async function readLog(deps, run) {
+    let failure = '';
     for (let left = LOG_TRIES; left > 0; left -= 1) {
         try {
-            return deps.gh(['run', 'view', String(runId), '--log']);
+            return deps.gh(['run', 'view', String(run.databaseId), '--log']);
         } catch (error) {
-            deps.log(`run ${runId}: its log could not be read yet: ${gitError(error)}`);
+            failure = gitError(error);
+            deps.log(`run ${run.databaseId}: its log could not be read yet: ${failure}`);
             await deps.sleep(POLL_MS);
-            await readRun(deps, runId);
         }
     }
-    return '';
+    if (run.jobs.every((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] }))) return '';
+    throw new QueueError(`run ${run.databaseId}: its log could not be read (${failure}); the next \`run\` reads it`);
 }
 
 /** GitHub had no free Mac and rerun-no-runner.yml starts the next attempt within minutes. */
@@ -631,12 +640,19 @@ async function dispatch(deps, batch) {
     deps.log(`dispatched run ${runId} on ${batch.ref}: ${batch.flows.length} flow(s)${batch.branches.length ? `, branches ${batch.branches.map((one) => one.name).join(', ')}` : ''}`);
 }
 
-/** Writes every entry's answer; an entry with no line in the log goes back to waiting. */
+/**
+ * Writes every entry's answer; an entry with no line in the log goes back to waiting. When the batch's code did not build or start,
+ * the entries of its branches are answered FAIL instead: left waiting, the same branch would stop every later batch.
+ */
 function settle(deps, batch, tried, run, log) {
     const verdicts = judgeRun(batch.flows, run, log);
+    const codeStep = failedCodeStep(run);
+    const stopped = codeStep && { result: RESULT.fail, detail: `the step "${codeStep}" failed before any flow`, stopped: true };
+    const merged = new Set(batch.branches.map((one) => one.name));
     updateBatch(deps, batch, (queue) => {
         for (const entry of batchEntries(queue, batch)) {
-            const { noAnswer, ...verdict } = verdicts.get(entry.flow);
+            const judged = verdicts.get(entry.flow);
+            const { noAnswer, ...verdict } = judged.noAnswer && stopped && merged.has(entry.branch) ? stopped : judged;
             tried.add(entry.id);
             if (noAnswer) putBack([entry], noAnswer);
             else Object.assign(entry, { state: STATE.answered, note: null, answer: answer(deps, { ...verdict, runId: run.databaseId, url: run.url, sha: run.headSha, branches: batch.branches }) });
@@ -682,7 +698,7 @@ async function workBatch(deps, { batch, isNew }, tried) {
         const hasRun = isNew ? await startBatch(deps, batch, tried) : await recoverBatch(deps, batch);
         if (!hasRun) return giveUp(deps, batch);
         const run = await waitForRun(deps, batch.runId, () => updateBatch(deps, batch, () => {}));
-        settle(deps, batch, tried, run, await readLog(deps, batch.runId));
+        settle(deps, batch, tried, run, await readLog(deps, run));
     } catch (error) {
         if (!(error instanceof LostBatchError)) stopBatch(deps, `the last try stopped: ${gitError(error)}`);
         throw error;
@@ -708,9 +724,18 @@ function exitCodeOf(entries) {
     return entries.some(isOpen) ? EXIT.noAnswer : EXIT.ok;
 }
 
-/** Runs everything that waits now (later entries ride along when they fit), then prints those answers. */
-export async function runQueue(deps) {
-    const mine = new Set(deps.store.read().entries.filter(isOpen).map((entry) => entry.id));
+/**
+ * Runs everything that waits now (later entries ride along when they fit), then prints those answers. With `ids`, prints and judges
+ * those entries only, answered by whichever run; nothing is run when they all have an answer.
+ */
+export async function runQueue(deps, ids = []) {
+    const { entries: known } = deps.store.read();
+    const unknown = ids.filter((id) => !known.some((entry) => entry.id === id));
+    if (unknown.length > 0) throw new QueueError(`no such entry in the queue: ${unknown.map((id) => `#${id}`).join(', ')}`);
+    const open = known.filter(isOpen);
+    const needsRun = ids.length === 0 || open.some((entry) => ids.includes(entry.id));
+    const mine = new Set(needsRun ? open.map((entry) => entry.id) : []);
+    const asked = ids.length === 0 ? mine : new Set(ids);
     const tried = new Set();
     let waitingFor = null;
     for (;;) {
@@ -725,7 +750,7 @@ export async function runQueue(deps) {
         await deps.sleep(POLL_MS);
     }
     cleanUpWhenIdle(deps);
-    const entries = deps.store.read().entries.filter((entry) => mine.has(entry.id));
+    const entries = deps.store.read().entries.filter((entry) => asked.has(entry.id));
     deps.log(entries.length === 0 ? 'nothing is waiting' : entries.map(entryLine).join('\n'));
     return exitCodeOf(entries);
 }
@@ -755,7 +780,8 @@ function entryLine(entry) {
 
 /** Mean number of different flows per run over the last week, for Slice 728's before and after. */
 export function flowsPerRun(entries, now) {
-    const pairs = entries.filter((entry) => entry.answer?.runId && now - Date.parse(entry.answer.at) < WEEK_MS).map((entry) => [entry.answer.runId, entry.flow]);
+    const ran = entries.filter((entry) => entry.answer?.runId && !entry.answer.stopped && now - Date.parse(entry.answer.at) < WEEK_MS);
+    const pairs = ran.map((entry) => [entry.answer.runId, entry.flow]);
     const runs = new Set(pairs.map(([run]) => run)).size;
     return { runs, mean: runs === 0 ? 0 : new Set(pairs.map((pair) => pair.join(' '))).size / runs };
 }
@@ -817,19 +843,19 @@ function stopOnSignals(deps) {
     }
 }
 
-const USAGE = 'usage: queue.mjs add <.maestro/dino/name.yaml> [--branch <b>] [--device <pattern>] | run | status';
+const USAGE = 'usage: queue.mjs add <.maestro/dino/name.yaml> [--branch <b>] [--device <pattern>] | run [<id>...] | status';
 
 export async function main(argv, makeDeps = realDeps) {
     const { values, positionals: [command, ...rest] } = parseArgs({ args: argv, allowPositionals: true, options: { branch: { type: 'string' }, device: { type: 'string' } } });
     const isAdd = command === 'add' && rest.length === 1;
-    const isPlain = ['run', 'status'].includes(command) && rest.length === 0 && Object.keys(values).length === 0;
-    if (!isAdd && !isPlain) throw new QueueError(USAGE);
+    const takes = command === 'run' ? rest.every((id) => /^\d+$/.test(id)) : command === 'status' && rest.length === 0;
+    if (!isAdd && !(takes && Object.keys(values).length === 0)) throw new QueueError(USAGE);
     const deps = makeDeps();
     if (isAdd) addFlow(deps, rest[0], values);
     if (command === 'status') deps.log(statusText(deps.store.read(), deps));
     if (command !== 'run') return EXIT.ok;
     stopOnSignals(deps);
-    return runQueue(deps);
+    return runQueue(deps, rest.map(Number));
 }
 
 if (isEntryPoint(import.meta.url)) {

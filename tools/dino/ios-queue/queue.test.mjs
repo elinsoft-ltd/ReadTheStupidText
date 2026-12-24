@@ -222,7 +222,7 @@ test('the step that judges a flow after the run turns its PASS into a FAIL and l
 
 test('the step names the answers depend on are in the workflow', () => {
     const workflow = readFileSync(join(REPO, '.github', 'workflows', WORKFLOW), 'utf8');
-    for (const name of ['Run the flow', 'Fail when the flow failed or the app crashed', 'Subscription flip verdict', 'Backup restore result', 'Reorder log lines', 'Check the pack clips played']) assert.ok(workflow.includes(`- name: ${name}\n`) || workflow.includes(`- name: ${name}\r\n`), name);
+    for (const name of ['Run the flow', 'Fail when the flow failed or the app crashed', 'Subscription flip verdict', 'Backup restore result', 'Reorder log lines', 'Check the pack clips played', 'Build the StoreKit 2 XCFramework', 'Build the simulator app', 'Cold-start the app without Maestro']) assert.ok(workflow.includes(`- name: ${name}\n`) || workflow.includes(`- name: ${name}\r\n`), name);
     assert.ok(workflow.includes('echo "FLOW PASS $flow_file (') && workflow.includes('echo "FLOW FAIL $flow_file ('));
     assert.ok(workflow.includes('; crash-report check: '));
     assert.ok(workflow.includes(`test "$n" -le ${MAX_FLOWS} `));
@@ -441,6 +441,73 @@ test('without a printed address the run is found by its throwaway branch, never 
     addFlow(deps, flow('a'), { branch: 'one' });
     assert.equal(await runQueue(deps), 0);
     assert.equal(entriesOf(repo)[0].answer.runId, 100);
+});
+
+test('run with an id gives the answer another run wrote, exits by it and runs nothing', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ log: logLine(`FLOW FAIL ${flow('a')} (exit 1, 9 s)`), views: [{ conclusion: 'failure', jobs: [{ conclusion: 'failure', steps: [step('Fail when the flow failed or the app crashed')] }] }] }));
+    const mine = session(repo, hub);
+    addFlow(mine, flow('a'));
+    assert.equal(await runQueue(session(repo, hub)), 1);
+    addFlow(mine, flow('b'));
+    assert.equal(await main(['run', '1'], () => mine), 1);
+    assert.match(mine.lines.at(-1), /^#1 .*a\.yaml.*FAIL/);
+    assert.equal(hub.dispatches.length, 1);
+    await assert.rejects(main(['run', '9'], () => mine), /no such entry in the queue: #9/);
+});
+
+const stoppedAt = (name) => () => ({ log: '', views: [{ conclusion: 'failure', jobs: [{ conclusion: 'failure', steps: [step(name), step('Fail when the flow failed or the app crashed')] }] }] });
+
+test('a branch that does not build or start is answered FAIL and is not merged into a later batch', async () => {
+    for (const name of ['Build the simulator app', 'Cold-start the app without Maestro']) {
+        const repo = makeRepo({ broken: { 'broken.txt': 'x' } });
+        const hub = fakeGitHub(repo, (dispatch) => (dispatch.files.includes('broken.txt') ? stoppedAt(name)() : {}));
+        const deps = session(repo, hub);
+        addFlow(deps, flow('a'), { branch: 'broken' });
+        addFlow(deps, flow('b'));
+        assert.equal(await runQueue(deps), 1);
+        const [broken, onMain] = entriesOf(repo);
+        assert.deepEqual([broken.state, broken.answer?.result, onMain.state], [STATE.answered, 'FAIL', STATE.waiting]);
+        assert.match(statusText(queueOf(repo), deps), new RegExp(`${name}.*any of the branches in the batch can be the cause: broken@`));
+        assert.deepEqual(flowsPerRun(entriesOf(repo), deps.now()), { runs: 0, mean: 0 });
+        assert.equal(await runQueue(deps), 0);
+        assert.deepEqual(hub.dispatches.map((one) => one.ref === 'main'), [false, true]);
+        assertNothingLeft(repo, ['broken']);
+    }
+});
+
+test('a setup step that fails blames no branch: the entries stay waiting', async () => {
+    const repo = makeRepo({ one: { 'one.txt': '1' } });
+    const deps = session(repo, fakeGitHub(repo, stoppedAt('Set up Java 17')));
+    addFlow(deps, flow('a'), { branch: 'one' });
+    assert.equal(await runQueue(deps), 3);
+    assert.equal(entriesOf(repo)[0].state, STATE.waiting);
+    assert.match(entriesOf(repo)[0].note, /Set up Java 17/);
+});
+
+test('a flow deleted from main is answered GONE, not left waiting', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo);
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    rawGit(['rm', '-q', flow('a')], repo.primary);
+    rawGit(['commit', '-q', '-m', 'drop a'], repo.primary);
+    rawGit(['push', 'origin', 'main'], repo.primary);
+    assert.equal(await runQueue(deps), 1);
+    assert.equal(entriesOf(repo)[0].answer?.result, 'GONE');
+    assert.equal(hub.dispatches.length, 0);
+});
+
+test('a finished run whose log cannot be read is kept, and the next run reads it', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ log: null }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    await assert.rejects(runQueue(deps), /run 100: its log could not be read \(log not found\)/);
+    assert.equal(entriesOf(repo)[0].state, STATE.running);
+    hub.runs.get(100).log = passLine(flow('a'));
+    assert.equal(await runQueue(deps), 0);
+    assert.equal(hub.dispatches.length, 1);
 });
 
 // ---------------------------------------------------------------- several sessions, and sessions that end
