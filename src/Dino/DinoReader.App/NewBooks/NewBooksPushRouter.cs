@@ -18,8 +18,7 @@ internal static class NewBooksPushRouter
 	private static DateTimeOffset? _pending;
 	private static DateTimeOffset _pendingAt;
 	private static bool _running;
-	private static UsageCounter? _usage; // Slice 712: null until the app has its counter
-	private static int _uncounted;       // Slice 712: taps received before the counter existed, counted once it does
+	private static readonly NewBooksTapCount Taps = new(); // Slice 712: one count per tap, a tap that started the app waits for the counter
 	private static readonly object Gate = new(); // Receive runs on the UI thread, the handler loop on a pool thread: every read and write of the fields above goes through this lock (review 1 #5)
 
 	/// <summary>True from a tap until its takeover was shown or given up, and for at most <see cref="NewBooksPushRules.TapPendingWindow"/> (review 2 #4: a tap nobody handles cannot hold the cold-start takeover back for the process).</summary>
@@ -40,65 +39,39 @@ internal static class NewBooksPushRouter
 	/// <summary>A tap from the platform: <paramref name="read"/> reads a value of the notification's data by key. A message with no release time is not a new-books tap and does nothing.</summary>
 	public static void Receive(Func<string, string?> read)
 	{
-		if (!NewBooksPushRules.TryReadSince(read, out DateTimeOffset since))
+		if (!Taps.TryReceive(read, out DateTimeOffset since))
 		{
 			return;
 		}
 
-		Receive(since);
+		Queue(since);
 	}
 
 	public static void Receive(DateTimeOffset since)
+	{
+		Taps.Receive();
+		Queue(since);
+	}
+
+	private static void Queue(DateTimeOffset since)
 	{
 		Log($"tap since={since:O}");
 		lock (Gate)
 		{
 			_pending = since;
 			_pendingAt = DateTimeOffset.UtcNow;
-			_uncounted++;
 		}
 
-		CountOpened();
 		Deliver();
 	}
 
 	/// <summary>Slice 712: the app's counter exists; taps that started the app are counted now, once each.</summary>
-	public static void AttachUsage(UsageCounter usage)
-	{
-		lock (Gate)
+	public static void AttachUsage(UsageCounter usage) =>
+		Taps.Attach(() =>
 		{
-			_usage = usage;
-		}
-
-		CountOpened();
-	}
-
-	// One new_books_notification_opened per tap, when the tap is received (or, for a tap that started the app, when the counter appears), never per try to show the pop-up. A failed count never stops the tap.
-	private static void CountOpened()
-	{
-		UsageCounter? usage;
-		int taps;
-		lock (Gate)
-		{
-			usage = _usage;
-			taps = usage is null ? 0 : _uncounted;
-			_uncounted -= taps;
-		}
-
-		for (int i = 0; i < taps; i++)
-		{
-			try
-			{
-				usage!.RecordGeneral(DinoReader.Core.UsageEventName.NewBooksNotificationOpened, LanguageChoice.Current());
-				Log("count new_books_notification_opened");
-			}
-			catch (Exception ex)
-			{
-				// no-fallback: a failed usage count must never stop the tap from showing its pop-up (Slice 712)
-				Log($"count failed {ex.GetType().Name}");
-			}
-		}
-	}
+			usage.RecordGeneral(DinoReader.Core.UsageEventName.NewBooksNotificationOpened, LanguageChoice.Current());
+			Log("count new_books_notification_opened");
+		});
 
 	public static void Attach(Func<DateTimeOffset, Task> handler)
 	{
