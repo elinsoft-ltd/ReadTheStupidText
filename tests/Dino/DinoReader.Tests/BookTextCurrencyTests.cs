@@ -85,12 +85,39 @@ public sealed class BookTextCurrencyTests
     }
 
     [Fact]
-    public void A_pack_made_for_newer_text_is_not_fetched_while_the_text_is_behind()
+    public void A_missing_pack_is_fetched_while_the_text_is_behind_and_must_fit_the_text_on_the_phone()
     {
-        // Freddy, 2026-11-07: v5 text on the phone, a pack made for v6 in the store. The pack waits; the text goes first.
-        StoreItem freddy = Book("freddy", version: 6, farsiPack: 3);
+        // Slice 720 D3: the update cannot install (skipped_schema), and only one language's text changed. The listing does not say for which text the pack is, so it is fetched and checked.
+        ShelfAudioWork work = ShelfAudioPlan.For([Book("freddy", 6, 3)], Shelf("freddy"), "fa", (_, _) => null, "en", textBehind: Shelf("freddy"));
 
-        ShelfAudioWork work = ShelfAudioPlan.For([freddy], Shelf("freddy"), "fa", (_, _) => null, "en", textBehind: Shelf("freddy"));
+        Assert.True(Assert.Single(work.Needed).MustFit);
+        Assert.Empty(work.NoAudioTitles);
+    }
+
+    [Fact]
+    public void An_installed_pack_is_kept_and_not_replaced_while_the_text_is_behind()
+    {
+        // Freddy, 2026-11-07: v5 text on the phone, a pack made for v6 in the store. The pack that reads today stays; the text goes first.
+        ShelfAudioWork work = ShelfAudioPlan.For([Book("freddy", 6, 3)], Shelf("freddy"), "fa", (_, _) => 2, "en", textBehind: Shelf("freddy"));
+
+        Assert.Empty(work.Needed);
+        Assert.Empty(work.NoAudioTitles);
+    }
+
+    [Fact]
+    public void A_pack_that_did_not_fit_is_not_fetched_again_until_the_store_has_another_version()
+    {
+        Func<string, int, bool> rejected = (id, version) => id == "freddy" && version == 3;
+
+        Assert.Empty(ShelfAudioPlan.For([Book("freddy", 6, 3)], Shelf("freddy"), "fa", (_, _) => null, "en", Shelf("freddy"), rejected).Needed);
+        Assert.Single(ShelfAudioPlan.For([Book("freddy", 6, 4)], Shelf("freddy"), "fa", (_, _) => null, "en", Shelf("freddy"), rejected).Needed);
+        Assert.False(Assert.Single(ShelfAudioPlan.For([Book("freddy", 6, 3)], Shelf("freddy"), "fa", (_, _) => null, "en", Shelf(), rejected).Needed).MustFit); // the text came: the pack is for it
+    }
+
+    [Fact]
+    public void A_behind_book_with_no_pack_listed_needs_none_and_gets_no_note()
+    {
+        ShelfAudioWork work = ShelfAudioPlan.For([Book("freddy", 6, 3)], Shelf("freddy"), "sv", (_, _) => null, "en", textBehind: Shelf("freddy"));
 
         Assert.Empty(work.Needed);
         Assert.Empty(work.NoAudioTitles);
@@ -111,7 +138,7 @@ public sealed class BookTextCurrencyTests
     {
         ShelfAudioWork work = ShelfAudioPlan.For([Book("old", 6, 3), Book("new", 2, 1)], Shelf("old", "new"), "fa", (_, _) => null, "en", textBehind: Shelf("old"));
 
-        Assert.Equal(["new"], work.Needed.Select(n => n.Item.Id));
+        Assert.Equal([("old", true), ("new", false)], work.Needed.Select(n => (n.Item.Id, n.MustFit)));
     }
 
     [Fact]

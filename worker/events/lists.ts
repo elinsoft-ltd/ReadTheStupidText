@@ -135,7 +135,7 @@ export const NO_COUNT = -1;
 // Slice 641: "skipped_schema:<app reader schema>:<book's reader schema>", an update the app cannot read.
 export const BOOK_UPDATE_RESULTS = ["staged", "updated", "skipped_edited", "failed", "skipped_schema"] as const;
 export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
-export const AUDIO_PACK_OUTCOMES = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled"] as const;
+export const AUDIO_PACK_OUTCOMES = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"] as const;
 // Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is sent (Slice 477) when the system tore the page down while the window was stopped.
 export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
 
