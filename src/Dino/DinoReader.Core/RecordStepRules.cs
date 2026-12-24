@@ -37,13 +37,14 @@ public static class RecordStepRules
     /// <summary>
     /// What shows for <paramref name="state"/>. Not recorded: Skip + Record (no Skip in the onboarding or when <paramref name="listening"/>, its space kept). Recorded: Record again, Play and Next (Finish on the last
     /// step, the same slot). Recording: Stop only. Done is also hidden in the onboarding, where Finish is the way on, and on the book's ending line, where Skip or Finish ends the walk.
-    /// Slice 486 (mock RC3): on the title and ending steps (<paramref name="line"/>) a recorded line shows the big Record button again, in the middle, and Next: no small Record again and no Play. "Listen and change" keeps a page's buttons.
+    /// Slice 486 (mock RC3): on the title and ending steps (<paramref name="line"/>) a saved recording shows the big Record button again, in the middle, and Next: no small Record again and no Play. "Listen and change" keeps a page's buttons,
+    /// and so does a <paramref name="newTake"/> not saved yet, so the person can play it before Next replaces the old one.
     /// </summary>
-    public static RecordRowShown ShownFor(RecordRowState state, bool onboarding, bool listening, SpokenLine? line = null)
+    public static RecordRowShown ShownFor(RecordRowState state, bool onboarding, bool listening, SpokenLine? line = null, bool newTake = false)
     {
         bool recording = state == RecordRowState.Recording;
         bool recorded = state == RecordRowState.Recorded;
-        bool recordAgain = recorded && line is not null && !listening;
+        bool recordAgain = recorded && line is not null && !listening && !newTake;
         return new RecordRowShown(
             Skip: state == RecordRowState.NotRecorded && !onboarding && !listening,
             Record: state == RecordRowState.NotRecorded || recordAgain,

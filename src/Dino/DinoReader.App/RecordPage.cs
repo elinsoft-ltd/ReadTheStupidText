@@ -700,7 +700,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	private RecordRowShown Shown()
 	{
 		RecordRowState state = RecordStepRules.StateOf(_state, Step == RecordStep.Recorded);
-		return RecordStepRules.ShownFor(state, Onboarding is not null, Listening, Piece?.Key.Line);
+		return RecordStepRules.ShownFor(state, Onboarding is not null, Listening, Piece?.Key.Line, newTake: _take is not null);
 	}
 
 	private void ShowHeaderButtons()

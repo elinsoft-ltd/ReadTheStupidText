@@ -305,6 +305,14 @@ public sealed class RecordTitleEndingTests : IDisposable
     }
 
     [Fact]
+    public void The_Record_screen_tells_the_button_rule_about_a_take_not_saved_yet()
+    {
+        string shown = AppSource("RecordPage.cs").Split('\n').Single(line => line.Contains("return RecordStepRules.ShownFor("));
+
+        Assert.Contains("newTake: _take is not null", shown);
+    }
+
+    [Fact]
     public void Listen_and_change_opens_for_a_book_with_only_a_recorded_title_or_ending()
     {
         string canListen = AppSource("RecordIntroPage.cs").Split('\n').Single(line => line.Contains("bool canListen ="));

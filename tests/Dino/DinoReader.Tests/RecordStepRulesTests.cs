@@ -99,6 +99,20 @@ public sealed class RecordStepRulesTests
         Assert.False(s.Skip || s.Stop || s.Redo || s.Play);
     }
 
+    // Slice 486: a title or ending recorded again is not saved until Next, so it has to be playable first.
+    [Theory]
+    [InlineData(SpokenLine.Title)]
+    [InlineData(SpokenLine.Ending)]
+    public void ANewTakeOnALineStepCanBePlayedBeforeNextSavesIt(SpokenLine line)
+    {
+        RecordRowShown s = RecordStepRules.ShownFor(RecordRowState.Recorded, onboarding: false, listening: false, line, newTake: true);
+
+        Assert.True(s.Play);
+        Assert.True(s.Redo);
+        Assert.True(s.Next);
+        Assert.False(s.Skip || s.Record || s.Stop);
+    }
+
     [Theory]
     [InlineData(SpokenLine.Title)]
     [InlineData(SpokenLine.Ending)]

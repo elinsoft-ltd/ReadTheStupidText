@@ -91,3 +91,9 @@ Small findings of `reviews/486-high.md`, listed here and left as they are:
 - Small 6: a book update that rewords a translated title keeps family clips that say the old name. Nothing shipping is known to reword a translated title now.
 - Small 7: `HasFamilyLine` now restarts a voiced read when the screen text arrives, which can say the title again. Reach unconfirmed, bundled translations are normally instant.
 - Small 8: a book fully recorded before this slice (or one whose ending was passed with Skip) gets the new step only by walking "Record again" through every line. The slice does not say how such a book adds them.
+
+`reviews/486-check-2.md`, important 1 fixed: the "Record again + Next" row of Decision 4 applies to a saved take; while a new take is pending the title and ending steps keep a page's row (Record again, Play, Next), so it can be heard before it replaces the old one. Small findings, left as they are:
+
+- Skipped #2 (`reviews/486-check-2.md`): "on Windows the "Record again" caption has no key hint, though R still triggers it" - small, listed and not fixed in this PR.
+- Skipped #3 (`reviews/486-check-2.md`): "Japanese and Chinese lines may sit tighter than the board on Android and iOS" - small, not measured on a device, listed and not fixed in this PR.
+- Skipped #4 (`reviews/486-check-2.md`): "the recorded row is 352 units wide" - small, reach unconfirmed, listed and not fixed in this PR.

@@ -353,7 +353,7 @@ internal static class RecordViews
 
 	// ---- the buttons (frames 180 to 182, 184) ----
 
-	/// <summary>The row under the stage: Skip and Record while nothing is recorded; only Stop while recording; Re-record, Play, Next once recorded (Slice 481, RecordStepRules); on the title and ending steps (Slice 486) an empty slot, the big
+	/// <summary>The row under the stage: Skip and Record while nothing is recorded; only Stop while recording; Re-record, Play, Next once recorded (Slice 481, RecordStepRules); on the title and ending steps (Slice 486), once the take is saved, an empty slot, the big
 	/// "Record again" and Next; a hidden button keeps its space. Every button has its label under it.</summary>
 	public static Grid Controls(RecordButtons b)
 	{
