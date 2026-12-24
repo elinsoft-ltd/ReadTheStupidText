@@ -131,6 +131,15 @@ public sealed class ReaderSchemaTests : IDisposable
         Assert.Empty(store.InstalledLanguages(Id));
     }
 
+    // Slice 720 E2: the fixture pack is built by the app that installs it, so it names that app's own reader; with no schema it counts as version 1 and the store refuses it.
+    [Fact]
+    public void InstallAudioPackHook_NamesThisAppsReader()
+    {
+        string hook = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Testing", "DinoTestCommands.cs"));
+
+        Assert.Contains("new AudioPackInfo(version, new FileInfo(zip).Length, \"fixture\") { Schema = new BookSchema(ReaderSchema.Version, []) };", hook);
+    }
+
     [Fact]
     public void PackStore_NamesTheLanguagesItHasAPackFor()
     {

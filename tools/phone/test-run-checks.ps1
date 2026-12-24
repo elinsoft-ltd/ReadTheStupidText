@@ -648,6 +648,15 @@ foreach ($bad in @(@('<#'), @('# check: Apps=rtst NeedsPack=true Variant=debug')
 $only = Get-CheckCatalogue (Join-Path $PSScriptRoot 'checks')
 Assert-Equal 'helper files (_lib, _device) are not checks' 0 @($only.Keys | Where-Object { $_ -like '_*' }).Count
 
+# ---- Slice 720 E2: memory-read names each test book by the id in its package (a file name is not always in the title the hooks search)
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$memoryReadText = Get-Content (Join-Path $PSScriptRoot 'checks\memory-read.ps1') -Raw
+foreach ($bookFile in Get-ChildItem (Join-Path $PSScriptRoot '..\..\src\Dino\DinoReader.App\Resources\Raw\testbooks') -Filter '*.dino') {
+    $zip = [IO.Compression.ZipFile]::OpenRead($bookFile.FullName)
+    try { $reader = New-Object IO.StreamReader ($zip.GetEntry('package.json').Open()); $bookId = ($reader.ReadToEnd() | ConvertFrom-Json).id } finally { $zip.Dispose() }
+    Assert-Equal "memory-read has the package id of $($bookFile.BaseName)" $true ($memoryReadText -match "'$($bookFile.BaseName)'\s*=\s*'$bookId'")
+}
+
 # ---- Slice 225 item 2: a check that changes device-wide state calls Start-DeviceRestore first; no check touches wifi, data or airplane mode
 $fixtureBad = "param()`nInvoke-Adb `$Phone @('shell', 'device_config', 'put', 'activity_manager', 'k', '1')`nStart-DeviceRestore `$Phone `$p 1 240`n"
 $fixtureGood = "param()`nStart-DeviceRestore `$Phone `$p 1 240`nInvoke-Adb `$Phone @('shell', 'device_config', 'put', 'activity_manager', 'k', '1')`n"

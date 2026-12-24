@@ -338,7 +338,7 @@ internal static partial class DinoTestCommands
 
 			string key = BundledTranslations.Key(language);
 			string zip = await WriteFixturePackAsync(bookId, key, await FixtureTextsAsync(services, story, key, table), mismatch);
-			var pack = new AudioPackInfo(version, new FileInfo(zip).Length, "fixture");
+			var pack = new AudioPackInfo(version, new FileInfo(zip).Length, "fixture") { Schema = new BookSchema(ReaderSchema.Version, []) }; // built by this app, so for this app's reader (Slice 720 E2)
 			AudioPackStore packs = services.GetRequiredService<AudioPackStore>();
 			await packs.RemoveAsync(bookId, key); // always replace: a pack left by an earlier run must never make this install "already installed"
 			PackInstall result = await packs.InstallAsync(bookId, key, pack, null, CancellationToken.None, new FixtureFetcher(zip));
