@@ -52,7 +52,7 @@ on:
         type: boolean
         default: false
       duo_probe:
-        description: 'Slice 444: only probe the iPhone Duo simulator (displays, screenshots, recordVideo, ways to unfold) into the job log; no app build, no flow, every other input is ignored'
+        description: 'Slice 444: only probe the iPhone Duo simulator (how to unfold it) into the job log and the draft release duo-probe-<run id>; no app build, no flow, every other input is ignored'
         required: false
         type: boolean
         default: false
@@ -61,13 +61,13 @@ permissions:
   contents: read
 
 jobs:
-  # Slice 444 (B1, B2): a diagnostic run, read from its job log: why recordVideo fails with exit code 22 on the Duo and how its inner display is reached. No app, no Maestro, no artifacts.
+  # Slice 444 (B1, B2): a diagnostic run, read from its job log and its draft release duo-probe-<run id>: how the Duo is unfolded, so its inner display shows something. No app, no Maestro, no artifacts.
   duo-probe:
     if: ${{ inputs.duo_probe }}
-    timeout-minutes: 30
+    timeout-minutes: 25
     runs-on: xcode-27
     permissions:
-      contents: read
+      contents: write   # gh release create --draft, the pictures' home; the checkout does not keep the token, only the probe step gets GH_TOKEN
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -88,11 +88,12 @@ jobs:
           SIM_SETTLE_SECONDS: '20'
         run: bash .github/scripts/ios-sim-boot.sh
 
-      # The script starts no new command after PROBE_BUDGET_SECONDS (16 minutes), so it ends before this step's limit.
+      # The script starts no new command after PROBE_BUDGET_SECONDS (6 minutes), so it ends before this step's limit.
       - name: Probe the iPhone Duo simulator
-        timeout-minutes: 18
+        timeout-minutes: 10
         env:
-          PROBE_BUDGET_SECONDS: '960'
+          PROBE_BUDGET_SECONDS: '360'
+          GH_TOKEN: ${{ github.token }}   # only this step; the script keeps it out of every command but gh
         run: bash .github/scripts/ios-sim-duo-probe.sh "$SIM_UDID"
 
   simulator:
@@ -337,6 +338,11 @@ jobs:
               inner) WANT_W=2007; WANT_H=2853 ;;
               *) echo "::error::duo_display must be outer or inner, got: $DUO_DISPLAY"; exit 1 ;;
             esac
+            # The Duo has two displays, and simctl's recordVideo and screenshot need --display then (exit code 22, run 51589848748), which Maestro cannot pass: its calls below find this `xcrun` first on PATH.
+            # It adds the display DUO_DISPLAY names and hands every other call to the real xcrun. Only the Duo's Maestro calls get this PATH.
+            bash .github/scripts/ios-sim-duo-xcrun.sh --self-check || { echo "::error::the self-check of ios-sim-duo-xcrun.sh failed"; exit 1; }
+            DUO_BIN="$RUNNER_TEMP/duo-bin"
+            mkdir -p "$DUO_BIN" && cp .github/scripts/ios-sim-duo-xcrun.sh "$DUO_BIN/xcrun" && chmod +x "$DUO_BIN/xcrun" || { echo "::error::could not install the Duo xcrun in $DUO_BIN"; exit 1; }
             TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
               --title "Store screenshots, dino, iPhone Duo $DUO_DISPLAY, run $GITHUB_RUN_ID" \
@@ -353,7 +359,7 @@ jobs:
                 echo "::warning::The app is not running: it crashed or was killed; see the crash reports and log below."
               fi
               echo "::group::maestro hierarchy"
-              duo_limited 60 maestro --device "$SIM_UDID" hierarchy || true
+              (export PATH="$DUO_BIN:$PATH"; duo_limited 60 maestro --device "$SIM_UDID" hierarchy) || true
               echo "::endgroup::"
             }
             # Uploads one file; a failed upload fails the run.
@@ -383,7 +389,7 @@ jobs:
               # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
               limit=1200
               case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; esac
-              (cd "$out" && duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
+              (cd "$out" && export PATH="$DUO_BIN:$PATH" && duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
               echo "::endgroup::"
               echo "$name: exit code $step_rc"
               if [ "$step_rc" != "0" ]; then
