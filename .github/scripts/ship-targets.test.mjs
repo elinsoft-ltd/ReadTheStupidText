@@ -315,7 +315,8 @@ const WORKFLOWS_DIR = fileURLToPath(new URL('../workflows/', import.meta.url));
 /**
  * Reads `on.pull_request.paths` from a workflow with a deliberately tiny
  * parser. It accepts exactly the shape these workflows use (2-space indent,
- * `branches: [main]`, a `paths:` list of single-quoted items) and throws on
+ * `branches: [main]`, the one `types:` line that adds ready_for_review, a
+ * `paths:` list of single-quoted items) and throws on
  * anything else, so a reshaped workflow can't silently pass.
  */
 function readPullRequestPaths(file) {
@@ -335,6 +336,7 @@ function readPullRequestPaths(file) {
         if (/^ {0,2}\S/.test(line)) break;
         if (/^\s*(#.*)?$/.test(line)) continue;
         if (line === '    branches: [main]') continue;
+        if (line === '    types: [opened, synchronize, reopened, ready_for_review]') continue; // Slice 728: dinoreader-ios.yml skips drafts
         if (line === '    paths:') { sawPaths = true; continue; }
         const item = /^ {6}- '([^']+)'\s*(#.*)?$/.exec(line);
         assert.ok(item && sawPaths, `${file}: unrecognised line in pull_request: ${JSON.stringify(line)}`);

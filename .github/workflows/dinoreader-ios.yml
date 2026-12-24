@@ -3,7 +3,9 @@ name: dinoreader-ios
 # Dino Reader iOS build (Slice 67). The twin of ios.yml for the second MAUI app,
 # `src/Dino/DinoReader.App` (bundle id uk.sirous.dinoreader, Apple team J4TBWA5379, App Store
 # Connect app 6825053435). `dotnet publish`, not xcodebuild. Entry points:
-#   * pull_request (own paths) / workflow_dispatch: the unsigned simulator compile check.
+#   * pull_request (own paths) / workflow_dispatch: the unsigned simulator compile check. A draft
+#     PR skips the job, so it takes no Mac; marking it ready (ready_for_review) runs it, and
+#     pr-gate.yml runs again on the same event to wait for it (Slice 728).
 #   * workflow_call from release-dino.yml with `sign` = true (release-draft reports that the five
 #     team-wide iOS secrets AND DINOREADER_IOS_PROVISIONING_PROFILE_BASE64 exist): builds the
 #     signed App Store .ipa (profile "Dino Reader App Store") and uploads it to the draft
@@ -16,6 +18,7 @@ name: dinoreader-ios
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/Shared/Sirous.Reading.Domain/**'
       - 'src/Shared/Sirous.Reading.Application/**'
@@ -67,6 +70,8 @@ concurrency:
 
 jobs:
   build:
+    # A release call carries the caller's event (never pull_request), so it always runs.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     timeout-minutes: 90   # a stuck release build ends after 90 min (user, 2026-11-02); normal is 50-60
     runs-on: xcode-27   # macOS 27 image with Xcode 27.x (public preview; the .NET 11 iOS SDK 27.x needs it)
     permissions:
