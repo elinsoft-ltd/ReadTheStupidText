@@ -89,7 +89,7 @@
 - [ ] **B2.** The Worker accepts and stores the Windows report; a test covers it. A native access violation that kills the process is reported as an unclean exit with the last screen.
 
 **C. Reading waits for its voice**
-**Touches, part C:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/phone/checks/**` (under 20 lines)
+**Touches, part C:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (over 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackWait.cs` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/phone/checks/**` (under 20 lines)
 **Waits for:** none
 
 - [ ] **C1.** When a book opens and the pack of its reading language is queued or downloading, the page shows a waiting state (what it waits for, progress, Cancel) and starts reading when the pack is in; under 500 ms it shows nothing. Cancel or no network reads the book as today and reports the fallback. Android, iOS and Windows.
