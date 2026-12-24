@@ -51,6 +51,19 @@
 - [x] **A3.** Worker: both limits in `worker/stories.ts` go from 40 to 50, under one named constant. A test with 50 languages passes all 50 through.
 - [x] **A4.** `worker/CLAUDE.md`: one line on the order rule and the limit of 50, for whoever adds the next language.
 
+**Built (part A, PR #2438):** `worker/stories.ts` has one constant `MAX_LANGUAGES_PER_MAP` = 50 (it replaces `MAX_TITLE_LANGUAGES` and `MAX_AUDIO_LANGUAGES`), the lists `OLDER_APP_LANGUAGES` and `NEWER_APP_LANGUAGES` (`ko`, `hi`) and `inOlderAppsOrder`, used for `audio`, `previewAudio`, `titles`, `creditsByLanguage` and `blurbs`. An unknown language goes last. New test file `worker/stories-language-order.test.mjs`; on the old order it failed (`zh` missing from the first 20 `audio` keys, `ko` in its place).
+
+**Review:** one cloud `high` review of commit 6c88a0fa1: 0 important findings, 1 small one, not fixed: it asked for proof that the A2 test fails on the old order; that proof is in the PR's `CLOUD CHECKS` comment, quoted above.
+
+**Checks:** group `worker-node` passed on GitHub (job `test-downloads`) for commit 6c88a0fa1.
+
+**Live before the change** (read 2026-12-24 from `https://dinoreader.sirous.uk/api/stories`): 23 books, each with 21 `audio` languages, `zh` at place 21 in every one.
+
+**Not yet verified:**
+- `[session]` After the Worker deploy: in the live `/api/stories`, `zh` is within the first 20 `audio` keys of every book, and every book still lists all 21 languages. A merge marked skip-CI does not deploy the Worker (Workers Builds skips it), so this waits for the next Workers Builds run of `main`.
+- `[phone]` S21, dev app only: a `dino-v1.148.0` debug build, clean first run, Chinese picked, downloads the `zh` pack of The Three Little Pigs and plays, once part A is live. Not run on 2026-12-24, neither before nor after: no debug build with the limit of 20 was in the build cache (all three cached ones have 40), and the session was not allowed to make a second worktree to build one. The cause is therefore still not reproduced on a device.
+- `[session]` The Ninjalog check of the week after (last line of Verification).
+
 **B. The app counts only languages it knows, and takes up to 50**
 **Touches, part B:** `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
 **Waits for:** none
