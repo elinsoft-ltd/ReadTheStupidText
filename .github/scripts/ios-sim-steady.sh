@@ -138,8 +138,30 @@ was_drop() {
 }
 
 # The list can still say Booted when the device's session is gone, so a program is started in it too.
-phone_is_up() {
-  [ "$(device_state "$UDID")" = "Booted" ] && limited "$(within 30)" xcrun simctl spawn "$UDID" launchctl list > /dev/null 2>&1 < /dev/null
+# phone_probe <seconds>: 0 = up; 1 = proof that it is not (another listed state, or an error of the program); 2 = only no answer in time. 1 and 2 set WHY.
+phone_probe() {
+  local state rc=0
+  state="$(device_state "$UDID" "$(within "$1")")"
+  if [ "$state" = "unknown" ]; then WHY="simctl did not list it"; return 2; fi
+  if [ "$state" != "Booted" ]; then WHY="the device is $state"; return 1; fi
+  limited "$(within "$1")" xcrun simctl spawn "$UDID" launchctl list > /dev/null 2>&1 < /dev/null || rc=$?
+  if [ "$rc" = "0" ]; then return 0; fi
+  # 124 is the time limit of `limited`.
+  if [ "$rc" = "124" ]; then WHY="a program started in it gave no answer in time"; return 2; fi
+  WHY="a program started in it ended with exit code $rc"
+  return 1
+}
+
+# Asks up to 3 times, with a longer limit each time, while the answer is only slow. Exit codes as phone_probe.
+phone_check() {
+  local seconds rc=2
+  for seconds in 30 60 90; do
+    rc=0
+    phone_probe "$seconds" || rc=$?
+    if [ "$rc" != "2" ] || [ "$SECONDS" -ge "$BUDGET" ]; then break; fi
+    echo "steady: the look at the device is slow ($WHY, limit $seconds s)"
+  done
+  return "$rc"
 }
 
 wait_for_simctl() {
@@ -156,12 +178,17 @@ wait_for_simctl() {
 
 # Leaves the phone booted and unfolded, or fails. ios-sim-duo-unfold.sh ends at once when the inner display is lit.
 bring_phone_back() {
+  local up=0
   wait_for_simctl || return 1
-  if ! phone_is_up; then
-    echo "steady: the device is not up ($(device_state "$UDID")): booting it again"
+  phone_check || up=$?
+  if [ "$up" = "1" ]; then
+    echo "steady: the device is not up ($WHY): booting it again"
     boot_again "$UDID" "$(within 240)" || return 1
-    phone_is_up || { echo "steady: the device does not answer after the boot"; return 1; }
+    up=0
+    phone_check || up=$?
+    if [ "$up" = "1" ]; then echo "steady: the device does not answer after the boot ($WHY)"; return 1; fi
   fi
+  if [ "$up" = "2" ]; then echo "::warning::steady: the device is only slow ($WHY): not booted again, the unfold looks at the real screen"; fi
   if [ "$SECONDS" -ge "$BUDGET" ]; then
     echo "steady: no time left to look at the inner display"
     return 1

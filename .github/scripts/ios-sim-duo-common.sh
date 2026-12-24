@@ -1,4 +1,4 @@
-# Slice 444 (B2): what the iPhone Duo simulator scripts share (sourced by ios-sim-duo-unfold.sh, ios-sim-duo-orientation.sh and ios-sim-steady.sh; not run on its own).
+# Slice 444 (B2): what the iPhone Duo simulator scripts share (sourced by ios-sim-duo-unfold.sh, ios-sim-duo-orientation.sh, ios-sim-duo-shot.sh and ios-sim-steady.sh; not run on its own).
 # macOS bash 3.2: no associative arrays, no mapfile, no `timeout` command.
 
 # limited <seconds> <command...>: runs a program (never a shell function) in its own process group with a time limit; exit code 124 on the limit, else the program's own.
@@ -12,10 +12,10 @@ quoted() {
   LC_ALL=C sed 's/^/| /' "$1" | head -n 40
 }
 
-# device_state <udid>: Booted, Shutdown, Booting ... as simctl lists it; "unknown" when simctl gives no answer in 20 s or does not know the device.
+# device_state <udid> [seconds]: Booted, Shutdown, Booting ... as simctl lists it; "unknown" when simctl gives no answer in that time (default 20 s) or does not know the device.
 device_state() {
   local state
-  state="$(limited 20 xcrun simctl list devices 2> /dev/null < /dev/null | grep -F "($1)" | sed 's/^.*(\([A-Za-z ]*\))[^(]*$/\1/' | head -n 1)"
+  state="$(limited "${2:-20}" xcrun simctl list devices 2> /dev/null < /dev/null | grep -F "($1)" | sed 's/^.*(\([A-Za-z ]*\))[^(]*$/\1/' | head -n 1)"
   echo "${state:-unknown}"
 }
 
@@ -29,4 +29,61 @@ boot_again() {
   rc="${PIPESTATUS[0]}"
   echo "booted again: bootstatus ended with exit code $rc, the device is $(device_state "$1")"
   [ "$rc" = "0" ]
+}
+
+# --- pictures of the inner display ----------------------------------------------------------------------------------------------
+
+INNER_DISPLAY="LCD-1"
+# A black LCD-1 is a PNG of 106123 bytes (runs 51595518591 and 51678396453). The plainest store screen (3, the record page) was 254769 bytes on the outer display, which has half the pixels, so
+# a shot counts as blank only under this; the unfold uses a higher limit, because it looks at the home screen (over 3 MB).
+MIN_SHOT_BYTES=150000
+
+file_bytes() {
+  if [ -s "$1" ]; then wc -c < "$1" | tr -d ' '; else echo 0; fi
+}
+
+# The raw pixels as "W x H"; "?" for a side sips does not give.
+pixel_size() {
+  limited 10 sips -g pixelWidth -g pixelHeight "$1" 2>/dev/null < /dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print (w ? w : "?") " x " (h ? h : "?") }'
+}
+
+# inner_picture <udid> <file>: simctl's picture of the inner display (Maestro's takeScreenshot gives the closed outer one, run 51678396453). Up to 3 tries of 60 s each: simctl is slow under load.
+# Fails when there is no picture or only a blank one; the last blank one stays in <file>, half a file never does.
+inner_picture() {
+  local try rc bytes log="$2.log"
+  for try in 1 2 3; do
+    rc=0
+    rm -f "$2"
+    limited 60 xcrun simctl io "$1" screenshot "--display=$INNER_DISPLAY" "$2" > "$log" 2>&1 < /dev/null || rc=$?
+    bytes="$(file_bytes "$2")"
+    if [ "$rc" != "0" ] || [ "$bytes" = "0" ]; then
+      echo "$INNER_DISPLAY: no picture in try $try of 3 (exit code $rc; 124 is the limit of 60 s)"
+      quoted "$log"
+      rm -f "$2"
+    elif [ "$bytes" -lt "$MIN_SHOT_BYTES" ]; then
+      echo "$INNER_DISPLAY: a blank picture in try $try of 3: $bytes bytes (under $MIN_SHOT_BYTES)"
+    else
+      rm -f "$log"
+      return 0
+    fi
+    if [ "$try" -lt 3 ]; then sleep 3; fi
+  done
+  rm -f "$log"
+  return 1
+}
+
+# --- Maestro's driver -----------------------------------------------------------------------------------------------------------
+
+# Maestro's own words when its driver on the phone is gone (run 51678396453); it then hangs until its time limit, so the exit code (124) says nothing.
+LOST_DRIVER_WORDS='Device became unreachable|XCUITestServerError\$Unreachable|Connection refused'
+
+# driver_was_lost <file with Maestro's output>
+driver_was_lost() {
+  grep -qE "$LOST_DRIVER_WORDS" "$1" 2> /dev/null
+}
+
+# stop_driver <udid>: ends the xcodebuild a stopped or broken Maestro run leaves behind for this device, so the next run starts its own.
+stop_driver() {
+  pkill -f "xcodebuild.*$1" || true
+  sleep 2
 }
