@@ -63,6 +63,9 @@ on:
       - '.github/workflows/dinoreader-ios.yml'
       - '.github/workflows/dinoreader-windows.yml'
       - '.github/workflows/dinoreader.yml'
+      - 'tools/dino/full-shelf-books.json'
+      - 'tools/dino/sound-words-test/apply_marks.py'
+      - 'tools/emulator/fold-profiles.json'
       - '!**/*.md'
   workflow_dispatch:
   workflow_call:
