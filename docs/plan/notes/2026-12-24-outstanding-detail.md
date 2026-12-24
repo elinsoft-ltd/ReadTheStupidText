@@ -1,0 +1,5 @@
+# Outstanding work, full text (2026-12-24)
+
+Moved out of plan.md to keep it within its size budget.
+
+- **Watch (Slice 711):** after the next scheduled `dino-store.yml` run (cron 03:30Z; 2026-12-23's started 10:36Z), the first live `--by-book` run: `gh run list --workflow dino-store.yml --event schedule --limit 3`, its publish step log, and `https://dinoreader.sirous.uk/api/stories`. Expect success, no book or pack uploads with nothing behind, and `previewAudio` on 6 more paid books (7 had none on 2026-12-23: Happy Birthday Seagull, Love from Seagull Island, The Tortoise and the Hare, Jack and the Beanstalk, Little Red Riding Hood, The Little Red Hen, The Town Mouse and the Country Mouse), the last one on the run after. On the next run with packs behind, check each book uploads before the next is built. A failed run is read and gets a slice. `gh workflow run dino-store.yml --ref main`, twice, brings the previews sooner. (The 2026-12-23 release batch's run 51345304143 was cancelled in the pack build; runs 51393806015 and 51410776715 published since.)

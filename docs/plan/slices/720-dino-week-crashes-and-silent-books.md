@@ -1,7 +1,7 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*In progress (2026-12-24): parts A, B, C and D are built and merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install; part C as PR #2444, 09ced8275; part D as PR #2450, 0c3ecae49); part E is built in PR #2447. Planned 2026-12-23, owner ask; no outside waits.*
+*Built 2026-12-24: all parts merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854; part C as PR #2444, 09ced8275; part D as PR #2450, 0c3ecae49; part E as PR #2447, 10a302097). Not yet verified on a Microsoft Store install or an iPhone, among the other checks in `docs/plan/unverified.md`. Planned 2026-12-23, owner ask; no outside waits.*
 
 **Untried:** The Windows crash on "Back to the store" after a free preview is reproduced (A1) and its fix proven on the test VM (A2). Part B's Windows crash reports have not been seen on a Microsoft Store install yet (see Not yet verified, part B). Of the "no audio pack" causes below, 2, 4 and 5 were tried on the S21 in part D (2 and 4 reproduced, 5 repairs itself: *Probe result (D1)*); the others have not been reproduced on a device.
 
@@ -342,19 +342,8 @@
 
 #### Small review findings (not fixed) (part C)
 
-- src/Dino/DinoReader.App/OnboardingListenPage.cs:464 The first-run listen step now holds Continue dim while the demo pack downloads (reviews/720c-high.md #8)
-- src/Dino/DinoReader.App/AudioPackStore.cs:706 A disk error from the new version lookup escapes `InstallAsync` (reviews/720c-high.md #9)
-- src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs:104 `pack_wait` is also sent for the onboarding demo read, which the other reading counts leave out (reviews/720c-check.md #2)
-- src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs:82 The reported seconds include the time the read was held after the download ended (reviews/720c-check.md #3)
-- tools/phone/checks/first-run-voice.ps1:43 A pack already in when the book opens still fails the check on a working build (reviews/720c-check.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:536 A book the live run planned without is fetched only after all the others (reviews/720c-check2.md #2)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:606 A wake that arrives while the listing request is in flight is lost (reviews/720c-check2.md #3)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:534 `MayRun` now runs before the run is retired (reviews/720c-check2.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 A very narrow window where a read starts silent although its pack is retried at once (reviews/720c-check3.md #1)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 The new call to `Handled` in `FetchAllAsync` has no test of its own (reviews/720c-check3.md #2)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:452 Saving the story languages restarts an opened book's own-language download; came with part D (reviews/720c-check5.md #2)
-- docs/analytics/events.md:5 No `purchase` or `store:acknowledge_failed` row, from Slice 721 part a (reviews/720c-check6.md #1)
-- docs/analytics/dino-voice-queries.md:10 Says `fallback` has no `double4` while line 8 differs (reviews/720c-check6.md #2)
+- 12 lines, moved to docs/plan/small-findings.md
+- 1 line (reviews/720c-check6.md #1, the missing `purchase` and `store:acknowledge_failed` rows in `docs/analytics/events.md`) fixed by the index pass 2026-12-24.
 
 #### Not yet verified (part C)
 
@@ -363,7 +352,7 @@
 - [owner] Part C: opening a book with no network on a phone (the network is never cut there; unit tests cover the decision).
 - [phone] Part C: Cancel of the wait on a phone (unit tests cover the decision).
 
-#### For CLAUDE.md (part C)
+#### For CLAUDE.md (part C, lifted 2026-12-24)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: a shelf run marks a book done with `run.Handled(id)`, never only `Pending.Remove`, or an ask that joined the run keeps a waiting read on screen until the follow-up run (`ShelfAudioPacks.cs`, `ShelfRunBook.cs`). (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
 
@@ -447,10 +436,9 @@ For `src/Dino/DinoReader.App/CLAUDE.md`, replacing the bullet that starts "Audio
 
 #### Small review findings (not fixed) (part D)
 
-- 9 lines, moved to docs/plan/small-findings.md
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:467 two saves in a row can leave two runs for one language running at once (reviews/720d-check.md #5)
+- 10 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md (part E)
+#### For CLAUDE.md (part E, lifted 2026-12-24)
 
 For `worker/CLAUDE.md`, in the bullet that starts "Crash and error reports from the phone apps" (line 53):
 
@@ -470,11 +458,5 @@ For `STORE.md` line 895, the list of what a crash report holds: add `lastScreen`
 
 #### Small review findings (not fixed) (part E)
 
-- worker/crashes.ts:10 the documented query rule for double4 keeps the -1 unknown rows and drops a real 0 whose memory answer is unknown; it should say always drop -1, and 0 counts only where blob13 or blob14 is non-empty (reviews/720e-high.md #2)
-- STORE.md:895 and worker/CLAUDE.md:53 the lists of what a crash report holds lack the three new fields (reviews/720e-high.md #3)
-- src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs:373 minutes in use may stop counting after a return that raises only Resumed; unconfirmed (reviews/720e-high.md #4)
-- tools/phone/test-run-checks.ps1:688 a change to the test books only does not run the package id check (reviews/720e-medium3.md #2)
-- tools/phone/checks/memory-read.ps1:74 `skip-first-run` does not change a stored language other than `fa` (reviews/720e-medium3.md #1)
-- tools/phone/checks/memory-read.ps1:13 the comment says hiding the listing keeps the fixture packs in place; it only stops the open-book trigger (reviews/720e-medium4.md #1)
-- tools/phone/checks/memory-read.ps1:12 the comment says no record is written, but the import before it records the books (reviews/720e-medium4.md #2)
-- src/Dino/DinoReader.App/Testing/TestStore.cs:450 `FixtureListing` sets no reader schema; also in *Not yet verified (part D)* (noted in reviews/720e-medium2.md, not a numbered finding)
+- 7 lines, moved to docs/plan/small-findings.md
+- 1 line (reviews/720e-high.md #3, the crash-report field lists in `STORE.md` and `worker/CLAUDE.md`) fixed by the index pass 2026-12-24.
