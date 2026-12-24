@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Built and verified 2026-12-24; code merged as [agent-progress-board PR #321](https://github.com/ashkansirous/agent-progress-board/pull/321) (merge `a11cbf4`).*
+*Built and verified 2026-12-24; code merged as [agent-progress-board PR #321](https://github.com/ashkansirous/agent-progress-board/pull/321) (merge `a11cbf4`); this record merged as PR #2478 (062c69b).*
 
 **Analytics:** none: agent tooling only, no app change
 
@@ -81,8 +81,4 @@ review read: `D:/agent-progress-board-worktrees/reviews/s715-high.md` findings 2
 
 #### Small review findings (not fixed)
 
-- plugin/scripts/hooks/session-done.mjs:319 outside an orchestrator session, a brief with `Board parent:` for another card and no `Board step:` still gets the row id, so its steps can be refused (reviews/s715-check.md #1)
-- plugin/scripts/report-progress.test.mjs:184 two test names cite "Slice 715" in the public repo (reviews/s715-check.md #2)
-- plugin/scripts/report-progress.mjs:841 on a board with no projects list, the raw key prefix is sent as the project (reviews/s715-check.md #3)
-- src/domain/steps.ts:638 there before this slice: a report under a step replaces other helpers' rows there (reviews/s715-high.md #1)
-- plugin/scripts/report-progress.mjs:839 `--key` still needs a git folder and the docs do not say so (reviews/s715-high.md #2)
+- 5 lines, moved to docs/plan/small-findings.md

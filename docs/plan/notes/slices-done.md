@@ -489,6 +489,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 720 | Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in) | built, merged #2441, #2442, #2444, #2450, #2447 (10a302097, 2026-12-24); checks in unverified.md | #2441, #2442, #2444, #2450, #2447 | | [720](../slices/720-dino-week-crashes-and-silent-books.md) |
 | 727 | Dino: book content is shared and linked into a worktree, copied only to change books | built, merged #2457 (6ab77e015, 2026-12-24); developer tooling only, no device test; checks in unverified.md | #2457 | | [727](../slices/727-dino-shared-book-content-linked-into-worktrees.md) |
 | 706 | Dino: the caption card on the upright reading page cuts the next line in half | built, merged #2461 (c9e1030dd, 2026-12-24); checks in unverified.md | #2461 | | [706](../slices/706-dino-reading-page-caption-card-cuts-next-line.md) |
+| 664 | Dino: 7 new languages (app, books, stores, sites) | built, merged #2200, #2212, #2211, #2291, #2292, #2339, #2459, #2481 (66c891b, 2026-12-24); not fully verified (unverified.md); nothing sent to a store; the site lines wait for a release with Hindi (Watch line) | #2200, #2211, #2212, #2291, #2292, #2339, #2459, #2481 | | [664](../slices/664-dino-seven-new-languages.md) |
 
 ## Shared
 
@@ -688,6 +689,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 705 | The tools self-tests fit inside their time limits, and GitHub's passes are used so the PC does not repeat them | built, merged #2314, #2384, #2414, #2418 (24455a7f0, 2026-12-23); test tooling only, no device check | #2314, #2384, #2414, #2418 | | [705](../slices/705-tools-selftests-fits-its-time-limits.md) |
 | 722 | Every open slice says how many lines it changes in each file | built, merged #2448 (1e9940673, 2026-12-24); docs only | #2448 | | [722](../slices/722-sizes-on-open-slices-touches.md) |
 | 726 | A changed tools or flow file runs only the test groups that read it | built, merged #2462, #2464, #2466, #2474, #2467 (184423538, 2026-12-24); test tooling only, no device check | #2462, #2464, #2466, #2474, #2467 | | [726](../slices/726-changed-tools-file-runs-only-tests-that-read-it.md) |
+| 715 | Helper board reports under `agent-<id>` are refused on a slice card | built and verified 2026-12-24: agent-progress-board #321 (a11cbf4), record #2478 (062c69b); non-orchestrator text and `--key` rule covered by unit tests only | [#321](https://github.com/ashkansirous/agent-progress-board/pull/321), #2478 | | [715](../slices/715-helper-board-reports-refused-on-a-slice-card.md) |
 
 ## Batch ordering notes
 

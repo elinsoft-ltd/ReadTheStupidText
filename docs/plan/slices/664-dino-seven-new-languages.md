@@ -3,7 +3,7 @@
 
 *Plan-cleanup check 2026-12-23 (origin/main f79253957): keep open for G and H only. A-F are built. G: no `hi` resx, listing, Devanagari font or Dino rules on `origin/main`; its "Waits for: A, D" is met. H: `appstore.md` still says FIFTEEN LANGUAGES. Audio is now published: `https://dinoreader.sirous.uk/api/stories` lists `it`, `pl`, `uk`, `ko`, `tr` and `ro` audio on all 23 stories, so the "no sound until the pack is published" notes below no longer hold as a reason; the flow reruns stay unverified. Sonos: `subscribe/en.m4a` is served, `it`, `uk`, `ko`, `tr` and `ro` are not in the bucket (`wrangler r2 object get`); rendering them is not an owner step (Slice 439 note, `docs/plan/notes/2026-12-10-outstanding-detail-moved.md:24`) and is moved to Outstanding work. Reading the live store listings and sites back after a release is a Watch line, not part of closing.*
 
-*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; parts E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21, not yet fully verified on a device (see Not yet verified); part D (Korean) built 2026-12-22, merged as PR #2291 (beeef3a73), not yet fully verified (see Not yet verified (part D)); part G (Hindi) built 2026-12-24, PR #2459, not yet fully verified (see Not yet verified (part G)); part H built 2026-12-24 (draft PR #2481), not merged, nothing sent to any store; the site lines are held for a release with Hindi (see After the release with Hindi (part H)).*
+*Built: all parts A-H merged. A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21; D (Korean) built 2026-12-22, merged as PR #2291 (beeef3a73); G (Hindi) merged as PR #2459 (8271df747) and H (22 languages) as PR #2481 (66c891b), both 2026-12-24. Not fully verified on devices (see the Not yet verified lists); nothing sent to any store; the site lines are held for a release with Hindi (see After the release with Hindi (part H)).*
 
 *State of the pull requests, read with `gh pr view` 2026-12-21: #2339 (part F, Romanian) MERGED (57fed6ab8), dino-content #15 MERGED (0a98fcfd0), `release-dino` run 50820204566 success; #2293 (the first part F attempt) CLOSED unmerged, replaced by #2339; #2292 (part E, Turkish) MERGED (c9c26c914), dino-content #9 MERGED (fc094d60b); #2291 (part D, Korean) MERGED (beeef3a73) and dino-content #16 (Korean books) MERGED (c427533), both 2026-12-22.*
 
@@ -226,7 +226,6 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664a-high.md` (high pass
 - [phone] Italian onboarding with the flag and the Italian UI passed on the emulator. Reading `three-little-pigs` in Italian shows the text but no sound, because the Italian audio pack is not published until the content merge's dino-store workflow has run; re-run `.maestro/dino/it-read-book.yaml` after it.
 - [phone] The story-language list check (Italian offered and picked) was not reached on the emulator.
 - [phone] The Windows head showing the UI in Italian, and the iOS simulator run, were not reached.
-- Not live until a merge to `main` without `[skip ci]` publishes the Italian audio pack (`premade_audio:no_pack` at check 3 of 664a; Slice 686). Rerun checks 2 and 3 of 664a after that merge.
 - [owner] The `subscribe-it.m4a` Sonos clip is not rendered or uploaded (the worker falls back to the English clip); the render and upload step is owner-run.
 - Slice 686 item 3: `render_all.py --langs <one>` now runs every book step. 664c's incidental rebuild of `town-mouse-country-mouse` zh audio (v2 to v3) is not restored here (`content/` is a private store): v3 is unverified, intended or not.
 - [phone] Italian push-notification text falls back to English.
@@ -444,13 +443,7 @@ Done on a device (2026-12-24, S21, dev build of c55f7e045; pictures in `D:/ReadT
 Follow-up outside this part: the new-books notification has no Hindi text (`tools/dino/new-books-push/strings.mjs`, 15 languages). Slice 730 is planned, not built, so part G merges first and adding `hi` falls on Slice 730 (its items 3 and 4).
 
 #### Small review findings, part G (not fixed)
-- docs/store-listings/screenshots/captions.json:97 the new Hindi caption says 15 languages; the app now has 22 (part H1 handles the count) (reviews/664g-high.md #3)
-- src/Dino/DinoReader.App/LockBar.cs:100 `FontFamily = DinoFonts.Ui` keeps Hindi text off the bundled Noto, so the system font draws it; also LockBar.cs:102, OnboardingListenPage, OnboardingNotifyPage, OnboardingSteps, OnboardingSteps.Languages, OnboardingVoicePage and PackRepairCard; Korean has the same gap (reviews/664g-high.md #4)
-- src/Dino/DinoReader.Core/HindiNames.cs:161 a new name in "टिंकू हँसकर बोला", "काँव-काँव करता कौआ बोला", "टिंकू तो बोला" or "टिंकू फिर से बोला" still gets the previous character's voice, and "शेर आया और दहाड़ा फिर बोला" gives nobody; accepted by the coordinator (reviews/664g-check2.md #2)
-- src/Dino/DinoReader.Core/HindiNames.cs:376 missing space in `&&!key.EndsWith`; the findings file's Outcome says fixed, but the line still has it (reviews/664g-check2.md #3)
-- Noto Sans Devanagari has no Latin letters, so the system font draws them (noted in reviews/664g-high.md, not a numbered finding)
-- a closing quote after a sentence end goes to the next phrase, in every language (from the build, not a numbered finding; not read in the code)
-- src/Dino/DinoReader.App/Resources/Strings/AppResources.hi.resx:132 character names before की are not in the oblique form (also lines 126, 136 and 254) (from the build, not a numbered finding)
+- 7 lines, moved to docs/plan/small-findings.md
 
 ## After the release with Hindi (part H)
 
@@ -484,16 +477,9 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664h-medium.md` (3 impor
 - Skipped #2 (`reviews/664h-medium.md`): "the store screenshot captions still say 15 languages in every language listed." - done by Slice 718 in its open PR #2480
 
 #### Small review findings, part H (not fixed)
-- .claude/skills/store-listing/SKILL.md:77 and :128 still say 15 languages (reviews/664h-medium.md #4)
-- src/Dino/DinoReader.Core/UiLanguage.cs:6 (also :14, :23) comments keep the old count; also worker/CLAUDE.md, .claude/agents/dino-story-writer.md:3 and worker/sonos-link.ts:41 (reviews/664h-medium.md #5)
-- reviews/664h-index-after-release.patch no longer applies at site/dino/index.html:160; the lines are written out in step a of After the release with Hindi (part H) - small; the coordinator listed it and did not promote it (reviews/664h-check.md #2)
-- README.md:29 says the live app works in 22 languages, ahead of the release - small; the coordinator listed it and did not promote it (reviews/664h-check.md #3)
-- README.md:29 "It ships four starter stories" is wrong, a release build bundles no book (predates this diff) - small; the coordinator listed it and did not promote it (reviews/664h-check.md #4)
-- sirous.uk src/data/products.ts:371 says "free story store" though 19 of 23 books are paid
-- elinsoft-site privacy.astro:31 effective date unchanged
-- elinsoft-site privacy.astro:106 language count typed by hand
+- 8 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md (part H)
+#### For CLAUDE.md (part H) (lifted 2026-12-24)
 - `worker/CLAUDE.md`, Public books page bullet (line 68): "the app's 15 languages" is now "the app's 22 languages"; the `uiLang` note (line 19) "one of the 15 app languages" is now 22 too. (Slice 664: docs/plan/slices/664-dino-seven-new-languages.md)
 
 **Not yet verified (part H):**
