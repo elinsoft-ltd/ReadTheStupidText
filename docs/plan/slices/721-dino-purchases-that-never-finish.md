@@ -1,7 +1,7 @@
 ### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
-*Built 2026-12-24 (PR #2451, not merged; the real Play sheet and iOS's cancelled and failed cases not yet verified). Planned 2026-12-24 (new, owner ask; no outside waits). Corrected the same day: the first version had a part B on iPhone prices, written without a search of the earlier slices; Slices 590 and 647 already built that, so part B is removed (see "Earlier slices").*
+*In progress (2026-12-24): part A merged as PR #2451 (f8765af9c), with A1 open (six real Play sheet cases); iOS's cancelled and failed cases not yet verified. Planned 2026-12-24 (new, owner ask; no outside waits). Corrected the same day: the first version had a part B on iPhone prices, written without a search of the earlier slices; Slices 590 and 647 already built that, so part B is removed (see "Earlier slices").*
 
 **Untried:** what the app records when the Play payment sheet is left open or the app goes to the background during a purchase. It has not been run on a device.
 
@@ -130,23 +130,18 @@
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs:276 iOS Ask to Buy, with the app killed while the sheet is open, reads as `abandoned`, not `pending`; very narrow, since the pending mark lives only in memory and is set from an answer (reviews/s721a-high.md #6)
-- src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs:185 an iOS failure or cancel that arrives after the wait was cancelled loses its code and reads as `abandoned`; not reachable today, since every `BuyAsync` caller passes `CancellationToken.None` (reviews/s721a-high.md #7)
-- src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs:71 `BuyAsync` is far over the 30-line method rule; a code-shape point with no wrong behaviour named, and only important findings are fixed (reviews/s721a-high.md #10)
-- src/Dino/DinoReader.App/Purchases/SwitchablePurchases.cs:31 missing space before `=>`; spelling of the code only, no effect on behaviour (reviews/s721a-high.md #11)
-- src/Dino/DinoReader.App/Purchases/BuyAnswers.cs:36 a second `Next` drops the waiting attempt, whose `Answer` then never completes; no reachable path was found, since both Buy surfaces run under a busy guard and the wait overlay (reviews/s721a-check.md #3)
-- src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:163 an older try left to a newer one is settled only by the next store read, with a larger seconds value; nothing is lost while the app is opened again (reviews/s721a-check2.md #1)
+- 6 lines, moved to docs/plan/small-findings.md
 
 #### Event catalogue rows to add
 
-For `docs/analytics/events.md`, which Slice 724 part E creates (it is not on `origin/main` yet).
+Added to `docs/analytics/events.md` by the index pass 2026-12-24.
 
 | Event | Fields | When it fires | Question it answers | Slice |
 | --- | --- | --- | --- | --- |
 | `purchase` | detail `<what>.<outcome>[.<offer>]`, outcomes now including `abandoned`; `seconds` on a settled outcome; `deviceCount` = store code on `failed` | A started buy settles, by the store's answer or by a later store read | How does every started purchase end, and why did the failed ones fail? | 721 |
 | `fallback` `store:acknowledge_failed` | `deviceCount` = Play's response code | Google Play refuses to acknowledge a paid purchase (Android) | Are paid purchases at risk of being refunded? | 721 |
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-24)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`:
 

@@ -1,9 +1,9 @@
 ### Slice 726 — A changed tools or flow file runs only the test groups that read it
 **Product:** Shared
 
-*Planned.*
+*In progress: part A built 2026-12-24 (PR #2464, not merged); part B and C2 to C4 open (C1 done).*
 
-*Planned 2026-12-24 (owner's ask; no outside waits). Priority 8 in `night-priorities.json` (owner, 2026-12-24: "priorite them priority 8").*
+*Planned 2026-12-24 (owner's ask; no outside waits). Priority 9 in `night-priorities.json` (owner, 2026-12-24: "if that is the case, give them pririty 9"; it was 8).*
 
 **Untried:** none
 
@@ -93,14 +93,36 @@ Expected time per run from the medians above (an estimate, not measured; the sca
 
 **A. The scan group, and one shell on the PC**
 
-**Touches, part A:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/run-selftests-ci-form.ps1` (under 20 lines)
+**Touches, part A:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/run-selftests-ci-form.ps1` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines; added while building: it hard-codes which self-test groups a change picks)
 
 **Waits for:** none
 
-- [ ] **A1.** New groups `tools-selftests-scan-pwsh` and `tools-selftests-scan-powershell` hold `test-build-key`, `test-switch-param-assign` and `test-duplicate-functions`; the emulator-build, root and phone groups no longer run them. Every reproducible step of the GitHub `selftests` job stays in exactly one group per shell (the guard test's `:42-52` rule holds; change the workflow step or the `-Only` patterns only as far as that needs).
-- [ ] **A2.** Every line that picks a self-test group picks its `-pwsh` group only. The `-powershell` groups stay defined and runnable by name (`test-map.mjs run --group <name>`), marked so that `check` does not fail on "no line uses the group". A pull request that the list sends to any self-test group still gets both shells on GitHub (the `scope` job is unchanged in effect; show it with one `pick` of a `tools/phone` script).
-- [ ] **A3.** The guard test holds A1 and A2: the three scanners are in the scan group and nowhere else, no line names a `-powershell` group, and a line naming a `-pwsh` self-test group still turns GitHub's self-test job on.
-- [ ] **A4.** Write into this file the scan group's time and the new emulator-build, root and phone times, read from the run log of this part's own test run (`run-log.mjs`), beside the medians above.
+- [x] **A1.** New groups `tools-selftests-scan-pwsh` and `tools-selftests-scan-powershell` hold `test-build-key`, `test-switch-param-assign` and `test-duplicate-functions`; the emulator-build, root and phone groups no longer run them. Every reproducible step of the GitHub `selftests` job stays in exactly one group per shell (the guard test's `:42-52` rule holds; change the workflow step or the `-Only` patterns only as far as that needs).
+- [x] **A2.** Every line that picks a self-test group picks its `-pwsh` group only. The `-powershell` groups stay defined and runnable by name (`test-map.mjs run --group <name>`), marked so that `check` does not fail on "no line uses the group". A pull request that the list sends to any self-test group still gets both shells on GitHub (the `scope` job is unchanged in effect; show it with one `pick` of a `tools/phone` script).
+- [x] **A3.** The guard test holds A1 and A2: the three scanners are in the scan group and nowhere else, no line names a `-powershell` group, and a line naming a `-pwsh` self-test group still turns GitHub's self-test job on.
+- [x] **A4.** Write into this file the scan group's time and the new emulator-build, root and phone times, read from the run log of this part's own test run (`run-log.mjs`), beside the medians above.
+
+*A4 times* (PC, from `D:/ReadTheStupidText-worktrees/reviews/s726a-tests.log.jsonl`, 2026-12-24, one run each on a busy PC):
+
+| Group | Seconds | Median before (table above) |
+| --- | --- | --- |
+| scan-pwsh | 189 (load 56) | new group |
+| scan-powershell | 266 (load 31) | new group |
+| emulator-build-pwsh | 1.6 | 147 |
+| root-pwsh | 50 | 51 |
+| phone-pwsh | 42 | 59 |
+
+Part A's normal run left these groups to GitHub, so the PC times come from `run --group <name>` runs; the two scan runs were made before `main` was merged in. GitHub's whole `selftests (pwsh)` job took 10 min 9 s and `selftests (powershell)` 11 min 9 s (run 51595885439, both passed).
+
+*Decision for A2 and A3 (slice session, 2026-12-24).* The test program `test-map.mjs` has no key that exempts a group no line uses, and it stays a byte copy of ClaudeSkills, so part A does not change it. The mark is one `optional: true` line in `.claude/test-map.json` whose path is a made-up name that no tracked file has (its `why` says these groups run by name or on GitHub only); it names every `-powershell` self-test group and nothing else. The guard test holds that this one line matches no tracked file and that no other line names a `-powershell` self-test group, so no changed file ever picks one.
+
+*Part A built (2026-12-24, PR #2464).* The scan groups; every line that picks a self-test group names the `-pwsh` groups only; the one optional marker line `run-by-name-or-on-github-only/powershell-self-tests`; the guard tests (17 of 17 pass).
+
+*Changed while building:*
+
+- `.github/workflows/tools-selftests.yml` and `tools/run-selftests-ci-form.ps1` needed no change; `tools/test-test-targets.ps1` did.
+- The lines for `tools/test-targets.ps1` and `.github/workflows/tools-selftests.yml` pick root plus scan, because the switch-parameter scanner reads them.
+- `tools-download-hold-powershell` is still picked on the PC for `tools/emulator/**`: it is not a `tools-selftests-` group, so A2 does not cover it.
 
 **B. Every wide line goes to its real readers**
 
@@ -122,10 +144,16 @@ Expected time per run from the medians above (an estimate, not measured; the sca
 
 **Waits for:** B (the per-folder lines must exist before the catch-alls go)
 
-- [ ] **C1.** Copy ClaudeSkills `skills/test-map/test-map.mjs` byte for byte as ClaudeSkills Slice 581 leaves it (`test-map-copy.test.mjs` passes on the PC).
+- [x] **C1.** Copy ClaudeSkills `skills/test-map/test-map.mjs` byte for byte as ClaudeSkills Slice 581 leaves it (`test-map-copy.test.mjs` passes on the PC). *Done alone on 2026-12-24, ahead of A and B (branch `fix/tm-copy-581`): Slice 581 was installed on the PC, so `scripts-node` failed there for every branch until the copy matched. The two cases in `ship-targets.test.mjs` that expected an unknown file to pick every group now expect the pick to stop and name it.*
 - [ ] **C2.** Remove the lines `tools/**` and `.maestro/**`. `node .github/scripts/test-map.mjs check` names no tracked file; every folder under `tools/` and `.maestro/` that holds tracked files has its own line with its real readers (a folder nothing tests gets a `none` line with its reason).
-- [ ] **C3.** The comment and the `scope` step in `.github/workflows/tools-selftests.yml` (`:101-106`: "A path the list does not know picks every group") follow the new rule: an unknown path fails the step with the file named.
+- [ ] **C3.** The comment and the `scope` step in `.github/workflows/tools-selftests.yml` (`:101-106`: "A path the list does not know picks every group") follow the new rule: an unknown path fails the step with the file named. The same old sentence is also in `.github/workflows/tests.yml` (above the step *Pick the suites*), `.github/scripts/ship-targets.mjs` (above `isDinoArea`), `.github/scripts/test-map-areas.mjs` (`sourceLines`) and `.github/CLAUDE.md`; editing `tests.yml` or `ship-targets.mjs` builds every app on merge, so leave those two for a change that edits them anyway.
 - [ ] **C4.** A test: a made-up file `tools/newfolder/x.ps1` and one under `.maestro/newfolder/` select no group and `pick` exits 1 naming them.
+
+**From review of C1** (`D:/ReadTheStupidText-worktrees/reviews/tm-copy-581-high.md`): 1 important finding, fixed in the same change (`tools/test-targets.ps1` read the new exit 1 as a failed pick and lost the file's name). Small, not fixed:
+
+- `.github/scripts/ship-targets.test.mjs`, "no job starts them": the assertion compares job names only, so it cannot fail; assert that no `JOB_GROUPS` predicate accepts a `desktop-*` group.
+- The red pick step in `tools-selftests.yml`, `tests.yml` and `dinoreader.yml` does not print the unknown file's name (the `test-map-check` job of `pr-gate.yml` does).
+- `tools-selftests.yml` reads `git diff --name-only` with quoted names, so a changed file with a non-ASCII name would fail `scope` (no such file is tracked today).
 
 **Verification**
 
@@ -136,4 +164,20 @@ Expected time per run from the medians above (an estimate, not measured; the sca
 
 **For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each.
 
+**For CLAUDE.md (index pass, after part A merges), `.github/CLAUDE.md`, paragraph "Tool self-tests (Slice 212)":** the PC self-tests are now 20 groups (`scan` added, holding the three self-tests that read every script under `tools/`; a new self-test of that kind goes there); a changed file picks the `-pwsh` groups only; the `-powershell` ones run on GitHub, or on the PC with `test-map.mjs run --group <name>`. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
+
 **Out of this slice:** the time each self-test group itself takes (emulator-build and the two lint groups are 1 to 4 minutes each), and the reruns a slice makes after each edit.
+
+## Review
+
+**Part A.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`: 0 important, 2 small not fixed.
+
+#### From review
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s726a-high.md` findings 2/2 "the loop at the end of the A3 test cannot fail"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`): "the loop at the end of the A3 test cannot fail" - small, so listed below and not fixed in this PR; the assertions above the loop do the real check.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726a-high.md`): "this sentence becomes false with part A" - `.github/CLAUDE.md` is a shared file a feature branch does not edit; the lift line under *For CLAUDE.md* above carries the change to the index pass.
+
+#### Small review findings (not fixed)
+
+- .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)

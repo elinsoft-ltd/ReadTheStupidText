@@ -119,7 +119,7 @@
   sent. A report holds: the app and its version; the platform; whether the app came from the store or from TestFlight; the
   kind of failure; the error&rsquo;s type, message and call stack (file paths are removed from messages); the last few hundred lines of
   the app&rsquo;s technical log (32 KB at most), which hold technical events and error details, which can include the names of audio clip files, the codes of books and where in a book the reading was, but never a story&rsquo;s text, a recording, anything a child typed or a picture; the time to the minute (UTC); and the same coarse device ranges as the
-  counts. A phone also passes on crashes and hangs that the system itself records for the app (Apple&rsquo;s MetricKit on iPhone,
+  counts. When the app was ended without closing normally, the report also holds, when known, which of the app&rsquo;s screens was open last (its technical name, never a book&rsquo;s title), how many whole minutes the app had been open on the screen since it was started, and whether the device had said in that time that it was short of memory. A phone also passes on crashes and hangs that the system itself records for the app (Apple&rsquo;s MetricKit on iPhone,
   Android&rsquo;s process exit reasons). It has no name, account, advertising, install or device identifier; the server gives each report a
   random name and does not store the IP address with the report (it only reads the approximate country, and its rate limiter uses the address briefly to
   stop one connection sending too many reports; the upload request itself appears in the short server request log described below). Reports are kept with Cloudflare (our processor), read only by the project to find and fix
