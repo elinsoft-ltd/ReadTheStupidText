@@ -51,12 +51,52 @@ on:
         required: false
         type: boolean
         default: false
+      duo_probe:
+        description: 'Slice 444: only probe the iPhone Duo simulator (displays, screenshots, recordVideo, ways to unfold) into the job log; no app build, no flow, every other input is ignored'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  # Slice 444 (B1, B2): a diagnostic run, read from its job log: why recordVideo fails with exit code 22 on the Duo and how its inner display is reached. No app, no Maestro, no artifacts.
+  duo-probe:
+    if: ${{ inputs.duo_probe }}
+    timeout-minutes: 30
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The same pin as the simulator job.
+      - name: Select Xcode 27.2
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Boot the iPhone Duo simulator
+        timeout-minutes: 10
+        env:
+          SIM_DEVICE_PATTERNS: 'iPhone Duo'
+          SIM_SETTLE_SECONDS: '20'
+        run: bash .github/scripts/ios-sim-boot.sh
+
+      # The script starts no new command after PROBE_BUDGET_SECONDS (16 minutes), so it ends before this step's limit.
+      - name: Probe the iPhone Duo simulator
+        timeout-minutes: 18
+        env:
+          PROBE_BUDGET_SECONDS: '960'
+        run: bash .github/scripts/ios-sim-duo-probe.sh "$SIM_UDID"
+
   simulator:
+    if: ${{ !inputs.duo_probe }}
     timeout-minutes: ${{ inputs.release_spans && 350 || 300 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
