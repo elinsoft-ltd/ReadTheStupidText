@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-24, reviewed, waiting for merge (PR #2457).*
+*Built 2026-12-24, reviewed, merged as PR #2457 (6ab77e015).*
 
 *New 2026-12-24, owner's ask in a session on a full D: drive; built by that interactive session the same day, so no night run picks it; no outside waits.*
 
@@ -101,16 +101,10 @@ Nothing to lift: the slice already changed the lines in `tools/CLAUDE.md` and `t
 #### Not yet verified
 
 - [session] `content.mjs shared --prune` on this PC, once a second content version exists.
-- [session] The Dino content tests in the linked worktree (`node .github/scripts/test-map.mjs run --group dino-content`): not run; `node .github/scripts/test-map.mjs run` did not pick that group for this change. (That run, 2026-12-24 in the linked worktree after `main` was merged in: exit 0, `scripts-node`, `tools-python` and the two emulator-rest self-test groups passed on the PC; the PC run did not include `tools-node`. On GitHub at `daa9777c` three write-refusal tests of `shared.test.mjs` failed in `tool-tests (pwsh)` and `selftests (pwsh)`. After the change for them, `node --test tools/dino/content/shared.test.mjs` on this PC: 23 of 23 passed, 0 skipped; not yet run on GitHub.)
+- [session] The Dino content tests in the linked worktree (`node .github/scripts/test-map.mjs run --group dino-content`): not run; `node .github/scripts/test-map.mjs run` did not pick that group for this change. (That run, 2026-12-24 in the linked worktree after `main` was merged in: exit 0, `scripts-node`, `tools-python` and the two emulator-rest self-test groups passed on the PC; the PC run did not include `tools-node`. On GitHub at `daa9777c` three write-refusal tests of `shared.test.mjs` failed in `tool-tests (pwsh)` and `selftests (pwsh)`. After the change for them, `node --test tools/dino/content/shared.test.mjs` on this PC: 23 of 23 passed, 0 skipped; on GitHub at `0462a7fb` every job passed, with the 3 write-refusal subtests skipped there for "this process writes through a deny-write permission (SeBackupPrivilege Enabled, SeRestorePrivilege Enabled)".)
 - [session] The disk space a linked pull takes, read from free space (under 400 MB for the first, under 1 MB for a second worktree): free-space readings on 2026-12-24 were not usable, a night run was writing to the same drive; `content.mjs shared` printed 38.8 MB of its own for the version.
 - [session] `content.mjs push --dry-run` not refusing an own copy: not run. (`pull --own` itself ran on the real books in a scratch worktree, 2026-12-24: a real, writable folder of 4,106,039,179 bytes in 32 seconds, 41,926 files from the cache; `git worktree remove --force` on it left the shared version at 43,579 files.)
 
 #### Small review findings (not fixed)
 
-- `tools/dino/content/shared.mjs:187` on Linux and macOS only files are chmod 0444, so a rename-over writer changes the shared version; small: the shared folders several worktrees read exist only on the Windows PC, and CI's `--from-bucket` pull never links (`reviews/s727-high.md` #2)
-- `tools/dino/picture-lessons/run.ps1:93` the logs-only pull now links, building the whole shared version, and `--include` is ignored; small: harmless on this PC whose cache is full, its comment goes to the small-findings list (`reviews/s727-high.md` #3)
-- `tools/dino/content/pull.mjs:386` a `pull --own` that fails while placing files leaves a half copy and does not restore the link; small: no data is lost and a rerun finishes it (`reviews/s727-high.md` #4)
-- `tools/dino/content/shared.mjs:280` a leftover that cannot be deleted fails a pull whose link succeeded, or hides the build error; small: needs a held file, and a later prune removes the leftover (`reviews/s727-high.md` #5)
-- `tools/dino/content/shared.mjs:124` clearing a dead lock can overwrite a newer holder's lock, so two pulls hold it; small: needs a dead lock and three pulls in one narrow window (`reviews/s727-high.md` #6)
-- `.claude/skills/dino-cover/SKILL.md:75` some book-writing routines and hints still do not say `pull --own`; small: hints only, the write is refused either way (`reviews/s727-high.md` #7)
-- `tools/dino/premade-audio/clip_manifest.py:79` the unreadable-manifest rename skips the shared-books guard: raw `PermissionError`, no hint, nothing lost; small: listed, not fixed (`reviews/s727-check.md` #1)
+- 7 lines, moved to docs/plan/small-findings.md
