@@ -91,11 +91,28 @@
 
 **Waits for:** none
 
-- [ ] **D1.** Screen `sonos_link` and control `connect` in both lists; the screen is shown and the Connect press counted.
-- [ ] **D2.** The new-books notification switch in Settings sends `setting_changed` with a new closed setting name and on or off.
-- [ ] **D3.** Each music setting sends `setting_changed` with its closed-list value; choosing an own music file sends only that an own file was chosen.
-- [ ] **D4.** The playlist lock-screen switch sends `setting_changed`; a finished drag sends `tap playlists:reorder`.
-- [ ] **D5.** `voice_changed` and `voice_pack_download`: fire them where the voice is changed and a voice pack downloaded, or remove both names from both lists when `read_voice` and `audio_pack_download` already count the same act; the finding is written into this file. Tests for D1 to D5; the list tests pass.
+- [x] **D1.** Screen `sonos_link` and control `connect` in both lists; the screen is shown and the Connect press counted.
+- [x] **D2.** The new-books notification switch in Settings sends `setting_changed` with a new closed setting name and on or off.
+- [x] **D3.** Each music setting sends `setting_changed` with its closed-list value; choosing an own music file sends only that an own file was chosen.
+- [x] **D4.** The playlist lock-screen switch sends `setting_changed`; a finished drag sends `tap playlists:reorder`.
+- [x] **D5.** `voice_changed` and `voice_pack_download`: fire them where the voice is changed and a voice pack downloaded, or remove both names from both lists when `read_voice` and `audio_pack_download` already count the same act; the finding is written into this file. Tests for D1 to D5; the list tests pass.
+
+**Part D, as built.**
+
+- Screen `sonos_link` (`SonosLinkPage => UiScreens.SonosLink` in `UiUsage.ScreenOf`) and control `connect` (`UiUsage.Tap(UiControls.Connect)` at the top of `OnConnectClicked`); the XAML marker is gone.
+- New settings (both lists, `UiSettings.Values` and `SETTING_VALUES`): `new_books_notification` on/off (what the grown-up chose, counted in the switch's `Toggled` unless the code set it), `music_choice` `dino_and_mine|only_mine`, `music_mode` `play_next|repeat_same`, `music_track` on/off (never which track), `music_repeat_track` `picked`, `music_playlist` `reset`, `music_own` `added|removed` (counted once the file was really added or removed; never a name or path), `playlist_lock_screen` on/off. Music segments, the tick and the repeat row count only when the setting really changed.
+- A finished drag in the playlists tab sends `tap corner_playlists:reorder` (the existing `reorder` control; there is no screen called `playlists`, the tab's screen is `corner_playlists`), once when a card lands on another card, not when it is dropped on itself.
+- Left marked on purpose: the track preview button (`MusicSettingsPage.cs`, saves nothing) and the "open phone settings" link in `NewBooksPushCard.cs` (not in the part D list).
+- Tests: `tests/Dino/DinoReader.Tests/SettingsSonosPlaylistCountsTests.cs` (source scans of each fire site, closed values, voice names gone) and `worker/events.test.mjs` (the new screen, control and setting values are accepted and nothing else is).
+
+**D5 finding (one line per name).**
+
+- `voice_changed`: no fire site and no voice choice exists in Dino. `UsageEventName.VoiceChanged` had no caller in `src/Dino`; `BookSheet.VoiceChanged` (`BookSheet.cs:254,364`, wired at `GalleryPage.xaml.cs:97` to `SaveUseVoiceAsync`, `GalleryPage.xaml.cs:1962`) is the "use the family's recordings" switch (`UseRecordings`), not a reading voice, and `src/Dino/DinoReader.App/CLAUDE.md` ("No phone voice", Slice 278 part B; `NoSpeechEngineTests`) says nobody picks a voice. A read's voice is already counted by `read_voice` (`premade|partial|device:*`). Removed from `UsageEvent.cs`, `worker/events/dino.ts` and `VOICE_CHANGES` in `lists.ts`; RTST's own `voice_changed` rule (`worker/events/rtst.ts:70`) is untouched.
+- `voice_pack_download`: the speech-engine voice packs it counted no longer exist in Dino (`NoSpeechEngineTests.cs:132`, `ALanguageChange_NeverReachesTheSharedVoiceInstaller_SoNoVoicePackDownloads`); the one downloadable audio is the book audio pack, counted as `audio_pack_download` (`AudioPackUsage`, `AUDIO_PACK_OUTCOMES`). Removed from `UsageEvent.cs`, `dino.ts`, `PACK_OUTCOMES` and the unused `UsageDetail.PackDone/PackFailed/PackCancelled`. `tools/dino/dino-usage-report.ps1:92,137` still query the two names (outside part D's files; they now return only old rows).
+
+**Privacy files, part D:** no change. `site/dino/privacy.html:107` describes the counts by kind (screens, buttons, settings with a fixed value, a reading start) and names no screen, control or setting; `PRIVACY.md:103,120` and `STORE.md:401,858` list event names, not these screens, controls or settings (`STORE.md:858` still names the retired `voice_changed` and `voice_pack_download` as history).
+
+**Not yet verified (part D):** the device check of Verification (Debug build on Android and iOS, `[Usage]` lines for `screen sonos_link`, `tap sonos_link:connect`, each `setting_changed` and `tap corner_playlists:reorder`); the live Worker accepting the new values after merge.
 
 **E. The event list and the takeover tile**
 

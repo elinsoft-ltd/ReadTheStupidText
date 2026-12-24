@@ -28,7 +28,6 @@
                 </Border>
                 <Label Text="{x:Static res:AppResources.SonosLink_Note}" FontSize="13" LineHeight="1.4" TextColor="{StaticResource Body}" />
                 <Label x:Name="ErrorLabel" AutomationId="SonosLinkError" IsVisible="False" FontSize="14" LineHeight="1.4" TextColor="#B3261E" />
-                <!-- no-tap-count: the Link screen is opened by Sonos for a grown-up and has no usage-count name yet (a new UiControls name needs the Worker's lists, outside Slice 438) -->
                 <Button x:Name="ConnectButton" AutomationId="SonosLinkConnect" Text="{x:Static res:AppResources.SonosLink_Connect}" HeightRequest="52" CornerRadius="26"
                         FontSize="16" FontAttributes="Bold" BackgroundColor="{StaticResource Brand}" TextColor="White" Clicked="OnConnectClicked" />
             </VerticalStackLayout>
