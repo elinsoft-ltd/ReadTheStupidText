@@ -1,7 +1,7 @@
 ### Slice 722 — Every open slice says how many lines it changes in each file
 **Product:** Shared
 
-*In progress (claimed).*
+*Built 2026-12-24 (PR #2448; docs only).*
 
 *Planned 2026-12-24 (owner's ask; the same pass in ClaudeSkills is its Slice 579).*
 
@@ -31,7 +31,9 @@ Owner, 2026-12-24: "do you need a planner to go through the existing slices so y
 - [x] **1.** Run `python ~/.claude/skills/parallel-check/parallel_check.py D:/ReadTheStupidText --unsized` and write its count line into this file.
   - `unsized: 417 entries in 22 slices` (read on the PC on 2026-12-24 from `origin/main`).
 - [x] **2.** For each slice it names, write the sizes into that slice's Touches lines by the rules above. All slice files go in this slice's one pull request (Markdown only).
-- [ ] **3.** Run `--unsized` again on the branch and write its output into this file: `unsized: 0 entries in 0 slices`, plus the left-out lines. `parallel_check.py <repo> --check-slice <branch>` passes.
+- [x] **3.** Run `--unsized` again on the branch and write its output into this file: `unsized: 0 entries in 0 slices`, plus the left-out lines. `parallel_check.py <repo> --check-slice <branch>` passes.
+  - On the branch, 2026-12-24 (the script reads `origin/main`, so a throwaway wrapper made it read the branch's slice files): `unsized: 0 entries in 0 slices`. Left out: 722 (PR #2448), 654 (PR #2371), 704e (PR #2380), 720a (PR #2441), 720c (PR #2444), 720e (PR #2447), and the built parts 664a to 664f and 720b.
+  - `--check-slice feat/s722` exits 0, after the repairs under *Entries the check refused*.
 
 #### The pass
 
@@ -48,6 +50,12 @@ Done by the cloud worker on 2026-12-24, one slice at a time, each size judged fr
   - Slice 704: the slice-wide line holds `TurkishRules.cs` and `HeadingText.cs`, which only part E (left out, PR #2380) touches; both got `(under 20 lines)` from items E1 and E2.
   - Slice 414: the keyword line is replaced, so `(2 lines)` (one deleted, one added).
   - Slice 622: the cause of the stuck text updates is not known, so `BookUpdater.cs` and `StagedBookUpdates.cs` got `(over 20 lines)`.
+
+Entries the check refused (it reads every Touches line a branch edits, so old faults on those lines had to be repaired too, beyond "nothing else changes"; no path was dropped from the text):
+
+- Slice 480: `tools/dino/promo/store-landscape/` (README.md, index.html, meta.json, assets/) and `tools/dino/promo/youtube/` are gone from this repo. The five entries lost their backticks, and the three sizes written for them, and now say they are in `D:\DinoMarketing`. That leaves 406 sized entries.
+- Slice 486: `src/Dino/DinoReader.Core/` got `(whole folder: the files are not chosen yet)`.
+- Slice 504: `docs/store-listings/dino/` and `docs/store-listings/screenshots/dino/` (twice) got a `(whole folder: <reason>)` note.
 
 Random re-check (Python `random.sample`) of three slices, each size read again against the work items:
 
