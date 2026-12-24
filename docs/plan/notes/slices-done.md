@@ -485,6 +485,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 695 | Dino: Farsi reads a speaker line written before its quote in the right place, and book titles come from the book | built, merged #2398 (504234625, 2026-12-23); shelf title, heard audio, Android phone and iOS in unverified.md | #2398 | | [695](../slices/695-dino-farsi-speaker-line-before-its-quote.md) |
 | 700 | Dino: night 2026-12-20-1341 follow-ups (664 resume, small findings, unverified lines) | done 2026-12-23 (items 1-9, 11 and 12 done, #2361; item 10, the owner's sign-in, moved to Outstanding work) | #2361 | | [700](../slices/700-night-2026-12-20-1341-follow-ups.md) |
 | 711 | Dino: the store book job finishes, and keeps what it has done | done 2026-12-23: A (#2424) and B (#2425) merged; book sounds published (23 books, 483 of 483 packs); 7 paid-book previews and B's live checks are a Watch line | #2424, #2425 | | [711](../slices/711-dino-store-publish-saves-progress.md) |
+| 717 | Dino: Chinese books play with no voice on every app older than 1.149.9 | built, merged #2438, #2439, #2440 (2026-12-24); parts A and C (Worker, website) not live yet; checks in unverified.md | #2438, #2439, #2440 | | [717](../slices/717-dino-chinese-narration-missing-on-older-apps.md) |
 
 ## Shared
 
