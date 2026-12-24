@@ -1,7 +1,7 @@
 ### Slice 726 — A changed tools or flow file runs only the test groups that read it
 **Product:** Shared
 
-*In progress: part A built and merged as PR #2464 (97739faf5) and C1 as PR #2462 (cea4433d3), 2026-12-24; part B built 2026-12-24 (PR #2466, not merged); C2 to C4 open.*
+*In progress: part A built and merged as PR #2464 (97739faf5) and C1 as PR #2462 (cea4433d3), 2026-12-24; part B merged as PR #2466 (b72e8337f); part D built 2026-12-24 (PR #2467, not merged); C2 to C4 open.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). Priority 9 in `night-priorities.json` (owner, 2026-12-24: "if that is the case, give them pririty 9"; it was 8).*
 
@@ -232,6 +232,29 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 - The red pick step in `tools-selftests.yml`, `tests.yml` and `dinoreader.yml` does not print the unknown file's name (the `test-map-check` job of `pr-gate.yml` does).
 - `tools-selftests.yml` reads `git diff --name-only` with quoted names, so a changed file with a non-ASCII name would fail `scope` (no such file is tracked today).
 
+**D. Every test group GitHub already runs is left to GitHub** (owner's yes, 2026-12-24)
+
+- [x] **D1.** `dino-tests` and the area groups `dino-store`, `dino-shelf`, `dino-reading`, `dino-usage`, `dino-packs`, `dino-voices`, `dino-recording`, `dino-format` and `dino-other` carry the `github` mark. Their job is `suite` in `dinoreader.yml`: `test` plus a new Windows job, `test-windows`, for the Windows-only, ffmpeg and Debug-only cases (held by `WindowsOnlyTestsGuardTests`).
+- [x] **D2.** `shared-debug-hooks` is marked, on the new workflow `shared-debug-hooks.yml` (editing `tests.yml` ships every app).
+- [x] **D3.** `scripts-node` is marked (`release-scripts.yml`, with the missing paths added), and `tools-python` (ffmpeg installed; the `scope` step counts it).
+- [x] **D4.** `tools-selftests-emulator-rest-pwsh` and `-powershell` are marked: the store captions step moved into `selftests`, and ffmpeg is installed there.
+
+Kept on the PC: `desktop-open-book` and `desktop-page-turn` (they need the Hyper-V VM), and a new group, `scripts-node-owner` (two tests that need ClaudeSkills: the test-map copy and the store-writes checker), named only on lines of scripts and workflows.
+
+Measured with the real picker (PC groups, and median seconds from the run logs; lock waiting comes on top and is not in these numbers):
+
+| A change like | Before | After |
+| --- | --- | --- |
+| PR 2459 (664g) | 8 groups, 792 s | 1 group, 3 s |
+| PR 2460 (444) | 2 groups, 140 s | 1 group, 3 s |
+
+Left open (small, not fixed):
+
+- When GitHub cannot be read or there is no open PR, everything still runs on the PC, and `dino-tests` plus the area groups run the same tests twice (needs a change in ClaudeSkills `test-map.mjs`).
+- `tools-node` was already marked, but 3 content-store read-only tests skip on the GitHub runner (it runs as administrator).
+
+**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** a new test group gets a `github` mark when a GitHub job runs all of its tests on every file that picks it; a test GitHub skips needs a job that runs it before the group is marked. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
+
 **Verification**
 
 - `node .github/scripts/test-map.mjs check` passes and `node .github/scripts/test-map.mjs run` passes on each part's branch.
@@ -272,11 +295,18 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 - .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
 - tools/test-targets.ps1:15 the help still says a tools change gets `tools-node` and `tools-selftests`, untrue for narrowed paths (reviews/s726b-high.md #4)
 - .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
+- tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:27 the guard matches file names, not classes, and knows only three markers (reviews/s726d-high.md #3)
+- .claude/test-map.json:198 a change to `dinoreader.yml` alone does not pick the guard that reads it (reviews/s726d-high.md #4)
+- .github/scripts/test-map-selftests.test.mjs:17 missing space after a comma in `NOT_REPRODUCED` (reviews/s726d-check.md #2)
 
 **Part D.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`: 2 important fixed, 2 small not fixed. Check pass `D:/ReadTheStupidText-worktrees/reviews/s726d-check.md`: 1 important fixed, 1 small not fixed.
 
 #### From review
 
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s726d-high.md` findings 4/4 "The guard matches file names, not classes, and knows only three markers."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s726d-check.md` findings 2/2 "Missing space after a comma in `NOT_REPRODUCED`"
+- Fixed #1 and #2 (`D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`): `test-windows` fetches the books, and `selftests` installs ffmpeg.
+- Fixed check #1 (`D:/ReadTheStupidText-worktrees/reviews/s726d-check.md`): the expected lists in `tools/test-test-targets.ps1` hold the `scripts-node-owner` command.
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`): "The guard matches file names, not classes, and knows only three markers." - small, so not fixed in this PR; no wrong behaviour today.
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`): "A change to `dinoreader.yml` alone does not pick the guard that reads it." - small, so not fixed in this PR; it takes a later edit that removes a filter line.
 - Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726d-check.md`): "Missing space after a comma in `NOT_REPRODUCED` (added by the last commit)." - small, style only, so not fixed in this PR.
