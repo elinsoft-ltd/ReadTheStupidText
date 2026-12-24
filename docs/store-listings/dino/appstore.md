@@ -40,8 +40,8 @@ READ TOGETHER
 STORIES AND PRICES
 Four illustrated stories are free: The Lion and the Mouse, The Gingerbread Man, The Three Little Pigs and X Marks the Treasure. Subscribe for every other story, or buy only the stories you want and keep them. The subscription is monthly or yearly, starts with a 7-day free trial for new subscribers (once per Apple ID), and renews automatically at the price shown in the app until you cancel it in your Apple ID settings at least 24 hours before the end of the period. It opens every paid story while it runs; when it ends, stories you only had through it leave the child's shelf, and subscribing again or buying one brings it straight back. Stories you buy are yours to keep, with or without a subscription. A grown-up subscribes or buys behind the grown-ups gate, and can restore purchases at any time. Stories you already have stay on your device.
 
-FIFTEEN LANGUAGES
-The app, the stories and the voices come in English, Chinese, Spanish, Arabic, French, Portuguese, Russian, German, Japanese, Farsi, Dutch, Swedish, Danish, Finnish and Norwegian.
+TWENTY-TWO LANGUAGES
+The app, the stories and the voices come in English, Chinese, Hindi, Spanish, Arabic, French, Portuguese, Russian, German, Japanese, Turkish, Farsi, Korean, Italian, Polish, Ukrainian, Dutch, Romanian, Swedish, Danish, Finnish and Norwegian.
 
 MADE FOR KIDS
 - No ads.
@@ -87,3 +87,13 @@ Dino is now called Dino: Kids Books & Stories.
 - New story: Love from Seagull Island.
 - Sharper pictures in eight stories.
 - Crash fixes and small improvements in the story store.
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+Dino now speaks 22 languages: Italian, Polish, Ukrainian, Korean, Turkish, Romanian and Hindi are new.
+
+- The app, the stories and the voices in the seven new languages.
+- Grown-ups pick the story languages in Settings.
+- Small improvements.

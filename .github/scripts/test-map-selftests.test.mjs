@@ -16,7 +16,7 @@ const workflow = read('.github/workflows/tools-selftests.yml');
 const PREFIX = 'tools-selftests-';
 const COMMAND = /^pwsh -NoProfile -File tools\/run-selftests-ci-form\.ps1 -Shell (pwsh|powershell) -Only (\S+)$/;
 // The steps run-selftests-ci-form.ps1 cannot reproduce (Get-StepSkipReason). A new one must be added here on purpose: no group runs it.
-const NOT_REPRODUCED = ['Cloud .NET SDK hook self-tests', 'Dino content store self-tests', 'PowerShell lint (${{ matrix.shell }})'];
+const NOT_REPRODUCED = ['Install ffmpeg', 'Cloud .NET SDK hook self-tests','Dino content store self-tests', 'PowerShell lint (${{ matrix.shell }})'];
 
 const job = workflow.slice(workflow.indexOf('\n  selftests:\n'));
 const shells = job.match(/shell: \[([^\]]+)\]/)[1].split(',').map((s) => s.trim());

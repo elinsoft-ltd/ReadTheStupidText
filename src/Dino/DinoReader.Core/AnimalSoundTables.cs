@@ -30,8 +30,31 @@ internal static class AnimalSoundTables
         AppLanguage.Korean => Korean,
         AppLanguage.Romanian => Romanian,
         AppLanguage.Turkish => Turkish,
+        AppLanguage.Hindi => Hindi,
         _ => English,
     };
+
+    private const string Hindi = """
+        Owl|उल्लू|हू हू!|हू
+        Rooster|मुर्गा, मुर्गे|कुकड़ूँ कूँ!|कुकड़ूँ, कुकड़ू
+        Goat|बकरी, बकरा, बकरे, मेमना, मेमने|मे मे!|मे
+        Sheep|भेड़, भेड़ा|बाँ बाँ!|बाँ
+        Cow|गाय, बछड़ा, बछड़े, बछिया, बैल|मूँ!|मूँ
+        Cat|बिल्ली, बिल्ला, बिल्ले, बिलौटा|म्याऊँ!|म्याऊँ, म्याऊं
+        Dog|कुत्ता, कुत्ते, कुतिया, पिल्ला, पिल्ले|भौं भौं!|भौं, भौ, वूफ़
+        Duck|बत्तख, बतख, बत्तख़|क्वैक क्वैक!|क्वैक
+        Pig|सूअर, सुअर|ऑइंक ऑइंक!|ऑइंक, घुरघुर
+        Hen|मुर्गी, चूज़ा, चूज़े|कुकड़ कुकड़!|कुकड़
+        Horse|घोड़ा, घोड़े, घोड़ी, टट्टू|हिनहिन!|हिनहिन
+        Frog|मेंढक, मेढक|टर्र टर्र!|टर्र
+        Mouse|चूहा, चूहे, चुहिया|चूँ चूँ!|चूँ
+        Lion|शेर, शेरनी, सिंह|दहाड़!|दहाड़
+        Bee|मधुमक्खी, भौंरा, भौंरे|भिन भिन!|भिन, भिनभिन
+        Wolf|भेड़िया, भेड़िये, भेड़िए|आऊऊऊ!|आऊऊऊ, आऊऊ, आऊ
+        Bird|चिड़िया, पक्षी, पंछी, गौरैया|चीं चीं!|चीं, चींचीं
+        Rabbit|खरगोश, ख़रगोश|
+        Bear|भालू, रीछ|गुर्र!|गुर्र
+        """;
 
     // "İnek" is listed with its Turkish capital too: the word match ignores case without a culture, which never matches İ to i.
     private const string Turkish = """

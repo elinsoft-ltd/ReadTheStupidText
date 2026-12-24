@@ -18,7 +18,7 @@ Machine draft from the English `play.md` (live-payment version); Play only, the 
 
 Dinossa jokaisella hahmolla on oma äänensä. Kertoja kertoo sadun, susi ja porsaat kuulostavat kukin omilta itseltään, ja vanhempi tai isovanhempi voi äänittää oman äänensä mille tahansa hahmolle: mummo voi olla susi.
 
-Jokainen satu on 15 kielellä perheille, jotka pitävät yllä kotikieltä koulukielen rinnalla: persia, arabia, ruotsi, norja, tanska, suomi ja muita. Aikuinen valitsee kaksi tai kolme satukieltä, ja lapsi voi vaihtaa niiden välillä lukiessaan, kuulla saman sadun ja oppia sanat molemmilla kielillä.
+Jokainen satu on 22 kielellä perheille, jotka pitävät yllä kotikieltä koulukielen rinnalla: persia, arabia, ruotsi, norja, tanska, suomi ja muita. Aikuinen valitsee kaksi tai kolme satukieltä, ja lapsi voi vaihtaa niiden välillä lukiessaan, kuulla saman sadun ja oppia sanat molemmilla kielillä.
 
 Ei mainoksia. Ei tiliä. Ladattu satu toimii ilman verkkoa, ja äänityksesi pysyvät laitteellasi.
 
@@ -38,7 +38,7 @@ LISÄÄ
 - Äänitä mikä tahansa hahmo, millä tahansa sivulla, millä tahansa satukielellä; varmuuskopioi ja palauta äänitykset.
 
 KIELET
-Englanti, kiina, espanja, arabia, ranska, portugali, venäjä, saksa, japani, persia, hollanti, ruotsi, tanska, suomi ja norja: sovellus, sadut ja äänet.
+Englanti, kiina, hindi, espanja, arabia, ranska, portugali, venäjä, saksa, japani, turkki, persia, korea, italia, puola, ukraina, hollanti, romania, ruotsi, tanska, suomi ja norja: sovellus, sadut ja äänet.
 
 TURVALLINEN JA YKSITYINEN
 - Ei mainoksia eikä tiliä luotavana. Emme tallenna mitään sinusta tai ostoksestasi; kaupan todiste tarkistetaan ja unohdetaan.
@@ -75,6 +75,13 @@ TEHTY LAPSILLE
 - Äänitteesi pysyvät laitteellasi. Varmuuskopioi ne ja palauta ne aikuisten alueelta.
 - Valinnainen anonyymi käyttölaskenta ilman nimiä tai tunnisteita, joka voidaan kytkeä pois Asetuksissa (aikuisten lukon takana).
 
+## Description, 22 languages (waits for the owner's go)
+
+Slice 664 H1: replaces the "VIISITOISTA KIELTÄ" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
+
+KAKSIKYMMENTÄKAKSI KIELTÄ
+Sovellus, sadut ja äänet ovat saatavilla englanniksi, kiinaksi, hindiksi, espanjaksi, arabiaksi, ranskaksi, portugaliksi, venäjäksi, saksaksi, japaniksi, turkiksi, persiaksi, koreaksi, italiaksi, puolaksi, ukrainaksi, hollanniksi, romaniaksi, ruotsiksi, tanskaksi, suomeksi ja norjaksi.
+
 ## App Store description (live since 2026-11-15, locale fi; read from App Store Connect 2026-11-27, equal to what was sent)
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
@@ -96,8 +103,8 @@ LUKEKAA YHDESSÄ
 SADUT JA HINNAT
 Neljä kuvitettua satua on ilmaista: Leijona ja hiiri, Piparkakkumies, Kolme pientä porsasta ja X merkitsee aarteen paikan. Tilaa kaikki muut sadut tai osta vain haluamasi sadut ja pidä ne. Tilaus on kuukausi- tai vuosittainen, alkaa uusille tilaajille 7 päivän ilmaisella kokeilulla (kerran Apple ID:tä kohti) ja uusiutuu automaattisesti sovelluksessa näkyvään hintaan, kunnes peruutat sen Apple ID:n asetuksissa vähintään 24 tuntia ennen jakson loppua. Se avaa kaikki maksulliset sadut sen aikaa kun se on voimassa; kun se päättyy, vain tilauksen kautta saadut sadut poistuvat lapsen hyllystä, ja uusi tilaus tai sadun osto tuo ne heti takaisin. Ostamasi sadut ovat omasi pysyvästi, tilauksella tai ilman. Aikuinen tilaa tai ostaa aikuisten lukon takana ja voi palauttaa ostokset milloin tahansa. Jo omistamasi sadut pysyvät laitteellasi.
 
-VIISITOISTA KIELTÄ
-Sovellus, sadut ja äänet ovat saatavilla englanniksi, arabiaksi, kiinaksi, tanskaksi, hollanniksi, persiaksi, suomeksi, ranskaksi, saksaksi, japaniksi, norjaksi, portugaliksi, venäjäksi, espanjaksi ja ruotsiksi.
+KAKSIKYMMENTÄKAKSI KIELTÄ
+Sovellus, sadut ja äänet ovat saatavilla englanniksi, kiinaksi, hindiksi, espanjaksi, arabiaksi, ranskaksi, portugaliksi, venäjäksi, saksaksi, japaniksi, turkiksi, persiaksi, koreaksi, italiaksi, puolaksi, ukrainaksi, hollanniksi, romaniaksi, ruotsiksi, tanskaksi, suomeksi ja norjaksi.
 
 TEHTY LAPSILLE
 - Ei mainoksia.
@@ -119,3 +126,13 @@ Dinon uusi nimi on Dino: Lastenkirjat ja sadut.
 - Uusi tarina: Love from Seagull Island.
 - Terävämmät kuvat kahdeksassa tarinassa.
 - Kaatumisten korjauksia ja pieniä parannuksia tarinakauppaan.
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Machine draft, not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+Dino puhuu nyt 22 kieltä: uusia ovat italia, puola, ukraina, korea, turkki, romania ja hindi.
+
+- Sovellus, sadut ja äänet seitsemällä uudella kielellä.
+- Valitse satukielet aikuisten asetuksista.
+- Pieniä parannuksia.

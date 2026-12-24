@@ -1,0 +1,48 @@
+### Slice 732: Dino: the stores get 22 languages (new public version and listing texts, 29 December or later)
+**Product:** Dino
+
+*Planned 2026-12-24 (owner).*
+
+**Starts after:** Slice 664. It sends the 22-language texts that part H writes, draft PR #2481. And not before 29 December: the plan row says `starts after 2026-12-28`, which the night picker reads as "offered from the 29th, UTC".
+
+**Untried:** none
+
+**Analytics:** none: store pages and a release of already built features; no new screen, button or choice in the app.
+
+**Touches:** `docs/store-listings/dino/**` (under 20 lines), `.github/scripts/store-listings.mjs` (under 20 lines), `.github/scripts/store-listings.test.mjs` (under 20 lines)
+
+## Why, and what the owner decided
+
+The stores say 15 languages; the app has 22. Owner, 2026-12-24, told that neither public version has Hindi: "ok then. create a task for updating them on Dec 29 th or after, so after we are done, google and apple have time to review".
+
+Decisions:
+
+1. The owner said yes to updating the store page texts to 22 languages (Play, App Store, Microsoft Store) on 2026-12-24.
+2. He set the date: 29 December or later.
+3. A yes to putting an app version into public production was **not** given in words.
+4. `home/rules/store-publishing.md` needs the owner's own message in the turn of each store write. Neither decision 1 nor this slice is that message. A night or an agent prepares everything, then stops with one line per store (what is sent, version, what is in review, console link) and asks.
+5. The new texts are machine translations with no native read. Say so in the ask.
+
+## Live state at planning (2026-12-24, read it again before anything)
+
+| Store | Public | Listings | In review |
+| --- | --- | --- | --- |
+| Google Play (`uk.sirous.dinoreader`) | 1.148.0 (no Hindi); internal and alpha 1.149.13 | 17, all say 15; none for it, pl, uk, ko, tr, ro, hi | the API does not show it; [Publishing overview](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing) read 19:08Z listed no changes (managed publishing off, last published 24 December) |
+| App Store (6825053435) | 1.149.1 (no Hindi), no editable version | 16, all say 15; none for it, pl, uk, ko, tr, ro, hi | nothing open (18:49Z) |
+| Microsoft Store (9N9VHRLCZXN5) | packages 1.149.13.0 and two 1.78.1.0 | 15, all say 15; none for it, pl, uk, ko, tr, ro, hi | no pending submission (18:49Z) |
+
+Hindi is on `main` (PR #2459) and in no `dino-v*` tag at planning (newest `dino-v1.149.13`). Subscription listing texts on Play and the App Store were not read.
+
+## Work items
+
+- [ ] 1. Read all three stores live, read-only: public version, what is in review, the current listings (with the subscription listings). Play's pending review has no API: read the Publishing overview in the owner's Chrome.
+- [ ] 2. Check that the batched release with PR #2459 has run (`git tag --contains 8271df747`) and pick the newest tested build that contains Hindi. Check the texts of Slice 664 part H are on `main`.
+- [ ] 3. Google Play: prepare a new public version with that build, the listing texts in all 22 languages (7 new listings: it, pl, uk, ko, tr, ro, hi) and what's new. A commit sends every pending change to review: list them first. [Production](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)
+- [ ] 4. App Store: the same: a new version with that build, 22 listings (the same 7 new, App Store code `hi` for Hindi) and what's new in every language. [Distribution](https://appstoreconnect.apple.com/apps/6825053435/distribution)
+- [ ] 5. Microsoft Store: listing texts only, once the published package has Hindi. Move the "Description, 22 languages" sections into `## Description` and add the seven languages to `LANGUAGES` in `.github/scripts/store-listings.mjs`, as `docs/store-listings/dino/microsoft.md` and Slice 664 part H say. That change makes the next release send them, so it merges only on the owner's ask for Microsoft. [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview)
+- [ ] 6. Stop and ask the owner, one line per store (decision 4). Send only what he names, through the `store-listing` agent and the pipeline.
+- [ ] 7. Read each store back (version, review state, every locale's text) and write the result here.
+
+## Verification
+
+The store read APIs show the new public version with Hindi on Play and the App Store (or its review state), and 22 listings saying 22 on all three stores; the Microsoft public catalogue shows the new text.

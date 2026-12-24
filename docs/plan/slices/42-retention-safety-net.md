@@ -3,6 +3,8 @@
 
 *Built (legacy plan.md entry; moved verbatim by archive-docs 2026-10-20).*
 
+**Superseded (2026-12-24):** the 1-day value on `ReadTheStupidText` is now 90 days ([Slice 728](728-mac-jobs-second-place.md) D2).
+
 ## Plan entry (moved from plan.md)
 
 - [x] **Slice 42 — Retention safety net.** (Decision 58) Set repo-level

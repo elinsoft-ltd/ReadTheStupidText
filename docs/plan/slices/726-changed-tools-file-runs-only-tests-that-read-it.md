@@ -1,7 +1,7 @@
 ### Slice 726 — A changed tools or flow file runs only the test groups that read it
 **Product:** Shared
 
-*In progress: part A built and merged as PR #2464 (97739faf5), C1 as PR #2462 (cea4433d3) and part B as PR #2466 (b72e8337f), 2026-12-24; part C (C2 to C4) built 2026-12-24, not merged.*
+*Built 2026-12-24, all parts merged: A as PR #2464 (97739faf5), B as PR #2466 (b72e8337f), C1 as PR #2462 (cea4433d3), C2 to C4 as PR #2474 (e6195e80d), D as PR #2467 (184423538). Test tooling only, no device check.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). Priority 9 in `night-priorities.json` (owner, 2026-12-24: "if that is the case, give them pririty 9"; it was 8).*
 
@@ -235,6 +235,29 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 - The red pick step in `tests.yml` and `dinoreader.yml` does not print the unknown file's name (the `test-map-check` job of `pr-gate.yml` does, and `tools-selftests.yml` does since part C).
 - `tools-selftests.yml` reads `git diff --name-only` with quoted names, so a changed file with a non-ASCII name would fail `scope` (no such file is tracked today).
 
+**D. Every test group GitHub already runs is left to GitHub** (owner's yes, 2026-12-24)
+
+- [x] **D1.** `dino-tests` and the area groups `dino-store`, `dino-shelf`, `dino-reading`, `dino-usage`, `dino-packs`, `dino-voices`, `dino-recording`, `dino-format` and `dino-other` carry the `github` mark. Their job is `suite` in `dinoreader.yml`: `test` plus a new Windows job, `test-windows`, for the Windows-only, ffmpeg and Debug-only cases (held by `WindowsOnlyTestsGuardTests`).
+- [x] **D2.** `shared-debug-hooks` is marked, on the new workflow `shared-debug-hooks.yml` (editing `tests.yml` ships every app).
+- [x] **D3.** `scripts-node` is marked (`release-scripts.yml`, with the missing paths added), and `tools-python` (ffmpeg installed; the `scope` step counts it).
+- [x] **D4.** `tools-selftests-emulator-rest-pwsh` and `-powershell` are marked: the store captions step moved into `selftests`, and ffmpeg is installed there.
+
+Kept on the PC: `desktop-open-book` and `desktop-page-turn` (they need the Hyper-V VM), and a new group, `scripts-node-owner` (two tests that need ClaudeSkills: the test-map copy and the store-writes checker), named only on lines of scripts and workflows.
+
+Measured with the real picker (PC groups, and median seconds from the run logs; lock waiting comes on top and is not in these numbers):
+
+| A change like | Before | After |
+| --- | --- | --- |
+| PR 2459 (664g) | 8 groups, 792 s | 1 group, 3 s |
+| PR 2460 (444) | 2 groups, 140 s | 1 group, 3 s |
+
+Left open (small, not fixed):
+
+- When GitHub cannot be read or there is no open PR, everything still runs on the PC, and `dino-tests` plus the area groups run the same tests twice (needs a change in ClaudeSkills `test-map.mjs`).
+- `tools-node` was already marked, but 3 content-store read-only tests skip on the GitHub runner (it runs as administrator).
+
+**For CLAUDE.md (lifted 2026-12-24), `tests/CLAUDE.md`:** a new test group gets a `github` mark when a GitHub job runs all of its tests on every file that picks it; a test GitHub skips needs a job that runs it before the group is marked. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
+
 **Verification**
 
 - `node .github/scripts/test-map.mjs check` passes and `node .github/scripts/test-map.mjs run` passes on each part's branch.
@@ -242,9 +265,9 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 - Part C: the two made-up files of C4.
 - The pull request of each part shows GitHub's `selftests (powershell)` and `selftests (pwsh)` jobs running and passing.
 
-**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each.
+**For CLAUDE.md (lifted 2026-12-24), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each.
 
-**For CLAUDE.md (index pass), `.github/CLAUDE.md`:** replace "A file the list does not know picks every non-manual group." (line 140) with: a file the list does not know picks no group: `pick` exits 1 naming it, so `select` goes red (its jobs then run, fail closed) and so does the `scope` step of `tools-selftests.yml` (its self-test jobs do not start); a new file gets its line in the same change. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
+**For CLAUDE.md (lifted 2026-12-24), `.github/CLAUDE.md`:** replace "A file the list does not know picks every non-manual group." (line 140) with: a file the list does not know picks no group: `pick` exits 1 naming it, so `select` goes red (its jobs then run, fail closed) and so does the `scope` step of `tools-selftests.yml` (its self-test jobs do not start); a new file gets its line in the same change. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
 **For CLAUDE.md (lifted 2026-12-24), `.github/CLAUDE.md`, paragraph "Tool self-tests (Slice 212)":** the PC self-tests are now 20 groups (`scan` added, holding the three self-tests that read every script under `tools/`; a new self-test of that kind goes there); a changed file picks the `-pwsh` groups only; the `-powershell` ones run on GitHub, or on the PC with `test-map.mjs run --group <name>`. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
@@ -279,9 +302,17 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 
 #### Small review findings (not fixed)
 
-- .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
-- .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
-- .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
-- tools/test-targets.ps1:15 the help still says a tools change gets `tools-node` and `tools-selftests`, untrue for narrowed paths (reviews/s726b-high.md #4)
-- .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
-- .github/workflows/tools-selftests.yml:91 `scope` never sees a renamed file's old name; pre-existing; if ClaudeSkills fixes finding 2, add `--no-renames` here (reviews/s726c-medium.md #3)
+- 9 lines, moved to docs/plan/small-findings.md
+
+**Part D.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`: 2 important fixed, 2 small not fixed. Check pass `D:/ReadTheStupidText-worktrees/reviews/s726d-check.md`: 1 important fixed, 1 small not fixed.
+
+#### From review
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s726d-high.md` findings 4/4 "The guard matches file names, not classes, and knows only three markers."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s726d-check.md` findings 2/2 "Missing space after a comma in `NOT_REPRODUCED`"
+- Fixed #1 and #2 (`D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`): `test-windows` fetches the books, and `selftests` installs ffmpeg.
+- Fixed check #1 (`D:/ReadTheStupidText-worktrees/reviews/s726d-check.md`): the expected lists in `tools/test-test-targets.ps1` hold the `scripts-node-owner` command.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`): "The guard matches file names, not classes, and knows only three markers." - small, so not fixed in this PR; no wrong behaviour today.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`): "A change to `dinoreader.yml` alone does not pick the guard that reads it." - small, so not fixed in this PR; it takes a later edit that removes a filter line.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s726d-check.md`): "Missing space after a comma in `NOT_REPRODUCED` (added by the last commit)." - small, style only, so not fixed in this PR.
+- Second check pass `D:/ReadTheStupidText-worktrees/reviews/s726d-check2.md`: 0 important, 3 small not fixed: the comment at `tools/test-test-targets.ps1:30` overstates which lines carry the owner group; nothing checks that a line for scripts also names it (`.claude/test-map.json:181`); a missing space at `tools/test-test-targets.ps1:59`, 92 and 124.

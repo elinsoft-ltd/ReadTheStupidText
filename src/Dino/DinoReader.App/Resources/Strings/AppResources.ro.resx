@@ -264,7 +264,7 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} din {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Încă nimic</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Atinge pentru a încerca din nou</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:Engleză,fa:Persană,fr:Franceză,es:Spaniolă,pt:Portugheză,zh:Chineză,ar:Arabă,ru:Rusă,ja:Japoneză,da:Daneză,fi:Finlandeză,sv:Suedeză,nb:Norvegiană,nl:Neerlandeză,de:Germană,it:Italiană,pl:Poloneză,uk:Ucraineană,ko:Coreeană,ro:Română,tr:Turcă</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:Engleză,fa:Persană,fr:Franceză,es:Spaniolă,pt:Portugheză,zh:Chineză,ar:Arabă,ru:Rusă,ja:Japoneză,da:Daneză,fi:Finlandeză,sv:Suedeză,nb:Norvegiană,nl:Neerlandeză,de:Germană,it:Italiană,pl:Poloneză,uk:Ucraineană,ko:Coreeană,ro:Română,tr:Turcă,hi:Hindi</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: cuvintele nu au putut fi obținute.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Începe înregistrarea</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Paginile lungi vin pe bucăți, ca textul să încapă mereu pe ecran.</value></data>
@@ -370,7 +370,7 @@
   <data name="Reading_ReadIn" xml:space="preserve"><value>Citește în {0}</value></data>
   <data name="Reading_SoundFailed" xml:space="preserve"><value>Sunetul în {0} nu a putut fi descărcat. Dino va încerca din nou în curând.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Fără internet. Cuvintele se văd în continuare, iar sunetul vine când ești din nou online.</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
   <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Se actualizează cărțile tale…</value></data>
   <!-- /Slice 181 -->

@@ -29,6 +29,7 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   it: "Italiano",
   ja: "日本語",
   ko: "한국어",
+  hi: "हिन्दी",
   nb: "Norsk",
   nl: "Nederlands",
   pl: "Polski",
