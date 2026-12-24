@@ -45,5 +45,5 @@ Seen in Ninjalog, 2026-12-22 (`dino_usage`, session `082f9f2f0af0d2b5a4a2dc610b1
 - `node .github/scripts/test-map.mjs run` is green.
 - Android, Debug build: the stalled-join flow passes in onboarding; Yes, Not now and the blocked phone still work in onboarding and at first unlock.
 - iOS simulator: `ios-notify-ask-unlock` passes.
-- S21, a build with push, network off: Yes, Allow, and the shelf opens at once. With the network back and the app restarted, the topic is joined.
+- S21, a Debug build with the push fake in the stalled-join mode that work item 8 adds (today the app has only `push-allow` and `push-deny`), network left on: Yes, and the shelf opens at once with no wait overlay (the fake answers the permission, so there is no Allow pop-up). Then the fake is switched to allow with the saved yes kept (part of work item 8: `push-allow` today forgets it) and the app is restarted: the log shows the topic joined.
 - ~~Ninjalog after release: `notify_ask` with `onboarding:yes_allowed` is followed by `intro_ended` within about 1 s, on slow connections too.~~ Moved 2026-12-23 to a *Watch* line in `plan.md`: it waits on a release reaching users and does not hold the slice.
