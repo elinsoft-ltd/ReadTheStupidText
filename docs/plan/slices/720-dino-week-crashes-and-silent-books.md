@@ -1,11 +1,11 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*In progress (2026-12-24): parts A, B and D are built and merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install; part D as PR #2450, 0c3ecae49); part C is built, PR [#2444](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2444), not merged; part E is built in PR #2447. Planned 2026-12-23, owner ask; no outside waits.*
+*In progress (2026-12-24): parts A, B, C and D are built and merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install; part C as PR #2444, 09ced8275; part D as PR #2450, 0c3ecae49); part E is built in PR #2447. Planned 2026-12-23, owner ask; no outside waits.*
 
 **Untried:** The Windows crash on "Back to the store" after a free preview is reproduced (A1) and its fix proven on the test VM (A2). Part B's Windows crash reports have not been seen on a Microsoft Store install yet (see Not yet verified, part B). Of the "no audio pack" causes below, 2, 4 and 5 were tried on the S21 in part D (2 and 4 reproduced, 5 repairs itself: *Probe result (D1)*); the others have not been reproduced on a device.
 
-**Touches:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines), `.claude/test-map.json` (under 20 lines)
 
 **Migrations:** none
 
@@ -237,7 +237,7 @@
 - S21 over USB, dev app, 2026-12-24, check `pack-no-ask` on `484ddf7eb`: causes 2, 4 and 5 all PASS (pack asked for, installed, one download, voice, no `no_pack`). On the unfixed code causes 2 and 4 failed.
 
 **E. Know why an app ended**
-**Touches, part E:** `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashFacts.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/LaunchFacts.cs` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/Crashes/AndroidLifecycleTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/Crashes/IosLifecycleTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**` (under 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (over 20 lines), `tools/crashes/**` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (under 20 lines)
+**Touches, part E:** `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashFacts.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/LaunchFacts.cs` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/Crashes/AndroidLifecycleTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/Crashes/IosLifecycleTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**` (under 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (over 20 lines), `tools/crashes/**` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** none
 
 - [x] **E1.** The unclean-exit report carries the last screen, the minutes in use and whether a memory warning came, as fields the Worker stores, on Android, iOS and Windows.
@@ -280,6 +280,7 @@
 - review read: `reviews/720e-medium3.md` findings 2/2 "does not change an already stored language"
 - review read: `reviews/720e-medium4.md` findings 2/2 "it only stops the open-book missing-pack trigger"
 - review read: `reviews/720e-medium5.md` findings 0/0 "Scope: how the branch's code sits on the merged main."
+- review read: `reviews/720e-medium6.md` findings 0/0 "Part C's app diff has no call into the crash code this branch changed"
 - Fixed: 720e-high #1, in commit b0c88f434.
 - 720e-medium2 #1 no longer applies after the merge of `main`: the test now matches `Schema = ThisReader` only.
 - The other small findings are listed under *Small review findings (not fixed) (part E)*.
@@ -299,6 +300,7 @@
 
 - More files than first planned (the Touches line lists them).
 - Review found that a report could say "no memory warning" when memory ran short just before the app died; now only a system that notifies the app can say "no".
+- `.claude/test-map.json`: `ReaderSchemaTests` added to the `dino-scanners` and `dino-other` groups (`test-map-areas.mjs --write`), since its new test reads app source and `test-map-check` failed without it.
 
 *Watch:* once a release holds this, unclean-exit rows in `app_crashes` carry the last screen. It holds nothing open.
 
@@ -381,6 +383,7 @@ Part E.
 - `D:/ReadTheStupidText-worktrees/reviews/720e-medium3.md` (level medium, the memory check): 0 important, 2 small, not fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/720e-medium4.md` (level medium, the memory check): 0 important, 2 small, not fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/720e-medium5.md` (level medium, after the merge of `main`): 0 important, no findings.
+- `D:/ReadTheStupidText-worktrees/reviews/720e-medium6.md` (level medium, after the merge of part C): 0 important, no findings.
 
 *From review (part A):*
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-high.md` findings 2/2 "Whether it triggers depends on the home card order"
