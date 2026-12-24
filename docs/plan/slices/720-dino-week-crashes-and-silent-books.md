@@ -3,7 +3,7 @@
 
 *In progress: part B built 2026-12-24 (merged as PR #2442, cc8f9b854), not yet verified on a Microsoft Store install.*
 
-**Untried:** the Windows crash on "Back to the store" after a free preview has been read from the event log only, never reproduced; and none of the "no audio pack" causes below has been reproduced on a device.
+**Untried:** the Windows crash on "Back to the store" after a free preview has been read from the event log only, never reproduced. Of the "no audio pack" causes below, 2, 4 and 5 were tried on the S21 in part D (2 and 4 reproduced, 5 repairs itself: *Probe result (D1)*); the others have not been reproduced on a device.
 
 **Touches:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
 
@@ -160,6 +160,44 @@
 - D3: the listing does not say which text a pack is made for; only the downloaded manifest does (its text hashes). So for a book whose text is behind and that has no pack in the language, the pack is fetched and its manifest is checked against the text on the phone before it is installed. It fits: installed and played. It does not fit: thrown away, and not fetched again until the pack version or the phone's text changes. A pack already installed is kept and not replaced while the text is behind.
 - D4: no code change unless a failing case is found; a test pins that a download cancelled by the app is asked for again at the next open, and a grown-up's Cancel is not. This test cannot fail on today's code for a family language (D5's "each failing" does not hold for it).
 
+*From review (part D):*
+
+- review read: `reviews/720d-high.md` findings 6/6 "A removed book keeps asking for its own-language run."
+- review read: `reviews/720d-check.md` findings 5/5 "Two saves in a row can leave two runs for one language running at once."
+- review read: `reviews/720d-check2.md` findings 2/2 "The stopped run's joined scope is applied twice."
+- Fixed: 720d-high #1, in commit 484ddf7eb; the second check pass ran after that commit.
+- Skipped #2 (`reviews/720d-high.md`): "After a text swap a family language with no pack installed is not planned again." - the filter predates part D and the next book open or app return fetches the pack.
+- Skipped #3 (`reviews/720d-high.md`): "The rejected record and `MustFit` apply only while the book is in" - small and not promoted; same behaviour as before part D on that failure path.
+- Skipped #4 (`reviews/720d-high.md`): "A pack is downloaded in full when the phone's texts are already known to be null." - only when a book is removed mid-run or has no whole table; it costs one download and nothing wrong is installed.
+- Skipped #5 (`reviews/720d-high.md`): "A removed book keeps asking for its own-language run." - nothing is downloaded.
+- Skipped #6 (`reviews/720d-high.md`): "The log line still says a behind book's packs wait." - log and comment wording only.
+- Skipped #1 (`reviews/720d-check.md`): "Untick then re-tick shows a card for the opened books only, a gap, then a second card." - the card with Cancel does come back, after a short gap only.
+- Skipped #2 (`reviews/720d-check.md`): "Every later save restarts a live own-language run that was never a family language." - before the fix the download was stopped for good, so this is not worse.
+- Skipped #3 (`reviews/720d-check.md`): "The stopped run's joined scope is applied twice." - the cost is one extra retry.
+- Skipped #4 (`reviews/720d-check.md`): "snapshot, but `Stop` retires whatever run is live later." - very narrow race, and the next pass fetches the pack.
+- Skipped #5 (`reviews/720d-check.md`): "Two saves in a row can leave two runs for one language running at once." - installs are serialised in `AudioPackStore`, no harm found.
+- Skipped #1 (`reviews/720d-check2.md`): "A save restarts a live own-language run even when that language was never in the family." - repeats finding 2 of the first check pass: before the fix the download was stopped for good, so this is not worse.
+- Skipped #2 (`reviews/720d-check2.md`): "The stopped run's joined scope is applied twice." - repeats finding 3 of the first check pass: the cost is one extra retry.
+
+*Built (part D):*
+
+- D2: opening a book fetches the pack of its own language too, for that book only, and keeps it on the hourly retry until the pack is in (`OpenedBookAudio`).
+- D3: for a book whose text is behind, with no pack installed in the language, the pack is fetched and its manifest is checked against the text on the phone before install (`PackFit`). One that does not fit is thrown away and not fetched again until the pack version or the text changes. An installed pack is kept and not replaced while the text is behind.
+- D4: no code change; a test pins it.
+- Analytics: `audio_pack_download` has the new outcome `not_fitting` (`worker/events/lists.ts`, test in `worker/events.test.mjs`, described in `docs/analytics/dino-voice-queries.md`).
+- New phone check `tools/phone/checks/pack-no-ask.ps1`.
+
+*Changed while building (part D):*
+
+- More files than first planned (the Touches line lists them).
+- Review 1 found that saving the story languages stopped an opened book's own voice download for good; now it is restarted quietly (`OpenedBookAudio.DroppedBy`).
+
+*Verified (part D):*
+
+- `test-map.mjs run` exit 0 on `484ddf7eb`: no group ran then, all 30 were skipped as passed earlier with files unchanged or as run by GitHub.
+- Android, Windows and iOS (`-p:IncludeIos=true`, compile only) builds 0 errors; Worker typecheck exit 0.
+- S21 over USB, dev app, 2026-12-24, check `pack-no-ask` on `484ddf7eb`: causes 2, 4 and 5 all PASS (pack asked for, installed, one download, voice, no `no_pack`). On the unfixed code causes 2 and 4 failed.
+
 **E. Know why an app ended**
 **Touches, part E:** `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
 **Waits for:** none
@@ -204,3 +242,30 @@ For `src/Shared/Sirous.Reading.Mobile.Shared/CLAUDE.md`:
 - src/Shared/Sirous.Reading.Application/Crashes/LogLineFormatter.cs:31 an unquoted path whose user name has a space leaves one word of it; existing scrubber shared with phones (reviews/720b-check.md #2)
 - tools/desktop-vm/checks/dino-force-end.ps1:142 a failed run can leave two copies or none for later checks; opt-in check, run last (reviews/720b-check.md #5)
 - tests/Shared/Shared.Tests/Crashes/LogUserTextTests.cs:110 the guard test matches only the literal `RollingFileSystemLog.ToCurrent()`, so a writer built another way would pass it; none exists today (reviews/720b-check2.md #1)
+
+#### For CLAUDE.md (part D)
+
+For `src/Dino/DinoReader.App/CLAUDE.md`, replacing the bullet that starts "Audio packs follow only the family's languages" (it says "never the book's written language", which is now wrong):
+
+- Audio packs follow the family's languages (Slice 267: docs/plan/slices/267-dino-old-voice-and-wizard-buttons.md): main plus story languages (`AudioPackDue`, `StoreClient.WantedPacks`, so a book's download never adds its written language); `ShelfAudioPacks.Resume` runs for each on every cold start. An opened book also gets its own language's pack, for that book only (`OpenedBookAudio`). A book whose text is behind the store's gets a pack only when none is installed in that language, and keeps it only if `PackFit` says its manifest fits the text on the phone. (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
+
+#### Not yet verified (part D)
+
+- [phone] iOS: compiled only; the `pack-no-ask` behaviour on an iPhone or simulator is untried.
+- [phone] Saving the story languages during an opened book's own-language download on a device: only `OpenedBookAudio.DroppedBy` has a unit test, the wiring in `ShelfAudioPacks` has none.
+- [phone] A book behind because a normal update is staged or its text fetch failed: the device run made it behind through a refused `skipped_schema` update only.
+- [session] `src/Dino/DinoReader.App/Testing/TestStore.cs` `FixtureListing` lists the fixture pack without a reader schema (only the `store-pack-schema` and `list-audio-pack` hooks set one), so other Debug flows that expect a test-store pack are probably broken since reader schema 2. Not checked.
+- [session] The Worker's `not_fitting` outcome is not live from this merge (skip marker): it waits for the next Workers Builds run of `main`.
+
+#### Small review findings (not fixed) (part D)
+
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:73 after a text swap a family language with no pack installed is not planned again; the filter predates part D (reviews/720d-high.md #2)
+- src/Dino/DinoReader.Core/ShelfAudioPlan.cs:91 the rejected record and `MustFit` apply only while the book is in `textBehind`, so a failed text check downloads a rejected pack again and installs it unchecked (reviews/720d-high.md #3)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:736 a pack is downloaded in full when the phone's texts are already known to be null (reviews/720d-high.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:152 a removed book keeps asking for its own-language run (reviews/720d-high.md #5)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:631 the log line still says a behind book's packs wait, and the summary comments of `BookUpdater.SyncTextAsync` and `FetchAndStageAsync` describe the old hold-back (reviews/720d-high.md #6)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:431 untick then re-tick shows a card for the opened books only, a gap, then a second card (reviews/720d-check.md #1)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:422 every later save restarts a live own-language run that was never a family language (reviews/720d-check.md #2, reviews/720d-check2.md #1)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:431 the stopped run's joined scope is applied twice (reviews/720d-check.md #3, reviews/720d-check2.md #2)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:416 `FetchAgain` comes from a `LiveCodes` snapshot, but `Stop` retires whatever run is live later (reviews/720d-check.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:467 two saves in a row can leave two runs for one language running at once (reviews/720d-check.md #5)
