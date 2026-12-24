@@ -1,0 +1,66 @@
+### Slice 734 — GitHub checks run only when the change can affect what they check
+**Product:** Shared
+
+*Planned (new 2026-12-24, owner ask). No outside waits.*
+
+**The rule (owner, 2026-12-24):** "it should be relevant to the fact that their change can affect 1 or another and the concequences of that break. for example the script has nothing to do with the platforms we run on, so it shouldn have been there."
+
+So a file is on a check's list only when a change in it can change that check's result, and a break there would matter to what the check protects. How long a check takes is never a reason, for or against. The rule covers **every** pull request check, not only the app builds and not only scripts.
+
+**Decisions (owner, 2026-12-24):**
+- **1.** Skip the build "when nothing that affects iPhone has changed since the last successful one", and "on 1 we should apply the same logic to windows only and android only app changes".
+- **2 ("agreed").** Work that merges to `main` after a good run does not bring the check back while this pull request's own files for it are the same. Accepted risk: two changes that only break together show up at the release build.
+- **3 ("agreed").** A change to release scripts only makes no new app release. Accepted risk: a mistake in the script shows up at the next real release and delays it.
+- **4 ("agreed").** Android and Windows keep building while a pull request is a draft; only the iPhone build waits for ready ([Slice 728](728-mac-jobs-second-place.md) part C).
+
+Told to the owner, no objection: an error check for the release scripts no test runs; a "can we skip?" step that fails means the check runs; the one missing Windows file is added.
+
+**Where it stands (read 2026-12-24, `origin/main` 10fef5dc1, merges #1982 to #2481, runs 22 October to 24 December):**
+
+| | iPhone | Android | Windows |
+| --- | --- | --- | --- |
+| Pull requests that built it / that did not need to (last 200 merges) | 87 / 8 | 87 / 10 | 86 / 11 |
+| Later pushes with an earlier good build / that changed nothing relevant | 56 / 38 | 63 / 39 | 59 / 38 |
+
+GitHub's `paths:` looks at the whole pull request on every push, so a notes-only push builds everything again. No workflow remembers that the same files already passed.
+
+**Untried:** reading from the jobs API which earlier run of a pull request really ran a job (a skipped job also ends green); what `release-dino.yml` does when it starts and no app is due.
+
+**Analytics:** none: build pipeline only, nothing a user sees changes.
+
+**Touches:** `.github/scripts/ship-targets.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.github/scripts/changed-since-pass.mjs` (new) (over 20 lines), `.github/scripts/changed-since-pass.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-android.yml` (over 20 lines), `.github/workflows/dinoreader-windows.yml` (over 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.github/workflows/release-scripts.yml` (over 20 lines), `.github/workflows/dinoreader.yml` (over 20 lines), `.github/workflows/tests.yml` (over 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.github/workflows/shared-debug-hooks.yml` (over 20 lines), `.github/workflows/site-checks.yml` (over 20 lines), `.github/workflows/public-name.yml` (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+
+**Migrations:** none
+
+**Overlap:** 728 part C and [733](733-mac-jobs-retry-every-step.md) (parts A, B, D) edit some of the same files. Nothing here builds on them; the sizes above keep them from running at the same time. Keep 728's draft condition and 733's service check when both are on `main`.
+
+**A. Right lists for the three app builds and the release**
+**Touches, part A:** `.github/scripts/ship-targets.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-windows.yml` (under 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.github/workflows/release-scripts.yml` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Waits for:** none
+
+1. [ ] **A1.** The probe: find or make a `release-dino` run where `ship-targets.mjs` picks no app, and write here whether it makes a version, a draft or a tag. The jobs API half of *Untried* is B1.
+- [ ] **A2.** Out of the lists of all three apps, for pull requests and releases alike (`GROUPS` stays the one source): `release-shared.yml`, `release-dino.yml`, `tests.yml`, `store-submit.yml`, `find-release.sh`, `ship-targets.mjs`, `GitVersion.yml`, `stage-android-package.sh`, `ios-signing.sh`, `testflight-upload.sh`, `check-ios-icon.mjs`, `check-ios-firebase-plist.mjs` and the two icon hash files; `GitVersion.dino.yml` too, except on the Windows pull request list (that build computes its own version). Read each one's use again before removing it. What stays is what goes into the app or can break its build: the app and shared code, `global.json`, `.gitattributes`, the build workflow itself, the bundle and natives checks.
+- [ ] **A3.** Another platform's own files no longer start a build, in a pull request or a release: `src/Dino/DinoReader.App/Platforms/<other>/` and the three app files that are wholly Android (`AndroidCardScroll.cs`, `AndroidTextLineSource.cs`, `AndroidTextMeasurer.cs`). A test fails when a file left out this way has code outside its `#if ANDROID`. Files with only some platform code inside (`CardScroll.cs`, `TextLineSource.cs`, `IosUpdateTarget.cs`) still start all three.
+- [ ] **A4.** The missing input: `.github/scripts/compile-dino-test-package.sh`, which the Windows pull request build runs, goes on the Windows pull request list only (it is not in the released app).
+- [ ] **A5.** A fix to a release script must still finish a release that failed: `release-dino.yml` keeps starting on the release files, and builds only apps with a change since their last release. With none due it makes no version, tag or release. Tests: script-only change, nothing due; script fix with an app change still waiting; Android-only change.
+- [ ] **A6.** `release-scripts` runs `bash -n` on every `.github/scripts/*.sh`: today no test runs `ios-signing.sh`, `find-release.sh` or `stage-android-package.sh`. Show it fails on a broken script. Update the list rule in `.github/CLAUDE.md`.
+
+**B. No repeat of an app build that already passed**
+**Touches, part B:** `.github/scripts/changed-since-pass.mjs` (new) (over 20 lines), `.github/scripts/changed-since-pass.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-android.yml` (over 20 lines), `.github/workflows/dinoreader-windows.yml` (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Waits for:** none
+
+- [ ] **B1.** The probe: on a throwaway pull request, push a build that passes, then a notes-only push, then a third push; write here how the jobs API shows a job that ran, one that was skipped and one that was cancelled.
+- [ ] **B2.** `changed-since-pass.mjs <workflow> <job>`: finds the newest run of this pull request in which that job **really ran and passed** (never a skipped, cancelled or failed one), and prints the pull request's own files that differ between that commit and now. "Own files" are the pull request's changes against its merge base with `main`, by content, deletions included, so work merged in from `main` does not count (Decision 2), while a file both sides changed does. No earlier pass, an unreadable commit (force-push) or an API error prints "everything". Tests for each case, and for: fail, then a notes-only push (must run).
+- [ ] **B3.** In the three app builds a small `ubuntu-latest` job runs it before the platform job and matches the result with that app's list; nothing relevant means the job is skipped, which `pr-gate` already counts as passed. If that small job does not succeed, the build runs. Release calls and hand runs always build. The iPhone job never asks for a Mac before this is decided. The run summary says why it was skipped and names the earlier run.
+- [ ] **B4.** Show it on the part's own pull request: a notes-only push skips all three; an Android-only edit builds Android only (needs part A's lists; without them, show it once both are on `main`); a shared code edit builds all three.
+
+**C. The same rule for every other check**
+**Touches, part C:** `.github/workflows/dinoreader.yml` (over 20 lines), `.github/workflows/tests.yml` (over 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.github/workflows/shared-debug-hooks.yml` (over 20 lines), `.github/workflows/release-scripts.yml` (over 20 lines), `.github/workflows/site-checks.yml` (over 20 lines), `.github/workflows/public-name.yml` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Waits for:** B (uses its script)
+
+- [ ] **C1.** A table here: every job a pull request can start, what it reads, what a break in it would mean, and each entry on its list that cannot change its result. Known candidate: `site-checks` starts on almost any change, while it checks the website and the Worker. A guard that really scans the whole of `src/` or every tracked file keeps its wide list.
+- [ ] **C2.** Take those entries out. `test-map.json` stays the one list for tests; the `paths:` of `tests.yml`, `dinoreader.yml` and `tools-selftests.yml` stay wide enough to start for every file it sends them (the existing test holds that).
+- [ ] **C3.** The jobs with a `select` or `scope` step decide on the files changed since that job last passed instead of the whole pull request; the others get the small job of B3. Job by job, so one job's pass never skips another. The four `pr-gate` jobs stay as they are: they look at the whole pull request by design.
+- [ ] **C4.** The rule goes into `.github/CLAUDE.md`: a new check, or a new entry on a list, says what in that file can change the result.
+
+**Verification.** The script tests; the runs of B4 and the same three pushes for part C, with run ids here; the first release after part A builds only the apps that changed. A *Watch* line in `plan.md` after the last merge: count again after two weeks with the two rows of the table above.
