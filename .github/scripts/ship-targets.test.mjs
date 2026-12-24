@@ -940,7 +940,12 @@ test('no workflow job reads the books before it has fetched them', () => {
         for (const job of text.split(/\n(?= {2}[\w-]+:\n)/)) {
             const steps = runStepsOf(job);
             const fetched = steps.findIndex((step) => step.includes('uses: ./.github/actions/dino-content'));
-            if (fetched < 0) continue;
+            if (fetched < 0) {
+                // Slice 726d: some Dino tests read a book's story.md, so a job that runs them must fetch.
+                const unfetched = steps.find((step) => /dotnet test \S*DinoReader\.Tests/.test(step));
+                assert.equal(unfetched, undefined, `${file}: this step runs the Dino tests in a job that never fetches the books:\n${unfetched}`);
+                continue;
+            }
             checked += 1;
             const early = steps.slice(0, fetched).find((step) => READS_BOOKS.test(step));
             assert.equal(early, undefined, `${file}: this step reads the books before the fetch:\n${early}`);
@@ -952,13 +957,10 @@ test('no workflow job reads the books before it has fetched them', () => {
 // Slice 675: these read each book's version on main with `content.mjs show`, which needs the read key in the step's own env (2026-12-19: the suite had none, and the first release run after the books left this repo failed).
 const READS_MAIN_VERSIONS = /dotnet test \S*DinoReader\.Tests|--run-groups dinotests|DinoReader\.BookBuilder .*-- check$/m;
 
-// Slice 726d: the Windows-only Dino tests are temp-folder classes that read no book, so their step carries no key.
-const READS_NO_BOOK = /^ {6}- name: Run the Windows-only Dino tests$/m;
-
 test('every step that reads the books as they are on main has the content store read key', () => {
     let checked = 0;
     for (const file of readdirSync(WORKFLOWS_DIR).filter((name) => name.endsWith('.yml'))) {
-        for (const step of runStepsOf(readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8').replaceAll('\r\n', '\n')).filter((text) => READS_MAIN_VERSIONS.test(text) && !READS_NO_BOOK.test(text))) {
+        for (const step of runStepsOf(readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8').replaceAll('\r\n', '\n')).filter((text) => READS_MAIN_VERSIONS.test(text))) {
             checked += 1;
             for (const name of ['ACCOUNT_ID', 'READ_ACCESS_KEY_ID', 'READ_SECRET_ACCESS_KEY']) assert.match(step, new RegExp(`^ {10}DINO_CONTENT_R2_${name}: `, 'm'), `${file}: this step has no ${name}:\n${step}`);
         }

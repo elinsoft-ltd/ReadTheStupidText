@@ -349,6 +349,11 @@ jobs:
         with:
           node-version: 26
 
+      # The unreadable-trailer checks of the store size check self-test skip themselves without ffprobe (Slice 726d). `shell:` keeps the local CI-form runner off this step.
+      - name: Install ffmpeg
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+
       - name: Flow lint self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-lint-flows.ps1
 

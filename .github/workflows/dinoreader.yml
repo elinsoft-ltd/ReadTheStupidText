@@ -114,11 +114,24 @@ jobs:
         with:
           global-json-file: global.json
 
+      # PartTakePlaybackTests reads a book's story.md, so the same fetch as in `test`.
+      - name: Fetch the book files from the content store
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/audio/*/manifest.json
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
       - name: Install ffmpeg
         run: choco install ffmpeg -y --no-progress
 
       - name: Run the Windows-only Dino tests
         shell: bash
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
         run: >-
           dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj
           --filter-class "DinoReader.Tests.AudioPackStoreTests"
