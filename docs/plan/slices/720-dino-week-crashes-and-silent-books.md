@@ -1,7 +1,7 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*Planned (new 2026-12-23, owner ask; no outside waits).*
+*In progress: part C built 2026-12-24 ([PR #2444](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2444)), not merged; parts A, B, D and E not built.*
 
 **Untried:** the Windows crash on "Back to the store" after a free preview has been read from the event log only, never reproduced; and none of the "no audio pack" causes below has been reproduced on a device.
 
@@ -93,9 +93,30 @@
 **Waits for:** none
 **Analytics:** `pack_wait` when a read that waited for its sound pack stops waiting (detail: installed, cancelled, left or gave_up; `count`: whole seconds waited): how many reads waited, how each wait ended and how long it took
 
-- [ ] **C1.** When a book opens and the pack of its reading language is queued or downloading, the page shows a waiting state (what it waits for, progress, Cancel) and starts reading when the pack is in; under 500 ms it shows nothing. Cancel or no network reads the book as today and reports the fallback. Android, iOS and Windows.
-- [ ] **C2.** `audio_pack_download` logs `queued` when a download waits behind another, so a session shows whether the app ever asked.
-- [ ] **C3.** Tests: a read opened during a download waits and then plays premade; a read with no network does not wait. A scripted phone flow opens a book right after a clean first run.
+- [x] **C1.** When a book opens and the pack of its reading language is queued or downloading, the page shows a waiting state (what it waits for, progress, Cancel) and starts reading when the pack is in; under 500 ms it shows nothing. Cancel or no network reads the book as today and reports the fallback. Android, iOS and Windows.
+  Built: a pack wait under the reading page's wait overlay (`PackWait.cs`, `ReadWaitOverlay.cs`); iOS and Windows are built from the same shared code but not checked on a device (see *Not yet verified*).
+- [x] **C2.** `audio_pack_download` logs `queued` when a download waits behind another, so a session shows whether the app ever asked.
+  Built: `AudioPackStore.cs` reports `queued` when a download has to wait behind another one, and the Worker accepts it.
+- [x] **C3.** Tests: a read opened during a download waits and then plays premade; a read with no network does not wait. A scripted phone flow opens a book right after a clean first run.
+  Built: `AudioPackWaitTests.cs`, `ShelfRunBookTests.cs` and the phone check `tools/phone/checks/first-run-voice.ps1`.
+
+**Built (part C), 2026-12-24.** `ShelfRunBook.IsOnItsWay` answers, under `ShelfAudioPacks`' one lock, whether a run brings a book's pack. A live run keeps the asks that join it until its follow-up run has planned. A handled book (installed, no pack, given up) stops counting at once.
+
+*Known behaviours (part C):*
+
+- The percent stays 0 while the pack is queued.
+- A long or hung download waits until Cancel.
+- A reopen inside the 30 s repair throttle does not wake a napping run, so that read goes on without sound.
+- A wake during a store listing, or between a failed listing and the nap, is lost.
+- An every-book ask (text swap, network back) makes expected books wait until the follow-up has planned.
+- A book the live run planned without waits behind the run's other books.
+- A failed book reads at once, while the follow-up may retry it.
+
+*Checks (part C):*
+
+- The `test-map.mjs run` record is green on ea6ff62b0. The final run skipped all 27 groups as already passed with unchanged files; the run before it executed 10125 cases.
+- Android Debug and Release builds and an iOS compile passed.
+- S21, dev app: `first-run-voice` failed 1 of 2 runs before the last two fixes (the book was silent, its pack came 0.4 s later). After them 4 of 4 passed: each run waited 0.7 to 1.0 s and then played its premade clip (read from the log line, not checked by ear).
 
 **D. Packs the app never asks for**
 **Touches, part D:** `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
@@ -138,3 +159,43 @@
 - Skipped #2 (`reviews/720c-check2.md`): "A book the live run planned without is fetched only after all the others." - small, listed here, not fixed in the part C PR
 - Skipped #3 (`reviews/720c-check2.md`): "A wake that arrives while the listing request is in flight is lost." - small, listed here, not fixed in the part C PR
 - Skipped #4 (`reviews/720c-check2.md`): "`MayRun` now runs before the run is retired." - small, listed here, not fixed in the part C PR
+- Skipped #1 (`reviews/720c-check3.md`): "A very narrow window where a read starts silent although its pack is retried at once." - small, listed here, not fixed in the part C PR
+- Skipped #2 (`reviews/720c-check3.md`): "The new call to `Handled` in `FetchAllAsync` has no test of its own" - small, listed here, not fixed in the part C PR
+- Applied: `reviews/720c-high.md` #1 to #6 (important) and #7 (small); `reviews/720c-check.md` #1 (important); `reviews/720c-check2.md` #1 (important).
+- review read: `D:/ReadTheStupidText-worktrees/reviews/720c-high.md` findings 9/9 "A skip during the wait drops the pending read; nothing ever plays."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check.md` findings 4/4 "is never moved to the front of the shelf run"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check2.md` findings 4/4 "An ask outlives the book's handling, so a failed pack keeps the read waiting."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check3.md` findings 2/2 "A very narrow window where a read starts silent"
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/OnboardingListenPage.cs:464 The first-run listen step now holds Continue dim while the demo pack downloads (reviews/720c-high.md #8)
+- src/Dino/DinoReader.App/AudioPackStore.cs:706 A disk error from the new version lookup escapes `InstallAsync` (reviews/720c-high.md #9)
+- src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs:104 `pack_wait` is also sent for the onboarding demo read, which the other reading counts leave out (reviews/720c-check.md #2)
+- src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs:82 The reported seconds include the time the read was held after the download ended (reviews/720c-check.md #3)
+- tools/phone/checks/first-run-voice.ps1:43 A pack already in when the book opens still fails the check on a working build (reviews/720c-check.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:536 A book the live run planned without is fetched only after all the others (reviews/720c-check2.md #2)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:606 A wake that arrives while the listing request is in flight is lost (reviews/720c-check2.md #3)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:534 `MayRun` now runs before the run is retired (reviews/720c-check2.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 A very narrow window where a read starts silent although its pack is retried at once (reviews/720c-check3.md #1)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 The new call to `Handled` in `FetchAllAsync` has no test of its own (reviews/720c-check3.md #2)
+
+#### Not yet verified
+
+- [owner] Part C: the wait on an iOS simulator or iPhone.
+- [session] Part C: the wait on Windows, through `tools/desktop-vm`.
+- [owner] Part C: opening a book with no network on a phone (the network is never cut there; unit tests cover the decision).
+- [phone] Part C: Cancel of the wait on a phone (unit tests cover the decision).
+
+#### For CLAUDE.md
+
+- `src/Dino/DinoReader.App/CLAUDE.md`: a shelf run marks a book done with `run.Handled(id)`, never only `Pending.Remove`, or an ask that joined the run keeps a waiting read on screen until the follow-up run (`ShelfAudioPacks.cs`, `ShelfRunBook.cs`). (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
+
+## Review
+
+Part C findings files:
+
+- `D:\ReadTheStupidText-worktrees\reviews\720c-high.md`: 6 important, all fixed.
+- `D:\ReadTheStupidText-worktrees\reviews\720c-check.md`: 1 important, fixed.
+- `D:\ReadTheStupidText-worktrees\reviews\720c-check2.md`: 1 important, fixed.
+- `D:\ReadTheStupidText-worktrees\reviews\720c-check3.md`: 0 important.
