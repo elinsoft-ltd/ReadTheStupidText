@@ -425,7 +425,7 @@ public static partial class CrashReporter
     {
         try
         {
-            RollingFileSystemLog.ToCurrent().Error("unobserved task exception", null, error);
+            RollingFileSystemLog.ToCurrentScrubbed().Error("unobserved task exception", null, error);
         }
         catch (Exception)
         {

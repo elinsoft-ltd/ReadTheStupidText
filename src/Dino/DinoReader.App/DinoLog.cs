@@ -46,7 +46,7 @@ internal static class DinoLog
 		return services?.GetService<ISystemLog>() ?? new IosSystemLog();
 #else
 		return services?.GetService<ISystemLog>()
-			?? new Sirous.Reading.Application.Crashes.ReportedSystemLog(new DebugSystemLog(), Sirous.Reading.Application.Crashes.RollingFileSystemLog.ToCurrent());
+			?? new Sirous.Reading.Application.Crashes.ReportedSystemLog(new DebugSystemLog(), Sirous.Reading.Application.Crashes.RollingFileSystemLog.ToCurrentScrubbed());
 #endif
 	}
 }

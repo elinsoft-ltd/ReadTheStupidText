@@ -65,7 +65,7 @@ public sealed class LogUserTextTests : IDisposable
     {
         using var file = new RollingLogFile(_folder);
         var pc = new RecordingLog();
-        var log = new ReportedSystemLog(pc, new RollingFileSystemLog(() => file));
+        var log = new ReportedSystemLog(pc, new ScrubbedSystemLog(new RollingFileSystemLog(() => file)));
         string message = $"could not open C:\\Users\\Grandma\\AppData\\pack.zip for '{Secret}' " + new string('z', 300) + " end of line";
         var error = new IOException("boom");
 
@@ -84,6 +84,45 @@ public sealed class LogUserTextTests : IDisposable
         Assert.Contains("end of line (System.IO.IOException: boom)", tail); // not cut at an exception message's 200 characters
         Assert.DoesNotContain("Grandma", tail);
         Assert.DoesNotContain("diary", tail);
+    }
+
+    [Fact]
+    public void A_trace_line_with_a_path_in_an_error_message_reaches_the_windows_report_without_the_user_name()
+    {
+        using var file = new RollingLogFile(_folder);
+        var log = new ScrubbedSystemLog(new RollingFileSystemLog(() => file));
+
+        log.Info("shelf audio: the book text check failed: Could not find a part of the path 'C:\\Users\\Grandma\\AppData\\Local\\x'.");
+
+        string tail = file.Tail();
+        Assert.Contains("Could not find a part of the path <text>.", tail);
+        Assert.DoesNotContain("Grandma", tail);
+        Assert.DoesNotContain("AppData", tail);
+    }
+
+    [Fact]
+    public void Only_the_android_and_ios_system_logs_write_to_the_rolling_log_unscrubbed()
+    {
+        Assert.IsType<ScrubbedSystemLog>(RollingFileSystemLog.ToCurrentScrubbed());
+
+        string[] unscrubbed = [.. Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path => File.ReadAllText(path).Contains("RollingFileSystemLog.ToCurrent()", StringComparison.Ordinal))
+            .Select(path => Path.GetFileName(path))
+            .Order(StringComparer.Ordinal)];
+
+        Assert.Equal(["AndroidSystemLog.cs", "IosSystemLog.cs"], unscrubbed);
+    }
+
+    private static string RepoRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "ReadTheStupidText.slnx")))
+        {
+            folder = folder.Parent;
+        }
+
+        return folder?.FullName ?? throw new DirectoryNotFoundException("Repo root (ReadTheStupidText.slnx) not found.");
     }
 
     private sealed class RecordingLog : ISystemLog
