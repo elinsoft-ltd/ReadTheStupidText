@@ -414,10 +414,10 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			using GuardedResponse response = await GetGuardedAsync(ListPath, timeout.Token);
 			response.Message.EnsureSuccessStatusCode();
 			string json = await ReadCappedTextAsync(response, timeout.Token);
-			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped);
-			if (skipped > 0)
+			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped, out int languagesCut);
+			if (skipped > 0 || languagesCut > 0)
 			{
-				Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 275: the listing lost books the server sent (malformed entries); the rest is shown
+				Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 275: the listing lost books the server sent (malformed entries); Slice 717 B1: or languages past a limit; the rest is shown
 			}
 
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(parsed);
@@ -1238,11 +1238,11 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		ex is HttpRequestException or IOException or OperationCanceledException or TimeoutException or JsonException or StoreListFormatException;
 
 	// Slice 453: only the live listing's own parse failure is marked, so the page can tell it from a local read that threw JsonException.
-	private static IReadOnlyList<StoreItem> ParseListing(string json, out int skipped)
+	private static IReadOnlyList<StoreItem> ParseListing(string json, out int skipped, out int languagesCut)
 	{
 		try
 		{
-			return StoreCatalog.Parse(json, out skipped);
+			return StoreCatalog.Parse(json, out skipped, out languagesCut);
 		}
 		catch (JsonException ex)
 		{

@@ -27,7 +27,7 @@
 
 **More code facts** (read 2026-12-23, `origin/main` b9bed98fa)
 
-- Three limits stand at 40 today: `StoreCatalog.MaxTitleLanguages` (`StoreCatalog.cs:115`), and in `worker/stories.ts` the titles, blurbs and credits limit (`:98`) and `MAX_AUDIO_LANGUAGES` (`:116`).
+- Three limits stood at 40 when read on 2026-12-23. Since part A (PR #2438) and part B (PR #2439) they are 50: `StoreCatalog.MaxTitleLanguages` and `StoreCatalog.MaxAudioLanguages` in the app, and one Worker constant `MAX_LANGUAGES_PER_MAP` in `worker/stories.ts`, which replaced `MAX_TITLE_LANGUAGES` and `MAX_AUDIO_LANGUAGES`.
 - The app's own language order is the `AppLanguage` enum: en fa fr es pt zh ar ru ja da fi sv nb nl de it pl uk **ko** ro tr. Korean is place 19, before Romanian and Turkish, though it merged last. Hindi is not in yet; it will be number 22.
 - The same order is copied in `worker/events/lists.ts:37`. `site/dino/books.html:216` has its own order with ko, ro, tr last. `worker/sonos-link.ts:42` and `tools/dino/sonos-subscribe/subscribe_clips.py:38` are alphabetical and stay so.
 - No other count limit, bit mask or fixed-size per-language array was found by search (not a full read).
@@ -65,13 +65,37 @@
 - `[session]` The Ninjalog check of the week after (last line of Verification).
 
 **B. The app counts only languages it knows, and takes up to 50**
-**Touches, part B:** `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
+**Touches, part B:** `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/PackRepair.cs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** App: `AudioOf` drops unsupported languages before it counts, as the text maps already do, so a language this app does not know can never push out one it does. Audio gets its own limit name instead of borrowing the titles one. If a limit is ever hit, report it as a fallback instead of dropping it silently.
-- [ ] **B2.** App: the titles limit and the new audio limit are 50.
-- [ ] **B3.** App test: a list with 45 languages, most of them unknown, still gives the `zh` pack; a list with 50 known-shaped entries is read in full. A test ties the app's and the Worker's limits to the number of languages in `AppLanguage`, so adding a language past a limit fails the build.
-- [ ] **B4.** Check that a phone that already has silent books recovers by itself: after part A is live, the next launch or opening the book downloads the `zh` pack (`PackRepair`, `ShelfAudioPacks`). If it does not, fix that here.
+*Added at the claim, 2026-12-24:* `StoreClient.cs` is where the listing's losses are reported (`Fallbacks.Report` after `ParseListing`), so B1's report goes there with an existing `FallbackReason` (a new one would also need the Worker's list). `ShelfAudioPacks.cs` and `PackRepair.cs` change only if B4 finds that recovery does not work. B3's test reads the language limits in `worker/stories.ts` whatever their constant names are and only asks that each holds every `AppLanguage`, so it passes before and after part A merges.
+
+- [x] **B1.** App: `AudioOf` drops unsupported languages before it counts, as the text maps already do, so a language this app does not know can never push out one it does. Audio gets its own limit name instead of borrowing the titles one. If a limit is ever hit, report it as a fallback instead of dropping it silently.
+- [x] **B2.** App: the titles limit and the new audio limit are 50.
+- [x] **B3.** App test: a list with 45 languages, most of them unknown, still gives the `zh` pack; a list with 50 known-shaped entries is read in full. A test ties the app's and the Worker's limits to the number of languages in `AppLanguage`, so adding a language past a limit fails the build.
+- [x] **B4.** Check that a phone that already has silent books recovers by itself: after part A is live, the next launch or opening the book downloads the `zh` pack (`PackRepair`, `ShelfAudioPacks`). If it does not, fix that here.
+
+*B4 trace, 2026-12-24 (code read, no phone).* For a phone whose saved listing had no `zh` and whose next live listing has it:
+
+- Launch and every return to the app: `App.xaml.cs:291` `ShelfAudioPacks.Resume` → `ResumeWith` (`ShelfAudioPacks.cs:302`) → `Begin` per family language → `PlanAsync` (`:559`) reads the live listing with `_store.ListAsync`, which fills the live listing (`StoreClient.cs:417-425`) and saves it. The plan (`ShelfAudioPlan.For`, `:571`) takes every shelf book without a pack in that language whose listing now names one.
+- `OnlyDue` (`:597`) → `PackRepair.IsDue` (`PackRepair.cs:62`) → `PackRepairDue.IsDue` (`PackRepairDue.cs:25`): a pack never tried has no log entry, so it is due at once. The old listing named no `zh` pack, so no try, and no failure entry, was ever recorded.
+- Opening a book: `SoundPackStatus.RepairMissingSound` (`SoundPackStatus.cs:136`) → `MissingExpectedLanguages` (`ShelfAudioPacks.cs:125`) → `ExpectationFor` (`:117`) → `StoreClient.ListedItem` (`StoreClient.cs:71`), which prefers the live listing once it is read this launch, so `zh` is Expected (`PackExpectation.cs:33-36`) and missing (`PackIsMissing`, `:137`), and `PackRepair.OnBookOpened` (`PackRepair.cs:156`) forces the try.
+- Limit: a phone that stays offline keeps the old saved listing and recovers on the first online launch. Pinned in `StoreCatalogLanguageLimitTests` (`A_pack_the_old_listing_did_not_name...`). `ShelfAudioPacks.cs` and `PackRepair.cs` are unchanged.
+
+**Built (part B, PR #2439):** `StoreCatalog.AudioOf` drops languages this app does not know before it counts. `MaxTitleLanguages` went from 40 to 50 and the new `MaxAudioLanguages` is 50. The parser counts the entries cut at a limit (`languagesCut`) and `StoreClient` reports them with `Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed)`. New tests are in `StoreCatalogLanguageLimitTests.cs`, among them the one that ties the app's and the Worker's limits to the number of languages in `AppLanguage`. `ShelfAudioPacks.cs` and `PackRepair.cs` did not change.
+
+**From review (part B):** two cloud reviews: `reviews/s717b-high.md` (`high`, commit 9e86726c, 0 important, 3 small) and `reviews/s717b-medium.md` (`medium`, commit 05a6bee, 0 important, 2 small). The coordinator found one important fault itself (finding 4): the limit test did not match the Worker's constant once part A exported it (`export const`). Fixed in 05a6bee and proven to fail: with the Worker limit set to 5 the test failed.
+
+#### Small review findings (not fixed)
+
+- `StoreCatalogLanguageLimitTests.cs:1`: no test asserts `languagesCut` above 0 (the cut branches at `StoreCatalog.cs:251` and `:330`).
+- `StoreClient.cs:417`: the B4 trace leaves out one edge: a failed try with no recorded listed version is retried at the hourly tick or at once on opening the book.
+- `StoreCatalog.cs:114` and `:117`: the comments still name `MAX_TITLE_LANGUAGES` and `MAX_AUDIO_LANGUAGES`, now `MAX_LANGUAGES_PER_MAP`.
+- `.claude/test-map.json:151`: a change to only `worker/stories.ts` does not pick `StoreCatalogLanguageLimitTests`, which compares the app limit with the Worker limit.
+
+The other two findings were a note that the Worker still had 40 (outdated, part A is merged) and the stale line in this file, corrected here.
+
+**Checks (part B):** at commit 05a6bee: on the PC `dino-store` and `dino-tests` passed (8596 cases together, 0 failures) and the Android debug app and the Windows test package both built. On GitHub `shared` (run 51477428124) and `test` (run 51477428158) passed. On the S21, dev app only, 2026-12-24: flow `premade-audio-zh` passed (Chinese pack v4, 78 of 78 pieces have a clip, a premade clip plays) and `language-change-fetches-audio` passed. Flow `reading-sound-retry-on-open` failed twice at the same step (`ReadingSoundNote` never shows). Likely cause, read from the code and matching both phone logs (`nothing to fetch (3 book(s) without a pack)`), not yet shown by a rerun: the Debug test store lists its sound pack with no reader version, which counts as version 1, and since Slice 695 (b9f76a17e, 2026-12-22) the app's reader is version 2 and does not offer such a pack. The test store's list does not go through the parser this part changed. It is planned as Slice 723. The flow was not run on a build of `main`. After the docs commit the GitHub check `test-map-check` failed: the new test class was missing from two groups of `.claude/test-map.json`. It is now in `dino-packs` (665 cases passed) and `dino-shelf` (2091 passed), and `test-map-areas.mjs` exits 0. A third check pass covers it: `reviews/s717b-medium-2.md` (`medium`, 0 important, 1 small).
 
 **C. Korean and Hindi are last in the list the app shows**
 **Touches, part C:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `tests/Shared/Shared.Tests/**` (under 20 lines), `src/Dino/DinoReader.App/Resources/Raw/testbooks/*.dino` (under 20 lines)
@@ -115,6 +139,11 @@ Slice 664 part G now says Hindi is appended last (edited in the same plan change
 - Every book in the live `/api/stories` still lists all its languages after the limit change (none cut at 40 or 50).
 - The language list on the S21 dev app and an iOS simulator build ends with Turkish, Korean.
 - Ninjalog, the week after: `index=dino_usage language=zh name=audio_pack_download detail=done` has rows again on versions below 1.149.9, and `detail="premade_audio:no_pack" language=zh` has none from new sessions.
+
+**Not yet verified (part B)**
+
+- `[phone]` B4 on the S21, dev app only: a `dino-v1.148.0` debug build downloads the `zh` pack of The Three Little Pigs and plays, once the Worker lists `zh` within the first 20 (read live 2026-12-24 01:43Z: `zh` is still number 21 of 21 in all 23 books, part A's Worker is not deployed yet). Same check as part A's `[phone]` line. In this part the recovery is only traced in the code.
+- `[session]` B1's report cannot fire until a book lists more than 50 known languages, and no test reaches the call in `StoreClient`: read `dino_usage` for it when the language count nears 50.
 
 **Not in this slice**
 
