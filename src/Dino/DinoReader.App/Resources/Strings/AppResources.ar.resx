@@ -90,30 +90,11 @@
   <data name="Backup_Failed" xml:space="preserve"><value>لم تنجح النسخة الاحتياطية. حاول مرة أخرى.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>كبيرة جدًا للاستعادة</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>تعذّرت إضافة {0} إلى النسخة الاحتياطية.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>مرحبًا! أي لغة يستخدمها داينو؟</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>لأزرار التطبيق وكلماته. يمكنك تغييرها لاحقًا في الإعدادات.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>متابعة</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>اختر كتبك الأولى</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>اختر كتابين على الأقل. يمكنك الحصول على المزيد من المتجر في أي وقت.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>اختر كتابين على الأقل. المزيد في المتجر في أي وقت.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>اختر كتابين للبدء</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>اختر كتابًا آخر</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>تم اختيار {0} · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>تم اختيار {0}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>جارٍ إحضار كتبك…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>الكتاب {0} من {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>اتصل بالإنترنت لاختيار كتبك الأولى</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>الخطوة {0} من {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>اللغة</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>الكتب</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>الاستماع</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>بأي لغات تقرأ عائلتك؟</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} مفعّلة دائمًا. أضف أي لغات أخرى يسمعها طفلك.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} مفعّلة دائمًا.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>لماذا أكثر من لغة؟</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>يسمع كثير من الأطفال لغة في البيت ولغة أخرى في المدرسة أو عند الأجداد. يُقرأ كل كتاب بكل لغة تختارها، ويستطيع طفلك التبديل في أي صفحة. اختر حتى ثلاث لغات.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>اختر لغتك</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>الخطوة {0} من {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>لغات القصص</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} مفعّلة دائمًا. اختر حتى لغتين إضافيتين إذا كنت تتحدث أكثر من لغة وتريد قراءة القصص بلغات مختلفة.</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>لغة التطبيق · مفعّلة دائمًا</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>احصل على هذه الكتب</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>استمع إلى قراءة داينو</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>لكل شخصية صوتها الخاص، ويقرأ داينو بإحساس.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>تخطَّ هذه الخطوة</value></data>
@@ -134,11 +115,6 @@
   <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · بصوتك</value></data>
   <data name="Onboarding_PlayAgain" xml:space="preserve"><value>شغّل مرة أخرى</value></data>
   <data name="Tour_StartReading" xml:space="preserve"><value>ابدأ القراءة</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>يحتاج داينو إلى كتابين قبل أن تبدأ. شغّل الواي فاي أو بيانات الجوال ثم حاول مرة أخرى.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>لم يكتمل تحميل الكتب</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>أوقفت القائمة قبل أن تصبح جاهزة. اضغط «حاول مرة أخرى» لاختيار كتبك الأولى.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>تعذّر تحميل الكتب</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>حدث خطأ من جانبنا وليس في اتصالك. انتظر قليلاً ثم حاول مرة أخرى.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} من {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>وضع البالغين</value></data>
   <data name="Language_Title" xml:space="preserve"><value>اللغة</value></data>
@@ -331,7 +307,6 @@
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>التالي</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>جارٍ الترجمة…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>في انتظار الإنترنت</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>جارٍ الحفظ…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>جارٍ تحضير الكتاب…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>جارٍ نسخ الكتب احتياطيًا…</value></data>

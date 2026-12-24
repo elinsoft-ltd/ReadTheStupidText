@@ -92,35 +92,11 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Не вдалося зробити резервну копію. Спробуй ще раз.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Завеликий для відновлення</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>Не вдалося додати «{0}» до резервної копії.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Привіт! Якою мовою говоритиме Dino?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Для кнопок і слів у застосунку. Пізніше її можна змінити в Налаштуваннях.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Далі</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Вибери свої перші книжки</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Вибери щонайменше дві. Більше можна взяти в Крамниці будь-коли.</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Вибери щонайменше дві. Більше є в Крамниці.</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Вибери 2 книжки, щоб почати</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Вибери ще 1</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>Вибрано: {0} · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>Вибрано: {0}</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Завантажую твої книжки…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Книжка {0} з {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Підключися до інтернету, щоб вибрати перші книжки</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino потрібні дві книжки, щоб почати. Увімкни Wi-Fi або мобільні дані й спробуй ще раз.</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Книжки не завантажилися повністю</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Ти зупинив(-ла) список, перш ніж він був готовий. Натисни «Спробувати ще раз», щоб вибрати перші книжки.</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Не вдалося завантажити книжки</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Щось пішло не так з нашого боку, а не через твоє зʼєднання. Зачекай хвилинку й спробуй ще раз.</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Крок {0} з {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Мова</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Книжки</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Слухати</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Якими мовами читає твоя родина?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>Мова «{0}» завжди ввімкнена. Додай інші мови, які чує твоя дитина.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>Мова «{0}» завжди ввімкнена.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Навіщо більше однієї?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Багато дітей чують одну мову вдома, а іншу в школі чи в бабусі з дідусем. Кожну книжку читають усіма вибраними мовами, а дитина може перемикатися на кожній сторінці. Вибери до трьох.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Вибери свою мову</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Крок {0} з {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Мови історій</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>Мова «{0}» завжди ввімкнена. Вибери ще до 2 мов, якщо у вас двомовна родина й ви хочете читати історії різними мовами.</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Мова застосунку · завжди ввімкнена</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Отримати ці книжки</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Послухай, як читає Dino</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>У кожного персонажа свій голос, а Dino читає з виразом.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Пропустити цей крок</value></data>
@@ -335,7 +311,6 @@
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>Далі</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Перекладаю…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Чекаю на інтернет</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Зберігаю…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Завантажую книжку…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Роблю резервну копію книжок…</value></data>

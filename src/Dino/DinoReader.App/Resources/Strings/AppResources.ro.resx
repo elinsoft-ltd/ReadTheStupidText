@@ -92,35 +92,11 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Copia de rezervă nu a reușit. Încearcă din nou.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Prea mare pentru restaurare</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} nu a putut fi adăugată în copia de rezervă.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Bună! Ce limbă să folosească Dino?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Pentru butoanele și cuvintele aplicației. O poți schimba mai târziu în Setări.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Continuă</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Alege primele tale cărți</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Alege cel puțin două. Poți lua oricând altele din Magazin.</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Alege cel puțin două. Mai multe în Magazin oricând.</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Alege 2 cărți pentru început</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Mai alege 1</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>Alese: {0} · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>Alese: {0}</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Se descarcă cărțile tale…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Cartea {0} din {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Conectează-te la internet ca să alegi primele cărți</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino are nevoie de două cărți înainte să începi. Pornește Wi-Fi sau datele mobile, apoi încearcă din nou.</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Cărțile nu au terminat de încărcat</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Ai oprit lista înainte să fie gata. Atinge Încearcă din nou ca să alegi primele cărți.</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Nu am putut încărca cărțile</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Ceva nu a mers la noi, nu la conexiunea ta. Așteaptă puțin, apoi încearcă din nou.</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Pasul {0} din {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Limbă</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Cărți</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Ascultă</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>În ce limbi citește familia ta?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} este mereu activă. Adaugă și alte limbi pe care le aude copilul.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} este mereu activă.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>De ce mai multe limbi?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Mulți copii aud o limbă acasă și alta la școală sau la bunici. Fiecare carte este citită în fiecare limbă aleasă, iar copilul poate schimba limba pe orice pagină. Alege până la trei.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Alege limba ta</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Pasul {0} din {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Povești în</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} este mereu activă. Alege încă cel mult 2 limbi dacă sunteți bilingvi și vreți să citiți poveștile în limbi diferite.</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Limba aplicației · mereu activă</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Ia aceste cărți</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Ascultă-l pe Dino citind</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Fiecare personaj are vocea lui, iar Dino citește cu suflet.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Sari peste acest pas</value></data>
@@ -334,7 +310,6 @@
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>Înainte</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Se traduce…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Se așteaptă internetul</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Se salvează…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Se descarcă cartea…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Se salvează copia cărților…</value></data>

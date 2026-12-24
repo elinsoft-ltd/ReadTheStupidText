@@ -1,5 +1,5 @@
 # after: dino-onboarding
-# Launches Dino Reader (or finds the running instance) and checks that the first run is done and the shelf shows. Slice 362: the first run (language, story languages, books, listen, your voice, corner tour) is walked with the keyboard by dino-onboarding-keys and dino-onboarding, which run first; this check then only finds the shelf.
+# Launches Dino Reader (or finds the running instance) and checks that the first run is done and the shelf shows. Slice 701: the first run (language, story languages, then the Store on an empty shelf) is walked by dino-onboarding-keys, and dino-onboarding gets two books and locks the shelf; both run first and this check then only finds the shelf.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 Invoke-Check -ResultFile $ResultFile -Body {
@@ -33,7 +33,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
     # Slice 325: dino-onboarding-keys runs before this check and walks the first run with the keyboard; when it already left the app on the kids' shelf there is nothing to walk.
     $already = Find-UiaVisibleById (& $window) 'GalleryTitle'
     if ($already) { return "launched, first run already done by dino-onboarding-keys, shelf shows '$($already.Current.Name)' (pid $((Get-Process DinoReader.App).Id -join ','))" }
-    # Slice 362: the first run has five steps and its voice step needs the keyboard walk (dino-onboarding-keys, then dino-onboarding), so this check no longer walks it by mouse: when the shelf is not showing, the two earlier checks did not finish the first run.
+    # The first run is not walked here (Slice 362, Slice 701): when the shelf is not showing, dino-onboarding-keys and dino-onboarding did not finish it.
     if (Find-UiaVisibleById (& $window) 'FirstRunLanguage') { throw 'FAIL the first run is still at its language page: dino-onboarding-keys and dino-onboarding must run before this check' }
     $title = Wait-Until { Find-UiaById (& $window) 'GalleryTitle' } 30 'the shelf did not show'
     "launched, first run done, shelf shows '$($title.Current.Name)' (pid $((Get-Process DinoReader.App).Id -join ','))"

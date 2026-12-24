@@ -92,30 +92,11 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Die Sicherung hat nicht geklappt. Bitte versuche es noch einmal.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Zu groß zum Wiederherstellen</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} konnte nicht zur Sicherung hinzugefügt werden.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Hallo! Welche Sprache soll Dino benutzen?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Für die Knöpfe und Wörter der App. Du kannst sie später in den Einstellungen ändern.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Weiter</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Wähle deine ersten Bücher</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Wähle mindestens zwei. Weitere gibt es jederzeit im Store.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Wähle mindestens zwei. Mehr gibt es jederzeit im Store.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Wähle 2 Bücher zum Start</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Wähle 1 weiteres</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} gewählt · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} gewählt</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Deine Bücher werden geholt …</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Buch {0} von {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Verbinde dich mit dem Internet, um deine ersten Bücher zu wählen</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Schritt {0} von {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Sprache</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Bücher</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Zuhören</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>In welchen Sprachen liest deine Familie?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} ist immer dabei. Füge weitere Sprachen hinzu, die dein Kind hört.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} ist immer dabei.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Warum mehr als eine?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Viele Kinder hören zu Hause eine Sprache und in der Schule oder bei den Großeltern eine andere. Jedes Buch wird in jeder gewählten Sprache vorgelesen, und dein Kind kann auf jeder Seite wechseln. Wähle bis zu drei.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Wähle deine Sprache</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Schritt {0} von {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Geschichten auf</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} ist immer dabei. Wähle bis zu 2 weitere, wenn ihr mehrsprachig seid und die Geschichten in verschiedenen Sprachen lesen möchtet.</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>App-Sprache · immer an</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Diese Bücher holen</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hör Dino beim Vorlesen zu</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Jede Figur hat ihre eigene Stimme, und Dino liest mit Gefühl.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Diesen Schritt überspringen</value></data>
@@ -136,11 +117,6 @@
   <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · deine Stimme</value></data>
   <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Nochmal abspielen</value></data>
   <data name="Tour_StartReading" xml:space="preserve"><value>Lesen starten</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino braucht zwei Bücher, bevor es losgeht. Schalte WLAN oder mobile Daten ein und versuche es noch einmal.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Die Bücher wurden nicht fertig geladen</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Du hast die Liste angehalten, bevor sie fertig war. Tippe auf „Noch einmal versuchen“, um deine ersten Bücher zu wählen.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Wir konnten die Bücher nicht laden</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Bei uns ist etwas schiefgelaufen, nicht bei deiner Verbindung. Warte einen Moment und versuche es noch einmal.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} von {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Erwachsenen-Modus</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Sprache</value></data>
@@ -332,7 +308,6 @@
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>Weiter</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Wird übersetzt …</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Warte auf das Internet</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Wird gespeichert …</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Das Buch wird geholt …</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Die Bücher werden gesichert …</value></data>

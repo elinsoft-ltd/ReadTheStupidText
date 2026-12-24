@@ -90,30 +90,11 @@
   <data name="Backup_Failed" xml:space="preserve"><value>バックアップに失敗しました。もう一度お試しください。</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>大きすぎて復元できませんでした</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} 件をバックアップに追加できませんでした。</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>こんにちは！ダイノはどの言語を使いますか？</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>アプリのボタンや言葉の言語です。あとで設定で変更できます。</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>続ける</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>はじめの本をえらぼう</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>2冊以上えらんでください。ほかの本は、いつでもストアで手に入ります。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>2冊以上えらんでください。ほかの本はいつでもストアで。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>2冊えらんではじめよう</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>あと1冊えらんでね</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0}冊えらびました · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0}冊えらびました</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>本をよういしています…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>{0}冊目 / 全{1}冊</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>インターネットにつないで、はじめの本をえらびましょう</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>ステップ {0}/{1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>言語</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>ほん</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>きく</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>ご家族はどの言語で読みますか？</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}は常にオンです。お子さまが耳にする言語があれば、ほかにも追加してください。</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0}は常にオンです。</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>なぜ複数選ぶの？</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>家では1つの言語、学校や祖父母のところでは別の言語、というお子さまはたくさんいます。どの本も、選んだすべての言語で読み上げられ、お子さまはどのページでも切り替えられます。最大3つまで選べます。</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>言語をえらんでください</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>ステップ {0}/{1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>おはなしの言語</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}は常にオンです。ふたつ以上の言語を使うご家族で、いろいろな言語でおはなしを読みたいときは、あと2つまでえらべます。</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>アプリの言語 · 常にオン</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>この本を入手</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>ダイノの読み聞かせを聞こう</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>どのキャラクターにも自分の声があり、ダイノは気持ちを込めて読みます。</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>このステップをスキップ</value></data>
@@ -134,11 +115,6 @@
   <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · あなたの声</value></data>
   <data name="Onboarding_PlayAgain" xml:space="preserve"><value>もう一度再生</value></data>
   <data name="Tour_StartReading" xml:space="preserve"><value>読み始める</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>はじめる前に、Dinoには2冊の本が必要です。Wi-Fiかモバイルデータをオンにして、もういちどためしてください。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>本のよみこみが おわりませんでした</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>じゅんびができる前に、リストをとめました。「もういちど」をおして、さいしょの本をえらびましょう。</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>本をよみこめませんでした</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>つながりではなく、こちらがわで問題がおきました。すこしまってから、もういちどためしてください。</value><comment>Machine draft: needs native review</comment></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>保護者モード</value></data>
   <data name="Language_Title" xml:space="preserve"><value>言語</value></data>
@@ -331,7 +307,6 @@
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>次へ</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>翻訳しています…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>インターネットを待っています</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>保存しています…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>本を準備しています…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>本をバックアップしています…</value></data>

@@ -91,35 +91,11 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Yedekleme başarısız oldu. Lütfen yeniden deneyin.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Geri yüklemek için çok büyük</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} yedeğe eklenemedi.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Merhaba! Dino hangi dili kullansın?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Uygulamanın düğmeleri ve yazıları için. Daha sonra Ayarlar’dan değiştirebilirsiniz.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Devam</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>İlk kitaplarını seç</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>En az iki kitap seçin. İstediğiniz zaman Mağaza’dan daha fazlasını alabilirsiniz.</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>En az iki kitap seçin. Daha fazlası Mağaza’da.</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Başlamak için 2 kitap seç</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>1 kitap daha seç</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} seçildi · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} seçildi</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Kitapların indiriliyor…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Kitap {0} / {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>İlk kitaplarınızı seçmek için internete bağlanın</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Başlamadan önce Dino’nun iki kitaba ihtiyacı var. Wi-Fi veya mobil veriyi açıp yeniden deneyin.</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Kitapların yüklenmesi tamamlanmadı</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Liste hazır olmadan durdurdunuz. İlk kitaplarınızı seçmek için Yeniden dene’ye dokunun.</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Kitaplar yüklenemedi</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Sorun bizim tarafımızda, bağlantınızda değil. Biraz bekleyip yeniden deneyin.</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Adım {0} / {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Dil</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Kitaplar</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Dinle</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Aileniz hangi dillerde okuyor?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} her zaman açık. Çocuğunuzun duyduğu diğer dilleri ekleyin.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} her zaman açık.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Neden birden fazla dil?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Birçok çocuk evde bir dil, okulda veya büyükanne ve büyükbabasıyla başka bir dil duyar. Her kitap seçtiğiniz her dilde okunur ve çocuğunuz her sayfada dil değiştirebilir. En fazla üç dil seçin.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Dilinizi seçin</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Adım {0} / {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Hikâye dilleri</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} her zaman açık. İki dilliyseniz ve hikâyeleri farklı dillerde okumak istiyorsanız en fazla 2 dil daha seçin.</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Uygulama dili · her zaman açık</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Bu kitapları al</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino’nun okuyuşunu dinle</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Her karakterin kendi sesi var ve Dino duygu katarak okuyor.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Bu adımı atla</value></data>
@@ -311,7 +287,6 @@
   <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <data name="Wizard_Next" xml:space="preserve"><value>İleri</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Çevriliyor…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>İnternet bekleniyor</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Kaydediliyor…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Kitap indiriliyor…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Kitaplar yedekleniyor…</value></data>

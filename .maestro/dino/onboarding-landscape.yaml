@@ -1,13 +1,13 @@
-# Slice 362 (onboarding mock "600 wide or more" rule, WN2 and WN4 on a phone held sideways): the first run's language page and story-languages step split into two panes, and rotating keeps the page and the pick.
+# Slice 362 (onboarding mock "600 wide or more" rule, WN2 and WN4 on a phone held sideways): the first run's language page and story-languages step split into two panes, and rotating keeps the page; a tapped language moves on at once (Slice 701), so the turned second step is in the picked language.
 # Uses Maestro's setOrientation; tools/emulator/rotate.ps1 is the adb fallback if a device ignores it. Nothing is downloaded: the flow stops on the story-languages step.
-# The step bar sits in the left pane with the heading and the whole explanation as one paragraph (no tint card, WN2); Continue is in the right pane under the list.
+# The step bar sits in the left pane with the heading; the language buttons are in the right pane, and on step 2 Continue is under them.
 # Shots: shot-WN1-language, shot-WN2-languages (the phone-sideways frames of the language and story-languages steps).
 # layout-check
-# expect-log: [Landscape] firstrun split=True columns=3 page=language selected=de
-# expect-log: [Landscape] firstrun split=False columns=2 page=language selected=de
+# expect-log: [Landscape] firstrun split=True columns=3 page=language
+# expect-log: [Landscape] firstrun split=False columns=2 page=language
 # expect-log: [Redesign] onboarding page=languages shape=split
 appId: uk.sirous.dinoreader.dbg
-name: First run in landscape splits into two panes, rotating keeps the pick
+name: First run in landscape splits into two panes, rotating keeps the page
 # Runs after the flow pass or fail, so a failure never leaves the next flow sideways.
 onFlowComplete:
   - setOrientation: PORTRAIT
@@ -21,14 +21,10 @@ onFlowComplete:
     timeout: 25000
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
-    visible: Hello! Which language should Dino use?
+    visible: Choose your language
     timeout: 15000
-- assertVisible: "Step 1 of 5 · Language"
-- assertVisible: Continue
-# Pick a language other than the default, then rotate: the page and the pick stay.
-- tapOn:
-    text: "Deutsch"
-    waitToSettleTimeoutMs: 300
+# "of 4": a test install has no push, so the notifications step is not counted.
+- assertVisible: "Step 1 of 4"
 - assertVisible: Deutsch
 - takeScreenshot: shot-WN1-language
 - setOrientation: PORTRAIT
@@ -36,29 +32,41 @@ onFlowComplete:
     visible:
       id: FirstRunLanguage
     timeout: 15000
+- assertVisible: Choose your language
 - assertVisible: Deutsch
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
     timeout: 15000
-- assertVisible: Deutsch
+# A language other than the default: the tap stores it and moves on, so the next step is German.
+- scrollUntilVisible:
+    element:
+      id: FirstRunLanguage-de
+    direction: DOWN
+    timeout: 20000
 - tapOn:
-    # The pick is applied when Continue is pressed, so the button still reads "Continue" here (it turns German on the next step).
-    text: "Continue"
+    id: FirstRunLanguage-de
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
     optional: true
     waitToSettleTimeoutMs: 300
-# WN2: the story-languages step in two panes: the tint card's title is not drawn, its sentence joins the paragraph on the left.
+# WN2: the story-languages step in two panes, turned once more: the step stays.
 - extendedWaitUntil:
     visible:
       id: OnboardingLanguages
     timeout: 15000
-- assertVisible: "Schritt 2 von 5 · .*"
-- assertNotVisible: "Warum mehr als eine?"
-- assertVisible: ".*Viele Kinder hören zu Hause eine Sprache.*"
+- assertVisible: "Schritt 2 von 4"
+- assertVisible: "Geschichten auf"
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: "Geschichten auf"
+    timeout: 15000
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: "Geschichten auf"
+    timeout: 15000
 - assertVisible:
     id: OnboardingLanguagesContinue
 - takeScreenshot: shot-WN2-languages

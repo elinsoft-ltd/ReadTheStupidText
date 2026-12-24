@@ -92,35 +92,11 @@
   <data name="Backup_Failed" xml:space="preserve"><value>백업하지 못했어요. 다시 해 보세요.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>너무 커서 복원할 수 없어요</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>‘{0}’ 항목은 백업에 넣지 못했어요.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>안녕하세요! Dino가 어떤 언어를 쓸까요?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>앱의 버튼과 글자에 쓰는 언어예요. 나중에 설정에서 바꿀 수 있어요.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>계속</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>첫 번째 책을 골라 보세요</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>두 권 이상 골라 주세요. 스토어에서 언제든지 더 받을 수 있어요.</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>두 권 이상 골라 주세요. 스토어에 더 있어요.</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>책 2권을 고르면 시작해요</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>1권 더 고르세요</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0}권 선택 · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0}권 선택</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>책을 받는 중…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>{1}권 중 {0}번째 책</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>첫 번째 책을 고르려면 인터넷에 연결하세요</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>시작하기 전에 책 두 권이 필요해요. Wi-Fi나 모바일 데이터를 켜고 다시 해 보세요.</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>책을 다 불러오지 못했어요</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>목록이 준비되기 전에 멈췄어요. ‘다시 시도’를 눌러 첫 번째 책을 골라 보세요.</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>책을 불러오지 못했어요</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>연결 문제가 아니라 저희 쪽에 문제가 생겼어요. 잠시 기다렸다가 다시 해 보세요.</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>{1}단계 중 {0}단계 · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>언어</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>책</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>듣기</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>우리 가족은 어떤 언어로 읽나요?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}: 항상 켜져 있어요. 아이가 듣는 다른 언어를 더해 보세요.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0}: 항상 켜져 있어요.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>왜 하나보다 많이 고를까요?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>많은 아이들이 집에서는 한 언어를, 학교나 할머니 할아버지 댁에서는 다른 언어를 들어요. 모든 책은 고른 언어마다 읽어 주고, 아이는 어느 쪽에서든 언어를 바꿀 수 있어요. 세 개까지 고르세요.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>언어를 골라 주세요</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>{1}단계 중 {0}단계</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>이야기 언어</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}: 항상 켜져 있어요. 두 언어 이상을 쓰고 이야기를 여러 언어로 읽고 싶다면 2개까지 더 고르세요.</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>앱 언어 · 항상 켜짐</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>이 책들 받기</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino가 읽어 주는 걸 들어 보세요</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>등장인물마다 목소리가 다르고, Dino는 실감 나게 읽어 줘요.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>이 단계 건너뛰기</value></data>
@@ -334,7 +310,6 @@
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>다음</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>번역하는 중…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>인터넷을 기다리는 중</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>저장하는 중…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>책을 받는 중…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>책을 백업하는 중…</value></data>

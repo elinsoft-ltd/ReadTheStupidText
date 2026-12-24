@@ -6,30 +6,27 @@ using Microsoft.Maui.Controls.Shapes;
 namespace DinoReader;
 
 /// <summary>
-/// Step 2 of the first run (Slice 362, mock N2 and WN2): which languages the family reads in. The app language is ticked, grey and always on; up to two more can be ticked (<see cref="StoryLanguageSet"/>). Continue is live from the
-/// start, there is no Skip; it saves the sides and goes on to the book picker. Stacked (under 600 wide) the explanation is a tinted card above the list; from 600 wide it is a paragraph in the left pane. The words come from the language just applied.
+/// Step 2 of the first run (Slice 362; Slice 701, board i8_O2): which languages the family reads in. The app language is ticked and fixed; up to two more can be ticked (<see cref="StoryLanguageSet"/>). Continue is live from the
+/// start, there is no Skip and no way back; it saves the sides and goes on to the listen step. The words come from the language just applied.
 /// </summary>
 public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 {
-	private const double InfoCorner = 16;
-	private const double InfoSize = 13.5;
-	private const double InfoDot = 22;
-	private const double HeadingStacked = 24;
-	private const double HeadingWide = 30;
-	private const double BodyStacked = 14.5;
-	private const double BodyWide = 15.5;
-	private const string InfoInk = "#2f2b6b";
-	private const string WideBodyInk = "#4a4460";
+	private const string RowIdPrefix = "StoryLanguageRow-";
+	private const double BodySize = 14.5;
+	private const double BodyWideSize = 15.5;
+	private const double HeadGap = 6;
+	private const double ListGap = 10;
+	private const double ContinueTextSize = 18;
+	private const double ContinueEdge = 4;
 
 	private readonly UsageCounter _usage;
 	private readonly IServiceProvider _services;
 	private readonly BusyGuard _busy = new();
-	private readonly StoryLanguagePicker _picker;
-	private readonly Label _heading = new() { Text = AppResources.Onboarding_LanguagesTitle, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.Ui };
-	private readonly Label _body = new() { LineHeight = 1.45, TextColor = DinoTokens.Get(DinoTokens.Body) };
-	private readonly Label _wideBody = new() { LineHeight = 1.5 };
-	private readonly Border _infoCard;
-	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingLanguagesContinue" };
+	private readonly LanguageButtonGrid _languages;
+	private StoryLanguageSet _set;
+	private readonly Label _heading = LanguageButtonGrid.Heading(AppResources.Onboarding_LanguagesTitle);
+	private readonly Label _body = new() { LineHeight = 1.4, FontFamily = DinoFonts.Ui, TextColor = DinoTokens.Get(DinoTokens.Body) };
+	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingLanguagesContinue", TextSize = ContinueTextSize, EdgeDepth = ContinueEdge };
 	private readonly OnboardingShell _shell;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
@@ -42,39 +39,24 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
 		BackgroundColor = DinoTokens.Get(DinoTokens.Cream);
 		AutomationId = "OnboardingLanguages";
-		StoryLanguageSet current = StoryLanguages.Current();
-		_picker = new StoryLanguagePicker(current) { OnboardingLook = true };
-		string main = StoryLanguages.NameInAppLanguage(current.Main);
-		_body.Text = AppResources.Format(AppResources.Onboarding_LanguagesBody, main);
-		// Slice 403 item 8 (DI9, WN2): the wide text drops "Add any others your child hears.": "{0} is always on." then the why-more text.
-		_wideBody.Text = FoldLayout.OnboardingLanguagesBody(AppResources.Format(AppResources.Onboarding_LanguagesBodyShort, main), AppResources.Onboarding_WhyMoreBody);
-		_infoCard = BuildInfoCard();
-		SemanticProperties.SetHeadingLevel(_heading, SemanticHeadingLevel.Level1);
+		_set = StoryLanguages.Current();
+		_body.Text = AppResources.Format(AppResources.Onboarding_LanguagesBody, StoryLanguages.NameInAppLanguage(_set.Main));
+		_languages = new LanguageButtonGrid(LanguageNames.All.OrderBy(l => l.Code == _set.Main ? 0 : 1), RowIdPrefix, UiControls.Pick, Toggle, fixedCode: _set.Main);
 		UiUsage.Press(_continue, UiControls.Continue, () => _ = _busy.RunAsync(ContinueAsync));
-		var left = new VerticalStackLayout { Spacing = 12, Children = { _heading, _body, _infoCard, _wideBody } };
-		var list = new ScrollView { Content = _picker };
-		_shell = new OnboardingShell(left, list, _continue, stepBar: new OnboardingStepBar(OnboardingStep.StoryLanguages));
+		var left = new VerticalStackLayout { Spacing = HeadGap, Margin = new Thickness(0, 0, 0, ListGap), Children = { _heading, _body } };
+		_shell = new OnboardingShell(left, new ScrollView { Content = _languages }, _continue, stepBar: new OnboardingStepBar(OnboardingStep.StoryLanguages));
 		Content = _shell;
+		ShowTicks();
 	}
 
-	/// <summary>Called when the grown-up goes back to the language page; the page's Back (Android, iOS swipe, Esc) runs it.</summary>
-	public Func<Task>? BackRequested { get; set; }
-
-	// The tint card of the stacked layout: a small info dot, the bold question and the explanation (mock N2: radius 16, fill the brand tint, 13.5 on #2f2b6b).
-	private static Border BuildInfoCard()
+	// A tap ticks a language or unticks it; with two more ticked the others wait until one goes (StoryLanguageSet).
+	private void Toggle(string code)
 	{
-		var title = new Label { Text = AppResources.Onboarding_WhyMoreTitle, FontSize = InfoSize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb(InfoInk), FontFamily = DinoFonts.Ui };
-		var text = new Label { Text = AppResources.Onboarding_WhyMoreBody, FontSize = InfoSize, LineHeight = 1.45, TextColor = Color.FromArgb(InfoInk), FontFamily = DinoFonts.Ui };
-		var dot = new Border
-		{
-			WidthRequest = InfoDot, HeightRequest = InfoDot, StrokeThickness = 0, StrokeShape = new Ellipse(), BackgroundColor = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Start,
-			Content = new Label { Text = "i", FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
-		};
-		var row = new Grid { ColumnSpacing = 10, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)] };
-		row.Add(dot, 0);
-		row.Add(new VerticalStackLayout { Spacing = 2, Children = { title, text } }, 1);
-		return new Border { StrokeThickness = 0, BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint), StrokeShape = new RoundRectangle { CornerRadius = InfoCorner }, Padding = new Thickness(14, 12), Content = row };
+		_set = _set.Contains(code) ? _set.WithoutSide(code) : _set.WithSide(code);
+		ShowTicks();
 	}
+
+	private void ShowTicks() => _languages.Show(_set.Contains, code => _set.Contains(code) || _set.CanAdd(code));
 
 	protected override void OnAppearing()
 	{
@@ -114,7 +96,8 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		}
 
 		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false, FoldState.Screen, FoldState.Gutter);
+		OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
+		_shell.PlaceLanguages(shape, OnboardingLayout.LanguagesFit(height, shape, LanguageNames.All.Count, foot: true));
 		if (shape != _shape)
 		{
 			_shape = shape;
@@ -122,20 +105,15 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		}
 	}
 
-	// Stacked: the heading and line on top with the tint card, the list scrolling, Continue pinned; two panes: the heading, line and why-more paragraph left, the list and Continue right (WN2).
+	// One column: the heading and line on top, the list scrolling, Continue pinned; two panes (Windows, a fold): the heading and line left, the list and Continue right (WN2).
 	private void Place(OnboardingShape shape)
 	{
-		_shell.Place(shape);
 		(double width, double height) = OnboardingLayout.ContinueSize(shape);
 		_continue.SetSize(width, height);
 		_continue.HorizontalOptions = shape.Split ? LayoutOptions.End : LayoutOptions.Fill; // WN2: Continue sits right-aligned under the list
-		_heading.FontSize = shape.Split ? HeadingWide : HeadingStacked;
-		_body.FontSize = BodyStacked;
-		_wideBody.FontSize = BodyWide;
-		_wideBody.TextColor = Color.FromArgb(WideBodyInk);
-		_body.IsVisible = !shape.Split;
-		_infoCard.IsVisible = !shape.Split;
-		_wideBody.IsVisible = shape.Split;
+		_heading.FontSize = OnboardingLayout.LanguagesHeading(shape);
+		_body.FontSize = shape.Split ? BodyWideSize : BodySize;
+		_languages.Place(shape);
 		LogShape();
 	}
 
@@ -144,53 +122,41 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 #if DEBUG
 		if (_shape is { } shape)
 		{
-			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] onboarding page=languages shape={(shape.Split ? "split" : "stack")}");
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] onboarding page=languages shape={LanguageButtonGrid.NameOf(shape)}");
 		}
 #endif
 	}
 
-	private async Task ContinueAsync()
+	private bool _left;
+
+	private Task ContinueAsync()
 	{
+		if (_left)
+		{
+			return Task.CompletedTask; // a second press while the next page comes in
+		}
+
+		_left = true;
 		StoryLanguageSet before = StoryLanguages.Current();
-		StoryLanguageSet set = _picker.Set;
+		StoryLanguageSet set = _set;
 		StoryLanguages.SaveSides(set);
 		if (!set.Sides.SequenceEqual(before.Sides))
 		{
 			StoryLanguageCounts.RecordSet(_usage, set, UsageDetail.LanguagesFromIntro, set.Sides.Except(before.Sides)); // only languages new to this phone count as added
 		}
 
-		FirstBooksGate.StoryLanguagesPending = false; // the pick is saved first; a kill from here reopens on the book picker
-		_services.GetRequiredService<FirstBookPrefetch>().Start(set.Main); // Slice 459: the pre-ticked first book starts downloading while the grown-up is still on the intro steps
+		OnboardingState.Begin(OnboardingStep.Listen); // the pick and the next step are saved before the gates go, so a kill from here resumes at the listen step
+		FirstBooksGate.StoryLanguagesPending = false;
+		FirstBooksGate.Pending = false; // an install that updated on the old path
 		OnboardingUsage.StepDone(_usage, OnboardingStep.StoryLanguages, tried: set.Sides.Count > 0);
-		await ShowBooksAsync();
+		OnboardingRoute.AfterLanguages(_services);
+		return Task.CompletedTask;
 	}
 
-	// The picker takes its words from the language just applied; Back returns here; Completed carries on to the listen step.
-	private async Task ShowBooksAsync()
-	{
-		FirstBooksPage page = _services.GetRequiredService<FirstBooksPage>();
-		page.BackRequested = () => Navigation.PopAsync();
-		page.Completed = () => OnboardingRoute.AfterBooksAsync(_services);
-		await Navigation.PushAsync(page);
-	}
+	/// <summary>Slice 701: no setup page goes back (Android Back and Esc do nothing; the page is a root, so iOS has no edge swipe).</summary>
+	protected override bool OnBackButtonPressed() => true;
 
-	// Android Back, the iOS swipe-back and Esc on Windows return to the language page, which lets the first choice go.
-	protected override bool OnBackButtonPressed()
-	{
-		if (BackRequested is not { } back)
-		{
-			return base.OnBackButtonPressed();
-		}
-
-		if (!_busy.IsBusy)
-		{
-			_ = _busy.RunAsync(back);
-		}
-
-		return true;
-	}
-
-	// Windows (mock WN2): Enter is Continue, Space ticks the row that has the focus, Esc goes back. Nothing reaches this page off Windows.
+	// Windows (mock WN2): Enter is Continue, Space ticks the row that has the focus, Esc does nothing. Nothing reaches this page off Windows.
 	DinoScreen IDinoKeyTarget.Screen => DinoScreen.FirstBooks;
 
 	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
@@ -198,14 +164,173 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		switch (action)
 		{
 			case DinoKeyAction.PickToggle:
-				return _picker.ToggleFocusedRow();
+				return _languages.PressFocused();
 			case DinoKeyAction.PickContinue when !_continue.IsFocused:
 				_ = _busy.RunAsync(ContinueAsync);
 				return true;
 			case DinoKeyAction.Back:
-				return OnBackButtonPressed();
+				return true; // swallowed: no setup page goes back
 			default:
 				return false;
 		}
+	}
+}
+
+/// <summary>
+/// The language buttons of the first run's two language steps (Slice 701, boards O1 and O2): a round flag and the language's own name, in two columns (three on a phone held sideways). A picked one is filled brand blue; the story
+/// languages step also ticks it. The same buttons stay for the page's life and are only re-placed and re-coloured, so the keyboard focus never jumps.
+/// </summary>
+internal sealed class LanguageButtonGrid : Grid
+{
+	private const double NameSize = 16;
+	private const double NameTabletSize = 17;
+	private const double Corner = 14;
+	private const double Line = 2;
+	private const double SidePadding = 12;
+	private const double InnerGap = 10;
+	private const double FlagRingThickness = 1.5;
+	private const double TickSize = 18;
+	private const double EdgeDepth = 3;
+	private const double WaitingOpacity = 0.45;
+	private const string LineColour = "#e6dcc8";
+	private static readonly Color FlagRingColour = Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, 0.12);
+
+	private readonly Action<string> _pressed;
+	private readonly bool _ticks;
+	private readonly List<LanguageCell> _cells = [];
+
+	/// <summary>Builds one button per language, in the given order. <paramref name="fixedCode"/> (the story languages step) is always ticked and cannot be pressed, and turns the ticks on.</summary>
+	public LanguageButtonGrid(IEnumerable<(string Code, string Name)> languages, string idPrefix, string control, Action<string> pressed, string? fixedCode = null)
+	{
+		_pressed = pressed;
+		_ticks = fixedCode is not null;
+		FlowDirection = FlowDirection.LeftToRight;
+		foreach ((string code, string name) in languages)
+		{
+			LanguageCell cell = Build(code, name, idPrefix + code, control, canPress: code != fixedCode);
+			_cells.Add(cell);
+			Children.Add(cell.Root);
+		}
+	}
+
+	private sealed record LanguageCell(string Code, Grid Root, Border Face, Grid Row, Label Name, IconView Tick, Button? Hit);
+
+	/// <summary>The heading above the buttons: semibold, left-aligned, a level 1 heading for screen readers.</summary>
+	public static Label Heading(string text)
+	{
+		var label = new Label { Text = text, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.Ui, LineHeight = 1.2, TextColor = DinoTokens.Get(DinoTokens.Ink) };
+		SemanticProperties.SetHeadingLevel(label, SemanticHeadingLevel.Level1);
+		return label;
+	}
+
+	/// <summary>The shape's word in the onboarding flows' log markers.</summary>
+	public static string NameOf(OnboardingShape shape) => shape.Mode switch
+	{
+		OnboardingMode.Split => "split",
+		OnboardingMode.Centred => "centred",
+		_ => "stack",
+	};
+
+	private LanguageCell Build(string code, string name, string id, string control, bool canPress)
+	{
+		var label = new Label
+		{
+			Text = name,
+			FontSize = NameSize,
+			FontAttributes = FontAttributes.Bold,
+			FontFamily = DinoFonts.ForText(name, DinoFonts.Ui),
+			FlowDirection = DinoFonts.IsRightToLeft(code) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+			HorizontalTextAlignment = DinoFonts.IsRightToLeft(code) ? TextAlignment.End : TextAlignment.Start, // every name starts beside its flag
+			VerticalOptions = LayoutOptions.Center,
+			LineBreakMode = LineBreakMode.TailTruncation,
+		};
+		var tick = new IconView { Kind = IconKind.Check, Color = Colors.White, Size = TickSize, StrokeWidth = 3, VerticalOptions = LayoutOptions.Center, IsVisible = false };
+		var row = new Grid { ColumnSpacing = InnerGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
+		row.Add(label, 1, 0);
+		row.Add(tick, 2, 0);
+		var face = new Border { StrokeThickness = Line, StrokeShape = new RoundRectangle { CornerRadius = Corner }, Padding = new Thickness(SidePadding, 0), Content = row };
+		var root = new Grid { Children = { face } };
+		Button? hit = canPress ? AddHit(root, code, name, id, control) : null;
+		if (hit is null)
+		{
+			SemanticProperties.SetDescription(face, OwnScript.Pair(name, AppResources.StoryLanguages_AppLanguage));
+		}
+
+		return new LanguageCell(code, root, face, row, label, tick, hit);
+	}
+
+	// A transparent Button over the whole cell gives it the keyboard focus, a ring, and Space or Enter on the Windows head, and one element for a screen reader.
+	private Button AddHit(Grid root, string code, string name, string id, string control)
+	{
+		var hit = new Button { AutomationId = id, Text = name, BackgroundColor = Colors.Transparent, TextColor = Colors.Transparent, BorderWidth = 0, Padding = 0, CornerRadius = (int)Corner };
+		UiUsage.Press(hit, control, () => _pressed(code));
+		root.Children.Add(hit);
+		return hit;
+	}
+
+	/// <summary>Colours every button: <paramref name="picked"/> is filled, one that is not <paramref name="live"/> is dimmed and takes no press.</summary>
+	public void Show(Func<string, bool> picked, Func<string, bool> live)
+	{
+		foreach (LanguageCell cell in _cells)
+		{
+			bool on = picked(cell.Code);
+			bool canPress = live(cell.Code);
+			cell.Face.BackgroundColor = on ? DinoTokens.Get(DinoTokens.Brand) : Colors.White;
+			cell.Face.Stroke = on ? DinoTokens.Get(DinoTokens.Brand) : Color.FromArgb(LineColour);
+			cell.Face.Shadow = on ? new Shadow { Brush = DinoTokens.Get(DinoTokens.BrandEdge), Offset = new Point(0, EdgeDepth), Radius = 0, Opacity = 1 } : null!;
+			cell.Name.TextColor = on ? Colors.White : DinoTokens.Get(DinoTokens.Ink);
+			cell.Tick.IsVisible = on && _ticks;
+			cell.Root.Opacity = canPress ? 1 : WaitingOpacity;
+			if (cell.Hit is { } hit)
+			{
+				hit.IsVisible = canPress;
+			}
+		}
+	}
+
+	/// <summary>Re-places the same buttons in the shape's columns with its height, gap, flag and name size.</summary>
+	public void Place(OnboardingShape shape)
+	{
+		int columns = OnboardingLayout.LanguageColumns(shape);
+		ColumnDefinitions = [.. Enumerable.Range(0, columns).Select(_ => new ColumnDefinition(GridLength.Star))];
+		RowDefinitions = [.. Enumerable.Range(0, OnboardingLayout.RowsFor(_cells.Count, columns)).Select(_ => new RowDefinition(GridLength.Auto))];
+		ColumnSpacing = RowSpacing = OnboardingLayout.LanguageGap(shape);
+		Padding = new Thickness(0, 0, 0, EdgeDepth); // the last row's edge is inside the scroll area
+		for (int i = 0; i < _cells.Count; i++)
+		{
+			GridCell place = OnboardingLayout.CellOf(i, columns);
+			SetRow((BindableObject)_cells[i].Root, place.Row); // the cast picks the static setter over Grid's own IView one
+			SetColumn((BindableObject)_cells[i].Root, place.Column);
+			_cells[i].Root.HeightRequest = OnboardingLayout.LanguageButtonHeight(shape);
+			_cells[i].Name.FontSize = shape.Mode == OnboardingMode.Centred ? NameTabletSize : NameSize;
+			PlaceFlag(_cells[i], OnboardingLayout.FlagSize(shape));
+		}
+	}
+
+	private static void PlaceFlag(LanguageCell cell, double size)
+	{
+		if (cell.Row.Children.OfType<FlagRing>().FirstOrDefault() is { } old)
+		{
+			if (old.WidthRequest == size)
+			{
+				return;
+			}
+
+			cell.Row.Children.Remove(old);
+		}
+
+		cell.Row.Add(new FlagRing(cell.Code, size, FlagRingThickness, FlagRingColour), 0, 0);
+	}
+
+	/// <summary>Presses the button that has the keyboard focus (Space on the Windows head); false when none has it.</summary>
+	public bool PressFocused()
+	{
+		if (_cells.FirstOrDefault(cell => cell.Hit is { IsFocused: true }) is not { } focused)
+		{
+			return false;
+		}
+
+		_pressed(focused.Code);
+		return true;
 	}
 }

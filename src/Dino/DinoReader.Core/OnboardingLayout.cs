@@ -147,40 +147,76 @@ public static class OnboardingLayout
     public static int LanguageColumns(OnboardingShape shape) =>
         shape.Split && shape.Family == OnboardingFamily.PhoneLandscape ? 3 : 2;
 
-    /// <summary>A language button's height: 52 (48 on the iPhone 8), 46 on a phone held sideways, 64 on the wide panes.</summary>
+    /// <summary>
+    /// The shape of the two language steps (Slice 701, boards i8, px and pad): a touch tablet is one centred column (<see cref="LanguagesColumn"/>), every other window is <see cref="Shape(double, double, bool, bool, FoldScreen, FoldGutter?)"/>,
+    /// so Windows and the foldables keep their two panes.
+    /// </summary>
+    public static OnboardingShape LanguagesShape(double width, double height, bool windows, FoldScreen screen, FoldGutter? fold)
+    {
+        OnboardingShape shape = Shape(width, height, windows, intro: false, screen, fold);
+        bool tablet = shape.Family is OnboardingFamily.TabletPortrait or OnboardingFamily.TabletLandscape;
+        return tablet && !screen.IsFoldable ? new OnboardingShape(OnboardingMode.Centred, shape.Family, 0, false) : shape;
+    }
+
+    /// <summary>The centred column of the language steps on a tablet (boards pad_O1, pad_O2), and the page's padding above and below it.</summary>
+    public const double LanguagesColumn = 600;
+
+    public const double LanguagesColumnTop = 40;
+    public const double LanguagesColumnBottom = 60;
+
+    // The heading, the bar and their gaps of a language step; with a foot also its line and the button. A little over the drawn heights, so text a size larger still fits.
+    private const double LanguagesHeadRoom = 140;
+    private const double LanguagesFootRoom = 160;
+
+    /// <summary>
+    /// Whether a centred language step fits the window with its whole list shown, so the column can stand in the middle; when it does not (an iPad held sideways) the column fills the height and the list scrolls.
+    /// <paramref name="foot"/> is true for the step with a line of text and a Continue.
+    /// </summary>
+    public static bool LanguagesFit(double height, OnboardingShape shape, int languages, bool foot)
+    {
+        int rows = RowsFor(languages, LanguageColumns(shape));
+        double list = (rows * (LanguageButtonHeight(shape) + LanguageGap(shape))) - LanguageGap(shape);
+        return list + LanguagesHeadRoom + (foot ? LanguagesFootRoom : 0) <= height - LanguagesColumnTop - LanguagesColumnBottom;
+    }
+
+    /// <summary>A language button's height (boards i8, px, pad): 50 (44 on the iPhone 8), 56 on a tablet, 46 on a phone held sideways, 64 on the wide panes.</summary>
     public static double LanguageButtonHeight(OnboardingShape shape) => shape switch
     {
-        { Split: false, Compact: true } => 48,
-        { Split: false } => 52,
+        { Mode: OnboardingMode.Centred } => 56,
+        { Split: false, Compact: true } => 44,
+        { Split: false } => 50,
         { Family: OnboardingFamily.PhoneLandscape } => 46,
         _ => 64,
     };
 
-    /// <summary>The flag in a language button: 28 round stacked, 24 on a phone held sideways, 34 on the wide panes.</summary>
+    /// <summary>The space between two language buttons, both ways: 8 (6 on the iPhone 8), 10 on a tablet, 12 on the wide panes.</summary>
+    public static double LanguageGap(OnboardingShape shape) => shape switch
+    {
+        { Mode: OnboardingMode.Centred } => 10,
+        { Split: false, Compact: true } => 6,
+        { Split: false } or { Family: OnboardingFamily.PhoneLandscape } => 8,
+        _ => 12,
+    };
+
+    /// <summary>The flag in a language button: 28 round (26 on the iPhone 8), 24 on a phone held sideways, 34 on the wide panes.</summary>
     public static double FlagSize(OnboardingShape shape) => shape switch
     {
+        { Split: false, Compact: true } => 26,
         { Split: false } => 28,
         { Family: OnboardingFamily.PhoneLandscape } => 24,
         _ => 34,
     };
 
-    /// <summary>Book columns in the first-books picker (frames O2, OL2, OT2, OW2): 2 stacked, 4 on a phone held sideways, 2 on a tablet held upright, 3 on the wide panes.</summary>
-    public static int BookColumns(OnboardingShape shape) => shape switch
+    /// <summary>The heading of a language step: 28 (24 on the iPhone 8), 34 on a tablet, and the panes' sizes as before.</summary>
+    public static double LanguagesHeading(OnboardingShape shape) => shape switch
     {
-        { Split: false } => 2,
-        { Family: OnboardingFamily.PhoneLandscape } => 4,
-        { Family: OnboardingFamily.TabletPortrait } => 2,
-        _ => 3,
+        { Mode: OnboardingMode.Centred } => 34,
+        { Split: false, Compact: true } => 24,
+        { Split: false } => 28,
+        { Family: OnboardingFamily.PhoneLandscape } => 21,
+        { Family: OnboardingFamily.Windows } => 30,
+        _ => 36,
     };
-
-    /// <summary>The store tags show on every shape but a phone held sideways (frame OL2).</summary>
-    public static bool TagsShown(OnboardingShape shape) => !(shape.Split && shape.Family == OnboardingFamily.PhoneLandscape);
-
-    /// <summary>The picked count sits beside Continue on the iPhone 8 and in every two-pane shape; above it on a normal phone (frames O2, O2-8, OL2, OW2).</summary>
-    public static bool CountBesideContinue(OnboardingShape shape) => shape.Split || shape.Compact;
-
-    /// <summary>The heading and line of the book picker join the back row on the iPhone 8, and use the shorter line.</summary>
-    public static bool ShortBooksLine(OnboardingShape shape) => shape.Compact;
 
     /// <summary>The main coral button's size: 56 high, full width stacked; 50 high and 220 wide beside the panes, 52 high and 260 wide on Windows.</summary>
     public static (double Width, double Height) ContinueSize(OnboardingShape shape) => shape switch

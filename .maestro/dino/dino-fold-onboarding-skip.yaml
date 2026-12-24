@@ -1,7 +1,7 @@
-# Slice 403 item 8 + Slice 418 decision 2: first run on a foldable's inner screen (open book) with no skip-first-run: the language page, story languages, books and listen steps, then "Skip this step" on the voice intro ends setup on the shelf.
+# Slice 403 item 8 + Slice 418 decision 2: first run on a foldable's inner screen (open book) with no skip-first-run: the language page, story languages and the listen step, then "Skip this step" on the voice intro ends setup on the shelf. The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out).
 # Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420, or `new-avd.ps1 -Fold RTST_Fold8-inner`); the fold comes from the Debug `fold-state` hook.
 # Fails if the open-book onboarding hides or breaks the Skip link or any step before it (the voice intro, the skip link and the shelf are all asserted).
-# expect-log: HOOK test-store ok ok
+# expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: HOOK fold-state ok fold8-inner
 # expect-log: [Onboarding] route voice done tried=False
 appId: uk.sirous.dinoreader.dbg
@@ -13,8 +13,8 @@ name: First run on a foldable's inner screen, Skip this step ends on the shelf
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
+      cmd: import-test-book
+      id: three-little-pigs
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -29,7 +29,7 @@ name: First run on a foldable's inner screen, Skip this step ends on the shelf
       id: FirstRunLanguage
     timeout: 15000
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
@@ -41,16 +41,6 @@ name: First run on a foldable's inner screen, Skip this step ends on the shelf
     timeout: 15000
 - tapOn:
     id: OnboardingLanguagesContinue
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: FirstBooksPicker
-    timeout: 30000
-- tapOn:
-    id: FirstBookCard-1
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:

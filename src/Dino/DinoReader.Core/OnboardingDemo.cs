@@ -62,27 +62,31 @@ public static class OnboardingDemo
 
 }
 
-/// <summary>The steps of the first run (Slice 362; Slice 418 removed the corner tour): the step bar's segments, in order. The notifications step (Slice 629) is there only where push is available.</summary>
+/// <summary>
+/// The steps of the first run (Slice 362; Slice 418 removed the corner tour, Slice 701 the books step): the step bar's segments, in order. The notifications step (Slice 629) is there only where push is available.
+/// The numbers are what installs have saved, so a removed step never moves another: 2 was the books step, 5 the corner tour.
+/// </summary>
 public enum OnboardingStep
 {
-    Language,
-    StoryLanguages,
-    Books,
-    Listen,
-    Voice,
-
-    /// <summary>Saved as 6: the value 5 was the removed corner tour step.</summary>
+    Language = 0,
+    StoryLanguages = 1,
+    Listen = 3,
+    Voice = 4,
     Notifications = 6,
 }
 
 /// <summary>Pure rules of the onboarding path: the step bar, the usage names and what comes after which step.</summary>
 public static class OnboardingFlow
 {
-    /// <summary>The bar has one segment per step the install really has: the notifications step counts only where push is available.</summary>
-    public static int Count(bool withNotifications) => Enum.GetValues<OnboardingStep>().Length - (withNotifications ? 0 : 1);
+    // The path in order. The saved numbers have gaps (removed steps), so the place in this list, never the number, says where a step is.
+    private static readonly OnboardingStep[] Path =
+        [OnboardingStep.Language, OnboardingStep.StoryLanguages, OnboardingStep.Listen, OnboardingStep.Voice, OnboardingStep.Notifications];
 
-    /// <summary>"Step {0}" of the label: counted from 1.</summary>
-    public static int NumberOf(OnboardingStep step) => step == OnboardingStep.Notifications ? Count(withNotifications: true) : (int)step + 1;
+    /// <summary>The bar has one segment per step the install really has: the notifications step counts only where push is available.</summary>
+    public static int Count(bool withNotifications) => Path.Length - (withNotifications ? 0 : 1);
+
+    /// <summary>"Step {0}" of the bar's screen-reader text: counted from 1.</summary>
+    public static int NumberOf(OnboardingStep step) => Array.IndexOf(Path, step) + 1;
 
     /// <summary>How many segments are filled when <paramref name="current"/> shows: the current one and every one before it.</summary>
     public static int FilledAt(OnboardingStep current) => NumberOf(current);
@@ -92,31 +96,34 @@ public static class OnboardingFlow
     {
         OnboardingStep.Language => IntroSteps.Language,
         OnboardingStep.StoryLanguages => IntroSteps.StoryLanguages,
-        OnboardingStep.Books => IntroSteps.Books,
         OnboardingStep.Listen => IntroSteps.Listen,
         OnboardingStep.Voice => IntroSteps.Voice,
         _ => IntroSteps.Notifications,
     };
 
     /// <summary>The step after <paramref name="step"/>, or null after the last.</summary>
-    public static OnboardingStep? After(OnboardingStep step, bool withNotifications) => step switch
-    {
-        OnboardingStep.Voice => withNotifications ? OnboardingStep.Notifications : null,
-        OnboardingStep.Notifications => null,
-        _ => step + 1,
-    };
+    public static OnboardingStep? After(OnboardingStep step, bool withNotifications) =>
+        NumberOf(step) < Count(withNotifications) ? Path[NumberOf(step)] : null;
 
     /// <summary>Whether the usage count says <paramref name="step"/> was tried. The notifications step is a yes or a no about the family,
     /// so it counts the same for either answer.</summary>
     public static bool CountedAsTried(OnboardingStep step, bool tried) => step == OnboardingStep.Notifications || tried;
 
     /// <summary>
-    /// A saved step made valid. Steps 1 to 3 are held by the language and book gates (<see cref="OnboardingStep.Listen"/> is the first one saved); a value outside the steps, or one before the listen step, means onboarding is not
-    /// running (null), so an old install never lands in the middle of a path it did not start. The old corner step (stored 5, removed by Slice 418) was the last one: it resumes at the next existing step, which
-    /// is none, so setup is over (<see cref="OldCornerStep"/>).
+    /// A saved step made valid. The two language steps are held by their gates (<see cref="OnboardingStep.Listen"/> is the first one saved); a value outside the steps, or one before the listen step, means onboarding is not
+    /// running (null), so an old install never lands in the middle of a path it did not start. The removed books step (stored 2, Slice 701) resumes at the listen step that followed it. The old corner step
+    /// (stored 5, removed by Slice 418) was the last one: it resumes at the next existing step, which is none, so setup is over (<see cref="OldCornerStep"/>).
     /// </summary>
-    public static OnboardingStep? Saved(int stored) =>
-        stored >= (int)OnboardingStep.Listen && stored <= (int)OnboardingStep.Voice || stored == (int)OnboardingStep.Notifications ? (OnboardingStep)stored : null;
+    public static OnboardingStep? Saved(int stored) => stored switch
+    {
+        OldBooksStep or (int)OnboardingStep.Listen => OnboardingStep.Listen,
+        (int)OnboardingStep.Voice => OnboardingStep.Voice,
+        (int)OnboardingStep.Notifications => OnboardingStep.Notifications,
+        _ => null,
+    };
+
+    /// <summary>The stored value the removed books step had (Slice 701).</summary>
+    public const int OldBooksStep = 2;
 
     /// <summary>The stored value the removed corner tour step had; an install saved on it has finished the path.</summary>
     public const int OldCornerStep = 5;

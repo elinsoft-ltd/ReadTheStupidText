@@ -1,14 +1,13 @@
-# Slice 362, Slice 418 (onboarding mock "Dino Reader 2026-11-19 One Shelf with a Lock", frames NO1 to NO8): the whole first run on a phone held upright, one family language, from the language page to the locked shelf, five steps,
-# no corner tour. Scripted only. The test store lists the Hot book (The Three Little Pigs) first and ticks it for the grown-up (Decision 3), so card 1 is the second pick and the demo page is Pigs page 13 (Pop scared, Pim calm; record Pim).
-# Shots: shot-N1-language, shot-N2-languages, shot-N3-books, shot-N4a-listen, shot-N5-voice, shot-N6a-record, shot-N6b-recorded, shot-N7-thats-you, each beside the frame it names (NO1 to NO7; the contact-sheet manifest tools/emulator/screenshot-frames.json still lists the removed tour shots and the 2026-11-13 mock: a manifest update is owed); the log markers below prove the order
+# Slice 362, Slice 418, Slice 701 part A (O1 Language, O2 Story languages): the whole first run on a phone held upright, one family language, from the language page to the locked shelf, no corner tour. Scripted only.
+# The books step is gone (Slice 701), so the launch puts The Three Little Pigs on the shelf (hook import-test-book), as a restored backup would: with a book the flow goes on to the listen step, and the demo page is Pigs page 13 (Pop scared, Pim calm; record Pim).
+# The empty shelf, which skips both and opens the Store, is onboarding-empty-shelf-store.yaml.
+# Shots: shot-N1-language, shot-N2-languages, shot-N4a-listen, shot-N5-voice, shot-N6a-record, shot-N6b-recorded, shot-N7-thats-you; the log markers below prove the order
 # (the Windows keys and the two-pane frames are tools/desktop-vm/checks/dino-onboarding.ps1). The microphone permission is granted at launch; the emulator's microphone gives silence or noise, which is enough for a file with a length.
-# Against the old first run the "Step 1 of 5" bar never shows, so this flow fails on a build from before Slice 418; onboarding-skip.yaml is the Skip this step path.
+# Against a build from before Slice 701 the heading "Choose your language" never shows, so this flow fails there; onboarding-skip.yaml is the Skip this step path.
 # layout-check
-# expect-log: HOOK test-store ok ok
+# expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: [Redesign] onboarding page=language shape=stack
 # expect-log: [Redesign] onboarding page=languages shape=stack
-# expect-log: [FirstBooks] list listed=4 ticked=1
-# expect-log: [FirstBooks] done listed=4 ticked=2 onShelf=1
 # expect-log: [Onboarding] listen enter kind=Listen page=13
 # expect-log: [Onboarding] listen page-ended continue=True
 # expect-log: [Onboarding] voice record opened lines=1
@@ -24,59 +23,49 @@ name: First run on a phone, language to the locked shelf
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
-# N1: the step bar, the new heading and line, the phone's language ticked so Continue is live at once.
+      cmd: import-test-book
+      id: three-little-pigs
+# O1: the step bar (thin segments, read out as "Step 1 of 4": a test install has no push, so the notifications step is not counted) and the heading; there is no Continue, a tap on a language saves it and moves on.
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
     timeout: 60000
-- assertVisible: "Step 1 of 5 · Language"
-- assertVisible: "Hello! Which language should Dino use?"
-- assertVisible: "For the app’s buttons and words. You can change it later in Settings."
+- assertVisible: "Step 1 of 4"
+- assertVisible: "Choose your language"
+- assertNotVisible: "Continue"
 - takeScreenshot: shot-N1-language
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 # The Slice 183 "keep downloading when locked?" sheet shows on a fresh install on some devices; dismissed when it is there.
 - tapOn:
     id: android:id/button2
     optional: true
     waitToSettleTimeoutMs: 300
-# N2: the family's languages. The app language is ticked, grey and always on; Continue is live with nothing else ticked.
+# O2: the story languages. The app language is ticked and fixed; Continue is live with nothing else ticked. Back stays here: a finished step is never opened again.
 - extendedWaitUntil:
     visible:
       id: OnboardingLanguages
     timeout: 15000
-- assertVisible: "Step 2 of 5 · Story languages"
-- assertVisible: "Which languages does your family read in?"
-- assertVisible: "Why more than one?"
+- assertVisible: "Step 2 of 4"
+- assertVisible: "Stories in"
 - assertVisible: "App language · always on"
 - takeScreenshot: shot-N2-languages
+- pressKey: back
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: OnboardingLanguages
+- assertNotVisible: "Choose your language"
 - tapOn:
     id: OnboardingLanguagesContinue
-    waitToSettleTimeoutMs: 300
-# N3: the picker; The Three Little Pigs is ticked at the start (one picked, so "Pick 1 more"), the button reads "Get these books".
-- extendedWaitUntil:
-    visible:
-      id: FirstBooksPicker
-    timeout: 30000
-- assertVisible: "Step 3 of 5 · Books"
-- assertVisible: "Pick 1 more"
-- assertVisible: "Get these books"
-- takeScreenshot: shot-N3-books
-- tapOn:
-    id: FirstBookCard-1
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
     waitToSettleTimeoutMs: 300
 # NO4: Dino reads the demo page by itself, once, in Dino's language: no language bar and no bubble, and Continue wakes when the page ends.
 - extendedWaitUntil:
     visible:
       id: OnboardingListen
     timeout: 60000
-- assertVisible: "Step 4 of 5 · Listen"
+- assertVisible: "Step 3 of 4"
 - assertVisible: "Listen to Dino read"
 - assertVisible: "Every character has its own voice, and Dino reads with feeling."
 - takeScreenshot: shot-N4a-listen
@@ -95,7 +84,7 @@ name: First run on a phone, language to the locked shelf
     visible:
       id: OnboardingVoice
     timeout: 15000
-- assertVisible: "Step 5 of 5 · Your voice"
+- assertVisible: "Step 4 of 4"
 - assertVisible: "Be the voice of a character"
 - assertVisible: "Your voice stays on this phone"
 - assertVisible: "Dino will ask for the microphone."

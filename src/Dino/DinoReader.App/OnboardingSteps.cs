@@ -10,8 +10,48 @@ namespace DinoReader;
 internal sealed record OnboardingRecordMode(string CharacterName);
 
 /// <summary>
-/// Where a new install is on the onboarding path after its books (Slice 362): the saved step, so a restart resumes at the same screen. Steps 1 to 3 are held by the language and book gates
-/// (<see cref="FirstRunState"/>, <see cref="FirstBooksGate"/>); this holds the listen, voice and corner steps. Absent means onboarding is not running: never started, or finished. The old wizard's saved step is another key, so an old install's half-done wizard never lands in the new path.
+/// The saved flags of the first run's language steps. Slice 701 took the book picker out: <see cref="Pending"/> (set until the shelf held two books) and <see cref="FirstPick"/> are only read now, for an install
+/// that updated in the middle of the old path.
+/// </summary>
+public static class FirstBooksGate
+{
+	private const string PendingKey = "dino.firstbooks.pending";
+	private const string StoryLanguagesPendingKey = "dino.firstbooks.storylanguages.pending";
+	private const string FirstPickKey = "dino.firstbooks.first";
+
+	/// <summary>True on an install that was on the removed book picker (or before it) when it updated.</summary>
+	public static bool Pending
+	{
+		get => Preferences.Default.Get(PendingKey, false);
+		set => Preferences.Default.Set(PendingKey, value);
+	}
+
+	/// <summary>True from the language pick until the story languages step's Continue has saved its pick: a kill on that step reopens it (Slice 362).</summary>
+	public static bool StoryLanguagesPending
+	{
+		get => Preferences.Default.Get(StoryLanguagesPendingKey, false);
+		set => Preferences.Default.Set(StoryLanguagesPendingKey, value);
+	}
+
+	/// <summary>The store id of the book the old picker's grown-up ticked first, or null: the listen and voice steps play it when none of the four free books is on the shelf (Slice 617).</summary>
+	public static string? FirstPick => Preferences.Default.ContainsKey(FirstPickKey) ? Preferences.Default.Get(FirstPickKey, string.Empty) : null;
+
+	/// <summary>An install killed or updated on the old book picker (Slice 701) goes on at the step after it, the listen step. The step is saved before the flag goes, so a kill in between loses nothing.</summary>
+	public static void LeaveOldPicker()
+	{
+		if (!Pending)
+		{
+			return;
+		}
+
+		OnboardingState.Begin(OnboardingStep.Listen);
+		Pending = false;
+	}
+}
+
+/// <summary>
+/// Where a new install is on the onboarding path after its languages (Slice 362): the saved step, so a restart resumes at the same screen. The two language steps are held by their gates
+/// (<see cref="FirstRunState"/>, <see cref="FirstBooksGate"/>); this holds the listen, voice and notifications steps. Absent means onboarding is not running: never started, or finished. The old wizard's saved step is another key, so an old install's half-done wizard never lands in the new path.
 /// </summary>
 internal static class OnboardingState
 {
@@ -95,20 +135,9 @@ internal static class OnboardingTryStore
 	}
 }
 
-/// <summary>The words of the onboarding steps that are not a plain string: the step's name, the privacy card's title for this device, and the copy with <c>**bold**</c> words.</summary>
+/// <summary>The words of the onboarding steps that are not a plain string: the privacy card's title for this device, and the copy with <c>**bold**</c> words.</summary>
 internal static class OnboardingText
 {
-	/// <summary>The name after "Step 3 of 5 ·" (NO1 Language, NO2 Story languages, NO3 Books, NO4 Listen, NO5 to NO7 Your voice).</summary>
-	public static string StepName(OnboardingStep step) => step switch
-	{
-		OnboardingStep.Language => AppResources.Onboarding_Step_Language,
-		OnboardingStep.StoryLanguages => AppResources.StoryLanguages_SettingsTitle,
-		OnboardingStep.Books => AppResources.Onboarding_Step_Books,
-		OnboardingStep.Listen => AppResources.Onboarding_Step_Listen,
-		OnboardingStep.Notifications => AppResources.NewBooksPush_StepName,
-		_ => AppResources.Record_YourVoice,
-	};
-
 	/// <summary>"Your voice stays on this phone / tablet / computer" (N5).</summary>
 	public static string StaysTitle() => DeviceInfo.Idiom == DeviceIdiom.Tablet ? AppResources.Onboarding_StaysTitle_Tablet
 		: DeviceInfo.Idiom == DeviceIdiom.Phone ? AppResources.Onboarding_StaysTitle_Phone
@@ -152,26 +181,24 @@ internal static class OnboardingUsage
 }
 
 /// <summary>
-/// The step bar every onboarding screen starts with (mock A): one segment per step (six where the notification step is shown, five where push is unavailable), 5 high, the done and current ones brand blue, the later ones sand, and under them "Step {0} of {1} · {2}" in 12.5 semibold.
-/// Never mirrored, like the rest of the first run.
+/// The step bar every onboarding screen starts with (Slice 701, mock Main): one segment per step (five, four where push is unavailable), 5 high, the done and current ones brand blue, the later ones sand.
+/// No label: a screen reader hears "Step {0} of {1}". Never mirrored, like the rest of the first run.
 /// </summary>
-internal sealed class OnboardingStepBar : VerticalStackLayout
+internal sealed class OnboardingStepBar : Grid
 {
 	private const double SegmentHeight = 5;
 	private const double SegmentGap = 5;
 	private const double SegmentCorner = 3;
-	private const double LabelSize = 12.5;
 	private const string LaterFill = "#e6e0d4";
 
 	public OnboardingStepBar(OnboardingStep step)
 	{
-		Spacing = 6;
+		ColumnSpacing = SegmentGap;
 		FlowDirection = FlowDirection.LeftToRight;
-		var segments = new Grid { ColumnSpacing = SegmentGap };
 		int count = OnboardingFlow.Count(NewBooksPushController.Available); // a step that cannot show is left out, not counted (Slice 629 decision 5)
 		for (int i = 0; i < count; i++)
 		{
-			segments.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+			ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 			bool filled = i < OnboardingFlow.FilledAt(step);
 			var segment = new Border
 			{
@@ -180,15 +207,10 @@ internal sealed class OnboardingStepBar : VerticalStackLayout
 				StrokeShape = new RoundRectangle { CornerRadius = SegmentCorner },
 				BackgroundColor = filled ? DinoTokens.Get(DinoTokens.Brand) : Color.FromArgb(LaterFill),
 			};
-			segments.Add(segment, i, 0);
+			this.Add(segment, i, 0);
 		}
 
-		string text = AppResources.Format(AppResources.Onboarding_StepOf, OnboardingFlow.NumberOf(step), count, OnboardingText.StepName(step));
-		var label = new Label { Text = text, FontSize = LabelSize, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Body), FontFamily = DinoFonts.Ui };
-		OwnScript.InOwnScriptAligned(label);
-		SemanticProperties.SetDescription(label, text);
-		Children.Add(segments);
-		Children.Add(label);
+		SemanticProperties.SetDescription(this, AppResources.Format(AppResources.Onboarding_StepOf, OnboardingFlow.NumberOf(step), count));
 		AutomationId = "OnboardingStepBar";
 	}
 }

@@ -46,8 +46,8 @@ public class OnboardingShapeTests
     }
 
     [Theory]
-    [InlineData(393, 852, 2, 52, 28)]
-    [InlineData(375, 667, 2, 48, 28)]
+    [InlineData(393, 852, 2, 50, 28)]
+    [InlineData(375, 667, 2, 44, 26)]
     [InlineData(852, 393, 3, 46, 24)]
     [InlineData(1180, 820, 2, 64, 34)]
     [InlineData(820, 1180, 2, 64, 34)]
@@ -68,26 +68,33 @@ public class OnboardingShapeTests
     }
 
     [Theory]
-    [InlineData(393, 852, false, 2, true, false)]
-    [InlineData(375, 667, false, 2, true, true)]
-    [InlineData(852, 393, false, 4, false, true)]
-    [InlineData(820, 1180, false, 2, true, true)]
-    [InlineData(1180, 820, false, 3, true, true)]
-    [InlineData(1100, 760, true, 3, true, true)]
-    public void The_book_picker_follows_the_frames(double w, double h, bool windows, int columns, bool tags, bool countBeside)
+    [InlineData(820, 1180, false, OnboardingMode.Centred, 34, 10, 56)] // Slice 701, boards pad_O1 and pad_O2
+    [InlineData(1180, 820, false, OnboardingMode.Centred, 34, 10, 56)]
+    [InlineData(393, 852, false, OnboardingMode.Stack, 28, 8, 50)] // px_O1
+    [InlineData(375, 667, false, OnboardingMode.Stack, 24, 6, 44)] // i8_O1
+    [InlineData(852, 393, false, OnboardingMode.Split, 21, 8, 46)]
+    [InlineData(1100, 760, true, OnboardingMode.Split, 30, 12, 64)]
+    public void The_language_steps_are_one_centred_column_on_a_tablet_only(double w, double h, bool windows, OnboardingMode mode, double heading, double gap, double height)
     {
-        OnboardingShape shape = OnboardingLayout.Shape(w, h, windows, intro: false);
-        Assert.Equal(columns, OnboardingLayout.BookColumns(shape));
-        Assert.Equal(tags, OnboardingLayout.TagsShown(shape));
-        Assert.Equal(countBeside, OnboardingLayout.CountBesideContinue(shape));
+        OnboardingShape shape = OnboardingLayout.LanguagesShape(w, h, windows, FoldScreen.None, null);
+
+        Assert.Equal(mode, shape.Mode);
+        Assert.Equal(heading, OnboardingLayout.LanguagesHeading(shape));
+        Assert.Equal(gap, OnboardingLayout.LanguageGap(shape));
+        Assert.Equal(height, OnboardingLayout.LanguageButtonHeight(shape));
+        Assert.Equal(mode == OnboardingMode.Split ? OnboardingLayout.Shape(w, h, windows, intro: false).LeftPane : 0, shape.LeftPane);
     }
 
-    [Fact]
-    public void Only_the_iphone_8_page_uses_the_shorter_books_line()
+    [Theory]
+    [InlineData(1180, false, true)] // an iPad held upright shows the whole list in the middle of the page
+    [InlineData(1180, true, true)]
+    [InlineData(820, false, false)] // held sideways the column fills the height and the list scrolls inside it
+    [InlineData(820, true, false)]
+    public void A_tablet_centres_a_language_step_only_when_the_whole_list_fits(double height, bool foot, bool fits)
     {
-        Assert.True(OnboardingLayout.ShortBooksLine(Phone(375, 667)));
-        Assert.False(OnboardingLayout.ShortBooksLine(Phone(393, 852)));
-        Assert.False(OnboardingLayout.ShortBooksLine(Phone(852, 393)));
+        OnboardingShape shape = OnboardingLayout.LanguagesShape(height > 1000 ? 820 : 1180, height, windows: false, FoldScreen.None, null);
+
+        Assert.Equal(fits, OnboardingLayout.LanguagesFit(height, shape, UiLanguage.Supported.Count, foot));
     }
 
     [Theory]

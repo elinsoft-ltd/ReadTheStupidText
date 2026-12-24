@@ -90,30 +90,11 @@
   <data name="Backup_Failed" xml:space="preserve"><value>پشتیبان‌گیری انجام نشد. دوباره امتحان کنید.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>برای بازیابی بسیار بزرگ است</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>افزودن {0} به پشتیبان ممکن نبود.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>سلام! داینو از چه زبانی استفاده کند؟</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>برای دکمه‌ها و واژه‌های برنامه. بعداً می‌توانید آن را در تنظیمات عوض کنید.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>ادامه</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>اولین کتاب‌هایتان را انتخاب کنید</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>دست‌کم دو کتاب انتخاب کنید. هر وقت خواستید می‌توانید کتاب‌های بیشتری از فروشگاه بگیرید.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>دست‌کم دو کتاب انتخاب کنید. بیشتر در فروشگاه، هر وقت خواستید.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>برای شروع 2 کتاب انتخاب کنید</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>1 کتاب دیگر انتخاب کنید</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} انتخاب شد · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} انتخاب شد</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>در حال گرفتن کتاب‌هایتان…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>کتاب {0} از {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>برای انتخاب اولین کتاب‌هایتان به اینترنت وصل شوید</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>مرحلهٔ {0} از {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>زبان</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>کتاب‌ها</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>گوش دادن</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>خانوادهٔ شما به چه زبان‌هایی می‌خواند؟</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} همیشه روشن است. زبان‌های دیگری را که فرزندتان می‌شنود اضافه کنید.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} همیشه روشن است.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>چرا بیش از یکی؟</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>بسیاری از کودکان در خانه یک زبان می‌شنوند و در مدرسه یا پیش پدربزرگ و مادربزرگ زبانی دیگر. هر کتاب به هر زبانی که انتخاب کنید خوانده می‌شود و فرزندتان می‌تواند در هر صفحه زبان را عوض کند. تا سه زبان انتخاب کنید.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>زبان خود را انتخاب کنید</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>مرحلهٔ {0} از {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>قصه‌ها به زبان</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} همیشه روشن است. اگر دوزبانه هستید و می‌خواهید قصه‌ها را به زبان‌های مختلف بخوانید، تا ۲ زبان دیگر انتخاب کنید.</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>زبان برنامه · همیشه روشن</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>این کتاب‌ها را بگیرید</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>به خواندن داینو گوش دهید</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>هر شخصیت صدای خودش را دارد و داینو با احساس می‌خواند.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>این مرحله را رد کنید</value></data>
@@ -134,11 +115,6 @@
   <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · صدای شما</value></data>
   <data name="Onboarding_PlayAgain" xml:space="preserve"><value>دوباره پخش کن</value></data>
   <data name="Tour_StartReading" xml:space="preserve"><value>شروع خواندن</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino پیش از شروع به دو کتاب نیاز دارد. وای‌فای یا داده همراه را روشن کنید و دوباره تلاش کنید.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>بارگیری کتاب‌ها کامل نشد</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>فهرست را پیش از آماده شدن متوقف کردید. برای انتخاب نخستین کتاب‌هایتان «دوباره تلاش کن» را بزنید.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>نتوانستیم کتاب‌ها را بارگیری کنیم</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>مشکل از سمت ما بود، نه از اتصال شما. کمی صبر کنید و دوباره تلاش کنید.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} از {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>حالت بزرگسال</value></data>
   <data name="Language_Title" xml:space="preserve"><value>زبان</value></data>
@@ -331,7 +307,6 @@
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>بعدی</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>در حال ترجمه…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>در انتظار اینترنت</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>در حال ذخیره…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>در حال آماده‌سازی کتاب…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>در حال پشتیبان‌گیری از کتاب‌ها…</value></data>
