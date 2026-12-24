@@ -1,7 +1,7 @@
 ### Slice 726 — A changed tools or flow file runs only the test groups that read it
 **Product:** Shared
 
-*In progress: part A built and merged as PR #2464 (97739faf5), C1 as PR #2462 (cea4433d3) and part B as PR #2466 (b72e8337f), 2026-12-24; part C (C2 to C4) built and merged as PR #2474 (e6195e80d), 2026-12-24; part D built 2026-12-24 (PR #2467).*
+*Built 2026-12-24, all parts merged: A as PR #2464 (97739faf5), B as PR #2466 (b72e8337f), C1 as PR #2462 (cea4433d3), C2 to C4 as PR #2474 (e6195e80d), D as PR #2467 (184423538). Test tooling only, no device check.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). Priority 9 in `night-priorities.json` (owner, 2026-12-24: "if that is the case, give them pririty 9"; it was 8).*
 
@@ -256,7 +256,7 @@ Left open (small, not fixed):
 - When GitHub cannot be read or there is no open PR, everything still runs on the PC, and `dino-tests` plus the area groups run the same tests twice (needs a change in ClaudeSkills `test-map.mjs`).
 - `tools-node` was already marked, but 3 content-store read-only tests skip on the GitHub runner (it runs as administrator).
 
-**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** a new test group gets a `github` mark when a GitHub job runs all of its tests on every file that picks it; a test GitHub skips needs a job that runs it before the group is marked. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
+**For CLAUDE.md (lifted 2026-12-24), `tests/CLAUDE.md`:** a new test group gets a `github` mark when a GitHub job runs all of its tests on every file that picks it; a test GitHub skips needs a job that runs it before the group is marked. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
 **Verification**
 
@@ -265,9 +265,9 @@ Left open (small, not fixed):
 - Part C: the two made-up files of C4.
 - The pull request of each part shows GitHub's `selftests (powershell)` and `selftests (pwsh)` jobs running and passing.
 
-**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each.
+**For CLAUDE.md (lifted 2026-12-24), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each.
 
-**For CLAUDE.md (index pass), `.github/CLAUDE.md`:** replace "A file the list does not know picks every non-manual group." (line 140) with: a file the list does not know picks no group: `pick` exits 1 naming it, so `select` goes red (its jobs then run, fail closed) and so does the `scope` step of `tools-selftests.yml` (its self-test jobs do not start); a new file gets its line in the same change. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
+**For CLAUDE.md (lifted 2026-12-24), `.github/CLAUDE.md`:** replace "A file the list does not know picks every non-manual group." (line 140) with: a file the list does not know picks no group: `pick` exits 1 naming it, so `select` goes red (its jobs then run, fail closed) and so does the `scope` step of `tools-selftests.yml` (its self-test jobs do not start); a new file gets its line in the same change. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
 **For CLAUDE.md (lifted 2026-12-24), `.github/CLAUDE.md`, paragraph "Tool self-tests (Slice 212)":** the PC self-tests are now 20 groups (`scan` added, holding the three self-tests that read every script under `tools/`; a new self-test of that kind goes there); a changed file picks the `-pwsh` groups only; the `-powershell` ones run on GitHub, or on the PC with `test-map.mjs run --group <name>`. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
@@ -302,15 +302,7 @@ Left open (small, not fixed):
 
 #### Small review findings (not fixed)
 
-- .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
-- .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
-- .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
-- tools/test-targets.ps1:15 the help still says a tools change gets `tools-node` and `tools-selftests`, untrue for narrowed paths (reviews/s726b-high.md #4)
-- .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
-- .github/workflows/tools-selftests.yml:91 `scope` never sees a renamed file's old name; pre-existing; if ClaudeSkills fixes finding 2, add `--no-renames` here (reviews/s726c-medium.md #3)
-- tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:27 the guard matches file names, not classes, and knows only three markers (reviews/s726d-high.md #3)
-- .claude/test-map.json:198 a change to `dinoreader.yml` alone does not pick the guard that reads it (reviews/s726d-high.md #4)
-- .github/scripts/test-map-selftests.test.mjs:17 missing space after a comma in `NOT_REPRODUCED` (reviews/s726d-check.md #2)
+- 9 lines, moved to docs/plan/small-findings.md
 
 **Part D.** Findings file `D:/ReadTheStupidText-worktrees/reviews/s726d-high.md`: 2 important fixed, 2 small not fixed. Check pass `D:/ReadTheStupidText-worktrees/reviews/s726d-check.md`: 1 important fixed, 1 small not fixed.
 
