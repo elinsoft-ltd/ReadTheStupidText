@@ -66,3 +66,40 @@ public sealed class RollingFileSystemLog(Func<RollingLogFile?> file) : ISystemLo
         }
     }
 }
+
+/// <summary>
+/// A system log whose lines also feed the crash report (Slice 720b, Windows): <paramref name="local"/> keeps the full line on the PC, <paramref name="report"/>
+/// gets the message without quoted text and file paths (<see cref="LogLineFormatter.ScrubMessage"/>), since a path there holds the person's user name.
+/// The exception goes to both unchanged; <see cref="RollingFileSystemLog"/> scrubs its message itself.
+/// </summary>
+/// <param name="local">The log that stays on the device.</param>
+/// <param name="report">The log whose tail goes out with a crash report.</param>
+public class ReportedSystemLog(ISystemLog local, ISystemLog report) : ISystemLog
+{
+    public void Info(string message, int? activityId = null)
+    {
+        local.Info(message, activityId);
+        report.Info(Scrub(message), activityId);
+    }
+
+    public void Debug(string message, int? activityId = null)
+    {
+        local.Debug(message, activityId);
+        report.Debug(Scrub(message), activityId);
+    }
+
+    public void Warning(string message, int? activityId = null, Exception? error = null)
+    {
+        local.Warning(message, activityId, error);
+        report.Warning(Scrub(message), activityId, error);
+    }
+
+    public void Error(string message, int? activityId = null, Exception? error = null)
+    {
+        local.Error(message, activityId, error);
+        report.Error(Scrub(message), activityId, error);
+    }
+
+    // The whole line's cap, not an exception message's: the app's own lines hold measurements that run past that.
+    private static string Scrub(string message) => LogLineFormatter.ScrubMessage(message, LogLineFormatter.MaxLineChars);
+}
