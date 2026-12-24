@@ -1,7 +1,7 @@
 # Slice 728 — Do more with fewer GitHub Mac jobs
 **Product:** Dino
 
-*In progress: part D (Watch the number) built 2026-12-24, not merged. Planned the same day (new, then rewritten after the owner's decision).*
+*In progress: part C built 2026-12-24 (PR #2484), not merged; part D is merged (PR #2487). Parts A and B planned.*
 
 **Settled (owner, 2026-12-24, about buying a Mac mini or renting Macs):** "I am not rich enough to do that! we should do with github's free ones." No paid Mac service and no Mac purchase (a second service such as Codemagic, Namespace, paid Xcode Cloud or larger runners was considered and refused).
 
@@ -9,11 +9,11 @@
 
 Not this slice: the automatic retry ([Slice 633](633-small-tooling-and-cleanup-followups.md) item 18), the TestFlight upload without a Mac ([Slice 710](710-dino-testflight-upload-without-a-mac.md)), the Duo runs themselves ([Slice 444](444-dino-iphone-duo-store-screenshots-and-preview.md)).
 
-**Untried:** one `dinoreader-ios-sim` build of a throwaway branch holding several unmerged branches, carrying each branch's flows; and a `ready_for_review` run as the only iOS build of a pull request.
+**Untried:** one `dinoreader-ios-sim` build of a throwaway branch holding several unmerged branches, carrying each branch's flows. A `ready_for_review` run as the only iOS build of a pull request is now tried (part C, see its notes).
 
 **Analytics:** none: CI tooling only, nothing a user sees changes.
 
-**Touches:** `tools/dino/ios-queue/queue.mjs` (new) (over 20 lines), `tools/dino/ios-queue/queue.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `.github/scripts/pr-gate.test.mjs` (under 20 lines), `.github/scripts/mac-minutes.mjs` (new) (over 20 lines), `.github/scripts/mac-minutes.test.mjs` (new) (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Touches:** `tools/dino/ios-queue/queue.mjs` (new) (over 20 lines), `tools/dino/ios-queue/queue.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/mac-minutes.mjs` (new) (over 20 lines), `.github/scripts/mac-minutes.test.mjs` (new) (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 
 **Migrations:** none
 
@@ -45,11 +45,29 @@ Each part reports a measured before and after. No saving is promised before it i
 - [ ] **B3.** Reusing the built app saves at most the build's 2 minutes, and the Actions cache is nearly full (9.7 of 10 GB, mostly Windows NuGet): build nothing for it unless B1 shows a build far longer than that. No Actions artifacts either way (zero-artifacts rule).
 
 **C. Draft pull requests stop building on the Mac**
-**Touches, part C:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `.github/scripts/pr-gate.test.mjs` (under 20 lines)
+**Touches, part C:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **C1.** `dinoreader-ios` skips a draft and runs on `ready_for_review` (release calls unchanged). `pr-gate` counts a skipped job as passed and does not run on `ready_for_review` today, so it gets that event too: otherwise the draft's green `all-checks` would let a merge happen before the iOS build.
-- [ ] **C2.** Show it on the part's own pull request: no Mac job while draft; on ready the iOS job starts and `all-checks` waits for it; a failing build blocks. Report `dinoreader-ios` runs per merged pull request before and after.
+- [x] **C1.** `dinoreader-ios` skips a draft and runs on `ready_for_review` (release calls unchanged). `pr-gate` counts a skipped job as passed and does not run on `ready_for_review` today, so it gets that event too: otherwise the draft's green `all-checks` would let a merge happen before the iOS build.
+- [x] **C2.** Show it on the part's own pull request: no Mac job while draft; on ready the iOS job starts and `all-checks` waits for it; a failing build blocks. Report `dinoreader-ios` runs per merged pull request before and after.
+
+*Built (part C, 2026-12-24):* `dinoreader-ios` skips its job on a draft and runs on `ready_for_review`; release calls are unchanged. `pr-gate` also runs on `ready_for_review`.
+
+*Changed while building:* marking a PR ready cancels the draft's older run, and `pr-gate.mjs` would have counted that cancelled run as a failure. It now ignores a `cancelled` pull request run when a newer run of the same workflow and branch exists that is itself neither skipped nor cancelled. A failed run always counts. `ship-targets.test.mjs` accepts exactly the new `types` line. Known limit, the same as before this change: two cancelled runs that left no check run at all still pass.
+
+*Shown on PR #2484 (C2), all times UTC 2026-12-24:*
+
+- Draft: `dinoreader-ios` run 51653821021 skipped, no runner, and `all-checks` green (pr-gate run 51653820998). The same on the draft's next push (51655345190 and 51655344940).
+- Ready at 19:50:41 with a temporary step that fails on purpose: new runs 51656193744 (`dinoreader-ios`) and 51656193749 (`pr-gate`) were created 4 seconds later. `all-checks` waited for the iOS build and the PR read BLOCKED at all six reads between 19:51:03 and 19:52:53.
+- The iOS job waited about 15 minutes for a Mac, then failed at the temporary step; `all-checks`, the one check `main` requires, failed at 20:17:07 with "Failed checks (stood 10 minutes, nothing running): build: failure". After that the PR read DIRTY because of a docs conflict with `main`, so the merge state itself was not read as blocked by the failure; the failed required check is the evidence. The temporary step was reverted.
+
+*Before number:* 49 `pull_request` runs of `dinoreader-ios` from 00:00 to 19:28 UTC on 2026-12-24 (ids 51475643358 to 51652816552: 34 success, 8 failure, 6 cancelled, 1 in progress). 42 of them belong to the 10 PRs merged by then: 4.2 runs per merged PR. About 415 minutes in all, approximate (run start to last update).
+
+*Watch:* the after number needs about a week of merged PRs. Count only runs whose job really ran (a skipped draft run uses no Mac) per merged PR and compare with 4.2.
+
+*Index pass, still to do for part C:* in `.github/CLAUDE.md`, the `all-checks` rule: "`dinoreader-ios` skips drafts and runs when the PR is marked ready; let the draft's `pr-gate` finish before `gh pr ready`" and "`all-checks` ignores a cancelled run that a newer real run replaced". Add the *Watch* line above to `plan.md`.
+
+*Review:* `reviews/s728c-high.md` (1 important, 3 small: 1, 2 and 4 fixed, 3 skipped), `reviews/s728c-medium.md` (clean), `reviews/s728c-check.md` (clean, after the merge of `main`).
 
 **D. Watch the number**
 **Touches, part D:** `.github/scripts/mac-minutes.mjs` (new) (over 20 lines), `.github/scripts/mac-minutes.test.mjs` (new) (under 20 lines), `.claude/test-map.json` (under 20 lines)
@@ -73,7 +91,11 @@ review read: reviews/728d-high.md findings 1/1 "A week that has not finished can
 
 #### From review
 
-- Skipped #3 (`reviews/s728c-high.md`): "The `Touches, part C` line omits `.github/scripts/pr-gate.mjs` and `.github/scripts/ship-targets.test.mjs`, which the diff changes (parallel-check reads that line)." - small and not promoted, so listed here and not fixed in this PR; at the index pass the "waits for every other check run" sentence in `.github/CLAUDE.md` should also mention superseded runs.
+- Skipped #3 (`reviews/s728c-high.md`): "The `Touches, part C` line omits `.github/scripts/pr-gate.mjs` and `.github/scripts/ship-targets.test.mjs`, which the diff changes (parallel-check reads that line)." - small and not promoted, so listed here and not fixed in this PR; at the index pass the "waits for every other check run" sentence in `.github/CLAUDE.md` should also mention superseded runs. The Touches lines were widened in this docs step.
+
+review read: reviews/s728c-high.md findings 4/4 "A newest run cancelled before it creates any check run still supersedes an older failed run"
+review read: reviews/s728c-medium.md findings 0/0 "A newer `skipped` or `cancelled` run no longer supersedes an older one"
+review read: reviews/s728c-check.md findings 0/0 "`.github/workflows/dinoreader-ios.yml` has no probe step"
 
 #### Small review findings (not fixed)
 
