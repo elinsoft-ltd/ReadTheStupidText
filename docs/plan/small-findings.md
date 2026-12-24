@@ -13,6 +13,11 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Shared/Sirous.Reading.Application/Crashes/LogLineFormatter.cs:31 an unquoted path whose user name has a space leaves one word of it; existing scrubber shared with phones (reviews/720b-check.md #2)
 - tools/desktop-vm/checks/dino-force-end.ps1:142 a failed run can leave two copies or none for later checks; opt-in check, run last (reviews/720b-check.md #5)
 - tests/Shared/Shared.Tests/Crashes/LogUserTextTests.cs:110 the guard test matches only the literal `RollingFileSystemLog.ToCurrent()`, so a writer built another way would pass it; none exists today (reviews/720b-check2.md #1)
+- tools/desktop-vm/checks/dino-store.ps1:379 `Find-LikeCards` searches by name with its own `FindAll`, which the folder rule says the dry run fails; it needs tree order (reviews/s720a-high.md #2)
+- tools/desktop-vm/checks/dino-store.ps1:213 a one-off UI Automation error while a page is drawn fails the check (reviews/s720a-check-2.md #1)
+- tools/desktop-vm/checks/dino-store.ps1:229 the grid failure message reads the grid again after the wait, so it can contradict itself (reviews/s720a-check-2.md #2)
+- tools/desktop-vm/checks/dino-store.ps1:518 later All books rounds do not confirm the opened page is the chosen book (reviews/s720a-check-2.md #3)
+- tools/desktop-vm/checks/dino-store.ps1:586 the failed round's seconds are not reported (reviews/s720a-check-2.md #4)
 
 ### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9
 

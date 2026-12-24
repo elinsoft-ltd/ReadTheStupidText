@@ -1,7 +1,7 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*In progress (2026-12-24): parts A and B are built (part B merged as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install); C, D and E are not built. Planned 2026-12-23, owner ask; no outside waits.*
+*In progress (2026-12-24): parts A and B are built and merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install); C, D and E are not built. Planned 2026-12-23, owner ask; no outside waits.*
 
 **Untried:** none of the "no audio pack" causes below has been reproduced on a device. The Windows crash on "Back to the store" after a free preview is reproduced (A1) and its fix proven on the test VM (A2). Part B's Windows crash reports have not been seen on a Microsoft Store install yet (see Not yet verified, part B).
 
@@ -197,17 +197,13 @@ Part A.
 
 #### Small review findings (not fixed) (part A)
 
-- tools/desktop-vm/checks/dino-store.ps1:379 `Find-LikeCards` searches by name with its own `FindAll`, which the folder rule says the dry run fails; it needs tree order (reviews/s720a-high.md #2)
-- tools/desktop-vm/checks/dino-store.ps1:213 a one-off UI Automation error while a page is drawn fails the check (reviews/s720a-check-2.md #1)
-- tools/desktop-vm/checks/dino-store.ps1:229 the grid failure message reads the grid again after the wait, so it can contradict itself (reviews/s720a-check-2.md #2)
-- tools/desktop-vm/checks/dino-store.ps1:518 later All books rounds do not confirm the opened page is the chosen book (reviews/s720a-check-2.md #3)
-- tools/desktop-vm/checks/dino-store.ps1:586 the failed round's seconds are not reported (reviews/s720a-check-2.md #4)
+- 5 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md (part A)
+#### For CLAUDE.md (part A, lifted 2026-12-24)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: on Windows a page pop ends inside WinUI's `Loaded` event of the page returned to, and every `await` after the pop goes on in that same call; taking views out there kills the app. Wait for the UI thread's next turn first (`PageReturnedAsync`, `Store/StorePage.Preview.cs`). (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
 
-#### For CLAUDE.md (part B)
+#### For CLAUDE.md (part B, lifted 2026-12-24)
 
 For `src/Shared/Sirous.Reading.Mobile.Shared/CLAUDE.md`:
 
@@ -223,10 +219,4 @@ For `src/Shared/Sirous.Reading.Mobile.Shared/CLAUDE.md`:
 
 #### Small review findings (not fixed) (part B)
 
-- site/dino/privacy.html:119 the list of what a report holds omits build number, memory and app state; the same gap already existed for phones (reviews/720b-high.md #2)
-- site/dino/privacy.html:126 "test devices store review tools use send none" has no check on Windows; unconfirmed whether Microsoft certification runs a Store-signed install (reviews/720b-high.md #4)
-- src/Dino/DinoReader.App/Platforms/Windows/StoreUpdater.windows.cs:62 an in-app Store update may be reported as an unclean exit; unconfirmed, needs a Store install (reviews/720b-high.md #5)
-- src/Dino/DinoReader.App/SettingsPage.cs:426 and ReportProblemPage.cs:14 stale comments, comments only; the builder also named stale comments in InstallChannel.cs and AppTrace.cs, and tools/crashes/report.mjs:127, which would label Windows unclean exits with source "play" (reviews/720b-high.md #6)
-- src/Shared/Sirous.Reading.Application/Crashes/LogLineFormatter.cs:31 an unquoted path whose user name has a space leaves one word of it; existing scrubber shared with phones (reviews/720b-check.md #2)
-- tools/desktop-vm/checks/dino-force-end.ps1:142 a failed run can leave two copies or none for later checks; opt-in check, run last (reviews/720b-check.md #5)
-- tests/Shared/Shared.Tests/Crashes/LogUserTextTests.cs:110 the guard test matches only the literal `RollingFileSystemLog.ToCurrent()`, so a writer built another way would pass it; none exists today (reviews/720b-check2.md #1)
+- 7 lines, moved to docs/plan/small-findings.md
