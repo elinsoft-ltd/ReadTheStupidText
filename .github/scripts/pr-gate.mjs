@@ -22,12 +22,40 @@ const READ_RETRY_SECONDS = 15;
 
 export const Verdict = Object.freeze({ Pending: 'pending', Pass: 'pass', Fail: 'fail' });
 
+const NOTHING_CHECKED = new Set(['skipped', 'cancelled']);
+
+/**
+ * Whether a cancelled `pull_request` run has a newer one of the same workflow and branch on the head commit that was
+ * neither skipped nor cancelled (still running counts; a re-run keeps its number). A failed, green, skipped or
+ * unfinished run is never superseded. Runs of any other event all count: two hand runs can check different things.
+ */
+const isSuperseded = (wf, workflowRuns) => wf.conclusion === 'cancelled' && wf.event === 'pull_request'
+  && wf.workflow_id != null
+  && workflowRuns.some((other) => other.workflow_id === wf.workflow_id && other.event === wf.event
+    && other.head_branch === wf.head_branch && other.run_number > wf.run_number
+    && !NOTHING_CHECKED.has(other.conclusion));
+
+/**
+ * Pure: drops the superseded cancelled runs of one head commit and their check runs (Slice 728). Marking a draft ready
+ * starts a second run on the same commit and cancels the first, and the API's `filter=latest` is per check suite, so
+ * the cancelled check runs stay listed. A check run that no superseded run owns (Cloudflare, other apps) is kept.
+ */
+export function withoutSuperseded(checkRuns, workflowRuns) {
+  const superseded = new Set(workflowRuns.filter((wf) => isSuperseded(wf, workflowRuns)));
+  const suites = new Set([...superseded].map((wf) => wf.check_suite_id).filter((id) => id != null));
+  return {
+    checkRuns: checkRuns.filter((run) => !suites.has(run.check_suite?.id)),
+    workflowRuns: workflowRuns.filter((wf) => !superseded.has(wf)),
+  };
+}
+
 /**
  * Pure: the gate's verdict from the head commit's check runs, statuses and workflow runs, leaving out its own check
- * run and its own workflow run. A workflow run that has not completed counts as still waiting even before it has
- * created any check run.
+ * run, its own workflow run and superseded runs. A workflow run that has not completed counts as still waiting even
+ * before it has created any check run. `counted` is the number of check runs the verdict looked at.
  */
-export function verdict(checkRuns, statuses, ownName, workflowRuns = [], ownRunId = '') {
+export function verdict(allCheckRuns, statuses, ownName, allWorkflowRuns = [], ownRunId = '') {
+  const { checkRuns, workflowRuns } = withoutSuperseded(allCheckRuns, allWorkflowRuns);
   const others = checkRuns.filter((run) => run.name !== ownName);
   const failed = [
     ...others.filter((run) => run.status === 'completed' && !OK_CONCLUSIONS.has(run.conclusion))
@@ -47,8 +75,9 @@ export function verdict(checkRuns, statuses, ownName, workflowRuns = [], ownRunI
     ...workflowRuns.filter((wf) => wf.status !== 'completed' && String(wf.id) !== String(ownRunId))
       .map((wf) => `${wf.name} (workflow run)`),
   ];
-  if (failed.length > 0) return { verdict: Verdict.Fail, failed, waiting };
-  return { verdict: waiting.length > 0 ? Verdict.Pending : Verdict.Pass, failed: [], waiting };
+  const counted = others.length;
+  if (failed.length > 0) return { verdict: Verdict.Fail, failed, waiting, counted };
+  return { verdict: waiting.length > 0 ? Verdict.Pending : Verdict.Pass, failed: [], waiting, counted };
 }
 
 const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
@@ -113,8 +142,7 @@ async function main([repo, sha, ownName, ownRunId]) {
     const settled = (Date.now() - started) / 1000 >= SETTLE_SECONDS;
     stable = result.verdict === Verdict.Pass && settled ? stable + 1 : 0;
     if (stable >= STABLE_POLLS) {
-      const others = runs.filter((checkRun) => checkRun.name !== ownName).length;
-      console.log(`All ${others} other check runs and ${statuses.length} statuses passed.`);
+      console.log(`All ${result.counted} other check runs and ${statuses.length} statuses passed.`);
       return;
     }
     console.log(`Waiting on: ${result.waiting.join(', ') || '(settling)'}`);

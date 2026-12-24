@@ -36,4 +36,19 @@ replace the source picture, check the outline against it (the contact sheet), ru
 | `tools/dino/promo/store/assets/images/dino-icon.png`, `tools/dino/promo/linkedin/{a-deleted-feature,b-bedtime,c-five-weeks}/assets/images/dino-icon.png` (384) | The same rounded picture, the sources the promo films and the Play feature graphic draw. |
 | `alexa/skill-package/assets/en-GB_smallIcon.png`, `en-US_smallIcon.png` (108), `en-GB_largeIcon.png`, `en-US_largeIcon.png` (512) | The full picture, square, opaque, PNG: the sizes Amazon's skill manifest asks for. The en-GB and en-US files are the same bytes; `skill.json` and the subscription products point at them (Slice 569). |
 
+## Sonos logos (Slice 716)
+
+`make-sonos-logos.mjs` makes every file in `docs/design/dino-reader/sonos/` (service logos, badge, full logo, support banner) from the same
+source picture and `dino-mask.svg`; upload them by hand in the Sonos portal.
+
+```
+npm ci && (cd tools/dino/icon && npm ci)     # sharp, and imagetracerjs (public domain) for the SVGs
+node tools/dino/icon/make-sonos-logos.mjs [--sheet <file.png>]   # a second run changes nothing
+node --test tools/dino/icon/sonos-logos.test.mjs   # sizes, no transparency, plain SVG 1.1 shapes only, under 150 KB
+```
+
+The PNGs are the real art and the colour SVGs a flat-colour trace of it; the white one-colour dino is drawn in the script (`INK`). The app's
+name in `full-logo.svg` and `support-banner.svg` comes from `tools/dino/wordmark/make-wordmarks.mjs`: when the name changes run that first,
+then this, which keeps the name and puts the real art back in the banner PNG.
+
 The csproj keeps leaving out `MauiIcon` and `MauiSplashScreen` (the script writes the hand-made sets in place).

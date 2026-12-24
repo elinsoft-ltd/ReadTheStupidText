@@ -70,6 +70,17 @@ public static class ShelfTitleRules
         return new WindowShapeSeam.ShelfGeometry(sizes.Content.Left, sizes.Content.Top, sizes.Content.Right, columns, sizes.GapX, sizes.GapY);
     }
 
+    private const int NarrowCoverColumns = 3;
+
+    /// <summary>
+    /// The title and menu button of one shelf tile (Slice 714 decision 3), the only place these numbers live: a phone-width shelf of 3 or more columns (the closed foldables) has narrow covers, so its titles are
+    /// smaller with a third line and its menu circle is smaller and nearer the corner; every other shelf keeps two lines at its own title size and Slice 618's circle.
+    /// </summary>
+    public static ShelfTileSizes TileSizesOf(ChromeShape shape, int columns) =>
+        shape.Family == ChromeFamily.Phone && columns >= NarrowCoverColumns
+            ? new ShelfTileSizes { TitleLines = 3, TitleSize = 13, MenuCircle = 26, MenuInset = 4, MenuGlyph = 14 }
+            : new ShelfTileSizes { TitleSize = SizesOf(shape).TileTitle };
+
     public static ShelfSizes SizesOf(ChromeShape shape) => shape.Family switch
     {
         ChromeFamily.Phone => BarSizes(shape.Width),
@@ -138,7 +149,22 @@ public static class ShelfTitleRules
     };
 }
 
-/// <summary>The sizes of the kids' shelf's chrome and grid for one <see cref="ChromeShape"/> (the fields of the other chrome kind are 0). Dp.</summary>
+/// <summary>One shelf tile's title and menu button (<see cref="ShelfTitleRules.TileSizesOf"/>); the defaults are the shelf's normal tile (Slice 618's button). Dp. The button's tap area is 48 at every size.</summary>
+public sealed record ShelfTileSizes
+{
+    /// <summary>The most lines a title takes; every tile keeps the height of this many.</summary>
+    public int TitleLines { get; init; } = 2;
+    public double TitleSize { get; init; } = 14;
+
+    /// <summary>The white circle's width.</summary>
+    public double MenuCircle { get; init; } = 34;
+
+    /// <summary>The circle's distance from the cover's top and right edge.</summary>
+    public double MenuInset { get; init; } = 8;
+    public double MenuGlyph { get; init; } = 18;
+}
+
+/// <summary>The sizes of the kids' shelf's chrome and grid for one<see cref="ChromeShape"/> (the fields of the other chrome kind are 0). Dp.</summary>
 public sealed record ShelfSizes
 {
     public Edges Header { get; init; }

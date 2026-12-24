@@ -29,6 +29,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private const string TileTitleLinesKey = "TileTitleLines";
 	private const string TileSpacingKey = "TileSpacing";
 	private const string TileTitleSizeKey = "TileTitleSize";
+	private const string TileMenuCircleKey = "TileMenuCircle";
+	private const string TileMenuRadiusKey = "TileMenuRadius";
+	private const string TileMenuMarginKey = "TileMenuMargin";
+	private const string TileMenuGlyphKey = "TileMenuGlyph";
+	private const string ProbeLine = "\u00A0"; // one line of TitleProbe
 	private const string TileCoverRadiusKey = "TileCoverRadius";
 	private const string TileShadowOpacityKey = "TileShadowOpacity";
 	private const string TileShadowOffsetKey = "TileShadowOffset";
@@ -45,6 +50,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private readonly ShelfReorderView _reorder = new();
 	private WindowShapeSeam.ShelfGeometry _shelfGeometry = new(LandscapeLayout.PhoneShelfSidePadding, 0, LandscapeLayout.PhoneShelfSidePadding, 3, 12, 12); // the shelf list's margins, columns and gaps from the last layout pass (ApplyShape); the Reorder layer copies it (Slice 319)
 	private WindowShapeSeam.ReorderLayerShape _reorderGeometry = WindowShapeSeam.ReorderLayerShelf(default); // the Reorder layer's own grid and hint, from the mock per platform (Slice 321); a tablet copies the shelf's geometry, moved right by the rail's width
+	private ShelfTileSizes _tileSizes = new(); // Slice 714: the tile's title and menu button at the last layout; the Reorder tiles and the menu tip take them from here
 	private bool _savingOrder; // Done is saving the order
 	private long _suppressTapUntil; // Environment.TickCount64: the release that ends a 1 s hold must not open a sheet
 	private readonly ShelfItems _items = []; // the list's source, edited in place (ShelfTileSync), never swapped
@@ -729,7 +735,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		string? firstId = first?.Story.Id;
-		if (button is null || firstId is null || !ShelfMenuTip.Open(GalleryRoot, firstId, button, () => FocusFirstBookAfterTip(firstId)))
+		if (button is null || firstId is null || !ShelfMenuTip.Open(GalleryRoot, firstId, button, () => _tileSizes, () => FocusFirstBookAfterTip(firstId)))
 		{
 			if (++_menuTipTries < MenuTipMaxTries)
 			{
@@ -750,12 +756,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The first book's button is ringed only when it sits wholly inside the shelf's visible band (under the header, above the fold).
 	private bool FirstButtonOnScreen(View button)
 	{
-		if (ShelfMenuTip.ButtonCenter(GalleryRoot, button) is not { } center || ViewPlace.Of(StoryList, GalleryRoot) is not { } list)
+		if (ShelfMenuTip.ButtonCenter(GalleryRoot, button, _tileSizes) is not { } center || ViewPlace.Of(StoryList, GalleryRoot) is not { } list)
 		{
 			return false;
 		}
 
-		return ShelfMenuTip.ButtonInView(GalleryRoot, button) && ShelfMenuTipRule.ButtonInViewport(center.Y, ShelfMenuTip.RingRadius, list.Y, StoryList.Height);
+		return ShelfMenuTip.ButtonInView(GalleryRoot, button, _tileSizes) && ShelfMenuTipRule.ButtonInViewport(center.Y, ShelfMenuTip.RingSize(_tileSizes) / 2, list.Y, StoryList.Height);
 	}
 
 	private bool IsMenuTipBlocked() =>
@@ -1162,7 +1168,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		WindowTrace.Write($"Dino shelf: columns={columns} sideways=False rail={rail} grownUp={grownUp} content={_windowSize.Width:0}x{_windowSize.Height:0}"); // the VM check reads the shelf's shape from this
 #endif
 		ApplyChrome(chrome, grownUp);
-		ApplyTileSizes(chrome);
+		ApplyTileSizes(chrome, columns);
 		ApplyShelfList(columns);
 		LogShape(chrome, columns, grownUp);
 		ApplyBarColours();
@@ -1398,13 +1404,20 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// The cover, its title and the grown-ups' "⋯" dot follow the window's family; they are page resources the tiles bind to, written only when the value really changes.
-	// Slice 418: the covers are the shelf's (mock L1 and L4 draw the same cover locked and unlocked); the menu button is a fixed 34 dp circle 8 dp in (Slice 618), set in TileOverlay.xaml.
-	private void ApplyTileSizes(ChromeShape chrome)
+	// Slice 418: the covers are the shelf's (mock L1 and L4 draw the same cover locked and unlocked); the title and the menu button come from one Core rule, ShelfTitleRules.TileSizesOf (Slice 714).
+	private void ApplyTileSizes(ChromeShape chrome, int columns)
 	{
 		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
 		ShelfSizes s = ShelfTitleRules.SizesOf(chrome);
+		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns);
 		SetResourceIfChanged(TileCoverRadiusKey, new CornerRadius(s.CoverRadius));
-		SetResourceIfChanged(TileTitleSizeKey, s.TileTitle);
+		SetResourceIfChanged(TileTitleSizeKey, _tileSizes.TitleSize);
+		SetResourceIfChanged(TileTitleLinesKey, _tileSizes.TitleLines);
+		SetResourceIfChanged(TileMenuCircleKey, _tileSizes.MenuCircle);
+		SetResourceIfChanged(TileMenuRadiusKey, new CornerRadius(_tileSizes.MenuCircle / 2));
+		SetResourceIfChanged(TileMenuMarginKey, new Thickness(0, _tileSizes.MenuInset, _tileSizes.MenuInset, 0));
+		SetResourceIfChanged(TileMenuGlyphKey, _tileSizes.MenuGlyph);
+		TitleProbe.Text = string.Join('\n', Enumerable.Repeat(ProbeLine, _tileSizes.TitleLines)); // another line count (a fold or unfold) measures again: OnTitleProbeSizeChanged
 		SetResourceIfChanged(TileSpacingKey, s.TileGap);
 		SetResourceIfChanged(TileShadowOpacityKey, ShelfCoverShadowOpacity);
 		SetResourceIfChanged(TileShadowOffsetKey, s.ShadowOffset); // 4 dp, and 5 on a tablet held upright (mock KT1); StoryCover.ShadowDepth carries it to Shadow.Offset
@@ -1445,7 +1458,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Subscription] shelf columns={columns} grownUp={_mode.IsGrownUp}"); // the subscription flow pins the 2 columns of a phone held upright (Slice 465; Slice 418 made it 2); written once per layout key (ApplyShapeOnce), so the flow relies on the first layout of its clearState launch being inside the captured log window
 #endif
 		SetResourceIfChanged(TileWidthKey, -1.0);
-		SetResourceIfChanged(TileTitleLinesKey, 2);
 		ApplyShelfMargin(_shelfGeometry);
 		KeepFirstBookOnScreen();
 	}
@@ -1628,7 +1640,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		BookInfo.Hide();
 		ReorderTrace.Step("page sheet hidden");
 		_suppressTapUntil = Environment.TickCount64 + TapSuppressMilliseconds;
-		_reorder.Open(tiles, _reorderGeometry, (double)Resources[TileTitleHeightKey]);
+		_reorder.Open(tiles, _reorderGeometry, (double)Resources[TileTitleHeightKey], _tileSizes.TitleLines);
 		ReorderTrace.Step("page open end");
 		ReorderLog($"opened with {tiles.Count} books, lifted=none");
 	}
@@ -2495,7 +2507,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		if (TitleProbe.Height > 0 && Math.Abs(TitleProbe.Height - (double)Resources[TileTitleHeightKey]) > 0.5)
 		{
-			Resources[TileTitleHeightKey] = Math.Ceiling(TitleProbe.Height);
+			double height = Math.Ceiling(TitleProbe.Height);
+			Resources[TileTitleHeightKey] = height;
+			_reorder.ResizeTitles(height, _tileSizes.TitleLines); // folded or unfolded while the mode is open
 		}
 	}
 

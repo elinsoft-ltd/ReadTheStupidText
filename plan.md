@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 633 | Small tooling and cleanup follow-ups (collected) | planned: open items 4 (csproj comment), 8-17, 19, 20 (test scripts, workflows and flows; checked 2026-12-23, none of them built); items 1, 2, 3, 5, 6, 18 done, 7 moved out | #1982, #1986, #2468 | | [633](docs/plan/slices/633-small-tooling-and-cleanup-followups.md) |
 | 686 | Night 2026-12-18-0330 follow-ups: title-language cap of 20, owner native-read lines, render_all --langs, Alexa models in the book ship step, shelf flow, skip-ci not live, flake (11 items) | in progress: items 1-9 and 11 merged as PR #2314 (2026-12-22); open item 10 only (`read-aloud-card-pause` fails to open the notification shade on the emulator, third failure 2026-12-23; no PR open) | #2314 | | [slice](docs/plan/slices/686-night-2026-12-18-0330-follow-ups.md) |
 | 733 | Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step | planned (new 2026-12-24, owner ask; parts A-F; A can start now, B-F need PR #2460 merged) | | | [733](docs/plan/slices/733-mac-jobs-retry-every-step.md) |
+| 734 | GitHub checks run only when the change can affect what they check | planned (new 2026-12-24, owner ask; parts A lists, B no repeat app builds, C every other check; no outside waits) | | | [734](docs/plan/slices/734-checks-run-only-when-affected.md) |
 
 ### Dino Reader
 
