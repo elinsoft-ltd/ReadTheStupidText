@@ -19,6 +19,7 @@ These are this repo's own commands. There is no `run-suite.mjs` or `select-tests
 
 - Run `node .github/scripts/test-map.mjs run`; it picks the tests, skips what already passed and writes the record the merge check reads. The list is `.claude/test-map.json` (Slice 699).
 - On an open pull request GitHub runs the groups marked `github` in the list and the PC runs the rest; a GitHub failure is never replaced by a PC pass. (Slice 705: docs/plan/slices/705-tools-selftests-fits-its-time-limits.md)
+- There, a `github` group whose code is not pushed yet is not tested on the PC: `run` lists it as `waits for the push` and exits 0, which is not a pass. Commit and push, then GitHub runs it; `run --group <name>` still runs it on the PC. (ClaudeSkills Slice 582)
 - A run may wait in line for another slice's tests (it prints its place) and starts by itself: never stop it and start it again for that. (Slice 707: docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md)
 - Every run appends to the run log `<worktrees>/reviews/<worktree>-tests.log.jsonl`.
 - These file types select no test unless a list line more exact than a whole folder names the file: log, image, video, audio, font and plain text (`.md`, `.txt`).
