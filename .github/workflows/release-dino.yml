@@ -219,7 +219,7 @@ jobs:
       ipa: ${{ steps.publish.outputs.ipa }}
     steps:
       - name: Checkout (the no-runner script only)
-        if: needs.build-dinoios.result == 'cancelled'
+        if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -228,7 +228,7 @@ jobs:
             tools/dino/music
 
       - name: The iPhone build got no Mac (a build that ran stops the release)
-        if: needs.build-dinoios.result == 'cancelled'
+        if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

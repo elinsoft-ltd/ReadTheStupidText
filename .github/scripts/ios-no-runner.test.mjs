@@ -44,6 +44,9 @@ test('Slice 733 A3/A4/A5: release-dino.yml wires the decision, the draft guard a
     assert.match(publish, /actions: read/);
     assert.match(publish, /node \.github\/scripts\/ios-no-runner\.mjs/);
     assert.match(publish, /isDraft/);
+    const gated = publish.split("if: needs.build-dinoios.result == 'cancelled'").slice(1);
+    assert.equal(gated.length, 2);
+    for (const g of gated) assert.match(g.split('\n')[0], /^ && needs\.shared\.outputs\.dinoios == 'true' && needs\.shared\.outputs\.ios_signed == 'true'$/);
     const testflight = yml.split('testflight-submit-dino:')[1].split('steps:')[0];
     assert.match(testflight, /release-publish-dino\.outputs\.ipa == 'true'/);
 });
