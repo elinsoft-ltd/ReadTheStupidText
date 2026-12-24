@@ -132,7 +132,7 @@ Slice 664 part G now says Hindi is appended last (edited in the same plan change
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green, with the new Worker test in it.
-- After the Worker deploy: in the live `/api/stories`, `zh` is within the first 20 `audio` keys of every book.
+- After the Worker deploy: in the live `/api/stories`, `zh` is within the first 20 `audio` keys of every book. Met, read 2026-12-24 from `https://dinoreader.sirous.uk/api/stories` in the index pass: 23 books, `zh` 20th of 21 `audio` languages in all of them, so all 21 are still listed. `docs/plan/unverified.md` held no line for this check alone.
 - Every book in the live `/api/stories` still lists all its languages after the limit change (none cut at 40 or 50).
 - The language list on the S21 dev app and an iOS simulator build ends with Turkish, Korean.
 - Ninjalog, the week after: `index=dino_usage language=zh name=audio_pack_download detail=done` has rows again on versions below 1.149.9, and `detail="premade_audio:no_pack" language=zh` has none from new sessions.
