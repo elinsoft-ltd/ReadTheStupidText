@@ -36,9 +36,9 @@ public static class RecordStepRules
 
     /// <summary>
     /// What shows for <paramref name="state"/>. Not recorded: Skip + Record (no Skip in the onboarding or when <paramref name="listening"/>, its space kept). Recorded: Record again, Play and Next (Finish on the last
-    /// step, the same slot). Recording: Stop only. Done is also hidden in the onboarding, where Finish is the way on.
+    /// step, the same slot). Recording: Stop only. Done is also hidden in the onboarding, where Finish is the way on, and on the book's ending line (<paramref name="ending"/>, Slice 486), where Skip or Finish ends the walk.
     /// </summary>
-    public static RecordRowShown ShownFor(RecordRowState state, bool onboarding, bool listening)
+    public static RecordRowShown ShownFor(RecordRowState state, bool onboarding, bool listening, bool ending = false)
     {
         bool recording = state == RecordRowState.Recording;
         bool recorded = state == RecordRowState.Recorded;
@@ -50,6 +50,6 @@ public static class RecordStepRules
             Play: recorded,
             Next: recorded,
             Back: !recording,
-            Done: !recording && !onboarding);
+            Done: !recording && !onboarding && !ending);
     }
 }

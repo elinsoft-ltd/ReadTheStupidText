@@ -160,6 +160,12 @@ public sealed partial class ReadingSession
 				return;
 			}
 
+			if (ReplaceWithNarrator(read))
+			{
+				StartStep(read); // Slice 486: the family's clip would not open: the narrator says the line (never replaced a second time)
+				return;
+			}
+
 			if (SpokenTitleAndEnding.IsSpokenLine(premade))
 			{
 				AudioPackLog.Write("spoken title or ending clip could not play, skipped"); // Slice 485: a line that will not play is left out, never shown for a beat

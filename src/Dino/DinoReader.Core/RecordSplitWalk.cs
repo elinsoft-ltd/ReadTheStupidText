@@ -31,7 +31,12 @@ public static class RecordSplitWalk
 
     private static StoryClipKey? ClipOfIn(Story story, RecordPiece piece, Lazy<IReadOnlyList<RecordPart>> parts)
     {
-        List<StoryClipKey> inPage = StoryRecordings.Clips(story).Select(c => c.Key).Where(k => k.Language == piece.Key.Language && k.Page == piece.Key.Page).ToList();
+        if (piece.Key.Line is not null) // Slice 486: the title or the ending is recorded by its own clip alone
+        {
+            return StoryRecordings.ClipOf(story, piece.Key) is null ? null : piece.Key;
+        }
+
+        List<StoryClipKey> inPage =StoryRecordings.Clips(story).Select(c => c.Key).Where(k => k.Line is null && k.Language == piece.Key.Language && k.Page == piece.Key.Page).ToList();
         if (!piece.Key.IsPart)
         {
             return FirstOf(inPage.Where(k => !k.IsPart && k.First <= piece.Key.First && piece.Key.Last <= k.Last));
@@ -82,7 +87,7 @@ public static class RecordSplitWalk
     /// <summary>The mode to open a book in when none is remembered: a book whose recordings are all whole pages (made before Slice 279) opens as whole pages, any other as per character.</summary>
     public static RecordMode DefaultMode(Story story, string language)
     {
-        var clips = StoryRecordings.Clips(story, language).ToList();
+        var clips = StoryRecordings.Clips(story, language).Where(c => c.Key.Line is null).ToList(); // Slice 486: the title and the ending are recorded in both modes and say nothing about it
         return clips.Count > 0 && clips.All(c => c.Key.IsWholePage) ? RecordMode.WholePage : RecordMode.PerCharacter;
     }
 
@@ -125,7 +130,7 @@ public static class RecordSplitWalk
     public static IReadOnlyList<RecordPiece> Recorded(Story story, RecordBook book, RecordMode mode, IReadOnlySet<string> ticked, string language)
     {
         var pieces = new List<RecordPiece>();
-        foreach (StoryClipKey clip in StoryRecordings.Clips(story, language).Select(c => c.Key).Where(k => !k.IsPart || PartTakes.Enabled))
+        foreach (StoryClipKey clip in StoryRecordings.Clips(story, language).Select(c => c.Key).Where(k => k.Line is null && (!k.IsPart || PartTakes.Enabled))) // Slice 486: RecordLines puts the title and the ending around these
         {
             if (clip.IsPart)
             {

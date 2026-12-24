@@ -91,7 +91,13 @@ name: Record a book in each story language and read it back in each
     visible:
       id: RecordButton
     timeout: 20000
-- assertVisible: ".*Line 1 of .*"
+# Slice 486: the book's name is asked first, in each language; it is skipped here.
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Line 1 of .*"
+    timeout: 15000
 # One English line: record, a second and a half, stop, Done.
 - tapOn:
     id: RecordButton
@@ -133,6 +139,16 @@ name: Record a book in each story language and read it back in each
 - tapOn:
     id: RecordIntroStart
     waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordButton
+    timeout: 20000
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Line 1 of .*"
+    timeout: 15000
 - extendedWaitUntil:
     visible:
       id: RecordPageWords

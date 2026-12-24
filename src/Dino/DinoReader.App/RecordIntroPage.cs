@@ -1025,7 +1025,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 	{
 		RecordChoices.Save(story.Id, _language, _choice);
 		IReadOnlyList<RecordPiece> pieces = RecordSplitWalk.Recorded(story, book, _choice.Mode, _choice.Ticked, _language);
-		if (pieces.Count > 0)
+		if (pieces.Count > 0 || RecordLines.AnyRecorded(story, _language)) // Slice 486: the Record screen puts the recorded title and ending around the pieces
 		{
 			await OpenRecordPageAsync(new RecordSetup(story, book, _choice, pieces, Listening: true, _language), 0);
 		}

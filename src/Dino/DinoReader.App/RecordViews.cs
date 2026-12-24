@@ -24,6 +24,9 @@ internal enum RecordChip
 /// <summary>What the words card shows: the "Rex says:" line (null for a whole page), the words, their font and size, the chip, and whether a recording is running (a red ring).</summary>
 internal sealed record RecordCardView(string? Says, string Words, string Language, double FontSize, RecordChip Chip, bool Recording, bool ReplacesRest = false, bool WiderClipPlays = false);
 
+/// <summary>What the card of the title or ending step shows (Slice 486, mock RC2 and RC3): which line, its words and their language, the chip with the kept take's <paramref name="Length"/>, and whether a recording is running.</summary>
+internal sealed record RecordLineView(SpokenLine Line, string Words, string Language, RecordChip Chip, TimeSpan Length, bool Recording);
+
 /// <summary>What the button row shows and does. <see cref="Clock"/> is the running time, drawn under the stop square while recording.</summary>
 internal sealed record RecordButtons(
 	RecordStep Step, bool Playing, bool IsLast, bool Listening, bool Windows, Label? Clock,
@@ -58,7 +61,9 @@ internal static class RecordViews
 	private static readonly Color RecordedInk = Color.FromArgb("#2E7D32");
 	private static readonly Color NewTakeFill = Color.FromArgb("#FFF0C2");
 	private static readonly Color NewTakeInk = Color.FromArgb("#8A5A00");
-	private static readonly Color UseDinoInk = Color.FromArgb("#C8402A");
+	private static readonly Color LineTagFill = Color.FromArgb("#DFF7E4"); // Slice 486, mock RC3
+	private static readonly Color LineTagInk = Color.FromArgb("#1F7A3A");
+	private static readonly Color UseDinoInk= Color.FromArgb("#C8402A");
 	private static readonly Color QuietFill = Color.FromArgb("#F3EFE6");
 	private static readonly Color QuietInk = Color.FromArgb("#5a5470");
 	private static readonly Color CardShadow = Color.FromArgb("#2B2540");
@@ -158,15 +163,85 @@ internal static class RecordViews
 			column.Add(TakeButtons(oldTake, keepOld));
 		}
 
+		return CardAround(column, view.Recording, new Thickness(RecordCard.CardPaddingX, RecordCard.CardPaddingY));
+	}
+
+	private static Border CardAround(View content, bool recording, Thickness padding) => new()
+	{
+		StrokeThickness = recording ? RingThickness : 0,
+		Stroke = DinoTokens.Get(DinoTokens.Danger),
+		BackgroundColor = Colors.White.WithAlpha(CardAlpha),
+		Padding = padding,
+		StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
+		Shadow = new Shadow { Brush = new SolidColorBrush(CardShadow), Offset = new Point(0, 4), Radius = 12, Opacity = 0.16f },
+		Content = content,
+	};
+
+	// ---- the card of the title and ending steps (Slice 486, mock RC2 and RC3) ----
+
+	private const double LinePromptSize = 13.5;
+	private const double LineTagHeight = 22;
+	private const double TitleSize = 26;
+	private const double TitleLineHeight = 1.3;
+	private const double EndingSize = 23;
+	private const double EndingLineHeight = 1.4;
+
+	/// <summary>The card of the title or ending step: the prompt with the chip beside it, then the words, all centred. The title is big and bold, the ending a sentence.</summary>
+	public static Border LineCard(RecordLineView view, Func<Task> oldTake, Func<Task> keepOld)
+	{
+		var column = new VerticalStackLayout { Spacing = 6 };
+		column.Add(LinePrompt(view));
+		column.Add(LineWords(view));
+		if (view.Chip == RecordChip.NewTake)
+		{
+			HorizontalStackLayout takes = TakeButtons(oldTake, keepOld);
+			takes.HorizontalOptions = LayoutOptions.Center;
+			column.Add(takes);
+		}
+
+		return CardAround(column, view.Recording, new Thickness(16, 14, 16, 16));
+	}
+
+	private static HorizontalStackLayout LinePrompt(RecordLineView view)
+	{
+		var row = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.Center };
+		row.Add(new Label
+		{
+			AutomationId = SaysId, Text = view.Line == SpokenLine.Ending ? AppResources.RecordLines_SayEnding : AppResources.RecordLines_SayTitle, FontSize = LinePromptSize, FontAttributes = FontAttributes.Bold,
+			TextColor = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center,
+		});
+		if (view.Chip != RecordChip.None)
+		{
+			row.Add(LineTag(view));
+		}
+
+		return row;
+	}
+
+	// "Recorded · 0:03" on green once the line is recorded; a new take over a kept one has the amber "New take" of any piece.
+	private static Border LineTag(RecordLineView view)
+	{
+		bool recorded = view.Chip == RecordChip.Recorded;
 		return new Border
 		{
-			StrokeThickness = view.Recording ? RingThickness : 0,
-			Stroke = DinoTokens.Get(DinoTokens.Danger),
-			BackgroundColor = Colors.White.WithAlpha(CardAlpha),
-			Padding = new Thickness(RecordCard.CardPaddingX, RecordCard.CardPaddingY),
-			StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
-			Shadow = new Shadow { Brush = new SolidColorBrush(CardShadow), Offset = new Point(0, 4), Radius = 12, Opacity = 0.16f },
-			Content = column,
+			AutomationId = ChipId, HeightRequest = LineTagHeight, Padding = new Thickness(8, 0), StrokeThickness = 0, BackgroundColor = recorded ? LineTagFill : NewTakeFill, VerticalOptions = LayoutOptions.Center,
+			StrokeShape = new RoundRectangle { CornerRadius = LineTagHeight / 2 },
+			Content = new Label
+			{
+				Text = recorded ? AppResources.Format(AppResources.RecordLines_RecordedFor, StoryRecordings.Clock(view.Length)) : AppResources.Record_NewTake,
+				FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = recorded ? LineTagInk : NewTakeInk, VerticalOptions = LayoutOptions.Center,
+			},
+		};
+	}
+
+	private static Label LineWords(RecordLineView view)
+	{
+		bool ending = view.Line == SpokenLine.Ending;
+		return new Label
+		{
+			AutomationId = PageWordsId, Text = view.Words, FontFamily = DinoFonts.ReadingFor(view.Language), FontSize = ending ? EndingSize : TitleSize, LineHeight = ending ? EndingLineHeight : TitleLineHeight,
+			FontAttributes = ending ? FontAttributes.None : FontAttributes.Bold, FontAutoScalingEnabled = false, TextColor = DinoTokens.Get(DinoTokens.Ink), HorizontalTextAlignment = TextAlignment.Center,
+			FlowDirection = DinoFonts.IsRightToLeft(view.Language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
 		};
 	}
 

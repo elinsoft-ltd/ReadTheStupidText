@@ -72,6 +72,20 @@ public sealed class RecordStepRulesTests
         Assert.False(RecordStepRules.ShownFor(RecordRowState.NotRecorded, onboarding: false, listening: true).Skip);
     }
 
+    // Slice 486 (mock RC3): the ending is the last step and Next reads Finish there, so its header has no Done; nothing else differs from a page.
+    [Theory]
+    [InlineData(RecordRowState.NotRecorded)]
+    [InlineData(RecordRowState.Recorded)]
+    [InlineData(RecordRowState.Recording)]
+    public void TheEndingStepHasNoDoneInAnyState(RecordRowState state)
+    {
+        RecordRowShown ending = RecordStepRules.ShownFor(state, onboarding: false, listening: false, ending: true);
+
+        Assert.False(ending.Done);
+        Assert.Equal(RecordStepRules.ShownFor(state, onboarding: false, listening: false) with { Done = false }, ending);
+        Assert.False(ending.Skip && ending.Next);
+    }
+
     [Fact]
     public void EveryStateShowsSomethingOnTheRow()
     {
