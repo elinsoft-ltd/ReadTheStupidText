@@ -37,13 +37,40 @@
 - [x] **4.** Both go through `UsageCounter`, so the grown-up's usage-counts switch, the remote switch and the production-only gate apply. A failed count never stops the pop-up or the tap.
 - [x] **5.** Add both counts to `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`.
 - [x] **6.** Tests: one count per pop-up with the real number of books (1, 5 and 7, where 7 shows four covers and "+3"); none when it is skipped or the push fails; the right detail for each way in; one count per tap when showing takes several tries; one for a tap that started the app; none for a message without a release time.
-- [ ] **7.** Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
-- [ ] **8.** At merge, without waiting for store approval or for data (an empty tile is expected), add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from.
+- [ ] **7.** *(Not ticked: the merge deploys the Worker before the night's release, but no live read shows the rules are live yet.)* Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
+- [x] **8.** At merge, without waiting for store approval or for data (an empty tile is expected), add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from. *Done 2026-12-24: dashboard saved and read back with 10 widgets; the 4 new ones are `Notifications opened` (`name=new_books_notification_opened`), `Books per pop-up, average` (`stats avg(count)`), `New-books pop-ups shown, per day` (`timechart count by detail`) and `Pop-ups by how many books they held` (`stats count by count`), all with `version!=99.0.0` and the note "Counted from 24 Dec 2026 (Slice 712), in Dino versions released after 1.149.14". Dashboard: https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/d/new-book-notifications*
 
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green; `node --test worker/events.test.mjs`.
-- Android and iOS, Debug build: `new-books-banner` and `new-books-push-tap` still pass, and the hook log shows one count per pop-up and one per tap.
+- [x] Android, Debug build: `new-books-banner` and `new-books-push-tap` still pass, and the hook log shows one count per pop-up and one per tap. *(S21, Debug build of c9afcfc, 2026-12-24: `new-books-banner` passed with 3 pop-ups and exactly 3 `count new_books_shown from=start` (counts 3, 3, 7); `new-books-push-tap` passed with 2 taps, exactly 2 `count new_books_notification_opened` and 2 `shown from=notification count=3`; no batch sent, `not sent: DebugBuild`.)*
+- [ ] iOS, Debug build: the same two flows. Not run, no iOS device or harness on the PC.
 - *(Moved 2026-12-23 to a plan* Watch *line; it does not keep this slice open.)* Ninjalog after release: `index=dino_usage name=new_books_shown` has rows whose `count` is 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows. If no one taps that week, say so; do not tick it as seen.
 
-**Not yet verified:** the MAUI app cannot be built or run in the cloud (item 6's cases run through the seams in `NewBooksUsage.cs`, not the app); the Debug hook log lines (`count new_books_shown ...`, `count new_books_notification_opened`) and `new-books-banner` / `new-books-push-tap` on Android and iOS are not run.
+#### Built
+
+All six code items shipped. `new_books_shown` is counted in `NewBooksFlow.ShowAsync` right after `RecordShown`, with `count` = `slots.Total` and detail `start` or `notification`. `new_books_notification_opened` is counted once per valid tap in `NewBooksPushRouter.Receive`, through `NewBooksTapCount` in `NewBooksUsage.cs`. The Worker has rules for both names, with `new_books_shown` as `counts: true, deviceCount: false`. Both go through `UsageCounter`. Privacy text updated in `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`. Both events are in `docs/analytics/events.md`.
+
+#### Reviews
+
+Cloud review `high` on 632870bb: 0 important. Its small findings 1 and 2 (Work item 6 not tested by behaviour) were fixed anyway. Cloud check pass `medium` on c9afcfc: 0 important.
+
+#### Small review findings (not fixed)
+
+- `NewBooksPushRouter.cs:42`: the tests cover `NewBooksTapCount` alone, so the wiring (`Receive`, `AttachUsage` in `App.xaml.cs`) has only the device check.
+- `NewBooksFlow.cs:127`: if `RecordShown` throws after a successful push, the pop-up is on screen and uncounted (as before this change).
+
+#### For CLAUDE.md
+
+None.
+
+#### For README.md
+
+None.
+
+**Not yet verified:**
+
+- [phone] The same two flows (`new-books-banner`, `new-books-push-tap`) on iOS: no iOS device or harness on the PC.
+- [phone] A real notification tap, on Android and iOS, including a tap that starts the app before the counter exists (the debug hook calls `Receive` after the app started).
+- [cloud] Item 7: that the Worker with the new rules is live before the app version that sends the events; no live read yet.
+- [owner] After release, `index=dino_usage name=new_books_shown` has rows with `count` 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows (tracked as a plan Watch line).
