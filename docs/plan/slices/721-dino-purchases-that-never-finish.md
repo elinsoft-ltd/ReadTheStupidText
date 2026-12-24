@@ -1,9 +1,9 @@
-### Slice 721 — Dino: purchases that never finish, and iPhones that see no prices
+### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
-*Planned (new 2026-12-24, owner ask; no outside waits).*
+*Planned (new 2026-12-24, owner ask; no outside waits). Corrected the same day: the first version had a part B on iPhone prices, written without a search of the earlier slices; Slices 590 and 647 already built that, so part B is removed (see "Earlier slices").*
 
-**Untried:** what the app records when the Play payment sheet is left open or the app goes to the background during a purchase; and why the App Store price read returns nothing on iOS 1.136.5 (Saudi Arabia most of all). Neither has been run on a device.
+**Untried:** what the app records when the Play payment sheet is left open or the app goes to the background during a purchase. It has not been run on a device.
 
 **Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/StoreCodes.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
 
@@ -32,7 +32,15 @@
 - At a Buy: user cancelled gives `cancelled`, already owned gives `already_owned`, pending gives `pending`, every other store answer gives `failed` (`AndroidPurchases.cs:110-116, 458-476`; iOS `DinoStoreKit.swift:110-132`). The code and message behind `failed` are thrown away: no event field, no trace line.
 - `prices_missing`: the store answered but a sold book has no price, or a Buy-time ask says not sold (`BookPurchases.cs:221-226, 814-841`). The row is then not buyable. At `dino-v1.140.4` the paid rows say "can't be bought right now" in place of Buy (`Core/BookAccess.cs:226-234` at the tag); `main` also uses saved prices under 24 hours old and shows "Checking prices" with Try again (`BookPurchases.cs:546-552, 869-885`).
 - A late or unacknowledged purchase is picked up at the next store read (`AndroidPurchases.cs:325-381, 445-453`; iOS `AppDelegate.cs:18`, `IosPurchases.cs:63`). An acknowledge failure is only written to the Debug log (`AndroidPurchases.cs:422-425`), and the comment at `:373` says Play refunds a purchase not acknowledged within 3 days.
-- Earlier slices on prices: 565 (code on the row) and 590 (iOS prices) are built; 647 has a Watch line in `plan.md`.
+
+**Earlier slices** (read from `origin/main` 2026-12-24; first version is the first `dino-v` tag that holds the merge)
+
+- 358, Android "Connect to the internet to buy" with no Buy button: built, from 1.126.0.
+- 455, the `purchase` event with `shown`, `started`, `bought`, `pending`, `cancelled`, `failed`, `already_owned`: built, from 1.136.7. This slice builds on it: 455 gave no reason on `failed` and no outcome for a purchase the store never answered.
+- 565, a billing error carries the store's code: built, from 1.138.3.
+- 590, iOS prices missing: built (PR #1816).
+- 647, prices load reliably (a second read, saved prices, "Checking prices" with Try again, `prices_shown` and `prices_recovered`): part A from 1.140.2, parts B to D from 1.141.5. In the stores since App Store 1.149.1 and Play production 1.148.0 (the plan's read of 2026-12-23).
+- So the `prices_missing` rows above, on iOS 1.136.5, 1.137.x and 1.140.x, are from before the full fix, and `prices_shown` exists only from 1.141.5. Whether the fix works is the Watch line of Slice 647 in `plan.md` (no earlier than 2026-12-28; the owner's bar of 2026-12-14: under 1% of first launches with a price error is fine, over 5% gets a new slice). Nothing about prices is planned here.
 
 **Decisions**
 
@@ -42,7 +50,7 @@
 
 **Work items**
 
-1. The probe comes first in each part: A1 (a purchase left half-way on the S21) and B1 (the price read for a Saudi Arabia storefront). Its result is written into this file before that part's fix is built.
+1. The probe comes first: A1 (a purchase left half-way on the S21). Its result is written into this file before the fix is built.
 
 **A. Every started purchase says how it ended, and why**
 **Touches, part A:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/StoreCodes.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
@@ -54,23 +62,13 @@
 - [ ] **A4.** A failed acknowledge is reported as a fallback with its code, and retried at the next store read.
 - [ ] **A5.** Tests for A2 to A4, and a scripted phone flow for the three A1 cases on the dev app.
 
-**B. iPhones that see no prices can buy**
-**Touches, part B:** `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift` (under 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (under 20 lines)
-**Waits for:** none
-
-- [ ] **B1.** Run the probe: read from App Store Connect (read only) whether every book product and both subscriptions are on sale with a price in Saudi Arabia, the US and the other countries in the list above; read which of 1.136.5, 1.137.x, 1.140.x and 1.145 to 1.149 were store builds; and run the price read on an iOS build with the storefront set to Saudi Arabia. Write what comes back.
-- [ ] **B2.** Fix what B1 shows in the app (a product id the store does not return, a storefront without a price, a read that gives up too early). A product or price that must change in App Store Connect is listed for the owner with its page link, not changed here.
-- [ ] **B3.** `store:prices_missing` carries the storefront country, how many products were asked for and how many came back, so a miss says which products and where.
-- [ ] **B4.** Tests for B2 and B3.
-
 **Device check**
 
 - Android: only the dev app `uk.sirous.dinoreader.dbg` on the S21 with a licence-test account, through `tools/phone/run-checks.ps1` or `run-flows.ps1`. No real payment is made. Never clear or uninstall the store app `uk.sirous.dinoreader`.
-- iOS: a simulator or TestFlight build with a sandbox account.
+- iOS: a simulator or TestFlight build with a sandbox account, for the cancelled and failed cases of A2 and A3.
 
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green.
 - S21 dev app: each of the three A1 cases ends with exactly one outcome event, and the declined card shows its store code.
-- iOS build with a Saudi Arabia storefront: the store shows a price and a Buy button on every sold book and both plans.
-- Ninjalog, the week after the release: no `purchase.*.started` without an outcome on the fixed version; every `failed` has a code; `store:prices_missing` rows name the storefront.
+- Ninjalog, the week after the release: no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code.
