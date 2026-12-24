@@ -3,13 +3,16 @@
 # (run 51595518591), so this presses the "fully open" pose button in Device Hub's window with a mouse click at its place on the Mac's screen.
 #   route 1: a CGEvent click from a small Swift program (compiled by --build-mouse before the boot, else here);  route 2: System Events `click at`.
 # The proof is a screenshot of LCD-1 that is no longer blank, never a click's exit code. No screenshot at all is not "blank": right after the boot (load average 492, run 51652600806) simctl
-# most likely needs more than 15 s for one, so nobody can say then whether a click worked. Device Hub is left running. No permission setting of the Mac is changed; a refused click is only reported.
+# most likely needs more than 15 s for one, so nobody can say then whether a click worked. No permission setting of the Mac is changed; a refused click is only reported.
+# Afterwards the Device Hub this script opened is closed again (CoreSimulatorService dropped twice while it was open, run 51661529978; the cause is not known), and a new screenshot says whether
+# the phone stays unfolded without it. If not, Device Hub is opened again, the phone unfolded again, and Device Hub stays open from then on, also for later calls (UNFOLD_HUB_STAYS).
 # macOS bash 3.2: no associative arrays, no mapfile, no `timeout` command.
 #
 # Usage: ios-sim-duo-unfold.sh <udid>                 (a booted iPhone Duo simulator; Xcode already selected)
 #        ios-sim-duo-unfold.sh --build-mouse <file>   (before the boot, while the Mac is quiet: only compiles the mouse program to <file>; always exit code 0, a failure is a warning)
 #   UNFOLD_MOUSE           the file --build-mouse wrote; when it is missing the program is compiled here
-#   UNFOLD_BUDGET_SECONDS  no new try starts after this many seconds (default 600)
+#   UNFOLD_BUDGET_SECONDS  no new try starts after this many seconds, and none after twice as many once Device Hub had to be opened again (default 600)
+#   UNFOLD_HUB_STAYS       the file that says "leave Device Hub open" (default $RUNNER_TEMP/duo-hub-stays-open)
 #   UNFOLD_SHOT_SECONDS    the limit of one simulator screenshot (default 60)
 #   UNFOLD_CALM_SECONDS    how long to wait for a first real screenshot before the first click (default 180)
 #   UNFOLD_LIGHT_SECONDS   how long to keep asking for a lit picture after a click (default 120)
@@ -27,8 +30,9 @@ if [ -z "$UDID" ] && [ -z "$MOUSE_OUT" ]; then
   echo "::error::usage: ios-sim-duo-unfold.sh <udid> | --build-mouse <file>"
   exit 2
 fi
-# The longest run: the last try may start just before the budget ends and then takes about 9 minutes at the very worst (every limit below hit), so the workflow step allows 20 minutes.
+# The longest run: the last try may start just before twice the budget ends (20 minutes) and then takes about 9 minutes at the very worst (every limit below hit), so the workflow step allows 30.
 BUDGET="${UNFOLD_BUDGET_SECONDS:-600}"
+HUB_STAYS="${UNFOLD_HUB_STAYS:-${RUNNER_TEMP:-/tmp}/duo-hub-stays-open}"
 SHOT_SECONDS="${UNFOLD_SHOT_SECONDS:-60}"
 CALM_SECONDS="${UNFOLD_CALM_SECONDS:-180}"
 LIGHT_UP_SECONDS="${UNFOLD_LIGHT_SECONDS:-120}"
@@ -47,15 +51,8 @@ TARGET_X=""
 TARGET_Y=""
 CLICKS=0
 
-# Runs a command in its own process group with a time limit; exit code 124 on the limit (the same perl form as the workflow's duo_limited).
-limited() {
-  perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid, $pid; sleep 2; kill "KILL", -$pid, $pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
-}
-
-# Prints a command's output behind "| ", so no output line can be read as a workflow command.
-quoted() {
-  LC_ALL=C sed 's/^/| /' "$1" | head -n 40
-}
+# limited, quoted, device_state, boot_again.
+. "$(cd "$(dirname "$0")" && pwd)/ios-sim-duo-common.sh"
 
 # --- the inner display ------------------------------------------------------------------------------------------------------
 
@@ -305,6 +302,83 @@ report_failure() {
   echo "EVIDENCE (0 bytes = no screenshot): $OUTER_DISPLAY $outer bytes, $(pixel_size "$WORK/$OUTER_DISPLAY.png"); $INNER_DISPLAY $inner bytes, $(pixel_size "$WORK/$INNER_DISPLAY.png"); the Mac's screen $(file_bytes "$PICTURES/unfold-failed.png") bytes, $(pixel_size "$PICTURES/unfold-failed.png")"
 }
 
+# Clicks until the inner display is lit; no new try starts after <seconds>.
+unfold_until() {
+  while [ "$SECONDS" -lt "$1" ]; do
+    # Brings the window to the front again, and finds it again: it may have moved or come late.
+    open_device_hub
+    sleep 1
+    if find_target || guess_target; then
+      if try_route cgevent click_with_cgevent; then return 0; fi
+      if [ "$SECONDS" -ge "$1" ]; then break; fi
+      if try_route system-events click_with_system_events; then return 0; fi
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+# --- closing Device Hub again -------------------------------------------------------------------------------------------------
+
+hub_pids() {
+  pgrep -x DeviceHub 2> /dev/null | tr '\n' ' ' | sed 's/ *$//'
+}
+
+hub_is_gone() {
+  local tries=0
+  while [ "$tries" -lt 5 ]; do
+    if [ -z "$(hub_pids)" ]; then return 0; fi
+    sleep 1
+    tries=$((tries + 1))
+  done
+  return 1
+}
+
+# Asks Device Hub to quit, then stops it by its process id. Only called when it did not run before this script opened it.
+close_device_hub() {
+  local pid
+  limited 15 osascript -e "tell application \"$DEVICE_HUB\" to quit" > "$WORK/quit.txt" 2>&1 < /dev/null || { echo "Device Hub was asked to quit and did not answer well:"; quoted "$WORK/quit.txt"; }
+  if hub_is_gone; then echo "Device Hub quit when asked"; return 0; fi
+  for pid in $(hub_pids); do kill "$pid" 2> /dev/null; done
+  if hub_is_gone; then echo "Device Hub stopped by its process id"; return 0; fi
+  for pid in $(hub_pids); do kill -9 "$pid" 2> /dev/null; done
+  if hub_is_gone; then echo "Device Hub killed by its process id"; return 0; fi
+  echo "::warning::Device Hub is still running ($(hub_pids)): it could not be closed"
+}
+
+# Fails unless a new screenshot shows the inner display lit without Device Hub. No screenshot is said as such, and also needs the way back.
+stays_lit_without_hub() {
+  local state
+  sleep 5
+  if inner_is_lit; then return 0; fi
+  if [ "$INNER_BYTES" -eq 0 ]; then
+    sleep 5
+    if inner_is_lit; then return 0; fi
+  fi
+  state="$(device_state "$UDID")"
+  echo "::warning::after closing Device Hub: $(inner_state); the device is $state"
+  [ "$state" = "Shutdown" ] && return 2
+  return 1
+}
+
+# The phone does not stay unfolded alone: Device Hub comes back and stays.
+unfold_with_hub_left_open() {
+  echo "opening Device Hub again, unfolding again, and leaving Device Hub open from now on"
+  : > "$HUB_STAYS"
+  if [ "$1" = "2" ]; then boot_again "$UDID" 180 || true; fi
+  open_device_hub
+  wait_for_window || echo "::warning::no window of Device Hub found within $WINDOW_WAIT_SECONDS s"
+  sleep 4
+  if inner_is_lit && report_success "with Device Hub open again"; then return 0; fi
+  unfold_until $((BUDGET * 2))
+}
+
+give_up() {
+  echo "::error::the iPhone Duo simulator was not seen unfolded after $CLICKS click(s) and $SECONDS s: $(inner_state)"
+  report_failure
+  exit 1
+}
+
 # --- only the mouse program, before the boot ----------------------------------------------------------------------------------
 
 if [ -n "$MOUSE_OUT" ]; then
@@ -319,6 +393,7 @@ fi
 
 if inner_is_lit && report_success "it was open already"; then exit 0; fi
 echo "before: $(inner_state)"
+HUB_BEFORE="$(hub_pids)"
 open_device_hub
 if [ -x "${UNFOLD_MOUSE:-}" ]; then
   MOUSE="$UNFOLD_MOUSE"
@@ -337,17 +412,16 @@ mac_picture "unfold-0-window"
 echo "the Mac's screen capture: $(pixel_size "$PICTURES/unfold-0-window.png") pixels (compare the main screen's points above; clicks are in points)"
 wait_for_first_screenshot
 
-while [ "$SECONDS" -lt "$BUDGET" ]; do
-  # Brings the window to the front again, and finds it again: it may have moved or come late.
-  open_device_hub
-  sleep 1
-  if find_target || guess_target; then
-    if try_route cgevent click_with_cgevent; then exit 0; fi
-    if [ "$SECONDS" -ge "$BUDGET" ]; then break; fi
-    if try_route system-events click_with_system_events; then exit 0; fi
-  fi
-  sleep 2
-done
-echo "::error::the iPhone Duo simulator was not seen unfolded after $CLICKS click(s) and $SECONDS s: $(inner_state)"
-report_failure
-exit 1
+unfold_until "$BUDGET" || give_up
+
+if [ -n "$HUB_BEFORE" ]; then echo "Device Hub ran before this script (process id $HUB_BEFORE): left open"; exit 0; fi
+if [ -f "$HUB_STAYS" ]; then echo "Device Hub stays open: the phone did not stay unfolded without it before"; exit 0; fi
+if [ "$SECONDS" -ge "$BUDGET" ]; then echo "Device Hub stays open: no time left to unfold again if the phone needs it"; exit 0; fi
+close_device_hub
+stays=0
+stays_lit_without_hub || stays=$?
+if [ "$stays" = "0" ]; then
+  echo "STILL UNFOLDED with Device Hub closed: $INNER_DISPLAY $INNER_BYTES bytes, after $SECONDS s"
+  exit 0
+fi
+unfold_with_hub_left_open "$stays" || give_up

@@ -25,10 +25,9 @@ NEXT_LIMIT_SECONDS=300
 mkdir -p "$OUT"
 rm -f "$OUT/orientation.yaml"
 
-# Runs a command in its own process group with a time limit; exit code 124 on the limit (the same perl form as the workflow's duo_limited).
-limited() {
-  perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid, $pid; sleep 5; kill "KILL", -$pid, $pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
-}
+# limited (exit code 124 on the limit); Maestro gets 5 s to stop its driver.
+export LIMITED_GRACE_SECONDS=5
+. "$(cd "$(dirname "$0")" && pwd)/ios-sim-duo-common.sh"
 
 pixel_size() {
   limited 10 sips -g pixelWidth -g pixelHeight "$1" 2>/dev/null < /dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print (w ? w : "?") " x " (h ? h : "?") }'

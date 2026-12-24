@@ -57,8 +57,8 @@ permissions:
 
 jobs:
   simulator:
-    # Slice 444: an inner Duo run gets 350 too: its step caps are package fetch 12 + build 45 + mouse program 4 + boot 10 + unfold 20 + cold start 6 + driver warm-up 20 + flows 190 = 307, and the setup steps without a cap need the rest.
-    timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 350 || 300 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    # Slice 444: an inner Duo run gets 355: its step caps are package fetch 12 + build 45 + mouse program 4 + boot 10 + cold start 6 + unfold 30 + driver warm-up 25 + flows 210 = 342, and the steps without a cap (5 to 10 min in real runs) need the rest.
+    timeout-minutes: ${{ inputs.duo_store_shots && inputs.duo_display == 'inner' && 355 || (inputs.release_spans && 350 || 300) }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
       contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
@@ -190,13 +190,6 @@ jobs:
           # Only a log line (also before each Duo flow): this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
           echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
 
-      # Slice 444 (B2): the Duo boots folded and its inner display is black then, so an inner run opens it first and stops here when that fails. Device Hub stays open: it holds the pose.
-      # It logs simctl's screenshot sizes of both displays; the shots themselves are Maestro's own and are still checked for the exact size in "Run the flow".
-      - name: Unfold the iPhone Duo simulator (inner display only)
-        if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
-        timeout-minutes: 20   # the script's budget is 600 s; a try started just before its end takes about 9 minutes at the very worst
-        run: UNFOLD_MOUSE="$RUNNER_TEMP/duo-mouse" bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
-
       - name: Show the booted device type and runtime
         run: xcrun simctl list devices booted
 
@@ -289,12 +282,25 @@ jobs:
           fi
           echo "cold start ok: $BUNDLE_ID alive after 20 s, no crash report"
 
+      # Slice 444 (B2): the Duo boots folded and its inner display is black then, so an inner run opens it here and stops when that fails. The app install, the book copy and the cold start come before it:
+      # they work on the folded phone (every outer run does them so) and are on disk, and both attempts of run 51661529978 lost the simulator service one to two minutes after the unfold.
+      # It logs simctl's screenshot sizes of both displays; the shots themselves are Maestro's own and are still checked for the exact size in "Run the flow".
+      - name: Unfold the iPhone Duo simulator (inner display only)
+        if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
+        timeout-minutes: 30   # no new try starts after 600 s, or 1200 s when the phone folds once Device Hub is closed; a try started just before that takes about 9 minutes at the very worst
+        run: UNFOLD_MOUSE="$RUNNER_TEMP/duo-mouse" bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
+
       # Slice 393 item 23: start Maestro's iOS driver (retried) before the flow, so the flow does not pay for the cold driver start.
       # A driver that never answers is a warning here; the flow's own driver start follows.
       # Slice 442: worst case 3 attempts x 360 s + 2 x 10 s pause = 1100 s, and the step allows 20 min = 1200 s; the script's own 1080 s budget (18 min) stops it first, so the step timeout never kills an attempt half-way.
+      # Slice 444 (B2): on the unfolded Duo it goes through ios-sim-steady.sh, which brings the phone back after a dropped simulator service and tries again, 1380 s in all.
       - name: Warm the Maestro driver
-        timeout-minutes: 20
+        timeout-minutes: ${{ inputs.duo_store_shots && inputs.duo_display == 'inner' && 25 || 20 }}
         run: |
+          if [ "$DUO" = "yes" ] && [ "$DUO_DISPLAY" = "inner" ]; then
+            DRIVER_READY_BUDGET_SECONDS=1080 STEADY_BUDGET_SECONDS=1380 bash .github/scripts/ios-sim-steady.sh run "$SIM_UDID" -- bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
+            exit 0
+          fi
           DRIVER_READY_BUDGET_SECONDS=1080 bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
 
       # The flow's appId is the Android dev package; the iOS app's bundle id has no .dbg suffix.
@@ -303,8 +309,8 @@ jobs:
       - name: Run the flow
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
-        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note) plus about 1 min of diagnostics per failed flow, and for the inner display the orientation trials add 22 min at most.
-        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 190 || 170) || 200 }}
+        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note) plus about 1 min of diagnostics per failed flow. For the inner display the step first makes sure the phone is up and unfolded (15 min at most) and tries the orientations (22 min at most), which is 197 min; everything it runs, a second try after a simulator drop included, is held to 200 min (DUO_DEADLINE), and the last 10 are for the diagnostics.
+        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 210 || 170) || 200 }}
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
@@ -360,8 +366,32 @@ jobs:
             }
             # The unfolded Duo stands in landscape (run 51599403497): find the orientation whose screenshot has the wanted size; every flow copy below starts with its lines.
             DUO_ORIENTATION="$RUNNER_TEMP/duo-orientation"
+            # Inner display only: a dropped simulator service (run 51661529978) costs one more try of what it hit, never the run. No flow starts with under 300 s left before DUO_DEADLINE (seconds of this step).
+            DUO_DEADLINE=12000
+            # duo_came_back <exit code>: succeeds when the failure was a drop and the phone is booted and unfolded again. Any other failure, and every outer run, stays as it is.
+            duo_came_back() {
+              [ "$DUO_DISPLAY" = "inner" ] || return 1
+              if [ $((DUO_DEADLINE - SECONDS)) -lt 1200 ]; then echo "no time left for a second try after a simulator drop"; return 1; fi
+              STEADY_BUDGET_SECONDS=840 bash .github/scripts/ios-sim-steady.sh recover "$SIM_UDID" "$1"
+            }
+            duo_find_orientation() {
+              bash .github/scripts/ios-sim-steady.sh note
+              PATH="$DUO_BIN:$PATH" bash .github/scripts/ios-sim-duo-orientation.sh "$SIM_UDID" "$BUNDLE_ID" "$WANT_W" "$WANT_H" "$DUO_ORIENTATION"
+            }
             if [ "$DUO_DISPLAY" = "inner" ]; then
-              if ! PATH="$DUO_BIN:$PATH" bash .github/scripts/ios-sim-duo-orientation.sh "$SIM_UDID" "$BUNDLE_ID" "$WANT_W" "$WANT_H" "$DUO_ORIENTATION"; then
+              if ! STEADY_BUDGET_SECONDS=900 bash .github/scripts/ios-sim-steady.sh ready "$SIM_UDID"; then
+                echo "::error::the iPhone Duo simulator is not booted and unfolded: no flow is run"
+                echo "rc=1" >> "$GITHUB_OUTPUT"
+                exit 1
+              fi
+              orientation_rc=0
+              duo_find_orientation || orientation_rc=$?
+              if [ "$orientation_rc" != "0" ] && duo_came_back "$orientation_rc"; then
+                echo "the orientation trials run once more after the simulator drop"
+                orientation_rc=0
+                duo_find_orientation || orientation_rc=$?
+              fi
+              if [ "$orientation_rc" != "0" ]; then
                 while IFS= read -r png; do
                   duo_upload "$png"
                 done < <(find "$DUO_ORIENTATION" -name 'duo-orientation-*.png')
@@ -387,7 +417,31 @@ jobs:
               # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
               limit=1200
               case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; esac
+              if [ "$DUO_DISPLAY" = "inner" ]; then
+                left=$((DUO_DEADLINE - SECONDS))
+                if [ "$left" -lt 300 ]; then
+                  echo "::endgroup::"
+                  echo "::error::$name and the flows after it are not run: only $left s left"
+                  rc=1
+                  break
+                fi
+                if [ "$left" -lt "$limit" ]; then limit="$left"; fi
+                # Maestro makes this folder itself, but not when it finds no device; without it the `find` for the failure's picture below would end the whole step.
+                mkdir -p "$out/maestro"
+                bash .github/scripts/ios-sim-steady.sh note
+              fi
               (cd "$out" && PATH="$DUO_BIN:$PATH" duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
+              if [ "$step_rc" != "0" ] && duo_came_back "$step_rc"; then
+                left=$((DUO_DEADLINE - SECONDS))
+                if [ "$left" -lt "$limit" ]; then limit="$left"; fi
+                echo "$name runs once more after the simulator drop (limit $limit s)"
+                # Nothing of the broken try may be taken for a shot of this one.
+                rm -rf "$out"
+                mkdir -p "$out/maestro"
+                bash .github/scripts/ios-sim-steady.sh note
+                step_rc=0
+                (cd "$out" && PATH="$DUO_BIN:$PATH" duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
+              fi
               echo "::endgroup::"
               echo "$name: exit code $step_rc"
               if [ "$step_rc" != "0" ]; then
