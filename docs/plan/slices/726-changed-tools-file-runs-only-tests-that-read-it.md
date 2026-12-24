@@ -1,7 +1,7 @@
 ### Slice 726 — A changed tools or flow file runs only the test groups that read it
 **Product:** Shared
 
-*In progress: part A built 2026-12-24 (merged as PR #2464, 97739faf5); part B built 2026-12-24 (PR #2466, not merged); C2 to C4 open (C1 done).*
+*In progress: part A built and merged as PR #2464 (97739faf5) and C1 as PR #2462 (cea4433d3), 2026-12-24; part B built 2026-12-24 (PR #2466, not merged); C2 to C4 open.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). Priority 9 in `night-priorities.json` (owner, 2026-12-24: "if that is the case, give them pririty 9"; it was 8).*
 
@@ -241,7 +241,7 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 
 **For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each. *Checked after part B: "a file no line names stops the run, so a new folder gets its line" waits for C2. Until then a path under `tools/` or `.maestro/` that no narrower line names still runs every self-test group, through the two catch-all lines.*
 
-**For CLAUDE.md (index pass, after part A merges), `.github/CLAUDE.md`, paragraph "Tool self-tests (Slice 212)":** the PC self-tests are now 20 groups (`scan` added, holding the three self-tests that read every script under `tools/`; a new self-test of that kind goes there); a changed file picks the `-pwsh` groups only; the `-powershell` ones run on GitHub, or on the PC with `test-map.mjs run --group <name>`. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
+**For CLAUDE.md (lifted 2026-12-24), `.github/CLAUDE.md`, paragraph "Tool self-tests (Slice 212)":** the PC self-tests are now 20 groups (`scan` added, holding the three self-tests that read every script under `tools/`; a new self-test of that kind goes there); a changed file picks the `-pwsh` groups only; the `-powershell` ones run on GitHub, or on the PC with `test-map.mjs run --group <name>`. (Slice 726: docs/plan/slices/726-changed-tools-file-runs-only-tests-that-read-it.md)
 
 **Out of this slice:** the time each self-test group itself takes (emulator-build and the two lint groups are 1 to 4 minutes each), and the reruns a slice makes after each edit.
 
