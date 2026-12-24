@@ -940,7 +940,12 @@ test('no workflow job reads the books before it has fetched them', () => {
         for (const job of text.split(/\n(?= {2}[\w-]+:\n)/)) {
             const steps = runStepsOf(job);
             const fetched = steps.findIndex((step) => step.includes('uses: ./.github/actions/dino-content'));
-            if (fetched < 0) continue;
+            if (fetched < 0) {
+                // Slice 726d: some Dino tests read a book's story.md, so a job that runs them must fetch.
+                const unfetched = steps.find((step) => /dotnet test \S*DinoReader\.Tests/.test(step));
+                assert.equal(unfetched, undefined, `${file}: this step runs the Dino tests in a job that never fetches the books:\n${unfetched}`);
+                continue;
+            }
             checked += 1;
             const early = steps.slice(0, fetched).find((step) => READS_BOOKS.test(step));
             assert.equal(early, undefined, `${file}: this step reads the books before the fetch:\n${early}`);

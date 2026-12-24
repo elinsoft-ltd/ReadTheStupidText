@@ -21,7 +21,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Not an owner step yet (owner, 2026-12-17: "why the fuck do I have a card for something I cannot fucking do?"): once the story-writer has filled part A2, the session adds an `[owner] **You:**` line here asking the owner to read the English and Farsi book blurbs as one list (the other languages are not the owner's to review).
 
 ### Slice 414: ASC keyword swap ([slice](slices/414-dino-ios-keyword-tuning.md))
-- [session] Not an owner step yet (owner, 2026-12-17): the work starts 2026-12-22; once the new keyword field is written, the session asks the owner in chat for "submit it to the App Store" (store-publishing rule) with https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [owner] **You:** sign in to App Store Connect in Chrome | open https://appstoreconnect.apple.com/apps/6825053435/analytics, sign in and leave Chrome signed in; a session then reads the GB and US search figures and writes the keyword line (read 2026-12-24: the page showed the sign-in)
 
 ### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
 - [session] Slice 480 item 3 runs only after a night, never inside one (a night keeps the host busy: "host not idle: 17 claude.exe, 4 MSBuild" 2026-12-17): the first session after a night's final report starts it with the host idle, per the Slice 480 lines above; no night offers it.
@@ -47,6 +47,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
+- [cloud] iOS on a device or simulator (compiled only).
+- [phone] Dragging by hand to the very end of a page.
+- [phone] A touch during the settling scroll on a device (unit tested only).
+- [phone] A released build.
+
+### Slice 721: Dino: purchases that never finish (every purchase says how it ended, and why) ([slice](slices/721-dino-purchases-that-never-finish.md))
+- [phone] The six real Play sheet cases of A1 (yearly subscription and a book: sheet closed, sent to the background, card declined). Needs the store package from a Play test track with a licence-test account.
+- [owner] iOS: the cancelled and failed cases of A2 and A3 on a sandbox account.
+- [phone] The full ten-minute wait before `abandoned` in one run of the app.
+- [session] **Watch:** the week after the release, Ninjalog shows no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code.
+
 ### Slice 727: Dino: book content is shared and linked into a worktree, copied only when a worktree changes books ([slice](slices/727-dino-shared-book-content-linked-into-worktrees.md))
 - [session] `content.mjs shared --prune` on this PC, once a second content version exists.
 - [session] The Dino content tests in the linked worktree (`node .github/scripts/test-map.mjs run --group dino-content`): not run; `node .github/scripts/test-map.mjs run` did not pick that group for this change. (That run, 2026-12-24 in the linked worktree after `main` was merged in: exit 0, `scripts-node`, `tools-python` and the two emulator-rest self-test groups passed on the PC; the PC run did not include `tools-node`. On GitHub at `daa9777c` three write-refusal tests of `shared.test.mjs` failed in `tool-tests (pwsh)` and `selftests (pwsh)`. After the change for them, `node --test tools/dino/content/shared.test.mjs` on this PC: 23 of 23 passed, 0 skipped; on GitHub at `0462a7fb` every job passed, with the 3 write-refusal subtests skipped there for "this process writes through a deny-write permission (SeBackupPrivilege Enabled, SeRestorePrivilege Enabled)".)
@@ -62,14 +74,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Saving the story languages during an opened book's own-language download on a device: only `OpenedBookAudio.DroppedBy` has a unit test, the wiring in `ShelfAudioPacks` has none.
 - [phone] A book behind because a normal update is staged or its text fetch failed: the device run made it behind through a refused `skipped_schema` update only.
 - [session] `src/Dino/DinoReader.App/Testing/TestStore.cs` `FixtureListing` lists the fixture pack without a reader schema (only the `store-pack-schema` and `list-audio-pack` hooks set one), so other Debug flows that expect a test-store pack are probably broken since reader schema 2. Not checked.
-- [session] The Worker's `not_fitting` outcome is not live from this merge (skip marker): it waits for the next Workers Builds run of `main`.
+- [cloud] Part C: the wait on an iOS simulator or iPhone.
+- [session] Part C: the wait on Windows, through `tools/desktop-vm`.
+- [owner] Part C: opening a book with no network on a phone (the network is never cut there; unit tests cover the decision).
+- [phone] Part C: Cancel of the wait on a phone (unit tests cover the decision).
+- [phone] Part E: the new crash-report fields in a real unclean-exit report from an Android device: the Debug build's reporter is off without the crash stub.
+- [phone] Part E: the new fields on iOS: compiled only, before the merge of `main`.
+- [session] Part E: the new fields on a Windows Store install: the test VM's side-loaded package keeps nothing.
 
 ### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9 ([slice](slices/717-dino-chinese-narration-missing-on-older-apps.md))
 - [phone] Parts A and B: once part A is live, a `dino-v1.148.0` debug build (S21, dev app only, clean first run, Chinese picked) downloads and plays the `zh` pack of The Three Little Pigs. The cause has not been reproduced on a device.
 - [session] A week after the deploy, Ninjalog: `index=dino_usage language=zh name=audio_pack_download detail=done` has rows again on versions below 1.149.9, and new sessions have no `detail="premade_audio:no_pack" language=zh`.
 - [session] Part B: the report of languages cut at a limit can only fire above 50 listed languages; read `dino_usage` for it when the language count nears 50.
 - [phone] Part C: on the Windows VM the first-run language list ends Turkish, Korean.
-- [chrome] Part C: after the Worker deploy, the language chooser on the live books page ends Romanian, Turkish, Korean.
+- [chrome] Part C: after the Worker deploy, the language chooser on the live books page ends Romanian, Turkish, Korean. (2026-12-24: the served page https://dinoreader.sirous.uk/books is byte-identical to `site/dino/books.html` on main, ignoring line endings, and its `LANGUAGE_ORDER` ends `ro`, `tr`, `ko`; the rendered list was not looked at.)
 
 ### Slice 711: Dino: the store book job finishes, and keeps what it has done ([slice](slices/711-dino-store-publish-saves-progress.md))
 - [phone] Dino 1.149.11 or later downloads and plays a book's sound.
@@ -1292,6 +1310,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 633: Small tooling and cleanup follow-ups ([slice](slices/633-small-tooling-and-cleanup-followups.md))
+- [session] Item 18: a fourth attempt started by `rerun-no-runner.yml`, and a release run under the new condition; not seen on GitHub.
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 ([slice](slices/707-test-picker-copy-after-claudeskills-564.md))
 - [cloud] Part C: a pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.
