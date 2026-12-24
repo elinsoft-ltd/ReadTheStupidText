@@ -53,6 +53,27 @@ When it publishes: **after the iPhone build's one retry is used up** (run attemp
 
 *Part A built (branch `feat/s733a`).* Not yet verified: **A2** stays unticked because the marker is live data. The workflow makes it itself, no hand-pushed tag is needed: `release-publish-dino` seeds `dino-ios-v<x.y.z>` on the newest published release that has its own `.ipa` right before the first release that goes out without one (and fails that release instead if none has one), and tags every later release that carries its own `.ipa`. `ship-targets` tests cover the selection (a release without `.ipa` then an Android-only change still selects `dinoios`; after a release with `.ipa` it does not). The first real marker, the publish-without-`.ipa` run and the skipped TestFlight job are a *Watch* line (see Verification). `release-shared.yml` needed no edit: its draft step already skips a published release (`proceed=false`).
 
+*Part A as built (PR #2496).* Release pipeline only, so no device check applies. Built: `.github/scripts/ios-no-runner.mjs` (says yes only for a cancelled `build-dinoios` job with no steps, from run attempt 2, never for a cancelled run), the `release-publish-dino` steps in `release-dino.yml` (publish without the `.ipa` with a release-notes line, already-published guard, `dino-ios-v` marker seed and tag), the `ship-targets.mjs` change that measures `dinoios` from the newest marker, the `draft` check in the two uploads of `dinoreader-ios.yml`, TestFlight skipped when the release has no `.ipa`, and tests for each. Changed from the plan: `release-shared.yml` needed no edit.
+
+*From review:*
+review read: D:/ReadTheStupidText-worktrees/reviews/s733a-high.md findings 6/6 "Impact is limited to a repo without the iOS signing secrets."
+review read: D:/ReadTheStupidText-worktrees/reviews/s733a-check.md findings 0/0 "Important findings: 0"
+- Finding 1 (important): an unsigned run whose iPhone build was cancelled was blocked by the two no-runner steps. Fixed in e5fc11cd (both steps now also need `dinoios == 'true' && ios_signed == 'true'`) and it passed the check pass.
+- Finding 2: left (small): `mark_ios` can log "Marked ..." when the tag lookup failed, because `|| echo` turns off `set -e` inside it.
+- Finding 3: left (small): `name-cancelled-builds-dino` still fails attempt 2 when the iPhone build was cancelled, so a release that published fine ends with a red run; the slice and `.github/CLAUDE.md` do not say so.
+- Finding 4: left (small): the already-published guard gives a bare `gh` error if the draft is missing, and prints no line saying the store and Play jobs were skipped on purpose.
+- Finding 5: left (small): the workflow wiring test only matches strings; the `mark_ios` and `seed_ios_marker` shell has no test.
+- Finding 6: left (small): the reviewer did not re-check the `release-shared.yml` claim that its draft step skips a published release (`proceed=false`).
+
+*For CLAUDE.md:* `.github/CLAUDE.md` already has the new line; it says a Dino release publishes without the `.ipa` only from run attempt 2 after a cancelled no-runner iPhone build, and TestFlight is skipped then.
+
+*For README.md:* nothing; no user-facing change.
+
+*Not yet verified:*
+- [cloud] The `release-shared.yml` draft step skipping a published release (`proceed=false`) was read in the code but not re-checked by the review.
+- [owner] A real release that gets no Mac twice: it publishes Android and Windows with no `.ipa`, skips TestFlight, and the next release builds iOS.
+- [owner] The first real `dino-ios-v` marker tag is made by a release run (A2).
+
 **B. One retry helper for every download a script does (covers the book fetch that lost a Mac)**
 **Touches, part B:** `.github/scripts/retry.mjs` (new) (over 20 lines), `.github/scripts/retry.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (over 20 lines), `.github/scripts/ios-sim-install-maestro.sh` (under 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines), `.github/scripts/fetch-shelf-packages.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 **Waits for:** none
