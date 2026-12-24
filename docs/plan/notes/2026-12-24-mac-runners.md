@@ -7,7 +7,7 @@ Used by [Slice 728](../slices/728-mac-jobs-second-place.md), [Slice 729](../slic
 The jobs API holds almost nothing before today: 738 runs since 2026-12-01 (1 on 12-07, 94 on 12-23, 643 on 12-24), with 67 Mac job records, **all on 2026-12-24, 00:43Z to 14:58Z**.
 One day says nothing about days or quiet hours. GitHub has applied the retention setting to workflow runs as well since 1 October 2026
 ([changelog](https://github.blog/changelog/2026-10-01-actions-retention-now-covers-checks-runs-and-statuses)), and this repo's setting is **1 day**
-(`gh api repos/elinsoft-ltd/ReadTheStupidText/actions/permissions/artifact-and-log-retention` gives `days: 1`, set by Slice 42; `.github/CLAUDE.md`).
+(`gh api repos/elinsoft-ltd/ReadTheStupidText/actions/permissions/artifact-and-log-retention` gives `days: 1`, set on 2026-09-27 by [Slice 42](../slices/42-retention-safety-net.md), Decision 58, to protect the 500 MB Actions storage quota; raising it is item 3 of Slice 728).
 Some older runs are still listed (22-30 October, one on 7 December); why those survived was not found.
 
 ## Got a Mac or not
