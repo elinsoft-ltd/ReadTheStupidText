@@ -1,7 +1,7 @@
 ### Slice 662 — A book's store products are made when its Farsi text is approved; a book is listed and announced only when it can be bought
 **Product:** Dino
 
-*Built 2026-12-16 (PR not yet merged). Not yet verified live: the job has not run against the real stores (see Not yet verified).*
+*Built 2026-12-16, merged as PR #2101 (42e62c4b8). Live checks: see Not yet verified.*
 
 **Touches:** `.github/workflows/dino-book-store-products.yml` (new), `.github/scripts/store-products.mjs`, `.github/scripts/store-products.test.mjs`, `.github/scripts/book-store-ready.mjs` (new), `.github/scripts/book-store-ready.test.mjs` (new), `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `tools/dino/new-books-push/send.mjs`, `tools/dino/new-books-push/*.test.mjs`, `.github/workflows/dino-new-books-push.yml`, `.github/workflows/dino-store.yml`, `.claude/skills/create-dino-story/SKILL.md`, `book-plan.md`, `docs/plan/slices/662-book-store-products-at-text-approval.md`
 

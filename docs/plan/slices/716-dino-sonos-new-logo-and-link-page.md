@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-24, PR #2494; the portal upload (item 2b) waits for the owner's sign-in.*
+*Built 2026-12-24, merged as PR #2494 (12e374ea6); the portal upload (item 2b) waits for the owner's sign-in.*
 
 **Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `tools/dino/icon/{make-sonos-logos.mjs,sonos-logos.test.mjs,package.json,package-lock.json,README.md}`
 
@@ -51,11 +51,7 @@ A link completed on 2026-12-22 (`sonos_link` `app_link`, `confirm_ok` from Dino 
 
 #### Small review findings (not fixed)
 
-- tools/dino/icon/make-sonos-logos.mjs:266 a rename of the app leaves the support banner's dino at the old x (reviews/s716-high.md #1)
-- .claude/test-map.json:274 `sonos-logos.test.mjs` is not picked for this change, so no CI job runs it; fix: send `tools/dino/icon/*sonos-logos*.mjs` to `tools-node` (reviews/s716-high.md #2)
-- tools/dino/icon/sonos-logos.test.mjs:12 `full-logo.svg` is pinned at 180 x 20, but `make-wordmarks.mjs` computes the width from the app name (reviews/s716-high.md #3)
-- tools/dino/icon/sonos-logos.test.mjs:52 the solid-white test reads only explicit `fill=` attributes, so a path with no fill passes (reviews/s716-high.md #4)
-- tools/dino/icon/make-sonos-logos.mjs:317 `--sheet` with no file name writes all 12 files, then throws (reviews/s716-high.md #5)
+- 5 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
