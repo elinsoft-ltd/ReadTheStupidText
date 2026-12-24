@@ -1,7 +1,7 @@
 ### Slice 717 — Dino: Chinese books play with no voice on every app older than 1.149.9
 **Product:** Dino
 
-*Planned (new 2026-12-23, owner ask; no outside waits). Live now: do part A first, it reaches phones without an app update. Extended 2026-12-23 on the owner's second message: limits of 50, Korean and Hindi last.*
+*Built 2026-12-24: part A merged as PR #2438 (8593ef3df), part B as PR #2439 (a96e25f35), part C as PR #2440 (b96183dc8). The Worker and website change (parts A and C) is not live: it deploys with the next merge to `main` without the skip-CI marker. The app change goes out with the batched release. Open checks are in `docs/plan/unverified.md`.*
 
 **Untried:** the cause is read from the code and the live list; it has not been reproduced on a device.
 
@@ -88,10 +88,7 @@
 
 #### Small review findings (not fixed)
 
-- `StoreCatalogLanguageLimitTests.cs:1`: no test asserts `languagesCut` above 0 (the cut branches at `StoreCatalog.cs:251` and `:330`).
-- `StoreClient.cs:417`: the B4 trace leaves out one edge: a failed try with no recorded listed version is retried at the hourly tick or at once on opening the book.
-- `StoreCatalog.cs:114` and `:117`: the comments still name `MAX_TITLE_LANGUAGES` and `MAX_AUDIO_LANGUAGES`, now `MAX_LANGUAGES_PER_MAP`.
-- `.claude/test-map.json:151`: a change to only `worker/stories.ts` does not pick `StoreCatalogLanguageLimitTests`, which compares the app limit with the Worker limit.
+- 4 lines, moved to docs/plan/small-findings.md
 
 The other two findings were a note that the Worker still had 40 (outdated, part A is merged) and the stale line in this file, corrected here.
 
@@ -149,15 +146,15 @@ Slice 664 part G now says Hindi is appended last (edited in the same plan change
 
 - Three sessions with some books silent while other packs downloaded. English, Farsi and Swedish are all within the first 20, so this is a different cause: `d7e7de905ed597045c2226f00115b90d` (2026-12-11, 1.136.0, sv), `24300cd10fd5136790d8ead79092e8eb` (2026-12-19, 1.140.4, fa), `afb82819639316769bf5de9779dc1196` (2026-12-22, 1.140.5, en).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-24)
 
 - (`tools/CLAUDE.md`, book builder) Changing the order of `AppLanguage` changes all four built test books; rebuild them with `dotnet run --project tools/dino/DinoReader.BookBuilder -- build three-little-pigs gingerbread-man tortoise-and-hare good-enough` in the same pull request. (Slice 717: docs/plan/slices/717-dino-chinese-narration-missing-on-older-apps.md)
 
 #### Small review findings (not fixed)
 
-- worker/catalogue.test.mjs:10 The test's own copy of the 21 codes still lists `ko` after `uk` (compared after `.sort()`, so it still passes), and the comment above it says 15 languages (reviews/s717c-medium.md #1)
+- 2 lines (`worker/catalogue.test.mjs:10` and `site/dino/books.html:215`), moved to docs/plan/small-findings.md
 
-#### Found while testing part C (each needs its own slice at the index pass)
+#### Found while testing part C (both planned as Slice 725)
 
 1. On the S21's first-run language page the names "Nederlands" and "Українська" are cut off ("Nederlan...", "Українсь..."): 2 columns, font 16, `LineBreakMode.TailTruncation` at `src/Dino/DinoReader.App/FirstRunPage.xaml.cs:341`. They fit on the iPad.
 2. `.maestro/dino/ios-onboarding-phone.yaml` failed on the iPad Pro 13-inch simulator (run 51479202348): it waited for ".*Step [1-5] of 5.*" while the failure screenshot shows "Step 1 of 5 · Language" on screen. Cause unknown. Run 51476343002 before it never got a macOS runner.

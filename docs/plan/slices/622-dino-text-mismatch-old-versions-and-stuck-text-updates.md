@@ -25,7 +25,7 @@
 
 **Kind:** investigation
 
-**Touches:** `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs`, `src/Dino/DinoReader.Core/ClipMisses.cs`, `src/Dino/DinoReader.Core/AudioPackUsage.cs`, `src/Dino/DinoReader.Core/PremadeAudio.cs`, `worker/events/batch.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
+**Touches:** `src/Dino/DinoReader.App/BookUpdater.cs` (over 20 lines), `src/Dino/DinoReader.App/StagedBookUpdates.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs` (under 20 lines), `src/Dino/DinoReader.Core/ClipMisses.cs` (under 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/PremadeAudio.cs` (under 20 lines), `worker/events/batch.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
 
 ## Why
 

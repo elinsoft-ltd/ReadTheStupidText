@@ -1,4 +1,5 @@
 using Sirous.Reading.Application.Crashes;
+using Sirous.Reading.Application.Logging;
 using Sirous.Reading.Application.Reading;
 using Xunit;
 
@@ -57,6 +58,84 @@ public sealed class LogUserTextTests : IDisposable
         Assert.Contains("System.IO.FileNotFoundException", tail);
         Assert.DoesNotContain("Grandma", tail);
         Assert.DoesNotContain("Recipes", tail);
+    }
+
+    [Fact]
+    public void The_windows_log_keeps_the_full_line_on_the_pc_and_sends_a_scrubbed_one_to_the_report()
+    {
+        using var file = new RollingLogFile(_folder);
+        var pc = new RecordingLog();
+        var log = new ReportedSystemLog(pc, new ScrubbedSystemLog(new RollingFileSystemLog(() => file)));
+        string message = $"could not open C:\\Users\\Grandma\\AppData\\pack.zip for '{Secret}' " + new string('z', 300) + " end of line";
+        var error = new IOException("boom");
+
+        log.Info(message, 7);
+        log.Debug(message);
+        log.Warning(message, null, error);
+        log.Error(message, null, error);
+        file.Flush();
+
+        Assert.Equal([("I", message, 7, null), ("D", message, null, null), ("W", message, null, error), ("E", message, null, error)], pc.Lines);
+        string tail = file.Tail();
+        Assert.Contains(" I [7] could not open <path> for <text>", tail);
+        Assert.Contains(" D could not open <path>", tail);
+        Assert.Contains(" W could not open <path>", tail);
+        Assert.Contains(" E could not open <path>", tail);
+        Assert.Contains("end of line (System.IO.IOException: boom)", tail); // not cut at an exception message's 200 characters
+        Assert.DoesNotContain("Grandma", tail);
+        Assert.DoesNotContain("diary", tail);
+    }
+
+    [Fact]
+    public void A_trace_line_with_a_path_in_an_error_message_reaches_the_windows_report_without_the_user_name()
+    {
+        using var file = new RollingLogFile(_folder);
+        var log = new ScrubbedSystemLog(new RollingFileSystemLog(() => file));
+
+        log.Info("shelf audio: the book text check failed: Could not find a part of the path 'C:\\Users\\Grandma\\AppData\\Local\\x'.");
+
+        string tail = file.Tail();
+        Assert.Contains("Could not find a part of the path <text>.", tail);
+        Assert.DoesNotContain("Grandma", tail);
+        Assert.DoesNotContain("AppData", tail);
+    }
+
+    [Fact]
+    public void Only_the_android_and_ios_system_logs_write_to_the_rolling_log_unscrubbed()
+    {
+        Assert.IsType<ScrubbedSystemLog>(RollingFileSystemLog.ToCurrentScrubbed());
+
+        string[] unscrubbed = [.. Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path => File.ReadAllText(path).Contains("RollingFileSystemLog.ToCurrent()", StringComparison.Ordinal))
+            .Select(path => Path.GetFileName(path))
+            .Order(StringComparer.Ordinal)];
+
+        Assert.Equal(["AndroidSystemLog.cs", "IosSystemLog.cs"], unscrubbed);
+    }
+
+    private static string RepoRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "ReadTheStupidText.slnx")))
+        {
+            folder = folder.Parent;
+        }
+
+        return folder?.FullName ?? throw new DirectoryNotFoundException("Repo root (ReadTheStupidText.slnx) not found.");
+    }
+
+    private sealed class RecordingLog : ISystemLog
+    {
+        public List<(string Level, string Message, int? ActivityId, Exception? Error)> Lines { get; } = [];
+
+        public void Info(string message, int? activityId = null) => Lines.Add(("I", message, activityId, null));
+
+        public void Debug(string message, int? activityId = null) => Lines.Add(("D", message, activityId, null));
+
+        public void Warning(string message, int? activityId = null, Exception? error = null) => Lines.Add(("W", message, activityId, error));
+
+        public void Error(string message, int? activityId = null, Exception? error = null) => Lines.Add(("E", message, activityId, error));
     }
 
     [Theory]

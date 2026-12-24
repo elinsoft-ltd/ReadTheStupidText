@@ -1,9 +1,9 @@
 ### Slice 720 — Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
 **Product:** Dino
 
-*In progress: part C built 2026-12-24 ([PR #2444](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2444)), not merged; parts A, B, D and E not built.*
+*In progress (2026-12-24): parts A and B are built and merged (part A as PR #2441, 103488e21; part B as PR #2442, cc8f9b854, not yet verified on a Microsoft Store install); part C is built, PR [#2444](https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2444), not merged; D and E are not built. Planned 2026-12-23, owner ask; no outside waits.*
 
-**Untried:** the Windows crash on "Back to the store" after a free preview has been read from the event log only, never reproduced; and none of the "no audio pack" causes below has been reproduced on a device.
+**Untried:** none of the "no audio pack" causes below has been reproduced on a device. The Windows crash on "Back to the store" after a free preview is reproduced (A1) and its fix proven on the test VM (A2). Part B's Windows crash reports have not been seen on a Microsoft Store install yet (see Not yet verified, part B).
 
 **Touches:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfAudioPlan.cs` (under 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportJson.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines)
 
@@ -77,16 +77,66 @@
 **Touches, part A:** `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (over 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** Run the probe: on the test VM with a test book package, script grown-up gate, Store, a book page, preview, end sheet, "Back to the store" (`PreviewEndBack`), ten times; write here whether it crashes, how often, and the event-log stack.
-- [ ] **A2.** Fix the close of the book page on that path (the row cards are released while the page is still leaving the reading page; the cause is written here once A1 shows it). Query context7 for the WinUI and MAUI calls first.
-- [ ] **A3.** `dino-store.ps1` takes the "Back to the store" path and the Buy and Dino Plus exits of the preview end sheet, and fails on a dead app.
+- [x] **A1.** Run the probe: on the test VM with a test book package, script grown-up gate, Store, a book page, preview, end sheet, "Back to the store" (`PreviewEndBack`), ten times; write here whether it crashes, how often, and the event-log stack.
+  - **A1 result (2026-12-24, test VM, unfixed Release test package, `dino-store.ps1`):** it crashes. The first press of "Back to the store" that the probe made killed the app (round 1 of 10, opened from All books, cards in "If you like this one"), so rounds 2 to 10 and the route from the store home were not reached: 1 crash in 1 press. (A run before it stopped on a fault in the check script, before any press.)
+  - Event log: 0xc0000005 in `coreclr.dll` 11.0.26.53018, offset 0x384f74. Stack, newest first, `System.*` frames left out: `LayoutHandler.Clear` ← `Layout.Clear` ← `StorePage.CloseBookPage` ← `StorePage.PreviewChosenAsync` ← `ReadingPage.LeaveThenChooseAsync` ← `ReadingPage.LeaveBookAsync` ← `BusyGuard.RunAsync` ← `NavigationPage.MauiNavigationImpl.OnPopAsync` ← `NavigationPage.SendHandlerUpdateAsync` ← `FrameworkElementExtensions.OnLoaded` ← `StackNavigationManager.OnNavigated` ← WinUI `RoutedEventHandler`. The owner's crash of 2026-12-23 has the same `CloseBookPage` ← `PreviewChosenAsync` ← `LeaveThenChooseAsync` path.
+  - What the stack shows: MAUI ends the page pop inside WinUI's `Loaded` event of the page being returned to, and every `await` after the pop goes on in that same call. So `CloseBookPage` takes the row cards out of the page while WinUI is still raising `Loaded` on it. Likely cause: removing elements during that event. A2's ten rounds on the fixed build are the proof.
+- [x] **A2.** Fix the close of the book page on that path (the row cards are released while the page is still leaving the reading page; the cause is written here once A1 shows it). Query context7 for the WinUI and MAUI calls first.
+- [x] **A3.** `dino-store.ps1` takes the "Back to the store" path and the Buy and Dino Plus exits of the preview end sheet, and fails on a dead app.
+
+*Built (part A, 2026-12-24):*
+
+- A2: in `StorePage.Preview.cs`, what follows the end of the preview now waits for the UI thread's next turn (`PageReturnedAsync`, `Dispatcher.DispatchAsync`), at the start of `PreviewChosenAsync` (Buy, Dino Plus, Back to the store) and of `PreviewRailChosenAsync` (the rail's tabs and lock). Cause as in the A1 result. `StorePage.BookPage.cs` needed no change.
+- A3: `tools/desktop-vm/checks/dino-store.ps1` runs ten "Back to the store" rounds (1-5 from All books, 6-10 from the store home), the Dino Plus exit and the Buy exit, and fails naming process, step and round when the app dies.
+- Test VM run 1 (2026-12-24, fixed Release test package): rounds 1-4 passed, round 5 stopped with "no book in All books ..." while the app was alive. Likely cause (from the code, not proven): the script read the grid before all its cards were laid out. The script now waits for the number of cards the count line names, stays on one book, names what a page lacks and records seconds per round.
+- Test VM run 2: PASS. 10 of 10 rounds in one process, 2 row cards each, 13.8 s for round 1, then 7.1 to 7.4 s (All books) and 6.3 to 6.8 s (home). Dino Plus exit, Buy exit, Esc, Books row, member sheet and the 1024 window passed. The VM's event log is not read on a pass.
+- Checks: `test-map.mjs run` exit 0; Dino Windows and Android builds 0 errors; iOS compile 0 errors (before the script-only fixes).
+- Known and left: no unit test holds A2 (only the VM check does); if the app is closing and the UI queue refuses the work, the choice does not run.
+- Analytics: no new event, nothing a user sees is added.
 
 **B. Windows sends crash reports**
-**Touches, part B:** `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (under 20 lines)
+**Touches, part B:** `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs` (under 20 lines), `worker/crashes.ts` (under 20 lines), `worker/crashes.test.mjs` (under 20 lines), `tests/Shared/Shared.Tests/Crashes/**` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashPlatform.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashReportBuilder.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/MobileSharedServices.Windows.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/WindowsSystemLog.cs` (over 20 lines), `src/Dino/DinoReader.App/DinoLog.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Crashes/CrashLog.cs` (under 20 lines), `tools/desktop-vm/checks/dino-force-end.ps1` (over 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/AppTrace.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashTestHook.cs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** The Windows app records an unhandled exception and an unclean exit and sends the report at its next start, as Android and iOS do, with platform `windows`. Production store builds only: never Debug, the VM, the `DinoReaderPcTest` package or a CI build.
-- [ ] **B2.** The Worker accepts and stores the Windows report; a test covers it. A native access violation that kills the process is reported as an unclean exit with the last screen.
+- [x] **B1.** The Windows app records an unhandled exception and an unclean exit and sends the report at its next start, as Android and iOS do, with platform `windows`. Production store builds only: never Debug, the VM, the `DinoReaderPcTest` package or a CI build.
+- [x] **B2.** The Worker accepts and stores the Windows report; a test covers it. A native access violation that kills the process is reported as an unclean exit with the last screen.
+
+*From review (part B):*
+
+- review read: `reviews/720b-high.md` findings 6/6 "Windows crash reports carry none of the app's error lines."
+- review read: `reviews/720b-check.md` findings 5/5 "Windows AppTrace lines enter the crash report unscrubbed, with user paths."
+- review read: `reviews/720b-check2.md` findings 1/1 "Guard test misses an unscrubbed writer built another way."
+- Skipped #1 (`reviews/720b-check2.md`): "Guard test misses an unscrubbed writer built another way." - no such writer exists today, and every Windows writer was read in that pass.
+- Fixed: 720b-high #1 and #3; 720b-check #1, #3 and #4.
+- Skipped #2 (`reviews/720b-high.md`): "The list of what a crash report holds leaves out the app build number" - the same gap already existed for phones.
+- Skipped #4 (`reviews/720b-high.md`): "has no check behind it on Windows" - unconfirmed whether Microsoft certification runs a Store-signed install.
+- Skipped #5 (`reviews/720b-high.md`): "An in-app Store update may be reported as an unclean exit" - unconfirmed, needs a Store install.
+- Skipped #6 (`reviews/720b-high.md`): "Two comments still say the Windows head has no crash reporting" - comments only.
+- Skipped #2 (`reviews/720b-check.md`): "An unquoted or apostrophe path keeps part of a user name." - existing scrubber shared with phones.
+- Skipped #5 (`reviews/720b-check.md`): "A failed run can leave two copies or none for later checks." - opt-in check, run last.
+
+*Built (part B):*
+
+- `CrashReporter` runs on Windows for a Store install only; the package signature decides (`WindowsUsage.IsStoreInstall`). A non-Store package keeps no report files and sends nothing.
+- An unhandled exception gives one `managed` report, and an unclean end while the app is visible gives `unclean_exit` with the last page. Both are sent at the next start with platform `windows`.
+- No report for closing, minimising, the app's own Close, sign-out, shutdown or a Store update (read from the code, not run). A second open copy reports nothing.
+- Known gap: a native crash while the app is minimised is not reported, the same as on phones.
+- `worker/crashes.ts` accepts and stores `windows`; test in `worker/crashes.test.mjs`.
+- `site/dino/privacy.html` says Windows Store installs send crash reports; effective date 24 December 2026.
+- New opt-in desktop check `tools/desktop-vm/checks/dino-force-end.ps1` (`Invoke-DesktopTest.ps1 -App dino -Check dino-force-end`).
+- Analytics: no new analytics event; crash reports only.
+
+*Changed while building (part B):*
+
+- More files than first planned (the Touches line lists them): review found that Windows reports carried no app log lines, and then that some lines could carry the PC user's name.
+- Windows log lines reach the report's log tail through `WindowsSystemLog`, scrubbed of quoted text and file paths (`RollingFileSystemLog.ToCurrentScrubbed`); the PC's own log file keeps full lines. A test fails if any file besides `AndroidSystemLog.cs` and `IosSystemLog.cs` writes to the rolling log unscrubbed.
+
+*Verified (part B):*
+
+- `test-map.mjs run` exit 0 on `d0a3d3416`, every PC group passed earlier with files unchanged; GitHub run 51503966597 success.
+- `npm run typecheck` exit 0. Dino builds for Windows, Android and iOS compile with 0 errors.
+- Desktop VM, 2026-12-24, package key `5f161a7734cb`: `dino-onboarding-keys`, `dino-onboarding`, `dino-launch`, `dino-force-end` and `dino-window` all PASS. `dino-force-end`: shelf back 4 s after the forced end, nothing kept, second copy fine.
+- Limit of that pass: `dino-force-end` has never been seen to fail on a broken build, and the harness also sets `READTHESTUPIDTEXT_NO_USAGE`, so a pass does not say which gate kept the folder empty.
 
 **C. Reading waits for its voice**
 **Touches, part C:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadWaitOverlay.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (over 20 lines), `src/Dino/DinoReader.Core/AudioPackUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackWait.cs` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tools/phone/checks/**` (over 20 lines), `tools/phone/test-run-checks.ps1` (under 20 lines), `src/Dino/DinoReader.App/Reading/StoryLanguageChoice.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ScreenAwakeAndWindow.cs` (under 20 lines), `src/Dino/DinoReader.Core/ShelfRunBook.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines)
@@ -149,7 +199,7 @@
 - S21 and an iOS simulator build: a book opened right after a clean first run shows the waiting state, then plays with its voice.
 - Ninjalog, the week after the release: `detail="premade_audio:no_pack"` outside `language=zh` has no rows from new sessions on the fixed version, and unclean-exit rows carry the last screen.
 
-#### From review
+#### From review (part C)
 
 - Skipped #8 (`reviews/720c-high.md`): "The first-run listen step now holds Continue dim while the demo pack downloads." - small, listed here, not fixed in the part C PR
 - Skipped #9 (`reviews/720c-high.md`): "A disk error from the new version lookup escapes `InstallAsync`." - small, listed here, not fixed in the part C PR
@@ -167,7 +217,7 @@
 - review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check2.md` findings 4/4 "An ask outlives the book's handling, so a failed pack keeps the read waiting."
 - review read: `D:/ReadTheStupidText-worktrees/reviews/720c-check3.md` findings 2/2 "A very narrow window where a read starts silent"
 
-#### Small review findings (not fixed)
+#### Small review findings (not fixed) (part C)
 
 - src/Dino/DinoReader.App/OnboardingListenPage.cs:464 The first-run listen step now holds Continue dim while the demo pack downloads (reviews/720c-high.md #8)
 - src/Dino/DinoReader.App/AudioPackStore.cs:706 A disk error from the new version lookup escapes `InstallAsync` (reviews/720c-high.md #9)
@@ -180,22 +230,64 @@
 - src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 A very narrow window where a read starts silent although its pack is retried at once (reviews/720c-check3.md #1)
 - src/Dino/DinoReader.App/ShelfAudioPacks.cs:690 The new call to `Handled` in `FetchAllAsync` has no test of its own (reviews/720c-check3.md #2)
 
-#### Not yet verified
+#### Not yet verified (part C)
 
 - [owner] Part C: the wait on an iOS simulator or iPhone.
 - [session] Part C: the wait on Windows, through `tools/desktop-vm`.
 - [owner] Part C: opening a book with no network on a phone (the network is never cut there; unit tests cover the decision).
 - [phone] Part C: Cancel of the wait on a phone (unit tests cover the decision).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (part C)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: a shelf run marks a book done with `run.Handled(id)`, never only `Pending.Remove`, or an ask that joined the run keeps a waiting read on screen until the follow-up run (`ShelfAudioPacks.cs`, `ShelfRunBook.cs`). (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
 
 ## Review
 
-Part C findings files:
+Part A.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-high.md` (level high): 1 important, fixed (`Select-CardOf` threw on an empty row); 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-check.md`: 0 important; 1 small, fixed in the device-fix round (`Wait-LikeCards` read any UI Automation error as an empty row).
+- `D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md` (level medium, the device-check fixes): 0 important, 4 small, none fixed.
+
+*From review (part A):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-high.md` findings 2/2 "Whether it triggers depends on the home card order"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-check.md` findings 1/1 "so a passing UI Automation error reads as an empty row"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md` findings 4/4 "Seconds are recorded only for rounds that finish"
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s720a-high.md`): "It passes only because the condition and the call are on different lines" - rated small; `Find-LikeCards` writes its own `FindAll` by name because it needs tree order.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "A one-off UI Automation error while a page is being drawn now fails the check" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "The grid failure message reads the grid again after the 10 s wait" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "Later All books rounds do not confirm the opened page is the chosen book" - rated small, in the check script only, and VM run 2 passed.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/s720a-check-2.md`): "Seconds are recorded only for rounds that finish" - rated small, in the check script only, and VM run 2 passed.
+
+Part C findings files (part C, from the part C PR):
 
 - `D:\ReadTheStupidText-worktrees\reviews\720c-high.md`: 6 important, all fixed.
 - `D:\ReadTheStupidText-worktrees\reviews\720c-check.md`: 1 important, fixed.
 - `D:\ReadTheStupidText-worktrees\reviews\720c-check2.md`: 1 important, fixed.
 - `D:\ReadTheStupidText-worktrees\reviews\720c-check3.md`: 0 important.
+
+#### Small review findings (not fixed) (part A)
+
+- 5 lines, moved to docs/plan/small-findings.md
+
+#### For CLAUDE.md (part A, lifted 2026-12-24)
+
+- `src/Dino/DinoReader.App/CLAUDE.md`: on Windows a page pop ends inside WinUI's `Loaded` event of the page returned to, and every `await` after the pop goes on in that same call; taking views out there kills the app. Wait for the UI thread's next turn first (`PageReturnedAsync`, `Store/StorePage.Preview.cs`). (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
+
+#### For CLAUDE.md (part B, lifted 2026-12-24)
+
+For `src/Shared/Sirous.Reading.Mobile.Shared/CLAUDE.md`:
+
+- Any code that can run on Windows writes to the crash report's rolling log with `RollingFileSystemLog.ToCurrentScrubbed()`, never `ToCurrent()`: Windows paths hold the user's name. (Slice 720: docs/plan/slices/720-dino-week-crashes-and-silent-books.md)
+
+#### Not yet verified (part B)
+
+- [session] A real Microsoft Store install ended by force shows one `windows` row in the crash reports at its next start. Needs a Store release with this code and the Worker live; it cannot be run on the VM's side-loaded package.
+- [session] On a Store install, a native access violation gives an `unclean_exit` row with the last screen. Only a forced end was run (on the VM, where nothing may be kept).
+- [session] On a Store install, sign-out, shutdown and an in-app Store update give no false unclean exit.
+- [session] The registration of `WindowsSystemLog` in `MobileSharedServices.Windows.cs` has no unit test; it was only compiled and started on the VM.
+- [session] The Worker change and the privacy page are not live from this merge: it carries the skip marker, which Workers Builds skips, so they wait for the next Workers Builds run of `main`.
+
+#### Small review findings (not fixed) (part B)
+
+- 7 lines, moved to docs/plan/small-findings.md

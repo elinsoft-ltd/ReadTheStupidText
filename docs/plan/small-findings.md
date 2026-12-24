@@ -3,3 +3,27 @@
 Findings the reviewers marked small and nobody promoted, moved here from each merged slice's file. The feedback loop plans a slice at 10 or more open lines.
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
+
+### Slice 720: Dino: the week's crashes and silent books (Windows store crash, Windows crash reports, reading before the voice is in)
+
+- site/dino/privacy.html:119 the list of what a report holds omits build number, memory and app state; the same gap already existed for phones (reviews/720b-high.md #2)
+- site/dino/privacy.html:126 "test devices store review tools use send none" has no check on Windows; unconfirmed whether Microsoft certification runs a Store-signed install (reviews/720b-high.md #4)
+- src/Dino/DinoReader.App/Platforms/Windows/StoreUpdater.windows.cs:62 an in-app Store update may be reported as an unclean exit; unconfirmed, needs a Store install (reviews/720b-high.md #5)
+- src/Dino/DinoReader.App/SettingsPage.cs:426 and ReportProblemPage.cs:14 stale comments, comments only; the builder also named stale comments in InstallChannel.cs and AppTrace.cs, and tools/crashes/report.mjs:127, which would label Windows unclean exits with source "play" (reviews/720b-high.md #6)
+- src/Shared/Sirous.Reading.Application/Crashes/LogLineFormatter.cs:31 an unquoted path whose user name has a space leaves one word of it; existing scrubber shared with phones (reviews/720b-check.md #2)
+- tools/desktop-vm/checks/dino-force-end.ps1:142 a failed run can leave two copies or none for later checks; opt-in check, run last (reviews/720b-check.md #5)
+- tests/Shared/Shared.Tests/Crashes/LogUserTextTests.cs:110 the guard test matches only the literal `RollingFileSystemLog.ToCurrent()`, so a writer built another way would pass it; none exists today (reviews/720b-check2.md #1)
+- tools/desktop-vm/checks/dino-store.ps1:379 `Find-LikeCards` searches by name with its own `FindAll`, which the folder rule says the dry run fails; it needs tree order (reviews/s720a-high.md #2)
+- tools/desktop-vm/checks/dino-store.ps1:213 a one-off UI Automation error while a page is drawn fails the check (reviews/s720a-check-2.md #1)
+- tools/desktop-vm/checks/dino-store.ps1:229 the grid failure message reads the grid again after the wait, so it can contradict itself (reviews/s720a-check-2.md #2)
+- tools/desktop-vm/checks/dino-store.ps1:518 later All books rounds do not confirm the opened page is the chosen book (reviews/s720a-check-2.md #3)
+- tools/desktop-vm/checks/dino-store.ps1:586 the failed round's seconds are not reported (reviews/s720a-check-2.md #4)
+
+### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9
+
+- `StoreCatalogLanguageLimitTests.cs:1`: no test asserts `languagesCut` above 0 (the cut branches at `StoreCatalog.cs:251` and `:330`).
+- `StoreClient.cs:417`: the B4 trace leaves out one edge: a failed try with no recorded listed version is retried at the hourly tick or at once on opening the book.
+- `StoreCatalog.cs:114` and `:117`: the comments still name `MAX_TITLE_LANGUAGES` and `MAX_AUDIO_LANGUAGES`, now `MAX_LANGUAGES_PER_MAP`.
+- `.claude/test-map.json:151`: a change to only `worker/stories.ts` does not pick `StoreCatalogLanguageLimitTests`, which compares the app limit with the Worker limit.
+- worker/catalogue.test.mjs:10 The test's own copy of the 21 codes still lists `ko` after `uk` (compared after `.sort()`, so it still passes), and the comment above it says 15 languages (reviews/s717c-medium.md #1)
+- site/dino/books.html:215 The comment above `LANGUAGE_ORDER` says fifteen languages by total speakers; there are 21 and Korean is last by the Slice 717 part C rule (reviews/s717c-high.md #1)

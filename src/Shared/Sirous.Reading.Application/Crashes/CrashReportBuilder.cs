@@ -5,7 +5,7 @@ namespace Sirous.Reading.Application.Crashes;
 
 /// <summary>What every report of one run says about the build (Slice 227).</summary>
 /// <param name="App">A <see cref="CrashApp"/> value.</param>
-/// <param name="Platform">"android" or "ios".</param>
+/// <param name="Platform">"android", "ios" or "windows".</param>
 /// <param name="Version">The app version; null in a context made about an earlier launch that is not in the launch history.</param>
 /// <param name="Channel">The install channel; a <see cref="InstallChannel.Dev"/> install builds no report.</param>
 /// <param name="Device">The coarse device buckets, or null.</param>

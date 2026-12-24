@@ -11,7 +11,7 @@
 
 *Plan-cleanup check 2026-12-18: keep open, nothing built. On `origin/main` there are 15 `AppResources.<xx>.resx` files (base en plus ar da de es fa fi fr ja nb nl pt ru sv zh), no `it/pl/uk/ko/tr/ro/hi` resx and no listing files for them in `docs/store-listings/dino/` (15 language files incl. de): every part A-H item is still open and the claims in Why still hold. Slice 663 (the "waits for" below) is in progress on `origin/main` with parts A and B built and only the voice-pick frontmatter reword left, so it no longer blocks the counts and dead text this slice would copy; it is a start condition, not a wait inside the work. The "Waits for: A/D/..." lines are build order between this slice's own parts and stay.*
 
-**Touches:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs`, `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.*.resx`, `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`, `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Platforms/iOS/Resources/*.lproj/**`, `src/Dino/DinoReader.App/Platforms/Android/**`, `src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest`, `src/Dino/DinoReader.App/**/LanguagePage*`, `src/Dino/DinoReader.App/**/LanguageChooser*`, `tests/Dino/**`, `content/dino/*/translations/*.json`, `content/dino/*/audio/**`, `content/dino/*/titles.json`, `content/dino/*/book.json`, `tools/dino/premade-audio/audio_cast.py`, `worker/**`, `docs/store-listings/dino/**`, `STORE.md`, `.claude/skills/create-dino-story/SKILL.md`
+**Touches:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.*.resx`, `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Resources/*.lproj/**`, `src/Dino/DinoReader.App/Platforms/Android/**`, `src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest` (under 20 lines), `src/Dino/DinoReader.App/**/LanguagePage*`, `src/Dino/DinoReader.App/**/LanguageChooser*`, `tests/Dino/**`, `content/dino/*/translations/*.json`, `content/dino/*/audio/**`, `content/dino/*/titles.json`, `content/dino/*/book.json`, `tools/dino/premade-audio/audio_cast.py` (under 20 lines), `worker/**`, `docs/store-listings/dino/**`, `STORE.md` (under 20 lines), `.claude/skills/create-dino-story/SKILL.md` (under 20 lines)
 
 **Why.** Owner, 2026-12-16: "I want to add polish, ukrainian, Korean, Turkish as well as Romanian and Hindi to the app and the stories", with: translate the app, translate the books and do the audio, update the notes, update sirous.uk and elinsoft.co.uk, and update the stores with the number and list of languages and a proper listing and notes in each new market (Google Play, App Store, Microsoft Store). Checked on `origin/main` 2026-12-16: Dino ships 15 languages (en fa fr es pt zh ar ru ja da fi sv nb nl de); German is fully there (app, 20 books with audio, listing `de.md`); Italian is in none of them.
 
@@ -152,7 +152,7 @@ resume: (part E, 2026-12-21) nothing is left uncommitted: PR #2292 and dino-cont
 - `MaxTitleLanguages` is still 20: parts D, E and G must raise it and the worker blurb cap.
 
 **G. Hindi (`hi`) with its font**
-**Touches, part G:** as the slice Touches, for `hi`, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`
+**Touches, part G:** as the slice Touches, for hi, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines)
 **Waits for:** A, D
 - [ ] **G1.** Bundle Noto Sans Devanagari (OFL) the same way as D1; check line breaking and the reading highlight on Devanagari conjuncts.
 - [ ] **G2.** App: the template for `hi`. Hindi is appended last, after Korean, in the list the app shows and in the Worker's per-language order (owner, 2026-12-23: "make sure the 2 new languages would land at the end of the list"; ReadTheStupidText Slice 717 parts A and C hold the rule and its tests).
@@ -160,7 +160,7 @@ resume: (part E, 2026-12-21) nothing is left uncommitted: PR #2292 and dino-cont
 - [ ] **G4.** Store listing `hi.md` (Play `hi-IN`, App Store `hi`, Microsoft `hi-in`), worker allow-lists.
 
 **H. 22 languages everywhere: notes, skills, stores, sites**
-**Touches, part H:** `docs/store-listings/dino/**`, `STORE.md`, `.claude/skills/create-dino-story/SKILL.md`, `README.md`
+**Touches, part H:** `docs/store-listings/dino/**`, `STORE.md` (under 20 lines), `.claude/skills/create-dino-story/SKILL.md` (under 20 lines), `README.md` (under 20 lines)
 **Waits for:** A, B, C, D, E, F, G
 - [ ] **H1.** Every Dino store text in all 22 languages (Play, App Store, Microsoft, subscription listings): the language count becomes 22 and the language list names all 22 (store name too, where it carries a count — Slice 413); what's new for the new-languages release in every locale.
 - [ ] **H2.** Read the live listings in every store and locale (read-only) and write in the slice which locales still lack their own listing or notes; fill each gap in the repo.

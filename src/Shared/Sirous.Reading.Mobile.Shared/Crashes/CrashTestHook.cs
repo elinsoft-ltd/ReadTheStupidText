@@ -90,7 +90,7 @@ public static class CrashTestHook
         if (kind == ManagedKind)
         {
             // A raw thread, not a Task: an exception thrown in a Task is only "unobserved", while one on a thread ends the process, which is what the check needs.
-            Sirous.Reading.Application.Crashes.RollingFileSystemLog.ToCurrent().Warning("crash test about to throw"); // a known line for the stub to find in the log tail (Warning: flushed to the file at once)
+            Sirous.Reading.Application.Crashes.RollingFileSystemLog.ToCurrentScrubbed().Warning("crash test about to throw"); // a known line for the stub to find in the log tail (Warning: flushed to the file at once)
             new Thread(() =>
             {
                 Thread.Sleep(CrashDelayMilliseconds);

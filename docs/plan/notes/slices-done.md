@@ -485,6 +485,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 695 | Dino: Farsi reads a speaker line written before its quote in the right place, and book titles come from the book | built, merged #2398 (504234625, 2026-12-23); shelf title, heard audio, Android phone and iOS in unverified.md | #2398 | | [695](../slices/695-dino-farsi-speaker-line-before-its-quote.md) |
 | 700 | Dino: night 2026-12-20-1341 follow-ups (664 resume, small findings, unverified lines) | done 2026-12-23 (items 1-9, 11 and 12 done, #2361; item 10, the owner's sign-in, moved to Outstanding work) | #2361 | | [700](../slices/700-night-2026-12-20-1341-follow-ups.md) |
 | 711 | Dino: the store book job finishes, and keeps what it has done | done 2026-12-23: A (#2424) and B (#2425) merged; book sounds published (23 books, 483 of 483 packs); 7 paid-book previews and B's live checks are a Watch line | #2424, #2425 | | [711](../slices/711-dino-store-publish-saves-progress.md) |
+| 717 | Dino: Chinese books play with no voice on every app older than 1.149.9 | built, merged #2438, #2439, #2440 (2026-12-24); parts A and C (Worker, website) not live yet; checks in unverified.md | #2438, #2439, #2440 | | [717](../slices/717-dino-chinese-narration-missing-on-older-apps.md) |
 
 ## Shared
 
@@ -682,6 +683,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 703 | Test fixes from the audit: Romanian captions unchecked, tests no workflow runs, repeated tests, device checks that cannot fail | built, merged #2385, #2388, #2389, #2399 (79e9285c3, 2026-12-23); iOS flow run in unverified.md | #2385, #2388, #2389, #2399 | | [703](../slices/703-test-fixes-from-the-2026-12-21-audit.md) |
 | 707 | The test picker here follows ClaudeSkills Slices 567, 560 and 564: GitHub's passes count, one test run at a time, junk files select nothing, every run is logged | built, merged #2403, #2406, #2407, #2417 (08fffe60d, 2026-12-23); test tooling only, no device check | #2403, #2406, #2407, #2417 | | [707](../slices/707-test-picker-copy-after-claudeskills-564.md) |
 | 705 | The tools self-tests fit inside their time limits, and GitHub's passes are used so the PC does not repeat them | built, merged #2314, #2384, #2414, #2418 (24455a7f0, 2026-12-23); test tooling only, no device check | #2314, #2384, #2414, #2418 | | [705](../slices/705-tools-selftests-fits-its-time-limits.md) |
+| 722 | Every open slice says how many lines it changes in each file | built, merged #2448 (1e9940673, 2026-12-24); docs only | #2448 | | [722](../slices/722-sizes-on-open-slices-touches.md) |
 
 ## Batch ordering notes
 

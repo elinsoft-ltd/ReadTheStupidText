@@ -11,7 +11,7 @@
 
 *Plan-cleanup check 2026-12-23: keep open. Read on origin/main (f79253957): PR #2372 is merged (2026-12-23T00:58:54Z, 383433721); run 51196275501 is `success` on 8fe2ae184; the spans are in `Testing/StallSpanProbe.cs` and `ApplyTab.HostContent` in `GalleryPage.xaml.cs`; `reviews/672-s21-big-shelf.logcat.txt` exists. Items 1 and 3 done. Item 2 is decided by its own text ("If it is code of ours, fix it"): the first Store opening is our code, so the fix is the next step and no owner answer is needed.*
 
-**Touches:** `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Testing/MainThreadSpans.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`
+**Touches:** `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/MainThreadSpans.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines)
 
 **Why.** Slice 606 could not name or fix two iOS stalls (run 49853555216): a, 782 ms with the Store on top at a lapse (`other` 771, in `StorePage` drawing), and b, 1100 to 1300 ms after a return from the background (no span of ours). A no-flip baseline shows 1621 ms for the same background return, so the subscription change does not cause them. On the Debug CI simulator they are inflated; on the S21 they were under 500 ms (part 2).
 

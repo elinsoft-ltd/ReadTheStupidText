@@ -4,7 +4,7 @@
 
 *Planned (new 2026-12-23, plan cleanup); not started.*
 
-**Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `worker/sonos-link.ts`, `worker/sonos*.test.mjs`
+**Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `worker/sonos-link.ts` (over 20 lines), `worker/sonos*.test.mjs`
 
 **Untried:** Sonos opening the link page by itself
 

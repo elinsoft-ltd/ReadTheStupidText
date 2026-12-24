@@ -7,7 +7,7 @@ using Sirous.Reading.Mobile.Shared.Usage;
 namespace Sirous.Reading.Mobile.Shared.Crashes;
 
 /// <summary>
-/// Crash and error reports from the phone apps (Slice 227), built once for Dino Reader and Read The Stupid Text, Android and iOS. <see cref="Start"/> runs first
+/// Crash and error reports (Slice 227), built once for Dino Reader and Read The Stupid Text: Android, iOS and, since Slice 720b, Dino's Windows app. <see cref="Start"/> runs first
 /// thing at start-up: the rolling log, the last-chance exception hook (it writes one small pending file and lets the crash continue), the run marker
 /// check and the system's own crash history. <see cref="BeginSending"/> then posts what is pending, after the first screen. Nothing here may throw into
 /// the app, and the hook does no network and takes no lock. Reports follow the person's anonymous-usage switch and the remote config's <c>crashReports.enabled</c>;
@@ -60,19 +60,9 @@ public static partial class CrashReporter
     {
         try
         {
-            if (DeviceInfo.Platform != DevicePlatform.Android && DeviceInfo.Platform != DevicePlatform.iOS)
+            if (!HasCrashReporting() || !ClaimStart())
             {
-                return; // Slice 227 covers the phone apps; the Windows head reports nothing
-            }
-
-            lock (StartGate)
-            {
-                if (started)
-                {
-                    return;
-                }
-
-                started = true;
+                return;
             }
 
 #if DEBUG
@@ -80,12 +70,13 @@ public static partial class CrashReporter
 #endif
             userSwitchKey = usageSwitchKey;
             string root = Path.Combine(FileSystem.AppDataDirectory, RootFolder);
-            CrashLog.Use(new RollingLogFile(Path.Combine(root, LogFolder)), LogMayBeWritten);
-            store = new PendingCrashStore(Path.Combine(root, PendingFolder));
-            launchFacts = new LaunchFactsFile(Path.Combine(root, PendingFolder));
-            ledger = new ReportedCrashLedger(Path.Combine(root, LedgerName));
-            context = ReadContext(app);
-            thisLaunch = context is null ? null : new LaunchFacts(context.Version, context.Facts?.Build, null);
+            if (!CrashPlatform.IsOnlyInstance(root))
+            {
+                Note("another copy of the app is running, this one reports nothing"); // Slice 720b: the marker and the log belong to the first
+                return;
+            }
+
+            OpenStorage(app, root);
             StartReporting();
         }
         catch (Exception ex)
@@ -93,6 +84,35 @@ public static partial class CrashReporter
             // no-fallback: crash reporting must never report into itself; it logs and stays off
             Debug.WriteLine($"Crash reporting could not start: {ex.Message}");
         }
+    }
+
+    // The phone apps (Slice 227) and the Windows head (Slice 720b).
+    private static bool HasCrashReporting() =>
+        DeviceInfo.Platform == DevicePlatform.Android || DeviceInfo.Platform == DevicePlatform.iOS || DeviceInfo.Platform == DevicePlatform.WinUI;
+
+    // True only for the first caller.
+    private static bool ClaimStart()
+    {
+        lock (StartGate)
+        {
+            if (started)
+            {
+                return false;
+            }
+
+            started = true;
+            return true;
+        }
+    }
+
+    private static void OpenStorage(string app, string root)
+    {
+        CrashLog.Use(new RollingLogFile(Path.Combine(root, LogFolder)), LogMayBeWritten);
+        store = new PendingCrashStore(Path.Combine(root, PendingFolder));
+        launchFacts = new LaunchFactsFile(Path.Combine(root, PendingFolder));
+        ledger = new ReportedCrashLedger(Path.Combine(root, LedgerName));
+        context = ReadContext(app);
+        thisLaunch = context is null ? null : new LaunchFacts(context.Version, context.Facts?.Build, null);
     }
 
     private static void StartReporting()
@@ -279,6 +299,11 @@ public static partial class CrashReporter
     {
         window.Activated += (_, _) => SetRunning(true);
         window.Stopped += (_, _) => SetRunning(false);
+#if WINDOWS
+        // Slice 720b: an ordinary close or a sign-out of a window that is still visible raises no Stopped. Windows only: on Android a replaced window's late Destroying would clear the new one's marker.
+        window.Destroying += (_, _) => SetRunning(false);
+        CrashPlatform.HookSessionEnd(EndSession);
+#endif
         AppTrace.AttachTo(Microsoft.Maui.Controls.Application.Current); // Slice 243 item 5: page, lifecycle and Back lines for the rolling log
         AppTrace.AttachTo(window);
         if (Microsoft.Maui.Controls.Application.Current is { } application && TryMarkPageHooked())
@@ -286,6 +311,34 @@ public static partial class CrashReporter
             application.PageAppearing += (_, page) => OnPageShown(page.GetType().Name); // after AppTrace's own handler, so the line it writes is flushed too
         }
     }
+
+#if WINDOWS
+    private static void EndSession()
+    {
+        Note("Windows is ending the session, run marker cleared");
+        SetRunning(false);
+    }
+
+    /// <summary>
+    /// Slice 720b: WinUI's <c>Application.UnhandledException</c>, where an exception from an event handler arrives. One that was marked <paramref name="handled"/> ends nothing and is not
+    /// reported; one WinUI has no exception object for (a native failure) leaves the run marker, so the next start reports an unclean exit. Never throws.
+    /// </summary>
+    public static void OnXamlUnhandled(Exception? error, bool handled)
+    {
+        if (!handled)
+        {
+            OnUnhandled(error);
+        }
+    }
+#endif
+
+    // One death, one report. On Windows WinUI's event and AppDomain's may bring two different objects for the same death, so the first one stands for the whole run (Slice 720b).
+    private static bool IsAlreadyReported(Exception error) =>
+#if WINDOWS
+        lastReported is not null;
+#else
+        ReferenceEquals(error, lastReported);
+#endif
 
     // True only for the first caller: the check and the set happen under PageGate, so PageAppearing is never subscribed twice.
     private static bool TryMarkPageHooked()
@@ -372,7 +425,7 @@ public static partial class CrashReporter
     {
         try
         {
-            RollingFileSystemLog.ToCurrent().Error("unobserved task exception", null, error);
+            RollingFileSystemLog.ToCurrentScrubbed().Error("unobserved task exception", null, error);
         }
         catch (Exception)
         {
@@ -390,7 +443,7 @@ public static partial class CrashReporter
 #if DEBUG
             Note($"unhandled hook entered (error {error is not null}, store {store is not null}, context {context is not null}, allowed {reportingAllowed})");
 #endif
-            if (error is null || ReferenceEquals(error, lastReported) || store is null || context is null || !reportingAllowed)
+            if (error is null || IsAlreadyReported(error) || store is null || context is null || !reportingAllowed)
             {
                 return;
             }
