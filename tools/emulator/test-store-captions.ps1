@@ -126,7 +126,7 @@ $cases = @(
     @{ Form = 'tablet'; W = 1440; H = 2623; Text = ''; Band = 0 },
     @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 15 languages'; Band = 287 },
     @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 15 languages'; Band = 103 },
-    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 15 languages'; Band = 142 },
+    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 15 languages'; Band = 138 },
     @{ Form = 'iphone-duo-inner'; W = 2007; H = 2853; Text = 'Stories in 15 languages'; Band = 285 }
 )
 $work = Join-Path ([IO.Path]::GetTempPath()) ("rtst-caps-" + [guid]::NewGuid().ToString('N'))
@@ -179,8 +179,28 @@ try {
         $g.Dispose(); $bmp.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     }
     function Get-PixelText([System.Drawing.Bitmap]$B, [int]$X, [int]$Y) { $c = $B.GetPixel($X, $Y); return "$($c.R),$($c.G),$($c.B)" }
+    # The outer Duo's cut, measured on the six shots of run 50968868672: the app uses rows 24 (the layout toggle) to 1919 (the tab labels), so both must be in the rendered picture.
+    $used = Join-Path $work 'duo-used.png'; $usedOut = Join-Path $work 'out\duo-used.png'
+    New-ClockPng $used 1398 2034 @(@(100, 24, 100, 1), @(100, 1919, 100, 1))
+    $outer = Get-FrameSpec 'iphone-duo-outer'
+    New-FramedShot $used $usedOut 'iphone-duo-outer' 'x' 'en' @{ StatusPx = $outer.StatusPx; NavPx = $outer.NavPx }
+    $img = [System.Drawing.Bitmap]::FromFile($usedOut)
+    try {
+        $kept = 0; for ($y = 0; $y -lt $img.Height; $y++) { $c = $img.GetPixel(150, $y); if ($c.R -lt 100 -and $c.B -lt 100) { $kept++ } }
+        Assert-Equal 'the outer Duo cut keeps the top-most and the lowest used row' 2 $kept
+    } finally { $img.Dispose() }
+    # Small Arabic captions: DrawString put the shadda of the record caption at the very top of the band and cut the damma of the picture caption; both must sit near their letters, inside the band.
+    foreach ($key in '1-picture', '3-record') {
+        $arOut = Join-Path $work "out\ar-$key.png"
+        New-FramedShot $used $arOut 'iphone-duo-outer' ([string]$captions.dino.$key.ar) 'ar' @{ StatusPx = $outer.StatusPx; NavPx = $outer.NavPx }
+        $img = [System.Drawing.Bitmap]::FromFile($arOut)
+        try {
+            $ink = 0; for ($y = 0; $y -lt 16; $y++) { for ($x = 0; $x -lt $img.Width; $x++) { if ($img.GetPixel($x, $y).R -gt 200) { $ink++ } } }
+            Assert-Equal "Arabic $key`: no mark at the top edge of the band" 0 $ink
+        } finally { $img.Dispose() }
+    }
     $duoBars = @{ StatusPx = 0; NavPx = 0 }
-    $clock = Join-Path $work 'clock.png'; $clockOut = Join-Path $work 'out\clock.png'
+    $clock =Join-Path $work 'clock.png'; $clockOut = Join-Path $work 'out\clock.png'
     New-ClockPng $clock 1398 2034 @(, @(1193, 260, 123, 193))
     $before = Get-RawHash $clock
     New-FramedShot $clock $clockOut 'iphone-duo-outer' 'x' 'en' $duoBars
