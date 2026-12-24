@@ -9,7 +9,7 @@
 
 **Untried:** uploading an `.ipa` with the App Store Connect API "build uploads" resources from an `ubuntu-latest` runner with this repo's API key. The repo has only uploaded with `altool` on a Mac.
 
-**Touches:** `.github/workflows/release-dino.yml`, `.github/scripts/testflight-upload-api.mjs` (new), `.github/scripts/testflight-upload-api.test.mjs` (new), `.github/scripts/asc-confirm-build.mjs`, `.claude/test-map.json`, `.github/CLAUDE.md`
+**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/testflight-upload-api.mjs` (new) (over 20 lines), `.github/scripts/testflight-upload-api.test.mjs` (new) (over 20 lines), `.github/scripts/asc-confirm-build.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 
 **Waits for:** nothing.
 

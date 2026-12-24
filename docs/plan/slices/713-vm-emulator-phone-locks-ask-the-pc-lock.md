@@ -7,7 +7,7 @@
 
 **Untried:** none
 
-**Touches:** `.github/scripts/test-map.mjs` (over 20 lines), `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new), `tools/test-pc-lock-check.ps1` (new), `.claude/test-map.json` (under 20 lines)
+**Touches:** `.github/scripts/test-map.mjs` (over 20 lines), `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new) (over 20 lines), `tools/test-pc-lock-check.ps1` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines)
 
 **Migrations:** none
 
