@@ -9,6 +9,9 @@ using Sirous.Reading.Domain.Reading;
 using Sirous.Reading.Mobile.Shared;
 using Sirous.Reading.Mobile.Shared.Crashes;
 using Sirous.Reading.Mobile.Shared.Testing;
+using BackgroundWork = Sirous.Reading.Application.BackgroundWork;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 
 namespace DinoReader.Testing;
 
@@ -168,6 +171,12 @@ internal static partial class DinoTestCommands
 		if (command.Name == FakePurchasesName)
 		{
 			_ = FakePurchasesAsync(command);
+			return StartedOutcome;
+		}
+
+		if (command.Name == PressBuyName)
+		{
+			BackgroundWork.Run(FallbackArea.Store, () => PressBuyAsync(command), FallbackReason.StoreFailed);
 			return StartedOutcome;
 		}
 

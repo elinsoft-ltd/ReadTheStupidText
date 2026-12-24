@@ -124,6 +124,32 @@ public class StoreKit2AnswersTests
     }
 
     [Fact]
+    public void TestOwned_FollowsEachProductsNewestTransaction()
+    {
+        StoreKitTransaction Bought(string product, int day, bool test) => new(product, DateTimeOffset.UnixEpoch.AddDays(day), null, false, "jws", Test: test);
+        var read = new StoreKitEntitlements([Bought("a", 1, false), Bought("a", 2, true), Bought("b", 2, false), Bought("b", 1, true)], []);
+        Assert.Equal(["a"], read.TestOwned);
+    }
+
+    [Fact]
+    public void AFailedBuysAnswer_CarriesTheErrorsCodeAndItsKind()
+    {
+        const string failed = """{"ok":true,"outcome":"failed","error":"DinoStoreKit:12","kind":"StoreKit.StoreKitError:3"}""";
+        Assert.Equal(StoreKit2Answers.Failed, StoreKit2Answers.Buy(failed)!.Outcome);
+        Assert.Equal("DinoStoreKit:12", StoreKit2Answers.Error(failed));
+        Assert.Equal("StoreKit.StoreKitError:3", StoreKit2Answers.Kind(failed));
+        Assert.Null(StoreKit2Answers.Kind("""{"ok":true,"outcome":"cancelled"}"""));
+    }
+
+    [Fact]
+    public void AFailedBuysMessage_IsOneCappedLine()
+    {
+        Assert.Equal("Cannot connect to iTunes Store", StoreKit2Answers.Message("""{"ok":true,"outcome":"failed","message":"Cannot connect\r\nto 'iTunes' Store"}"""));
+        Assert.Equal(200, StoreKit2Answers.Message($$"""{"ok":false,"message":"{{new string('a', 300)}}"}""")!.Length);
+        Assert.Null(StoreKit2Answers.Message("""{"ok":true,"outcome":"cancelled"}"""));
+    }
+
+    [Fact]
     public void ManageSubscriptionsAnswers_AreOkOrTheNoSceneAndUnsupportedWords()
     {
         Assert.True(StoreKit2Answers.IsOk("""{"ok":true}"""));
