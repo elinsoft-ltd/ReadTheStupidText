@@ -147,13 +147,21 @@ public sealed class OpenPurchases(Func<string> load, Action<string> save, Func<D
 
     /// <summary>
     /// What a finished store read says about a purchase nobody answered. Bought or pending when it holds the product (<see cref="Held(OpenPurchase, PurchaseSnapshot?)"/>). Abandoned only when the store answered in full, with internet, and the
-    /// read started late enough (<see cref="AbandonAfter"/> after the purchase, or in a later run). Null otherwise, and then the next read is asked.
+    /// read started late enough (<see cref="AbandonAfter"/> after the purchase, or in a later run). Null otherwise, and then the next read is asked; also while the product it holds is left to a newer open purchase.
     /// </summary>
     public string? Verdict(OpenPurchase purchase, PurchaseSnapshot? read, bool hadInternet, DateTimeOffset readStarted)
     {
-        if (Held(purchase, read) is { } held)
+        lock (_lock) // one look: a newer purchase settled between the two questions must not make this one abandoned
         {
-            return held;
+            if (Held(purchase, read) is { } held)
+            {
+                return held;
+            }
+
+            if (LeftToNewer(purchase, read))
+            {
+                return null;
+            }
         }
 
         bool complete = read is { Reachable: true, Incomplete: false } && hadInternet && !(SubscriptionProducts.Is(purchase.Product) && read.Subscription is null);
@@ -169,7 +177,7 @@ public sealed class OpenPurchases(Func<string> load, Action<string> save, Func<D
         {
             List<OpenPurchase> open = Open();
             int at = open.FindIndex(p => p.Id == purchase.Id);
-            if (at < 0 || open[at].Claimed || open.Skip(at + 1).Any(p => !p.PlanHeld && SameProduct(p.Product, purchase.Product)))
+            if (at < 0 || open[at].Claimed || HasNewer(open, at))
             {
                 return null;
             }
@@ -177,6 +185,16 @@ public sealed class OpenPurchases(Func<string> load, Action<string> save, Func<D
             return Held(purchase.Product, open[at].PlanHeld, read);
         }
     }
+
+    // The read proves this purchase, and only a newer open one of the same product keeps it from taking that: it is not abandoned, the next read is asked. Called under the lock.
+    private bool LeftToNewer(OpenPurchase purchase, PurchaseSnapshot? read)
+    {
+        List<OpenPurchase> open = Open();
+        int at = open.FindIndex(p => p.Id == purchase.Id);
+        return at >= 0 && !open[at].Claimed && HasNewer(open, at) && Held(purchase.Product, open[at].PlanHeld, read) is not null;
+    }
+
+    private static bool HasNewer(List<OpenPurchase> open, int at) => open.Skip(at + 1).Any(p => !p.PlanHeld && SameProduct(p.Product, open[at].Product));
 
     /// <summary>The same for a Buy that is not noted as open (nothing is counted), for what the page is told.</summary>
     public static string? Held(string product, bool planHeld, PurchaseSnapshot? read)

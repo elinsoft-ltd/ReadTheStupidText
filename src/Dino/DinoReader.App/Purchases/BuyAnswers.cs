@@ -19,7 +19,7 @@ public sealed class BuyAttempt(string product)
 
 /// <summary>
 /// Slice 721: which Buy a store's answer belongs to. A Buy whose sheet went away unanswered is kept here for a late answer. Play names the product only in an Ok answer and shows one sheet at a time, so the Buy whose sheet is up
-/// takes every answer that does not name only an older Buy's product.
+/// takes an answer that names no product; one that names products goes only to a Buy of one of them.
 /// </summary>
 public sealed class BuyAnswers
 {
@@ -102,6 +102,6 @@ public sealed class BuyAnswers
             return _waiting;
         }
 
-        return _unanswered.LastOrDefault(a => products.Contains(a.Product)) ?? _waiting;
+        return _unanswered.LastOrDefault(a => products.Contains(a.Product)); // an answer naming only other products is nobody's: the listener reads the store again
     }
 }

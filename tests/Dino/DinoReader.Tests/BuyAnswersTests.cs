@@ -1,3 +1,5 @@
+using DinoReader.Core;
+
 namespace DinoReader.Tests;
 
 /// <summary>Slice 721: a store's answer reaches the Buy it belongs to, also after the page was told that nothing was said.</summary>
@@ -94,5 +96,35 @@ public class BuyAnswersTests
         buys.Abandon(buys.Next(Book));
 
         Assert.False(buys.Take([Book], new BuyAnswer(BuyOutcome.Bought)));
+    }
+
+    // A cash purchase that ended pending is approved while another product's sheet is up.
+    [Fact]
+    public async Task An_answer_naming_a_product_no_buy_waits_for_settles_none()
+    {
+        var buys = new BuyAnswers();
+        buys.Next(Book);
+        Assert.True(buys.Take([Book], new BuyAnswer(BuyOutcome.Pending)));
+        BuyAttempt current = buys.Next(Other);
+
+        Assert.False(buys.Take([Book], new BuyAnswer(BuyOutcome.Bought)));
+
+        Assert.False(current.Answer.IsCompleted);
+        Assert.True(buys.Take([Other], new BuyAnswer(BuyOutcome.Bought))); // its own answer still reaches it
+        Assert.Equal(BuyOutcome.Bought, (await current.Answer).Outcome);
+    }
+
+    // A monthly and a yearly Buy both wait under Play's one subscription (AndroidPurchases), which is what Play names.
+    [Fact]
+    public async Task A_plan_buy_gets_the_answer_that_names_plays_one_subscription()
+    {
+        var buys = new BuyAnswers();
+        BuyAttempt plan = buys.Next(SubscriptionProducts.Subscription);
+
+        Assert.False(buys.Take([Book], new BuyAnswer(BuyOutcome.Bought)));
+        Assert.False(plan.Answer.IsCompleted);
+        Assert.True(buys.Take([SubscriptionProducts.Subscription], new BuyAnswer(BuyOutcome.Bought)));
+
+        Assert.Equal(BuyOutcome.Bought, (await plan.Answer).Outcome);
     }
 }

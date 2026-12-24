@@ -272,6 +272,51 @@ public class OpenPurchasesTests
         Assert.Equal(PurchaseDetail.Abandoned, purchases.Verdict(first, Read(owned: [Book]), true, purchases.ReadStarting()));
     }
 
+    // The older try paid, Buy was pressed again, and the read holds the product while the newer sheet is still up.
+    [Theory]
+    [InlineData(PurchaseDetail.AlreadyOwned, PurchaseDetail.Bought)]
+    [InlineData(PurchaseDetail.Cancelled, PurchaseDetail.Bought)]
+    [InlineData(PurchaseDetail.Bought, PurchaseDetail.Abandoned)]
+    public void A_read_holding_the_product_leaves_the_older_try_until_the_newer_one_ends(string newerOutcome, string olderOutcome)
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase first = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(first.Id);
+        _now = _now.Add(OpenPurchases.AbandonAfter);
+        OpenPurchase second = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        PurchaseSnapshot read = Read(owned: [Book]);
+
+        Assert.Null(purchases.Verdict(first, read, true, purchases.ReadStarting()));
+        Settle(purchases, second, newerOutcome);
+
+        Assert.Equal(olderOutcome, purchases.Verdict(first, read, true, purchases.ReadStarting()));
+    }
+
+    [Fact]
+    public void A_read_that_does_not_hold_the_product_abandons_the_older_try_while_the_newer_one_is_open()
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase first = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(first.Id);
+        _now = _now.Add(OpenPurchases.AbandonAfter);
+        purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+
+        Assert.Equal(PurchaseDetail.Abandoned, purchases.Verdict(first, Read(), true, purchases.ReadStarting()));
+    }
+
+    [Fact]
+    public void A_plan_held_before_the_start_is_abandoned_also_while_a_newer_try_is_open()
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase first = purchases.Begin(SubscriptionProducts.Yearly, PurchaseDetail.OfferPaid, null, null, holdsPlan: true);
+        purchases.StopWaiting(first.Id);
+        _now = _now.Add(OpenPurchases.AbandonAfter);
+        purchases.Begin(SubscriptionProducts.Monthly, PurchaseDetail.OfferPaid, null, null);
+        PurchaseSnapshot read = Read(owned: [SubscriptionProducts.Monthly], plan: SubscriptionStatus.None);
+
+        Assert.Equal(PurchaseDetail.Abandoned, purchases.Verdict(first, read, true, purchases.ReadStarting()));
+    }
+
     [Fact]
     public void Two_purchases_open_at_once_each_get_their_own_outcome()
     {
