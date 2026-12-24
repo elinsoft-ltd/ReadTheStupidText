@@ -28,7 +28,7 @@
 
 ## Checks
 
-- [ ] `node .github/scripts/test-map.mjs run` and `node --test tools/dino/new-books-push/send.test.mjs`.
+- [x] `node .github/scripts/test-map.mjs run` and `node --test tools/dino/new-books-push/send.test.mjs`. (All PR #2498 checks green on 05213839; `send.test.mjs` 19/19 in the cloud review of `eb9520ac7`.)
 - [ ] A dry run of `dino-new-books-push` (`dry_run`) lists a topic for every app language of a due zone. Nothing is sent.
 
 ## Built
@@ -37,7 +37,7 @@ Built as the slice says, plus `hi` (664 part G was on `main`).
 
 - `Reading_AudioUnavailable` is a real sentence in `AppResources.resx` (en), `.ro.resx` and `.tr.resx`. Romanian uses the file's own word `sunet` ("Această carte nu are încă sunet în această limbă."); Turkish is "Bu kitabın bu dilde henüz sesi yok."
 - `LocalizedUiTests` has a test over every Dino resx (`AppResources*.resx` and `Features/*.resx`): it fails naming file and key for an empty, spaces-only, `undefined` or `null` value (any case) or a `data` entry with no `value`. Run against `origin/main`'s three resx files it FAILED, naming `AppResources.resx`, `AppResources.ro.resx` and `AppResources.tr.resx` `Reading_AudioUnavailable`; it passes with the fix.
-- `strings.mjs` has title and body for `it`, `pl`, `uk`, `ko`, `ro`, `tr` and `hi`, so all 21 app languages get the new-books notification.
+- `strings.mjs` has title and body for `it`, `pl`, `uk`, `ko`, `ro`, `tr` and `hi`, so all 22 app languages have a notification text.
 - `send.test.mjs` reads the app's codes from `AppLanguage.cs` instead of a fixed 15 (and 16 in the retry test); an app language without a notification text now fails it.
 - The test suites run on GitHub for PR #2498.
 
