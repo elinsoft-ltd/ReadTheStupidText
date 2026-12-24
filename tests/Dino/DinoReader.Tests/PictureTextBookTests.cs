@@ -287,5 +287,276 @@ public class PictureTextBookTests
         Assert.Equal(31.5, PictureTextBook.ScrollTargetFor(Uniform(5), text, 19, 41.5, 10), 6);
     }
 
+    [Theory]
+    [InlineData(0, 110, 10, 100)]
+    [InlineData(70, 110, 10, 170)]
+    [InlineData(31.5, 126, 0, 157.5)]
+    public void VisibleBottom_IsTheViewportBottomInTextCoordinates(double scrollY, double viewport, double padding, double expected) =>
+        Assert.Equal(expected, PictureTextBook.VisibleBottom(scrollY, viewport, padding), 6);
+
+    // Mixed lines: 0-30, 30-70, 70-100, 100-130, 130-160.
+    [Theory]
+    [InlineData(50, 1)]
+    [InlineData(115, 3)]
+    [InlineData(31.5, 1)]
+    [InlineData(158.5, 4)]
+    [InlineData(100, null)]     // between two lines
+    [InlineData(101, null)]     // within 1 dp under a line's top
+    [InlineData(99, null)]      // within 1 dp over a line's bottom
+    [InlineData(0, null)]
+    [InlineData(-20, null)]
+    [InlineData(200, null)]     // past the text
+    public void CutLine_IsTheLineTheEdgeRunsThrough(double edge, int? expected) =>
+        Assert.Equal(expected, PictureTextBook.CutLine(Mixed(), edge));
+
+    [Fact]
+    public void CutLine_NoLinesNoCut() => Assert.Null(PictureTextBook.CutLine(new TextLines([], [], []), 50));
+
+    [Fact]
+    public void CutLine_ACardOfWholeLinesCutsNothing_AndAHalfLineTallerOneCutsTheNext()
+    {
+        TextLines lines = Uniform(12);
+        double height = PictureTextBook.UprightCardHeight(552, 8, lines, 31.5, 10);
+
+        Assert.Null(PictureTextBook.CutLine(lines, PictureTextBook.VisibleBottom(lines.Top(3), height, 10)));
+        int visible = PictureTextBook.FitLines(lines, height, 10);
+        Assert.Equal(3 + visible, PictureTextBook.CutLine(lines, PictureTextBook.VisibleBottom(lines.Top(3), height + 15, 10)));
+    }
+
+    // Slice 706, the S21's numbers: the font size gives a 31.5 dp pitch, the lines are drawn about 50 dp apart. A card sized before its lines are read (UprightCardHeight with no lines) holds k estimated lines and
+    // cuts the real line below, for every page height; one sized with the real pitch cuts none. The page heights are the picture's height (page less its 6 dp top).
+    [Theory]
+    [InlineData(150, 1, 0)]
+    [InlineData(280, 2, 1)]
+    [InlineData(400, 3, 1)]
+    [InlineData(504.33, 4, 2)]     // the S21 with no pill (page 510.33)
+    [InlineData(456.33, 3, 1)]     // the S21 with the pill shown (page 462.33)
+    [InlineData(600, 5, 3)]
+    [InlineData(700, 6, 3)]
+    public void ACardSizedFromTheFontSize_CutsALineOfTheTallerRealText(double pictureHeight, int estimatedLines, int cutLine)
+    {
+        TextLines real = Uniform(12, 50);
+        double unread = PictureTextBook.UprightCardHeight(pictureHeight, 8, null, 31.5, 10);
+
+        Assert.Equal(10 + estimatedLines * 31.5, unread, 3);
+        Assert.Equal(cutLine, PictureTextBook.CutLine(real, PictureTextBook.VisibleBottom(0, unread, 10)));
+        Assert.Null(PictureTextBook.CutLine(real, PictureTextBook.VisibleBottom(0, PictureTextBook.UprightCardHeight(pictureHeight, 8, null, 50, 10), 10)));
+        Assert.Null(PictureTextBook.CutLine(real, PictureTextBook.VisibleBottom(0, PictureTextBook.UprightCardHeight(pictureHeight, 8, real, 31.5, 10), 10)));
+    }
+
+    // The card is as tall as its tallest run of lines, so a window of shorter lines leaves room for part of the next one: a page with one tall line (another script, a fallback font) cuts at other scroll positions.
+    [Fact]
+    public void ACardAsTallAsItsTallestRun_CutsTheNextLineWhereTheWindowIsShorter()
+    {
+        TextLines lines = new([0, 70, 120, 170, 220, 270], [70, 120, 170, 220, 270, 320], [0, 20, 40, 60, 80, 100]);
+        double height = PictureTextBook.UprightCardHeight(504.33, 8, lines, 50, 10);
+        double target = PictureTextBook.ScrollTargetFor(lines, new string('x', 120), 45, height, 10);
+
+        Assert.Equal(130, height, 6);
+        Assert.Null(PictureTextBook.CutLine(lines, PictureTextBook.VisibleBottom(0, height, 10)));
+        Assert.Equal(120, target, 6);
+        Assert.Equal(4, PictureTextBook.CutLine(lines, PictureTextBook.VisibleBottom(target, height, 10)));
+    }
+
+    // The S21 page the bug was seen on: 17 lines, the first taller and the last shorter than the rest, a card of 113.67 dp with 10 dp around the text.
+    private const double PhoneViewport = 113.67;
+    private const double PhoneLast = 761.33;
+
+    private static TextLines PhonePage()
+    {
+        double[] heights = [52.3, .. Enumerable.Repeat(51.0, 15), 37.7];
+        double[] tops = [.. heights.Select((_, line) => heights.Take(line).Sum())];
+        return new TextLines(tops, [.. tops.Zip(heights, (top, height) => top + height)], [.. heights.Select((_, line) => line * 20)]);
+    }
+
+    [Theory]
+    [InlineData(63.67, 50.63)]       // the drag that left only the tops of the next line's letters showing
+    [InlineData(90, 101.63)]         // past the middle: the line below
+    [InlineData(740, 751.33)]        // the last line's own edge
+    [InlineData(52.3, 52.3)]         // only the blank above the letters shows: it stays
+    [InlineData(0, 0)]               // the start and the end stay where they are
+    [InlineData(0.5, 0.5)]
+    [InlineData(PhoneLast, PhoneLast)]
+    [InlineData(-30, 0)]             // pulled past the ends
+    [InlineData(900, PhoneLast)]
+    public void SettleTarget_IsTheNearestPlaceThatCutsNoLetters(double scrollY, double expected)
+    {
+        double target = PictureTextBook.SettleTarget(PhonePage(), scrollY, PhoneViewport, 10, PhoneLast);
+
+        Assert.Equal(expected, target, 1);
+        Assert.False(PictureTextBook.CutsLetters(PhonePage(), PictureTextBook.VisibleBottom(target, PhoneViewport, 10)));
+    }
+
+    [Fact]
+    public void CutsLetters_TheDragOnThePhoneDid()
+    {
+        Assert.True(PictureTextBook.CutsLetters(PhonePage(), PictureTextBook.VisibleBottom(63.67, PhoneViewport, 10)));
+        Assert.False(PictureTextBook.CutsLetters(Uniform(12), 63 + PictureTextBook.BlankAboveLetters));
+        Assert.True(PictureTextBook.CutsLetters(Uniform(12), 63 + PictureTextBook.BlankAboveLetters + 0.5));
+    }
+
+    // Wherever a hand leaves the card, on lines of unequal height and with a blank paragraph line (line 2) between them, it ends inside the text, cuts nothing and does not move again.
+    [Fact]
+    public void SettleTarget_FromAnywhere_CutsNothingAndStays()
+    {
+        TextLines lines = new([0, 50, 100, 120, 190, 240, 290], [50, 100, 120, 190, 240, 290, 340], [0, 20, 40, 41, 60, 80, 100]);
+        const double viewport = 130;
+        const double last = 340 + 20 - viewport;
+        for (double y = 0; y <= last; y += 0.5)
+        {
+            double target = PictureTextBook.SettleTarget(lines, y, viewport, 10, last);
+
+            Assert.InRange(target, 0, last);
+            Assert.True(target == y || !PictureTextBook.CutsLetters(lines, PictureTextBook.VisibleBottom(target, viewport, 10)), $"from {y}");
+            Assert.Equal(target, PictureTextBook.SettleTarget(lines, target, viewport, 10, last), 6);
+        }
+    }
+
+    [Fact]
+    public void SettleTarget_TextThatFitsOrHasNoLines_DoesNotMove()
+    {
+        Assert.Equal(0, PictureTextBook.SettleTarget(Uniform(2), 0, 113, 10, -30));
+        Assert.Equal(40, PictureTextBook.SettleTarget(new TextLines([], [], []), 40, 113, 10, 200));
+    }
+
+    [Fact]
+    public void Settle_AfterADrag_WaitsForTheFingerThenScrollsOnceAndRests()
+    {
+        var settle = new CaptionSettle();
+        Assert.Equal(SettleStep.None, settle.Next(0, false, 0, 0));
+
+        Assert.False(settle.Scrolled(1000, touched: true, byHand: true));
+        Assert.Equal(SettleStep.Wait, settle.Next(1160, touched: true, 63.67, 50.63));
+        Assert.Equal(SettleStep.Move, settle.Next(1400, touched: false, 63.67, 50.63));
+        Assert.True(settle.Moving);
+        Assert.True(settle.Scrolled(1420, touched: false, byHand: true)); // its own movement, so the view does not start the pause
+        Assert.Equal(SettleStep.Wait, settle.Next(1500, touched: false, 55, 50.63));
+        Assert.True(settle.Scrolled(1600, touched: false, byHand: false));
+        Assert.Equal(SettleStep.Rest, settle.Next(1760, touched: false, 50.63, 50.63));
+        Assert.False(settle.Pending);
+        Assert.False(settle.Moving);
+    }
+
+    // Scrolled goes quiet under a resting finger too: only the platform's word that it lifted lets the card move. (Maestro cannot rest a finger, so this is the check for it.)
+    [Fact]
+    public void Settle_UnderARestingFinger_NeverMoves()
+    {
+        var settle = new CaptionSettle();
+        settle.Scrolled(0, touched: true, byHand: true);
+        for (long now = 150; now <= 60_000; now += 150)
+        {
+            Assert.Equal(SettleStep.Wait, settle.Next(now, touched: true, 63.67, 50.63));
+        }
+
+        Assert.Equal(SettleStep.Move, settle.Next(60_150, touched: false, 63.67, 50.63));
+    }
+
+    [Fact]
+    public void Settle_WhileAFlingRuns_Waits()
+    {
+        var settle = new CaptionSettle();
+        settle.Scrolled(0, touched: true, byHand: true);
+        for (long now = 100; now <= 1000; now += 100)
+        {
+            Assert.False(settle.Scrolled(now, touched: false, byHand: true));
+            Assert.Equal(SettleStep.Wait, settle.Next(now + CaptionSettle.QuietMs - 1, touched: false, now, 50));
+        }
+
+        Assert.Equal(SettleStep.Move, settle.Next(1000 + CaptionSettle.QuietMs, touched: false, 63, 50));
+    }
+
+    [Fact]
+    public void Settle_ANewTouchWins_ThenItSettlesAgain()
+    {
+        CaptionSettle settle = Moving();
+
+        Assert.False(settle.Scrolled(320, touched: true, byHand: true)); // the hand's again
+        Assert.False(settle.Moving);
+        Assert.Equal(SettleStep.Wait, settle.Next(600, touched: true, 58, 50));
+        Assert.Equal(SettleStep.Move, settle.Next(800, touched: false, 58, 50));
+    }
+
+    // The touch only stopped the scroll and rests: nothing moves until it lifts, and what the hand moves after that is the hand's.
+    [Fact]
+    public void Settle_ATouchThatOnlyStopsIt_EndsTheSettlingScroll()
+    {
+        CaptionSettle settle = Moving();
+
+        Assert.Equal(SettleStep.Wait, settle.Next(500, touched: true, 58, 50));
+        Assert.False(settle.Moving);
+        Assert.False(settle.Scrolled(510, touched: false, byHand: true));
+    }
+
+    [Fact]
+    public void Settle_TheStorysOwnScroll_EndsIt()
+    {
+        CaptionSettle settle = Moving();
+        settle.Cancel();
+
+        Assert.False(settle.Scrolled(320, touched: false, byHand: false));
+        Assert.False(settle.Pending);
+        Assert.Equal(SettleStep.None, settle.Next(900, touched: false, 63, 50));
+    }
+
+    [Fact]
+    public void Settle_AScrollThatNeverMovesTheCard_IsGivenUp()
+    {
+        CaptionSettle settle = Moving();
+
+        Assert.Equal(SettleStep.Move, settle.Next(450, touched: false, 63, 50));
+        Assert.Equal(SettleStep.Move, settle.Next(600, touched: false, 63, 50));
+        Assert.Equal(SettleStep.GaveUp, settle.Next(750, touched: false, 63, 50));
+        Assert.False(settle.Pending);
+    }
+
+    // A thumb rests on the picture while a second finger drags the card and lifts: only the thumb is left, so nothing holds the card.
+    [Fact]
+    public void Fingers_ASecondFingerLifting_LeavesTheCardFree()
+    {
+        var fingers = new FingersOnScreen();
+        fingers.Down(0, 10, 10); // the picture
+        fingers.Down(1, 50, 150); // the card
+        Assert.True(fingers.AnyIn(0, 100, 100, 100));
+
+        fingers.Lift(1);
+
+        Assert.False(fingers.AnyIn(0, 100, 100, 100));
+        Assert.True(fingers.AnyIn(0, 0, 100, 100));
+    }
+
+    [Fact]
+    public void Fingers_ACancel_ForgetsThemAll()
+    {
+        var fingers = new FingersOnScreen();
+        fingers.Down(0, 10, 10);
+        fingers.Down(1, 50, 150);
+
+        fingers.Clear();
+
+        Assert.False(fingers.Any);
+    }
+
+    [Fact]
+    public void Fingers_AnIdUsedAgain_StandsWhereTheNewFingerLanded()
+    {
+        var fingers = new FingersOnScreen();
+        fingers.Down(1, 50, 150);
+        fingers.Lift(1);
+
+        fingers.Down(1, 10, 10);
+
+        Assert.False(fingers.AnyIn(0, 100, 100, 100));
+        Assert.True(fingers.AnyIn(0, 0, 100, 100));
+    }
+
+    // A card whose settling scroll started at 300 ms.
+    private static CaptionSettle Moving()
+    {
+        var settle = new CaptionSettle();
+        settle.Scrolled(0, touched: true, byHand: true);
+        Assert.Equal(SettleStep.Move, settle.Next(300, touched: false, 63, 50));
+        return settle;
+    }
+
     private static Story Original() => new("0123456789abcdef0123456789abcdef", "Title", "en", DateTimeOffset.UnixEpoch, [], [], CoverStyle.Colour, 0, "supertonic:M1");
 }
