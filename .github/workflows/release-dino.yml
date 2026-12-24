@@ -227,6 +227,7 @@ jobs:
             .github/scripts
             tools/dino/music
 
+      # Slice 733 A3: a cancelled run never gets here: the job's `if:` has !cancelled() and this step has no always(), so it is skipped after a cancel.
       - name: The iPhone build got no Mac (a build that ran stops the release)
         if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
         env:
@@ -234,7 +235,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
-          RUN_CANCELLED: ${{ cancelled() }}
         run: node .github/scripts/ios-no-runner.mjs
 
       - name: Publish dino-v${{ needs.shared.outputs.version }}

@@ -6,7 +6,7 @@ import { IOS_JOB_NAME, decideNoIpa } from './ios-no-runner.mjs';
 const job = (name, conclusion, steps = []) => ({ name, status: 'completed', conclusion, steps });
 const noRunner = job(IOS_JOB_NAME, 'cancelled');
 const others = [job('shared / version', 'success', [{}]), job('build-dinowin / build', 'success', [{}])];
-const decide = (over = {}) => decideNoIpa({ attempt: 2, runCancelled: false, jobs: [...others, noRunner], ...over });
+const decide = (over = {}) => decideNoIpa({ attempt: 2, jobs: [...others, noRunner], ...over });
 
 test('Slice 733 A3: attempt 2 with a cancelled, step-less iPhone build publishes without the .ipa', () => {
     assert.equal(decide().publishWithoutIpa, true);
@@ -17,8 +17,29 @@ test('Slice 733 A3: attempt 1 never does (the retry is not used up)', () => {
     assert.equal(decide({ attempt: 1 }).publishWithoutIpa, false);
 });
 
-test('Slice 733 A3: a cancelled run never does', () => {
-    assert.equal(decide({ runCancelled: true }).publishWithoutIpa, false);
+test('Slice 733 A3: a cancelled run never publishes: the job needs !cancelled() and the step has no always()', () => {
+    const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
+    const publish = yml.split('release-publish-dino:')[1].split('schema-packs-gate:')[0];
+    assert.match(publish.split('runs-on:')[0], /!cancelled\(\)/);
+    const step = publish.split('- name: The iPhone build got no Mac')[1].split('- name: Publish')[0];
+    assert.doesNotMatch(step, /always\(\)/);
+    assert.doesNotMatch(step, /RUN_CANCELLED/);
+});
+
+test('Slice 733 A3: release-dino.yml uses no status function outside an if: line (actionlint rejects it)', () => {
+    const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
+    const lines = yml.split('\n');
+    let inIf = false;
+    const bad = [];
+    lines.forEach((line, i) => {
+        const code = line.replace(/^(\s*)#.*$/, '').replace(/\s#\s.*$/, '');
+        if (/^\s*(-\s+)?if:/.test(code)) inIf = /if:\s*[>|][-+]?\s*$/.test(code) ? 'block' : 'line';
+        else if (inIf === 'block' && !/^\s+\S/.test(code)) inIf = false;
+        else if (inIf === 'line') inIf = false;
+        const isIf = /^\s*(-\s+)?if:/.test(code) || inIf === 'block';
+        if (!isIf && /\b(cancelled|success|failure|always)\(\)/.test(code)) bad.push(`${i + 1}: ${line.trim()}`);
+    });
+    assert.deepEqual(bad, []);
 });
 
 test('Slice 733 A3: a build that ran and failed, timed out or was cancelled after a step stops the release', () => {
