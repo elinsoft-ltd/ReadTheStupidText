@@ -219,6 +219,15 @@ public class HindiRulesTests
         Assert.Equal(expected, Devanagari.Contains(text));
     }
 
+    [Theory]
+    [InlineData("कछुआ और खरगोश", "और यह थी कहानी: कछुआ और खरगोश।", "अब सुनिए कहानी: कछुआ और खरगोश।")]
+    [InlineData("बस, इतना काफ़ी है!", "और यह थी कहानी: बस, इतना काफ़ी है!", "अब सुनिए कहानी: बस, इतना काफ़ी है!")]
+    public void The_title_is_said_as_it_is_and_ends_the_sentence_once(string title, string ending, string nowStory)
+    {
+        Assert.Equal(ending, StoryEndingLine.Ending("hi", title));
+        Assert.Equal(nowStory, StoryEndingLine.NowStory("hi", title));
+    }
+
     [Fact]
     public void Hindi_is_an_app_language_with_the_hi_code()
     {

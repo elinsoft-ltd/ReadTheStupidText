@@ -7,7 +7,7 @@
   <data name="Preview_Button" xml:space="preserve"><value>2 पन्ने मुफ़्त सुनें</value></data>
   <data name="Preview_Chip" xml:space="preserve"><value>मुफ़्त झलक · {0} / {1}</value></data>
   <data name="Preview_EndTitle" xml:space="preserve"><value>आगे क्या होगा?</value></data>
-  <data name="Preview_EndBody" xml:space="preserve"><value>“{0}” का मुफ़्त हिस्सा यहीं तक था।</value></data>
+  <data name="Preview_EndBody" xml:space="preserve"><value>“{0}” किताब का मुफ़्त हिस्सा यहीं तक था।</value></data>
   <data name="Preview_Buy" xml:space="preserve"><value>पूरी किताब खरीदें · {0}</value></data>
   <data name="Preview_BuyNoPrice" xml:space="preserve"><value>पूरी किताब खरीदें</value></data>
   <data name="Preview_Back" xml:space="preserve"><value>स्टोर पर वापस</value></data>

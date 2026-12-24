@@ -26,7 +26,7 @@
   <data name="Music_Reset" xml:space="preserve"><value>Dino की सूची पर वापस जाएँ</value></data>
   <data name="Music_WholePlaylist" xml:space="preserve"><value>पूरी प्लेलिस्ट · {0} धुनें</value></data>
   <data name="Music_CreditsTitle" xml:space="preserve"><value>संगीत किसका है</value></data>
-  <data name="Music_MoveTrack" xml:space="preserve"><value>{0} की जगह बदलें</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>“{0}” ट्रैक की जगह बदलें</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>{0} बजाएँ</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>{0} दोहराएँ</value></data>
   <data name="Music_RowWaiting" xml:space="preserve"><value>डाउनलोड का इंतज़ार है</value></data>

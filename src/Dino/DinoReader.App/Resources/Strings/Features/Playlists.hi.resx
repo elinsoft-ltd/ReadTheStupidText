@@ -36,7 +36,7 @@
   <data name="Playlists_Delete" xml:space="preserve"><value>प्लेलिस्ट मिटाएँ</value></data>
   <data name="Playlists_DeleteAsk" xml:space="preserve"><value>"{0}" मिटाएँ?</value></data>
   <data name="Playlists_RemoveBook" xml:space="preserve"><value>{0} हटाएँ</value></data>
-  <data name="Playlists_MoveBook" xml:space="preserve"><value>{0} की जगह बदलें</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>“{0}” किताब की जगह बदलें</value></data>
   <data name="Playlists_Back" xml:space="preserve"><value>वापस</value></data>
   <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>प्लेलिस्ट पर वापस</value></data>
   <data name="Playlists_PreviousStory" xml:space="preserve"><value>पिछली कहानी</value></data>

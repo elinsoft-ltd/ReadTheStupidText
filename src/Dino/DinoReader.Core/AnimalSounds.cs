@@ -114,7 +114,9 @@ public static partial class AnimalSounds
             return entry.Stems.Any(stem => SaysUnspaced(text, stem));
         }
 
-        return Words(text).Any(w => entry.Stems.Any(stem => IsSpelling(w, stem)));
+        // Hindi writes one nasal two ways (बाँ, बां), so its words and stems are compared folded.
+        Func<string, string> written = entry.Stems.Any(Devanagari.Contains) ? Devanagari.Fold : w => w;
+        return Words(text).Any(w => entry.Stems.Any(stem => IsSpelling(written(w), written(stem))));
     }
 
     // No spaces to tell words apart: the sound stands alone (marks or the text's edge around it) or is said twice running, so it is not

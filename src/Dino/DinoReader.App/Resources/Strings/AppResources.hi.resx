@@ -9,8 +9,8 @@
   <data name="Common_Ok" xml:space="preserve"><value>ठीक है</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>रद्द करें</value></data>
   <data name="ShelfAudio_Getting" xml:space="preserve"><value>आपकी किताबों की {0} आवाज़ आ रही है</value></data>
-  <data name="ShelfAudio_NoneOne" xml:space="preserve"><value>{0} की {1} आवाज़ अभी नहीं आई है। डाउनलोड होते ही यह किताब अपनी आवाज़ में पढ़ी जाएगी।</value></data>
-  <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>{0} और {2} दूसरी किताबों की {1} आवाज़ अभी नहीं आई है। डाउनलोड होते ही ये अपनी आवाज़ में पढ़ी जाएँगी।</value></data>
+  <data name="ShelfAudio_NoneOne" xml:space="preserve"><value>“{0}” किताब की {1} आवाज़ अभी नहीं आई है। डाउनलोड होते ही यह किताब अपनी आवाज़ में पढ़ी जाएगी।</value></data>
+  <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>“{0}” और {2} दूसरी किताबों की {1} आवाज़ अभी नहीं आई है। डाउनलोड होते ही ये अपनी आवाज़ में पढ़ी जाएँगी।</value></data>
   <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>इंटरनेट का इंतज़ार है…</value></data>
   <data name="ShelfAudio_Preparing" xml:space="preserve"><value>तैयारी हो रही है…</value></data>
   <data name="ShelfAudio_Failed" xml:space="preserve"><value>कुछ {0} आवाज़ें अभी नहीं आ सकीं। Dino थोड़ी देर बाद फिर कोशिश करेगा।</value></data>
@@ -43,8 +43,8 @@
   <data name="Delete_Body" xml:space="preserve"><value>इसके पन्ने, तस्वीरें और आवाज़ें इस फ़ोन से हट जाएँगी।</value></data>
   <data name="Delete_FailedTitle" xml:space="preserve"><value>यह कहानी मिटाई नहीं जा सकी</value></data>
   <data name="Delete_FailedBody" xml:space="preserve"><value>इसकी फ़ाइलें अभी काम में आ रही हैं। थोड़ी देर बाद फिर कोशिश करें।</value></data>
-  <data name="Gallery_EditStory" xml:space="preserve"><value>{0} में बदलाव करें</value></data>
-  <data name="Gallery_CastStory" xml:space="preserve"><value>{0} के किरदार</value></data>
+  <data name="Gallery_EditStory" xml:space="preserve"><value>“{0}” कहानी में बदलाव करें</value></data>
+  <data name="Gallery_CastStory" xml:space="preserve"><value>“{0}” कहानी के किरदार</value></data>
   <data name="Gallery_DeleteStoryLabel" xml:space="preserve"><value>{0} मिटाएँ</value></data>
   <data name="Gallery_ExportStory" xml:space="preserve"><value>कहानी बाहर सहेजें</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>किरदार</value></data>
@@ -175,13 +175,13 @@
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>नया क्रम सहेजा नहीं जा सका</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>फ़ाइल अभी काम में आ रही है। फिर कोशिश करने के लिए “हो गया” दबाएँ, या पुराना क्रम रखने के लिए “रद्द करें”।</value></data>
   <data name="Book_ReadNow" xml:space="preserve"><value>अभी पढ़ें</value></data>
-  <data name="Gallery_BookOptions" xml:space="preserve"><value>{0} के विकल्प</value></data>
+  <data name="Gallery_BookOptions" xml:space="preserve"><value>“{0}” किताब के विकल्प</value></data>
   <data name="Book_FromStore" xml:space="preserve"><value>स्टोर से</value></data>
   <data name="Book_Starter" xml:space="preserve"><value>शुरुआती किताब</value></data>
   <data name="Book_Own" xml:space="preserve"><value>आपकी किताब</value></data>
   <data name="Book_EditPages" xml:space="preserve"><value>पन्ने बदलें</value></data>
   <data name="Book_Remove" xml:space="preserve"><value>अलमारी से हटाएँ</value></data>
-  <data name="Book_RemoveTitle" xml:space="preserve"><value>“{0}” को अलमारी से हटाएँ?</value></data>
+  <data name="Book_RemoveTitle" xml:space="preserve"><value>“{0}” किताब को अलमारी से हटाएँ?</value></data>
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>इसके पन्ने, तस्वीरें और आवाज़ें इस फ़ोन से हट जाएँगी। स्टोर से इसे फिर से मुफ़्त में लिया जा सकता है।</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>हटाएँ</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>दूसरी भाषा की कहानी अपनी ही भाषा में पढ़ी जाती है, जब तक उस कहानी के लिए “मेरी भाषा में अनुवाद करें” चालू न हो।</value></data>
@@ -360,7 +360,7 @@
   <data name="BackCover_AndWord" xml:space="preserve"><value>और</value></data>
   <data name="BackCover_List" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Store_BuyFor" xml:space="preserve"><value>{0} में खरीदें</value></data>
-  <data name="Store_BuyStory" xml:space="preserve"><value>{0} को {1} में खरीदें</value></data>
+  <data name="Store_BuyStory" xml:space="preserve"><value>“{0}” किताब {1} में खरीदें</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>खरीदने के लिए इंटरनेट से जुड़ें</value></data>
   <data name="Store_NotForSaleNow" xml:space="preserve"><value>यह किताब अभी खरीदी नहीं जा सकती। कृपया बाद में फिर कोशिश करें।</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>मंज़ूरी का इंतज़ार है</value></data>

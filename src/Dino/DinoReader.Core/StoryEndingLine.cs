@@ -9,6 +9,7 @@ public static class StoryEndingLine
 {
     private const string FallbackLanguage = "en";
     private const string TitlePlaceholder = "{0}";
+    private const char Danda = '।';
 
     private static readonly Dictionary<string, string> Endings = new(StringComparer.Ordinal)
     {
@@ -33,7 +34,7 @@ public static class StoryEndingLine
         ["ko"] = "이것이 {0} 이야기였어요.",
         ["ro"] = "Și aceasta a fost povestea {0}.",
         ["tr"] = "Bu, {0} adlı masaldı.",
-        ["hi"] = "और यह थी {0} की कहानी।",
+        ["hi"] = "और यह थी कहानी: {0}।",
     };
 
     private static readonly Dictionary<string, string> NowStories = new(StringComparer.Ordinal)
@@ -59,7 +60,7 @@ public static class StoryEndingLine
         ["ko"] = "이번에는 {0} 이야기예요.",
         ["ro"] = "Acum, povestea {0}.",
         ["tr"] = "Şimdi sırada {0} masalı.",
-        ["hi"] = "अब सुनिए {0} की कहानी।",
+        ["hi"] = "अब सुनिए कहानी: {0}।",
     };
 
     /// <summary>The ending sentence for <paramref name="title"/> in <paramref name="language"/> (a code in <see cref="UiLanguage.Supported"/>).</summary>
@@ -74,6 +75,10 @@ public static class StoryEndingLine
     private static string Compose(Dictionary<string, string> table, string language, string title)
     {
         string pattern = table.TryGetValue(language, out string? found) ? found : table[FallbackLanguage];
+        // A Hindi title that ends its own sentence ("…!") takes no danda after it.
+        if (pattern.EndsWith(Danda) && EndsSentence(title)) pattern = pattern[..^1];
         return pattern.Replace(TitlePlaceholder, title, StringComparison.Ordinal);
     }
+
+    private static bool EndsSentence(string title) => title.Length > 0 && title[^1] is '!' or '?' or Danda;
 }
