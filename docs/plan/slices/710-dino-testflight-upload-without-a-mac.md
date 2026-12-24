@@ -11,6 +11,8 @@
 
 **Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/testflight-upload-api.mjs` (new) (over 20 lines), `.github/scripts/testflight-upload-api.test.mjs` (new) (over 20 lines), `.github/scripts/asc-confirm-build.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 
+**Owner, 2026-12-24:** "I dont really care that it gets to test flight. its a fire and forget for me"; "I only care about app store itself. Failing to upload to test flight is not important. I just need to have an update every now and then on test flight".
+
 **Waits for:** nothing.
 
 **Migrations:** none

@@ -1,7 +1,7 @@
 # Slice 728 — Do more with fewer GitHub Mac jobs
 **Product:** Dino
 
-*Planned (new 2026-12-24; rewritten the same day after the owner's decision).*
+*In progress: part D (Watch the number) built 2026-12-24, not merged. Planned the same day (new, then rewritten after the owner's decision).*
 
 **Settled (owner, 2026-12-24, about buying a Mac mini or renting Macs):** "I am not rich enough to do that! we should do with github's free ones." No paid Mac service and no Mac purchase (a second service such as Codemagic, Namespace, paid Xcode Cloud or larger runners was considered and refused).
 
@@ -55,11 +55,26 @@ Each part reports a measured before and after. No saving is promised before it i
 **Touches, part D:** `.github/scripts/mac-minutes.mjs` (new) (over 20 lines), `.github/scripts/mac-minutes.test.mjs` (new) (under 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** none
 
-- [ ] **D1.** `mac-minutes.mjs` prints Mac minutes per day and week from the billing API (run on the PC; the workflow token cannot read billing). The index pass adds a *Watch* line in `plan.md` with the baseline: 6,605 minutes 9 to 22 December.
+- [x] **D1.** `mac-minutes.mjs` prints Mac minutes per day and week from the billing API (run on the PC; the workflow token cannot read billing). The index pass adds a *Watch* line in `plan.md` with the baseline: 6,605 minutes 9 to 22 December.
 - [x] **D2.** Done 2026-12-24, about 19:08 UTC (owner: yes): run and log retention raised from 1 day to 90, read back as `{"days":90,"maximum_allowed_days":90}`. No workflow used `upload-artifact` and the repo held 0 artifacts, so the 500 MB quota is not touched. Runs from before the change keep the 1-day period: [GitHub's docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository) say a new period applies only to new runs and logs.
+
+*Built (part D, 2026-12-24):* `.github/scripts/mac-minutes.mjs` prints this repo's Mac minutes per day (UTC), per week (from Monday) and a total, from the billing usage API. It takes `--from` and `--to`; the default is the 14 full days up to yesterday. It has 4 tests.
+
+*Changed while building:* `.claude/test-map.json` is unchanged, though part D's *Touches* lists it: its `.github/**` line already picks both new files.
+
+*Index pass, still to do for D1:* add the *Watch* line in `plan.md`, with the baseline of 6,605 minutes 9 to 22 December and the command `node .github/scripts/mac-minutes.mjs --from <d> --to <d>`.
+
+*Baseline (part D's before number):* the real run for 9 to 22 December printed 6605 minutes, 7.9 hours a day. Weeks: from 7 December 2322 (5 of 7 days), from 14 December 3239, from 21 December 1044 (2 of 7 days).
+
+*From review:* no findings skipped. Important findings: 0. One small finding, listed under *Small review findings* at the end of this file.
+review read: reviews/728d-high.md findings 1/1 "A week that has not finished can print as a complete one"
 
 **Verification.** Per part, the before and after numbers above, written here with the run ids.
 
 #### From review
 
 - Skipped #3 (`reviews/s728c-high.md`): "The `Touches, part C` line omits `.github/scripts/pr-gate.mjs` and `.github/scripts/ship-targets.test.mjs`, which the diff changes (parallel-check reads that line)." - small and not promoted, so listed here and not fixed in this PR; at the index pass the "waits for every other check run" sentence in `.github/CLAUDE.md` should also mention superseded runs.
+
+#### Small review findings (not fixed)
+
+- .github/scripts/mac-minutes.mjs:33 A hand-typed `--to` of today or later counts unfinished days as whole ones, so an unfinished week can print as complete (reviews/728d-high.md #1)

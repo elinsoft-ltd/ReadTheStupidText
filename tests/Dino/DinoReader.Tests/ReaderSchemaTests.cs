@@ -253,4 +253,53 @@ public sealed class ReaderSchemaTests : IDisposable
         public Task FetchAsync(string url, string toPath, IProgress<long> bytesSoFar, CancellationToken cancel) =>
             throw new InvalidOperationException("A refused pack is never fetched.");
     }
+
+    [Fact]
+    public async Task Two_callers_at_once_build_the_frozen_reader_once_and_both_succeed()
+    {
+        string cache = Path.Combine(_root, "cache", "abc");
+        int builds = 0;
+        string Call() => FrozenReader.EnsureBuilt(cache, () =>
+        {
+            Interlocked.Increment(ref builds);
+            Thread.Sleep(300);
+        });
+
+        string[] sources = await Task.WhenAll(Task.Run(Call), Task.Run(Call));
+
+        Assert.Equal(1, builds);
+        Assert.All(sources, source => Assert.Equal(Path.Combine(cache, "source"), source));
+        Assert.True(File.Exists(Path.Combine(cache, "built")));
+    }
+
+    [Fact]
+    public void A_half_built_folder_is_started_again()
+    {
+        string cache = Path.Combine(_root, "cache", "half");
+        Directory.CreateDirectory(Path.Combine(cache, "source"));
+        File.WriteAllText(Path.Combine(cache, "source", "old.txt"), "x");
+
+        FrozenReader.EnsureBuilt(cache, () => { });
+
+        Assert.False(File.Exists(Path.Combine(cache, "source", "old.txt")));
+    }
+
+    [Fact]
+    public void A_lock_file_left_by_a_dead_process_does_not_block()
+    {
+        string cache = Path.Combine(_root, "cache", "dead");
+        Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
+        File.WriteAllText(cache + ".lock", "left behind, nobody holds it");
+
+        Assert.Equal(Path.Combine(cache, "source"), FrozenReader.EnsureBuilt(cache, () => { }));
+    }
+
+    [Fact]
+    public void A_held_lock_is_waited_for_until_the_time_limit_and_then_fails()
+    {
+        string lockFile = Path.Combine(_root, "held.lock");
+        using FileStream first = FrozenReader.WaitForLock(lockFile, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(10));
+
+        Assert.Throws<IOException>(() => FrozenReader.WaitForLock(lockFile, TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(10)));
+    }
 }

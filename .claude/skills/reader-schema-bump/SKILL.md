@@ -45,6 +45,13 @@ An app on the new number refuses an update whose files have older or no fields, 
 compatibility list. So every store book must be rebuilt and published with the new fields; until then an updated
 app keeps the copy it has.
 
+**A release that raises the number waits for the sound packs (Slice 718).** `release-dino.yml`'s `schema-packs-gate` job
+(`.github/scripts/check-schema-packs.mjs`) reads the live `https://dinoreader.sirous.uk/api/stories` and fails unless every pack
+under every story's `audio` is published for the new number (its `Schema-version`, or the number in its
+`Compatibility-Schema-Versions`; no fields mean 1). Play, TestFlight and the Store jobs need it, so no tester gets a build whose
+app finds no book sound (Dino 1.149.11 did, for about 6 hours). So publish the rebuilt books (`dino-store.yml`) first; if the
+gate already failed, publish them, then rerun the failed jobs of the same run.
+
 To see what one older reader finds of one book:
 
 ```
