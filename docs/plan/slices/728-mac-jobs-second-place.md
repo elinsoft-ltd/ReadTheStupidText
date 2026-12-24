@@ -56,6 +56,6 @@ Each part reports a measured before and after. No saving is promised before it i
 **Waits for:** none
 
 - [ ] **D1.** `mac-minutes.mjs` prints Mac minutes per day and week from the billing API (run on the PC; the workflow token cannot read billing). The index pass adds a *Watch* line in `plan.md` with the baseline: 6,605 minutes 9 to 22 December.
-- [ ] **D2.** **Waits for the owner's yes, not yet given:** raise run and log retention from 1 day to 90, so runs can be measured after the day they ran. Set to 1 on 2026-09-27 ([Slice 42](42-retention-safety-net.md), Decision 58) for the 500 MB storage quota; since 1 October it also deletes runs; public-repo usage is free ([billing page](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). First check every `upload-artifact` step sets `retention-days`.
+- [x] **D2.** Done 2026-12-24, about 19:08 UTC (owner: yes): run and log retention raised from 1 day to 90, read back as `{"days":90,"maximum_allowed_days":90}`. No workflow used `upload-artifact` and the repo held 0 artifacts, so the 500 MB quota is not touched. Runs from before the change keep the 1-day period: [GitHub's docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository) say a new period applies only to new runs and logs.
 
 **Verification.** Per part, the before and after numbers above, written here with the run ids.
