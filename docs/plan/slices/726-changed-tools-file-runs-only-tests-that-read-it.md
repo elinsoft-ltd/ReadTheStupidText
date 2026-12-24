@@ -1,0 +1,139 @@
+### Slice 726 — A changed tools or flow file runs only the test groups that read it
+**Product:** Shared
+
+*Planned.*
+
+*Planned 2026-12-24 (owner's ask; no outside waits). Priority 8 in `night-priorities.json` (owner, 2026-12-24: "priorite them priority 8").*
+
+**Untried:** none
+
+**Analytics:** none: test tooling only; nothing a user of the apps sees changes.
+
+**Touches:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/run-selftests-ci-form.ps1` (under 20 lines), `.github/scripts/test-map.mjs` (under 20 lines)
+
+**Migrations:** none
+
+**Starts after:** part C only: ClaudeSkills Slice 581. It copies the program that slice changes. Parts A and B wait for nothing outside this slice.
+
+**Why.** Night 2026-12-24-0033: four parts of Slice 720 each changed one script under `tools/` and spent most of their test time on PowerShell self-tests that do not read that script (read from `D:/ReadTheStupidText-worktrees/reviews/s720*-tests.log.jsonl`):
+
+| Part | Test minutes | Of that, self-tests | The changed file |
+| --- | --- | --- | --- |
+| 720a | 87.5 | 81.1 | `tools/desktop-vm/checks/dino-store.ps1` |
+| 720b | 46.9 | 26.1 | `tools/desktop-vm/checks/dino-force-end.ps1` |
+| 720c | 108.6 (still running when read) | 61.1 | `tools/phone/test-run-checks.ps1` |
+| 720e | 90.9 (still running when read) | 68.6 | `tools/phone/test-run-checks.ps1` |
+
+Owner, 2026-12-24: "why the fuck do we have a fucking rule like that? I spent the whole day yesterday trying not to run all the fucking tests!", then `/RefineScope for all the groups above, narrow down the change files to proper group`.
+
+Slice 708 narrowed `.maestro` only and Slice 707 part C two files; both left the line `tools/**` (19 groups) and the test that forces any line picking one self-test group to pick all of them (`.github/scripts/test-map-selftests.test.mjs:64-78`). This slice removes the rule itself.
+
+**Decisions (owner, 2026-12-24, RefineScope; "1,2,3,ok" and, on 4, "good. accept the new suggestion")**
+
+1. The three self-tests that read every PowerShell script under `tools/` get their own small group, so a changed script runs that group plus the groups that really test it.
+2. The PC runs each self-test group in the newer PowerShell (`pwsh`) only. GitHub keeps running both shells on every pull request that touches these files.
+3. A changed app test flow no longer runs the two emulator build groups (build, no-build); the flow checker's own groups still run.
+4. No "run everything" fallback anywhere. A file no line names stops the run with "this file has no line, add one". The two catch-all lines (`tools/**`, `.maestro/**`) go.
+
+**Code facts (read on `origin/main` 77f1e200b, 2026-12-24, by a `ground-in-code` pass; `T` = `tools`)**
+
+Groups today, each as `-powershell` and `-pwsh` (`.claude/test-map.json`, commands through `T/run-selftests-ci-form.ps1 -Only ...`):
+
+| Family | Self-tests it runs (`test-<name>.ps1`) | Median seconds, pwsh / powershell |
+| --- | --- | --- |
+| desktop-vm | check-dryrun, shrink-state, update-poll, crash-evidence, memory-guard, refresh-memory, refresh-disk | 22 / 17 |
+| emulator-build | build-key, build-prune | 147 / 209 |
+| emulator-lint | `lint-flows.ps1` itself | 65 / 100 |
+| emulator-lintselftest | lint-flows | 127 / 240 |
+| emulator-nobuild | no-build | 68 / 111 |
+| emulator-rest | lease, speed, no-voice-skip, jdk-pick, dialog-guard, contact-sheet, worktree-mark, auto-apps, activity, need-stubs, layout-check, log-marker, maestro-temp-apks, store-captions, store-screenshots, store-size-check, reset-dino-language | 114 / 98 |
+| phone | phone-lib, phone-leftovers, tap, quoting, timing, duplicate-functions | 59 / 52 |
+| phonerun | run-checks, run-flows | 25 / 27 |
+| root | detached-process, recording-lock, test-targets, switch-param-assign, run-selftests-ci-form | 51 / 49 |
+
+The medians are passes since 2026-12-20 in the run logs under `D:/ReadTheStupidText-worktrees/reviews`, taken while nights were running (a busy PC). `tools-node` is 111 s, `dino-tests` 286 s, `scripts-node` 18 s.
+
+Who reads what:
+
+- **Every `T/**/*.ps1`** is read by three scanning self-tests: `T/emulator/test-build-key.ps1:26-27` (in emulator-build), `T/test-switch-param-assign.ps1:69` (in root), `T/phone/test-duplicate-functions.ps1:101-122` (in phone). `T/emulator/test-jdk-pick.ps1:96` (in emulator-rest) scans `T/phone/**/*.ps1`.
+- **`T/desktop-vm/*.ps1`**: desktop-vm; also emulator-rest and root for `Invoke-DesktopTest.ps1` (`test-worktree-mark.ps1:47-50`, `test-recording-lock.ps1:124-157`), and phone for `Build-TestPackage.ps1` (`test-phone-leftovers.ps1:636-655`).
+- **`T/desktop-vm/checks/`**: desktop-vm (`test-check-dryrun.ps1:58-59`); root for `dino-store-shots` only (`test-recording-lock.ps1:135`).
+- **`T/emulator/`**: the five emulator families; phonerun (`test-run-flows.ps1:8,204-283`); phone for the activity, install-debug and run-flows scripts (`T/phone/common.ps1:266`, `test-phone-leftovers.ps1:636-751`); root for activity and speed (`test-recording-lock.ps1:29`).
+- **`T/phone/*.ps1`, `T/phone/checks/`**: phonerun and phone (`test-phone-lib.ps1:195,289-293`, `test-phone-leftovers.ps1:617-671`); emulator-rest through the jdk-pick scan.
+- **Shared root scripts**: `lease-common.ps1` is loaded by the emulator families (`T/emulator/common.ps1:4`) and by phone and phonerun (`T/phone/common.ps1:288`); `rtst-maintenance.ps1` by the emulator runners, phone and phonerun; `path-length.ps1` and `detached-process.ps1` by `T/emulator/build-cache.ps1:6` and `T/phone/common.ps1:7,835`; `run-selftests-ci-form.ps1` runs every family and is tested by root; `test-targets.ps1` is root only (already narrowed).
+- **`T/dino/` PowerShell**: the three scanners only. **`T/dino/` other files** (icon, BookBuilder, promo, sound-words-test): no self-test reads them.
+- **`tools-node`** runs `node --test "tools/**/*.test.mjs" ".claude/skills/**/*.test.mjs" tests/skill-size.test.mjs`; its test files are in `T/cloud`, `T/crashes`, `T/dino`, `T/phone` (`check-flow-ids.test.mjs` only) and `T/usage-sessions`, none in `T/emulator`, `T/desktop-vm` or `T/rtst`.
+- **Flows**: all five emulator families touch real flow files, but build and no-build only through the flow lint that `run-flows` calls, which the lint groups already cover; emulator-rest reads `dino/*.yaml` in `test-contact-sheet.ps1:45-50`.
+- **GitHub**: `.github/workflows/tools-selftests.yml` is active and runs both shells on pull requests to `main` that touch these paths (`:113-138`, `:366-629`). Its `scope` job (`:101-106`, `:207-214`) runs the whole self-test job when the test list picks any `tools-selftests-*` group, so a line that picks no self-test group also skips GitHub's PowerShell lint and tool tests for that change. The `-powershell` and `-pwsh` groups differ only in `-Shell`. No rule found that the PC must run both.
+- **The program**: `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs`; line 175 selects every group for a file no line matches, and `check` (`:256`) fails on a group no line uses.
+- **The guard test** `.github/scripts/test-map-selftests.test.mjs`: each reproducible step of the `selftests` job is in exactly one group per shell (`:42-52`), each `-Only` selects a step (`:54-58`), the skipped list is fixed (`:60-62`), all-or-nothing (`:64-78`), flow and root-only exceptions (`:86-106`).
+- **A bug found on the way**: the line for `T/dino/iap-review-screenshot.png` (`.claude/test-map.json` near line 250) runs 19 groups and leaves out `scripts-node`, the group holding its one reader (`.github/scripts/store-products.test.mjs:693`).
+
+**What each changed file runs after this slice** (`scan` = the new group of decision 1; PC, `pwsh` only):
+
+| Changed file | Today | After |
+| --- | --- | --- |
+| `T/desktop-vm/checks/*.ps1` | 19 groups | desktop-vm, root, scan |
+| `T/desktop-vm/*.ps1` | 19 | desktop-vm, root, emulator-rest, phone, scan |
+| `T/phone/**` scripts | 19 | phone, phonerun, emulator-rest, scan (`check-flow-ids.*` in that folder: `tools-node`) |
+| `T/emulator/**` scripts | 19 | the emulator families that read that script (part B item 5), phone, phonerun, root, scan |
+| `T/lease-common.ps1`, `T/rtst-maintenance.ps1`, `T/path-length.ps1`, `T/detached-process.ps1`, `T/recording-lock.ps1` | 19 | every family that loads it, scan |
+| `T/run-selftests-ci-form.ps1` | 19 | every self-test group (it runs them all) |
+| `T/dino/**/*.ps1` | 19 | scan |
+| `T/dino/icon/**`, `T/dino/icon/expected-sizes.txt`, `T/dino/DinoReader.BookBuilder/**` and its `SpeakerFirstBaseline.txt`, both `dino-icon.png` lines | 20 | `dino-tests` (`DinoIconFilesTests.cs:56-90`, `SpeakerFirstLines.cs:233`) |
+| `T/emulator/fixtures/*.txt` | 19 | emulator-rest (`test-speed.ps1:104`) |
+| `T/phone/fixtures/*.txt` | 19 | phonerun, phone (`test-run-checks.ps1:271,879-890`, `test-timing.ps1:14`) |
+| `T/dino/promo/store/assets/fonts/*.ttf` | 19 | `tools-node` (`preview-locales.test.mjs:62,107`) |
+| `T/dino/iap-review-screenshot.png` | 19, without its reader | `scripts-node` |
+| `PSScriptAnalyzerSettings.psd1` | 18 | phone (`test-phone-leftovers.ps1:657`, existence only) |
+| `T/cloud/**`, `T/crashes/**`, `T/usage-sessions/**`, other `T/dino/**` non-script files | 19 | `tools-node`, plus scan for a `.ps1` |
+| `.maestro/dino/*.yaml` and the other flow lines | 8 to 12 | as today minus emulator-build and emulator-nobuild |
+
+Expected time per run from the medians above (an estimate, not measured; the scan group has never run alone, so rows with it are a range): a Windows check script 1.2 to 4.7 minutes (28 today), a phone script 3.3 to 6.6 (28), a flow about 5 (21), an icon or book-builder file 4.8 (33).
+
+**A. The scan group, and one shell on the PC**
+
+**Touches, part A:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `tools/run-selftests-ci-form.ps1` (under 20 lines)
+
+**Waits for:** none
+
+- [ ] **A1.** New groups `tools-selftests-scan-pwsh` and `tools-selftests-scan-powershell` hold `test-build-key`, `test-switch-param-assign` and `test-duplicate-functions`; the emulator-build, root and phone groups no longer run them. Every reproducible step of the GitHub `selftests` job stays in exactly one group per shell (the guard test's `:42-52` rule holds; change the workflow step or the `-Only` patterns only as far as that needs).
+- [ ] **A2.** Every line that picks a self-test group picks its `-pwsh` group only. The `-powershell` groups stay defined and runnable by name (`test-map.mjs run --group <name>`), marked so that `check` does not fail on "no line uses the group". A pull request that the list sends to any self-test group still gets both shells on GitHub (the `scope` job is unchanged in effect; show it with one `pick` of a `tools/phone` script).
+- [ ] **A3.** The guard test holds A1 and A2: the three scanners are in the scan group and nowhere else, no line names a `-powershell` group, and a line naming a `-pwsh` self-test group still turns GitHub's self-test job on.
+- [ ] **A4.** Write into this file the scan group's time and the new emulator-build, root and phone times, read from the run log of this part's own test run (`run-log.mjs`), beside the medians above.
+
+**B. Every wide line goes to its real readers**
+
+**Touches, part B:** `.claude/test-map.json` (over 20 lines), `.github/scripts/test-map-selftests.test.mjs` (over 20 lines)
+
+**Waits for:** A (its lines name the scan group and the pwsh-only groups)
+
+- [ ] **B1.** Lines for `tools/desktop-vm/checks/**`, `tools/desktop-vm/**`, `tools/phone/**`, `tools/dino/**/*.ps1`, the shared root scripts and `tools/run-selftests-ci-form.ps1`, each running the groups in the table above. `tools-node` is picked only by a path its tests live in or read.
+- [ ] **B2.** The non-script lines run their readers only, as in the table: the icon and book-builder lines, both `dino-icon.png` lines, the two fixture lines, the fonts, `PSScriptAnalyzerSettings.psd1`, and `tools/dino/iap-review-screenshot.png` (now `scripts-node`, fixing the bug above).
+- [ ] **B3.** Flow lines: every `.maestro` line drops emulator-build and emulator-nobuild (decision 3).
+- [ ] **B4.** The all-or-nothing assertion and its exception lists in the guard test are replaced by one table in the test: for each line of the list that names a self-test group, the groups it must name, with the reader (`file:line`) that justifies each. A line with a group the table does not justify fails; so does a self-test that reads a folder whose line lacks its group, for the readers listed in this file.
+- [ ] **B5.** `tools/emulator/**`: one line per script or script family where the readers are clear from the self-tests (for example a script only `test-store-screenshots.ps1` loads runs emulator-rest and scan, not the lint and build groups); `common.ps1`, `build-cache.ps1` and any script more than three families load keep all five emulator families. Write the resulting table into this file.
+- [ ] **B6.** The three lines whose readers were not proven: `tools/dino/icon/old-icon-hashes.txt`, `tools/dino/icon/old-ipa-icon-digests.txt` (readers found: `DinoIconFilesTests.cs:137-160`, `check-ios-icon.mjs:6-8`; why the shared groups are listed is not known) and `tools/dino/sound-words-test/requirements.txt` (likely `check-sherpa-pins`, run by `SherpaVersionPinTests.cs:14`). Find each reader; a line keeps a group only with its reader named in the line's `why`.
+- [ ] **B7.** Before and after, written into this file: `node .github/scripts/test-map.mjs pick --files-from -` for one file of each row of the table (group count before and after), and the run time of the after set for a Windows check script, a phone script and a flow, from one run of each under the PC lock. (PC lock)
+
+**C. No catch-all: a file no line names stops the run**
+
+**Touches, part C:** `.github/scripts/test-map.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
+
+**Waits for:** B (the per-folder lines must exist before the catch-alls go)
+
+- [ ] **C1.** Copy ClaudeSkills `skills/test-map/test-map.mjs` byte for byte as ClaudeSkills Slice 581 leaves it (`test-map-copy.test.mjs` passes on the PC).
+- [ ] **C2.** Remove the lines `tools/**` and `.maestro/**`. `node .github/scripts/test-map.mjs check` names no tracked file; every folder under `tools/` and `.maestro/` that holds tracked files has its own line with its real readers (a folder nothing tests gets a `none` line with its reason).
+- [ ] **C3.** The comment and the `scope` step in `.github/workflows/tools-selftests.yml` (`:101-106`: "A path the list does not know picks every group") follow the new rule: an unknown path fails the step with the file named.
+- [ ] **C4.** A test: a made-up file `tools/newfolder/x.ps1` and one under `.maestro/newfolder/` select no group and `pick` exits 1 naming them.
+
+**Verification**
+
+- `node .github/scripts/test-map.mjs check` passes and `node .github/scripts/test-map.mjs run` passes on each part's branch.
+- Part B: `pick` for `tools/desktop-vm/checks/dino-store.ps1` names desktop-vm, root and scan in `pwsh` and nothing else; for `tools/phone/test-run-checks.ps1` phone, phonerun, emulator-rest and scan; for `tools/dino/icon/expected-sizes.txt` `dino-tests` only.
+- Part C: the two made-up files of C4.
+- The pull request of each part shows GitHub's `selftests (powershell)` and `selftests (pwsh)` jobs running and passing.
+
+**For CLAUDE.md (index pass), `tests/CLAUDE.md`:** replace the Slice 708 line ("a path under `.maestro/` that no narrower line names picks all of them") with: a changed file under `tools/` or `.maestro/` runs only the groups whose tests read it; the PC runs the `-pwsh` self-test groups, GitHub both shells; a file no line names stops the run, so a new folder gets its line (with the reader that justifies each group) in the same change; never add a line that names every self-test group without a reader for each.
+
+**Out of this slice:** the time each self-test group itself takes (emulator-build and the two lint groups are 1 to 4 minutes each), and the reruns a slice makes after each edit.
