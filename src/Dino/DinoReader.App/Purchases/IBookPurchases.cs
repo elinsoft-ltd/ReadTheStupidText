@@ -24,8 +24,9 @@ public enum BuyOutcome
 /// <paramref name="Test"/> (Slice 502) is true when the store itself marked the buy as a test one (iOS: StoreKit 2 <c>Transaction.environment</c> is sandbox or xcode); Android cannot know and the Worker is asked instead.
 /// <paramref name="StoreCode"/> (Slice 721) is the number of a failed Buy (<see cref="StoreCodes"/>, the store's own code or one of the app's), null when it did not fail;
 /// <paramref name="Unanswered"/> (Slice 721) is true when the store's sheet went away and the store never said how the Buy ended, so the caller asks the store what the account owns instead.
+/// <paramref name="Late"/> (Slice 721) then completes with the store's own answer if it still comes.
 /// </summary>
-public sealed record BuyNote(string? Offer = null, bool AlreadyOwned = false, bool Test = false, int? StoreCode = null, bool Unanswered = false)
+public sealed record BuyNote(string? Offer = null, bool AlreadyOwned = false, bool Test = false, int? StoreCode = null, bool Unanswered = false, Task<BuyAnswer>? Late = null)
 {
     public static BuyNote None { get; } = new();
 }

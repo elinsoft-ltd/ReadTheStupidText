@@ -142,6 +142,14 @@ public class StoreKit2AnswersTests
     }
 
     [Fact]
+    public void AFailedBuysMessage_IsOneCappedLine()
+    {
+        Assert.Equal("Cannot connect to iTunes Store", StoreKit2Answers.Message("""{"ok":true,"outcome":"failed","message":"Cannot connect\r\nto 'iTunes' Store"}"""));
+        Assert.Equal(200, StoreKit2Answers.Message($$"""{"ok":false,"message":"{{new string('a', 300)}}"}""")!.Length);
+        Assert.Null(StoreKit2Answers.Message("""{"ok":true,"outcome":"cancelled"}"""));
+    }
+
+    [Fact]
     public void ManageSubscriptionsAnswers_AreOkOrTheNoSceneAndUnsupportedWords()
     {
         Assert.True(StoreKit2Answers.IsOk("""{"ok":true}"""));

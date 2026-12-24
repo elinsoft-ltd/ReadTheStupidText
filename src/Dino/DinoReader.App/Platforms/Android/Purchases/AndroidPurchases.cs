@@ -108,7 +108,7 @@ public sealed class AndroidPurchases : IBookPurchases
         }
 
         using var sheet = new PlaySheet(activity); // Slice 721: from before the sheet opens, so its first cover is seen
-        TaskCompletionSource<PurchasesUpdates.Result> answer = _updates.Next();
+        BuyAttempt attempt = _updates.Buys.Next(detailsId);
         BillingFlowParams.ProductDetailsParams.Builder builder = BillingFlowParams.ProductDetailsParams.NewBuilder().SetProductDetails(details);
         if (isPlan)
         {
@@ -121,23 +121,23 @@ public sealed class AndroidPurchases : IBookPurchases
         BillingResult launched = client.LaunchBillingFlow(activity, flow);
         if (launched.ResponseCode != BillingResponseCode.Ok)
         {
-            _updates.Abandon();
+            _updates.Buys.Abandon(attempt);
             PurchaseTrace.Line($"buy: the sheet did not open code={launched.ResponseCode} debug='{OneLine(launched.DebugMessage)}'");
             string? launchOffer = isPlan ? PurchaseDetail.OfferOf(withTrial && plans.TrialPlans.Contains(productId)) : null;
             LastBuyNote = new BuyNote(launchOffer, AlreadyOwned: launched.ResponseCode == BillingResponseCode.ItemAlreadyOwned, StoreCode: StoreCodes.OfPlay((int)launched.ResponseCode)); // Slice 455: Play refuses to launch the sheet for an owned item, and says so here
             return launched.ResponseCode == BillingResponseCode.UserCancelled ? BuyOutcome.Cancelled : BuyOutcome.Failed;
         }
 
-        if (await Task.WhenAny(answer.Task, sheet.Closed) != answer.Task)
+        if (await Task.WhenAny(attempt.Answer, sheet.Closed) != attempt.Answer)
         {
             PurchaseTrace.Line("buy: the sheet went away and Play said nothing"); // Slice 721: the app was sent away with the sheet open and came back without it; BookPurchases asks the store instead
-            _updates.GiveUp(answer);
+            _updates.Buys.GiveUp(attempt);
         }
 
-        (BuyOutcome ended, bool alreadyOwned, int? storeCode, bool unanswered) = await answer.Task; // alreadyOwned is this buy's own completion, never an earlier or unrelated Play callback's
+        (BuyOutcome ended, bool alreadyOwned, int? storeCode, bool unanswered) = await attempt.Answer; // alreadyOwned is this buy's own completion, never an earlier or unrelated Play callback's
         // Slice 455: the offer asked for (the trial only when Play listed it for this account); Play's client cannot confirm a trial was granted, so Slice 458's server notifications are the source of truth for trials.
         string? offer = isPlan ? PurchaseDetail.OfferOf(withTrial && plans.TrialPlans.Contains(productId)) : null;
-        LastBuyNote = new BuyNote(offer, alreadyOwned, StoreCode: storeCode, Unanswered: unanswered);
+        LastBuyNote = new BuyNote(offer, alreadyOwned, StoreCode: storeCode, Unanswered: unanswered, Late: unanswered ? attempt.Late : null);
         return ended; // the purchase is acknowledged in the updates listener, and any other one wherever the account's purchases are read
     }
 
@@ -495,31 +495,14 @@ public sealed class AndroidPurchases : IBookPurchases
         }
     }
 
-    // Play reports the result of the purchase sheet here; BuyAsync waits for the next one.
+    // Play reports the result of the purchase sheet here; BuyAsync waits for its attempt's answer.
     private sealed class PurchasesUpdates : Java.Lang.Object, IPurchasesUpdatedListener
     {
-        /// <summary>Slice 455: what one buy's completion says: its outcome and whether Play said the account already owns the item; Slice 721: Play's code, and whether nobody answered at all.</summary>
-        public readonly record struct Result(BuyOutcome Outcome, bool AlreadyOwned, int? StoreCode = null, bool Unanswered = false);
-
-        private TaskCompletionSource<Result>? _next;
+        /// <summary>Slice 721: which Buy an answer belongs to, also a late one.</summary>
+        public BuyAnswers Buys { get; } = new();
 
         /// <summary>The client the updates arrive from, so a purchase reported here (also one nobody is waiting for) is acknowledged.</summary>
         public BillingClient? Client { get; set; }
-        public TaskCompletionSource<Result> Next()
-        {
-            var next = new TaskCompletionSource<Result>(TaskCreationOptions.RunContinuationsAsynchronously);
-            Volatile.Write(ref _next, next);
-            return next;
-        }
-
-        public void Abandon() => Volatile.Write(ref _next, null);
-
-        /// <summary>Slice 721: stops waiting for Play's answer to <paramref name="waiting"/>. An answer that came first stands; one that comes later finds nobody waiting.</summary>
-        public void GiveUp(TaskCompletionSource<Result> waiting)
-        {
-            Interlocked.CompareExchange(ref _next, null, waiting);
-            waiting.TrySetResult(new Result(BuyOutcome.Cancelled, AlreadyOwned: false, Unanswered: true));
-        }
 
         public void OnPurchasesUpdated(BillingResult result, IList<Purchase>? purchases)
         {
@@ -536,7 +519,8 @@ public sealed class AndroidPurchases : IBookPurchases
                 PurchaseTrace.Line($"buy answer code={result.ResponseCode} debug='{OneLine(result.DebugMessage)}'"); // Slice 721: Play's message stays on the device
             }
 
-            bool heard = Interlocked.Exchange(ref _next, null)?.TrySetResult(new Result(OutcomeOf(result, purchases), result.ResponseCode == BillingResponseCode.ItemAlreadyOwned, StoreCodes.OfPlay((int)result.ResponseCode))) == true;
+            string[] products = [.. (purchases ?? []).SelectMany(p => p.Products)]; // empty on a cancel or a failure: Play names no product there
+            bool heard = Buys.Take(products, new BuyAnswer(OutcomeOf(result, purchases), result.ResponseCode == BillingResponseCode.ItemAlreadyOwned, StoreCodes.OfPlay((int)result.ResponseCode)));
             if (!heard && result.ResponseCode == BillingResponseCode.Ok)
             {
                 PurchaseTrace.Line("a purchase nobody was waiting for: the store is read again"); // Slice 721: a late answer, or one bought outside the app

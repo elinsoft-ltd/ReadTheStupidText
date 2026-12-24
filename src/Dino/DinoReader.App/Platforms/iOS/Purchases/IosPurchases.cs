@@ -110,7 +110,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         StoreKitBuyAnswer? bought = StoreKit2Answers.Buy(answer);
         BuyOutcome outcome = bought is null ? BuyOutcome.Failed : OutcomeOf(productId, bought.Outcome);
         int? storeCode = outcome == BuyOutcome.Failed ? FailureCodeOf(answer, bought) : null;
-        string why = storeCode is null ? string.Empty : $" error={StoreKit2Answers.Error(answer) ?? "none"} kind={StoreKit2Answers.Kind(answer) ?? "none"}"; // Slice 721: Apple's error kind, never its localized text
+        string why = storeCode is null ? string.Empty : $" error={StoreKit2Answers.Error(answer) ?? "none"} kind={StoreKit2Answers.Kind(answer) ?? "none"} message='{StoreKit2Answers.Message(answer) ?? "none"}'"; // Slice 721: Apple's error kind and message, in this trace only
         PurchaseTrace.Line($"buy answer outcome={bought?.Outcome ?? "unreadable"}{why}");
         LastBuyNote = new BuyNote(bought?.Transaction?.Offer, Test: bought?.Transaction?.Test == true, StoreCode: storeCode); // Slice 502: a sandbox or Xcode buy is a test one; Slice 455: the offer Apple says applied (null from an older wrapper or a buy with no transaction)
         return outcome;

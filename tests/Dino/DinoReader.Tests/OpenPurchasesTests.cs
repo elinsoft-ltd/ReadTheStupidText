@@ -114,7 +114,7 @@ public class OpenPurchasesTests
         Fresh().Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
 
         using var note = System.Text.Json.JsonDocument.Parse(_saved);
-        Assert.Equal(["BookId", "Id", "Language", "Offer", "Product", "StartedAt"], note.RootElement[0].EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(["BookId", "Claimed", "Id", "Language", "Offer", "PlanHeld", "Product", "StartedAt"], note.RootElement[0].EnumerateObject().Select(p => p.Name).Order());
     }
 
     [Theory]
@@ -168,25 +168,126 @@ public class OpenPurchasesTests
         Assert.All(PurchaseDetail.Outcomes, outcome => Assert.Equal(outcome == PurchaseDetail.Failed ? 5 : null, open.Ended(outcome, 1, storeCode: 5).StoreCode));
     }
 
+    // What a read says about a purchase whose sheet went away, ten minutes after its start.
+    private string? ReadLate(string product, PurchaseSnapshot? read, bool hadInternet = true, bool planHeld = false)
+    {
+        _saved = string.Empty;
+        OpenPurchases purchases = Fresh();
+        OpenPurchase open = purchases.Begin(product, PurchaseDetail.OfferPaid, null, null, planHeld);
+        purchases.StopWaiting(open.Id);
+        _now = _now.Add(OpenPurchases.AbandonAfter);
+        return purchases.Verdict(open, read, hadInternet, purchases.ReadStarting());
+    }
+
     [Fact]
     public void A_store_that_answered_says_bought_pending_or_abandoned()
     {
         SubscriptionStatus none = SubscriptionStatus.None;
-        Assert.Equal(PurchaseDetail.Bought, OpenPurchases.Verdict(Book, Read(owned: [Book]), true));
-        Assert.Equal(PurchaseDetail.Pending, OpenPurchases.Verdict(Book, Read(pending: [Book]), true));
-        Assert.Equal(PurchaseDetail.Abandoned, OpenPurchases.Verdict(Book, Read(owned: [SubscriptionProducts.Monthly]), true));
-        Assert.Equal(PurchaseDetail.Bought, OpenPurchases.Verdict(SubscriptionProducts.Yearly, Read(owned: [SubscriptionProducts.Monthly], plan: none), true)); // Play names one product for both plans
-        Assert.Equal(PurchaseDetail.Abandoned, OpenPurchases.Verdict(SubscriptionProducts.Yearly, Read(owned: [Book], plan: none), true));
+        Assert.Equal(PurchaseDetail.Bought, ReadLate(Book, Read(owned: [Book])));
+        Assert.Equal(PurchaseDetail.Pending, ReadLate(Book, Read(pending: [Book])));
+        Assert.Equal(PurchaseDetail.Abandoned, ReadLate(Book, Read(owned: [SubscriptionProducts.Monthly])));
+        Assert.Equal(PurchaseDetail.Bought, ReadLate(SubscriptionProducts.Yearly, Read(owned: [SubscriptionProducts.Monthly], plan: none))); // Play names one product for both plans
+        Assert.Equal(PurchaseDetail.Abandoned, ReadLate(SubscriptionProducts.Yearly, Read(owned: [Book], plan: none)));
     }
 
     [Fact]
     public void A_read_that_cannot_say_settles_nothing()
     {
-        Assert.Null(OpenPurchases.Verdict(Book, null, true));
-        Assert.Null(OpenPurchases.Verdict(Book, PurchaseSnapshot.Empty, true)); // the store was not reached
-        Assert.Null(OpenPurchases.Verdict(Book, Read(), false)); // no internet: an answer from the store's own cache
-        Assert.Null(OpenPurchases.Verdict(Book, Read() with { Incomplete = true }, true));
-        Assert.Null(OpenPurchases.Verdict(SubscriptionProducts.Monthly, Read(), true)); // this read did not ask about plans
+        Assert.Null(ReadLate(Book, null));
+        Assert.Null(ReadLate(Book, PurchaseSnapshot.Empty)); // the store was not reached
+        Assert.Null(ReadLate(Book, Read(), hadInternet: false)); // no internet: an answer from the store's own cache
+        Assert.Null(ReadLate(Book, Read() with { Incomplete = true }));
+        Assert.Null(ReadLate(SubscriptionProducts.Monthly, Read())); // this read did not ask about plans
+    }
+
+    [Fact]
+    public void A_read_that_holds_the_product_settles_it_also_when_it_is_incomplete()
+    {
+        Assert.Equal(PurchaseDetail.Bought, ReadLate(Book, Read(owned: [Book]) with { Incomplete = true }, hadInternet: false));
+        Assert.Equal(PurchaseDetail.Pending, ReadLate(Book, Read(pending: [Book]) with { Incomplete = true }));
+        Assert.Equal(PurchaseDetail.Bought, ReadLate(SubscriptionProducts.Monthly, Read(owned: [SubscriptionProducts.Monthly]))); // no subscription answer, but the plan is there
+    }
+
+    [Fact]
+    public void A_plan_the_account_already_had_is_not_taken_for_this_buys()
+    {
+        PurchaseSnapshot plan = Read(owned: [SubscriptionProducts.Monthly], plan: SubscriptionStatus.None);
+
+        Assert.Equal(PurchaseDetail.Abandoned, ReadLate(SubscriptionProducts.Yearly, plan, planHeld: true));
+        Assert.Equal(PurchaseDetail.Pending, ReadLate(SubscriptionProducts.Yearly, plan with { Pending = new HashSet<string> { SubscriptionProducts.Yearly } }, planHeld: true));
+        Assert.Equal(PurchaseDetail.Bought, ReadLate(Book, Read(owned: [Book]), planHeld: true)); // only a plan can be held already
+        Assert.Null(OpenPurchases.Held(SubscriptionProducts.Yearly, planHeld: true, plan)); // also for a buy that is not noted
+    }
+
+    [Fact]
+    public void A_note_saved_without_the_plan_field_reads_as_not_held()
+    {
+        _saved = $$"""[{"Product":"{{SubscriptionProducts.Monthly}}","Offer":"paid","StartedAt":"2026-12-24T09:00:00+00:00","Id":"old"}]""";
+        OpenPurchases purchases = Fresh();
+
+        OpenPurchase open = Assert.Single(purchases.Askable(NoSheet));
+
+        Assert.False(open.PlanHeld);
+        Assert.Equal(PurchaseDetail.Bought, purchases.Held(open, Read(owned: [SubscriptionProducts.Monthly])));
+    }
+
+    [Fact]
+    public void Within_ten_minutes_a_read_that_does_not_hold_the_product_says_nothing()
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase open = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(open.Id);
+
+        _now = _now.Add(OpenPurchases.AbandonAfter).AddSeconds(-1);
+        DateTimeOffset early = purchases.ReadStarting();
+        _now = _now.AddSeconds(30); // the read answers after the ten minutes: its start is what counts
+
+        Assert.Null(purchases.Verdict(open, Read(), true, early));
+        Assert.Equal(PurchaseDetail.Abandoned, purchases.Verdict(open, Read(), true, purchases.ReadStarting()));
+    }
+
+    [Fact]
+    public void After_a_restart_a_read_may_say_abandoned_at_once()
+    {
+        Fresh().Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+
+        OpenPurchases restarted = Fresh();
+        OpenPurchase found = Assert.Single(restarted.Askable(NoSheet));
+
+        Assert.Equal(PurchaseDetail.Abandoned, restarted.Verdict(found, Read(), true, restarted.ReadStarting()));
+    }
+
+    [Fact]
+    public void A_retry_takes_what_the_store_holds_and_one_sale_is_counted_once()
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase first = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(first.Id);
+        OpenPurchase second = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+
+        Assert.Null(purchases.Held(first, Read(owned: [Book]))); // the newer one takes it
+        Settle(purchases, second, PurchaseDetail.Bought);
+        _now = _now.Add(OpenPurchases.AbandonAfter);
+
+        Assert.Equal(PurchaseDetail.Abandoned, purchases.Verdict(first, Read(owned: [Book]), true, purchases.ReadStarting()));
+    }
+
+    [Fact]
+    public void Two_purchases_open_at_once_each_get_their_own_outcome()
+    {
+        const string other = "uk.sirous.dinoreader.book.other";
+        OpenPurchases purchases = Fresh();
+        OpenPurchase first = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        purchases.StopWaiting(first.Id);
+        OpenPurchase second = purchases.Begin(other, PurchaseDetail.OfferPaid, null, null);
+        purchases.StopWaiting(second.Id);
+
+        PurchaseSnapshot read = Read(owned: [other]);
+        Assert.Null(purchases.Verdict(first, read, true, purchases.ReadStarting()));
+        Settle(purchases, second, purchases.Verdict(second, read, true, purchases.ReadStarting())!, OpenPurchases.ByRead);
+        Settle(purchases, first, PurchaseDetail.Failed, code: 6);
+
+        Assert.Equal([(second.Id, "book.bought"), (first.Id, "book.failed")], _queued.Select(c => (c.Id!, c.Detail)));
     }
 
     [Fact]

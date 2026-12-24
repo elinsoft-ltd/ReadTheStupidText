@@ -132,6 +132,20 @@ public static class StoreKit2Answers
     /// <summary>Slice 721: what StoreKit's error of a failed buy was made of (<c>domain:code</c>), for the local trace only; null when there is none.</summary>
     public static string? Kind(string json) => TextOf(json, "kind");
 
+    private const int MessageMax = 200;
+
+    /// <summary>Slice 721: StoreKit's own message of a failed buy, on one capped line, for the local trace only (never an event); null when there is none.</summary>
+    public static string? Message(string json)
+    {
+        if (TextOf(json, "message") is not { } text)
+        {
+            return null;
+        }
+
+        string flat = string.Join(' ', text.Split([' ', '\r', '\n', '\'', '\t'], StringSplitOptions.RemoveEmptyEntries));
+        return flat.Length > MessageMax ? flat[..MessageMax] : flat;
+    }
+
     private static string? TextOf(string json, string key)
     {
         try

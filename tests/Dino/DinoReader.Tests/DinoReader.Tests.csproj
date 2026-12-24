@@ -50,6 +50,7 @@
     <!-- Slice 721: how a started purchase gets its one outcome (the note on the device, the sheet that went away, the acknowledge fallback), plain .NET, tested on the real files. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\PurchaseCount.cs" Link="Linked\PurchaseCount.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\OpenPurchases.cs" Link="Linked\OpenPurchases.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\BuyAnswers.cs" Link="Linked\BuyAnswers.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SheetWatch.cs" Link="Linked\SheetWatch.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\AcknowledgeFallback.cs" Link="Linked\AcknowledgeFallback.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\FullShelfPlan.cs" Link="Linked\FullShelfPlan.cs" />

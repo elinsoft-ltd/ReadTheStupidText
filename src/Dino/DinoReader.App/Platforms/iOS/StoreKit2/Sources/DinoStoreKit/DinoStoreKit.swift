@@ -1,7 +1,7 @@
 // Slice 390: Dino Reader's StoreKit 2 wrapper. Every function is a plain C function (@_cdecl) that takes its input as a UTF-8 JSON string and a
 // request id and answers once through the callback with a UTF-8 JSON string, so IosPurchases.cs needs no Objective-C binding. The answers carry
 // the transaction's JWS (`jws`), the proof the Worker verifies against Apple's root. Nothing here keeps state besides the transaction-updates listener.
-// Error answers carry only `domain:code` (never the localized text).
+// Error answers carry only `domain:code` (never the localized text); a failed buy also carries StoreKit's message, for the local trace only.
 import Foundation
 import StoreKit
 import UIKit
@@ -13,9 +13,11 @@ private func deliver(_ callback: DinoCallback, _ requestId: Int32, _ object: [St
     String(decoding: data, as: UTF8.self).withCString { callback(requestId, $0) }
 }
 
-private func fail(_ callback: DinoCallback, _ requestId: Int32, _ error: Error) {
+private func fail(_ callback: DinoCallback, _ requestId: Int32, _ error: Error, message: String? = nil) {
     let ns = error as NSError
-    deliver(callback, requestId, ["ok": false, "error": "\(ns.domain):\(ns.code)"])
+    var answer: [String: Any] = ["ok": false, "error": "\(ns.domain):\(ns.code)"]
+    answer["message"] = message
+    deliver(callback, requestId, answer)
 }
 
 private func millis(_ date: Date?) -> Any {
@@ -143,22 +145,39 @@ private func buyFailureCode(_ error: Error) -> Int? {
     return nil
 }
 
-// `domain:code` of what StoreKit wrapped (the network or system error), for the local trace only; never the localized text.
-private func buyFailureKind(_ error: Error) -> String {
-    var cause = error
+// What StoreKit wrapped (the network or system error), else the error itself.
+private func buyFailureCause(_ error: Error) -> Error {
     if let known = error as? StoreKitError {
         switch known {
-        case .networkError(let inner): cause = inner
-        case .systemError(let inner): cause = inner
+        case .networkError(let inner): return inner
+        case .systemError(let inner): return inner
         default: break
         }
     }
-    let ns = cause as NSError
+    return error
+}
+
+// Slice 721: StoreKit can also throw the cancel, alone or wrapped in its system error: it is a cancel, not a failure.
+private func isUserCancel(_ error: Error) -> Bool {
+    guard let known = error as? StoreKitError else { return false }
+    switch known {
+    case .userCancelled: return true
+    case .systemError(let inner): return isUserCancel(inner)
+    default: return false
+    }
+}
+
+// `domain:code` of the cause, for the local trace only.
+private func buyFailureKind(_ error: Error) -> String {
+    let ns = buyFailureCause(error) as NSError
     return "\(ns.domain):\(ns.code)"
 }
 
-private func failBuy(_ callback: DinoCallback, _ requestId: Int32, code: Int, kind: String) {
-    deliver(callback, requestId, ["ok": true, "outcome": "failed", "error": "DinoStoreKit:\(code)", "kind": kind])
+// `message` is StoreKit's own text (no account, price or token), for the local trace only, never for an event.
+private func failBuy(_ callback: DinoCallback, _ requestId: Int32, code: Int, kind: String, message: String? = nil) {
+    var answer: [String: Any] = ["ok": true, "outcome": "failed", "error": "DinoStoreKit:\(code)", "kind": kind]
+    answer["message"] = message
+    deliver(callback, requestId, answer)
 }
 
 /// Buys one product: `{"ok":true,"outcome":"bought|cancelled|pending|failed","transaction":{...}}`; a failed one also has `error` (`DinoStoreKit:<number>`, or StoreKit's `domain:code` for an error of another kind) and `kind` (for the trace);
@@ -189,11 +208,16 @@ public func dinoSkBuy(_ productId: UnsafePointer<CChar>, _ requestId: Int32, _ c
                 failBuy(callback, requestId, code: BuyFailure.unknownResult, kind: "unknown-result")
             }
         } catch {
-            guard let code = buyFailureCode(error) else {
-                fail(callback, requestId, error)
+            if isUserCancel(error) {
+                deliver(callback, requestId, ["ok": true, "outcome": "cancelled"]) // the same answer as the result's cancel
                 return
             }
-            failBuy(callback, requestId, code: code, kind: buyFailureKind(error))
+            let message = buyFailureCause(error).localizedDescription
+            guard let code = buyFailureCode(error) else {
+                fail(callback, requestId, error, message: message)
+                return
+            }
+            failBuy(callback, requestId, code: code, kind: buyFailureKind(error), message: message)
         }
     }
 }
