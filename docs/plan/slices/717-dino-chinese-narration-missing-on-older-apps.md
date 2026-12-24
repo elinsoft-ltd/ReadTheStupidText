@@ -52,8 +52,10 @@
 - [ ] **A4.** `worker/CLAUDE.md`: one line on the order rule and the limit of 50, for whoever adds the next language.
 
 **B. The app counts only languages it knows, and takes up to 50**
-**Touches, part B:** `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
+**Touches, part B:** `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/PackRepair.cs` (under 20 lines)
 **Waits for:** none
+
+*Added at the claim, 2026-12-24:* `StoreClient.cs` is where the listing's losses are reported (`Fallbacks.Report` after `ParseListing`), so B1's report goes there with an existing `FallbackReason` (a new one would also need the Worker's list). `ShelfAudioPacks.cs` and `PackRepair.cs` change only if B4 finds that recovery does not work. B3's test reads the language limits in `worker/stories.ts` whatever their constant names are and only asks that each holds every `AppLanguage`, so it passes before and after part A merges.
 
 - [ ] **B1.** App: `AudioOf` drops unsupported languages before it counts, as the text maps already do, so a language this app does not know can never push out one it does. Audio gets its own limit name instead of borrowing the titles one. If a limit is ever hit, report it as a fallback instead of dropping it silently.
 - [ ] **B2.** App: the titles limit and the new audio limit are 50.
