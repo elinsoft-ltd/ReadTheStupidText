@@ -11,6 +11,9 @@
  * an earlier pull is refused unless `--overwrite` is given; every refusal comes before HEAD or a file moves. When the
  * pin moves, a file the old list named and the new one dropped is removed only if its bytes still match the old list
  * (a locally changed one is refused); a file no list ever named is never removed.
+ *
+ * Slice 727: `content/dino` of a worktree, when it is missing, empty or a link, becomes a link to the shared read-only books (shared.mjs)
+ * instead of a folder of its own; `--own` fills a real folder as described above, and a real folder that holds files stays one.
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -20,6 +23,7 @@ import { createProgress, runPool } from './importer.mjs';
 import { FILES_LIST_NAME, PRIVATE_REPO, keyOf, parseFilesList, sha256Hex } from './layout.mjs';
 import { lockFileOf, readLock } from './lock.mjs';
 import { PLACED_RECORD, PUSH_RECORD, assertCloneOf, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
+import { assertNotShared, detachLink, isInShared, kindOf, runLinkedPull } from './shared.mjs';
 import { gitCommonDir } from './source.mjs';
 import { createR2Client } from './store.mjs';
 
@@ -84,7 +88,7 @@ export function assertSafeRelPath(path) {
     }
 }
 
-function nearestExisting(path) {
+export function nearestExisting(path) {
     let current = resolve(path);
     while (!existsSync(current)) current = dirname(current);
     return current;
@@ -259,8 +263,14 @@ function readCached(cacheDir, entry) {
     return matchesEntry(bytes, entry) ? bytes : null;
 }
 
-/** Places each needed fingerprint at its targets, from the cache or the bucket. Returns the counts. */
-export async function placeFiles(needed, cacheDir, getClient, { write, sleep = (ms) => new Promise((done) => setTimeout(done, ms)), onPlaced = () => {} } = {}) {
+/** The read client of the bucket, made at the first file the cache lacks; `deps.client` is for tests. */
+export function bucketReader(deps) {
+    let client = deps.client;
+    return async () => (client ??= await createR2Client(process.env, undefined, { readOnly: true }));
+}
+
+/** Places each needed fingerprint at its targets, from the cache or the bucket. `put(target, bytes, cacheFile)` writes one target. Returns the counts. */
+export async function placeFiles(needed, cacheDir, getClient, { write, sleep = (ms) => new Promise((done) => setTimeout(done, ms)), onPlaced = () => {}, put = writeAtomic } = {}) {
     const counts = { fromCache: 0, downloaded: 0, bytesDownloaded: 0 };
     const tick = createProgress('download', needed.size, write);
     await runPool([...needed.values()], DOWNLOAD_CONCURRENCY, async ({ entry, targets, paths }) => {
@@ -273,7 +283,7 @@ export async function placeFiles(needed, cacheDir, getClient, { write, sleep = (
             counts.downloaded += 1;
             counts.bytesDownloaded += bytes.length;
         }
-        for (const target of targets) writeAtomic(target, bytes);
+        for (const target of targets) put(target, bytes, cacheFileOf(cacheDir, entry.sha256));
         onPlaced(paths, entry.sha256);
         tick(entry.path);
     });
@@ -352,14 +362,35 @@ function prepareMove(dir, repoUrl, commit, mode, previous, options, write) {
     return { wanted, plan, removals, books, includes };
 }
 
-/** `deps.client` (a bucket client with `get`) and `deps.cacheDir` are for tests; the real run builds both. */
+/**
+ * Links `dir` to the shared books, or (with `--own`, on a folder that holds files, or where no link can be made) pulls into a folder of
+ * its own. `deps.client` (a bucket client with `get`), `deps.cacheDir`, `deps.symlink` and `deps.link` are for tests; the real run builds them.
+ */
 export async function runPull(options, deps = {}, write) {
     if (!options.values.dir) throw new Error('pull needs --dir <folder to fill> (never defaulted; the books are normally pulled into content/dino)');
     const dir = resolve(options.values.dir);
-    const repoUrl = options.values['repo-url'] ?? PRIVATE_REPO_URL;
-    const commit = options.values.commit ?? readLock(lockFileOf(options));
-    const cacheDir = deps.cacheDir ?? join(gitCommonDir(process.cwd()), CACHE_FOLDER);
-    removeUnfinishedClone(dir, repoUrl);
+    const request = {
+        repoUrl: options.values['repo-url'] ?? PRIVATE_REPO_URL,
+        commit: options.values.commit ?? readLock(lockFileOf(options)),
+        cacheDir: deps.cacheDir ?? join(gitCommonDir(process.cwd()), CACHE_FOLDER),
+        filtered: options.flags.has('overwrite') || Boolean(options.values.include ?? options.values.book),
+    };
+    const own = options.flags.has('own');
+    if (kindOf(dir) !== 'link') removeUnfinishedClone(dir, request.repoUrl);
+    const linked = own ? null : await runLinkedPull(dir, request, deps, write);
+    if (linked) return linked;
+    const putBack = own || !existsSync(dir) || isInShared(dir) ? detachLink(dir) : () => {};
+    try {
+        return await pullOwn(dir, request, options, deps, write);
+    } catch (error) {
+        putBack();
+        throw error;
+    }
+}
+
+/** Fills (or moves) a folder of the worktree's own. */
+async function pullOwn(dir, { repoUrl, commit, cacheDir }, options, deps, write) {
+    assertNotShared(dir, 'pull');
     const folderExisted = existsSync(dir);
     const mode = assertPullTarget(dir, repoUrl);
     const pendingBranch = mode === 'update' ? unfinishedBranch(dir) : null;
@@ -375,13 +406,11 @@ export async function runPull(options, deps = {}, write) {
     }
     const { wanted, plan, removals, books, includes } = step;
     console.error(`[pull] ${wanted.length} listed files: ${plan.inPlace} already in place, ${plan.needed.size} fingerprints to place`);
-    let client = deps.client;
-    const getClient = async () => (client ??= await createR2Client(process.env, undefined, { readOnly: true }));
     const next = new Map(previous);
     for (const entry of plan.identical) next.set(entry.path, entry.sha256);
     let counts;
     try {
-        counts = await placeFiles(plan.needed, cacheDir, getClient, { write, sleep: deps.sleep, onPlaced: (paths, sha256) => paths.forEach((path) => next.set(path, sha256)) });
+        counts = await placeFiles(plan.needed, cacheDir, bucketReader(deps), { write, sleep: deps.sleep, onPlaced: (paths, sha256) => paths.forEach((path) => next.set(path, sha256)) });
         removeDropped(dir, removals.remove);
         [...removals.remove, ...removals.absent].forEach((path) => next.delete(path));
     } finally {

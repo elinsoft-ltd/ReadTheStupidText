@@ -85,7 +85,7 @@ node_modules/
 .scratch*/
 
 # Slice 675: the Dino books are a pull of the private content store (content.mjs pull), never part of this repo
-/content/dino/
+/content/dino
 
 # Python tooling (Slice 145: tools/dino/sound-words-test)
 __pycache__/

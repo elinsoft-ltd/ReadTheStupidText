@@ -32,6 +32,18 @@ internal static class CrashPlatform
 #endif
     }
 
+    /// <summary>Slice 720 E1: whether the system says memory is short right now (Android, Windows); null when it cannot tell or tells by notification only (iOS). A "not short" says nothing of the time between looks (<c>LaunchMemoryWarning</c>). Off the UI thread; never throws.</summary>
+    public static bool? MemoryIsLow()
+    {
+#if ANDROID
+        return AndroidLifecycleTrace.MemoryIsLow();
+#elif WINDOWS
+        return WindowsMemorySignal.IsLow();
+#else
+        return null;
+#endif
+    }
+
     /// <summary>The main executable's UUID (iOS only; null elsewhere).</summary>
     public static string? BinaryUuid()
     {

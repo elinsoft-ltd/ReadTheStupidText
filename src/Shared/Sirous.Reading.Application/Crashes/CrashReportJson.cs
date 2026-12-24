@@ -27,7 +27,8 @@ public static class CrashReportJson
     internal sealed record Wire(
         int SchemaVersion, string App, string Platform, string? Version, string Channel, string Kind,
         string ExceptionType, string Message, string Stack, string LogTail, string Minute, DeviceContext? Device, string? Session = null,
-        string? Build = null, string? BinaryUuid = null, string? MemoryHeadroom = null, string? MemoryApp = null, string? AppState = null);
+        string? Build = null, string? BinaryUuid = null, string? MemoryHeadroom = null, string? MemoryApp = null, string? AppState = null,
+        string? LastScreen = null, int? MinutesInUse = null, bool? MemoryWarning = null);
 
     /// <summary>The report with every text field cut to its cap.</summary>
     public static CrashReport Capped(CrashReport report) => report with
@@ -82,7 +83,8 @@ public static class CrashReportJson
 
     private static string Serialize(CrashReport r) => JsonSerializer.Serialize(
         new Wire(SchemaVersion, r.App, r.Platform, r.Version, r.Channel, r.Kind, r.ExceptionType, r.Message, r.Stack, r.LogTail, r.Minute, r.Device, r.Session,
-            r.Facts?.Build, r.Facts?.BinaryUuid, r.Facts?.MemoryHeadroom, r.Facts?.MemoryApp, r.Facts?.AppState), Options);
+            r.Facts?.Build, r.Facts?.BinaryUuid, r.Facts?.MemoryHeadroom, r.Facts?.MemoryApp, r.Facts?.AppState,
+            r.Facts?.LastScreen, r.Facts?.MinutesInUse, r.Facts?.MemoryWarning), Options);
 
     /// <summary>The report in <paramref name="json"/>, or null when it is missing, damaged or not this schema.</summary>
     public static CrashReport? Parse(string? json)
@@ -111,10 +113,11 @@ public static class CrashReportJson
         }
     }
 
-    private static CrashFacts? FactsOf(Wire wire) =>
-        wire.Build is null && wire.BinaryUuid is null && wire.MemoryHeadroom is null && wire.MemoryApp is null && wire.AppState is null
-            ? null
-            : new CrashFacts(wire.Build, wire.BinaryUuid, wire.MemoryHeadroom, wire.MemoryApp, wire.AppState);
+    private static CrashFacts? FactsOf(Wire wire)
+    {
+        var facts = new CrashFacts(wire.Build, wire.BinaryUuid, wire.MemoryHeadroom, wire.MemoryApp, wire.AppState, wire.LastScreen, wire.MinutesInUse, wire.MemoryWarning);
+        return facts == new CrashFacts() ? null : facts; // no field at all: no facts
+    }
 
     /// <summary>The report time to the minute, UTC, as the report carries it.</summary>
     public static string MinuteOf(DateTimeOffset time) => time.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm'Z'", System.Globalization.CultureInfo.InvariantCulture);
