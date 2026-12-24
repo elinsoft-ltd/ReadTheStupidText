@@ -3,7 +3,7 @@
 
 *Plan-cleanup check 2026-12-23 (origin/main f79253957): keep open for G and H only. A-F are built. G: no `hi` resx, listing, Devanagari font or Dino rules on `origin/main`; its "Waits for: A, D" is met. H: `appstore.md` still says FIFTEEN LANGUAGES. Audio is now published: `https://dinoreader.sirous.uk/api/stories` lists `it`, `pl`, `uk`, `ko`, `tr` and `ro` audio on all 23 stories, so the "no sound until the pack is published" notes below no longer hold as a reason; the flow reruns stay unverified. Sonos: `subscribe/en.m4a` is served, `it`, `uk`, `ko`, `tr` and `ro` are not in the bucket (`wrangler r2 object get`); rendering them is not an owner step (Slice 439 note, `docs/plan/notes/2026-12-10-outstanding-detail-moved.md:24`) and is moved to Outstanding work. Reading the live store listings and sites back after a release is a Watch line, not part of closing.*
 
-*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; parts E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21, not yet fully verified on a device (see Not yet verified); part D (Korean) built 2026-12-22, merged as PR #2291 (beeef3a73), not yet fully verified (see Not yet verified (part D)); parts G and H not started.*
+*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; parts E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21, not yet fully verified on a device (see Not yet verified); part D (Korean) built 2026-12-22, merged as PR #2291 (beeef3a73), not yet fully verified (see Not yet verified (part D)); part G (Hindi) built 2026-12-24, PR #2459, not yet fully verified (see Not yet verified (part G)); part H not started.*
 
 *State of the pull requests, read with `gh pr view` 2026-12-21: #2339 (part F, Romanian) MERGED (57fed6ab8), dino-content #15 MERGED (0a98fcfd0), `release-dino` run 50820204566 success; #2293 (the first part F attempt) CLOSED unmerged, replaced by #2339; #2292 (part E, Turkish) MERGED (c9c26c914), dino-content #9 MERGED (fc094d60b); #2291 (part D, Korean) MERGED (beeef3a73) and dino-content #16 (Korean books) MERGED (c427533), both 2026-12-22.*
 
@@ -154,10 +154,22 @@ resume: (part E, 2026-12-21) nothing is left uncommitted: PR #2292 and dino-cont
 **G. Hindi (`hi`) with its font**
 **Touches, part G:** as the slice Touches, for hi, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines)
 **Waits for:** A, D
-- [ ] **G1.** Bundle Noto Sans Devanagari (OFL) the same way as D1; check line breaking and the reading highlight on Devanagari conjuncts.
-- [ ] **G2.** App: the template for `hi`. Hindi is appended last, after Korean, in the list the app shows and in the Worker's per-language order (owner, 2026-12-23: "make sure the 2 new languages would land at the end of the list"; ReadTheStupidText Slice 717 parts A and C hold the rule and its tests).
-- [ ] **G3.** Books: every book's `hi` translation and Gemini audio.
-- [ ] **G4.** Store listing `hi.md` (Play `hi-IN`, App Store `hi`, Microsoft `hi-in`), worker allow-lists.
+- [x] **G1.** Bundle Noto Sans Devanagari (OFL) the same way as D1; check line breaking and the reading highlight on Devanagari conjuncts.
+- [x] **G2.** App: the template for `hi`. Hindi is appended last, after Korean, in the list the app shows and in the Worker's per-language order (owner, 2026-12-23: "make sure the 2 new languages would land at the end of the list"; ReadTheStupidText Slice 717 parts A and C hold the rule and its tests).
+- [x] **G3.** Books: every book's `hi` translation and Gemini audio.
+- [x] **G4.** Store listing `hi.md` (Play `hi-IN`, App Store `hi`, Microsoft `hi-in`), worker allow-lists. (`hi.md` is a draft; nothing is sent to a store.)
+
+*Built, part G (2026-12-24):*
+- App: Noto Sans Devanagari (OFL; `Licenses/OFL-NotoSansDevanagari.txt`, registered in `MauiProgram.cs`, picked in `DinoFonts.cs`); the template for `hi` including `HindiRules.cs`, `HindiNames.cs`, `HindiWords.cs` and `Devanagari.cs` (new); Hindi app text in `AppResources.hi.resx` and every `Features/*.hi.resx`; iOS `hi.lproj/InfoPlist.strings`, `Info.plist` and the csproj entry; Windows `Package.appxmanifest` resource; the flag; `hi` appended last, after Korean, in the app and Worker lists.
+- Books: all 23 books translated, with 1,941 Gemini clips ([dino-content PR 18](https://github.com/elinsoft-ltd/dino-content/pull/18)); checked by file checks, not listened to.
+- Listing: `docs/store-listings/dino/hi.md` (draft: Play 2707/4000, App Store 2661/4000, Microsoft 1977/10000, what's new 210); nothing sent to a store.
+- Worker, site and Sonos allow-lists take `hi`, as does the language list of `tools/dino/sonos-subscribe`; `ShippedTitles.cs`; Hindi store captions (preview video font: the Windows Nirmala UI); Maestro flows `.maestro/dino/hi-language-onboarding-read.yaml` and `.maestro/dino/hi-read-book.yaml`.
+
+**Analytics (part G):** none: Hindi is one more value of existing events (`hi` joins `READING_LANGUAGES` in `worker/events/lists.ts`).
+
+*Changed while building (part G):*
+- `ReaderSchema.Version` is NOT raised: the change adds Hindi only. The commits that touch the reader files carry `reader-schema-ok: adds Hindi only, no existing language's reading changes`.
+- The Hindi speaker rule (`HindiNames.cs`) was redesigned once; a further rule change was dropped on 2026-12-24.
 
 **H. 22 languages everywhere: notes, skills, stores, sites**
 **Touches, part H:** `docs/store-listings/dino/**`, `STORE.md` (under 20 lines), `.claude/skills/create-dino-story/SKILL.md` (under 20 lines), `README.md` (under 20 lines)
@@ -382,3 +394,36 @@ Done on a device: on the S21 (debug build) the onboarding flow passed and the re
 
 #### Small review findings, part D (not fixed)
 - 14 lines, moved to docs/plan/small-findings.md
+
+## Review (part G)
+
+Findings files, all in `D:/ReadTheStupidText-worktrees/reviews/`: `664g-content.md`, `664g-content-pr.md` and `664g-content-check.md` (book text), `664g-high.md` (review 1), `664g-check.md` (check pass 1), `664g-check2.md` (check pass 2). Suite run: `D:/ReadTheStupidText-worktrees/reviews/664g-suite.md` (written by the coordinator).
+
+*From review (part G):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-content.md` findings 24/24 "so the shoes sound like someone else's."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-content-pr.md` findings 3/3 "the title is pasted before"
+- `664g-content-check.md` has no findings: "the 1 important and 2 small findings of 664g-content-pr.md are fixed".
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-high.md` findings 4/4 "takes the ने of an earlier action"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-check.md` findings 2/2 "Any unlisted word is taken for a new subject"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-check2.md` findings 3/3 "A new name with a word before it is read in the previous character's voice."
+- Fixed: the book text findings (the closing lines no longer put a title before "की कहानी"), the ने subject and the sound-word anusvara spelling (review 1), both speaker findings of check pass 1, and part of check pass 2's important finding (a new name after a describing word, से or फिर).
+- Skipped #1 (`reviews/664g-check2.md`): "A new book made the usual way (written in English, translated) does not hit them either." - speakers are read from the book's own English text (`src/Dino/DinoReader.App/StoryVoicing.cs:412`), all 23 books are written in English, and the app imports no own books, so `HindiNames` runs on no book; it matters only if a book is ever written in Hindi first. Another session relayed that the owner decided this on 2026-12-24, and `.claude/skills/add-dino-language/SKILL.md` calls such findings small. No new slice. The unfinished patch is in `D:/ReadTheStupidText-worktrees/reviews/664g-dropped-speaker-patch.diff`.
+
+Done on a device (2026-12-24, S21, dev build of c55f7e045; pictures in `D:/ReadTheStupidText-worktrees/reviews/664g-device/`): `hi-language-onboarding-read` passed; Hindi screens and flag, joined conjuncts, line breaks between words and the whole-sentence highlight are right, with no crash. The caption box half-cuts its edge lines, in English too. `hi-read-book` failed on its no-sound assertion: the Hindi packs are not published before the merge. With stand-in test clips a clip played.
+
+**Not yet verified (part G):**
+- [phone] Rerun `.maestro/dino/hi-read-book.yaml` after dino-store publishes the Hindi packs.
+- [session] Hindi on the iOS simulator and the Windows head with the bundled font; the Hindi app name on iOS.
+- [session] The Hindi Sonos subscribe clip is missing (read 2026-12-24: `wrangler r2 object get` says `dinoreader/sonos/subscribe-hi.m4a` does not exist, while `subscribe-en.m4a` does; no rendered file in this worktree or the primary checkout). Render, listen to a sample and upload it (`tools/dino/sonos-subscribe`); it belongs on the `plan.md` *Outstanding work* line for the other missing clips.
+- [session] `hi` as the App Store locale code comes from fastlane's list only: read it live in part H.
+
+Follow-up outside this part: the new-books notification has no Hindi text (`tools/dino/new-books-push/strings.mjs`, 15 languages). Slice 730 is planned, not built, so part G merges first and adding `hi` falls on Slice 730 (its items 3 and 4).
+
+#### Small review findings, part G (not fixed)
+- docs/store-listings/screenshots/captions.json:97 the new Hindi caption says 15 languages; the app now has 22 (part H1 handles the count) (reviews/664g-high.md #3)
+- src/Dino/DinoReader.App/LockBar.cs:100 `FontFamily = DinoFonts.Ui` keeps Hindi text off the bundled Noto, so the system font draws it; also LockBar.cs:102, OnboardingListenPage, OnboardingNotifyPage, OnboardingSteps, OnboardingSteps.Languages, OnboardingVoicePage and PackRepairCard; Korean has the same gap (reviews/664g-high.md #4)
+- src/Dino/DinoReader.Core/HindiNames.cs:161 a new name in "टिंकू हँसकर बोला", "काँव-काँव करता कौआ बोला", "टिंकू तो बोला" or "टिंकू फिर से बोला" still gets the previous character's voice, and "शेर आया और दहाड़ा फिर बोला" gives nobody; accepted by the coordinator (reviews/664g-check2.md #2)
+- src/Dino/DinoReader.Core/HindiNames.cs:376 missing space in `&&!key.EndsWith`; the findings file's Outcome says fixed, but the line still has it (reviews/664g-check2.md #3)
+- Noto Sans Devanagari has no Latin letters, so the system font draws them (noted in reviews/664g-high.md, not a numbered finding)
+- a closing quote after a sentence end goes to the next phrase, in every language (from the build, not a numbered finding; not read in the code)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.hi.resx:132 character names before की are not in the oblique form (also lines 126, 136 and 254) (from the build, not a numbered finding)

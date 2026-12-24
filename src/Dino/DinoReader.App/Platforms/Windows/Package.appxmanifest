@@ -49,6 +49,7 @@
     <Resource Language="ko" />
     <Resource Language="ro" />
     <Resource Language="tr" />
+    <Resource Language="hi" />
   </Resources>
 
   <Applications>

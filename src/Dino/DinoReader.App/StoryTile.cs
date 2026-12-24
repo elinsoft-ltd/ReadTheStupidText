@@ -64,11 +64,11 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// The label's direction follows its own text through <c>TextFlowHandlers</c>.</summary>
 	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
 
-	/// <summary>The font of a left-to-right generated cover's title: Andika Bold, or Noto Sans KR for Korean (Slice 664 D1).</summary>
+	/// <summary>The font of a left-to-right generated cover's title: Andika Bold, or the bundled Noto for Korean and Hindi (Slice 664 D1, G1).</summary>
 	public string CoverFont => DinoFonts.ForText(Title, DinoFonts.ReadingBold);
 
-	/// <summary>Andika Bold carries its weight in the file; Noto Sans KR takes the Bold attribute.</summary>
-	public FontAttributes CoverWeight => CoverFont == DinoFonts.Korean ? FontAttributes.Bold : FontAttributes.None;
+	/// <summary>Andika Bold carries its weight in the file; a Noto takes the Bold attribute.</summary>
+	public FontAttributes CoverWeight => DinoFonts.IsNoto(CoverFont) ?FontAttributes.Bold : FontAttributes.None;
 
 	private const float TintTowardsWhite = 0.7f;
 

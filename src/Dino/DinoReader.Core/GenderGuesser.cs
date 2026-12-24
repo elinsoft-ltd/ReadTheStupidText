@@ -26,6 +26,7 @@ public sealed class GenderGuesser
 
     internal Gender Guess(string name, StoryNames story)
     {
+        if (story.Hindi is { } hindi) return hindi.GenderOf(name);
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Select(w => w.TrimEnd('.')).ToArray();
         if (words.Length == 0) return Gender.Unknown;

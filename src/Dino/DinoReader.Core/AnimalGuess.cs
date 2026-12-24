@@ -22,7 +22,7 @@ public static class AnimalGuess
     private const int MinGroup = 2;
     private const string PluralEndGroup = "end";
 
-    private static readonly Regex SentenceEnd = new(@"(?<=[.!?…。！？؟])\s*|\n+", RegexOptions.Compiled);
+    private static readonly Regex SentenceEnd = new(@"(?<=[.!?…。！？؟।॥])\s*|\n+", RegexOptions.Compiled);
     // What people say ("We must sell the cow, Jack,") is not the narrator describing them; the guess reads the narration only.
     private static readonly Regex Spoken = new("\"[^\"]*\"|“[^”]*”|«[^»]*»|「[^」]*」|„[^“”]*[“”]", RegexOptions.Compiled);
     private static readonly Regex Letters = new(@"[\p{L}\p{M}\p{N}]+", RegexOptions.Compiled);
@@ -301,7 +301,7 @@ public static class AnimalGuess
     // A stop, a quote or a colon between two words: they are not one description.
     private static bool HasStop(string text)
     {
-        return text.Any(c => c is ';' or ':' or '.' or '!' or '?' or '"' or '“' or '”' or '«' or '»');
+        return text.Any(c => c is ';' or ':' or '.' or '!' or '?' or '।' or '॥' or '"' or '“' or '”' or '«' or '»');
     }
 
     private static List<(AnimalKind Kind, Mention Mention)> AnimalMentions(string sentence, IReadOnlyList<AnimalPattern> animals)
