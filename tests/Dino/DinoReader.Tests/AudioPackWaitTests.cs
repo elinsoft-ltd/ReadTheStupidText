@@ -231,6 +231,24 @@ public sealed class AudioPackWaitTests : IDisposable
         Assert.Equal(PackWaitEnd.Left, (await second.WaitAsync(Patience, TestContext.Current.CancellationToken)).End);
     }
 
+    // The onboarding's demo read waits for its pack too, so its book goes to the front of the shelf's runs before the demo's early return; only a preview, which is no shelf book, is left out. Read from the source: the page is a MAUI type.
+    [Fact]
+    public void Open_ADemoReadsBookIsPreferred_ButNothingIsRepairedForIt()
+    {
+        string root = DinoReader.BookBuilder.StarterBuilder.RepoRoot();
+        string status = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Reading", "SoundPackStatus.cs"));
+        string repair = status[status.IndexOf("private void RepairMissingSound()", StringComparison.Ordinal)..];
+        int preview = repair.IndexOf("_preview is not null", StringComparison.Ordinal);
+        int prefer = repair.IndexOf("shelfAudio.Prefer(id);", StringComparison.Ordinal);
+        int demo = repair.IndexOf("if (_demoRead)", StringComparison.Ordinal);
+        int repairs = repair.IndexOf("shelfAudio.Repair.OnBookOpened(", StringComparison.Ordinal);
+
+        Assert.True(preview >= 0 && preview < prefer, "a preview is left out before Prefer");
+        Assert.True(prefer < demo, "Prefer comes before the demo read's return");
+        Assert.True(demo < repairs, "a demo read returns before the repair");
+        Assert.DoesNotContain("_demoRead", repair[..prefer]);
+    }
+
     [Fact]
     public void OnTheirWay_APackAskedForTwice_StaysUntilTheLastOneIsOver()
     {

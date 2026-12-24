@@ -132,3 +132,6 @@
 
 - Skipped #8 (`reviews/720c-high.md`): "The first-run listen step now holds Continue dim while the demo pack downloads." - small, listed here, not fixed in the part C PR
 - Skipped #9 (`reviews/720c-high.md`): "A disk error from the new version lookup escapes `InstallAsync`." - small, listed here, not fixed in the part C PR
+- Skipped #2 (`reviews/720c-check.md`): "`pack_wait` is also sent for the onboarding demo read, which the other reading counts leave out." - small, listed here, not fixed in the part C PR
+- Skipped #3 (`reviews/720c-check.md`): "The reported seconds include the time the read was held after the download ended." - small, listed here, not fixed in the part C PR
+- Skipped #4 (`reviews/720c-check.md`): "A pack already in when the book opens still fails the check on a working build." - small, listed here, not fixed in the part C PR
