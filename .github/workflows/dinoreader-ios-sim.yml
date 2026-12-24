@@ -123,11 +123,11 @@ jobs:
       - name: Build the StoreKit 2 XCFramework
         run: bash src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/build-xcframework.sh src/Dino/DinoReader.App/obj/DinoStoreKit
 
-      # Maestro needs Java 17 or newer.
-      - name: Set up Java 17
+      # Maestro needs Java 17 or newer. Microsoft's build, not temurin: temurin needs the Adoptium API, which answered 403 (offline) in run 51641338718.
+      - name: Set up Java 21
         uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '21'
 
       # A test-only Debug build must clear the live remote config minVersion gate: the csproj default 1.0 is below it,
