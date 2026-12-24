@@ -9,7 +9,7 @@
 
 **Untried:** none
 
-**Touches:** `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/TurkishRules.cs`, `src/Dino/DinoReader.Core/ReorderPan.cs`, `src/Dino/DinoReader.App/GrownUpMode.cs`, `src/Dino/DinoReader.App/GrownUpTouch.cs`, `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/HeadingText.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs`, `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/prepare-story-pictures.ps1`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/tools-selftests.yml`, `.github/workflows/dinoreader-ios-sim.yml`, `site/dino/privacy.html`, `.maestro/dino/**`, `tools/phone/checks/reorder-drag.ps1`, `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `.claude/test-map.json`
+**Touches:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/TurkishRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/HeadingText.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**`, `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `.maestro/dino/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines), `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 
 **Migrations:** none
 
@@ -18,7 +18,7 @@
 **The rule for every item.** Read the named review file before changing anything; line numbers are those of the review and may have moved. A line that no longer applies is closed with the reason.
 
 **A. App and core code**
-**Touches, part A:** `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/ReorderPan.cs`, `src/Dino/DinoReader.App/GrownUpMode.cs`, `src/Dino/DinoReader.App/GrownUpTouch.cs`, `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/phone/checks/reorder-drag.ps1`
+**Touches, part A:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines)
 **Waits for:** none (Slice 702 part A, which edited `ReorderPan.cs` and `ShelfReorderView.cs`, merged as #2390 on 2026-12-22)
 
 - [ ] **A1.** Grown-up lock (Slice 691):
@@ -68,7 +68,7 @@
   - `LayoutPassTrace.cs:91` the settled check uses one static last-event time shared by all pages (same file, #4)
 
 **B. Book builder, publishing scripts and the site**
-**Touches, part B:** `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs`, `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/prepare-story-pictures.ps1`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/tools-selftests.yml`, `site/dino/privacy.html`
+**Touches, part B:** `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
 **Waits for:** none
 
 - [ ] **B1.** Spoken-line spelling (Slice 688):
@@ -89,7 +89,7 @@
 - [ ] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1).
 
 **C. Scripted device checks**
-**Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml`
+**Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
 **Waits for:** none
 
 - [ ] **C1.** `lock-store.yaml` and `helpers/locks-by-itself.yaml` (Slice 691, reviews/s691-medium-3.md #1-#7):
@@ -128,7 +128,7 @@
   - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5)
 
 **D. The test list and its tooling (Slice 699)**
-**Touches, part D:** `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `.claude/test-map.json`
+**Touches, part D:** `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** none (Slice 699 parts A-F merged 2026-12-22; line numbers below predate the later test-list changes)
 
 - [ ] **D1.** Reviews `s699a-high.md` and `s699b-high.md`:
