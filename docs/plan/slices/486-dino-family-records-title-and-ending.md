@@ -33,7 +33,7 @@
 
 *Plan-cleanup check 2026-12-05 (older; its "481 not built" claim is now wrong): keep open, not started. Slices 481 and 485 are still "planned" in plan.md on origin/main, and git grep finds no RecordStepRules, no title or ending clip code in src; so the Starts-after condition is unmet (a start condition, not a wait inside the work). All 5 work items open and are own work. Not in the DinoReader RTST-maintenance scope. No claims wrong.*
 
-*Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (RC2, RC3).*
+*In progress (claimed).*
 
 **Touches:** `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/RecordViews.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.Core/` (whole folder: the files are not chosen yet) (recording piece ids for title and ending), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/RecordStepRulesTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/RecordTitleEndingTests.cs` (new) (over 20 lines), `.maestro/dino/record-title-and-ending.yaml` (new) (over 20 lines).
 
