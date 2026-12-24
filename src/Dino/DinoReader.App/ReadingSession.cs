@@ -209,7 +209,7 @@ public sealed partial class ReadingSession
 			return;
 		}
 
-		if (ClipAt(story, CurrentSentence) is not null || NextClipAfter(story, CurrentPosition) is not null || PartTakes.HasPlayableTakes(story, _reading))
+		if (ClipAt(story, CurrentSentence) is not null || NextClipAfter(story, CurrentPosition) is not null || PartTakes.HasPlayableTakes(story, _reading) || HasFamilyLine(story))
 		{
 			_ = ContinueAtAsync(CurrentSentence);
 		}
@@ -376,7 +376,8 @@ public sealed partial class ReadingSession
 		return ContinueAtAsync(sentence);
 	}
 
-	private async Task ContinueAtAsync(int sentence)
+	// openingSaid (Slice 486): the title was already said on its own, so this read starts with the page.
+	private async Task ContinueAtAsync(int sentence, bool openingSaid = false)
 	{
 		if (_story is not { } story || sentence < 0 || sentence >= _sentences.Count)
 		{
@@ -393,13 +394,13 @@ public sealed partial class ReadingSession
 		_voiceCount.Clear(); // a new read starts with nothing to count; an earlier read's record never waits behind it
 		Volatile.Write(ref _activeReadId, id);
 		Volatile.Write(ref _startTrace, ReadStartTrace.Begin(id, _sentences[sentence].Start));
-		if (TryPlayRecording(story, sentence, id))
+		if ((!openingSaid && TrySayTitleFirst(story, sentence, id, cancellation)) || TryPlayRecording(story, sentence, id))
 		{
 			return;
 		}
 
 		RaiseStateChanged();
-		await TryStartReadAsync(story, _sentences[sentence].Start, id, cancellation);
+		await TryStartReadAsync(story, _sentences[sentence].Start, id, cancellation, openingSaid);
 	}
 
 	private void StopRecording()

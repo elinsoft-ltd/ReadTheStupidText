@@ -257,15 +257,21 @@ jobs:
         timeout-minutes: 16   # Slice 733 B4: 5 tries x 120 s (slowest seen 15 s) + waits 30+60+90+120 s = 15 min
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/retry.mjs --label "dSYM upload" --tries 5 --wait 30 --limit 120 -- gh release upload "dino-v${VERSION}" dist/symbols/*.dSYM.zip --repo "${{ github.repository }}" --clobber
+        run: |
+          # Slice 733 A4: a later run never adds files to a release that is already published.
+          [ "$(gh release view "dino-v${VERSION}" --repo "${{ github.repository }}" --json isDraft --jq .isDraft)" = "true" ] || { echo "::error::dino-v${VERSION} is already published, not a draft; nothing uploaded."; exit 1; }
+          node .github/scripts/retry.mjs --label "dSYM upload" --tries 5 --wait 30 --limit 120 -- gh release upload "dino-v${VERSION}" dist/symbols/*.dSYM.zip --repo "${{ github.repository }}" --clobber
 
       - name: Upload .ipa to the draft release
         if: ${{ env.SIGN_RELEASE == 'true' }}
         timeout-minutes: 26   # Slice 733 B4: 5 tries x 240 s (slowest seen 22 s) + waits 30+60+90+120 s = 25 min
         env:
           GH_TOKEN: ${{ github.token }}
-        # Slice 252 item 4: a network blip must not throw away a 50-minute build; retry with back-off (Slice 733: the helper keeps 5 tries and waits of try number x 30 s).
-        run: node .github/scripts/retry.mjs --label ".ipa upload" --tries 5 --wait 30 --limit 240 -- gh release upload "dino-v${VERSION}" "dist/DinoReader-${VERSION}.ipa" --repo "${{ github.repository }}" --clobber
+        run: |
+          # Slice 252 item 4: a network blip must not throw away a 50-minute build; retry with back-off (Slice 733: the helper keeps 5 tries and waits of try number x 30 s).
+          # Slice 733 A4: a later run never adds files to a release that is already published.
+          [ "$(gh release view "dino-v${VERSION}" --repo "${{ github.repository }}" --json isDraft --jq .isDraft)" = "true" ] || { echo "::error::dino-v${VERSION} is already published, not a draft; nothing uploaded."; exit 1; }
+          node .github/scripts/retry.mjs --label ".ipa upload" --tries 5 --wait 30 --limit 240 -- gh release upload "dino-v${VERSION}" "dist/DinoReader-${VERSION}.ipa" --repo "${{ github.repository }}" --clobber
 
       - name: Remove signing material
         if: ${{ always() && env.SIGN_RELEASE == 'true' }}

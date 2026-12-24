@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-24 (PR #2477), not merged yet. Not yet verified on a real iPhone Duo or a closed Android foldable. One open point for the owner: the menu circle still covers a few printed letters.*
+*Built 2026-12-24, merged as PR #2477 (4e9e8e0d7), not yet released. Not yet verified on a real iPhone Duo or a closed Android foldable. One open point for the owner: the menu circle still covers a few printed letters.*
 
 **Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
 
@@ -89,16 +89,4 @@ Each is older than this slice or outside it.
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/TileOverlay.xaml:38 The four menu-circle resources have no default in XAML (reviews/s714-high.md #2)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1128 Comment still says "Duo's 40 pt island strip" (reviews/s714-high.md #3)
-- src/Dino/DinoReader.Core/ShelfTitleRules.cs:167 A space was lost in the `ShelfSizes` doc comment (reviews/s714-high.md #4)
-- tools/emulator/test-store-captions.ps1:145 A caption that shrinks is printed but does not fail the test (reviews/s714-check.md #1)
-- tools/emulator/store-captions.ps1:8 The help text still says the Play phone band is 15% and the status bar is cut off; the comment at line 58 is out of date too (reviews/s714-check2.md #1)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/ko/store-dino-phone-2-voices.png:1 Korean captions wrap inside a word; Chinese shot 3 leaves one character alone (reviews/s714-dm-medium.md #1)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/uk/store-dino-phone-1-picture.png:1 Small one-line captions in pl, ro, uk, ru, ar, fa (reviews/s714-dm-medium.md #2)
-- dino-marketing store-listings/screenshots/dino/phone/store-dino-phone-6-ages.png:1 Menu dots cover part of two book titles on the two column phone shelf (reviews/s714-dm-medium.md #3)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/ko/store-dino-phone-1-picture.png:1 Korean captions break inside a word; Chinese shot 3 leaves one character alone (reviews/s714-dm-high.md #1)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/uk/store-dino-phone-1-picture.png:1 Captions in uk, ro, ru, pl, ar, fa are forced onto one small line (reviews/s714-dm-high.md #2)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-4-language.png:1 Shot 4 says "15 languages" in all 21 languages (reviews/s714-dm-high.md #3)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 White menu circles cover the ends of printed titles on the covers (reviews/s714-dm-high.md #4)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 Beside "My stories" is a pill holding only a lock icon (reviews/s714-dm-high.md #5)
+- 13 lines, moved to docs/plan/small-findings.md
