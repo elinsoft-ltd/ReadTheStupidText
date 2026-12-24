@@ -98,6 +98,51 @@ jobs:
           node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
           node .github/scripts/ship-targets.mjs --pick-outputs < "$RUNNER_TEMP/pick.json"
 
+  # Slice 726d: the tests that skip or return early on the Linux runner of `test` (Windows file locking, ffmpeg) and its Debug-only cases, on Windows in Debug.
+  # WindowsOnlyTestsGuardTests fails when a test file gets such a case and is not named here. Pull requests only; a release's gate is unchanged.
+  test-windows:
+    needs: select
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.dinotests == 'true') }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install ffmpeg
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Run the Windows-only Dino tests
+        shell: bash
+        run: >-
+          dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj
+          --filter-class "DinoReader.Tests.AudioPackStoreTests"
+          --filter-class "DinoReader.Tests.HighResStateFileTests"
+          --filter-class "DinoReader.Tests.LibraryHardeningTests"
+          --filter-class "DinoReader.Tests.ListenTrackTests"
+          --filter-class "DinoReader.Tests.OldVoicePacksTests"
+          --filter-class "DinoReader.Tests.OwnBooksCleanupTests"
+          --filter-class "DinoReader.Tests.PartTakePlaybackTests"
+
+  # Slice 726d: the job the Dino test groups of .claude/test-map.json name: green only when `test` and `test-windows` both passed. Skipped when `test` did not run,
+  # so the PC then runs the group.
+  suite:
+    needs: [test, test-windows]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both Dino test jobs passed
+        env:
+          TEST: ${{ needs.test.result }}
+          WINDOWS: ${{ needs.test-windows.result }}
+        run: test "$TEST" = success && test "$WINDOWS" = success
+
   test:
     needs: select
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.select.result != 'success' || needs.select.outputs.dinotests == 'true') }}

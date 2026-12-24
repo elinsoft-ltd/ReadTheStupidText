@@ -104,8 +104,8 @@ jobs:
           picked_file="$(mktemp)"
           printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from - > "$picked_file"
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
-          # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node or skill-size without any self-test group (a skill, a dashboard template).
-          if grep -qE '"group": "(tools-node|skill-size)"' "$picked_file"; then echo "node=true" >> "$GITHUB_OUTPUT"; else echo "node=false" >> "$GITHUB_OUTPUT"; fi
+          # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node, skill-size or tools-python without any self-test group (a skill, a dashboard template).
+          if grep -qE '"group": "(tools-node|skill-size|tools-python)"' "$picked_file"; then echo "node=true" >> "$GITHUB_OUTPUT"; else echo "node=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^src/.*\.(cs|swift|kt|java)$'; then echo "flowlint=true" >> "$GITHUB_OUTPUT"; else echo "flowlint=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)'; then echo "audio=true" >> "$GITHUB_OUTPUT"; else echo "audio=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$'; then echo "guard=true" >> "$GITHUB_OUTPUT"; else echo "guard=false" >> "$GITHUB_OUTPUT"; fi
@@ -298,6 +298,12 @@ jobs:
         shell: bash
         run: python -m pip install pillow
 
+      # The encode tests of the pre-made audio tools skip themselves without ffmpeg (Slice 726d).
+      - name: Install ffmpeg
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+
       - name: Node tests of tools and skills
         if: matrix.shell == 'pwsh'
         shell: bash
@@ -315,9 +321,6 @@ jobs:
           bash -c "$command" > "$RUNNER_TEMP/tools-python.log" 2>&1 || status=$?
           grep -E '^(ERROR|FAIL):|^Ran [0-9]+ tests?|^OK|^FAILED \(' "$RUNNER_TEMP/tools-python.log" || true
           exit "$status"
-
-      - name: Store captions self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-store-captions.ps1
 
       - name: Download hold self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-download-hold.ps1
@@ -465,6 +468,9 @@ jobs:
       # Slice 393 items 14 and 15: the store-shot status bar demo mode and the Dino in-app language reset.
       - name: Store screenshots self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-store-screenshots.ps1
+
+      - name: Store captions self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-store-captions.ps1
 
       # Slice 445: the Microsoft Store targets of store-size-check.ps1 (screenshot range, thumbnail, trailer).
       - name: Store size check self-test (${{ matrix.shell }})
