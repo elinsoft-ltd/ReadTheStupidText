@@ -88,6 +88,8 @@ internal sealed class NameExtractor
     /// </summary>
     public StoryNames ForStory(string story)
     {
+        if (_rules.MarkedSubjects)
+            return new StoryNames(story, [], [], TagPatterns.Boundary(_rules), TagPatterns.NameEnd(_rules)) { Hindi = new HindiNames(story) };
         var candidates = new List<NameMatch>();
         var known = TableWords();
         var stems = Stems(story);

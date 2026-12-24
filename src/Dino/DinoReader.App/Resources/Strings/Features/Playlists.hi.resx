@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>प्लेलिस्ट</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>बड़े कहानियाँ चुनते हैं। Dino उन्हें एक के बाद एक पढ़ता है।</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>पीछे बजने वाले संगीत की सूची</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>फ़ोन की लॉक स्क्रीन पर दिखाएँ</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>बंद: कहानी चलती है, पर लॉक स्क्रीन पर कुछ नहीं दिखता</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>पहले से बनी</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>अलमारी की सभी किताबें</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>हर किताब, अलमारी के क्रम में</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} किताबें</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 किताब</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} छोड़ी गईं</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>संगीत चालू</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>संगीत बंद</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>लगभग {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} मिनट</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} घं. {1} मि.</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>अभी चलाने के लिए कुछ नहीं है</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>{0} चलाएँ</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>नई प्लेलिस्ट</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>प्लेलिस्ट बदलें</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>नाम</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>पीछे बजने वाला संगीत</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>इन कहानियों के पीछे आपकी संगीत सूची बजती है</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>इसी क्रम में पढ़ें</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{1} में से {0} चलेंगी</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>अभी आपकी अलमारी में नहीं · छोड़ी जाएगी</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>अलमारी से किताबें जोड़ें</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>अलमारी की हर किताब इस प्लेलिस्ट में पहले से है</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>प्लेलिस्ट सहेजें</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>प्लेलिस्ट मिटाएँ</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>"{0}" मिटाएँ?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>{0} हटाएँ</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>{0} की जगह बदलें</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>वापस</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>प्लेलिस्ट पर वापस</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>पिछली कहानी</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>अगली कहानी</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · कहानी {1} / {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>खुला है · {0} से. में लॉक होगा</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>रद्द करें</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>यह प्लेलिस्ट अपने-आप आपकी अलमारी के हिसाब से चलती है। इसमें सिर्फ़ संगीत बदला जा सकता है।</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>प्लेलिस्ट सहेजी नहीं जा सकी। थोड़ी देर में फिर कोशिश करें।</value></data>
+</root>

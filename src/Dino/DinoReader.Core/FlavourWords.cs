@@ -84,6 +84,15 @@ public sealed record FlavourWords(
         "아기, 꼬마, 새끼, 작은, 조그만",
         "큰, 커다란, 거인")
         .With("투덜이, 마녀, 도깨비, 게", "여우, 고양이, 뱀, 유령, 스파이", "요정, 엘프, 귀뚜라미");
+
+    public static FlavourWords Hindi { get; } = Of(
+        "मेमना, मेमने, भेड़, चूहा, चूहे, चुहिया, खरगोश, चिड़िया, चूज़ा, चूज़े, बत्तख, बिल्ली, पिल्ला, पिल्ले, मेंढक, मधुमक्खी, तितली, गिलहरी",
+        "भेड़िया, भेड़िये, भेड़िए, भालू, शेर, दानव, राक्षस, हाथी, अजगर, दरियाई घोड़ा, व्हेल, बैल, बड़ा, बड़े, विशाल",
+        "उल्लू, दादा, नाना, दादी, नानी, कछुआ, कछुए",
+        "छोटा, छोटी, छोटे, नन्हा, नन्ही, नन्हे, मुन्ना, मुन्नी",
+        "बड़ा, बड़ी, बड़े, विशाल, दानव")
+        .With("चुड़ैल, जादूगरनी, राक्षस, केकड़ा, केकड़े", "लोमड़ी, बिल्ली, साँप, सांप, भूत, जासूस", "परी, बौना, बौने, झींगुर");
+
     public static FlavourWords Romanian { get; } = Of(
         "miel, mielușel, șoarece, șoricel, iepure, iepuraș, pasăre, păsărică, pui, puișor, rățușcă, rață, pisoi, pisicuță, cățel, cățeluș, broască, broscuță, albină, albinuță, fluture, veveriță, purceluș",
         "lup, urs, uriaș, elefant, căpcăun, trol, dragon, hipopotam, balenă, taur, mare",

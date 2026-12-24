@@ -17,6 +17,7 @@ public class LanguageRulesTests
     [InlineData("tr", "“")]
     [InlineData("ja", "「")]
     [InlineData("ko", "“")]
+    [InlineData("hi", "“")]
     public void For_picks_the_rules_by_the_primary_language_subtag(string language, string opening)
     {
         Assert.Equal(opening[0], LanguageRules.For(language).CurlyOpenQuote);
@@ -139,6 +140,7 @@ public class LanguageRulesTests
     [InlineData("fa_IR", "fa")]
     [InlineData("el", "en")]
     [InlineData("ko-KR", "ko")]
+    [InlineData("hi-IN", "hi")]
     [InlineData("it", "it")]
     [InlineData("pl", "pl")]
     [InlineData("ro", "ro")]

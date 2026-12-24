@@ -98,7 +98,9 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 
 	private static string ExportFileName(string title)
 	{
-		string clean = string.Concat(title.Where(char.IsLetterOrDigit).Take(MaxExportNameLength));
+		// Hindi vowel signs are marks, not letters; without them the name would be bare consonants.
+		string kept = string.Concat(title.Where(c => char.IsLetterOrDigit(c) || Devanagari.IsMark(c)));
+		string clean = kept[..Devanagari.SafeCut(kept, MaxExportNameLength)];
 		return (clean.Length > 0 ? clean : FallbackFileName) + StoryPackageManifest.Extension;
 	}
 
