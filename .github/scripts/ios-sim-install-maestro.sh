@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Slice 244: install the Maestro CLI on a macOS runner (also used by Slice 291's screenshot run).
-# Needs Java 17+ on the PATH (the workflow sets up temurin 17 first). Maestro has needed no idb since its own
+# Needs Java 17+ on the PATH (the workflow sets up Microsoft's Java 21 first). Maestro has needed no idb since its own
 # XCUITest driver (1.31); the driver is installed on the simulator by the first `maestro test`.
 #
 #   MAESTRO_VERSION  default below: the version `tools/` runs on Windows (README: .maestro/README.md)

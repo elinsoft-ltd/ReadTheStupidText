@@ -163,11 +163,11 @@ jobs:
           dotnet workload install maui-ios --version 11.0.100
           dotnet workload --version
 
-      # Maestro needs Java 17 or newer.
-      - name: Set up Java 17
+      # Maestro needs Java 17 or newer. Microsoft's build, not temurin: temurin needs the Adoptium API, which answered 403 (offline) in dinoreader-ios-sim run 51641338718.
+      - name: Set up Java 21
         uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '21'
 
       # Debug, because the test hooks (skip-first-run, open-book, ...) exist in Debug builds only. A test-only build must clear the live
