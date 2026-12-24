@@ -113,13 +113,13 @@
   stored with Cloudflare Analytics Engine (our processor), which keeps them for the time Cloudflare sets for that service (Cloudflare documents three months), and read as totals. The same counts, with the same fields plus the time our server received them and nothing more (no IP address, no install or device identifier), are also sent from our server to Ninjalog (app.ninjalog.dev, hosted in the European Union), a log search service that is our second processor; it keeps them for 90 days, and the project reads them there as totals and as the timeline of one start of the app (the counts that share a session number, in order), for example to see where in the app a first start stopped; this never involves an install or device identifier. Once an hour the project also copies daily totals (a day, a book, a platform and a count, with no session number) into its own database, and keeps them there. It also keeps daily totals of app openings and listens by the ranges above (how long ago the app was first opened, how many times it was opened or listened to, where the subscription stands, and the two languages), so it can see how long children keep listening; these totals hold no session number and no identifier either. The project can turn counting down or
   off from the server without an update. A grown-up can switch it off at any time under &ldquo;Help make Dino
   better&rdquo; in Settings (behind the grown-ups gate); when it is off, nothing is sent. Development builds, emulators and the test devices store review tools use send no counts. Builds installed through TestFlight, and the copy Apple&rsquo;s App Review opens, send the same counts to a separate store for beta builds; they are never added to the counts of the published app and never sent to Ninjalog.</p>
-  <p><strong>Crash reports (Android and iPhone).</strong> If the app crashes or stops unexpectedly, it can send a crash report to
+  <p><strong>Crash reports (Android, iPhone and Windows).</strong> If the app crashes or stops unexpectedly, it can send a crash report to
   this project&rsquo;s own server (dinoreader.sirous.uk) the next time it starts. It follows the same switch as the counts: a
   grown-up can turn it off under &ldquo;Help make Dino better&rdquo; in Settings (behind the grown-ups gate), and then nothing is kept or
   sent. A report holds: the app and its version; the platform; whether the app came from the store or from TestFlight; the
   kind of failure; the error&rsquo;s type, message and call stack (file paths are removed from messages); the last few hundred lines of
   the app&rsquo;s technical log (32 KB at most), which hold technical events and error details, which can include the names of audio clip files, the codes of books and where in a book the reading was, but never a story&rsquo;s text, a recording, anything a child typed or a picture; the time to the minute (UTC); and the same coarse device ranges as the
-  counts. The phone also passes on crashes and hangs that the system itself records for the app (Apple&rsquo;s MetricKit on iPhone,
+  counts. A phone also passes on crashes and hangs that the system itself records for the app (Apple&rsquo;s MetricKit on iPhone,
   Android&rsquo;s process exit reasons). It has no name, account, advertising, install or device identifier; the server gives each report a
   random name and does not store the IP address with the report (it only reads the approximate country, and its rate limiter uses the address briefly to
   stop one connection sending too many reports; the upload request itself appears in the short server request log described below). Reports are kept with Cloudflare (our processor), read only by the project to find and fix
@@ -133,8 +133,8 @@
   quote it when writing to us; the code names that one report and nothing else (not the child, the phone or the install). It goes to
   this project&rsquo;s own server (dinoreader.sirous.uk), is kept with Cloudflare (our processor), is read only by the project to find and
   fix bugs, is deleted automatically after 90 days (as crash reports are), and is not shared or used for advertising or tracking.</p>
-  <p><strong>On Windows</strong> the app sends the anonymous counts described above, on the same switch, but it sends no crash
-  reports and has no Report a problem page.</p>
+  <p><strong>On Windows</strong> the app sends the anonymous counts and the crash reports described above, on the same switch, but it
+  has no Report a problem page.</p>
   <p><strong>No other services.</strong> The app contains no Google ML Kit, no advertising or analytics software from any other
   company, and makes no request to any server other than this project&rsquo;s own (dinoreader.sirous.uk, also reachable as dino.elinsoft.co.uk, the same Worker and the same operator); the only other party is the app store&rsquo;s own purchase service on the device, which the operating system provides, and only when a grown-up buys or restores a book (the Redeem code button hands the grown-up over to that store&rsquo;s own redeem page, as described above). Like any web request, a download or a batch of counts is seen by the server that receives it, which may log the
   device&rsquo;s IP address; this project&rsquo;s own server keeps only the short request log described next. When a store
