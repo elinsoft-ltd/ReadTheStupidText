@@ -1,0 +1,121 @@
+### Slice 724 — Dino: count the screens and presses that send nothing today
+**Product:** Dino
+
+*Planned.*
+
+*Planned 2026-12-24 (owner's ask; no outside waits). The owner was asleep and said to plan and merge without waiting for approval, so every decision below is this session's, and each can be changed by editing this file before it is built.*
+
+**Untried:** none
+
+**Analytics:** no new event name; the existing `screen`, `tap` and `setting_changed` counts get new closed-list values (all without personal data, no title, no file name):
+- `screen new_books`: the new-books pop-up is on screen. Answers: how many people see it (the book count is Slice 712's `new_books_shown`).
+- `tap new_books:book`, `new_books:more`, `new_books:main`, `new_books:back`: a cover, the "+N" tile, the main button, Back. Answers: do people tap a book or leave. Counts that follow carry the origin `new_books`, so a store visit, a download or a purchase can be traced to the pop-up.
+- `screen rate_popup` and one `tap rate_popup:<choice>` per choice it offers. Answers: how often it is shown and what people choose.
+- `tap store:plus_yearly`, `store:plus_monthly`, `store:plus_continue`, `store:terms`, `store:privacy`, `store:manage_subscription`, `store:all_books_open`, `store:all_books_close`, `store:filter_open`, `store:filter_clear`. Answers: which plan people pick before the store's own sheet, and whether All books and the filter are used.
+- `screen sonos_link` and `tap sonos_link:connect`. Answers: how many people open the Sonos link screen and start connecting.
+- `setting_changed` for the new-books notification switch, each music setting (the value from its closed list; for an own music file only that one was chosen) and the playlist lock-screen switch; `tap playlists:reorder` once per finished drag. Answers: which settings people change.
+
+**Touches:** `docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md` (new) (under 20 lines)
+
+**Migrations:** none
+
+**Overlaps:** Slice 712 (planned) edits `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs`, `worker/events/lists.ts` and `tests/Dino/DinoReader.Tests/**` too; neither waits for the other.
+
+**Why.** Owner, 2026-12-24: "as time goes by, I hit with pages that are implemented but do not have a proper analytics. today for example, I asked an agent to add a page for me to see how many people saw the new book take overs and how many books were in there. the agennt answerd that the data is not there", and, on what is left after ClaudeSkills Slice 580 (every new slice names its events): "Shipped features still have no events. well add a slice for them", "it should only be about Dino!", "after you found them, make a slice and merge. do not wait for my approval."
+
+**Code facts (read on `origin/main` a96e25f35, 2026-12-24; A = `src/Dino/DinoReader.App`, C = `src/Dino/DinoReader.Core`)**
+
+- Dino already sends 47 event names through `UsageCounter.RecordGeneral` (`A/UsageCounter.cs:465`) to the Worker's `dino_usage` dataset, and production counts are copied to Ninjalog with named fields. Screens are sent as `screen`, presses as `tap <screen>:<control>`, settings as `setting_changed`, all from closed lists kept the same in `C/UiUsage.cs` and `worker/events/lists.ts` (`tests/Dino/DinoReader.Tests/UiUsageTests.cs` compares them).
+- Every press is counted or carries `// no-tap-count: <reason>` (`A/CLAUDE.md:127`, `SilentButtonGuardTests`). The reasons on the presses below say the closed list had no name yet or the press was outside that slice's files. No owner decision against counting any of them was found (`docs/plan/decisions.md` and the slices that added them were searched, not every slice).
+- The new-books pop-up sends nothing: no screen name, and `A/NewBooks/NewBooksPage.cs:143,166,209,230` (cover, "+N", main button, Back) are marked. Slice 712 (planned) adds `new_books_shown` with the book count and `new_books_notification_opened`; it covers none of the presses.
+- `A/RateReminder/RatePopupPage.cs:51,237`: the rate popup and its choices send nothing.
+- `A/SonosLinkPage.xaml:31`: no screen name and Connect is marked.
+- `A/NewBooks/NewBooksPushCard.cs:30`: the notification switch in Settings is marked.
+- `A/StorePage.xaml:597-619` and `A/Store/StorePage.DinoPlus.cs:28` (yearly, monthly, Continue), `A/StorePage.xaml.cs:693-703` (terms, privacy, manage subscription), `A/Store/StorePage.AllBooks.cs:30,35`, `A/Store/StorePage.Filter.cs:29,110` are marked; `filter_applied` and the purchase outcome are already counted.
+- `A/MusicSettingsPage.cs:587,632,765,940` (music settings) and `:448,730` (own file), and `A/Playlists/PlaylistsTab.cs:275,303,306` (lock-screen switch, drag) are marked.
+- `voice_changed` and `voice_pack_download` exist as names (`C/UsageEvent.cs`, `worker/events/dino.ts:152,164`) but nothing in Dino fires them.
+- A new screen or control needs no Worker rule beyond the closed lists, and shows up in Ninjalog search on its own (`index=dino_usage name=tap detail="<screen>:<control>"`); the public `/stats` page reads no `screen` or `tap` rows. There is no `docs/analytics/events.md`.
+- The Worker must accept a new list value before an app release sends it (Slice 352 "Deploy order", Slice 712 item 7).
+
+**Decided by the planning session (not put to the owner)**
+
+- No new event name. Every gap is closed with the existing `screen`, `tap` and `setting_changed` counts, so no new data category is collected. Each part still reads `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md` and changes them only if they list screens, controls or settings by name; otherwise it writes "no change" with the lines it read into this file.
+- The takeover gets its own screen name, so its presses are not filed under the screen beneath it. Because the lock clock reads the screen name (`LockTapRules` in Core), part A checks that rule and keeps today's lock behaviour with a test.
+- A press on a takeover cover is one `tap new_books:book`; which book it was is read from the `book_page_opened` that follows, which carries the origin `new_books`. No title and no position goes into the tap.
+- The rate popup's choices are counted by the choice names the page already has; a tap outside counts as its "not now" choice, as the page treats it today.
+- Music settings: the value sent is the setting's closed-list value. An own music file sends only that an own file was chosen, never its name or path.
+- A drag in the playlists tab counts once when the drop lands, as `tap playlists:reorder`; the shelf's `reorder_*` events are not reused, because they describe the shelf's reorder mode.
+- `voice_changed` and `voice_pack_download`: part D finds the press that changes the reading voice and the download of a voice pack and fires the two existing names there; if `read_voice` and `audio_pack_download` already count the same act, it records that in this file and removes the two unused names from both lists instead.
+- Each part ships its Worker list values in the same pull request as the app code. The Worker deploys on merge and the app reaches users only with a later release, so the Worker is live first.
+- The parts do not wait for each other: each adds a few lines to the two closed lists and edits its own pages.
+- A tile on the Ninjalog dashboard is made only for the takeover (part E); the other presses are read by search and are listed in the new catalogue.
+- No change to the public `/stats` page.
+
+**Work**
+
+**A. The new-books pop-up**
+
+**Touches, part A:** `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/**`, `docs/analytics/dino-session-queries.md` (under 20 lines)
+
+**Waits for:** none
+
+- [ ] **A1.** Screen `new_books` in both closed lists; the pop-up shows it when it opens and restores the screen beneath when it closes (modal). The lock clock behaves as today, with a test.
+- [ ] **A2.** Controls `book`, `more`, `main`, `back` on that screen in both lists; the four `no-tap-count` markers in `NewBooksPage.cs` are replaced by counted presses.
+- [ ] **A3.** Origin `new_books` in both lists; the store page, download and purchase counts that follow a press on the pop-up carry it.
+- [ ] **A4.** Tests: one per press that it sends `tap new_books:<control>`; one that `book_page_opened` after a cover press carries the origin; `UiUsageTests`, `SilentButtonGuardTests` and `node --test worker/events.test.mjs` pass. The screen and controls are added to `docs/analytics/dino-session-queries.md`.
+
+**B. The rate popup**
+
+**Touches, part B:** `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/**`
+
+**Waits for:** none
+
+- [ ] **B1.** Screen `rate_popup` in both lists, shown when the popup opens and restored when it closes.
+- [ ] **B2.** One control per choice the popup offers, in both lists; each choice sends `tap rate_popup:<choice>`, a tap outside sends the "not now" one. The markers at `RatePopupPage.cs:51,237` go.
+- [ ] **B3.** Tests: shown once per popup; each choice sends its tap; the list tests pass.
+
+**C. The store**
+
+**Touches, part C:** `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Filter.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/**`
+
+**Waits for:** none
+
+- [ ] **C1.** Controls `plus_yearly`, `plus_monthly`, `plus_continue` in both lists; the three Dino Plus presses are counted before the store's own sheet opens.
+- [ ] **C2.** Controls `terms`, `privacy`, `manage_subscription` in both lists; the three links are counted.
+- [ ] **C3.** Controls `all_books_open`, `all_books_close`, `filter_open`, `filter_clear` in both lists; those presses are counted. `filter_applied` stays as it is.
+- [ ] **C4.** Tests: each press sends its tap on the store screen; the list tests pass; no `no-tap-count` marker is left on these presses.
+
+**D. Settings, Sonos and playlists**
+
+**Touches, part D:** `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs` (under 20 lines), `src/Dino/DinoReader.App/MusicSettingsPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Playlists/PlaylistsTab.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/**`
+
+**Waits for:** none
+
+- [ ] **D1.** Screen `sonos_link` and control `connect` in both lists; the screen is shown and the Connect press counted.
+- [ ] **D2.** The new-books notification switch in Settings sends `setting_changed` with a new closed setting name and on or off.
+- [ ] **D3.** Each music setting sends `setting_changed` with its closed-list value; choosing an own music file sends only that an own file was chosen.
+- [ ] **D4.** The playlist lock-screen switch sends `setting_changed`; a finished drag sends `tap playlists:reorder`.
+- [ ] **D5.** `voice_changed` and `voice_pack_download`: fire them where the voice is changed and a voice pack downloaded, or remove both names from both lists when `read_voice` and `audio_pack_download` already count the same act; the finding is written into this file. Tests for D1 to D5; the list tests pass.
+
+**E. The event list and the takeover tile**
+
+**Touches, part E:** `docs/analytics/events.md` (new) (over 20 lines), `docs/analytics/ninjalog-dashboard.template.json` (under 20 lines), `tools/dino/ninjalog-dashboards.mjs` (under 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines)
+
+**Waits for:** A (lists its screen, presses and origin), B (lists its screen and choices), C (lists its presses), D (lists its settings and what it decided for the two voice names)
+
+- [ ] **E1.** `docs/analytics/events.md` for Dino, in the format of the `feature-analytics` skill: one row per event name the app sends, read from `src/Dino/DinoReader.Core/UsageEvent.cs` and the fire sites (name, fields, when it fires, the question it answers, slice), then the closed lists of screens, controls, settings and origins with one line each.
+- [ ] **E2.** One Ninjalog dashboard tile set for the pop-up: times shown (`screen new_books`), presses by control, and store visits with origin `new_books`. `docs/analytics/ninjalog-queries.md` gets the three searches.
+
+**Verification**
+
+- `node .github/scripts/test-map.mjs run` is green for each part; `node --test worker/events.test.mjs`.
+- Android and iOS, Debug build, per part: the hook log (logcat tag `RTST-TEST`, lines `[Usage] ...`) shows one `screen` line when each new screen opens and one `tap <screen>:<control>` or `setting_changed` line per press named in that part. Nothing is sent from a Debug build.
+- `git grep -n "no-tap-count" origin/main -- src/Dino/DinoReader.App` after part D names none of the lines listed under *Code facts*.
+- Part E: every name in `UsageEvent.cs` has a row in `docs/analytics/events.md`, and every value of the four closed lists has a line.
+
+**Not in this slice**
+
+- The pop-up being shown with its book count, and notification taps: Slice 712.
+- Purchases that never finish: Slice 721. Onboarding's own events: Slice 596.
+- The public `/stats` page, and a page that shows the takeover numbers: after the data exists, as its own request.
+- Counts on live users (Ninjalog `name=tap detail="new_books:book"`) can only be read after a release reaches users; that is a *Watch* line for the index pass, not an item here.
