@@ -91,7 +91,9 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 
 **Real runs:** `dinoreader-ios` run 51676779535 (PR build, 2026-12-24): success; the workload install, NuGet restore and simulator compile steps ran through the helper. `dinoreader-ios-sim` queue run 51676846631 (attempt 2, batch of this branch): checkout, workload install, NuGet restore, build, simulator boot, Maestro install and app install all succeeded through the new steps; the queued flow `ios-read-back-reread-background` then FAILED at `Assert that id: StoryTile is visible` (175 s), crash check clean; the screen dumped about 90 s later held StoryTile; the same flow passed in run 51663278325 the same day and Slice 592 recorded the same assert failing once before, so it is likely timing, not shown. No try failed in either run, so no retry, second source or limit was exercised on a Mac.
 
-**Review:** high review on 4594e1f (3 important, fixed), check pass on b32776d (0 important), extra check of the one-line actionlint comment on b5509c8 (0 important). Files `s733b-high.md`, `s733b-check.md`, `s733b-medium-2.md`.
+**Review:** high review on 4594e1f (3 important, fixed), check pass on b32776d (0 important), extra check of the one-line actionlint comment on b5509c8 (0 important). Files `s733b-high.md`, `s733b-check.md`, `s733b-medium-2.md`, and `s733b-medium-3.md` after main was merged in (0 findings).
+
+*From review:* every important finding was fixed; the small ones are under the next heading.
 
 #### Small review findings (not fixed)
 - High review finding 6: `ios-sim-install-maestro.sh:21` the fallback `bash '$0' --from-zip` re-runs the script tail (`GITHUB_PATH` append, `maestro --version`) and the parent runs it again; the checksum line format (`grep ' [*]?maestro\.zip$' | shasum -c -`) and the 150 s limit for the 349 MB release zip plus unzip were not shown on a Mac.
