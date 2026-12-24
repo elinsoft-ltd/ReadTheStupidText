@@ -270,6 +270,27 @@ public sealed class ShelfAudioPacks
 		}
 	}
 
+	/// <summary>Slice 720 C1: what a read of <paramref name="book"/> (a store book with the id <paramref name="id"/>) should know about its pack before it starts. The order matters, see <see cref="PackWaitLook"/>.</summary>
+	public PackWaitLook WaitLook(Story book, string id, string language)
+	{
+		string key = BundledTranslations.Key(language);
+		bool expected = ExpectationFor(book, language) == PackExpectationKind.Expected;
+		int? percent = _store.Packs.PercentOnItsWay(id, key);
+		bool onItsWay = percent is not null || RunIncludes(language, id) || (expected && IsPlanning(language));
+		bool installed = _store.Packs.InstalledVersion(id, key) is not null;
+		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
+		return new PackWaitLook($"{id}/{key}", onItsWay, installed, expected, online, percent ?? 0);
+	}
+
+	// A run that has not worked out its list yet may still fetch the book.
+	private bool IsPlanning(string language)
+	{
+		lock (_gate)
+		{
+			return _book.TryGet(UiLanguage.Resolve(language), out Run? run) && run is { Ended: false, Planned: false };
+		}
+	}
+
 	/// <summary>Where <paramref name="language"/>'s shelf audio stands. Cancelled when the grown-up stopped it and it has not been started again.</summary>
 	public ShelfAudioState StateOf(string language)
 	{
@@ -450,7 +471,7 @@ public sealed class ShelfAudioPacks
 			CancellationToken cancel = run.Token;
 			await run.Previous.WaitAsync(cancel); // a re-add waits for the run it replaced to finish unwinding
 			ShelfAudioWork? work = await PlanAsync(run, cancel);
-			MarkPlanned(run);
+			MarkPlanned(run, work);
 			if (work is not null)
 			{
 				using (BookDownloadSignal.Shared.Begin()) // Slice 656c: books go first, the music queue pauses while a shelf book's audio downloads
@@ -480,11 +501,12 @@ public sealed class ShelfAudioPacks
 		StartAgainIfAsked(run);
 	}
 
-	// Slice 360: from here the run's Pending list says which books it fetches (FetchAllAsync fills it next), so the page no longer treats every book as maybe-covered.
-	private void MarkPlanned(Run run)
+	// Slice 360: from here the run's Pending list says which books it fetches (both in one step, so a book is never in neither), so the page no longer treats every book as maybe-covered.
+	private void MarkPlanned(Run run, ShelfAudioWork? work)
 	{
 		lock (_gate)
 		{
+			run.Pending.UnionWith(work?.Needed.Select(pick => pick.Item.Id) ?? []);
 			run.Planned = true;
 		}
 	}
@@ -648,11 +670,6 @@ public sealed class ShelfAudioPacks
 		}
 
 		AudioPackLog.Write($"shelf audio {code}: {total} book(s) need a pack, {noAudio.Count} without one");
-		lock (_gate)
-		{
-			run.Pending.UnionWith(work.Needed.Select(pick => pick.Item.Id));
-		}
-
 		var state = new ShelfAudioState(ShelfAudioPhase.Running, 0, total, NoAudioTitles: [.. noAudio]);
 		foreach (ShelfAudioPick pick in work.Needed)
 		{

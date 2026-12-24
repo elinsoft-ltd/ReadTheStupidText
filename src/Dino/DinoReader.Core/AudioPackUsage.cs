@@ -42,6 +42,9 @@ public static class AudioPackUsage
     public const string Premade = "premade";
     public const string PartialDetail = "partial";
     public const string DevicePrefix = "device:";
+    /// <summary>The download was asked for while another one ran, and waits for it (Slice 720 C2): a session shows the app did ask, even when the reader leaves before <see cref="PackStarted"/>.</summary>
+    public const string PackQueued = "queued";
+
     public const string PackStarted = "started";
     public const string PackDone = "done";
     public const string PackFailedPrefix = "failed:";

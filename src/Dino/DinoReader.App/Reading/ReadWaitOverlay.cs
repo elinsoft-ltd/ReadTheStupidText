@@ -19,6 +19,12 @@ public partial class ReadingPage
 	private bool _loadingSeen;
 	private readonly ReadWaitOwner _waitOwner = new();
 	private bool _firstLoadDone; // the first Loading is the book opening; later ones are restarts the reader triggered
+	private static readonly TimeSpan PackLookEvery = TimeSpan.FromMilliseconds(250);
+	private readonly PackWaiter _packWaiter; // Slice 720 C1, built in the constructor
+	private int _packWaitRequest; // the read request the pack wait stands for; a newer one that did not join it drops the waiting read
+	private int _packWaitSessionStarts;
+	private bool _packWaitShown; // the overlay's wait is the pack wait's
+	private string? _packWaitLine;
 
 	// Slice 143: a read that is waiting for its first audio (the voice, or the translation it needs) shows the wait overlay after 500 ms
 	// and hides it the moment audio plays, or the read stops or fails. Cancel stops the read and goes back to the shelf.
@@ -39,6 +45,94 @@ public partial class ReadingPage
 		wait.CancelRequested += OnWaitCancelled;
 		wait.ShownChanged += shown => ReadStartTrace.Write(shown ? $"wait overlay shown ({wait.Stage})" : "wait overlay hidden"); // Slice 259 item 1: Debug trace, proves the 500 ms rule on a device
 		return wait;
+	}
+
+	// Slice 720 C1: a read about to start while its book's sound pack is queued or downloading waits for the pack under the same overlay (what it waits for, the percent, Cancel). Returns the sentence to
+	// read from now, or null when nothing is to be read here: another start is already waiting (it takes this one's sentence), the page was left, or another read took over.
+	private async Task<int?> WaitForPackAsync(int sentence)
+	{
+		_packWaitRequest = _readRequests;
+		if (_packWaiter.TryJoin(sentence))
+		{
+			return null;
+		}
+
+		if (_preview is not null || _story?.SourceId is null || _session.State != SessionState.Idle)
+		{
+			return sentence; // no pack to wait for, or a read already runs (one the reader chose to hear without its pack among them)
+		}
+
+		_packWaitSessionStarts = _session.StartRequests;
+		PackWaitResult result;
+		try
+		{
+			result = await _packWaiter.RunAsync(sentence);
+		}
+		finally
+		{
+			EndPackWait();
+		}
+
+		LogPackWait($"ended={result.End}");
+		if (result.End == PackWaitEnd.Left || PackWaitOvertaken)
+		{
+			return null;
+		}
+
+		if (result.MissesPack && _story is { } book)
+		{
+			ReportMissingOnPlay(book, ReadIn(book)); // the read goes on without the sound it should have had
+		}
+
+		return _packWaiter.Sentence;
+	}
+
+	private bool PackWaitOvertaken => _readRequests != _packWaitRequest || _session.StartRequests != _packWaitSessionStarts;
+
+	private PackWaitLook LookForPack() =>
+		_story is { SourceId: { } id } book && _onStack
+			? _services.GetRequiredService<ShelfAudioPacks>().WaitLook(book, id, ReadIn(book))
+			: default;
+
+	// Runs at every look while the wait lasts: begins the overlay's wait (it shows only after 500 ms) and keeps its percent and language up to date.
+	private void ShowPackWait(PackWaitLook look)
+	{
+		if (PackWaitOvertaken)
+		{
+			_packWaiter.Leave(); // the reader moved the mark, or a read started past this wait: that one counts
+			return;
+		}
+
+		if (_story is not { } book || (_wait.IsActive && !_packWaitShown))
+		{
+			return; // a save or an import shows its own wait
+		}
+
+		string line = AppResources.Format(AppResources.Reading_GettingBookSound, LanguageNames.NativeName(ReadIn(book)), look.Percent);
+		if (!_packWaitShown || line != _packWaitLine)
+		{
+			LogPackWait($"waiting percent={look.Percent}");
+			_packWaitShown = true;
+			_packWaitLine = line;
+			_wait.Begin(WaitStage.GettingFile, line, canCancel: true); // while the wait runs this re-words it
+		}
+	}
+
+	private void EndPackWait()
+	{
+		if (_packWaitShown)
+		{
+			_packWaitShown = false;
+			EndWait();
+		}
+	}
+
+	[Conditional("DEBUG")]
+	private static void LogPackWait(string what)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] pack-wait {what}"); // a flow reads that the read waited and why the wait ended
+#endif
 	}
 
 	private void ApplyWait()
@@ -103,6 +197,12 @@ public partial class ReadingPage
 		if (_previewSwitch.Downloading)
 		{
 			return; // Slice 693 B3: Cancel on a preview's language switch only stops the sound fetch (its own token); the read and the page stay
+		}
+
+		if (_packWaiter.IsWaiting)
+		{
+			_packWaiter.Cancel(); // Slice 720 C1: Cancel of the pack wait stays in the book and reads it without the pack
+			return;
 		}
 
 		bool opening = !_firstLoadDone;

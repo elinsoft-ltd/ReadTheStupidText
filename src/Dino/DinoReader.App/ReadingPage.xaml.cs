@@ -80,6 +80,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_session.StateChanged += OnSessionStateChanged;
 		_session.PieceAudio += OnPieceAudio;
 		_wait = BuildWait();
+		_packWaiter = new PackWaiter(LookForPack, stop => Task.Delay(PackLookEvery, stop), ShowPackWait);
 		_playNotes = NewPlayNotes(usage);
 		WireCounts();
 		WireMusic(); // Slice 484
@@ -251,11 +252,16 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_readRequests++;
 		_previewRestartsAtTop = false; // any start uses up the restart a free preview's "next" asked for
 		await _languageReady;
+		if (await WaitForPackAsync(sentence) is not { } start) // Slice 720 C1: a pack that is on its way is waited for, instead of a silent read
+		{
+			return;
+		}
+
 		RetryFailedTranslation();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] read starts story={DinoReader.Core.BookMatch.Slug(_story?.Title ?? string.Empty)}");
 #endif
-		await _session.StartAtAsync(sentence);
+		await _session.StartAtAsync(start);
 	}
 
 	// Slice 482: the auto-start waits for the language like a Play tap, then starts only if the page is still shown and nobody asked for a read meanwhile (a tap in that gap owns the start).
@@ -723,6 +729,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		UnsubscribePreviewLock(); // Slice 648 F1: the preview's rail stops watching the corner's lock with the page
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
+		_packWaiter.Leave(); // Slice 720 C1: a read that still waits for its pack is dropped
 		EndOwnedWait();
 		ApplyScreenAwake();
 		CancelDisplay();

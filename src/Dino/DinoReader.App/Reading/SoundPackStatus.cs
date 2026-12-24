@@ -115,7 +115,15 @@ public partial class ReadingPage
 	// Slice 360: the case this slice is about shows in the data, once per book and language per visit.
 	private void ReportMissingOnPlay(Story book, string language, PackSoundView view)
 	{
-		if (view.Kind is (PackSoundKind.NoInternet or PackSoundKind.Failed) && _missingOnPlayReported.Add($"{book.SourceId}/{language}"))
+		if (view.Kind is PackSoundKind.NoInternet or PackSoundKind.Failed)
+		{
+			ReportMissingOnPlay(book, language);
+		}
+	}
+
+	private void ReportMissingOnPlay(Story book, string language)
+	{
+		if (_missingOnPlayReported.Add($"{book.SourceId}/{language}"))
 		{
 			_usage.RecordFallback(book, FallbackArea.PremadeAudio, FallbackReason.PackMissingOnPlay, language);
 		}

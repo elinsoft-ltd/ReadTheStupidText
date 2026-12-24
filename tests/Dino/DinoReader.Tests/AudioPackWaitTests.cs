@@ -1,0 +1,361 @@
+using System.IO.Compression;
+using System.Text;
+using DinoReader.Core;
+using Sirous.Reading.Application.Reading;
+using UsageBuckets = Sirous.Reading.Application.Usage.UsageBuckets;
+using UsageWaitStage = Sirous.Reading.Application.Usage.UsageWaitStage;
+
+namespace DinoReader.Tests;
+
+// Slice 720 part C: a read that starts while its book's sound pack is queued or downloading waits for it, and nothing leaves that wait hanging.
+public sealed class AudioPackWaitTests : IDisposable
+{
+    private const string Book = "0123456789abcdef0123456789abcdef";
+    private const string OtherBook = "fedcba9876543210fedcba9876543210";
+    private const string Language = "fa";
+    private const string Line = "یک متن";
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "dino-pack-wait-test-" + Guid.NewGuid().ToString("N"));
+    private readonly List<PackWaitLook> _shown = [];
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir))
+        {
+            Directory.Delete(_dir, recursive: true);
+        }
+    }
+
+    private static PackWaitLook Coming(int percent = 0, string subject = "book/fa") => new(subject, OnItsWay: true, Installed: false, Expected: true, Online: true, percent);
+
+    // A waiter that is shown the given looks one after another, with no real time in between.
+    private PackWaiter Waiter(params PackWaitLook[] looks)
+    {
+        var next = new Queue<PackWaitLook>(looks);
+        return new PackWaiter(next.Dequeue, _ => Task.CompletedTask, _shown.Add);
+    }
+
+    // A waiter that stays in its first pause until it is stopped.
+    private PackWaiter Held() => new(() => Coming(), stop => Task.Delay(Timeout.Infinite, stop), _shown.Add);
+
+    [Theory]
+    [InlineData(true, false, true, true, PackWaitDecision.Wait)]
+    [InlineData(true, false, false, true, PackWaitDecision.Wait)]
+    [InlineData(true, true, true, true, PackWaitDecision.Read)] // an older version reads fine while its update downloads
+    [InlineData(false, true, true, false, PackWaitDecision.Read)]
+    [InlineData(false, false, true, true, PackWaitDecision.Read)] // nobody is fetching it (it failed, or its retry is not due)
+    [InlineData(false, false, false, true, PackWaitDecision.Read)]
+    [InlineData(false, false, false, false, PackWaitDecision.Read)] // offline, and there was never a pack for it
+    [InlineData(true, false, true, false, PackWaitDecision.ReadWithoutPack)]
+    [InlineData(false, false, true, false, PackWaitDecision.ReadWithoutPack)]
+    public void Decision_WaitsOnlyForAPackThatIsOnItsWayWithANetwork(bool onItsWay, bool installed, bool expected, bool online, PackWaitDecision decision) =>
+        Assert.Equal(decision, new PackWaitLook("book/fa", onItsWay, installed, expected, online, 0).Decision);
+
+    [Fact]
+    public async Task Run_ABookWithNoPackToWaitFor_ReadsAtOnce_AndShowsNothing()
+    {
+        PackWaitResult result = await Waiter(default(PackWaitLook)).RunAsync(4);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotNeeded, false), result);
+        Assert.Empty(_shown);
+    }
+
+    [Fact]
+    public async Task Run_WithNoNetwork_DoesNotWait_AndSaysThePackIsMissed()
+    {
+        PackWaitResult result = await Waiter(Coming() with { Online = false }).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Offline, true), result);
+        Assert.Empty(_shown);
+    }
+
+    [Fact]
+    public async Task Run_WhileThePackArrives_ShowsItsPercent_AndEndsWhenItIsIn()
+    {
+        PackWaitResult result = await Waiter(Coming(0), Coming(40), Coming(90), Coming(90) with { Installed = true }).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false), result);
+        Assert.Equal([0, 40, 90], _shown.Select(look => look.Percent));
+    }
+
+    [Fact]
+    public async Task Run_TheNetworkGoesDuringTheWait_EndsIt_AndThePackIsMissed()
+    {
+        PackWaitResult result = await Waiter(Coming(), Coming(10) with { Online = false }).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Offline, true), result);
+    }
+
+    [Fact]
+    public async Task Run_TheDownloadFails_EndsTheWait_AndThePackIsMissed()
+    {
+        PackWaitResult result = await Waiter(Coming(), Coming(10) with { OnItsWay = false }).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true), result);
+    }
+
+    [Fact]
+    public async Task Run_TheReaderChangesToALanguageWithNothingComing_Reads_AndNothingIsMissed()
+    {
+        PackWaitResult result = await Waiter(Coming(), Coming(0, "book/en") with { OnItsWay = false }).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, false), result);
+    }
+
+    [Fact]
+    public async Task Run_TheReaderChangesToAnotherLanguageOnItsWay_KeepsWaitingForThatOne()
+    {
+        PackWaitResult result = await Waiter(Coming(50), Coming(5, "book/sv"), Coming(5, "book/sv") with { OnItsWay = false }).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true), result);
+        Assert.Equal(["book/fa", "book/sv"], _shown.Select(look => look.Subject));
+    }
+
+    [Fact]
+    public async Task Cancel_EndsTheWait_AndTheReadGoesOnWithoutThePack()
+    {
+        PackWaiter waiter = Held();
+        Task<PackWaitResult> run = waiter.RunAsync(2);
+        Assert.True(waiter.IsWaiting);
+
+        waiter.Cancel();
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Cancelled, true), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        Assert.False(waiter.IsWaiting);
+    }
+
+    [Fact]
+    public async Task Leave_EndsTheWait_WithNothingToReadAndNothingMissed_AlsoWhenCancelFollows()
+    {
+        PackWaiter waiter = Held();
+        Task<PackWaitResult> run = waiter.RunAsync(2);
+
+        waiter.Leave();
+        waiter.Cancel();
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Left, false), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task TryJoin_ASecondPlayDuringTheWait_StartsNoSecondRead_AndMovesWhereItBegins()
+    {
+        PackWaiter waiter = Held();
+        Assert.False(waiter.TryJoin(1)); // nothing waits yet: the caller runs its own
+
+        Task<PackWaitResult> run = waiter.RunAsync(2);
+        Assert.True(waiter.TryJoin(7));
+        waiter.Cancel();
+        await run.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(7, waiter.Sentence);
+        Assert.False(waiter.TryJoin(9)); // over: the next Play is a new read
+    }
+
+    [Fact]
+    public async Task Run_AfterACancelledWait_CanWaitAgain()
+    {
+        PackWaiter waiter = Held();
+        Task<PackWaitResult> first = waiter.RunAsync(0);
+        waiter.Cancel();
+        await first.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        Task<PackWaitResult> second = waiter.RunAsync(0);
+        Assert.False(second.IsCompleted);
+        waiter.Leave();
+
+        Assert.Equal(PackWaitEnd.Left, (await second.WaitAsync(Patience, TestContext.Current.CancellationToken)).End);
+    }
+
+    [Fact]
+    public void OnTheirWay_APackAskedForTwice_StaysUntilTheLastOneIsOver()
+    {
+        var packs = new PacksOnTheirWay();
+        Assert.Null(packs.PercentOf("a"));
+
+        PacksOnTheirWay.Trip first = packs.Begin("a");
+        PacksOnTheirWay.Trip second = packs.Begin("a");
+        second.Percent = 30;
+        Assert.False(first.BehindAnother);
+        Assert.True(second.BehindAnother);
+        Assert.Equal(30, packs.PercentOf("a"));
+        Assert.Null(packs.PercentOf("b"));
+
+        second.Dispose();
+        Assert.Equal(0, packs.PercentOf("a"));
+        first.Dispose();
+        Assert.Null(packs.PercentOf("a"));
+    }
+
+    [Fact]
+    public async Task AReadOpenedDuringTheDownload_Waits_ThenFindsThePremadeClip()
+    {
+        using var fetcher = new HeldFetcher(Zip());
+        AudioPackStore store = Store(fetcher);
+        Task<PackInstall> download = Install(store, fetcher, Book);
+        Assert.True(fetcher.Started.Wait(Patience, TestContext.Current.CancellationToken));
+
+        Task<PackWaitResult> read = ReaderOf(store).RunAsync(0);
+        Assert.False(read.IsCompleted);
+        Assert.NotEmpty(_shown);
+        fetcher.Release.Set();
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false), await read.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        Assert.NotNull(store.Open(Book, Language)?.PathOf(0, Line));
+        Assert.Equal(PackInstall.Installed, await download);
+        Assert.Null(store.PercentOnItsWay(Book, Language));
+    }
+
+    [Fact]
+    public async Task AReadOpenedWhileItsPackQueues_WaitsToo()
+    {
+        using var fetcher = new HeldFetcher(Zip());
+        AudioPackStore store = Store(fetcher);
+        Task<PackInstall> other = Install(store, fetcher, OtherBook);
+        Assert.True(fetcher.Started.Wait(Patience, TestContext.Current.CancellationToken));
+        Task<PackInstall> queued = store.InstallAsync(Book, Language, fetcher.Pack, null, CancellationToken.None);
+
+        Assert.Equal(0, store.PercentOnItsWay(Book, Language));
+        Task<PackWaitResult> read = ReaderOf(store).RunAsync(0);
+        fetcher.Release.Set();
+
+        Assert.Equal(PackWaitEnd.Installed, (await read.WaitAsync(Patience, TestContext.Current.CancellationToken)).End);
+        await Task.WhenAll(other, queued);
+    }
+
+    [Fact]
+    public async Task ADownloadThatFailsDuringTheWait_EndsIt_AndThePackIsMissed()
+    {
+        using var fetcher = new HeldFetcher([1, 2, 3]); // not a zip
+        AudioPackStore store = Store(fetcher);
+        Task<PackInstall> download = Install(store, fetcher, Book);
+        Assert.True(fetcher.Started.Wait(Patience, TestContext.Current.CancellationToken));
+
+        Task<PackWaitResult> read = ReaderOf(store).RunAsync(0);
+        fetcher.Release.Set();
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true), await read.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        await download;
+    }
+
+    [Fact]
+    public async Task ADownloadBehindAnother_IsCountedAsQueued_BeforeItStarts_AndTheFirstIsNot()
+    {
+        using var fetcher = new HeldFetcher(Zip());
+        AudioPackStore store = Store(fetcher);
+        List<string> outcomes = Outcomes(store);
+        Task<PackInstall> first = Install(store, fetcher, OtherBook);
+        Assert.True(fetcher.Started.Wait(Patience, TestContext.Current.CancellationToken));
+        Task<PackInstall> second = store.InstallAsync(Book, Language, fetcher.Pack, null, CancellationToken.None);
+        fetcher.Release.Set();
+        await Task.WhenAll(first, second);
+
+        Assert.Equal([AudioPackUsage.PackQueued, AudioPackUsage.PackStarted, AudioPackUsage.PackDone], Of(outcomes, Book));
+        Assert.Equal([AudioPackUsage.PackStarted, AudioPackUsage.PackDone], Of(outcomes, OtherBook));
+    }
+
+    [Fact]
+    public async Task APackThatIsAlreadyIn_IsNeverCountedAsQueued()
+    {
+        using var fetcher = new HeldFetcher(Zip());
+        fetcher.Release.Set();
+        AudioPackStore store = Store(fetcher);
+        await store.InstallAsync(Book, Language, fetcher.Pack, null, CancellationToken.None);
+        fetcher.Started.Reset();
+        fetcher.Release.Reset();
+        List<string> outcomes = Outcomes(store);
+        Task<PackInstall> other = Install(store, fetcher, OtherBook);
+        Assert.True(fetcher.Started.Wait(Patience, TestContext.Current.CancellationToken));
+
+        Task<PackInstall> again = store.InstallAsync(Book, Language, fetcher.Pack, null, CancellationToken.None);
+        fetcher.Release.Set();
+        await Task.WhenAll(other, again);
+
+        Assert.Empty(Of(outcomes, Book));
+    }
+
+    [Theory]
+    [InlineData(UsageEventName.WaitShown)]
+    [InlineData(UsageEventName.WaitCancelled)]
+    public void TheWaitForAPack_IsCountedAsGettingFile(string name)
+    {
+        string detail = UsageDetail.Wait(UsageWaitStage.Of(WaitStage.GettingFile), UsageBuckets.Duration(TimeSpan.FromSeconds(3)));
+
+        UsageEvent count = UsageEvent.ForNoBook(name, UsageEvent.NoLanguage, detail, 1, "1.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);
+
+        Assert.Equal((name, "getting_file:2-5"), (count.Name, count.Detail));
+    }
+
+    private AudioPackStore Store(IAudioPackFetcher fetcher) => new(Path.Combine(_dir, "packs"), Path.Combine(_dir, "cache"), fetcher, _ => { });
+
+    // On its own thread, as the held download blocks the thread it runs on.
+    private static Task<PackInstall> Install(AudioPackStore store, HeldFetcher fetcher, string book) =>
+        Task.Run(() => store.InstallAsync(book, Language, fetcher.Pack, null, CancellationToken.None), TestContext.Current.CancellationToken);
+
+    // The page's look, on a real store: on its way first, then installed.
+    private PackWaiter ReaderOf(AudioPackStore store) => new(() => LookAt(store), stop => Task.Delay(10, stop), _shown.Add);
+
+    private static PackWaitLook LookAt(AudioPackStore store)
+    {
+        int? percent = store.PercentOnItsWay(Book, Language);
+        return new PackWaitLook("book/fa", percent is not null, store.InstalledVersion(Book, Language) is not null, Expected: true, Online: true, percent ?? 0);
+    }
+
+    private static List<string> Outcomes(AudioPackStore store)
+    {
+        var seen = new List<string>();
+        store.Outcome += (book, _, detail, _) =>
+        {
+            lock (seen)
+            {
+                seen.Add($"{book}:{detail}");
+            }
+        };
+        return seen;
+    }
+
+    private static IEnumerable<string> Of(List<string> outcomes, string book) => outcomes.Where(line => line.StartsWith(book, StringComparison.Ordinal)).Select(line => line[(book.Length + 1)..]);
+
+    private static byte[] Zip()
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            Write(zip, PremadeAudio.ManifestFile, Encoding.UTF8.GetBytes($$"""{"version":3,"book":"b","language":"{{Language}}","entries":[{"index":0,"hash":"{{PremadeAudio.HashOf(Line)}}","clip":"a.m4a"}]}"""));
+            Write(zip, "a.m4a", [1, 2, 3]);
+        }
+
+        return stream.ToArray();
+    }
+
+    private static void Write(ZipArchive zip, string name, byte[] content)
+    {
+        using Stream entry = zip.CreateEntry(name).Open();
+        entry.Write(content);
+    }
+
+    // A download that stays under way until it is released.
+    private sealed class HeldFetcher(byte[] content) : IAudioPackFetcher, IDisposable
+    {
+        public ManualResetEventSlim Started { get; } = new();
+
+        public ManualResetEventSlim Release { get; } = new();
+
+        public AudioPackInfo Pack => CurrentReader.Pack(1, content.Length, "u");
+
+        public Task FetchAsync(string url, string toPath, IProgress<long> bytesSoFar, CancellationToken cancel)
+        {
+            Started.Set();
+            Release.Wait(Patience, cancel);
+            File.WriteAllBytes(toPath, content);
+            bytesSoFar.Report(content.Length);
+            return Task.CompletedTask;
+        }
+
+        public void Dispose()
+        {
+            Started.Dispose();
+            Release.Dispose();
+        }
+    }
+}
