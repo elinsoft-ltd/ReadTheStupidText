@@ -53,7 +53,7 @@
 
 **Built (part A, PR #2438):** `worker/stories.ts` has one constant `MAX_LANGUAGES_PER_MAP` = 50 (it replaces `MAX_TITLE_LANGUAGES` and `MAX_AUDIO_LANGUAGES`), the lists `OLDER_APP_LANGUAGES` and `NEWER_APP_LANGUAGES` (`ko`, `hi`) and `inOlderAppsOrder`, used for `audio`, `previewAudio`, `titles`, `creditsByLanguage` and `blurbs`. An unknown language goes last. New test file `worker/stories-language-order.test.mjs`; on the old order it failed (`zh` missing from the first 20 `audio` keys, `ko` in its place).
 
-**Review:** one cloud `high` review of commit 6c88a0fa1: 0 important findings, 1 small one, not fixed: it asked for proof that the A2 test fails on the old order; that proof is in the PR's `CLOUD CHECKS` comment, quoted above.
+**From review:** (`reviews/s717a-high.md`) one cloud `high` review of commit 6c88a0fa1: 0 important findings, 1 small one, not fixed: it asked for proof that the A2 test fails on the old order; that proof is in the PR's `CLOUD CHECKS` comment, quoted above.
 
 **Checks:** group `worker-node` passed on GitHub (job `test-downloads`) for commit 6c88a0fa1.
 
