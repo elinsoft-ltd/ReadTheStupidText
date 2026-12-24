@@ -217,7 +217,7 @@ MSBuild and dotnet processes were present beside the runs (CPU snapshots 12 to 6
 
 **C. No catch-all: a file no line names stops the run**
 
-**Touches, part C:** `.github/scripts/test-map.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
+**Touches, part C:** `.github/scripts/test-map.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/scripts/test-map-areas.mjs` (under 20 lines; added at the claim: it holds the old sentence C3 names)
 
 **Waits for:** B (the per-folder lines must exist before the catch-alls go)
 

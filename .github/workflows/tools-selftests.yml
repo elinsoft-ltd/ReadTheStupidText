@@ -98,11 +98,14 @@ jobs:
             changed="$(printf '%s\n' "$changed" | grep -vx 'content.lock' || true)"
             changed="$(printf '%s\n%s\n' "$changed" "$moved")"
           fi
-          # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks a tools-selftests-* group for the change. A path the list does not know picks every group
-          # (so it runs them too); an empty change set picks nothing. `pick` failing fails this step, which the jobs below treat as a red `scope` (they do not start).
+          # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks a tools-selftests-* group for the change; an empty change set picks nothing.
+          # A path the list does not know fails this step with the path named (Slice 726 part C), as does any other failing `pick`: the jobs below treat it as a red `scope` (they do not start).
           # The output goes to a file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
           picked_file="$(mktemp)"
-          printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from - > "$picked_file"
+          if ! printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from - > "$picked_file"; then
+            printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --files-from - 2>/dev/null | grep '^UNKNOWN' | sed 's/^/::error::/'
+            exit 1
+          fi
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
           # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node or skill-size without any self-test group (a skill, a dashboard template).
           if grep -qE '"group": "(tools-node|skill-size)"' "$picked_file"; then echo "node=true" >> "$GITHUB_OUTPUT"; else echo "node=false" >> "$GITHUB_OUTPUT"; fi
