@@ -61,15 +61,31 @@
 - [ ] **B4.** Check that a phone that already has silent books recovers by itself: after part A is live, the next launch or opening the book downloads the `zh` pack (`PackRepair`, `ShelfAudioPacks`). If it does not, fix that here.
 
 **C. Korean and Hindi are last in the list the app shows**
-**Touches, part C:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `tests/Shared/Shared.Tests/**` (under 20 lines)
+**Touches, part C:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `tests/Shared/Shared.Tests/**` (under 20 lines), `src/Dino/DinoReader.App/Resources/Raw/testbooks/*.dino` (under 20 lines)
 **Waits for:** none
 
 - [x] **C1.** Read how the chosen language is saved on the phone and sent in usage events (by name or by enum number), and write the answer here. By name: move `Ko` to the end of the enum. By number: keep the numbers and order the shown list by a named display order.
   *Answer: by name.* The language is a code string (`ISettingsStore.Language`, read as `AppLanguages.Code(...)` in `MobileSharedServices.{Android,iOS,Windows}.cs`; usage events carry the code and `READING_LANGUAGES` lists codes). No cast of `AppLanguage` to or from a number exists in `src/` (searched `(int)`, `(AppLanguage)`, `Enum.Parse/ToObject`); the only use of position is `Enum.GetValues<AppLanguage>()` in `LanguageNames.All` (`LanguageNames.cs:12`), `RuleSets.Codes` (`RuleSets.cs:52`) and `AndroidSpeechReader.cs:127`, which is the shown order. So `Korean` moves to the end of the enum.
-- [ ] **C2.** The language list in the app shows Korean after Turkish, on Android, iOS and Windows. `worker/events/lists.ts` and `site/dino/books.html` follow the same order.
+- [x] **C2.** The language list in the app shows Korean after Turkish, on Android, iOS and Windows. `worker/events/lists.ts` and `site/dino/books.html` follow the same order.
+  The shown list is confirmed on Android and iOS (2026-12-24). Windows uses the same shared `LanguageNames.All`; Windows was not looked at.
 - [x] **C3.** A test fixes the rule: a language added to `AppLanguage` is last in the shown list, and the 20 languages of apps up to 1.149.8 keep their order.
 
-*Not yet verified, part C:* the list as seen on a phone (Android, iOS, Windows); the Worker and site follow in the next deploy.
+**Built (part C, commit e705dcd):** `Korean` is now last in `AppLanguage`, so `LanguageNames.All` and `RuleSets.Codes` end Romanian, Turkish, Korean. `worker/events/lists.ts` and `site/dino/books.html` have the same order. New test file `tests/Shared/Shared.Tests/AppLanguageOrderTests.cs`.
+
+**Changed while building:** the four built test books in `src/Dino/DinoReader.App/Resources/Raw/testbooks/` were rebuilt, because the book builder writes the translation tables in the app's language order (`StarterBuilder.WithTranslations`). Only `story.json` differs in each, and it is equal once keys are sorted. Book versions are unchanged. They are test assets (Debug and the VM test package), never in a store build.
+
+**From review:** (`reviews/s717c-medium.md`) one `medium` review of commit e705dcd: 0 important findings. Finding 1 is small and is listed under *Small review findings* at the end of this file. Finding 2 reports no defect. The test books were rebuilt after that review and had their own `medium` check pass (`reviews/s717c-fixes-medium.md`): 0 findings.
+review read: reviews/s717c-medium.md findings 2/2 "The test's own copy of the 21 codes still lists"
+
+**Checks:** `test-map.mjs run` on the PC exit 0: `dino-tests` 6964 total, `shared-dino` 1280, `shared-tests` 1867, `shared-windows-tests` 3, `shared-debug-hooks` passed. `worker-node` is run by GitHub.
+
+**Device (2026-12-24):**
+- S21, dev app 99.0.0: flows `tr-language-onboarding-read` and `ko-language-onboarding-read` passed; the first-run list ends Română, Türkçe, 한국어 (`reviews/s717c-android-list-end.png`).
+- iPad Pro 13-inch simulator, run 51479202348: a screenshot shows the whole list, ending Română, Türkçe, 한국어 (`reviews/s717c-ios/`). The flow run itself FAILED (finding 2 under *Found while testing part C*).
+
+**Not yet verified:**
+- `[phone]` Windows VM: the first-run language list ends Turkish, Korean (`tools/desktop-vm/checks/dino-onboarding-keys.ps1` takes no picture of that page today).
+- `[chrome]` After the Worker deploy: the language chooser on the live books page ends Romanian, Turkish, Korean.
 
 Slice 664 part G now says Hindi is appended last (edited in the same plan change).
 
@@ -90,3 +106,16 @@ Slice 664 part G now says Hindi is appended last (edited in the same plan change
 **Not in this slice**
 
 - Three sessions with some books silent while other packs downloaded. English, Farsi and Swedish are all within the first 20, so this is a different cause: `d7e7de905ed597045c2226f00115b90d` (2026-12-11, 1.136.0, sv), `24300cd10fd5136790d8ead79092e8eb` (2026-12-19, 1.140.4, fa), `afb82819639316769bf5de9779dc1196` (2026-12-22, 1.140.5, en).
+
+#### For CLAUDE.md
+
+- (`tools/CLAUDE.md`, book builder) Changing the order of `AppLanguage` changes all four built test books; rebuild them with `dotnet run --project tools/dino/DinoReader.BookBuilder -- build three-little-pigs gingerbread-man tortoise-and-hare good-enough` in the same pull request. (Slice 717: docs/plan/slices/717-dino-chinese-narration-missing-on-older-apps.md)
+
+#### Small review findings (not fixed)
+
+- worker/catalogue.test.mjs:10 The test's own copy of the 21 codes still lists `ko` after `uk` (compared after `.sort()`, so it still passes), and the comment above it says 15 languages (reviews/s717c-medium.md #1)
+
+#### Found while testing part C (each needs its own slice at the index pass)
+
+1. On the S21's first-run language page the names "Nederlands" and "Українська" are cut off ("Nederlan...", "Українсь..."): 2 columns, font 16, `LineBreakMode.TailTruncation` at `src/Dino/DinoReader.App/FirstRunPage.xaml.cs:341`. They fit on the iPad.
+2. `.maestro/dino/ios-onboarding-phone.yaml` failed on the iPad Pro 13-inch simulator (run 51479202348): it waited for ".*Step [1-5] of 5.*" while the failure screenshot shows "Step 1 of 5 · Language" on screen. Cause unknown. Run 51476343002 before it never got a macOS runner.
