@@ -90,3 +90,15 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.Core/CLAUDE.md:14 broken sentence left by the rewrite: "Also, and every shipped book needs a translation table" (reviews/add-language-medium.md #7)
 - tests/Dino/DinoReader.Tests/TranslationOnlyLanguageTests.cs:10 the comment says "hi" was built in Slice 664 part G, but Hindi is not on origin/main (no `HindiRules.cs` here; it is on the unmerged branch feat/s664g) (reviews/add-language-medium.md #8)
 - tests/Dino/DinoReader.Tests/AudioPackWaitTests.cs:129 `CancelOrLeave_EndsAHeldRead(Cancelled)` failed once in a full dino-tests run under load (`MissesPack` True), 35/35 passed when the class ran alone, 2026-12-24; not from this change
+
+### Slice 726: A changed tools or flow file runs only the test groups that read it
+
+- .github/scripts/test-map-selftests.test.mjs:114 the loop at the end of the A3 test cannot fail; the assertions above it do the real check (reviews/s726a-high.md #1)
+- .claude/test-map.json:206 a change to the test list alone runs no test, so neither guard of the list runs; pre-existing (reviews/s726b-high.md #2)
+- .github/scripts/test-map-selftests.test.mjs:251 the reader guard only checks that each cited `file:line` is a non-blank line (reviews/s726b-high.md #3)
+- tools/test-targets.ps1:15 the help still says a tools change gets `tools-node` and `tools-selftests`, untrue for narrowed paths (reviews/s726b-high.md #4)
+- .claude/test-map.json:286 flow files that Dino .NET tests read pick no `dino-tests`; pre-existing (reviews/s726b-high.md #5)
+- .github/workflows/tools-selftests.yml:91 `scope` never sees a renamed file's old name; pre-existing; if ClaudeSkills fixes finding 2, add `--no-renames` here (reviews/s726c-medium.md #3)
+- tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:27 the guard matches file names, not classes, and knows only three markers (reviews/s726d-high.md #3)
+- .claude/test-map.json:198 a change to `dinoreader.yml` alone does not pick the guard that reads it (reviews/s726d-high.md #4)
+- .github/scripts/test-map-selftests.test.mjs:17 missing space after a comma in `NOT_REPRODUCED` (reviews/s726d-check.md #2)
