@@ -1,0 +1,842 @@
+// Slice 728 part A: one queue for the iPhone simulator checks, so one GitHub Mac job answers many of them.
+//   node tools/dino/ios-queue/queue.mjs add <flow> [--branch <b>] [--device <pattern>]
+//   node tools/dino/ios-queue/queue.mjs run        dispatches dinoreader-ios-sim.yml for everything waiting, waits, writes each answer
+//   node tools/dino/ios-queue/queue.mjs status
+// <flow> is the full path .maestro/dino/<name>.yaml. Without --branch the flow runs on main's code. --device is the workflow's device_patterns.
+// The queue is one JSON file beside the worktrees (<primary>-worktrees/ios-queue.json), shared by every session on this PC, never in git.
+// `run` exits 0 when everything passed, 1 when something failed, 3 when something got no answer (it stays waiting), 2 on a refusal or an error.
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { isNoRunner } from '../../../.github/scripts/rerun-no-runner.mjs';
+import { isEntryPoint } from '../music/music-lib.mjs';
+
+export const WORKFLOW = 'dinoreader-ios-sim.yml';
+export const MAX_FLOWS = 12; // the workflow's "Check the flow input" step refuses more
+const FLOW_FOLDER = '.maestro/dino/';
+const TRUNK = 'main';
+const BOOK_FOLDER = 'content/dino';
+const QUEUE_NAME = 'ios-queue.json';
+const THROWAWAY_PREFIX = 'ios-queue/batch-';
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const POLL_MS = MINUTE;
+const RUN_WAIT_MAX_MS = 12 * HOUR; // a shortage of free Macs lasts hours, with up to 4 attempts
+const OWNER_STALE_MS = 30 * MINUTE; // longer than any one command below may take
+const COMMAND_TIMEOUT_MS = 10 * MINUTE;
+const RERUN_GRACE_MS = 10 * MINUTE; // rerun-no-runner.yml needs this long at most to start the next attempt
+const MAX_ATTEMPTS = 4; // rerun-no-runner.yml: run_attempt < 4
+const GH_TRIES = 10;
+const LOG_TRIES = 3;
+const LOCATE_TRIES = 3;
+const LOCATE_PAUSE_MS = 5 * SECOND;
+const CLOCK_SKEW_MS = MINUTE;
+const MAX_BUFFER_BYTES = 1 << 28;
+const LOCK_WAIT_MS = 30 * SECOND;
+const LOCK_STALE_MS = MINUTE;
+const LOCK_PAUSE_MS = 25;
+const FILE_TRIES = 40;
+const ANSWERED_KEPT = 500;
+const ANSWERED_SHOWN = 20;
+const WEEK_MS = 7 * 24 * HOUR;
+const FLOWS_PER_RUN_BEFORE = 1.26; // Slice 728: 107 runs, 11 to 22 December 2026
+
+const EXIT = { ok: 0, failed: 1, error: 2, noAnswer: 3, interrupted: 130 };
+export const STATE = { waiting: 'waiting', running: 'running', answered: 'answered' };
+export const RESULT = { pass: 'PASS', fail: 'FAIL', gone: 'GONE' };
+export const PLACE = { own: 'own', first: 'first', any: 'any', last: 'last' };
+
+/** A refusal or an expected failure: its message is printed without a stack. */
+export class QueueError extends Error {}
+/** Another `run` took this one's batch over (this process slept for more than OWNER_STALE_MS). */
+class LostBatchError extends QueueError {}
+
+// ---------------------------------------------------------------- the queue file
+
+const pauseSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const BUSY_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']); // Windows: another process has the file open for a moment
+
+function retryBusy(action) {
+    for (let left = FILE_TRIES; ; left -= 1) {
+        try {
+            return action();
+        } catch (error) {
+            if (left <= 1 || !BUSY_CODES.has(error.code)) throw error;
+            pauseSync(LOCK_PAUSE_MS);
+        }
+    }
+}
+
+export function isAlive(pid) {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch (error) {
+        return error.code !== 'ESRCH';
+    }
+}
+
+function tryCreate(file, content) {
+    try {
+        writeFileSync(file, content, { flag: 'wx' });
+        return true;
+    } catch (error) {
+        if (error.code === 'EEXIST' || BUSY_CODES.has(error.code)) return false;
+        throw error;
+    }
+}
+
+function isStaleLock(lock) {
+    try {
+        const pid = Number.parseInt(readFileSync(lock, 'utf8'), 10);
+        return (pid > 0 && !isAlive(pid)) || Date.now() - statSync(lock).mtimeMs > LOCK_STALE_MS;
+    } catch {
+        return false; // gone, or being written: the next try decides
+    }
+}
+
+/** Removes a dead process's lock. Only one process at a time may do it, or the second would remove the first one's new lock. */
+function dropStaleLock(lock) {
+    if (!isStaleLock(lock)) return;
+    const guard = `${lock}.steal`;
+    if (!tryCreate(guard, String(process.pid))) {
+        if (isStaleLock(guard)) rmSync(guard, { force: true });
+        return;
+    }
+    try {
+        if (isStaleLock(lock)) rmSync(lock, { force: true });
+    } finally {
+        rmSync(guard, { force: true });
+    }
+}
+
+function acquireLock(lock) {
+    const token = `${process.pid} ${randomUUID()}`;
+    const until = Date.now() + LOCK_WAIT_MS;
+    while (!tryCreate(lock, token)) {
+        if (Date.now() > until) throw new QueueError(`the queue stayed locked for ${LOCK_WAIT_MS / SECOND} s: ${lock}`);
+        dropStaleLock(lock);
+        pauseSync(LOCK_PAUSE_MS);
+    }
+    return token;
+}
+
+const holdsLock = (lock, token) => existsSync(lock) && retryBusy(() => readFileSync(lock, 'utf8')) === token;
+
+const emptyQueue = () => ({ version: 1, nextId: 1, entries: [], batch: null, leftovers: [] });
+
+/** The queue file: `read()`, and `update(change)`, which runs `change(queue)` under the lock and replaces the file in one step. */
+export function openStore(file) {
+    const lock = `${file}.lock`;
+    const read = () => {
+        if (!existsSync(file)) return emptyQueue();
+        const text = retryBusy(() => readFileSync(file, 'utf8'));
+        try {
+            return JSON.parse(text);
+        } catch (error) {
+            throw new QueueError(`${file} is not readable JSON (${error.message}); it was left as it is`);
+        }
+    };
+    const replace = (queue, token) => {
+        const next = `${file}.${process.pid}.tmp`;
+        writeFileSync(next, `${JSON.stringify(queue, null, 2)}\n`);
+        if (!holdsLock(lock, token)) throw new QueueError('the queue lock was lost before the write; nothing was written');
+        retryBusy(() => renameSync(next, file));
+    };
+    const update = (change) => {
+        mkdirSync(dirname(file), { recursive: true });
+        const token = acquireLock(lock);
+        try {
+            const queue = read();
+            const result = change(queue);
+            replace(queue, token);
+            return result;
+        } finally {
+            if (holdsLock(lock, token)) retryBusy(() => rmSync(lock, { force: true }));
+        }
+    };
+    return { file, read, update };
+}
+
+// ---------------------------------------------------------------- what may be queued
+
+/** The same rule as the workflow's "Check the flow input" step; returns the reason of a refusal, or null. */
+export function flowPathProblem(flow) {
+    if (/[\s,]/.test(flow)) return `one flow per add, with no space or comma: ${flow}`;
+    if (!flow.startsWith(FLOW_FOLDER) || !flow.endsWith('.yaml')) return `flow must be a .yaml directly under ${FLOW_FOLDER}, got: ${flow}`;
+    const name = flow.slice(FLOW_FOLDER.length);
+    if (name.includes('/') || name.includes('..')) return `flow must not contain a further path or '..': ${flow}`;
+    return null;
+}
+
+const stemOf = (flow) => flow.slice(FLOW_FOLDER.length, -'.yaml'.length);
+
+/** The flows that need a build of their own never go in the queue (Slice 728 item A4). */
+export function ownBuildReason(flow) {
+    const stem = stemOf(flow);
+    if (stem.startsWith('store-shot-')) return `${stem} is a store shot: dispatch ${WORKFLOW} with duo_store_shots (iPhone Duo) or store-screenshots.yml, not the queue`;
+    if (stem.includes('release-stall')) return `${stem} measures stalls on a Release build: dispatch ${WORKFLOW} with release_spans and this flow alone, not the queue`;
+    return null;
+}
+
+// The simulator gets one fresh install per run, so some flows cannot share it freely. A flow says so in its header; these are the ones whose header does not.
+const PLACE_BY_STEM = {
+    'ios-reorder-big-shelf': PLACE.own, // needs the first-run page, and the workflow reads its log lines after the last flow
+    'ios-store-not-for-sale': PLACE.own, // needs the first-run page and no saved prices (Slice 689 #1)
+    'ios-store-server-errors': PLACE.first, // passes in a batch only as the first flow (run 49069087802)
+    'ios-onboarding-skip': PLACE.first, // needs an unfinished first run
+    'ios-layout-walk': PLACE.last, // the workflow prints layout-trace.log after the last flow, and every launch empties it
+    'ios-shelf-fit': PLACE.last, // the same for shelf-fit.log
+};
+const OWN_RUN_HEADER = /^#.*(flow list of one|run it alone)/im;
+const FIRST_HEADER = /^#.*(must run first|runs first (in a batch|on a fresh simulator))/im;
+
+export function placeOf(flow, text) {
+    const known = PLACE_BY_STEM[stemOf(flow)];
+    if (known) return known;
+    if (OWN_RUN_HEADER.test(text)) return PLACE.own;
+    return FIRST_HEADER.test(text) ? PLACE.first : PLACE.any;
+}
+
+/** Up to MAX_FLOWS different flows for one run, with the first `seed` entry's device; the entries come back in the order their flows run. */
+export function pickBatch(candidates, seed) {
+    const alike = candidates.filter((entry) => entry.device === seed.device);
+    const sameFlow = alike.filter((entry) => entry.flow === seed.flow);
+    if (seed.place === PLACE.own) return sameFlow;
+    const flows = new Map([[seed.flow, seed.place]]);
+    for (const { flow, place } of alike) {
+        const taken = place !== PLACE.any && [...flows.values()].includes(place);
+        if (place !== PLACE.own && !taken && !flows.has(flow) && flows.size < MAX_FLOWS) flows.set(flow, place);
+    }
+    const order = [PLACE.first, PLACE.any, PLACE.last];
+    return alike.filter((entry) => flows.has(entry.flow) && entry.place !== PLACE.own)
+        .sort((a, b) => order.indexOf(a.place) - order.indexOf(b.place) || a.id - b.id);
+}
+
+const flowsOf = (entries) => [...new Set(entries.map((entry) => entry.flow))];
+
+// ---------------------------------------------------------------- reading a finished run
+
+const LOG_PREFIX = /^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z /;
+const FLOW_LINE = /^FLOW (PASS|FAIL) (\S+) \((.*)\)$/;
+const CRASH_LINE = /^flow exit code: .*; crash-report check: (.*)$/;
+const UMBRELLA_STEPS = new Set(['Run the flow', 'Fail when the flow failed or the app crashed']);
+const BAD_CONCLUSIONS = new Set(['failure', 'timed_out', 'cancelled']);
+// Workflow steps that judge one flow after all flows ran: Maestro's PASS does not count when the step failed.
+const JUDGING_STEPS = {
+    'Subscription flip verdict': /subscription-flip/,
+    'Backup restore result': /ios-backup-restore-recordings/,
+    'Reorder log lines': /ios-reorder-big-shelf/,
+    'Check the pack clips played': /ios-read-audio/,
+};
+
+/** The message of one `gh run view --log` line (`job<TAB>step<TAB>time message`). The echoed script lines start with a colour code, so they never match. */
+const messageOf = (line) => line.slice(line.lastIndexOf('\t') + 1).replace(LOG_PREFIX, '').trimEnd();
+
+export function parseLog(log) {
+    const flows = new Map();
+    let crash = null;
+    for (const message of log.split('\n').map(messageOf)) {
+        const flow = FLOW_LINE.exec(message);
+        if (flow && flows.get(flow[2])?.result !== RESULT.fail) flows.set(flow[2], { result: flow[1], detail: flow[3] });
+        const check = CRASH_LINE.exec(message);
+        if (check) crash = check[1];
+    }
+    return { flows, crashed: crash !== null && crash !== '0' && crash !== 'not run' };
+}
+
+const badSteps = (run) => run.jobs.flatMap((job) => job.steps ?? []).filter((step) => BAD_CONCLUSIONS.has(step.conclusion)).map((step) => step.name);
+
+/** What went wrong in the run that no single flow explains, or null. */
+function runProblem(run, { flows, crashed }, blamed) {
+    const reasons = badSteps(run).filter((step) => !UMBRELLA_STEPS.has(step) && !blamed.has(step)).map((step) => `the step "${step}" failed`);
+    if (crashed) reasons.push('the app left a crash report (the log does not say in which flow)');
+    const explained = blamed.size > 0 || [...flows.values()].some((flow) => flow.result === RESULT.fail);
+    if (reasons.length === 0 && !explained && run.conclusion !== 'success') reasons.push(`the run ended as "${run.conclusion}"`);
+    return reasons.length > 0 ? reasons.join('; ') : null;
+}
+
+function noAnswerReason(run) {
+    if (run.jobs.some((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] }))) return 'no Mac took the job';
+    const steps = badSteps(run);
+    return steps.length > 0 ? `it stopped at "${steps[0]}"` : `it ended as "${run.conclusion}"`;
+}
+
+/** Per flow of the batch: `{ result, detail, problem }`, or `{ noAnswer }` when the run printed no line for it (never a PASS). */
+export function judgeRun(flowList, run, log) {
+    const parsed = parseLog(log);
+    const failedJudges = badSteps(run).filter((step) => JUDGING_STEPS[step] && flowList.some((flow) => JUDGING_STEPS[step].test(flow)));
+    const problem = runProblem(run, parsed, new Set(failedJudges));
+    return new Map(flowList.map((flow) => {
+        const line = parsed.flows.get(flow);
+        if (!line) return [flow, { noAnswer: `run ${run.databaseId} gave no answer: ${noAnswerReason(run)}` }];
+        const judge = failedJudges.find((step) => JUDGING_STEPS[step].test(flow));
+        if (judge) return [flow, { result: RESULT.fail, detail: `${line.detail}; the step "${judge}" failed`, problem }];
+        return [flow, { ...line, problem }];
+    }));
+}
+
+// ---------------------------------------------------------------- git
+
+const firstLine = (text) => String(text ?? '').trim().split('\n')[0];
+const gitError = (error) => firstLine(error.stderr) || firstLine(error.stdout) || error.message;
+
+function gitSays(git, args, cwd) {
+    try {
+        git(args, cwd);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Fetches a branch as it is on origin; its commit, or null when origin has no such branch. A network failure throws.
+ * No ref is written: sessions on this PC fetch all the time, and two at once fail on the ref's lock.
+ */
+function fetchBranch(git, branch) {
+    const ref = `refs/heads/${branch}`;
+    const listed = git(['ls-remote', '--heads', 'origin', ref]).split('\n').map((line) => line.trim().split('\t'));
+    const sha = listed.find(([, name]) => name === ref)?.[0] ?? null;
+    if (sha !== null) git(['fetch', '--no-tags', '--no-write-fetch-head', '--refmap=', 'origin', ref]);
+    return sha;
+}
+
+const isMerged = (git, sha, trunkSha) => gitSays(git, ['merge-base', '--is-ancestor', sha, trunkSha]);
+
+/** Why a branch must not go into a pushed merge, or null. Branches from before 2026-12-19 still hold the erased book files (Slice 675). */
+function unsafeReason(git, branch, sha, trunkSha) {
+    const old = git(['log', '-1', '--format=%h', `${trunkSha}..${sha}`, '--', BOOK_FOLDER]).trim();
+    return old ? `${branch} carries commits under ${BOOK_FOLDER} (${old}), which must not be pushed again: move the work to a branch from origin/main` : null;
+}
+
+/** The branches of the entries, each with its commit on origin: `gone` (not there, never merged), `merged` (main has it) or to merge. */
+function resolveBranches(git, entries, trunkSha) {
+    const branches = [...new Set(entries.map((entry) => entry.branch).filter(Boolean))];
+    return branches.map((name) => {
+        const sha = fetchBranch(git, name);
+        const known = sha ?? entries.filter((entry) => entry.branch === name).at(-1).branchSha;
+        const merged = isMerged(git, known, trunkSha);
+        return { name, sha: known, merged, gone: sha === null && !merged };
+    });
+}
+
+/** Merges one branch in the batch's worktree; null when it went in, else why it was left out. */
+function mergeOne(git, worktree, branch, trunkSha, mergedNames) {
+    const unsafe = unsafeReason(git, branch.name, branch.sha, trunkSha);
+    if (unsafe) return { reason: unsafe, again: false };
+    try {
+        git(['merge', '--no-ff', '-m', `ios-queue: ${branch.name}`, branch.sha], worktree);
+        return null;
+    } catch (error) {
+        if (!gitSays(git, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], worktree)) return { reason: `${branch.name} could not be merged: ${gitError(error)}`, again: false };
+        const files = git(['diff', '--name-only', '--diff-filter=U'], worktree).trim().split('\n').join(', ');
+        git(['merge', '--abort'], worktree);
+        const against = [`origin/${TRUNK}`, ...mergedNames].join(' + ');
+        return { reason: `${branch.name} conflicts with ${against} in ${files}`, again: mergedNames.length > 0 };
+    }
+}
+
+// ---------------------------------------------------------------- add
+
+function checkBranch({ git, log }, branch, trunkSha) {
+    if (branch.startsWith('-') || !gitSays(git, ['check-ref-format', '--branch', branch])) throw new QueueError(`not a branch name: ${branch}`);
+    const sha = fetchBranch(git, branch);
+    if (sha === null) throw new QueueError(`${branch} is not on origin. The queue only runs what is already pushed (the repo is public): push the branch first.`);
+    const unsafe = unsafeReason(git, branch, sha, trunkSha);
+    if (unsafe) throw new QueueError(unsafe);
+    if (gitSays(git, ['rev-parse', '-q', '--verify', `refs/heads/${branch}`])) {
+        const ahead = Number(git(['rev-list', '--count', `${sha}..refs/heads/${branch}`]).trim());
+        if (ahead > 0) log(`note: your ${branch} has ${ahead} commit(s) that are not on origin; the run takes origin/${branch} as it is when the batch starts, so push them first.`);
+    }
+    return sha;
+}
+
+function flowText(git, sha, flow, where) {
+    if (!gitSays(git, ['cat-file', '-e', `${sha}:${flow}`])) throw new QueueError(`no such flow file on ${where}: ${flow}`);
+    return git(['show', `${sha}:${flow}`]);
+}
+
+function insertEntry(queue, fields) {
+    const same = queue.entries.find((entry) => entry.state === STATE.waiting && entry.flow === fields.flow && entry.branch === fields.branch && entry.device === fields.device);
+    if (same) return { entry: Object.assign(same, fields, { note: null }), isNew: false };
+    const entry = { id: queue.nextId, state: STATE.waiting, note: null, batchId: null, answer: null, ...fields };
+    queue.nextId += 1;
+    queue.entries.push(entry);
+    return { entry, isNew: true };
+}
+
+const describe = (entry) => `#${entry.id} ${entry.flow} (${entry.branch ?? TRUNK}${entry.device ? `, ${entry.device}` : ''})`;
+
+/** Checks one flow and puts it in the queue. */
+export function addFlow(deps, flow, { branch, device = '' } = {}) {
+    const problem = flowPathProblem(flow) ?? ownBuildReason(flow);
+    if (problem) throw new QueueError(problem);
+    if (/[\r\n]/.test(device)) throw new QueueError('--device must be one line');
+    const { git, store, log, now } = deps;
+    const trunkSha = fetchBranch(git, TRUNK);
+    const named = branch && branch !== TRUNK ? branch : null;
+    const branchSha = named ? checkBranch(deps, named, trunkSha) : null;
+    const text = flowText(git, branchSha ?? trunkSha, flow, `origin/${named ?? TRUNK}`);
+    const fields = { flow, branch: named, branchSha, device, place: placeOf(flow, text), addedAt: new Date(now()).toISOString() };
+    const { entry, isNew } = store.update((queue) => insertEntry(queue, fields));
+    log(`${isNew ? 'queued' : 'already waiting'}: ${describe(entry)}`);
+    return entry;
+}
+
+// ---------------------------------------------------------------- run: taking a batch
+
+const ownerIsAlive = (owner, deps) => owner !== null && deps.alive(owner.pid) && deps.now() - Date.parse(owner.beatAt) < OWNER_STALE_MS;
+const newOwner = (deps) => ({ token: deps.token, pid: deps.pid, beatAt: new Date(deps.now()).toISOString() });
+const isOpen = (entry) => entry.state !== STATE.answered;
+
+function takeNew(queue, deps, mine, tried) {
+    const candidates = queue.entries.filter((entry) => entry.state === STATE.waiting && !tried.has(entry.id));
+    const seed = candidates.find((entry) => mine.has(entry.id));
+    if (!seed) return { kind: 'done' };
+    const picked = pickBatch(candidates, seed);
+    const id = randomUUID().slice(0, 8);
+    queue.batch = { id, owner: newOwner(deps), device: seed.device, flows: flowsOf(picked), branches: [], ref: null, dispatchedAt: null, runId: null };
+    for (const entry of picked) Object.assign(entry, { state: STATE.running, batchId: id });
+    return { kind: 'work', batch: queue.batch, isNew: true };
+}
+
+/** One step of `run` under the lock: a new batch, a dead session's batch to finish, `busy` (another live run) or `done`. */
+export function claimBatch(queue, deps, mine, tried) {
+    const wanted = queue.entries.some((entry) => mine.has(entry.id) && isOpen(entry) && !tried.has(entry.id));
+    if (!wanted) return { kind: 'done' };
+    if (queue.batch === null) return takeNew(queue, deps, mine, tried);
+    if (ownerIsAlive(queue.batch.owner, deps)) return { kind: 'busy', batch: queue.batch };
+    queue.batch.owner = newOwner(deps);
+    return { kind: 'work', batch: queue.batch, isNew: false };
+}
+
+/** Changes this run's own batch; refuses when another run took it over meanwhile. */
+function updateBatch(deps, batch, change) {
+    return deps.store.update((queue) => {
+        if (queue.batch?.id !== batch.id || queue.batch.owner?.token !== deps.token) throw new LostBatchError(`batch ${batch.id} was taken over by another run; this one stops`);
+        queue.batch.owner.beatAt = new Date(deps.now()).toISOString();
+        const result = change(queue, queue.batch);
+        if (queue.batch) Object.assign(batch, queue.batch);
+        return result;
+    });
+}
+
+const batchEntries = (queue, batch) => queue.entries.filter((entry) => entry.batchId === batch.id && entry.state === STATE.running);
+
+/** Puts entries back in the line with the reason. */
+function putBack(entries, note) {
+    for (const entry of entries) Object.assign(entry, { state: STATE.waiting, batchId: null, note: note ?? entry.note });
+}
+
+function trimAnswered(queue) {
+    const old = queue.entries.filter((entry) => !isOpen(entry)).slice(0, -ANSWERED_KEPT);
+    queue.entries = queue.entries.filter((entry) => !old.includes(entry));
+}
+
+const answer = (deps, fields) => ({ detail: null, problem: null, runId: null, url: null, branches: [], at: new Date(deps.now()).toISOString(), ...fields });
+
+// ---------------------------------------------------------------- run: the code of a batch
+
+/** Leaves entries out of the batch: back to waiting (`tried` keeps them out of this `run` too), or answered GONE. */
+function leaveOut(deps, batch, tried, matches, { reason, again = false, gone = false }) {
+    updateBatch(deps, batch, (queue) => {
+        const out = batchEntries(queue, batch).filter(matches);
+        if (gone) for (const entry of out) Object.assign(entry, { state: STATE.answered, answer: answer(deps, { result: RESULT.gone, detail: reason }) });
+        else putBack(out, reason);
+        for (const entry of out) {
+            if (!again) tried.add(entry.id);
+            deps.log(`left out: ${describe(entry)}: ${reason}`);
+        }
+    });
+}
+
+function mergeAll(deps, batch, tried, branches, worktree, trunkSha) {
+    const merged = [];
+    for (const branch of branches) {
+        const failure = mergeOne(deps.git, worktree, branch, trunkSha, merged.map((one) => one.name));
+        if (failure) leaveOut(deps, batch, tried, (entry) => entry.branch === branch.name, failure);
+        else merged.push({ name: branch.name, sha: branch.sha });
+    }
+    return merged;
+}
+
+/** Writes the worktree and branch down before they exist, so a killed run's leftovers are found and removed by the next one. */
+function makeWorktree(deps, batch, trunkSha) {
+    const leftover = { id: batch.id, worktree: join(dirname(deps.store.file), `ios-queue-${batch.id}`), branch: null };
+    updateBatch(deps, batch, (queue) => { queue.leftovers.push(leftover); });
+    deps.git(['worktree', 'add', '--detach', leftover.worktree, trunkSha]);
+    return leftover.worktree;
+}
+
+function pushThrowaway(deps, batch, worktree) {
+    const branch = `${THROWAWAY_PREFIX}${batch.id}`;
+    updateBatch(deps, batch, (queue) => { queue.leftovers.find((one) => one.id === batch.id).branch = branch; });
+    deps.git(['push', 'origin', `HEAD:refs/heads/${branch}`], worktree);
+    return branch;
+}
+
+/** The ref to dispatch on: main, or a throwaway branch of origin/main plus every unmerged branch that goes in. */
+function prepareCode(deps, batch, tried) {
+    const { git, store } = deps;
+    const trunkSha = fetchBranch(git, TRUNK);
+    const resolved = resolveBranches(git, batchEntries(store.read(), batch), trunkSha);
+    for (const { name } of resolved.filter((branch) => branch.gone)) {
+        leaveOut(deps, batch, tried, (entry) => entry.branch === name, { reason: `${name} is no longer on origin and was never merged`, gone: true });
+    }
+    const toMerge = resolved.filter((branch) => !branch.gone && !branch.merged);
+    if (toMerge.length === 0) return { ref: TRUNK, sha: trunkSha, branches: [] };
+    const worktree = makeWorktree(deps, batch, trunkSha);
+    const branches = mergeAll(deps, batch, tried, toMerge, worktree, trunkSha);
+    if (branches.length === 0) return { ref: TRUNK, sha: trunkSha, branches };
+    return { ref: null, worktree, sha: git(['rev-parse', 'HEAD'], worktree).trim(), branches };
+}
+
+/** Leaves out flows the batch's code does not hold (the workflow would refuse the whole list), then keeps the flows that are left. */
+function keepExistingFlows(deps, batch, tried, code) {
+    for (const flow of batch.flows) {
+        if (gitSays(deps.git, ['cat-file', '-e', `${code.sha}:${flow}`])) continue;
+        leaveOut(deps, batch, tried, (entry) => entry.flow === flow, { reason: `${flow} is not in the code of this batch` });
+    }
+    return updateBatch(deps, batch, (queue, live) => {
+        const flows = new Set(batchEntries(queue, batch).map((entry) => entry.flow));
+        live.flows = live.flows.filter((flow) => flows.has(flow));
+        live.branches = code.branches;
+        return live.flows;
+    });
+}
+
+function removeLeftover({ git }, { worktree, branch }) {
+    const allow = (pattern, args) => {
+        try {
+            git(args);
+        } catch (error) {
+            if (!pattern.test(`${error.stderr ?? ''}${error.message}`)) throw error;
+        }
+    };
+    allow(/is not a working tree/, ['worktree', 'remove', '--force', worktree]);
+    if (branch) allow(/remote ref does not exist/, ['push', 'origin', '--delete', `refs/heads/${branch}`]);
+}
+
+/** Removes throwaway branches and worktrees; what cannot be removed stays written down for the next run. */
+function cleanUp(deps, leftovers) {
+    for (const leftover of leftovers) {
+        try {
+            removeLeftover(deps, leftover);
+            deps.store.update((queue) => { queue.leftovers = queue.leftovers.filter((one) => one.id !== leftover.id); });
+        } catch (error) {
+            deps.log(`could not remove ${leftover.branch ?? leftover.worktree} yet (${gitError(error)}); the next run tries again`);
+        }
+    }
+}
+
+const leftoversOf = (deps, batch) => deps.store.read().leftovers.filter((leftover) => leftover.id === batch.id);
+const otherLeftovers = (deps, batch) => deps.store.read().leftovers.filter((leftover) => leftover.id !== batch.id);
+
+/** With no batch at work, everything written down is a leftover. One read for both: a batch another run starts right after is not touched. */
+function cleanUpWhenIdle(deps) {
+    const { batch, leftovers } = deps.store.read();
+    if (batch === null) cleanUp(deps, leftovers);
+}
+
+// ---------------------------------------------------------------- run: GitHub
+
+/** Runs a read-only gh command, again after a pause when the network failed. */
+async function readGh(deps, args) {
+    for (let left = GH_TRIES; ; left -= 1) {
+        try {
+            return deps.gh(args);
+        } catch (error) {
+            if (left <= 1) throw new QueueError(`gh ${args.slice(0, 3).join(' ')} failed ${GH_TRIES} times: ${gitError(error)}`);
+            await deps.sleep(POLL_MS);
+        }
+    }
+}
+
+const readRun = async (deps, runId) => JSON.parse(await readGh(deps, ['run', 'view', String(runId), '--json', 'databaseId,status,conclusion,attempt,headSha,url,jobs']));
+
+/** The log of a finished run; empty when GitHub answers but has no log (no Mac ever took the job). With no network it throws, so the batch is kept. */
+async function readLog(deps, runId) {
+    for (let left = LOG_TRIES; left > 0; left -= 1) {
+        try {
+            return deps.gh(['run', 'view', String(runId), '--log']);
+        } catch (error) {
+            deps.log(`run ${runId}: its log could not be read yet: ${gitError(error)}`);
+            await deps.sleep(POLL_MS);
+            await readRun(deps, runId);
+        }
+    }
+    return '';
+}
+
+/** GitHub had no free Mac and rerun-no-runner.yml starts the next attempt within minutes. */
+const mayBeRerun = (run) => run.conclusion === 'failure' && run.attempt < MAX_ATTEMPTS
+    && run.jobs.some((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] }));
+
+/** Waits until a run is over, its automatic reruns included. `beat` runs at every look. */
+async function waitForRun(deps, runId, beat) {
+    const until = deps.now() + RUN_WAIT_MAX_MS;
+    let endedAt = null;
+    let shown = null;
+    for (;;) {
+        beat();
+        const run = await readRun(deps, runId);
+        const state = `run ${runId}: ${run.status}${run.attempt > 1 ? `, attempt ${run.attempt}` : ''}`;
+        if (state !== shown) deps.log(`${state} ${run.url}`);
+        shown = state;
+        if (run.status !== 'completed') endedAt = null;
+        else if (!mayBeRerun(run)) return run;
+        else endedAt ??= deps.now();
+        if (endedAt !== null && deps.now() - endedAt >= RERUN_GRACE_MS) return run;
+        if (deps.now() > until) throw new QueueError(`run ${runId} was not over after ${RUN_WAIT_MAX_MS / HOUR} hours; the next \`run\` reads its answer`);
+        await deps.sleep(POLL_MS);
+    }
+}
+
+/** This batch's run when its id was not written down: a throwaway branch has only that run; on main no run can be told apart, so those are only waited for. */
+async function locateRun(deps, batch) {
+    const since = Date.parse(batch.dispatchedAt) - CLOCK_SKEW_MS;
+    const args = ['run', 'list', '--workflow', WORKFLOW, '--branch', batch.ref, '--event', 'workflow_dispatch', '--json', 'databaseId,createdAt'];
+    let runs = [];
+    for (let left = LOCATE_TRIES; left > 0 && runs.length === 0; left -= 1) {
+        await deps.sleep(LOCATE_PAUSE_MS);
+        runs = JSON.parse(await readGh(deps, args)).filter((run) => Date.parse(run.createdAt) >= since);
+    }
+    if (batch.ref !== TRUNK) return runs[0]?.databaseId ?? null;
+    for (const run of runs) await waitForRun(deps, run.databaseId, () => updateBatch(deps, batch, () => {}));
+    return null;
+}
+
+async function dispatch(deps, batch) {
+    updateBatch(deps, batch, (_, live) => { live.dispatchedAt = new Date(deps.now()).toISOString(); });
+    const inputs = ['-f', `flows=${batch.flows.join(' ')}`, ...(batch.device ? ['-f', `device_patterns=${batch.device}`] : [])];
+    let output = '';
+    let failure = null;
+    try {
+        output = deps.gh(['workflow', 'run', WORKFLOW, '--ref', batch.ref, ...inputs]);
+    } catch (error) {
+        failure = gitError(error);
+    }
+    const runId = Number(/\/actions\/runs\/(\d+)/.exec(output)?.[1]) || await locateRun(deps, batch);
+    if (!runId) {
+        updateBatch(deps, batch, (_, live) => { live.dispatchedAt = null; });
+        throw new QueueError(`the run could not be started: ${failure ?? 'gh printed no run address'}`);
+    }
+    updateBatch(deps, batch, (_, live) => { live.runId = runId; });
+    deps.log(`dispatched run ${runId} on ${batch.ref}: ${batch.flows.length} flow(s)${batch.branches.length ? `, branches ${batch.branches.map((one) => one.name).join(', ')}` : ''}`);
+}
+
+/** Writes every entry's answer; an entry with no line in the log goes back to waiting. */
+function settle(deps, batch, tried, run, log) {
+    const verdicts = judgeRun(batch.flows, run, log);
+    updateBatch(deps, batch, (queue) => {
+        for (const entry of batchEntries(queue, batch)) {
+            const { noAnswer, ...verdict } = verdicts.get(entry.flow);
+            tried.add(entry.id);
+            if (noAnswer) putBack([entry], noAnswer);
+            else Object.assign(entry, { state: STATE.answered, note: null, answer: answer(deps, { ...verdict, runId: run.databaseId, url: run.url, sha: run.headSha, branches: batch.branches }) });
+        }
+        queue.batch = null;
+        trimAnswered(queue);
+    });
+}
+
+/** Ends a batch that has no run of its own: its entries go back to waiting. */
+function giveUp(deps, batch) {
+    updateBatch(deps, batch, (queue) => {
+        putBack(batchEntries(queue, batch), null);
+        queue.batch = null;
+    });
+}
+
+// ---------------------------------------------------------------- run: the whole of it
+
+/** Gets a new batch onto GitHub; false when nothing of it was left to run. */
+async function startBatch(deps, batch, tried) {
+    const code = prepareCode(deps, batch, tried);
+    if (keepExistingFlows(deps, batch, tried, code).length === 0) return false;
+    const ref = code.ref ?? pushThrowaway(deps, batch, code.worktree);
+    updateBatch(deps, batch, (_, live) => { live.ref = ref; });
+    await dispatch(deps, batch);
+    return true;
+}
+
+/** A dead session's batch: true when its run is known and only has to be read. */
+async function recoverBatch(deps, batch) {
+    deps.log(`batch ${batch.id} was left by a session that ended${batch.runId ? `; reading its run ${batch.runId}` : ''}`);
+    if (batch.runId !== null) return true;
+    const runId = batch.dispatchedAt === null ? null : await locateRun(deps, batch);
+    if (runId === null) return false;
+    updateBatch(deps, batch, (_, live) => { live.runId = runId; });
+    return true;
+}
+
+async function workBatch(deps, { batch, isNew }, tried) {
+    try {
+        cleanUp(deps, otherLeftovers(deps, batch));
+        const hasRun = isNew ? await startBatch(deps, batch, tried) : await recoverBatch(deps, batch);
+        if (!hasRun) return giveUp(deps, batch);
+        const run = await waitForRun(deps, batch.runId, () => updateBatch(deps, batch, () => {}));
+        settle(deps, batch, tried, run, await readLog(deps, batch.runId));
+    } catch (error) {
+        if (!(error instanceof LostBatchError)) stopBatch(deps, `the last try stopped: ${gitError(error)}`);
+        throw error;
+    } finally {
+        cleanUp(deps, leftoversOf(deps, batch));
+    }
+}
+
+/** Lets go of this process's batch: one that was (or may have been) dispatched stays for the next `run` to read, any other goes back to waiting. */
+function stopBatch(deps, note) {
+    deps.store.update((queue) => {
+        const { batch } = queue;
+        if (batch?.owner?.token !== deps.token) return;
+        batch.owner = null;
+        if (batch.dispatchedAt !== null) return;
+        putBack(batchEntries(queue, batch), note);
+        queue.batch = null;
+    });
+}
+
+function exitCodeOf(entries) {
+    if (entries.some((entry) => entry.answer && (entry.answer.result !== RESULT.pass || entry.answer.problem))) return EXIT.failed;
+    return entries.some(isOpen) ? EXIT.noAnswer : EXIT.ok;
+}
+
+/** Runs everything that waits now (later entries ride along when they fit), then prints those answers. */
+export async function runQueue(deps) {
+    const mine = new Set(deps.store.read().entries.filter(isOpen).map((entry) => entry.id));
+    const tried = new Set();
+    let waitingFor = null;
+    for (;;) {
+        const claim = deps.store.update((queue) => claimBatch(queue, deps, mine, tried));
+        if (claim.kind === 'done') break;
+        if (claim.kind === 'work') {
+            await workBatch(deps, claim, tried);
+            continue;
+        }
+        if (waitingFor !== claim.batch.id) deps.log(`another run is working on batch ${claim.batch.id}${claim.batch.runId ? ` (run ${claim.batch.runId})` : ''}; waiting for it`);
+        waitingFor = claim.batch.id;
+        await deps.sleep(POLL_MS);
+    }
+    cleanUpWhenIdle(deps);
+    const entries = deps.store.read().entries.filter((entry) => mine.has(entry.id));
+    deps.log(entries.length === 0 ? 'nothing is waiting' : entries.map(entryLine).join('\n'));
+    return exitCodeOf(entries);
+}
+
+/** Ctrl-C or a closed console: gives the batch back and removes the throwaway branch at once. A run already on GitHub goes on; the next `run` reads it. */
+export function interrupt(deps) {
+    const { batch } = deps.store.read();
+    if (batch?.owner?.token !== deps.token) return;
+    stopBatch(deps, 'the last try was interrupted');
+    cleanUp(deps, leftoversOf(deps, batch));
+}
+
+// ---------------------------------------------------------------- status
+
+function answerText({ result, detail, problem, url, branches }) {
+    const parts = [detail ? `${result} (${detail})` : result];
+    if (problem) parts.push(`BUT the run has a problem: ${problem}`);
+    if (branches.length > 0) parts.push(`${result === RESULT.fail || problem ? 'any of the branches in the batch can be the cause' : 'branches in the batch'}: ${branches.map((one) => `${one.name}@${one.sha.slice(0, 9)}`).join(', ')}`);
+    if (url) parts.push(url);
+    return parts.join('; ');
+}
+
+function entryLine(entry) {
+    if (entry.answer) return `${describe(entry)}: ${answerText(entry.answer)}`;
+    return `${describe(entry)}: ${entry.state}${entry.note ? `; ${entry.note}` : ''}`;
+}
+
+/** Mean number of different flows per run over the last week, for Slice 728's before and after. */
+export function flowsPerRun(entries, now) {
+    const pairs = entries.filter((entry) => entry.answer?.runId && now - Date.parse(entry.answer.at) < WEEK_MS).map((entry) => [entry.answer.runId, entry.flow]);
+    const runs = new Set(pairs.map(([run]) => run)).size;
+    return { runs, mean: runs === 0 ? 0 : new Set(pairs.map((pair) => pair.join(' '))).size / runs };
+}
+
+export function statusText(queue, deps) {
+    const inState = (state) => queue.entries.filter((entry) => entry.state === state);
+    const section = (title, entries) => [`${title} (${entries.length})`, ...entries.map((entry) => `  ${entryLine(entry)}`)];
+    const lines = [...section('waiting', inState(STATE.waiting)), ...section('running', inState(STATE.running))];
+    if (queue.batch) {
+        lines.push(`  batch ${queue.batch.id}, ${queue.batch.runId ? `run ${queue.batch.runId}` : 'not on GitHub yet'}`);
+        if (!ownerIsAlive(queue.batch.owner, deps)) lines.push('  the session that started it ended: the next `run` takes it over');
+    }
+    const answered = inState(STATE.answered);
+    lines.push(...section('answered', answered.slice(-ANSWERED_SHOWN)));
+    const { runs, mean } = flowsPerRun(answered, deps.now());
+    lines.push(`flows per run, last 7 days: ${runs === 0 ? 'no run yet' : `${mean.toFixed(2)} over ${runs} run(s)`} (${FLOWS_PER_RUN_BEFORE} before the queue)`);
+    return lines.join('\n');
+}
+
+// ---------------------------------------------------------------- command line
+
+// No sign-in prompt can hang a run, and the throwaway worktree keeps the LFS voice models as pointers (nothing is built here).
+const COMMAND_ENV = { GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' };
+const execText = (command, args, cwd) => execFileSync(command, args, {
+    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: MAX_BUFFER_BYTES, timeout: COMMAND_TIMEOUT_MS, windowsHide: true, env: { ...process.env, ...COMMAND_ENV },
+});
+
+/** The primary checkout of the repo that holds `folder`, from any of its worktrees. */
+export function primaryOf(folder) {
+    return dirname(execText('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], folder).trim());
+}
+
+/** Everything outside this file. Commands run from the primary checkout (its files are never touched), so a removed worktree does not stop a run. */
+export function realDeps(folder = dirname(fileURLToPath(import.meta.url))) {
+    const primary = primaryOf(folder);
+    return {
+        store: openStore(join(`${primary}-worktrees`, QUEUE_NAME)),
+        git: (args, cwd = primary) => execText('git', args, cwd),
+        gh: (args) => execText('gh', args, primary),
+        sleep: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }),
+        now: Date.now,
+        log: (line) => console.log(line),
+        alive: isAlive,
+        pid: process.pid,
+        token: randomUUID(),
+    };
+}
+
+function stopOnSignals(deps) {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
+        process.on(signal, () => {
+            deps.log(`${signal}: stopping`);
+            try {
+                interrupt(deps);
+            } finally {
+                process.exit(EXIT.interrupted);
+            }
+        });
+    }
+}
+
+const USAGE = 'usage: queue.mjs add <.maestro/dino/name.yaml> [--branch <b>] [--device <pattern>] | run | status';
+
+export async function main(argv, makeDeps = realDeps) {
+    const { values, positionals: [command, ...rest] } = parseArgs({ args: argv, allowPositionals: true, options: { branch: { type: 'string' }, device: { type: 'string' } } });
+    const isAdd = command === 'add' && rest.length === 1;
+    const isPlain = ['run', 'status'].includes(command) && rest.length === 0 && Object.keys(values).length === 0;
+    if (!isAdd && !isPlain) throw new QueueError(USAGE);
+    const deps = makeDeps();
+    if (isAdd) addFlow(deps, rest[0], values);
+    if (command === 'status') deps.log(statusText(deps.store.read(), deps));
+    if (command !== 'run') return EXIT.ok;
+    stopOnSignals(deps);
+    return runQueue(deps);
+}
+
+if (isEntryPoint(import.meta.url)) {
+    try {
+        process.exitCode = await main(process.argv.slice(2));
+    } catch (error) {
+        console.error(error instanceof QueueError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : error);
+        process.exitCode = EXIT.error;
+    }
+}
