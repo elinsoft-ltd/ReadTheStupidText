@@ -1,6 +1,8 @@
+using Android.App;
 using Android.Content;
 using Android.Content.Res;
 using Android.Runtime;
+using Sirous.Reading.Application.Crashes;
 
 namespace Sirous.Reading.Mobile.Shared.Crashes;
 
@@ -32,6 +34,22 @@ public static class AndroidLifecycleTrace
         }
     }
 
+    /// <summary>The system's own low-memory flag, null when unreadable (Slice 720 E1). Android 14 and later no longer send the trim levels that mean memory is short, nor <c>onLowMemory</c>, so the flag is the only signal there.</summary>
+    internal static bool? MemoryIsLow()
+    {
+        try
+        {
+            using var info = new ActivityManager.MemoryInfo();
+            (global::Android.App.Application.Context.GetSystemService(Context.ActivityService) as ActivityManager)!.GetMemoryInfo(info);
+            return info.LowMemory;
+        }
+        catch (Exception)
+        {
+            // no-fallback: report facts only; the report then says nothing about a memory warning
+            return null;
+        }
+    }
+
     [global::Android.Runtime.Register("crc64f08c6de59cd7ad33/AndroidLifecycleTrace_MemoryCallbacks")] // Slice 370
     private sealed class MemoryCallbacks : Java.Lang.Object, IComponentCallbacks2
     {
@@ -39,8 +57,19 @@ public static class AndroidLifecycleTrace
         {
         }
 
-        public void OnLowMemory() => AppTrace.Line(TraceLines.MemoryWarning("low"));
+        public void OnLowMemory()
+        {
+            AppTrace.Line(TraceLines.MemoryWarning("low"));
+            CrashReporter.OnMemoryWarning();
+        }
 
-        public void OnTrimMemory(TrimMemory level) => AppTrace.Line(TraceLines.MemoryWarning(level.ToString()));
+        public void OnTrimMemory(TrimMemory level)
+        {
+            AppTrace.Line(TraceLines.MemoryWarning(level.ToString()));
+            if (AndroidTrimLevel.MeansMemoryIsShort((int)level))
+            {
+                CrashReporter.OnMemoryWarning();
+            }
+        }
     }
 }

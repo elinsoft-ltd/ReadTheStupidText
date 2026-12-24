@@ -7,21 +7,91 @@ namespace Sirous.Reading.Application.Crashes;
 /// The build one launch of the app ran (Slice 243 findings 1-5): version, build number and executable UUID, each null when not known. A report is made with the facts of the launch it is
 /// about, never another launch's: the running launch holds its own in memory and in <see cref="LaunchFactsFile"/>, the previous launch's are in that file's previous copy, a MetricKit
 /// diagnostic carries its own. <paramref name="Since"/> is when the launch started (set by <see cref="LaunchFactsFile"/>), so a system exit record can be matched to it.
+/// <paramref name="UseSeconds"/> (time in front so far) and <paramref name="MemoryWarning"/> are Slice 720 E1; null means that launch could not tell (an older app version), never 0 or false.
 /// </summary>
-public sealed record LaunchFacts(string? Version, string? Build, string? BinaryUuid, DateTimeOffset? Since = null, bool Foreground = false, string? Session = null, string? LastPage = null, string? State = null)
+public sealed record LaunchFacts(
+    string? Version, string? Build, string? BinaryUuid, DateTimeOffset? Since = null, bool Foreground = false, string? Session = null, string? LastPage = null, string? State = null,
+    long? UseSeconds = null, bool? MemoryWarning = null)
 {
+    private const int SecondsPerMinute = 60;
+
     /// <summary>
     /// <paramref name="now"/> made about the launch these facts describe: its version, build number, UUID and (Slice 424 item 4) the session id and last app state that launch wrote to its
-    /// file as they changed; never the running launch's memory, state or session. Null facts leave all of them null.
+    /// file as they changed, with its last screen, whole minutes in use and memory warning (Slice 720 E1); never the running launch's memory, state or session. Null facts leave all of them null.
     /// </summary>
     public static CrashContext About(CrashContext now, LaunchFacts? launch) =>
         launch is null
             ? now with { Version = null, Session = null, Facts = null }
-            : now with { Version = launch.Version, Session = launch.Session, Facts = new CrashFacts(launch.Build, launch.BinaryUuid, null, null, launch.State) };
+            : now with { Version = launch.Version, Session = launch.Session, Facts = launch.ToCrashFacts() };
 
     /// <summary>These facts with the given session id, last page and app state (each kept when the argument is null).</summary>
     public LaunchFacts WithState(string? session, string? lastPage, string? state) =>
         this with { Session = session ?? Session, LastPage = lastPage ?? LastPage, State = state ?? State };
+
+    /// <summary>These facts with the time in front so far and the memory-warning answer (kept when the argument is null; a warning that came stays).</summary>
+    public LaunchFacts WithUse(long useSeconds, bool? memoryWarning) =>
+        this with { UseSeconds = useSeconds, MemoryWarning = MemoryWarning == true ? true : memoryWarning ?? MemoryWarning };
+
+    private CrashFacts ToCrashFacts() =>
+        new(Build, BinaryUuid, null, null, State, LastPage, (int?)(UseSeconds / SecondsPerMinute), MemoryWarning);
+}
+
+/// <summary>
+/// How long one launch was in front (Slice 720 E1), from a steady millisecond clock (<paramref name="nowMs"/>), so a changed phone clock does not matter. Not thread safe: the reporter
+/// uses it under its facts lock. A gap longer than <see cref="MaxStepMs"/> between two looks counts as that much only: while in front it is looked at every minute, so a longer gap means
+/// the device slept with the app open.
+/// </summary>
+public sealed class ForegroundClock(Func<long> nowMs)
+{
+    public const long MaxStepMs = 2 * 60 * MsPerSecond;
+    private const long MsPerSecond = 1000;
+
+    private long totalMs;
+    private long? lookedAtMs;
+
+    /// <summary>The app came to the front; does nothing when it already was.</summary>
+    public void Enter() => lookedAtMs ??= nowMs();
+
+    /// <summary>The app left the front: the time until now is kept and counting stops.</summary>
+    public void Leave()
+    {
+        Look();
+        lookedAtMs = null;
+    }
+
+    /// <summary>The whole seconds in front so far.</summary>
+    public long Seconds()
+    {
+        Look();
+        return totalMs / MsPerSecond;
+    }
+
+    private void Look()
+    {
+        if (lookedAtMs is not { } before)
+        {
+            return;
+        }
+
+        long now = nowMs();
+        totalMs += Math.Clamp(now - before, 0, MaxStepMs);
+        lookedAtMs = now;
+    }
+}
+
+/// <summary>
+/// Which Android <c>onTrimMemory</c> levels say that memory is short (Slice 720 E1). Counted: RUNNING_MODERATE, RUNNING_LOW and RUNNING_CRITICAL (the device is running low while the app is in
+/// use) and COMPLETE (the app is about to be ended if no memory is found). Not counted: UI_HIDDEN and BACKGROUND, which come every time the app is left, and MODERATE, which only says where the
+/// app stands in the background list. Android 14 and later send none of the counted ones, so there the system's low-memory flag is read instead (<c>AndroidLifecycleTrace.MemoryIsLow</c>).
+/// </summary>
+public static class AndroidTrimLevel
+{
+    private const int RunningModerate = 5;
+    private const int RunningLow = 10;
+    private const int RunningCritical = 15;
+    private const int Complete = 80;
+
+    public static bool MeansMemoryIsShort(int level) => level is RunningModerate or RunningLow or RunningCritical or Complete;
 }
 
 /// <summary>
@@ -105,7 +175,7 @@ public sealed class LaunchFactsFile(string folder)
         {
             Directory.CreateDirectory(folder);
             string temp = CurrentPath + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(new Stored(current.Version, current.Build, current.BinaryUuid, current.Since, current.Foreground, current.Session, current.LastPage, current.State), Options), new UTF8Encoding(false));
+            File.WriteAllText(temp, JsonSerializer.Serialize(new Stored(current.Version, current.Build, current.BinaryUuid, current.Since, current.Foreground, current.Session, current.LastPage, current.State, current.UseSeconds, current.MemoryWarning), Options), new UTF8Encoding(false));
             File.Move(temp, CurrentPath, true);
         }
         catch (Exception)
@@ -147,7 +217,7 @@ public sealed class LaunchFactsFile(string folder)
         try
         {
             Stored? stored = JsonSerializer.Deserialize<Stored>(text, Options);
-            return stored is null || (stored.Version is null && stored.Build is null && stored.BinaryUuid is null) ? null : new LaunchFacts(stored.Version, stored.Build, stored.BinaryUuid, stored.Since, stored.Foreground, stored.Session, stored.LastPage, stored.State);
+            return stored is null || (stored.Version is null && stored.Build is null && stored.BinaryUuid is null) ? null : new LaunchFacts(stored.Version, stored.Build, stored.BinaryUuid, stored.Since, stored.Foreground, stored.Session, stored.LastPage, stored.State, stored.UseSeconds, stored.MemoryWarning);
         }
         catch (JsonException)
         {
@@ -169,5 +239,5 @@ public sealed class LaunchFactsFile(string folder)
         }
     }
 
-    private sealed record Stored(string? Version, string? Build, string? BinaryUuid, DateTimeOffset? Since, bool Foreground = false, string? Session = null, string? LastPage = null, string? State = null);
+    private sealed record Stored(string? Version, string? Build, string? BinaryUuid, DateTimeOffset? Since, bool Foreground = false, string? Session = null, string? LastPage = null, string? State = null, long? UseSeconds = null, bool? MemoryWarning = null);
 }

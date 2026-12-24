@@ -10,7 +10,12 @@ namespace Sirous.Reading.Application.Crashes;
 /// <param name="MemoryHeadroom">A <see cref="CrashMemory.Bucket"/> value: how much more memory the app can take before the system ends it, the same meaning on both phones. iOS: <c>os_proc_available_memory</c>. Android: <c>ActivityManager.MemoryInfo.AvailMem</c> minus its low-memory <c>Threshold</c> (not below zero).</param>
 /// <param name="MemoryApp">A <see cref="CrashMemory.Bucket"/> value: the app process's own resident memory (<c>Environment.WorkingSet</c>) on both phones.</param>
 /// <param name="AppState">A <see cref="CrashAppState"/> value.</param>
-public sealed record CrashFacts(string? Build = null, string? BinaryUuid = null, string? MemoryHeadroom = null, string? MemoryApp = null, string? AppState = null)
+/// <param name="LastScreen">Slice 720 E1: the type name of the last page the launch that died showed, never text.</param>
+/// <param name="MinutesInUse">Slice 720 E1: whole minutes the launch that died was in front; null (not 0) when that launch kept no count.</param>
+/// <param name="MemoryWarning">Slice 720 E1: whether the system said memory was short during the launch that died; null (not false) when that launch could not tell.</param>
+public sealed record CrashFacts(
+    string? Build = null, string? BinaryUuid = null, string? MemoryHeadroom = null, string? MemoryApp = null, string? AppState = null,
+    string? LastScreen = null, int? MinutesInUse = null, bool? MemoryWarning = null)
 {
     /// <summary>
     /// <paramref name="build"/> with the moment's memory and state filled in, for a report about the launch that is running. A negative size or an unknown

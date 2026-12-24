@@ -14,12 +14,19 @@ internal static class IosLifecycleTrace
     {
         try
         {
-            observer ??= NSNotificationCenter.DefaultCenter.AddObserver(UIApplication.DidReceiveMemoryWarningNotification, _ => AppTrace.Line(TraceLines.MemoryWarning(Level)));
+            observer ??= NSNotificationCenter.DefaultCenter.AddObserver(UIApplication.DidReceiveMemoryWarningNotification, _ => OnWarning());
+            CrashReporter.MemoryWarningsAreHeard(); // Slice 720 E1: from now on "none came" is an answer
         }
         catch (Exception ex)
         {
             // no-fallback: lifecycle trace only; no user-visible feature depends on it
             System.Diagnostics.Debug.WriteLine($"Memory trace could not start: {ex.Message}");
         }
+    }
+
+    private static void OnWarning()
+    {
+        AppTrace.Line(TraceLines.MemoryWarning(Level));
+        CrashReporter.OnMemoryWarning();
     }
 }

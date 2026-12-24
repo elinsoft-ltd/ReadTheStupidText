@@ -37,6 +37,13 @@ public static partial class CrashReporter
     private static volatile LaunchFacts? thisLaunch;
     private static volatile LaunchFacts? previousLaunch;
     private static bool factsBegun;
+
+    // Slice 720 E1: this launch's time in front and memory-warning answer (null until the platform can tell), guarded by FactsGate like the facts they are written into.
+    private static readonly TimeSpan UseTick = TimeSpan.FromMinutes(1);
+    private static readonly ForegroundClock UseClock = new(() => Environment.TickCount64);
+    private static Timer? useTimer;
+    private static bool? memoryWarning;
+
     private static bool pageHooked;
     private static readonly object PageGate = new();
     private static Task pageWork = Task.CompletedTask;
@@ -167,8 +174,65 @@ public static partial class CrashReporter
             }
 
             // Slice 424 item 4: the state and the session id are rewritten on every activation; the Foreground flag is set once
-            thisLaunch = (current with { Foreground = true }).WithState(SessionProvider?.Invoke(), null, CrashAppState.Foreground);
+            thisLaunch = (current with { Foreground = true }).WithState(SessionProvider?.Invoke(), null, CrashAppState.Foreground).WithUse(UseClock.Seconds(), memoryWarning);
             launchFacts?.Write(thisLaunch);
+        }
+    }
+
+    // Slice 720 E1: counts the time in front, whatever the gate says (in memory only; the facts file is written only while reporting is on). While in front a timer looks once a minute on a
+    // pool thread, because a process the system ends writes nothing at its end; it is gone in the background.
+    private static void CountUse(bool inFront)
+    {
+        if (launchFacts is null)
+        {
+            return; // reporting never started on this platform
+        }
+
+        lock (FactsGate)
+        {
+            if (inFront)
+            {
+                UseClock.Enter();
+                useTimer ??= new Timer(_ => RecordUse(), null, TimeSpan.Zero, UseTick);
+                return;
+            }
+
+            UseClock.Leave();
+            useTimer?.Dispose();
+            useTimer = null;
+        }
+    }
+
+    // One look of the timer: asks the platform whether memory is short right now, then writes the facts file. Never throws.
+    private static void RecordUse()
+    {
+        if (CrashPlatform.MemoryIsLow() is { } low)
+        {
+            SetMemoryWarning(low);
+        }
+
+        RecordLaunchState(null, null);
+#if DEBUG
+        Note($"in use {thisLaunch?.UseSeconds?.ToString() ?? "unknown"} s, memory warning {thisLaunch?.MemoryWarning?.ToString() ?? "unknown"}");
+#endif
+    }
+
+    /// <summary>Slice 720 E1: the platform's own memory warning came; written to the facts file on a pool thread, because the system may end the app next. Never throws.</summary>
+    internal static void OnMemoryWarning()
+    {
+        SetMemoryWarning(true);
+        BackgroundWork.Run(FallbackArea.Config, () => Task.Run(() => RecordLaunchState(null, null)), FallbackReason.ConfigDefault);
+        Note("memory warning kept for this launch");
+    }
+
+    /// <summary>Slice 720 E1: the platform's memory warnings are listened to from now on, so "none came" can be told from "unknown".</summary>
+    internal static void MemoryWarningsAreHeard() => SetMemoryWarning(false);
+
+    private static void SetMemoryWarning(bool came)
+    {
+        lock (FactsGate)
+        {
+            memoryWarning = came || memoryWarning == true; // one warning counts for the whole launch
         }
     }
 
@@ -184,7 +248,7 @@ public static partial class CrashReporter
                     return;
                 }
 
-                LaunchFacts next = current.WithState(SessionProvider?.Invoke(), lastPage, state);
+                LaunchFacts next = current.WithState(SessionProvider?.Invoke(), lastPage, state).WithUse(UseClock.Seconds(), memoryWarning);
                 if (next != current)
                 {
                     thisLaunch = next;
@@ -283,9 +347,12 @@ public static partial class CrashReporter
         AppTrace.AttachTo(window);
         if (Microsoft.Maui.Controls.Application.Current is { } application && TryMarkPageHooked())
         {
-            application.PageAppearing += (_, page) => OnPageShown(page.GetType().Name); // after AppTrace's own handler, so the line it writes is flushed too
+            application.PageAppearing += (_, page) => OnPageShown(ScreenName(page)); // after AppTrace's own handler, so the line it writes is flushed too
         }
     }
+
+    // Slice 720 E1: the navigation container appears too (at start, and when a page over it closes) and would then be the last screen; the page it shows is the one named.
+    private static string ScreenName(Page page) => (page is NavigationPage { CurrentPage: { } shown } ? shown : page).GetType().Name;
 
     // True only for the first caller: the check and the set happen under PageGate, so PageAppearing is never subscribed twice.
     private static bool TryMarkPageHooked()
@@ -325,6 +392,7 @@ public static partial class CrashReporter
     {
         try
         {
+            CountUse(running);
             if (running && RefreshAllowed())
             {
                 store?.MarkRunning();
@@ -478,7 +546,7 @@ public static partial class CrashReporter
 
         LaunchFacts? launch = LaunchFactsChoice.ForUncleanExit(previousLaunch, thisLaunch); // the previous launch's facts, never this launch's
         string? exit = LastExitDescription(deadLaunchStart);
-        Note($"unclean exit: session {(launch?.Session is null ? "none" : "kept")}, last page {launch?.LastPage ?? "none"}, state {launch?.State ?? "none"}, system exit record {(exit is null ? "none" : "found")}");
+        Note($"unclean exit: session {(launch?.Session is null ? "none" : "kept")}, last page {launch?.LastPage ?? "none"}, state {launch?.State ?? "none"}, in use {launch?.UseSeconds?.ToString() ?? "unknown"} s, memory warning {launch?.MemoryWarning?.ToString() ?? "unknown"}, system exit record {(exit is null ? "none" : "found")}");
         string message = CrashReportBuilder.UncleanExitMessage(exit, launch?.LastPage);
         CrashReport? report = CrashReportBuilder.FromDescription(LaunchFacts.About(ContextNow(context), launch), CrashKind.UncleanExit, UncleanType, message, string.Empty, tail, DateTimeOffset.UtcNow);
         if (Save(report))
