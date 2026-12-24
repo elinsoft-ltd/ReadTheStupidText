@@ -49,10 +49,19 @@ name: Store screenshot Duo 3 of 6, record, Dino Reader, iOS
     visible:
       id: LockChip
     timeout: 30000
+# The button itself is the target, not the tile: a whole tile may not fit on the short outer display, and the search then runs past it (run 51595593002). Down first, then back up.
 - scrollUntilVisible:
     element:
+      id: TileMore
       text: ".*Three Little Pigs.*"
-    timeout: 30000
+    timeout: 90000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: TileMore
+      text: ".*Three Little Pigs.*"
+    direction: UP
+    timeout: 90000
 - tapOn:
     id: TileMore
     text: ".*Three Little Pigs.*"

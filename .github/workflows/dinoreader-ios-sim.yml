@@ -329,8 +329,8 @@ jobs:
       - name: Run the flow
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
-        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note).
-        timeout-minutes: ${{ inputs.duo_store_shots && 170 || 200 }}
+        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note), and for the inner display the orientation trials add 22 min at most.
+        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 190 || 170) || 200 }}
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
@@ -384,6 +384,18 @@ jobs:
               fi
               return $lrc
             }
+            # The unfolded Duo stands in landscape (run 51599403497): find the orientation whose screenshot has the wanted size; every flow copy below starts with its lines.
+            DUO_ORIENTATION="$RUNNER_TEMP/duo-orientation"
+            if [ "$DUO_DISPLAY" = "inner" ]; then
+              if ! PATH="$DUO_BIN:$PATH" bash .github/scripts/ios-sim-duo-orientation.sh "$SIM_UDID" "$BUNDLE_ID" "$WANT_W" "$WANT_H" "$DUO_ORIENTATION"; then
+                while IFS= read -r png; do
+                  duo_upload "$png"
+                done < <(find "$DUO_ORIENTATION" -name 'duo-orientation-*.png')
+                duo_diagnose
+                echo "rc=1" >> "$GITHUB_OUTPUT"
+                exit 1
+              fi
+            fi
             for f in .maestro/dino/store-shot-ios-duo-[1-6]-*.yaml .maestro/dino/store-shot-ios-duo-video-1-reading.yaml; do
               name="$(basename "$f" .yaml)"
               run="$RUNNER_TEMP/$name.yaml"
@@ -391,6 +403,10 @@ jobs:
               mkdir -p "$out"
               sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$f" > "$run"
               grep -q "^appId: $BUNDLE_ID\$" "$run" || { echo "::error::the appId line of $f was not swapped for $BUNDLE_ID"; exit 1; }
+              if [ "$DUO_DISPLAY" = "inner" ]; then
+                sed -e "/^---\$/r $DUO_ORIENTATION/orientation.yaml" "$run" > "$run.turned" && mv "$run.turned" "$run"
+                [ "$(grep -A 2 '^---$' "$run" | tail -n 2)" = "$(cat "$DUO_ORIENTATION/orientation.yaml")" ] || { echo "::error::the orientation lines were not put at the start of $run"; exit 1; }
+              fi
               echo "::group::$name"
               step_rc=0
               # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
@@ -401,6 +417,9 @@ jobs:
               echo "$name: exit code $step_rc"
               if [ "$step_rc" != "0" ]; then
                 rc=1
+                # Maestro's own picture of the moment it failed (its file name holds a symbol, so it is copied to a plain one).
+                failpng="$(find "$out/maestro" -name 'screenshot-*.png' | head -n 1)"
+                if [ -n "$failpng" ]; then cp "$failpng" "$RUNNER_TEMP/failed-$name.png"; duo_upload "$RUNNER_TEMP/failed-$name.png"; fi
                 duo_diagnose
                 echo "::error::$name failed; the flows after it need its shelf and are not run"
                 break
