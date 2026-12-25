@@ -153,7 +153,7 @@ public sealed class ReaderSchemaTests : IDisposable
         string thisReader = File.ReadAllText(Path.Combine(testing, "DinoTestCommands.PackNoAsk.cs"));
 
         Assert.Matches(@"new AudioPackInfo\([^;]*\bSchema = ThisReader\b", hook);
-        Assert.Contains("BookSchema ThisReader => new(ReaderSchema.Version", thisReader);
+        Assert.Contains("BookSchema ThisReader => FixturePackSchema.ThisReader;", thisReader);
     }
 
     [Fact]

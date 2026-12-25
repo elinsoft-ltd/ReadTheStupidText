@@ -52,6 +52,10 @@ under every story's `audio` is published for the new number (its `Schema-version
 app finds no book sound (Dino 1.149.11 did, for about 6 hours). So publish the rebuilt books (`dino-store.yml`) first; if the
 gate already failed, publish them, then rerun the failed jobs of the same run.
 
+**After raising the number, run one flow with a made-up pack (Slice 723):** `reading-sound-getting` on an emulator or phone, dev app only.
+The made-up sound packs take the app's reader from `FixturePackSchema` (`src/Dino/DinoReader.App/Testing/`), so a raise needs no edit there; if the flow
+cannot find a sound, a pack was made without it. Flows say `schema=newer` and `compatible=current`, never a number.
+
 To see what one older reader finds of one book:
 
 ```
