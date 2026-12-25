@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { isNoRunner } from '../../../.github/scripts/rerun-no-runner.mjs';
+import { isNoRunner, splitJobs } from '../../../.github/scripts/rerun-no-runner.mjs';
 import { isEntryPoint } from '../music/music-lib.mjs';
 
 export const WORKFLOW = 'dinoreader-ios-sim.yml';
@@ -567,6 +567,13 @@ async function readGh(deps, args) {
 
 const readRun = async (deps, runId) => JSON.parse(await readGh(deps, ['run', 'view', String(runId), '--json', 'databaseId,status,conclusion,attempt,headSha,url,jobs']));
 
+/** No Mac took the run: of the jobs that did not succeed (a preflight job does), every one had no runner. True with no job listed. */
+function gotNoMac(run) {
+    if (run.jobs.length === 0) return true;
+    const { noRunner, others } = splitJobs(run.jobs.map((job) => ({ ...job, steps: job.steps ?? [] })));
+    return noRunner.length > 0 && others.length === 0;
+}
+
 /** The log of a finished run; empty when no Mac ever took the job (there is none) and the run is still over. Any other log that cannot be read throws, so the batch is kept and the next `run` reads the same run. */
 async function readLog(deps, run) {
     let failure = '';
@@ -579,8 +586,7 @@ async function readLog(deps, run) {
             await deps.sleep(POLL_MS);
         }
     }
-    const noMac = run.jobs.every((job) => isNoRunner({ conclusion: job.conclusion, steps: job.steps ?? [] })); // true with no job listed
-    if (noMac && (await readRun(deps, run.databaseId)).status === 'completed') return '';
+    if (gotNoMac(run) && (await readRun(deps, run.databaseId)).status === 'completed') return '';
     throw new QueueError(`run ${run.databaseId}: its log could not be read (${failure}); the next \`run\` reads it`);
 }
 

@@ -408,6 +408,42 @@ test('a run no Mac took is waited for through its automatic reruns, and has no l
     assert.match(entriesOf(repo)[1].note, /no Mac took the job/);
 });
 
+// The job list of run 51813818747 (attempt 4): the preflight job succeeded, the Mac job got no runner, and `gh run view --log` said "log not found".
+const PREFLIGHT_OK_NO_MAC = { conclusion: 'failure', attempt: 4, jobs: [
+    { name: 'simulator', conclusion: 'cancelled', steps: [] },
+    { name: 'preflight', conclusion: 'success', steps: [
+        { name: 'Set up job', conclusion: 'success' },
+        { name: 'Run actions/checkout@v7', conclusion: 'success' },
+        { name: 'Run node .github/scripts/mac-preflight.mjs sim', conclusion: 'success' },
+        { name: 'Outside cause', conclusion: 'skipped' },
+        { name: 'Post Run actions/checkout@v7', conclusion: 'success' },
+        { name: 'Complete job', conclusion: 'success' },
+    ] },
+] };
+
+test('a run whose preflight passed and whose Mac job got no runner is settled, and the batch behind it runs', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, ({ device }) => (device ? {} : { views: [PREFLIGHT_OK_NO_MAC], log: null }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    addFlow(deps, flow('b'), { device: 'iPad' });
+    assert.equal(await runQueue(deps), 3);
+    const [stuck, behind] = entriesOf(repo);
+    assert.equal(stuck.state, STATE.waiting);
+    assert.match(stuck.note, /run 100 gave no answer: no Mac took the job/);
+    assert.equal(behind.answer?.result, 'PASS');
+    assert.equal(queueOf(repo).batch, null);
+});
+
+test('a run whose jobs all succeeded keeps its batch when the log cannot be read', async () => {
+    const repo = makeRepo();
+    const hub = fakeGitHub(repo, () => ({ log: null, views: [{ jobs: [PREFLIGHT_OK_NO_MAC.jobs[1]] }] }));
+    const deps = session(repo, hub);
+    addFlow(deps, flow('a'));
+    await assert.rejects(runQueue(deps), /run 100: its log could not be read/);
+    assert.equal(entriesOf(repo)[0].state, STATE.running);
+});
+
 const JOBLESS = { conclusion: 'failure', jobs: [] }; // what GitHub answers while it creates the next attempt
 const IN_PROGRESS = { status: 'in_progress', conclusion: '', jobs: [] };
 
