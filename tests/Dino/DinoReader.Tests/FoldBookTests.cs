@@ -339,12 +339,6 @@ public class FoldBookTests
         Assert.Equal(new FoldLayout.GatePlacement(0, 0, 0, 3, 10, 0), plan);
     }
 
-    [Fact]
-    public void The_wide_languages_text_is_the_short_line_then_the_explanation()
-    {
-        Assert.Equal("English is always on. Why more.", FoldLayout.OnboardingLanguagesBody("English is always on.", "Why more."));
-    }
-
     [Theory]
     [InlineData(867, 613)]
     [InlineData(857, 643)]

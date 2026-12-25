@@ -34,7 +34,7 @@ onFlowComplete:
       cmd: test-store
       mode: ok
 - extendedWaitUntil:
-    visible: "Continue" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
     timeout: 180000
 # The store does not answer: the sold test books have no price and the calm sand strip says why.
 - runFlow:

@@ -106,4 +106,55 @@ public class OnboardingLayoutTests
     [InlineData(6, 3, 2)]
     public void Rows_for_rounds_up(int count, int columns, int rows) =>
         Assert.Equal(rows, OnboardingLayout.RowsFor(count, columns));
+
+    // Each language's own name, in dp at size 16, measured from the bundled fonts at their bold weight (a system bold face where the app bundles none). A new language adds its width here.
+    private static readonly Dictionary<string, double> NameWidthsAt16 = new()
+    {
+        ["English"] = 52.8, ["فارسی"] = 54.9, ["Français"] = 62.7, ["Español"] = 57.5, ["Português"] = 75.0, ["中文"] = 32.0, ["العربية"] = 64.4, ["Русский"] = 62.8,
+        ["日本語"] = 48.0, ["Dansk"] = 44.0, ["Suomi"] = 43.4, ["Svenska"] = 59.9, ["Norsk"] = 42.1, ["Nederlands"] = 82.7, ["Deutsch"] = 59.4, ["Italiano"] = 55.5,
+        ["Polski"] = 43.0, ["Українська"] = 85.8, ["한국어"] = 44.2, ["Română"] = 57.9, ["Türkçe"] = 50.8, ["हिन्दी"] = 34.2,
+    };
+
+    // Slice 701 A review 1: every name is whole in its button on a 360 dp phone and the iPhone 8, picked and ticked or not, also with a larger system font.
+    [Theory]
+    [InlineData(360, 780, 1.0)]
+    [InlineData(360, 640, 1.0)]
+    [InlineData(375, 667, 1.0)]
+    [InlineData(360, 780, 1.3)]
+    [InlineData(375, 667, 2.0)]
+    public void Every_language_name_fits_whole_in_its_button(double width, double height, double fontScale)
+    {
+        OnboardingShape shape = OnboardingLayout.Shape(width, height, windows: false, intro: false);
+        int columns = OnboardingLayout.LanguageColumns(shape);
+        double side = shape.Compact ? 16 : 20; // the page's side padding (OnboardingShell.PlaceLanguages)
+        double tile = (width - (2 * side) - ((columns - 1) * OnboardingLayout.LanguageGap(shape))) / columns;
+        Assert.Equal(2, columns);
+        foreach (string name in LanguageNames.All.Select(language => language.NativeName))
+        {
+            foreach ((bool picked, bool ticked) in new[] { (false, false), (true, false), (true, true) })
+            {
+                double room = OnboardingLayout.LanguageNameRoom(tile, OnboardingLayout.FlagSize(shape), picked, ticked);
+                double drawn = NameWidthsAt16[name] * fontScale;
+                double size = OnboardingLayout.FittedNameSize(16, drawn, room);
+                Assert.True(drawn * size / 16 <= room, $"{name} is cut: {drawn * size / 16:0.0} in {room:0.0}");
+                Assert.True(size * fontScale >= 12, $"{name} is too small to read: {size * fontScale:0.0}");
+            }
+        }
+    }
+
+    [Fact]
+    public void A_name_that_fits_keeps_its_size_and_so_does_one_not_measured_yet()
+    {
+        Assert.Equal(16, OnboardingLayout.FittedNameSize(16, 60, 90));
+        Assert.Equal(16, OnboardingLayout.FittedNameSize(16, 0, 90));
+        Assert.Equal(16, OnboardingLayout.FittedNameSize(16, 60, 0));
+    }
+
+    // The mock's tile: 12 at the sides, 2 of border only when not picked, and a tick that is not shown takes nothing.
+    [Theory]
+    [InlineData(false, false, 89)]
+    [InlineData(true, false, 93)]
+    [InlineData(true, true, 65)]
+    public void A_name_gets_what_the_flag_and_a_shown_tick_leave(bool picked, bool ticked, double room) =>
+        Assert.Equal(room, OnboardingLayout.LanguageNameRoom(156, 28, picked, ticked));
 }

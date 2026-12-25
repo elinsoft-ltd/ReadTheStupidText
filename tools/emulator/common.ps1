@@ -474,8 +474,8 @@ function Test-LogMarkerCanMatch([string]$Marker) {
 
 # Slice 532: `# needs: slow-link` = the emulator's network is throttled for the flow (`adb emu network speed|delay`), so a download lasts long enough for its wait UI to show. The values are the
 # emulator console's presets (speed gsm|hscsd|gprs|umts|edge|hsdpa|lte|evdo|full, delay gprs|edge|umts|none) or numbers (speed kbit/s, NOT KB/s: 1000 = about 122 KB/s, `network status` shows both; or <up>:<down>, delay ms or <min>:<max>). A flow that needs it
-# and a run that passes no -NetSpeed/-NetDelay gets NO throttle (the default is empty; the download is held by the tc police below instead). Why no plain rate: measured on the tablet emulator (Slice 532 review #3), Wi-Fi on: at 1000 the store list and prefetch time out; at 4000 first-books-cancel-real-store
-# passes but the book download stalls (first-book-slow-link's WaitLine never clears in 200 s, also at 8000); at 16000 the prefetch lands in about 2 s, before the wait UI matters. Pure: the console commands for a speed and a delay; an empty one is left out.
+# and a run that passes no -NetSpeed/-NetDelay gets NO throttle (the default is empty; the download is held by the tc police below instead). Why no plain rate: measured on the tablet emulator (Slice 532 review #3), Wi-Fi on: at 1000 the store list and prefetch time out; at 4000 the list
+# loads but the book download stalls (its WaitLine never clears in 200 s, also at 8000); at 16000 the prefetch lands in about 2 s, before the wait UI matters. Pure: the console commands for a speed and a delay; an empty one is left out.
 $script:SlowLinkDefaultSpeed = ''   # resume pass: no plain rate fits (see Start-DownloadHold below); a run throttles the link only when it passes -NetSpeed/-NetDelay
 $script:SlowLinkDefaultDelay = ''
 $script:NetThrottleOffSpeed = 'full'
@@ -515,10 +515,12 @@ function Reset-NetThrottle {
 }
 
 # Slice 532 (resume): `# needs: slow-link` holds only the DOWNLOAD, not the link: a bandwidth throttle either stalls the store list or lets the book land in about 2 s, so no plain rate fits. Instead, with `adb root`,
-# a `tc` ingress police on wlan0 drops (nearly) all incoming packets once logcat shows `[Prefetch] downloading` (FirstBookPrefetch.cs: the list is already read), for -HoldSeconds, then the police is removed
+# a `tc` ingress police on wlan0 drops (nearly) all incoming packets once logcat shows $script:DownloadHoldMarker, for -HoldSeconds, then the police is removed
 # (also by run-flows.ps1's finally). Pure: the tc commands. The emulator's Wi-Fi interface is wlan0; the policer lets 1 kbit/s through, enough to keep the socket open but not to finish the book.
 $script:DownloadHoldInterfaces = @('eth0', 'wlan0')   # probed 2026-12-07 on the tablet emulator: its traffic runs over eth0 (10.0.2.15) while Wi-Fi shows NO-CARRIER; both are policed, a missing one is skipped
 $script:DownloadHoldInterface = 'wlan0'
+# Slice 701 part A removed the first-book prefetch, the only code that wrote this line, and with it the last flow that has `# needs: slow-link`. The app writes no line when a Store download starts: a new slow-link flow adds
+# one (TestHookLog) and names it here first, else its hold ends with "marker ... not seen, nothing held".
 $script:DownloadHoldMarker = '[Prefetch] downloading'
 $script:DownloadHoldDefaultSeconds = 20
 $script:DownloadHoldPrio = 4242   # review: a prio no system filter uses, so the release deletes only our police

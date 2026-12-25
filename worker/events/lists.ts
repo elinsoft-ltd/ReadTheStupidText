@@ -40,7 +40,7 @@ export const WAIT_STAGES = ["preparing_voice", "stalled", "downloading_model", "
 export const WAIT_DETAIL_SEPARATOR = ":";
 export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
 // The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
-// Slice 362: the new first run's steps (language, story_languages, books, listen, voice, the retired corner, and Slice 629's notifications) count as intro steps too.
+// Slice 362: the new first run's steps (language, story_languages, listen, voice, and Slice 629's notifications) count as intro steps too; corner and books (Slice 701) are retired, but apps released before still send them.
 export const INTRO_STEPS = ["places", "read", "store", "record", "add", "languages", "language", "story_languages", "books", "listen", "voice", "notifications", "corner"] as const;
 export const INTRO_ACTIONS = ["tried", "skipped"] as const;
 export const INTRO_STARTS = ["first_run", "replay"] as const;
@@ -153,6 +153,7 @@ export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "languag
 // Closed lists only (no free text, no typed text, no own-book title, no id). The app's UiScreens / UiScreenActions / UiControls / UiSettings / ReadOrigins in DinoReader.Core must be the same lists:
 // UiUsageTests fails when they drift. The screen a count was made on is also stored on every row as blob20 ("none" for an old build or a count made before any page).
 // A `tap` or `screen` count's detail is "<screen>:<control or action>"; `setting_changed` is "<setting>:<value>"; app_backgrounded / app_resumed carry the screen alone.
+// `first_books` is retired (Slice 701 removed the setup's book picker); apps released before it still send it.
 export const SCREENS = [
   "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "corner_playlists", "gate", "story_languages", "language", "reading_speed", "animal_sounds", "music",
   "record_intro", "record", "backup", "usage_counts", "about", "report_problem", "update", "close_question", "drop_language",

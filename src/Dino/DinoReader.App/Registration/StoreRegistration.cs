@@ -10,10 +10,9 @@ public static class StoreRegistration
 		services.AddSingleton<StoreClient>(provider =>
 		{
 			StoreClient client = ActivatorUtilities.CreateInstance<StoreClient>(provider);
-			client.Background.BookLanded += item => provider.GetRequiredService<UsageCounter>().RecordStoreDownload(item, ageFilterSet: false, authorFilterSet: false); // Slice 459: a book the background queue lands counts as a store download, like the ones the picker fetched
+			client.Background.BookLanded += item => provider.GetRequiredService<UsageCounter>().RecordStoreDownload(item, ageFilterSet: false, authorFilterSet: false); // Slice 459: a book the background queue lands counts as a store download
 			return client;
 		});
-		services.AddSingleton<FirstBookPrefetch>(); // Slice 459: the one owner of the first book's prefetch (started when the intro's story language is saved)
 		services.AddSingleton<AppConfigClient>();
 		services.AddSingleton<UsageCounter>();
 		services.AddSingleton<Sirous.Reading.Application.Usage.IFallbackSink, DinoFallbackSink>(); // Slice 273 part B: the reading session and the app's own code report fallbacks through it

@@ -40,10 +40,10 @@
 | `wait_shown` | detail `<stage>:<seconds bucket>` (stages `preparing_voice`, `stalled`, `downloading_model`, `translating`, `reading_pictures`, `saving`, `getting_file`, `getting_quick_file`), language `und`, no book | a wait indicator has been on screen (sent when it ends) | which waits do people sit through and for how long | 148 |
 | `wait_cancelled` | same detail as `wait_shown`, language `und`, no book | the grown-up cancels a wait | which waits make people give up | 148 |
 | `intro_started` | detail (`first_run`, `replay`), no book | the first-run intro begins (or is replayed) | how many installs start the intro | 155 |
-| `intro_step` | detail `<step>:<action>` (action `tried` or `skipped`; steps are the intro step names), no book | a step of the intro is tried or skipped | where the intro loses people | 155, 362 |
+| `intro_step` | detail `<step>:<tried or skipped>`; steps `language`, `story_languages`, `listen`, `voice`, `notifications` (`books` and `corner` are retired: only apps released before their removal send them) | a setup step is left | how far do people get in the setup, and which step do they skip | 362, 629, 701 |
 | `intro_ended` | detail (`finished`, `skipped_all`), no book | the intro ends | how many finish the intro | 155 |
 | `notify_ask` | detail `<where>:<answer>` (where `onboarding`, `unlock`; answer `yes_allowed`, `yes_blocked`, `not_now`), no book | the new-book news page is answered | do grown-ups allow new-book news | 692 |
-| `story_languages_set` | language (app language), detail `<count 1-3>:<where>` (`intro`, `settings`), no book | the grown-up leaves the story-languages page having changed the set | how many story languages families keep | 173 |
+| `story_languages_set` | language (the app language), detail `<how many>:<intro or settings>` | Continue on the setup's story languages step, and leaving the Settings page after a change (each added language also counts one `story_language_added`) | how many families read in more than one language | 173, 701 |
 | `story_language_added` | language (the one added), no book | one count per story language added when the set is saved | which story languages are added | 173 |
 | `story_language_switched` | book (or none), language (the one switched to) | a story language is picked while reading or on the gallery | do families read in more than one language | 173 |
 | `read_started` | detail (read origin), book, source, language | playback of a book starts | how many reads start and from where | 250, 352 |
@@ -82,7 +82,7 @@ Every value the app may send in a count's screen, control, setting or origin; th
 - `intro_3`
 - `intro_4`
 - `first_run`
-- `first_books`
+- `first_books` (retired: only apps released before Slice 701 send it)
 - `shelf`
 - `reading`
 - `corner_books`

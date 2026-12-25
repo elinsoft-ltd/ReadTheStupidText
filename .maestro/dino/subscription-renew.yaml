@@ -36,9 +36,9 @@ onFlowComplete:
     arguments:
       cmd: test-store
       mode: ok
-# iOS does not expose the id FirstRunLanguage, so wait on the Continue button's text; 180 s because a slow iOS driver's first hierarchy call took 37 s.
+# iOS does not expose the id FirstRunLanguage, so wait on the page's heading; 180 s because a slow iOS driver's first hierarchy call took 37 s.
 - extendedWaitUntil:
-    visible: "Continue"
+    visible: "Choose your language"
     timeout: 180000
 # The sale is set before the first run is skipped (as in subscription.yaml): on iOS a launchApp with stopApp: false delivers no hook to the running app, so iOS sends the hooks as openLink on the dino-test:// URL; every later hook goes the same way.
 - runFlow:

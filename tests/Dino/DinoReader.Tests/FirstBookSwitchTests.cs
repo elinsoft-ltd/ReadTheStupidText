@@ -132,10 +132,10 @@ public sealed class FirstBookSwitchTests
     }
 
     [Fact]
-    public void StandardSize_SurvivesTheFirstBooksListRewritingBytes() // Slice 474 item 1 (review #1)
+    public void StandardSize_SurvivesAListRewritingBytes() // Slice 474 item 1 (review #1)
     {
         var listed = new StoreItem("b", "B", "en", 1, 1, null, null, null, "/d", Bytes: 3_000_000, HdDownloadUrl: "/d?hd", HdBytes: 10_000_000);
-        StoreItem shown = listed with { Bytes = listed.BytesFor(PictureSize.High), ListedBytes = listed.BytesFor(PictureSize.Standard) }; // what FirstBooksPage.ShowListAsync does
+        StoreItem shown = listed with { Bytes = listed.BytesFor(PictureSize.High), ListedBytes = listed.BytesFor(PictureSize.Standard) }; // a list that shows the high-res size
 
         Assert.Equal(10_000_000, shown.BytesFor(PictureSize.High));
         Assert.Equal(3_000_000, shown.BytesFor(PictureSize.Standard));
