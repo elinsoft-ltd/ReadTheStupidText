@@ -38,8 +38,37 @@ All in `src/Dino/DinoReader.App/RecordPage.cs`:
 
 `node .github/scripts/test-map.mjs run`; the new flow on the emulator and, through the queue (`tools/dino/ios-queue`), on the iPhone simulator: record, force a failed save, press Next, see the same line with the take, Try again, see it saved.
 
+## Built
+
+Built as the slice says, in PR #2553.
+
+- The rule lives in `DinoReader.Core/RecordSaveRules.cs` (new), so a test runs it; `RecordPage.cs` follows it: Next and Finish stay on the line when the save fails, with the message, **Try again** and **Not now**; the swipe back and every way of leaving follow Decisions 1 and 2; a good later take clears the failed one and its file.
+- The new words are in all 22 app languages.
+- The `record_save_failed` event: `UsageEvent.cs`, the Worker rule (`worker/events/dino.ts`, `lists.ts`), its test (`worker/events.test.mjs`), and its row in `docs/analytics/events.md` (checked: it matches the catalogue style and the slice's Analytics line), the privacy page and `STORE.md`.
+- The Debug hook is `record-state clips=fail-next-save` (no new command). The Maestro flow is `.maestro/dino/record-save-fails.yaml`.
+- Device runs: Android emulator flow `record-save-fails` PASS (2026-12-25, head `ebb566a60`, the expect-log lines seen). The iPhone simulator run (https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51826557543) never booted the simulator (a runner fault, no verdict); one retry is queued.
+
+## Review
+
+Cloud review, high, on PR #2553: 1 important finding (a dismissed leaving dialog deleted the take) and one small finding promoted (the "Keep the old one" and Dino's voice buttons were dead while a take was unsaved). Both fixed; the check pass was clean. A later one-line flow fix (a wrong book id) had its own clean check pass.
+
+#### Small review findings (not fixed)
+
+1. `RecordPage.cs`: with an unsaved take on a page that is not visible, only `shown` is counted, no outcome.
+2. `RecordPage.cs`: "Record again" over an unsaved take drops it with no `left_unsaved` count.
+3. `RecordSaveRulesTests.cs`: the "Keep the old one" test covers only the slot's Drop, not the page's count and file delete.
+
+#### For CLAUDE.md
+
+A two-choice system dialog returns false when dismissed (Esc, the system back), so the choice that deletes something must be the accept button, never the cancel one.
+
+#### For README.md
+
+None.
+
 ## Not yet verified
 
-- The App code (`RecordPage.cs`) and the new Maestro flow `.maestro/dino/record-save-fails.yaml` were not built or run: the MAUI head and the device runs are not available in a cloud session.
-- The Worker rule for `record_save_failed` must be deployed before an app version sends the event.
-- The Debug hook is `record-state clips=fail-next-save` (no new command, so `DinoTestCommands.cs` is untouched).
+- [session] The iPhone simulator run of the flow `record-save-fails`: the first run never booted the simulator (runner fault, no verdict); one retry is queued.
+- [phone] The Windows head: Esc on the leaving dialog was not run.
+- [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow.
+- [cloud] The Worker rule for `record_save_failed` goes live with the Worker release; it must be live before an app version sends the event.
