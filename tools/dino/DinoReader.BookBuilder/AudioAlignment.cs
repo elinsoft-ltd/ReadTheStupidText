@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using DinoReader.Core;
 
 namespace DinoReader.BookBuilder;
@@ -35,6 +34,11 @@ internal sealed record AudioCheckResult(int Checked, List<string> Problems, List
 internal static class AudioAlignment
 {
     private const string AudioFolder = "audio";
+    private const string LangField = "lang";
+    private const string KindField = "kind";
+    private const string SayField = "say";
+    private const string HashField = "hash";
+    private const string ClipField = "clip";
 
     /// <summary>
     /// Checks the named books (all with an audio folder when none is named). Prints one line per problem, naming the book and language, and returns 1 when there is any.
@@ -196,14 +200,21 @@ internal static class AudioAlignment
     internal static IReadOnlyDictionary<string, string> SpokenSaysIn(string castPath, string language)
     {
         var says = new Dictionary<string, string>();
-        if (!File.Exists(castPath) || JsonNode.Parse(File.ReadAllText(castPath))?["spoken"] is not JsonArray entries)
+        if (!File.Exists(castPath))
         {
             return says;
         }
 
-        foreach (JsonNode? entry in entries)
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(castPath));
+        if (!document.RootElement.TryGetProperty(PremadeAudio.SpokenKey, out JsonElement entries) || entries.ValueKind != JsonValueKind.Array)
         {
-            if (entry?["lang"]?.GetValue<string>() == language && entry["kind"]?.GetValue<string>() is { } kind && entry["say"]?.GetValue<string>() is { } say)
+            return says;
+        }
+
+        // A field that is not a string is skipped, never thrown on: build-audio's cast check is where a malformed cast is refused.
+        foreach (JsonElement entry in entries.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object))
+        {
+            if (StringOf(entry, LangField) == language && StringOf(entry, KindField) is { } kind && StringOf(entry, SayField) is { } say)
             {
                 says[kind] = say.Normalize(NormalizationForm.FormC).Trim();
             }
@@ -216,7 +227,7 @@ internal static class AudioAlignment
     internal static IReadOnlyDictionary<string, ManifestSpoken>? ReadSpoken(string json)
     {
         using JsonDocument document = JsonDocument.Parse(json);
-        if (!document.RootElement.TryGetProperty("spoken", out JsonElement section) || section.ValueKind != JsonValueKind.Object)
+        if (!document.RootElement.TryGetProperty(PremadeAudio.SpokenKey, out JsonElement section) || section.ValueKind != JsonValueKind.Object)
         {
             return null;
         }
@@ -224,7 +235,7 @@ internal static class AudioAlignment
         var spoken = new Dictionary<string, ManifestSpoken>();
         foreach (JsonProperty entry in section.EnumerateObject().Where(e => e.Value.ValueKind == JsonValueKind.Object))
         {
-            spoken[entry.Name] = new ManifestSpoken(entry.Name, StringOf(entry.Value, "hash")?.ToLowerInvariant() ?? "", StringOf(entry.Value, "clip"), StringOf(entry.Value, "say"));
+            spoken[entry.Name] = new ManifestSpoken(entry.Name, StringOf(entry.Value, HashField)?.ToLowerInvariant() ?? "", StringOf(entry.Value, ClipField), StringOf(entry.Value, SayField));
         }
 
         return spoken;
