@@ -88,8 +88,9 @@ jobs:
         run: |
           echo "::notice::git-version=$(git --version)"
           set +e
-          out=$(git merge-tree --write-tree --name-only --no-messages -z 9e2fe78df^1 9e2fe78df^2 | tr '\0' ' ')
-          echo "::notice::merge-tree-exit=${PIPESTATUS[0]}"
+          git merge-tree --write-tree --name-only --no-messages -z 9e2fe78df^1 9e2fe78df^2 > "$RUNNER_TEMP/mt.bin"
+          echo "::notice::merge-tree-exit=$?"
+          out=$(tr '\0' ' ' < "$RUNNER_TEMP/mt.bin")
           echo "::notice::merge-tree-result=$out"
 
       # Slice 734 part C: the files changed since `test` and `test-windows` last passed on this pull request (changed-since-pass.mjs), not the whole pull request, are what the list is asked about.
