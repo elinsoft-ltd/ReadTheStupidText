@@ -704,6 +704,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 726 | A changed tools or flow file runs only the test groups that read it | built, merged #2462, #2464, #2466, #2474, #2467 (184423538, 2026-12-24); test tooling only, no device check | #2462, #2464, #2466, #2474, #2467 | | [726](../slices/726-changed-tools-file-runs-only-tests-that-read-it.md) |
 | 715 | Helper board reports under `agent-<id>` are refused on a slice card | built and verified 2026-12-24: agent-progress-board #321 (a11cbf4), record #2478 (062c69b); non-orchestrator text and `--key` rule covered by unit tests only | [#321](https://github.com/ashkansirous/agent-progress-board/pull/321), #2478 | | [715](../slices/715-helper-board-reports-refused-on-a-slice-card.md) |
 | 734 | GitHub checks run only when the change can affect what they check | built, merged #2519 (462e48073), #2507 (70cac686f), #2522 (457549f3d) (2026-12-25); checks in unverified.md | #2507, #2515, #2519, #2522 | | [734](../slices/734-checks-run-only-when-affected.md) |
+| 742 | GitHub's job picker counts an earlier pass by the same rule as the merge check | built, merged #2567 (30dd48f3b, 2026-12-25); what GitHub runs on later pushes is in unverified.md | #2567 | | [742](../slices/742-github-job-picker-same-rule-as-the-merge-check.md) |
 
 ## Batch ordering notes
 

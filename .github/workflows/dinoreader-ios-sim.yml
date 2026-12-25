@@ -317,6 +317,11 @@ jobs:
           echo "::error::setup-java failed after 3 tries"
           exit 1
 
+      # Slice 728 B2: Maestro needs only Java, so it installs here while the Mac is quiet, before the restore, the build and the boot.
+      - name: Install Maestro
+        timeout-minutes: 12   # Slice 733 B3: 3 tries x 150 s (slowest seen 74 s) + waits 60 s + the release zip 150 s = 11 min
+        run: bash .github/scripts/ios-sim-install-maestro.sh
+
       # A test-only Debug build must clear the live remote config minVersion gate: the csproj default 1.0 is below it,
       # so the app opened the "Dino needs an update" page (run 43639865693). Same property form as dinoreader-ios.yml.
       # Slice 672: release_spans builds Release with the main-thread spans (DinoStallSpans); a Release build has no test hooks, so it goes with ios-release-stall-spans.yaml only.
@@ -433,13 +438,6 @@ jobs:
           fi
           # Only a log line (also before each Duo flow): this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
           echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
-
-      - name: Show the booted device type and runtime
-        run: xcrun simctl list devices booted
-
-      - name: Install Maestro
-        timeout-minutes: 12   # Slice 733 B3: 3 tries x 150 s (slowest seen 74 s) + waits 60 s + the release zip 150 s = 11 min
-        run: bash .github/scripts/ios-sim-install-maestro.sh
 
       - name: Install the app
         run: |
