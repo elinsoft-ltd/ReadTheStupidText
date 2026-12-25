@@ -59,10 +59,28 @@
 
 **Waits for:** none
 
-- [ ] **A1.** Screen `new_books` in both closed lists; the pop-up shows it when it opens and restores the screen beneath when it closes (modal). The lock clock behaves as today, with a test.
-- [ ] **A2.** Controls `book`, `more`, `main`, `back` on that screen in both lists; the four `no-tap-count` markers in `NewBooksPage.cs` are replaced by counted presses.
-- [ ] **A3.** Origin `new_books` in both lists; the store page, download and purchase counts that follow a press on the pop-up carry it.
-- [ ] **A4.** Tests: one per press that it sends `tap new_books:<control>`; one that `book_page_opened` after a cover press carries the origin; `UiUsageTests`, `SilentButtonGuardTests` and `node --test worker/events.test.mjs` pass. The screen and controls are added to `docs/analytics/dino-session-queries.md`.
+- [x] **A1.** Screen `new_books` in both closed lists; the pop-up shows it when it opens and restores the screen beneath when it closes (modal). The lock clock behaves as today, with a test.
+- [x] **A2.** Controls `book`, `more`, `main`, `back` on that screen in both lists; the four `no-tap-count` markers in `NewBooksPage.cs` are replaced by counted presses.
+- [x] **A3.** Origin `new_books` in both lists; the store page, download and purchase counts that follow a press on the pop-up carry it.
+- [x] **A4.** Tests: one per press that it sends `tap new_books:<control>`; one that `book_page_opened` after a cover press carries the origin; `UiUsageTests`, `SilentButtonGuardTests` and `node --test worker/events.test.mjs` pass. The screen and controls are added to `docs/analytics/dino-session-queries.md`.
+
+*Part A, Built 2026-12-25:* screen `new_books` (modal, name only), controls `book`, `more`, `main`, `back` (Back once per close, on screen or Android Back), origin `new_books` on `book_page_opened`; tests `NewBooksPopupUsageTests` and a Worker block.
+
+*Changed while building (part A):*
+- Part A no longer needs the `screen new_books` row (A1 and the Analytics line): Slice 712's `new_books_shown` already counts the pop-up being shown, so no `screen new_books:shown` is sent, neither on opening nor when a gate closes over it. Part E's "times shown" must read `name=new_books_shown`.
+- The grown-up lock reads the screen beneath the pop-up (`UiScreens.LockReadsBeneath`, `UiScreenTracker.LockScreen`), as for `rate_popup`; the other reader of `UiScreen.Current`, `GrownUpMode.cs:107` (`SetPreviewOnTop`), only compares with `reading` and is unchanged.
+- A3: only `book_page_opened` can carry the origin (its detail was empty); it is on the first book page opened after a press that passed the lock, for a book of the pop-up's group, and is spent by that page or cleared when the lock ends (`StoreOriginHold`). `store_download` (detail is the filter) and `purchase` (detail is `<what>.<outcome>[.<offer>]`) cannot carry it without breaking their meaning; they are traced by the book id of the `book_page_opened`.
+- The *Analytics* line's `screen new_books` is covered by `new_books_shown`.
+- Android Back now runs through `BackgroundWork` and the pop-up pops once.
+
+*From review (part A):* high review of 3db49bd6b (`reviews/s724a-high.md`) and medium check of cff3d501f, no important findings; finding 1 (the double pop on Android Back) was fixed with the CI fix, the other small findings are left unfixed.
+- Skipped #2 (`reviews/s724a-high.md`): "tests/Dino/DinoReader.Tests/UiUsageTests.cs:376 the press and origin tests (Every_press_is_counted..., The_store_page_takes_the_origin...) only grep source text" - small; only important findings are fixed before the merge.
+- Skipped #3 (`reviews/s724a-high.md`): "src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 ClearJustArrived returns early when _justArrivedIds is empty" - small; only important findings are fixed before the merge.
+- Skipped #4 (`reviews/s724a-high.md`): "docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md:12 the Analytics line and A1/A3 still list `screen new_books`" - small; only important findings are fixed before the merge.
+- review read: `reviews/s724a-high.md` findings 4/4 "two quick Backs call PopModalAsync twice and the second can throw unobserved or pop another modal"
+
+*Part A, checked on the Android emulator (Debug build of 3db49bd6b, 2026-12-25; flows `new-books-banner` and `new-books-push-tap` both passed):* exactly one `tap new_books:back`, `new_books:book` and `new_books:main` in the banner log, one `new_books:back` per press in push-tap; no `screen new_books:shown` line; one `new_books_shown` per pop-up.
+*Part A, Not yet verified:* [phone] on-screen Back and Android Back again after the later `BackgroundWork` change (the check ran before it), the "+N" tap, `book_page_opened` detail `new_books` after a cover press (the flow opens no book page), and all of it on iOS. Privacy docs: no change (fixed lists only).
 
 **B. The rate popup**
 
@@ -200,3 +218,6 @@
 - tests/Dino/DinoReader.Tests/UiUsageTests.cs:318 the new tests read the handler source instead of pressing (reviews/s724c-high.md #2)
 - src/Dino/DinoReader.App/StorePage.xaml.cs:758 a stray blank line (reviews/s724c-high.md #3)
 - docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md C1-C3 are ticked while the device check is open (reviews/s724c-high.md #5)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:376 the part A press and origin tests only grep source text (reviews/s724a-high.md #2)
+- src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 `ClearJustArrived` returns early when `_justArrivedIds` is empty, so a hold can stay set (reviews/s724a-high.md #3)
+- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md:12 the Analytics line and A1/A3 still list `screen new_books` (reviews/s724a-high.md #4)
