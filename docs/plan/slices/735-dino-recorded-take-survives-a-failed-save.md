@@ -56,6 +56,8 @@ Fixed finding #3 (s735-check-local.md): src/Dino/DinoReader.App/RecordPage.cs, s
 
 ## Review
 
+third review: redesign of the waiting take (RecordPage.cs, RecordViews.cs, RecordSaveRules.cs), replaces s735-check-local.md
+
 Cloud review, high, on PR #2553: 1 important finding (a dismissed leaving dialog deleted the take) and one small finding promoted (the "Keep the old one" and Dino's voice buttons were dead while a take was unsaved). Both fixed; the check pass was clean. A later one-line flow fix (a wrong book id) had its own clean check pass.
 
 #### Small review findings (not fixed)
@@ -63,6 +65,8 @@ Cloud review, high, on PR #2553: 1 important finding (a dismissed leaving dialog
 1. `RecordPage.cs`: with an unsaved take on a page that is not visible, only `shown` is counted, no outcome.
 2. `RecordPage.cs`: "Record again" over an unsaved take drops it with no `left_unsaved` count.
 3. `RecordSaveRulesTests.cs`: the "Keep the old one" test covers only the slot's Drop, not the page's count and file delete.
+4. `RecordPage.cs`: Undo of "Use Dino's voice" drops a held new take on another line and leaves its temp file (older than this slice; needs record, stop and Undo within 4 seconds).
+5. `RecordPage.cs`: the edge swipe can turn on again if the page redraws while a save is in flight. The other redesign-review notes are in `s735-check-redesign.md`.
 
 #### For CLAUDE.md
 
