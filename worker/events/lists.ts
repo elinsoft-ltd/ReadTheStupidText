@@ -48,6 +48,8 @@ export const INTRO_ENDS = ["finished", "skipped_all"] as const;
 // Slice 692: `notify_ask`, "<where>:<answer>": where the new-book news page was answered and what the grown-up chose (the app's UsageDetail Notify* constants; a test keeps the lists the same).
 export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
 export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
+// Slice 712: `new_books_shown` detail, where the pop-up came from (the app's UsageDetail NewBooksFrom* constants; a test keeps the lists the same).
+export const NEW_BOOKS_SOURCES = ["start", "notification"] as const;
 // Slice 486: `record_line`, "<line>:<action>": the book's name and ending steps of the Record screen; and `spoken_line`, "<line>:<voice>": whose voice said each in a read (the app's UsageDetail Line* and Voice* constants; a test keeps the lists the same).
 export const RECORD_LINES = ["title", "ending"] as const;
 export const RECORD_LINE_ACTIONS = ["shown", "record", "stop", "record_again", "play", "play_old", "keep_old", "next", "skip", "done", "back", "use_dino", "undo", "recorded"] as const;

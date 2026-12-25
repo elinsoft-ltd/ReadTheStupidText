@@ -28,6 +28,12 @@ public static class UsageEventName
 
     /// <summary>Slice 692: a grown-up's answer to the new-book news page, detail <see cref="UsageDetail.NotifyAsk"/>.</summary>
     public const string NotifyAsk = "notify_ask";
+
+    /// <summary>Slice 712: the new-books pop-up was put on screen; <c>count</c> is how many books it held, detail <see cref="UsageDetail.NewBooksFromStart"/> or <see cref="UsageDetail.NewBooksFromNotification"/>.</summary>
+    public const string NewBooksShown = "new_books_shown";
+
+    /// <summary>Slice 712: a new-books notification was tapped (no detail).</summary>
+    public const string NewBooksNotificationOpened = "new_books_notification_opened";
     public const string StoryLanguagesSet = "story_languages_set";
     public const string StoryLanguageAdded = "story_language_added";
     public const string StoryLanguageSwitched = "story_language_switched";
@@ -264,6 +270,10 @@ public static class UsageDetail
 
     /// <summary>The detail of a <c>notify_ask</c> count (Slice 692): <c>&lt;where&gt;:&lt;answer&gt;</c>, like <c>unlock:yes_blocked</c>.</summary>
     public static string NotifyAsk(bool onboarding, string answer) => string.Concat(onboarding ? NotifyWhereOnboarding : NotifyWhereUnlock, WaitSeparator, answer);
+
+    /// <summary>Slice 712: where a <c>new_books_shown</c> pop-up came from (its detail): the cold start, or a tapped notification.</summary>
+    public const string NewBooksFromStart = "start";
+    public const string NewBooksFromNotification = "notification";
 
     /// <summary>The answer a Yes counts as, from what the switch shows afterwards.</summary>
     public static string NotifyYesAnswer(PushSwitchState state) => state == PushSwitchState.BlockedByPhone ? NotifyYesBlocked : NotifyYesAllowed;
