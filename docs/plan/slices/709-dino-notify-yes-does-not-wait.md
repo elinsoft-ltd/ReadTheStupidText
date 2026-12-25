@@ -78,6 +78,7 @@ Seen in Ninjalog, 2026-12-22 (`dino_usage`, session `082f9f2f0af0d2b5a4a2dc610b1
 - D:\ReadTheStupidText-worktrees\reviews\s709-check.md (0 findings)
 - D:\ReadTheStupidText-worktrees\reviews\s709-check-2.md (2 small; finding 1 fixed, finding 2 listed)
 - D:\ReadTheStupidText-worktrees\reviews\s709-check-3.md (0 findings)
+- D:\ReadTheStupidText-worktrees\reviews\s709-check-4.md (0 findings; the second merge of main, a clean merge)
 
 #### Small review findings (not fixed)
 
