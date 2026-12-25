@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 633 | Small tooling and cleanup follow-ups (collected) | planned: open items 4 (csproj comment), 8-17, 19, 20 (test scripts, workflows and flows; checked 2026-12-23, none of them built); items 1, 2, 3, 5, 6, 18 done, 7 moved out | #1982, #1986, #2468 | | [633](docs/plan/slices/633-small-tooling-and-cleanup-followups.md) |
 | 686 | Night 2026-12-18-0330 follow-ups: title-language cap of 20, owner native-read lines, render_all --langs, Alexa models in the book ship step, shelf flow, skip-ci not live, flake (11 items) | in progress: items 1-9 and 11 merged as PR #2314 (2026-12-22); open item 10 only (`read-aloud-card-pause` fails to open the notification shade on the emulator, third failure 2026-12-23; no PR open) | #2314 | | [slice](docs/plan/slices/686-night-2026-12-18-0330-follow-ups.md) |
 | 733 | Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step | in progress: parts A (#2496), B (#2499), D (#2506), E (#2509) merged 2026-12-24/25; left: part C (setup actions) and part F (store shot retries); A2 waits for a real release | #2496, #2499, #2506, #2509, #2514 | | [733](docs/plan/slices/733-mac-jobs-retry-every-step.md) |
+| 742 | GitHub's job picker counts an earlier pass by the same rule as the merge check | planned (new 2026-12-25, passed on by ClaudeSkills Slice 588; no outside waits) | | | [742](docs/plan/slices/742-github-job-picker-same-rule-as-the-merge-check.md) |
 
 ### Dino Reader
 
