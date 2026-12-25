@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-24, merged as PR #2498 (381cba6e7); the dry run of the push is not yet verified.*
 
 **Untried:** none
 

@@ -1,7 +1,7 @@
 ### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
 **Product:** Shared
 
-*Planned (new 2026-12-24, owner ask). Part A can start now; parts B to F start after PR #2460 merges (that PR only, not the rest of Slice 444: it edits `dinoreader-ios-sim.yml` and `store-screenshots.yml`).*
+*In progress (planned 2026-12-24, owner ask): parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; parts C and F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.*
 
 **Owner (2026-12-24):** "we should add the retry for all the steps. not just these 2. mac resource is not availble and is hard to get. we need to be resilience".
 
@@ -121,13 +121,7 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 *From review:* every important finding was fixed; the small ones are under the next heading.
 
 #### Small review findings (not fixed)
-- High review finding 6: `ios-sim-install-maestro.sh:21` the fallback `bash '$0' --from-zip` re-runs the script tail (`GITHUB_PATH` append, `maestro --version`) and the parent runs it again; the checksum line format (`grep ' [*]?maestro\.zip$' | shasum -c -`) and the 150 s limit for the 349 MB release zip plus unzip were not shown on a Mac.
-- Check pass finding 1: `.github/scripts/retry.mjs:111` the `::error::<label> failed after <n> tries` line is also printed for a `--cause none` call, so a best-effort upload that the step turns into `exit 0` or `|| true` leaves a red error annotation on a green job; should be `::warning::` when `options.cause === 'none'`.
-- Check pass finding 2: `.github/workflows/dinoreader-ios-sim.yml:62` the comment says the step caps (build 45 + boot 10 + warm-up 20 + flow 200 = 275) fit inside the job, but the boot cap is now 22 and the book fetch 41, so the sum is about 287 (332 with release_spans) and can pass the 330/360 job limit in a run where every retry is used; update the comment and the arithmetic.
-- Extra check finding 1: `docs/plan/slices/733-mac-jobs-retry-every-step.md:87` the `third review:` line renders as part of the B4 item (no bullet or blank line); kept as is on purpose.
-- Merge check finding 1: `.github/scripts/ios-sim-install-maestro.sh:27` `--from-zip` should exit after `install_from_zip` (the same fallback as high review finding 6).
-- Merge check finding 2: `.github/workflows/dinoreader-ios-sim.yml:359` `duo_upload` passes `--cause none` although a failed upload fails the run, so a GitHub upload outage there writes no outside-cause marker.
-- Merge check finding 3: `.github/scripts/retry.mjs:59` the child runs detached and the helper forwards no SIGTERM/SIGINT, so a cancelled job may leave the child group running.
+- 7 lines, moved to docs/plan/small-findings.md (the small findings of parts A and E under their *From review* notes are copied there too).
 
 **Not yet verified:**
 - `[cloud]` a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.
@@ -154,13 +148,11 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 **Review (part D):** cloud review, high, on 73474a80c (0 important), file `s733d-high.md`.
 
 *Small review findings (not fixed), part D:*
-- Finding 1: `.github/scripts/mac-preflight.test.mjs:75` the test 'the real marker line goes to GITHUB_ENV on failure only' cannot fail on what it names: it runs an unknown job (exit 2), checks no file was written and greps the source for `OUTSIDE_CAUSE_LINE`; the default `writeMarker` (`mac-preflight.mjs:82`) is never run. Should run `preflight()` with a fetch that answers 503 and `GITHUB_ENV` set, then read the file.
-- Finding 2: `.github/scripts/mac-preflight.mjs:22` the 'Cloudflare (book store)' probe asks only the Worker; the book fetch also runs `wrangler r2 object get --remote` against the Cloudflare API, which is never probed, so an outage there passes the preflight and then costs a Mac.
-- Finding 3: `.github/scripts/mac-preflight.mjs:19` the Java probe is the fixed `aka.ms` redirect for microsoft-jdk-21 macOS aarch64, not the URL `setup-java` resolves from its manifest (same vendor, not the same URL). From the review sandbox the proxy blocked aka.ms, Maestro, Homebrew, the Worker and the .NET hosts, so it could not check them.
+- 3 lines, moved to docs/plan/small-findings.md.
 
 *Checked on the owner's PC (2026-12-25):* the script was run on the owner's PC (Windows) for `ios`, `sim` and `shots` and every service answered (all nine URLs HEAD 200). So finding 3's "could not check" is settled from the PC, not yet from a GitHub runner.
 
-*For CLAUDE.md:* in `.github/CLAUDE.md`: each Mac workflow has a `preflight` job on `ubuntu-latest` (`mac-preflight.mjs`) that lists the services its Mac job uses; a new service in a Mac job goes on that list.
+*For CLAUDE.md (lifted 2026-12-25):* in `.github/CLAUDE.md`: each Mac workflow has a `preflight` job on `ubuntu-latest` (`mac-preflight.mjs`) that lists the services its Mac job uses; a new service in a Mac job goes on that list.
 
 *For README.md:* nothing; no user-facing change.
 
