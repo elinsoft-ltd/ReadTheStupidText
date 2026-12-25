@@ -73,13 +73,15 @@
 **Touches, part B:** `tests/Dino/DinoReader.Tests/**` (the tests of its C# fixes), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** Spoken-line spelling (Slice 688):
+- [x] **B1.** Spoken-line spelling (Slice 688):
   - `AudioAlignment.cs:191` the cast path is rebuilt as `<audio folder>/../../audio-cast.json` (reviews/s688-high.md #2), with magic strings where constants exist (#4)
   - `AudioAlignment.cs:206` `SpokenSaysIn` throws on a non-string `say` (#3)
   - `test_premade_audio.py:289` the variants test does not test its name (#5)
   - `docs/plan/slices/688-dino-spoken-piece-reading-spelling.md:30` the "fail on main" line was unchecked, since confirmed on `origin/main` (#6; nothing to build)
   - `AudioCoverage.cs:102` an empty-string manifest `say` is reported stale (reviews/s688-medium.md #1)
-- [ ] **B2.** Inside pictures (Slice 693):
+  - Built (2026-12-22): #3, #4, #5 and the empty `say` are fixed. #2 stays: `ProblemsOf` builds that folder from the same `book.Dir` as `<book>/audio/<lang>`, so no production caller can get another cast file. #6 had nothing to build.
+  - Tests for #3 and the empty `say` are in `AudioAlignmentTests.cs`; both failed with the fix reverted.
+- [x] **B2.** Inside pictures (Slice 693):
   - `publish-store-books.mjs:279` `putMissingInside` never replaces an existing bucket picture, so a same-version book with a redrawn page 1-3 keeps the old one (reviews/s693-medium.md #1)
   - `prepare-story-pictures.ps1:75` the `continue` branch of `Save-InsideAvailable` is dead; every normal run re-encodes pages 1-3 (same file, #5)
   - `publish-store-books.mjs:311` a persistent 401/403/429/5xx from the live check counts as "present" with a warning only (reviews/s693-medium-2.md #1)
@@ -88,7 +90,38 @@
   - `publish-store-books.mjs:273` `insideExists` defaults to `packageExists`, so a caller passing none re-puts every picture (#4)
   - `publish-store-books.test.mjs:438` no test pins main's order (a dry run sends no HEAD request or put) (#5)
   - `tools-selftests.yml:91` `inside/` is missing from the picture-only exemption (reviews/dino-content-6-high.md #1)
-- [ ] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1).
+  - Closed, s693-medium #1 stays: a redrawn page changes the book's content hash, so the book is built as a higher version and all three inside pictures are uploaded again.
+  - Closed, s693-medium #5 stays: the `continue` is reached only by a book of fewer than 3 pages, and re-encoding on every run keeps the small copies current (the script's comments now say so).
+  - Closed, s693-medium-2 #2 stays: the Worker on `main` has `heldInside` (Slice 648 A3), and a repeated put of the same bytes would be harmless.
+  - Fixed: a live check where no request gets 200 or 404 now fails the run, every picture is tried and each failure named, `insideExists` defaults to "there", a test pins that a dry run makes no request, and `inside/` is exempt.
+  - Rechecked 2026-12-25 after merging `main`: every line above still applies as written. The refused live check now sits in `uploadGated` (Slice 711 part B), so in a `--by-book` run it is reported per book: that book is named as failed and still goes up. The `inside/` exemption moved to the `moved.txt` line of Slice 734 part C.
+- [x] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1). Fixed: reworded. Rechecked 2026-12-25 against the page of PR #2521 (Slice 737 item 6): that text and its date, 25 December 2026, are kept, and only this clause differs from it.
+
+*Built (part B):* in PR #2375 (part B of 704), on `feat/s704b` with `main` merged in (c086061b7).
+
+**Analytics:** none: no user-visible behaviour changes (a privacy-page sentence reworded).
+
+## Review
+
+`D:/ReadTheStupidText-worktrees/reviews/704b-high.md` (level high): 0 important, 5 small, none fixed.
+
+`D:/ReadTheStupidText-worktrees/reviews/704b-check.md` (level medium, after the merge of `main`): 0 important, 1 small, not fixed.
+
+*From review (part B):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/704b-high.md` findings 5/5 "A publish run still passes green when only some inside-picture requests are refused"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/704b-check.md` findings 1/1 "The new B3 test reads site/dino/privacy.html"
+
+#### Small review findings (not fixed)
+- `.github/scripts/publish-store-books.mjs:346` a publish run still passes when only some inside-picture requests are refused; the fix covers the all-refused case only (reviews/704b-high.md #1)
+- `tools/dino/DinoReader.BookBuilder/BookHash.cs:34` `inside/` is not part of the content hash, so the reason given above for closing s693-medium #1 has a gap: a change to only `inside/` gets no new version (reviews/704b-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:217` `check-audio` now passes a cast whose `spoken` entry has a non-string `say`, `kind` or `lang` (reviews/704b-high.md #3)
+- `.github/scripts/publish-store-books.test.mjs:567` the B3 test pins the privacy page wording, but a change under `site/` does not run it (reviews/704b-high.md #4)
+- `site/dino/privacy.html:89` the reworded sentence says the answer count is "described next", but another item comes first (reviews/704b-high.md #5)
+- `.github/scripts/publish-store-books.test.mjs:563` neither `test-map.json` nor `release-scripts.yml` runs the B3 test when `privacy.html` changes; the same gap as 704b-high.md #4 (reviews/704b-check.md #1)
+
+#### Not yet verified
+- [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
+- [chrome] The privacy page wording is live only after the next site deploy.
 
 **C. Scripted device checks**
 **Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)

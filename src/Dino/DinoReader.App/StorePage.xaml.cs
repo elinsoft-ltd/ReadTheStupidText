@@ -78,7 +78,10 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public double EdgeThickness => _justArrived ? JustArrivedEdgeThickness : 0;
 
 	/// <summary>The title in the app language (Slice 159): the listing's <c>titles</c>, else the shipped-titles table, else the listing's own title.</summary>
-	public string Title => ShippedTitles.ShownInStore(Item, LanguageChoice.Current());
+	public string Title => ShippedTitles.ShownInStore(Item, StoryLanguages.ShopContentLanguage()); // Slice 698 A1: book content follows the story language, app text stays in the app language
+
+	/// <summary>Slice 698 A3: a right-to-left title (and the pill under it) aligns to the right edge of its card; the card itself never mirrors.</summary>
+	public bool TitleAlignsEnd => ShopStoryLanguage.AlignsEnd(Title);
 
 	/// <summary>Titles in Farsi and Arabic are set in Vazirmatn and run right to left, as the mock's Farsi row does.</summary>
 	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
@@ -87,7 +90,7 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public string Detail => StoreText.Detail(Item);
 
 	/// <summary>The sub-line under the title: the credit line in the app language (Slice 192: <c>creditsByLanguage</c>, else <c>credits</c>), or the language in its own name when the story has none.</summary>
-	public string Credits => Item.CreditsIn(LanguageChoice.Current()) ?? StoreText.Language(Item);
+	public string Credits => Item.CreditsIn(StoryLanguages.ShopContentLanguage()) ?? StoreText.Language(Item);
 
 	/// <summary>The tag badges above the title (Slice 260): at most two, in list order; none for an untagged book or an older Worker.</summary>
 	public IReadOnlyList<StoreTag> Badges => Item.Badges;
@@ -497,6 +500,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		if (Handler is null)
 		{
 			_onScreen = false;
+			StoryLanguages.PickChanged -= OnStoryPickChanged; // Slice 698 A4: a destroyed page must not stay subscribed
 			ClearOnScreen();
 			_client.Sales.Purchases.Changed -= OnPurchasesChanged;
 		}
@@ -521,6 +525,38 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private bool _onScreen;
 	private bool _purchasesChangedWhileHidden;
+
+	private static readonly ShopStoryLanguage.Counted ShopLanguageCounted = new(); // Slice 698 A5: once per language per app run
+
+	// Slice 698 A4: the story language changed (here, on the shelf or in a preview): the shop's titles, credits and text are drawn again on the UI thread, through the caches keyed on the story language.
+	private void OnStoryPickChanged(string language) => MainThread.BeginInvokeOnMainThread(RedrawForStoryLanguage);
+
+	private void RedrawForStoryLanguage()
+	{
+		if (Handler is null || !_onScreen)
+		{
+			return; // Slice 698 A5: a hidden shop neither redraws nor counts; the next AppearingAsync does both
+		}
+
+		CountShopStoryLanguage();
+		RenderHome();
+		RenderAllBooksIfOpen();
+		if (_bookOpen && _bookRow is { } row)
+		{
+			FillBookHeader(row);
+			RefreshBookPage();
+		}
+	}
+
+	// Slice 698 A5: `store_story_language`, when the shop shows a story language other than the app language; once per language per run, never about a book.
+	private void CountShopStoryLanguage()
+	{
+		string shown = ShopStoryLanguage.ContentLanguage(StoryLanguages.Pick(), LanguageChoice.Current());
+		if (ShopLanguageCounted.ShouldCount(shown, LanguageChoice.Current(), _onScreen))
+		{
+			_usage.RecordGeneral(DinoReader.Core.UsageEventName.StoreStoryLanguage, shown);
+		}
+	}
 
 	private async Task ReplanRowsAsync()
 	{
@@ -784,6 +820,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		_onScreenStore = this;
 		_client.Sales.Purchases.Changed -= OnPurchasesChanged; // never twice, whatever the host raises
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
+		StoryLanguages.PickChanged -= OnStoryPickChanged; // never twice
+		StoryLanguages.PickChanged += OnStoryPickChanged;
+		CountShopStoryLanguage();
 		AcceptNewBooksHandOff(); // Slice 470
 		RenderStore();
 		ShowPlansIfRequested(); // Slice 621

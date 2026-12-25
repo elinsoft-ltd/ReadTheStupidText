@@ -127,6 +127,9 @@ A count is a name plus a few values from fixed lists:
   was (from a fixed list) and how long the panel showed as a coarse bucket, with no text and no
   language.
 
+- `store_story_language` (Dino): that the store showed its books in a story language other than the app's, and which
+  language (from the fixed list of languages), once per language each time the app runs; no book and no text.
+
 Every count also carries the app version, the platform and the UTC date (no time of day).
 Counts never contain the text you read, file names, scanned images, names, or any install,
 device, account or advertising identifier, so they cannot be put together into a history of
