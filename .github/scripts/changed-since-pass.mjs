@@ -112,15 +112,17 @@ export function pathsRun(paths, file) {
     return run;
 }
 
-/** Pure: the `on.pull_request.paths` list of a workflow (single-quoted items under the 4-space `paths:` key). */
+/** Pure: the `on.pull_request.paths` list of a workflow (single-quoted items under the 4-space `paths:` key; blank and comment lines are skipped like the parity test; any other unreadable line gives []). */
 export function readPullRequestPaths(text) {
     const lines = text.split(/\r?\n/);
     const start = lines.findIndex((line) => line === '    paths:');
     if (start < 0) return [];
     const paths = [];
     for (const line of lines.slice(start + 1)) {
-        const item = /^ {6}- '(.+)'\s*$/.exec(line);
-        if (!item) break;
+        if (/^\s*(#.*)?$/.test(line)) continue;
+        if (/^ {0,5}\S/.test(line)) break; // the next key: the list is over
+        const item = /^ {6}- '([^']+)'\s*(#.*)?$/.exec(line);
+        if (!item) return []; // a line we cannot read inside the list: no list, so the build runs (never a partial list)
         paths.push(item[1]);
     }
     return paths;

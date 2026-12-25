@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import {
@@ -147,4 +147,30 @@ test('filesSincePass: a commit that is gone (force-push) prints everything', asy
     const apiGet = async (path) => (path.includes('/jobs') ? { jobs: [job('build', 'success')] } : { workflow_runs: [run(2, 2)] });
     const result = await filesSincePass({ workflow: 'x.yml', job: 'build', env, git: () => { throw new Error('bad object'); }, apiGet });
     assert.deepEqual(result.files, [EVERYTHING]);
+});
+
+test('readPullRequestPaths skips blank lines, comment lines and a trailing comment', () => {
+    const text = "on:\n  pull_request:\n    paths:\n      - 'a/**'\n\n      # note\n      - 'b/**' # why\n      - '!**/*.md'\n    branches: [main]\n";
+    assert.deepEqual(readPullRequestPaths(text), ['a/**', 'b/**', '!**/*.md']);
+});
+
+test('readPullRequestPaths gives no list (so the build runs) on an item it cannot read', () => {
+    for (const bad of ['      - "b/**"', '      - b/**', '      -   ']) {
+        assert.deepEqual(readPullRequestPaths(`    paths:\n      - 'a/**'\n${bad}\n      - 'c/**'\n`), []);
+    }
+});
+
+test('readPullRequestPaths reads every item of the real dinoreader-*.yml workflows', () => {
+    const dir = new URL('../workflows/', import.meta.url);
+    const files = ['dinoreader-android.yml', 'dinoreader-ios.yml', 'dinoreader-windows.yml'];
+    assert.equal(files.length, 3);
+    for (const f of files) {
+        const text = readFileSync(new URL(f, dir), 'utf8');
+        const lines = text.split(/\r?\n/);
+        const at = lines.findIndex((l) => l === '    paths:');
+        let count = 0;
+        for (const l of lines.slice(at + 1)) { if (/^ {0,5}\S/.test(l)) break; if (/^ {6}- /.test(l)) count++; }
+        assert.ok(count > 0, f);
+        assert.equal(readPullRequestPaths(text).length, count, f);
+    }
 });
