@@ -183,7 +183,7 @@ public static class StoreLayout
     public static StoreSizes SizesOf(double width, double height, bool windows, FoldScreen fold, FoldGutter? gutter = null)
     {
         StoreShape shape = ShapeOf(width, height, windows, fold);
-        return shape == StoreShape.TwoPane ? TwoPane(PanesOf(width, FoldLayout.ContentLeftInset(fold), gutter)) : SizesOf(shape, width);
+        return shape == StoreShape.TwoPane ? TwoPane(PanesOf(width, 0, gutter)) : SizesOf(shape, width);
     }
 
     /// <summary>The numbers of <paramref name="shape"/> in a window <paramref name="width"/> wide (only the tablet's All books columns follow the width; two panes are two equal halves here).</summary>
@@ -369,9 +369,8 @@ public static class StoreLayout
             return null;
         }
 
-        double inset = FoldLayout.ContentLeftInset(fold);
-        StorePanes panes = PanesOf(windowWidth, inset, gutter);
-        double leftEdge = inset + panes.Left;
+        StorePanes panes = PanesOf(windowWidth, 0, gutter);
+        double leftEdge = panes.Left;
         double rightX = leftEdge + panes.Line;
         return new BookPages(new PageRect(0, 0, leftEdge, windowHeight), new PageRect(rightX, 0, Math.Max(0, windowWidth - rightX), windowHeight));
     }

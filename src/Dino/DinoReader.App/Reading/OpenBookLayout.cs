@@ -43,9 +43,8 @@ public partial class ReadingPage
 	// The page kept: only the arrangement changes (the session, page and sentence are untouched), so a fold or unfold resumes on the same page.
 	private void ApplyOpenBook()
 	{
-		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10: content clears the Duo's island strip, the page colour runs under it
 		BookPages? book = _onboarding is null ? BookOf(_layoutSize.Width, _layoutSize.Height) : null;
-		Surface.SetSpread(book is { } pages ? FoldLayout.SpreadColumnsOf(pages, FoldLayout.ContentLeftInset(FoldState.Screen)) : null);
+		Surface.SetSpread(book is { } pages ? FoldLayout.SpreadColumnsOf(pages, 0) : null);
 		if (book == _book)
 		{
 			RearrangeOnResize();
@@ -98,7 +97,7 @@ public partial class ReadingPage
 		}
 
 		_bookArranged = (view, back);
-		Root.ColumnDefinitions = [new ColumnDefinition(new GridLength(Math.Max(1, pages.Right.X - FoldLayout.ContentLeftInset(FoldState.Screen)))), new ColumnDefinition(GridLength.Star)];
+		Root.ColumnDefinitions = [new ColumnDefinition(new GridLength(Math.Max(1, pages.Right.X))), new ColumnDefinition(GridLength.Star)];
 		bool spread = view == OpenBookView.WordsAcross;
 		ApplyPreviewDuo(pages);
 		PlaceBookControls(back, spread && !back);
@@ -170,7 +169,7 @@ public partial class ReadingPage
 		Surface.SetPreviewCover(duo);
 		ApplyPreviewPaneLine(duo);
 		Transport.Duo = duo;
-		_endSheet?.SetTwoPane(duo, duo && pages is { } book ? book.Right.X - FoldLayout.ContentLeftInset(FoldState.Screen) : 0);
+		_endSheet?.SetTwoPane(duo, duo && pages is { } book ? book.Right.X : 0);
 		if (_endSheet is not null && _previewFrame is null)
 		{
 			Grid.SetColumn(_endSheet, 0);

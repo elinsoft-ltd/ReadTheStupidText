@@ -322,7 +322,6 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
 	{
-		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // review 2 #3: the Duo's inset follows the fold state before the columns that read it live
 		if (_setup is not null && !Recording)
 		{
 			Render(); // a running recording is never rebuilt under the child's voice; it follows at the next render
@@ -332,7 +331,6 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
-		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10 (review 1 #7): content clears the Duo's island strip, the page colour runs under it
 		if (width > 0 && height > 0 && _setup is not null && (width != _windowSize.Width || height != _windowSize.Height))
 		{
 			_windowSize = new Size(width, height);
@@ -486,7 +484,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			_bookPicture = null;
 		}
 
-		_root.ColumnDefinitions = book is { } pages ? [new ColumnDefinition(new GridLength(Math.Max(1, pages.Right.X - FoldLayout.ContentLeftInset(FoldState.Screen)))), new ColumnDefinition(GridLength.Star)] : [];
+		_root.ColumnDefinitions = book is { } pages ? [new ColumnDefinition(new GridLength(Math.Max(1, pages.Right.X))), new ColumnDefinition(GridLength.Star)] : [];
 		int right = book is null ? 0 : 1;
 		Grid.SetColumn(_header, right);
 		Grid.SetColumn(_column, right);

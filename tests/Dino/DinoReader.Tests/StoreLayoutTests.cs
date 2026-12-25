@@ -193,8 +193,8 @@ public class StoreLayoutTests
     [Fact]
     public void Two_panes_are_the_sides_of_the_fold_with_a_one_pixel_line_between()
     {
-        // the Duo: no fold position known on iOS beyond the middle (a gutter of no width); the 40 pt island strip is the page's padding
-        StorePanes duo = StoreLayout.PanesOf(867, FoldLayout.DuoIslandStrip, new FoldGutter(433.5, 0));
+        // the Duo: no fold position known on iOS beyond the middle (a gutter of no width); PanesOf still takes a left inset
+        StorePanes duo = StoreLayout.PanesOf(867, 40, new FoldGutter(433.5, 0));
 
         Assert.Equal(1, duo.Line);
         Assert.Equal(867 - 40, duo.Total, 6);
@@ -309,10 +309,10 @@ public class StoreLayoutTests
     public void The_preview_pages_are_the_stores_panes_also_when_no_fold_position_is_known()
     {
         BookPages? halves = StoreLayout.PreviewPagesOf(800, 800, UltraInner, gutter: null); // a horizontal hinge reports no gutter: the Store draws equal halves, so does the preview
-        StorePanes panes = StoreLayout.PanesOf(800, FoldLayout.ContentLeftInset(UltraInner), null);
+        StorePanes panes = StoreLayout.PanesOf(800, 0, null);
 
         Assert.NotNull(halves);
-        Assert.Equal(FoldLayout.ContentLeftInset(UltraInner) + panes.Left + panes.Line, halves!.Value.Right.X, 3);
+        Assert.Equal(panes.Left + panes.Line, halves!.Value.Right.X, 3);
         Assert.Equal(panes.Right, halves.Value.Right.Width, 3);
         Assert.Null(StoreLayout.PreviewPagesOf(613, 867, Duo, null));
         Assert.Null(StoreLayout.PreviewPagesOf(1280, 800, FoldScreen.None, null));
