@@ -1,7 +1,7 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); parts D, E and F left. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (2026-12-25); parts E and F left. No outside waits.*
 
 The design copy is on `main`. Slice 709 (planned 2026-12-22, merged first, PR #2518) changes the same notifications page and controller: whichever of it and part C is built second keeps 709's rule, that after a yes the grown-up waits only for the phone's permission pop-up.
 
@@ -311,6 +311,7 @@ Recorded in `plan.md` *Outstanding work* (index pass, 2026-12-25); no slice yet.
 **Waits for:** A
 *Widened at the claim, 2026-12-25 (what D5 removes and the analytics need):* `src/Dino/DinoReader.Core/ShelfMenuTipRule.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/UiUsage.cs`, `src/Dino/DinoReader.App/StoryActions.cs`, `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/LockBar.cs`, `src/Dino/DinoReader.App/UiUsage.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/Platforms/**`, `worker/events/**`, `worker/events.test.mjs`, `docs/analytics/events.md`, `tools/emulator/**`, `tools/phone/**`, `.github/workflows/dinoreader-ios-sim.yml`, `.claude/test-map.json`, `tests/Shared/Shared.Tests/*Baseline.txt`
 *Added while building, 2026-12-25 (essential, said in the PR comment):* `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (its two `ArmMenuTip` calls went with the tip), `tools/desktop-vm/checks/dino-onboarding-keys.ps1` (the first-run check sets the tour done at its start).
+*Added with the device look fixes, 2026-12-25:* `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs` (T2's ring is measured on the ⋮'s white circle).
 
 - [x] **D1.** Smallest end-to-end piece: one overlay that dims the screen, cuts a hole at a target and lets only a tap on the target through. The hole and arrow come from the target's measured bounds converted into the overlay's own coordinate space on Android, iOS and Windows (`ViewPlace` gains the overlay's screen origin on iOS and Windows; no fixed 48/8/34 sizes). Setup ends in the Store with T1 on the "Free books" row.
 - [x] **D2.** The step list in Core (`TourSteps`): T1 to T5, the saved step (a closed app resumes at the same step), and "done" stored once. `tour_step` usage on production builds.
@@ -319,22 +320,91 @@ Recorded in `plan.md` *Outstanding work* (index pass, 2026-12-25); no slice yet.
 - [x] **D5.** `ShelfMenuTip` and `OnboardingShelfHighlight` are removed with their strings and rules; the Slice 618 flow is replaced by the tour flow.
 - [x] **D6.** Phone and iPad pop-ups as `i8_T*`, `px_T*`, `pad_T*` (iPad: bottom tab bar); pop-up never covers its target; strings in every app language; Farsi and Arabic keep the layout unmirrored where `src/Dino/DinoReader.App/CLAUDE.md` says so.
 
+*Built (part D, 2026-12-25, PR #2564):*
+- The five-step tour on Android and iOS, with the step saved and the tour resuming after the app is killed.
+- The lock is held from setup until the T5 tap.
+- `ShelfMenuTip` and `OnboardingShelfHighlight` are removed.
+
+*Changed from the plan (part D):*
+- The 0:30 chip is drawn over the real lock chip next to the title, not at the top right as `px_T5` draws it, because that is where the real chip is.
+
+*Found on devices and fixed (part D):*
+- The tour card never appeared, on Android and iOS: the hidden layer was never laid out, so it had no size to measure a target into. The layer now stays on the page with its parts hidden.
+- T1's ring touched the screen edges and crossed the "Free" badges.
+- T2's ring sat 4 px right of the menu circle.
+- T5's chip covered the "Settings" title.
+
+*Checked (part D):*
+- Android emulator, tour flow PASS on ebe9dd6: steps 1 to 5, the app killed at T3 and resumed, the lock held, done.
+- Android emulator, an extra temporary run on 1e9a6e4 (not a kept flow): a book opened mid-tour and the app killed inside it, then the tour resumed at step 3 and the lock worked again.
+- iOS simulator, run 51852483402: T1, T2, T3, kill and resume, T4 and the T5 layer seen in screenshots. Its rerun after a flow-only assert fix is run 51855474405.
+- iOS simulator, run 51855474405 (bdc992e14): PASS, the whole tour flow: steps 1 to 5, the app killed at T3 and resumed, the 35 s hold at T5, the lock tap, then an unlock that locks again by itself.
+- Windows VM: `dino-onboarding-keys` and `dino-onboarding` PASS (both skip the tour).
+- Tour unit tests: 101 of 101.
+
 *Settled while building (part D):*
 - **The lock is never left open, by construction.** `TourLockHold` (Core) is a set of the surfaces really on screen (setup, the layer, a step's own surface); the hold is a function of that set, and `TourLock` is the one place that takes a `LockHolds` token (when the set turns non-empty while unlocked) and the one place that lets go of it (when it turns empty). Every way out ends in the same few calls: the page disappears (`Detach`), the shelf locks (`OnLocked`, also from `GrownUpMode.PropertyChanged`), an exception in the layer (reported as a `TapFailed` fallback, layer down, surfaces left, three in a row rest the tour until the page appears again), a target that cannot be measured (`Remove`). `LockClock` ends every hold on every lock and unlock too, so a stale token cannot keep the shelf open; after an unlock the hold is taken again (`TourLock.Renew`).
-- **The layer is never up without a tappable target.** `TourOverlay` is built hidden and shown only after `Place` measured the target this pass (`TourGeometry.Visible` and `Layout`, null for NaN, zero, off-layer or a sliver under 8 dp). A missing target (Store offline or loading, no free books, an empty shelf at T2) leaves no layer, the normal clock (30 s, 120 s in the Store) and the saved step; the tour looks again every 400 ms while a gallery page carries it, and at each tab, size and unlock change. T2 with an empty shelf therefore waits without wedging anything.
+- **The layer is never up without a tappable target.** `TourOverlay` is built down (every part hidden, no input of its own, never hidden as a whole) and shows only after `Place` measured the target this pass (`TourGeometry.Visible` and `Layout`, null for NaN, zero, off-layer or a sliver under 8 dp). A missing target (Store offline or loading, no free books, an empty shelf at T2) leaves nothing on screen, the normal clock (30 s, 120 s in the Store) and the saved step; the tour looks again while a gallery page carries it (every 400 ms, backing off to 5 s), and at each tab, size and unlock change. T2 with an empty shelf therefore waits without wedging anything.
 - **Resume is at the first grown-up unlock, not at the start.** A kill keeps the saved step; the next start is locked as always, and the first unlock through the real gate shows the layer at the saved step (T1 and T2 bring their tab to the front once). Opening the tour without the gate on a restart would hand an open shelf to whoever starts the app. Part F's old-app users use the same path.
 - **T5 order:** the layer and the hold go, then `TourProgress.Complete` stores done (done first, then the saved step cleared: a kill between the two writes still reads done), then `tour_step done` is counted, then the lock locks. A kill before the done write resumes at T5; after it, the shelf is locked and the tour is over.
 - **T1:** a tap on a free book in the row counts one `book` press, puts it on the shelf through the store's own `GetAsync` (no detail page), shows a loading state over the page after 500 ms (the shared wait overlay, never over another wait), ignores a second tap while it downloads, and opens the shelf. A failed or cancelled download leaves the tour at T1 and the row offers Try again. A free book already on the shelf moves on at once.
 - **T2:** the tap opens the book's menu and the tour moves on at once; the layer waits while the menu is open (it is the step's own surface, which holds the lock) and T3 shows when it closes.
 - **Back and Esc** do nothing while the layer is up (they never escape into an unlocked app); the ringed control is the way on, and a tap on the dimmed area or the pop-up is swallowed without counting and without restarting the lock time. Ctrl+L at T5 is the lock tap.
 - **No new control name:** the taps on the targets are the usual `book`, `book_more`, `tab_playlists`, `tab_settings` and `open_corner` presses; `tour_step` (detail `free_book`, `book_menu`, `playlists`, `settings`, `lock`, `done`) is counted when a step is reached in a run of the app and when the tour ends.
-- **Hole and ring from measure only:** the hole is the target's measured bounds grown by 3 dp (the ring's width); a round control (the ⋮) gets a round ring, others a 20 dp corner at most; the four dimming rectangles leave the corners of the hole's rectangle undimmed, so a drawn corner patch (`HoleCorners`) dims them. The T5 chip is drawn over the real lock chip's measured bounds, with `0:30` from `LockClock.DefaultSeconds`.
+- **Hole and ring from measure only:** the hole is the target's measured bounds grown by 3 dp (the ring's width) and kept 8 dp from the screen's sides; the Free books row keeps 8 dp under its cards so T1's ring passes below the badges; a round control (the ⋮) gets a round ring, centred on its white circle and inside its tap area, others a 20 dp corner at most; the four dimming rectangles leave the corners of the hole's rectangle undimmed, so a drawn corner patch (`HoleCorners`) dims them. The T5 chip is drawn over the real lock chip's measured bounds, as wide as it and 36 dp high, with `0:30` from `LockClock.DefaultSeconds`.
 - **Flows:** every flow that walks the first run for another reason sets the tour done at its start (`helpers/tour-done.yaml`, hook `tour mode=done`, Windows `tour.request`); the tour has `onboarding-tour.yaml` and `ios-onboarding-tour.yaml`. The Slice 461 flow lost its highlight half.
 - **Left for later parts:** nothing for installs that did not just finish the new setup (part F), and no Windows or Duo look (part E): the Windows build gets the same card over a rail whose items are measured the same way.
 
 #### From review (part D)
 
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701d-high.md` findings 7/7 "SyncStepSurface holds the lock clock for as long as the book sheet (BookInfo) is open"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701d-medium.md` findings 4/4 "T1 can therefore be marked done on an install that never chose a book."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701d-check.md` findings 3/3 "the hold is let go for one poll after setup and between steps, against the comment."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701d-check2.md` findings 2/2 "at T2 the hole still reaches past the 48 dp tap area of the dots button"
+- Applied: #1 (important) of `701d-high.md`: only the book sheet that the T2 tap opened holds the lock, and only until it closes. With it #7: T2 moves on only when the sheet opened.
+- Applied: #4 (small) of `701d-high.md`: a free book that reaches the shelf by any route completes T1, the Store is pulled to the front at most once per run, and looking for a missing target backs off.
+- Applied: #1 (important) of `701d-medium.md`: a free row that is missing only because the Store tab is hidden no longer completes T1.
+- Applied: #1 (important) of `701d-check2.md`: T2's hole stays inside the ⋮'s tap area.
+- Skipped #2 (`reviews/701d-high.md`): "Ctrl+Tab keys still switch tab under the layer" - small, not fixed
+- Skipped #3 (`reviews/701d-high.md`): "A lock press with no layer up (T5 target not measured) also ends the tour without T5 ever showing." - small, not fixed
+- Skipped #5 (`reviews/701d-high.md`): "BeginAfterSetup counts tour_step free_book when setup ends, before the layer is ever shown" - small, not fixed
+- Skipped #6 (`reviews/701d-high.md`): "Tests cover only the Core pieces (TourLockHold, TourSteps, TourGeometry)." - small, not fixed
+- Skipped #2 (`reviews/701d-medium.md`): "That is the intended trade-off, but no hint is shown." - small, not fixed
+- Skipped #3 (`reviews/701d-medium.md`): "so the ring can show up to 5 s late." - small, not fixed
+- Skipped #4 (`reviews/701d-medium.md`): "`_baseline` is never reset except by the test rewind." - small, not fixed
+- Skipped #1 (`reviews/701d-check.md`): "the hold is let go for one poll after setup and between steps" - small, listed and not fixed: that pass had no important finding
+- Skipped #2 (`reviews/701d-check.md`): "a screen reader can read the pop-up while nothing is shown, then stay silent when it appears." - small, listed and not fixed: that pass had no important finding
+- Skipped #3 (`reviews/701d-check.md`): "the class comment still says an unmeasurable target removes the layer." - small, listed and not fixed: that pass had no important finding
 - Skipped #2 (`reviews/701d-check2.md`): "with a large system text size the "0:30" digits can be clipped top and bottom." - small, listed and not fixed in the PR that found it
+
+#### Not yet verified
+
+- [session] iPad: the tour's look against the `pad_T*` boards (iOS simulator with an iPad device).
+- [session] The ring within 2 px of its button on an iPhone 8 size screen.
+- [phone] A Farsi run of O2 and T5.
+- [phone] TalkBack on the tour (S21) and VoiceOver (a real iPhone).
+- [session] Windows: the tour itself (the phone look until part E) and its keys; the two VM checks skip the tour.
+- [session] Unfolded Duo: the tour with the phone look until part E (fold emulator).
+- [phone] The other Android flows this branch edited were not run.
+- [session] Not checked against vendor docs (context7 quota used up): `UIView.ConvertPointToCoordinateSpace` and `UIScreen.CoordinateSpace`, `UIElement.TransformToVisual`, `PathF.AppendRoundedRectangle` with an EvenOdd fill, `AbsoluteLayout.SetLayoutBounds` and `SafeAreaEdges`.
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1514 Windows: Ctrl+Tab and Ctrl+1 to 4 still switch tab under the layer, so T1 is left, small (reviews/701d-high.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:728 a lock press at T5 with no layer up, or while another action is running, ends the tour, small (reviews/701d-high.md #3)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:40 `tour_step` is counted before the step's layer shows, small (reviews/701d-high.md #5)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:1 `TourSession`, `TourLock` and `TourOverlay` have no unit tests, small (reviews/701d-high.md #6)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:244 the Store is pulled for a free book only once per run, with no hint afterwards, small (reviews/701d-medium.md #2)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:291 after backoff the ring can be up to 5 s late, small (reviews/701d-medium.md #3)
+- src/Dino/DinoReader.Core/TourSteps.cs:179 T1's baseline is never reset outside the test rewind, small (reviews/701d-medium.md #4)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:205 after setup and between steps the lock hold drops for one poll, small (reviews/701d-check.md #1)
+- src/Dino/DinoReader.App/Tour/TourOverlay.cs:123 a screen reader may announce a pop-up not yet shown, then stay silent when it shows, small (reviews/701d-check.md #2)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:12 comments still say the layer is removed (also `src/Dino/DinoReader.App/CLAUDE.md`), small (reviews/701d-check.md #3)
+- src/Dino/DinoReader.Core/TourGeometry.cs:108 "0:30" may clip at a large system text size, small (reviews/701d-check2.md #2)
+
+#### For CLAUDE.md
+
+- (`src/Dino/DinoReader.App/CLAUDE.md`, the tour bullet) Never hide the tour layer as a whole: a hidden view is not laid out and has no size to measure a target into, so no card appears. Hide its parts and keep the layer itself input-transparent without cascade (`Tour/TourOverlay.cs`). This replaces that bullet's "built hidden" and "leaves no layer" wording. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 
 **E. Windows and Duo**
 **Touches, part E:** `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
@@ -381,3 +451,7 @@ Recorded in `plan.md` *Outstanding work* (index pass, 2026-12-25); no slice yet.
 - `D:/ReadTheStupidText-worktrees/reviews/701b-check.md` (level medium): 1 important, fixed in e41fa63f0; 1 small, not fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701b-device-check.md` (level medium, for 0c64998d7): pass, 0 important, 2 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701b-device-check2.md` (level medium, for fededd136): pass, 0 important, 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701d-high.md` (part D, level high): 1 important, fixed; 6 small, 2 fixed (#4, #7).
+- `D:/ReadTheStupidText-worktrees/reviews/701d-medium.md` (level medium): 1 important, fixed; 3 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701d-check.md` (level medium, on the tour layer device fix): 0 important, 3 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701d-check2.md` (level medium, on the device look fixes): 1 important, fixed; 1 small, not fixed.
