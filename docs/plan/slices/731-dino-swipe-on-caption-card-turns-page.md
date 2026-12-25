@@ -8,7 +8,7 @@
 
 **Analytics:** none: the swipe is an existing way to turn the page, made to work where it already should; no new screen, button or choice.
 
-**Touches:** `src/Dino/DinoReader.App/PictureTextPages.cs` (over 20 lines), `.maestro/dino/text-card-swipe.yaml` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/PictureTextBookTests.cs` (under 20 lines), `src/Dino/DinoReader.App/AndroidCardScroll.cs`, `src/Dino/DinoReader.App/CardScroll.cs`, `src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs`, `src/Dino/DinoReader.Core/CaptionDrag.cs` (new)
+**Touches:** `src/Dino/DinoReader.App/PictureTextPages.cs` (over 20 lines), `.maestro/dino/text-card-swipe.yaml` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/PictureTextBookTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/LifecycleSubscriptionTests.cs` (under 20 lines), `src/Dino/DinoReader.App/AndroidCardScroll.cs`, `src/Dino/DinoReader.App/CardScroll.cs`, `src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs`, `src/Dino/DinoReader.Core/CaptionDrag.cs` (new)
 
 ## What is wrong
 
@@ -35,7 +35,7 @@ As of 2026-12-25.
 - iOS has its own sideways pan on the card's scroll view, which the scroll's pan waits for.
 - The swipe length is 100 on both phones (`CaptionDrag.SwipeLength`: dp on Android, points on iOS).
 - A second finger drops the gesture.
-- New flow `.maestro/dino/text-card-swipe.yaml`; the `dino-scanners` group in `.claude/test-map.json` now lists `PictureTextBookTests`.
+- New flow `.maestro/dino/text-card-swipe.yaml`. The test that reads both phones' source for one swipe length is in `LifecycleSubscriptionTests`, a class the `dino-scanners` group already runs, so `.claude/test-map.json` is not edited.
 
 ## Work items
 

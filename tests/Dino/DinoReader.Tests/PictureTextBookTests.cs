@@ -629,17 +629,6 @@ public class PictureTextBookTests
         Assert.Equal((50d, 60d), window.At);
     }
 
-    // The phones' own files are not built for tests, so their source is read: one swipe length, so a drag that turns the page on one phone turns it on the other.
-    [Theory]
-    [InlineData("AndroidCardScroll.cs")]
-    [InlineData("Platforms/iOS/IosCardScroll.cs")]
-    public void Drag_BothPhonesAskForTheSameSwipeLength(string file)
-    {
-        string source = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", file));
-
-        Assert.Contains("CaptionDrag.SwipeLength", source);
-    }
-
     private static CaptionDrag Pressed()
     {
         var drag = new CaptionDrag(slop: 8, leastTravel: 100);

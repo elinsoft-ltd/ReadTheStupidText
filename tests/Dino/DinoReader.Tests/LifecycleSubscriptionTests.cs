@@ -88,6 +88,17 @@ public partial class LifecycleSubscriptionTests
         Assert.Empty(Allowed.Keys.Where(key => !present.Contains(key)));
     }
 
+    // The phones' own files are not built for tests, so their source is read: one swipe length, so a drag that turns the page on one phone turns it on the other.
+    [Theory]
+    [InlineData("AndroidCardScroll.cs")]
+    [InlineData("Platforms/iOS/IosCardScroll.cs")]
+    public void Drag_BothPhonesAskForTheSameSwipeLength(string file)
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
+
+        Assert.Contains("CaptionDrag.SwipeLength", source);
+    }
+
     private static IEnumerable<string> AllSubscriptions()
     {
         foreach (string root in Roots)
