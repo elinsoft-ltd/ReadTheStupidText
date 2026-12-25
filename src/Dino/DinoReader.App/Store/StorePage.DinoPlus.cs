@@ -68,12 +68,15 @@ public partial class StorePage
 
 	private async void OnPlusContinueClicked(object? sender, EventArgs e)
 	{
-		if (PlusState().Selected is not null)
+		await BackgroundWork.Run(FallbackArea.Store, () =>
 		{
-			UiUsage.Tap(UiControls.PlusContinue); // Slice 724 part C: before the store's own sheet opens, and only when a plan is chosen
-		}
+			if (PlusState().Selected is not null)
+			{
+				UiUsage.Tap(UiControls.PlusContinue); // Slice 724 part C: before the store's own sheet opens, and only when a plan is chosen
+			}
 
-		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(PlusContinueAsync), FallbackReason.StoreFailed);
+			return _busy.RunAsync(PlusContinueAsync);
+		}, FallbackReason.StoreFailed);
 	}
 
 	private void OnPlusRestoreTapped(object? sender, TappedEventArgs e) // no-tap-count: runs the Store's own Restore, which counts its tap

@@ -719,32 +719,41 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e)
 	{
-		if (!_external.IsActive)
+		await BackgroundWork.Run(FallbackArea.Store, () =>
 		{
-			UiUsage.Tap(UiControls.Terms); // Slice 724 part C: not counted while another link or store sheet is open (the press does nothing)
-		}
+			if (!_external.IsActive)
+			{
+				UiUsage.Tap(UiControls.Terms); // Slice 724 part C: not counted while another link or store sheet is open (the press does nothing)
+			}
 
-		await BackgroundWork.Run(FallbackArea.Store, () => _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName)))), FallbackReason.StoreFailed);
+			return _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName))));
+		}, FallbackReason.StoreFailed);
 	}
 
 	private async void OnSubscriptionPrivacyTapped(object? sender, TappedEventArgs e)
 	{
-		if (!_external.IsActive)
+		await BackgroundWork.Run(FallbackArea.Store, () =>
 		{
-			UiUsage.Tap(UiControls.Privacy);
-		}
+			if (!_external.IsActive)
+			{
+				UiUsage.Tap(UiControls.Privacy);
+			}
 
-		await BackgroundWork.Run(FallbackArea.Store, () => _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy))), FallbackReason.StoreFailed);
+			return _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy)));
+		}, FallbackReason.StoreFailed);
 	}
 
 	private async void OnSubscriptionManageTapped(object? sender, EventArgs e)
 	{
-		if (!_external.IsActive)
+		await BackgroundWork.Run(FallbackArea.Store, () =>
 		{
-			UiUsage.Tap(UiControls.ManageSubscription);
-		}
+			if (!_external.IsActive)
+			{
+				UiUsage.Tap(UiControls.ManageSubscription);
+			}
 
-		await BackgroundWork.Run(FallbackArea.Store, ManageSubscriptionAsync, FallbackReason.StoreFailed);
+			return ManageSubscriptionAsync();
+		}, FallbackReason.StoreFailed);
 	}
 
 	// Slice 384: false means the store's sheet or page failed (BookPurchases has reported it): the grown-up is told. A tap while the store's sheet is already open does nothing.
