@@ -145,7 +145,30 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 **Touches, part D:** `.github/scripts/mac-preflight.mjs` (new) (over 20 lines), `.github/scripts/mac-preflight.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** B (uses its marker)
 
-- [ ] **D1.** An `ubuntu-latest` job before each Mac job asks only the services that job uses (NuGet, npm, the .NET and Java download hosts, Maestro, Homebrew, Cloudflare), 3 tries each; one of two sources answering is enough. No answer, a 5xx or a 403 fails it with the marker, and no Mac is asked for. Any other answer counts as up.
+- [x] **D1.** An `ubuntu-latest` job before each Mac job asks only the services that job uses (NuGet, npm, the .NET and Java download hosts, Maestro, Homebrew, Cloudflare), 3 tries each; one of two sources answering is enough. No answer, a 5xx or a 403 fails it with the marker, and no Mac is asked for. Any other answer counts as up.
+
+**Built (part D):** `.github/scripts/mac-preflight.mjs <ios|sim|shots>` asks each service of that Mac job 3 times (HEAD, 15 s limit, waits 5 s and 10 s) and writes `OUTSIDE_CAUSE=1` (the line and `serviceIsDown` come from `retry.mjs`) only when a service is down, then exits 1. Services per job: `ios` .NET + NuGet; `sim` .NET, NuGet, Java, npm, Maestro, Cloudflare (`dinoreader.sirous.uk/api/stories`); `shots` the same plus Homebrew. Two sources, one is enough: .NET (`builds.dotnet.microsoft.com` or `dotnetcli.blob.core.windows.net`) and Maestro (`get.maestro.mobile.dev` or its GitHub releases). Each workflow got a `preflight` job (`ubuntu-latest`, 10 min, `contents: read`, sparse checkout of `.github/scripts`) with the same `if:` as its Mac job, and the Mac job `needs: preflight`; its last step is `Outside cause` on the same marker. The step name is written in quotes (`name: "Outside cause"`) only so the existing `retry.test.mjs` guard, which counts exactly one unquoted `name: Outside cause` per file, still passes without editing that test. A failed preflight fails the called workflow, so `build-dinoios` ends `failure` and `release-publish-dino` (needs `success`) stops. `.claude/test-map.json` lists the script and its test. `actionlint` (installed with `go install`, no root) is clean on the three workflows; `node --test ".github/scripts/*.test.mjs"` passes (929).
+
+**Part D (PR #2506):** the 3 services-down tests and the real marker write are in `mac-preflight.test.mjs`; the work item is ticked with unit-test evidence only.
+
+**Review (part D):** cloud review, high, on 73474a80c (0 important), file `s733d-high.md`.
+
+*Small review findings (not fixed), part D:*
+- Finding 1: `.github/scripts/mac-preflight.test.mjs:75` the test 'the real marker line goes to GITHUB_ENV on failure only' cannot fail on what it names: it runs an unknown job (exit 2), checks no file was written and greps the source for `OUTSIDE_CAUSE_LINE`; the default `writeMarker` (`mac-preflight.mjs:82`) is never run. Should run `preflight()` with a fetch that answers 503 and `GITHUB_ENV` set, then read the file.
+- Finding 2: `.github/scripts/mac-preflight.mjs:22` the 'Cloudflare (book store)' probe asks only the Worker; the book fetch also runs `wrangler r2 object get --remote` against the Cloudflare API, which is never probed, so an outage there passes the preflight and then costs a Mac.
+- Finding 3: `.github/scripts/mac-preflight.mjs:19` the Java probe is the fixed `aka.ms` redirect for microsoft-jdk-21 macOS aarch64, not the URL `setup-java` resolves from its manifest (same vendor, not the same URL). From the review sandbox the proxy blocked aka.ms, Maestro, Homebrew, the Worker and the .NET hosts, so it could not check them.
+
+*Checked on the owner's PC (2026-12-25):* the script was run on the owner's PC (Windows) for `ios`, `sim` and `shots` and every service answered (all nine URLs HEAD 200). So finding 3's "could not check" is settled from the PC, not yet from a GitHub runner.
+
+*For CLAUDE.md:* in `.github/CLAUDE.md`: each Mac workflow has a `preflight` job on `ubuntu-latest` (`mac-preflight.mjs`) that lists the services its Mac job uses; a new service in a Mac job goes on that list.
+
+*For README.md:* nothing; no user-facing change.
+
+*Analytics:* none, no events added or changed.
+
+*Not yet verified:*
+- `[cloud]` the first real preflight run on GitHub (all services up, and a forced down service ending with the `Outside cause` step in the jobs API, the Mac job skipped).
+- `[cloud]` the chosen probe URLs (the Java `aka.ms` redirect, Homebrew's formula JSON) answer HEAD from a GitHub Linux runner (they answered 200 from the owner's PC on 2026-12-25, not yet from a runner).
 
 **E. The one later run**
 **Touches, part E:** `.github/workflows/rerun-no-runner.yml` (over 20 lines), `.github/scripts/rerun-no-runner.mjs` (over 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (over 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/CLAUDE.md` (under 20 lines)

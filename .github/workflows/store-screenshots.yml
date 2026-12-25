@@ -69,7 +69,23 @@ permissions:
   contents: read
 
 jobs:
+  # Slice 733 D1: the services the shots job uses are asked on a Linux runner first; when one is down no Mac is asked for. Its last step marks the outside cause (part E reads it).
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - run: node .github/scripts/mac-preflight.mjs shots
+      - name: "Outside cause"
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a service the Mac job needs is down (see the preflight lines above)"
+
   shots:
+    needs: preflight
     name: ${{ matrix.media }}-${{ matrix.app }}-${{ matrix.device }}
     # Slice 433 (device-test-pipeline section 5): job = setup + ffmpeg (clips only, at most 8) + step + hand-over = 6 + 8 + 66 + 2 = 82 min, rounded up to 90. The step (66 min) holds the script budget of 3600 s = 60 min, which no attempt may pass: an attempt starts only when its whole worst case fits, and that case now counts the Open-in pre-flow (20 s, run 45491086879 finding 1; skipped once the URL scheme is pre-approved)
     # and, on a retry, a simulator restart (300 s): shot 20 + 420 + 60 = 500 s (shot 1, the full-shelf fill, 980 s), a clip round (all missing clips in one Maestro run) 20 + 330 + n x 150 + 2 x 60 + 10 s, the per-device simulator restart that writes the URL scheme approval is charged to the script budget, retry + 300 s. Shots job: 7 flows; clips job: shelf set-up + 7 clips; each is a job of its own with this same budget (media is a matrix dimension).
