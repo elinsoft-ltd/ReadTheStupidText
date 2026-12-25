@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 // Slice 444 (B2): ios-sim-duo-unfold.sh, ios-sim-steady.sh, ios-sim-duo-orientation.sh, ios-sim-duo-shot.sh and ios-sim-duo-inner-shots.sh against pretend Mac programs, no Mac needed. They are real files
 // first on PATH, because the scripts start them through perl.
 // The pretend phone is a folder of small files: state (Booted, Shutdown), lit (yes, no), size (a picture's pixels), hub (Device Hub's process id), service (CoreSimulatorService's process id), calls (every call),
-// turn (the orientation Maestro set last), data (the app's data folder, with the hook log).
+// turn (the orientation Maestro set last), data (the app's data folder, with the hook log). hang (how many clicks hang the screen service, so that every screenshot hits its limit until a boot), hung
+// (it hangs now), dead (yes: a click does nothing), holds (a shutdown hangs: "service" until CoreSimulatorService is stopped, "always" for good).
 const scripts = dirname(fileURLToPath(import.meta.url)).replace(/\\/g, '/');
 const udid = 'AAAA-1111';
 
@@ -47,13 +48,15 @@ case "$*" in
   "simctl io "*)
     [ "$(cat "$PHONE/state")" = "Booted" ] || exit 149
     file="\${!#}"
+    if [ -s "$PHONE/hung" ]; then echo half > "$file"; exit 124; fi
     case "$(take shots)" in slow) echo half > "$file"; exit 124 ;; blank) head -c 106123 /dev/zero > "$file"; exit 0 ;; esac
     if [ "$(cat "$PHONE/moving")" = "yes" ]; then head -c $((400000 + $(wc -l < "$PHONE/calls"))) /dev/zero > "$file"; elif [ "$(cat "$PHONE/lit")" = "yes" ]; then head -c 400000 /dev/zero > "$file"; else head -c 1000 /dev/zero > "$file"; fi ;;
   "simctl spawn "*)
     case "$(take spawn)" in slow) exit 124 ;; error) exit 149 ;; esac
     [ "$(cat "$PHONE/state")" = "Booted" ] ;;
-  "simctl shutdown "*) echo Shutdown > "$PHONE/state"; echo no > "$PHONE/lit" ;;
-  "simctl boot "*) echo Booted > "$PHONE/state"; echo no > "$PHONE/lit" ;;
+  "simctl shutdown "*) [ -s "$PHONE/holds" ] && exit 124; echo Shutdown > "$PHONE/state"; echo no > "$PHONE/lit" ;;
+  # A boot of a phone that is still up fails and leaves everything as it was.
+  "simctl boot "*) [ "$(cat "$PHONE/state")" = "Booted" ] && exit 149; echo Booted > "$PHONE/state"; echo no > "$PHONE/lit"; : > "$PHONE/hung" ;;
 esac`,
     // $PHONE/uploads: one line per upload, "fail"; without a line it works.
     gh: `echo "gh $*" >> "$PHONE/calls"
@@ -72,7 +75,9 @@ echo Shutdown > "$PHONE/state"; echo no > "$PHONE/lit"`,
   "-x DeviceHub") pid="$(cat "$PHONE/hub")"; [ -n "$pid" ] || exit 1; echo "$pid" ;;
   *) cat "$PHONE/service" ;;
 esac`,
-    pkill: 'echo "pkill $*" >> "$PHONE/calls"; exit 1',
+    pkill: `echo "pkill $*" >> "$PHONE/calls"
+case "$*" in *CoreSimulatorService*) if [ "$(cat "$PHONE/holds")" = "service" ]; then : > "$PHONE/holds"; echo Shutdown > "$PHONE/state"; echo no > "$PHONE/lit"; fi ;; esac
+exit 1`,
     // $PHONE/trials: one line per flow, "lost" (Maestro's words in run 51678396453) or "fail"; without a line the phone gets the orientation of the flow's last line.
     maestro: `echo "maestro $3" >> "$PHONE/calls"
 now="$(head -n 1 "$PHONE/trials")"
@@ -84,7 +89,10 @@ case "$now" in
 esac
 tail -n 1 "\${!#}" | sed 's/^- setOrientation: //' > "$PHONE/turn"`,
     mouse: `echo "mouse $1" >> "$PHONE/calls"
-if [ "$1" = "where" ]; then echo "TARGET 743 679"; else echo yes > "$PHONE/lit"; fi`,
+if [ "$1" = "where" ]; then echo "TARGET 743 679"; exit 0; fi
+left="$(cat "$PHONE/hang")"
+if [ "\${left:-0}" -gt 0 ]; then echo $((left - 1)) > "$PHONE/hang"; echo yes > "$PHONE/hung"
+elif [ ! -s "$PHONE/dead" ]; then echo yes > "$PHONE/lit"; fi`,
     // The step's program: takes the next line of $PHONE/plan. "drop" is what run 51661529978 showed: code 53, the device gone, a new service process.
     work: `echo "work $*" >> "$PHONE/calls"
 now="$(head -n 1 "$PHONE/plan")"
@@ -118,7 +126,7 @@ function onPhone({ script, args = [], phone = {}, env = {}, reports = {}, keep =
         for (const folder of ['bin', 'phone/data/Library', 'runner', 'reports']) mkdirSync(join(root, folder), { recursive: true });
         for (const [name, body] of Object.entries(programs)) writeFileSync(join(root, 'bin', name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
         writeFileSync(join(root, 'runner', 'duo-mouse'), `#!/usr/bin/env bash\n${programs.mouse}\n`, { mode: 0o755 });
-        for (const [name, text] of Object.entries({ state: 'Booted', lit: 'no', hub: '', service: '100', size: '2853 2007', plan: '', list: '', spawn: '', shots: '', trials: '', turn: '', broken: '', silent: '', dropped: '', moving: '', sound: '', uploads: '', calls: '', ...phone })) {
+        for (const [name, text] of Object.entries({ state: 'Booted', lit: 'no', hub: '', service: '100', size: '2853 2007', plan: '', list: '', spawn: '', shots: '', trials: '', turn: '', broken: '', silent: '', dropped: '', moving: '', sound: '', uploads: '', calls: '', hang: '', hung: '', dead: '', holds: '', ...phone })) {
             writeFileSync(join(root, 'phone', name), text ? `${text}\n` : '');
         }
         for (const [name, text] of Object.entries(reports)) writeFileSync(join(root, 'reports', name), text);
@@ -153,6 +161,59 @@ test('unfold: a phone that is open already gets no click and no Device Hub', () 
 
     assert.equal(run.status, 0, run.log);
     assert.equal(run.count('mouse click') + run.count('open'), 0);
+});
+
+// Short limits, so that a script that keeps clicking ends soon too.
+const stuck = (phone) => unfold({ phone, env: { UNFOLD_BUDGET_SECONDS: '60', UNFOLD_LIGHT_SECONDS: '20', UNFOLD_CALM_SECONDS: '10' } });
+
+test('unfold: a screen service that hangs after the click is restarted with a shutdown and a boot, and the phone opens', () => {
+    const run = stuck({ hang: '1' });
+
+    assert.equal(run.status, 0, run.log);
+    assert.match(run.log, /2 screenshots in a row hung after click 1: restart 1 of 2/);
+    // Two shutdowns: the restart's own, and boot_again's, which finds the phone down already.
+    assert.deepEqual([run.count('xcrun simctl shutdown '), run.count('xcrun simctl boot '), run.count('xcrun simctl erase ')], [2, 1, 0]);
+    assert.equal(run.count(`pkill -9 -f simctl io ${udid}`), 1);
+    assert.equal(run.count('pkill -9 -U '), 0);
+    assert.equal(run.count('mouse click'), 2);
+    assert.deepEqual([run.state, run.lit], ['Booted', 'yes']);
+});
+
+test('unfold: a screen service that hangs after every click ends with 1 after two restarts', () => {
+    const run = stuck({ hang: '99' });
+
+    assert.equal(run.status, 1, run.log);
+    assert.equal(run.count('xcrun simctl boot '), 2);
+    assert.equal(run.count('mouse click'), 3);
+    assert.match(run.log, /no screenshot again after 2 restarts of the phone: no more clicks/);
+    assert.match(run.log, /::error::the iPhone Duo simulator was not seen unfolded after 3 click\(s\)/);
+});
+
+test('unfold: a shutdown that hangs stops the simulator service of this user, then boots the phone', () => {
+    const run = stuck({ hang: '1', holds: 'service' });
+
+    assert.equal(run.status, 0, run.log);
+    assert.match(run.log, /::warning::simctl shutdown left the phone Booted: stopping CoreSimulatorService/);
+    assert.equal(run.calls.filter((call) => /^pkill -9 -U \d+ -f com\.apple\.CoreSimulator\.CoreSimulatorService$/.test(call)).length, 1);
+    assert.deepEqual([run.count('xcrun simctl boot '), run.count('mouse click'), run.state, run.lit], [1, 2, 'Booted', 'yes']);
+});
+
+test('unfold: a phone that never shuts down is not booted again, and the restart counts as failed', () => {
+    const run = stuck({ hang: '1', holds: 'always' });
+
+    assert.equal(run.status, 1, run.log);
+    assert.match(run.log, /the phone is still Booted: not booted again/);
+    assert.match(run.log, /::error::the iPhone Duo simulator was not seen unfolded after 1 click\(s\)/);
+    assert.deepEqual([run.count('xcrun simctl boot '), run.count('mouse click')], [0, 1]);
+});
+
+test('unfold: a blank display, or one screenshot that hangs, restarts nothing', () => {
+    const blank = unfold({ phone: { dead: 'yes' }, env: { UNFOLD_BUDGET_SECONDS: '5', UNFOLD_LIGHT_SECONDS: '2' } });
+    const once = stuck({ shots: 'blank\nslow' });
+
+    assert.equal(blank.status, 1, blank.log);
+    assert.equal(once.status, 0, once.log);
+    for (const run of [blank, once]) assert.equal(run.count('xcrun simctl shutdown ') + run.count('xcrun simctl boot ') + run.count('pkill'), 0);
 });
 
 const orient = (name, phone = {}) =>

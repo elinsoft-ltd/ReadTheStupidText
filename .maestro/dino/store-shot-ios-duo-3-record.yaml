@@ -78,6 +78,15 @@ name: Store screenshot Duo 3 of 6, record, Dino Reader, iOS
     visible:
       id: RecordIntroStart
     timeout: 20000
+# The line counts are cut in the background after the page shows; outer run 51670664799 was photographed with "…" for all five speakers. iOS does not reach a row's child labels (MAUI docs: a row with a Description), so the count is read from the row's own name.
+# All rows are drawn from the same cut: one real number, then no pending mark left. A cut that failed shows no number, and this wait fails the flow.
+- extendedWaitUntil:
+    visible:
+      id: RecordSpeaker-storyteller
+      text: ".*[0-9]+ lines"
+    timeout: 120000
+- assertNotVisible:
+    text: ".*…"
 - waitForAnimationToEnd:
     timeout: 5000
 - assertNotVisible:

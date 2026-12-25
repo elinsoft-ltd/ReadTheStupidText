@@ -74,7 +74,7 @@ jobs:
 
   simulator:
     needs: preflight
-    # Slice 444 and Slice 733 B3: an inner Duo run's step caps, retries included, are draft release 5 + workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 (2 tries) + Maestro 12 + cold start 6 + unfold 20 + driver warm-up 25 + shots 160 = 373, and the steps without a cap took 5 to 10 min in real runs.
+    # Slice 444 and Slice 733 B3: an inner Duo run's step caps, retries included, are draft release 5 + workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 (2 tries) + Maestro 12 + cold start 6 + unfold 60 + driver warm-up 25 + shots 160 = 413, and the steps without a cap took 5 to 10 min in real runs.
     # So it gets 360, GitHub's most (release_spans too), and the other runs get 330. A run whose steps fail every try can pass its job limit: it then ends at that limit, which is the intended last stop.
     timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 360 || 330 }}   # Slice 627 item 23: a step cap should fire before the job's own limit; GitHub-hosted jobs allow up to 360 (Slice 672 release_spans: build 90). Slice 444: an outer Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
@@ -333,7 +333,7 @@ jobs:
       # Device Hub stays open afterwards: closing it shut the simulator down (run 51678396453). The step logs simctl's screenshot sizes of both displays.
       - name: Unfold the iPhone Duo simulator (inner display only)
         if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
-        timeout-minutes: 20   # no new try starts after 600 s; a try started just before that takes about 9 minutes at the very worst
+        timeout-minutes: 60   # a hung screen service restarts the phone, 2 times at most: 863 s to the end of the 600 s budget's last try + 2 x (841 s restart + 413 s clicks) + 165 s evidence = 3536 s
         run: UNFOLD_MOUSE="$RUNNER_TEMP/duo-mouse" bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
 
       # Slice 393 item 23: start Maestro's iOS driver (retried) before the flow, so the flow does not pay for the cold driver start.

@@ -4,7 +4,7 @@
 .DESCRIPTION
   Targets (docs/plan/notes/2026-11-23-dino-store-screenshots-and-video.md, Sizes; checked on each store's own help pages 2026-11-23):
     play-phone 1080x1920 (no alpha) | play-tablet 1440x2560 (no alpha) | play-feature 1024x500 (no alpha; JPEG or 24-bit PNG)
-    appstore-iphone-6.9 1320x2868 | appstore-ipad-13 2752x2064 (landscape) | appstore-duo-outer 1398x2034 | appstore-duo-inner 2007x2853 (all App Store images: no alpha)
+    appstore-iphone-6.9 1320x2868 | appstore-ipad-13 2752x2064 (landscape) | appstore-duo-outer 1398x2034 | appstore-duo-inner 2853x2007 (landscape; Apple also takes 2007x2853, but the whole set is one orientation) (all App Store images: no alpha)
     preview-iphone 886x1920 and preview-duo 886x1920 | preview-ipad 1600x1200 (video: H.264, 15-30 s, at most 30 fps, about 10-12 Mbps, stereo AAC 44.1 or 48 kHz, at most 500 MB; needs ffprobe)
     Microsoft Store (Slice 445): windows-screenshot (PNG, long side 1366-3840 and short side 768-2160 in either orientation, at most 50 MB each, 10 files per listing language (more under the path only warns), alpha allowed) |
     windows-thumbnail 1920x1080 PNG (alpha allowed) | windows-trailer 1920x1080 MP4 (H.264 High, AAC-LC 48 kHz, under 2 GB; over 60 s only prints a warning; needs ffprobe)
@@ -25,7 +25,7 @@ $script:SizeRules = @{
     'appstore-iphone-6.9' = @{ Width = 1320; Height = 2868; Kind = 'image' }
     'appstore-ipad-13'    = @{ Width = 2752; Height = 2064; Kind = 'image' }
     'appstore-duo-outer'  = @{ Width = 1398; Height = 2034; Kind = 'image' }
-    'appstore-duo-inner'  = @{ Width = 2007; Height = 2853; Kind = 'image' }
+    'appstore-duo-inner'  = @{ Width = 2853; Height = 2007; Kind = 'image' }
     'preview-iphone'      = @{ Width = 886;  Height = 1920; Kind = 'video' }
     'preview-duo'         = @{ Width = 886;  Height = 1920; Kind = 'video' }
     'preview-ipad'        = @{ Width = 1600; Height = 1200; Kind = 'video' }
