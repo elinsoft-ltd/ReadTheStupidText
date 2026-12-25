@@ -8,7 +8,7 @@
 
 **Analytics:** none: layout fix of an existing card
 
-**Touches:** `src/Dino/DinoReader.App/PictureTextPages.cs`, `src/Dino/DinoReader.Core/PictureTextBook.cs`, `tests/Dino/DinoReader.Tests/PictureTextBookTests.cs`, `.maestro/dino/text-card-cut-lines.yaml`
+**Touches:** `src/Dino/DinoReader.App/PictureTextPages.cs`, `src/Dino/DinoReader.Core/PictureTextBook.cs`, `tests/Dino/DinoReader.Tests/PictureTextBookTests.cs`, `.maestro/dino/text-card-cut-lines.yaml`, `tools/emulator/screenshot-frames.json` (the flow's three new pictures)
 
 ## What was seen
 
