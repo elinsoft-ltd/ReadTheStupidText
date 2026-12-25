@@ -6,6 +6,7 @@ namespace Sirous.Reading.Domain.Activity;
 /// </summary>
 public enum ActivityState
 {
+    // Slice 734 B4 probe: a shared code edit, removed again before the merge.
     /// <summary>Captured; waiting out the debounce before it is read.</summary>
     Pending,
 
