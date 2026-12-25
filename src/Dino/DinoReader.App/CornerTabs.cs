@@ -60,6 +60,9 @@ internal sealed class CornerTabs : Grid
 	public CornerTabs()
 	{
 		_wantRail = _rail;
+#if DEBUG
+		SizeChanged += (_, _) => LogEdges();
+#endif
 		_wantSizes = _sizes;
 		FlowDirection = FlowDirection.LeftToRight; // never mirrored (Slice 96)
 		for (int i = 0; i < TabCount; i++)
@@ -218,6 +221,36 @@ internal sealed class CornerTabs : Grid
 		}
 	}
 
+#if DEBUG
+	private string? _edgesLine; // Slice 738 item 2 (Debug only): "[Fold] edges" = what a run judges the rule by, in window points
+
+	private void LogEdges()
+	{
+		double left = double.NaN, safe = double.NaN, first = double.NaN;
+		var (own, content) = (Handler?.PlatformView, _roots[0].Content?.Handler?.PlatformView);
+#if IOS
+		if (own is UIKit.UIView v && content is UIKit.UIView c && v.Window is { } w)
+		{
+			(left, first, safe) = (v.ConvertPointToView(CoreGraphics.CGPoint.Empty, null).X, c.ConvertPointToView(CoreGraphics.CGPoint.Empty, null).X, w.SafeAreaInsets.Left);
+		}
+#elif ANDROID
+		if (own is Android.Views.View v && content is Android.Views.View c && v.IsAttachedToWindow)
+		{
+			int[] a = new int[2], b = new int[2];
+			v.GetLocationInWindow(a);
+			c.GetLocationInWindow(b);
+			float d = v.Resources?.DisplayMetrics?.Density ?? 1f;
+			(left, first, safe) = (a[0] / d, b[0] / d, (v.RootWindowInsets?.DisplayCutout?.SafeInsetLeft ?? 0) / d);
+		}
+#endif
+		string line = $"[Fold] edges shape={(_rail ? "rail" : "bar")} left={left:0.#} width={Width:0.#} safeLeft={safe:0.#} firstContent={first:0.#}";
+		if (line != _edgesLine)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(_edgesLine = line);
+		}
+	}
+#endif
+
 	private bool _building; // Rebuild runs: its own final Restyle is the only one allowed while the Grid may be half-built
 
 	private static string NameOf(CornerTab tab) => tab switch
@@ -234,7 +267,7 @@ internal sealed class CornerTabs : Grid
 		RowDefinitions = [];
 		ColumnDefinitions = [];
 		BackgroundColor = _rail ? Colors.Transparent : Colors.White;
-		SafeAreaEdges = _rail ? SafeAreaEdges.None : new SafeAreaEdges(SafeAreaRegions.Container);
+		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (RebuildBar); the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
 		if (_rail)
 		{
@@ -245,8 +278,8 @@ internal sealed class CornerTabs : Grid
 			RebuildBar();
 			if (_fullWidth)
 			{
-				ShelfEdges.Apply(this, edgeToEdge: true); // the items just built; the bar itself keeps the home bar's inset below
-				SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container);
+				ShelfEdges.Apply(this, edgeToEdge: true); // walks the descendants, which include the bar itself, so it sets the bar to None too
+				SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // after Apply: the bar keeps the home bar's bottom inset (Slice 714)
 			}
 		}
 
@@ -264,6 +297,7 @@ internal sealed class CornerTabs : Grid
 		{
 			ColumnSpacing = 0,
 			Padding = new Thickness(_sizes.TabBar.Left, 0, _sizes.TabBar.Right, 0),
+			SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None),
 			ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
 		};
 		this.Add(items, 0, 1);

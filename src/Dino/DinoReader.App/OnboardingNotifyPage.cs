@@ -144,7 +144,6 @@ internal sealed class OnboardingNotifyPage : ContentPage
 
 	private void LayOut(double width, double height)
 	{
-		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0);
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
 		if (width <= 0 || height <= 0 || (width == _windowSize.Width && height == _windowSize.Height))
 		{

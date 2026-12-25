@@ -138,6 +138,10 @@ A count is a name plus a few values from fixed lists:
   purchase, fetching the book, adding it to the shelf, fetching its audio, unpacking its audio; from a fixed list)
   and how long it took as a coarse bucket (under 0.5 s up to over 20 s); no book and no text.
 
+- `store_download_resume` (Dino): that a book or audio download from the store that was cut off carried on from
+  where it stopped, had to start again, or was given up (file `book` or `audio`, outcome from a fixed list); no
+  book and no text.
+
 Every count also carries the app version, the platform and the UTC date (no time of day).
 Counts never contain the text you read, file names, scanned images, names, or any install,
 device, account or advertising identifier, so they cannot be put together into a history of

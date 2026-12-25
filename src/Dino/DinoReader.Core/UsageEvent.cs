@@ -25,6 +25,9 @@ public static class UsageEventName
 
     /// <summary>Slice 739 A5: how long one stage of a user's store download took, detail <see cref="UsageDetail.StoreDownloadTime"/>.</summary>
     public const string StoreDownloadTime = "store_download_time";
+
+    /// <summary>Slice 739 B6: how a store download that was cut ended, detail <see cref="UsageDetail.StoreDownloadResume"/>.</summary>
+    public const string StoreDownloadResume = "store_download_resume";
     public const string IntroStarted = "intro_started";
     public const string IntroStep = "intro_step";
     public const string IntroEnded = "intro_ended";
@@ -267,6 +270,9 @@ public static class UsageDetail
 
     /// <summary>The detail of a <c>store_download_time</c> count (Slice 739 A5): a <see cref="StoreDownloadStage"/> wire name and a <c>UsageBuckets.Duration</c> bucket, like <c>book_fetch:2-5</c>.</summary>
     public static string StoreDownloadTime(string stage, string durationBucket) => string.Concat(stage, WaitSeparator, durationBucket);
+
+    /// <summary>The detail of a <c>store_download_resume</c> count (Slice 739 B6): the file (<c>book</c> or <c>audio</c>) and the outcome (<c>resumed</c>, <c>restarted</c>, <c>gave_up</c>), like <c>book:resumed</c>.</summary>
+    public static string StoreDownloadResume(ResumeFile file, ResumeOutcome outcome) => ResumeWire.Detail(file, outcome);
 
     /// <summary>The detail of an intro step count (Slice 155): the step (an <see cref="IntroSteps"/> name) and the action (<c>tried</c> or <c>skipped</c>), like <c>store:tried</c>.</summary>
     public static string IntroStepAction(string step, bool tried) => string.Concat(step, WaitSeparator, tried ? IntroTried : IntroSkipped);
