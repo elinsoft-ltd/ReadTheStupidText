@@ -179,6 +179,9 @@ public sealed class StoreCardView : ContentView
 
 		_cover.Source = row.Cover;
 		_title.Text = row.Title;
+		bool end = row.TitleAlignsEnd; // Slice 698 A3: a right-to-left title and its pill sit at the right edge; the card keeps its left-to-right layout
+		_title.HorizontalTextAlignment = end ? TextAlignment.End : TextAlignment.Start;
+		_pillHost.HorizontalOptions = end ? LayoutOptions.End : LayoutOptions.Start;
 		_title.FontFamily = row.TitleFont; // Fredoka or Vazirmatn for this title, then the one bold rule (Slice 648 D item 3): Latin words take the SemiBold face
 		DinoFonts.ApplyBold(_title);
 		_coverBox.Stroke = row.EdgeBrush; // the warm gold edge of a just-arrived book (Slice 470)

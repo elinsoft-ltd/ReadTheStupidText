@@ -407,6 +407,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		DinoFallbacks.Report(FallbackArea.Library, FallbackUsage.ShelfRebuildReasonOf(ex)); // Slice 325: the shelf keeps what it showed and is rebuilt on the next request; the same for every merged requester
 	}
 
+	// Slice 698 A4: the story language changed elsewhere (the shop): the button and the tile titles follow, on the UI thread.
+	private void OnStoryPickChanged(string language) => MainThread.BeginInvokeOnMainThread(() =>
+	{
+		ApplyLanguageButton();
+		_ = BackgroundWork.Run(FallbackArea.Library, RequestShelfCheckAsync, FallbackReason.ShelfRebuildOther);
+	});
+
 	// A trigger nobody waits for. RequestShelfRefresh never faults, so it needs no catch.
 	private async Task RequestShelfCheckAsync() => await RequestShelfRefresh(false);
 
@@ -442,6 +449,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_appeared = true;
 		FoldState.Changed -= OnFoldChanged;
 		FoldState.Changed += OnFoldChanged;
+		StoryLanguages.PickChanged -= OnStoryPickChanged; // Slice 698 A4: a pick made in the shop redraws the shelf
+		StoryLanguages.PickChanged += OnStoryPickChanged;
 		ApplyBarColours(); // first appearance: the colours and bar icons stand before any size is known
 		string? reopenSheetFor = _reopenSheetFor; // taken now: only this appearing (the return from the Record push) may reopen the sheet; any other one clears it
 		_reopenSheetFor = null;
@@ -531,6 +540,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_appeared = false;
 		_reorder.StopFrames(); // Slice 604: the app in the background or a locked phone is no dropped frame
 		FoldState.Changed -= OnFoldChanged;
+		StoryLanguages.PickChanged -= OnStoryPickChanged;
 		SyncTabViews();
 		CancelSheetCount();
 		_mode.PropertyChanged -= OnModeChanged;

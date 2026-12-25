@@ -106,11 +106,12 @@ public partial class StorePage
 	private void RenderAllBooks()
 	{
 		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows, r => r.Item, r => r.IsOnShelf, _selection);
-		string language = LanguageChoice.Current(); // a row's Title reads the language without a change notice, so a new language needs new item views
-		if (!shown.SequenceEqual(_gridRows) || language != _gridLanguage)
+		string language = LanguageChoice.Current(); // app text (the chips) stays in the app language
+		string titleLanguage = ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick(), language); // a row's Title reads the language without a change notice, so a new story language needs new item views (Slice 698 A1)
+		if (!shown.SequenceEqual(_gridRows) || titleLanguage != _gridLanguage)
 		{
 			_gridRows = shown;
-			_gridLanguage = language;
+			_gridLanguage = titleLanguage;
 			AllBooksList.ItemsSource = _gridRows;
 		}
 

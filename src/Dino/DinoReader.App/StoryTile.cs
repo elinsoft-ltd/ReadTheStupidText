@@ -64,6 +64,9 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// The label's direction follows its own text through <c>TextFlowHandlers</c>.</summary>
 	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
 
+	/// <summary>Slice 698 A3: a right-to-left title sits at the right edge of its tile; the tile keeps its layout.</summary>
+	public TextAlignment TitleAlignment => ShopStoryLanguage.AlignsEnd(Title) ? TextAlignment.End : TextAlignment.Start;
+
 	/// <summary>The font of a left-to-right generated cover's title: Andika Bold, or the bundled Noto for Korean and Hindi (Slice 664 D1, G1).</summary>
 	public string CoverFont => DinoFonts.ForText(Title, DinoFonts.ReadingBold);
 

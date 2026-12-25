@@ -152,13 +152,14 @@ public partial class StorePage
 		StoreItem item = row.Item;
 		BookTitle.Text = row.Title;
 		BookTitle.FontFamily = row.TitleFont;
+		BookTitle.HorizontalTextAlignment = row.TitleAlignsEnd ? TextAlignment.End : TextAlignment.Start; // Slice 698 A3
 		DinoFonts.ApplyBold(BookTitle); // the family write above drops the SemiBold face an earlier walk gave, so the bold rule runs again here (board: 600)
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
 		BookLanguages.Text = BookPageText.Languages(item);
 		BookLanguages.IsVisible = BookLanguages.Text.Length > 0;
-		string? blurb = item.BlurbIn(LanguageChoice.Current()); // the app's language, English when the book has none in it; a book with no blurb shows none
+		string? blurb = item.BlurbIn(StoryLanguages.ShopContentLanguage()); // the story language (Slice 698 A2), English when the book has none in it; a book with no blurb shows none
 		BookBlurb.Text = blurb ?? string.Empty;
 		BookBlurb.IsVisible = blurb is not null;
 	}

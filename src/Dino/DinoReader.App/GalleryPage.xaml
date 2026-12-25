@@ -75,7 +75,7 @@
                     </Border>
                     <local:TileOverlay IsVisible="{Binding ShowMore}" OpenRequested="OnOpenRequested" ReadRequested="OnReadRequested" HoldRequested="OnHoldRequested" />
                 </Grid>
-                <Label Style="{StaticResource TileTitle}" Text="{Binding Title}" FontFamily="{Binding TitleFont}" AutomationId="StoryTileTitle">
+                <Label Style="{StaticResource TileTitle}" Text="{Binding Title}" FontFamily="{Binding TitleFont}" HorizontalTextAlignment="{Binding TitleAlignment}" AutomationId="StoryTileTitle">
                     <Label.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnStoryTapped" />
                     </Label.GestureRecognizers>
