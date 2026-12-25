@@ -4,8 +4,6 @@
 
 *In progress: built 2026-12-25 in PR #2501, not merged. 77 of 130 lines ticked; 6 Korean book lines of this slice wait for their clips (Gemini credits) and 47 lines wait for Slice 704.*
 
-resume: built, reviewed and checked at 44d0ccb4c; only the merge of PR #2501 is left. The iOS build job got no free Mac runner in 5 attempts (run 51713783213, 2026-12-25 03:02Z to 04:25Z). Next: when the checks on the newest commit are green, merge. This line may merge with the PR; the next index pass removes it.
-
 **Untried:** none
 
 **Analytics:** none: no new screen, button or choice; the app changes are small fixes to how Korean text is read, a speed-up, comments and test hooks.
@@ -327,7 +325,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - The coordinator told the content agent that a scratch worktree existed when its own `git worktree add` had been refused by a guard. The agent then created it itself (`s719-content`, in the worktree's scratch folder) and removed it at the end of the session.
 
 #### Not yet verified
-- [session] iOS was not compiled or run.
+- [session] iOS: the `build` job passed on 422c57054 (run 51724506256, 2026-12-25 04:58Z); it was still not run on a device.
 - [session] The Linux/macOS time-out kill path of `.github/scripts/test-map.mjs` (`killTree`, line 583) has not been run anywhere.
 - [phone] Cancel on the first-books page was not tapped.
 - [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
