@@ -119,4 +119,28 @@ public sealed class RecordSaveRulesTests
     }
 
     private static string Listed(IEnumerable<string> values) => $"[{string.Join(", ", values.Select(v => $"\"{v}\""))}]";
+
+    [Theory]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, false, false, true)] // a dismissed dialog answers false: never drops, tries again
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, false, false)] // Not now
+    public void Only_the_pressed_Leave_without_saving_drops_the_take(bool leaving, bool answer, bool drops, bool triesAgain)
+    {
+        Assert.Equal(drops, RecordSaveRules.DropsTake(leaving, answer));
+        Assert.Equal(triesAgain, RecordSaveRules.TriesAgain(leaving, answer));
+    }
+
+    [Fact]
+    public void Keep_the_old_one_drops_an_unsaved_take_and_its_file()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake failed = new("failed.m4a");
+        slot.HoldUnsaved(failed);
+
+        Assert.Same(failed, slot.Drop());
+        Assert.Null(slot.Take);
+        Assert.False(slot.Unsaved);
+        Assert.Equal("next:left_unsaved", RecordSaveRules.Detail(RecordSaveWhere.Next, RecordSaveOutcome.LeftUnsaved));
+    }
 }

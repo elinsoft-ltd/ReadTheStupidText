@@ -93,6 +93,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	}
 
 	private bool Unsaved => _slot.Unsaved;
+	private RecordSaveWhere _lastSaveWhere; // Slice 735: the place the last save failed, for the left_unsaved count of "Keep the old one"
 
 	private Playing _playing = Playing.None;
 	private double _playedSeconds;
@@ -698,7 +699,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		}
 
 		stack.Add(RecordViews.Controls(ButtonsFor()));
-		if (Listening && KeptClip() is not null)
+		if (Listening && KeptClip() is not null && RecordSaveRules.MayReplaceTake(Unsaved)) // Slice 735: refused while a take is unsaved, so not shown
 		{
 			stack.Add(RecordViews.UseDinoLink(UseDinoVoiceAsync));
 		}
@@ -1107,6 +1108,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			Render(); // the take shows as the New take, so it can be played, and the edge swipe goes off
 		}
 
+		_lastSaveWhere = where;
 		CountSave(where, RecordSaveOutcome.Shown);
 		while (_slot.Take is { } take && Unsaved)
 		{
@@ -1117,10 +1119,17 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			}
 
 			string message = RecordSaveRules.LeaveAsks(leaving) ? AppResources.Rec_NotSavedLeave : AppResources.Rec_NotSaved;
-			string cancel = leaving ? AppResources.Rec_LeaveWithoutSaving : AppResources.Rec_NotNow;
-			if (!await ConfirmAsync(AppResources.Record_Title, message, AppResources.Rec_TryAgain, cancel))
+			string accept = leaving ? AppResources.Rec_LeaveWithoutSaving : AppResources.Rec_TryAgain; // leaving: only the pressed accept button drops the take, a dismissal (back, tap outside) answers false and tries again
+			string cancel = leaving ? AppResources.Rec_TryAgain : AppResources.Rec_NotNow;
+			bool answer = await ConfirmAsync(AppResources.Record_Title, message, accept, cancel);
+			if (RecordSaveRules.DropsTake(leaving, answer))
 			{
-				return leaving && LeaveUnsaved(where);
+				return LeaveUnsaved(where);
+			}
+
+			if (!RecordSaveRules.TriesAgain(leaving, answer))
+			{
+				return false;
 			}
 
 			bool saved = await TryAgainAsync();
@@ -1237,12 +1246,17 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	// "Keep the old one" (frame 191): the new take is dropped and the kept clip stays.
 	private Task KeepOldAsync()
 	{
-		if (_take is { } take && RecordSaveRules.MayReplaceTake(Unsaved)) // Slice 735: a take that did not save is never dropped silently
+		if (_take is { } take)
 		{
+			if (Unsaved)
+			{
+				CountSave(_lastSaveWhere, RecordSaveOutcome.LeftUnsaved); // Slice 735: the person chose to drop the take that did not save
+			}
+
 			CountLine(UsageDetail.LineKeepOld);
 			StopPlayback();
 			TryDelete(take.Path);
-			_take = null;
+			_slot.Drop();
 			Log($"[Record] kept-old piece={_index + 1} key={Piece?.Key}");
 			Render();
 		}

@@ -92,8 +92,14 @@ public static class RecordSaveRules
     /// <summary>Whether leaving must ask first: a take that did not save is waiting.</summary>
     public static bool LeaveAsks(bool unsaved) => unsaved;
 
-    /// <summary>Whether Skip, Record again, "Keep the old one", Dino's voice and Undo may act now: never silently over an unsaved take.</summary>
+    /// <summary>Whether Skip, Dino's voice and Undo may act now (Record again and "Keep the old one" always may: the person chooses to drop the take): never silently over an unsaved take.</summary>
     public static bool MayReplaceTake(bool unsaved) => !unsaved;
+
+    /// <summary>Whether the answer to the "not saved" dialog drops the take: only when leaving, and only the accept button ("Leave without saving"); a false or dismissed answer never does.</summary>
+    public static bool DropsTake(bool leaving, bool accepted) => leaving && accepted;
+
+    /// <summary>Whether the answer tries the save again: when leaving every answer but "Leave without saving" (a dismissal included); otherwise only the accept button ("Try again").</summary>
+    public static bool TriesAgain(bool leaving, bool accepted) => leaving ? !accepted : accepted;
 
     /// <summary>The <c>record_save_failed</c> detail, <c>&lt;where&gt;:&lt;outcome&gt;</c>.</summary>
     public static string Detail(RecordSaveWhere where, RecordSaveOutcome outcome) =>
