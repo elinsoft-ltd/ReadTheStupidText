@@ -12,8 +12,10 @@ export const SOURCE_LANGUAGE = 'en';
 export const PAGE = 5;
 export const FIRST_LINE = 'He knocked on the door.'; // the mock starts here, not at the page's first two storyteller sentences
 export const LINE_COUNT = 4;
-export const PICTURE_FILE = 'page.jpg';
-export const SAMPLE_FILE = 'sample.json';
+// The app's asset names are the file names: the Windows package does not honour a LogicalName that renames one. sample.json names its clips without it (OnboardingDemo.AssetPrefix adds it).
+export const FILE_PREFIX = 'onboarding-';
+export const PICTURE_FILE = `${FILE_PREFIX}page.jpg`;
+export const SAMPLE_FILE = `${FILE_PREFIX}sample.json`;
 export const MAX_BYTES = 2_500_000; // the slice's 2.5 MB, counted in decimal so it holds either way
 const PICTURE_WIDTH = 720;
 const PICTURE_QUALITY = 13; // ffmpeg's mjpeg scale; the clips leave about 45 KB for the picture
@@ -97,7 +99,7 @@ export function build(content, out, picture = makePicture) {
     const translations = language === SOURCE_LANGUAGE ? null : readJson(join(content, 'translations', `${language}.json`));
     const { shown, copies } = languageSample(language, lines, readJson(join(audio, language, 'manifest.json')), translations);
     sample.languages[language] = shown;
-    for (const { from, to } of copies) copyFileSync(join(audio, language, from), join(out, to));
+    for (const { from, to } of copies) copyFileSync(join(audio, language, from), join(out, FILE_PREFIX + to));
   }
   picture(join(content, 'pictures', `${PAGE}.jpg`), join(out, PICTURE_FILE));
   writeFileSync(join(out, SAMPLE_FILE), JSON.stringify(sample, null, 1) + '\n');

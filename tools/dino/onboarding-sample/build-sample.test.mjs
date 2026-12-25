@@ -23,12 +23,25 @@ function bookFolder() {
   return folder;
 }
 
+test('every file is written under the app\'s prefix, so no platform has to rename it, and sample.json keeps the plain clip names', () => {
+  const content = bookFolder();
+  const out = join(content, 'out');
+  try {
+    build(content, out, (_, to) => writeFileSync(to, 'picture'));
+    const files = readdirSync(out);
+    assert.deepEqual(files.filter((f) => !f.startsWith('onboarding-')), []);
+    assert.ok(files.includes('onboarding-sample.json') && files.includes('onboarding-page.jpg'), files.join(' '));
+  } finally {
+    rmSync(content, { recursive: true });
+  }
+});
+
 test('the page of every language is copied with flat names, its clips in the order they are read', () => {
   const content = bookFolder();
   const out = join(content, 'out');
   try {
     const { languages } = build(content, out, (_, to) => writeFileSync(to, 'picture'));
-    const sample = JSON.parse(readFileSync(join(out, 'sample.json'), 'utf8'));
+    const sample = JSON.parse(readFileSync(join(out, 'onboarding-sample.json'), 'utf8'));
     assert.deepEqual(languages, ['en', 'fa']);
     assert.equal(sample.story, 'abc');
     assert.equal(sample.page, 5);
@@ -37,7 +50,7 @@ test('the page of every language is copied with flat names, its clips in the ord
     assert.equal(sample.languages.fa[2].text, 'tagW «quoteW»');
     assert.equal(sample.languages.fa[2].speaker, 'Wolf');
     assert.deepEqual(sample.languages.fa[2].clips, ['fa-3.m4a', 'fa-4.m4a']);
-    assert.equal(readFileSync(join(out, 'fa-3.m4a'), 'utf8'), 'fa clip 3');
+    assert.equal(readFileSync(join(out, 'onboarding-fa-3.m4a'), 'utf8'), 'fa clip 3');
     assert.equal(readdirSync(out).length, 2 * 6 + 2);
   } finally {
     rmSync(content, { recursive: true });

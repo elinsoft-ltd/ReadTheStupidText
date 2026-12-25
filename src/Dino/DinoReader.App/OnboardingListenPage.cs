@@ -329,7 +329,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 	private const double Inset = 10;
 	private const double PanelInset = 8;
 	private const double PanelCorner = 14;
-	private const double PanelMinHeight = 72;
+	private const double PanelHeightStep = 0.5;
 	private const double TagHeight = 30;
 	private const double TagSize = 13;
 	private const double TextSize = 17;
@@ -349,7 +349,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 	private readonly OnboardingLanguageSwitch? _switch;
 	private readonly Label _speaker = new() { FontSize = TagSize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb(TagInk), VerticalOptions = LayoutOptions.Center };
 	private readonly Border _tag;
-	private readonly Label _text = new() { LineHeight = 1.5, FontSize = TextSize, AutomationId = "OnboardingPageText", Margin = new Thickness(SentenceMarker.Halo) };
+	private readonly Label _text = new() { LineHeight = 1.5, FontSize = TextSize, AutomationId = "OnboardingPageText", Margin = new Thickness(SentenceMarker.Halo), VerticalOptions = LayoutOptions.Start };
 	private readonly SentenceMarkerView _marker;
 	private readonly UsageCounter _usage;
 	private readonly ScrollView _textScroll;
@@ -381,7 +381,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 			_picture.Over.Children.Add(_switch);
 		}
 
-		_picture.SizeChanged += (_, _) => Dispatcher.Dispatch(CapPanel);
+		_picture.SizeChanged += (_, _) => Dispatcher.Dispatch(FitPanel);
 		UiUsage.Press(_continue, UiControls.Continue, () => BackgroundWork.Run(FallbackArea.Ui, ContinueAsync, FallbackReason.TapFailed));
 		Content = Build(_picture, _continue, OnboardingStep.Listen);
 		ShowLanguage();
@@ -420,15 +420,30 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 		_continue.SetSize(width, height);
 		_continue.HorizontalOptions = shape.Split ? LayoutOptions.End : LayoutOptions.Fill;
 		_text.FontSize = shape.Mode == OnboardingMode.Centred ? TextWideSize : TextSize;
+		Dispatcher.Dispatch(FitPanel); // after this layout pass, at the new text size
 	}
 
-	// Long words on a low picture scroll in the panel instead of covering the speaker's name and the switch.
-	private void CapPanel()
+	// The panel's height comes from measuring its words, never from layout (Android filled the picture up to the cap). Long words on a low picture scroll in it
+	// instead of covering the speaker's name and the switch. Nothing is set before the page is on screen, nor when the height is unchanged.
+	private void FitPanel()
 	{
-		if (_picture.Height > 0)
+		double inner = _picture.Width - (2 * PanelInset) - _panel.Padding.HorizontalThickness;
+		if (inner <= 0 || _picture.Height <= 0)
 		{
-			double top = Inset + Math.Max(TagHeight, _switch?.TallestHeight ?? 0) + PanelInset;
-			_panel.MaximumHeightRequest = Math.Max(PanelMinHeight, _picture.Height - top - PanelInset);
+			return;
+		}
+
+		double words = _text.Measure(inner, double.PositiveInfinity).Height; // the label's margin, the marker's halo, is in it
+		if (words <= 0)
+		{
+			return;
+		}
+
+		double taken = Inset + Math.Max(TagHeight, _switch?.TallestHeight ?? 0) + (2 * PanelInset);
+		double height = OnboardingLayout.ListenPanelHeight(words, _panel.Padding.VerticalThickness, _picture.Height, taken);
+		if (Math.Abs(height - _panel.HeightRequest) > PanelHeightStep)
+		{
+			_panel.HeightRequest = height;
 		}
 	}
 
@@ -580,6 +595,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 		}
 
 		_text.FormattedText = words;
+		FitPanel();
 		_marker.Mark(markStart, markLength);
 		string? speaker = now is { } line ? lines[line].Speaker : null;
 		_speaker.Text = speaker ?? string.Empty;

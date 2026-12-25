@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
 
@@ -17,7 +18,7 @@ public class OnboardingSampleTests
     private const string Stem = "three-little-pigs";
 
     private static readonly string SampleFolder = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Raw", "onboarding-sample");
-    private static readonly OnboardingSample Sample = OnboardingSample.Parse(File.ReadAllText(Path.Combine(SampleFolder, "sample.json")));
+    private static readonly OnboardingSample Sample = OnboardingSample.Parse(File.ReadAllText(Path.Combine(SampleFolder, OnboardingDemo.SampleAsset)));
 
     public static TheoryData<string> Languages => [.. LanguageNames.All.Select(l => l.Code)];
 
@@ -48,15 +49,29 @@ public class OnboardingSampleTests
 
         Assert.Equal([null, null, "Wolf", "Pip"], lines.Select(l => l.Speaker));
         Assert.All(lines, l => Assert.False(string.IsNullOrWhiteSpace(l.Text)));
-        Assert.All(Sample.ClipsOf(language), c => Assert.True(new FileInfo(Path.Combine(SampleFolder, c.File)).Length > 0, c.File));
+        Assert.All(Sample.ClipsOf(language), c => Assert.True(new FileInfo(Bundled(c.File)).Length > 0, c.File));
     }
 
     [Fact]
     public void The_folder_holds_only_the_files_the_sample_names()
     {
-        IEnumerable<string> named = Sample.Languages.SelectMany(l => Sample.ClipsOf(l)).Select(c => c.File).Append("sample.json").Append("page.jpg");
+        IEnumerable<string> named = Sample.Languages.SelectMany(l => Sample.ClipsOf(l)).Select(c => OnboardingDemo.AssetPrefix + c.File).Append(OnboardingDemo.SampleAsset).Append(OnboardingDemo.PictureAsset);
 
-        Assert.Equal(named.Order(StringComparer.Ordinal), Directory.EnumerateFiles(SampleFolder).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
+        Assert.Equal(named.Order(StringComparer.Ordinal), FileNames().Order(StringComparer.Ordinal));
+    }
+
+    // The Windows package does not honour a LogicalName that changes a file's name, so each file is already called what the app opens.
+    [Fact]
+    public void Each_file_is_called_what_the_app_opens_and_the_project_renames_none()
+    {
+        string[] files = FileNames();
+        Assert.All(files, f => Assert.StartsWith(OnboardingDemo.AssetPrefix, f, StringComparison.Ordinal));
+        Assert.Contains(OnboardingDemo.SampleAsset, files);
+        Assert.Contains(OnboardingDemo.PictureAsset, files);
+
+        XDocument project = XDocument.Load(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "DinoReader.App.csproj"));
+        XElement item = Assert.Single(project.Descendants("MauiAsset"), e => ((string?)e.Attribute("Include"))?.Contains("onboarding-sample", StringComparison.Ordinal) == true);
+        Assert.Equal("%(Filename)%(Extension)", (string?)item.Attribute("LogicalName"));
     }
 
     [Fact]
@@ -83,7 +98,7 @@ public class OnboardingSampleTests
             Assert.Equal(Words(string.Concat(published.Select(e => e.Text))), Words(lines[i].Text));
             Assert.Equal(published.Length, lines[i].Clips.Count);
             Assert.All(published.Zip(lines[i].Clips), pair =>
-                Assert.True(SameClip(Path.Combine(book, "audio", language, pair.First.Clip), Path.Combine(SampleFolder, pair.Second)), $"{pair.Second} is not the published clip"));
+                Assert.True(SameClip(Path.Combine(book, "audio", language, pair.First.Clip), Bundled(pair.Second)), $"{pair.Second} is not the published clip"));
         }
     }
 
@@ -119,6 +134,11 @@ public class OnboardingSampleTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    // Where a clip that sample.json names is in the app's folder.
+    private static string Bundled(string clip) => Path.Combine(SampleFolder, OnboardingDemo.AssetPrefix + clip);
+
+    private static string[] FileNames() => [.. Directory.EnumerateFiles(SampleFolder).Select(f => Path.GetFileName(f))];
 
     // On GitHub the book's audio is not pulled: each clip is a Git LFS pointer that records the sha256 and size of the real file (.github/actions/dino-content).
     private static bool SameClip(string published, string bundled) =>

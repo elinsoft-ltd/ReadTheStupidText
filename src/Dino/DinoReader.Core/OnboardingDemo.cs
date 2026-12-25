@@ -19,7 +19,7 @@ public static class OnboardingDemo
 {
     public const string ThreeLittlePigsId = "966400017c494fb5b045786f53852c9e";
 
-    /// <summary>The sample's files in the app package (flat names; <c>DinoReader.App.csproj</c> gives each the prefix).</summary>
+    /// <summary>The sample's files in the app package: flat names, and each file in the folder already carries the prefix (the Windows package does not honour a rename).</summary>
     public const string AssetPrefix = "onboarding-";
     public const string SampleAsset = AssetPrefix + "sample.json";
     public const string PictureAsset = AssetPrefix + "page.jpg";
