@@ -97,6 +97,32 @@
   - Rechecked 2026-12-25 after merging `main`: every line above still applies as written. The refused live check now sits in `uploadGated` (Slice 711 part B), so in a `--by-book` run it is reported per book: that book is named as failed and still goes up. The `inside/` exemption moved to the `moved.txt` line of Slice 734 part C.
 - [x] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1). Fixed: reworded. Rechecked 2026-12-25 against the page of PR #2521 (Slice 737 item 6): that text and its date, 25 December 2026, are kept, and only this clause differs from it.
 
+*Built (part B):* in PR #2375 (part B of 704), on `feat/s704b` with `main` merged in (c086061b7).
+
+**Analytics:** none: no user-visible behaviour changes (a privacy-page sentence reworded).
+
+## Review
+
+`D:/ReadTheStupidText-worktrees/reviews/704b-high.md` (level high): 0 important, 5 small, none fixed.
+
+`D:/ReadTheStupidText-worktrees/reviews/704b-check.md` (level medium, after the merge of `main`): 0 important, 1 small, not fixed.
+
+*From review (part B):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/704b-high.md` findings 5/5 "A publish run still passes green when only some inside-picture requests are refused"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/704b-check.md` findings 1/1 "The new B3 test reads site/dino/privacy.html"
+
+#### Small review findings (not fixed)
+- `.github/scripts/publish-store-books.mjs:346` a publish run still passes when only some inside-picture requests are refused; the fix covers the all-refused case only (reviews/704b-high.md #1)
+- `tools/dino/DinoReader.BookBuilder/BookHash.cs:34` `inside/` is not part of the content hash, so the reason given above for closing s693-medium #1 has a gap: a change to only `inside/` gets no new version (reviews/704b-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:217` `check-audio` now passes a cast whose `spoken` entry has a non-string `say`, `kind` or `lang` (reviews/704b-high.md #3)
+- `.github/scripts/publish-store-books.test.mjs:567` the B3 test pins the privacy page wording, but a change under `site/` does not run it (reviews/704b-high.md #4)
+- `site/dino/privacy.html:89` the reworded sentence says the answer count is "described next", but another item comes first (reviews/704b-high.md #5)
+- `.github/scripts/publish-store-books.test.mjs:563` neither `test-map.json` nor `release-scripts.yml` runs the B3 test when `privacy.html` changes; the same gap as 704b-high.md #4 (reviews/704b-check.md #1)
+
+#### Not yet verified
+- [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
+- [chrome] The privacy page wording is live only after the next site deploy.
+
 **C. Scripted device checks**
 **Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
 **Waits for:** none
