@@ -914,7 +914,7 @@ public sealed partial class AudioPackStore
 				fetcher = new FailingAudioPackFetcher(fetcher, forcedNow);
 			}
 #endif
-			await fetcher.FetchAsync(pack.Url, part, bytes ?? new Progress<long>(), cancel);
+			await StoreDownloadStages.TimeAsync(StoreDownloadStage.AudioFetch, () => fetcher.FetchAsync(pack.Url, part, bytes ?? new Progress<long>(), cancel), StoreTimeLog.Stage);
 			long length = new FileInfo(part).Length;
 			if (pack.Bytes is { } listed && listed != length)
 			{
@@ -923,6 +923,7 @@ public sealed partial class AudioPackStore
 				return PackInstall.Failed;
 			}
 
+			long unpackStarted = StoreDownloadStages.Start();
 			Unpack(part, tmp, language);
 			if (fits?.Invoke(PremadeAudio.Parse(File.ReadAllText(Path.Combine(tmp, PremadeAudio.ManifestFile)))) == false)
 			{
@@ -932,6 +933,7 @@ public sealed partial class AudioPackStore
 			}
 
 			PublishFolder(bookId, language, pack.Version, tmp, replaceSameVersion);
+			StoreDownloadStages.Report(StoreDownloadStage.AudioUnpack, unpackStarted, StoreTimeLog.Stage);
 			_log($"{label}: installed");
 			Report(bookId, language, AudioPackUsage.PackDone, pack.Version);
 			NotifyPacksChanged();
@@ -1187,4 +1189,24 @@ public sealed partial class AudioPackStore
 
 	[GeneratedRegex(@"^([a-z0-9-]+)-v(\d+)$")]
 	private static partial Regex VersionFolderPattern();
+}
+
+/// <summary>
+/// Slice 739 A1: the one place a store download's stage times go. Each is a line in the device log (<c>adb logcat -s DinoStore</c> on Android, also in a Release build, where
+/// <c>Debug.WriteLine</c> is compiled out); a later step also counts it for analytics here. The line carries a stage name and whole milliseconds, never a title or user data.
+/// </summary>
+internal static class StoreTimeLog
+{
+	public static void Stage(StoreDownloadStage stage, TimeSpan elapsed) => Write(StoreDownloadStages.Line(StoreDownloadStages.NameOf(stage), elapsed));
+
+	public static void Total(long startedAt) => Write(StoreDownloadStages.Line(StoreDownloadStages.TotalName, System.Diagnostics.Stopwatch.GetElapsedTime(startedAt)));
+
+	private static void Write(string line)
+	{
+#if ANDROID
+		Android.Util.Log.Info("DinoStore", line);
+#else
+		Console.WriteLine(line);
+#endif
+	}
 }

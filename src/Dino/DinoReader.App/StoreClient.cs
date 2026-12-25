@@ -526,15 +526,15 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		var steps = new StoreDownloadSteps
 		{
 			IsInstalled = async () => (await InstalledIdsAsync()).Contains(item.Id),
-			Prepare = async () =>
+			Prepare = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.PurchaseCheck, async () =>
 			{
 				await SettlePurchasesAsync(cancel);
 				wanted = WantedPacks(item, packLanguages ?? StoryLanguages.Current().All); // Slice 459: the first book asks for its main-language pack only; the rest follow in the background queue
 				summed = new SummedProgress(progress, wanted.Sum(w => w.Pack.Bytes ?? 0));
-			},
+			}, StoreTimeLog.Stage),
 			// The summed progress is the only reporter: the book fetch's own 0..1 would jump the bar between the book-only and the combined fraction.
-			Fetch = () => FetchBookPackageRetryingLagAsync(item, part, summed!, waitingForStore, allowQuick, cancel),
-			Import = size => ImportQuickRecordedFirstAsync(item, part, size),
+			Fetch = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookFetch, () => FetchBookPackageRetryingLagAsync(item, part, summed!, waitingForStore, allowQuick, cancel), StoreTimeLog.Stage),
+			Import = size => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookImport, () => ImportQuickRecordedFirstAsync(item, part, size), StoreTimeLog.Stage),
 			RecordImported = size =>
 			{
 				sales.RecordDownload(item); // Slice 384: what opened the book (free, bought, the subscription), so only a subscription-only book can lock when it ends
@@ -549,9 +549,16 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			RecordFailure = ex => RecordDownloadError(item.Id, ex),
 		};
 
+		long started = StoreDownloadStages.Start();
 		try
 		{
-			return await StoreDownloadRun.RunAsync(steps, cancel);
+			DownloadOutcome outcome = await StoreDownloadRun.RunAsync(steps, cancel);
+			if (outcome == DownloadOutcome.Done)
+			{
+				StoreTimeLog.Total(started); // Slice 739 A1: log-only, tap to finished book including its packs
+			}
+
+			return outcome;
 		}
 		finally
 		{
