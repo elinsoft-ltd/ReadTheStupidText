@@ -31,7 +31,7 @@ name: First run on a tablet held upright, one centred column
     timeout: 15000
 - assertVisible: "Step 2 of 4"
 - assertVisible: "Stories in"
-- assertVisible: "App language · always on"
+- assertVisible: "English is always on.*"
 - assertVisible:
     id: OnboardingLanguagesContinue
 - takeScreenshot: shot-NT2-languages

@@ -49,7 +49,7 @@ name: First run on a phone, language to the locked shelf
     timeout: 15000
 - assertVisible: "Step 2 of 4"
 - assertVisible: "Stories in"
-- assertVisible: "App language · always on"
+- assertVisible: "English is always on.*"
 - takeScreenshot: shot-N2-languages
 - pressKey: back
 - waitForAnimationToEnd:
