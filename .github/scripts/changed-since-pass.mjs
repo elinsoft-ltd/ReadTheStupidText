@@ -19,6 +19,8 @@
  *   <job> may be several jobs, comma separated: the files are the union of what changed since EACH job last passed, and `*` when any of them has no pass.
  *   --guard-lists  prints `*` (nothing may be narrowed on the strength of the older pass) when the list itself changed between that pass and now: .claude/test-map.json,
  *                  ship-targets.mjs, changed-since-pass.mjs, test-map.mjs, the workflow file and anything under .github/actions/. Whole-tree, not only the pull request's own files.
+ *                  It also (1) ends the search for a pass at a run that says something against the job (not completed, cancelled, failed, unknown; see `speaksAgainst`), and (2) adds every file resolved by hand in a merge of main (`handResolvedSince`),
+ *                  both as the merge check (`test-map.mjs verify`) does; any doubt prints `*`.
  *   --match <glob> (repeatable, with --decide) matches the files against these globs instead of the workflow's own `on.pull_request.paths` (a job whose list is narrower than its workflow's).
  *   --output <name> (with --decide) writes `<name>=true|false` instead of `build=`: one `changed` job can decide for several jobs of one workflow, each from its own pass.
  *
@@ -55,22 +57,43 @@ export function runsOfPullRequest(runs, prNumber, currentRunId) {
 }
 
 /** The commit of the newest run in which `job` passed: { sha, runId }, or null when there is none or the newest verdict is a failure. */
-export async function findPassedRun(runs, jobsOf, job) {
+export async function findPassedRun(runs, jobsOf, job, strict = false) {
     for (const run of runs) {
-        const verdict = jobVerdict(await jobsOf(run), job);
+        const jobs = await jobsOf(run);
+        if (strict && speaksAgainst(run, jobs, job)) return null;
+        const verdict = jobVerdict(jobs, job);
         if (verdict === PASSED) return { sha: run.head_sha, runId: run.id };
         if (verdict === FAILED) return null;
     }
     return null;
 }
 
+const CALM_JOBS = ['success', 'skipped']; // what a job may say and still be passed over (test-map.mjs: QUIET)
+const CALM_RUNS = [...CALM_JOBS, 'neutral']; // test-map.mjs: CALM_RUNS
+const COMPLETED = 'completed';
+
+/**
+ * Pure (--guard-lists): true when this run says something against the job, so the search for an older pass ends. Same rule as `runVerdict` / `skippedInBadRun` in test-map.mjs
+ * (the merge check): a run not completed, a job (or a leg) that ended in anything but success or skipped, a skipped job in a run that did not end well, or no such job in a run that did not end well.
+ * Any conclusion not known counts against the job.
+ */
+export function speaksAgainst(run, jobs, name) {
+    if (run.status !== COMPLETED) return true;
+    const legs = jobs.filter((job) => job.name === name || job.name.startsWith(`${name} (`));
+    if (legs.length === 0) return !CALM_JOBS.includes(run.conclusion);
+    if (!legs.every((job) => CALM_JOBS.includes(job.conclusion))) return true;
+    return legs.some((job) => job.conclusion === 'skipped') && !CALM_RUNS.includes(run.conclusion);
+}
+
 /** git(args) -> trimmed stdout, throws on a non-zero exit. */
 export function makeGit(cwd) {
-    return (args) => {
-        const result = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER });
+    const git = (args) => {
+        const result = git.run(args);
         if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
         return result.stdout;
     };
+    git.run = (args) => spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER }); // { status, stdout, stderr }: a non-zero exit is not an error here
+    return git;
 }
 
 /** The files whose change makes every older pass worthless: the list (test-map), the programs that read it and the picker. The workflow file itself is added per call. */
@@ -105,6 +128,35 @@ export function changedOwnFiles(git, base, then, now) {
     return [...new Set([...ownThen, ...ownNow])]
         .filter((file) => ownState(git, then, ownThen, file) !== ownState(git, now, ownNow, file))
         .sort();
+}
+
+/**
+ * Files whose content in `merge` differs from what git makes of its two parents by itself, conflicted files included.
+ * Same rule as `handResolved` in test-map.mjs (the merge check). Throws when git cannot redo the merge; the caller prints `*`.
+ */
+export function handResolvedFiles(git, merge, first, second) {
+    const r = git.run(['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', first, second]);
+    const [tree, ...conflicted] = (r.stdout ?? '').split(String.fromCharCode(0)).filter(Boolean);
+    // Exit 1 is a conflict; with no file named (a directory rename) there is no telling what was resolved.
+    if (!tree || !(r.status === 0 || (r.status === 1 && conflicted.length))) throw new Error(`git merge-tree can't redo the merge ${merge.slice(0, 7)}: ${String(r.stderr ?? '').trim()}`);
+    return [...new Set([...conflicted, ...splitNul(git(['diff', '--name-only', '--no-renames', '-z', tree, merge]))])];
+}
+
+/**
+ * Every file resolved by hand in a merge between `base` and `head` (before and after any pass). Throws on a merge with three parents,
+ * a second parent that is not on `base`, or any git error: the caller prints `*`.
+ */
+export function handResolvedSince(git, base, head) {
+    const files = new Set();
+    for (const line of git(['rev-list', '--merges', '--parents', `${base}..${head}`]).split('\n').filter(Boolean)) {
+        const [merge, first, second, third] = line.split(' ');
+        if (third || !second) throw new Error(`merge ${merge.slice(0, 7)} does not have exactly two parents`);
+        const onBase = git.run(['merge-base', '--is-ancestor', second, base]).status;
+        if (onBase === 1) throw new Error(`merge ${merge.slice(0, 7)} brings in a commit that is not on ${base}`);
+        if (onBase !== 0) throw new Error(`git merge-base --is-ancestor failed for merge ${merge.slice(0, 7)}`);
+        for (const file of handResolvedFiles(git, merge, first, second)) files.add(file);
+    }
+    return [...files].sort();
 }
 
 function globToRegExp(pattern) {
@@ -168,13 +220,16 @@ export async function filesSincePass({ workflow, job, env, git, guard = false, a
         const file = workflow.split('/').pop();
         const runs = (await apiGet(`repos/${repo}/actions/workflows/${file}/runs?event=pull_request&per_page=100`)).workflow_runs;
         const jobsOf = async (run) => (await apiGet(`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`)).jobs;
-        const found = await findPassedRun(runsOfPullRequest(runs, env.PR_NUMBER, env.GITHUB_RUN_ID), jobsOf, job);
-        if (!found) return { files: [EVERYTHING], reason: `no earlier run of this pull request passed ${job} (or the newest one failed)` };
+        const found = await findPassedRun(runsOfPullRequest(runs, env.PR_NUMBER, env.GITHUB_RUN_ID), jobsOf, job, guard);
+        if (!found) return { files: [EVERYTHING], reason: `no earlier run of this pull request passed ${job} (or the newest one failed${guard ? ', was cancelled or is still running' : ''})` };
         git(['cat-file', '-e', `${found.sha}^{commit}`]);
         if (guard && listChanged(git, found.sha, env.PR_HEAD_SHA, workflow.replace(/^\.\//, ''))) {
             return { files: [EVERYTHING], reason: `the list of checks changed since run ${found.runId} passed ${job}` };
         }
-        const files = changedOwnFiles(git, env.BASE_REF ?? 'origin/main', found.sha, env.PR_HEAD_SHA);
+        const base = env.BASE_REF ?? 'origin/main';
+        // --guard-lists: a file resolved by hand in a merge of main counts as changed, whether the merge came before or after the pass (the merge check asks for it again on every later commit).
+        const own = changedOwnFiles(git, base, found.sha, env.PR_HEAD_SHA);
+        const files = guard ? [...new Set([...own, ...handResolvedSince(git, base, env.PR_HEAD_SHA)])].sort() : own;
         return { files, runId: found.runId, sha: found.sha, reason: `the pull request's own files changed since run ${found.runId} (${found.sha.slice(0, 9)}) passed ${job}` };
     } catch (error) {
         return { files: [EVERYTHING], reason: `could not tell (${String(error.message).split('\n')[0]})` };
