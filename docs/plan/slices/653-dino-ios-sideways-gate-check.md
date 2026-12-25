@@ -10,7 +10,7 @@
 
 - [x] 1. Read the run's log and shots, find the cause, fix the flow or the app (Android too if the app). Verify: PASS with the gate `Sheet` and `ShortCard` markers.
 
-**Touches:** `.maestro/dino/ios-landscape-gate.yaml`, `src/Dino/DinoReader.App/GatePage.xaml`
+**Touches:** `.maestro/dino/ios-landscape-gate.yaml`
 
 ## Changed while building
 
@@ -22,14 +22,18 @@
 
 review read: D:/ReadTheStupidText-worktrees/reviews/653-high.md findings 3/3 "the header's "Never run past the shelf" goes stale with the first passing run."
 review read: D:/ReadTheStupidText-worktrees/reviews/653-medium.md findings 3/3 "the new step checks for the alert once and cancels once."
+review read: D:/ReadTheStupidText-worktrees/reviews/653-check.md findings 3/3 "An alert that appears 1-2 s later would be missed and the shelf wait would time out."
 
-Both passes: 0 important, 3 small each.
+All three passes (high, medium, check): 0 important, 3 small each.
 
 - Applied: the stale header line (high #2, medium #3).
 - Skipped #1 (`reviews/653-high.md`): "does not turn the simulator upright first" - small, not fixed per the gate; the verify run passed without it. Reason written by update-docs from the brief ("others skipped as small"), reconstructed.
 - Skipped #3 (`reviews/653-high.md`): "can leave the "Open in Dino?" alert up" - small, and in `ios-landscape-shelf.yaml`, outside this slice; see the finding under *Not yet planned* below.
 - Skipped #1 (`reviews/653-medium.md`): "checks for the alert once and cancels once" - small, not fixed per the gate; the verify run passed with the single dismissal. Reconstructed.
 - Skipped #2 (`reviews/653-medium.md`): "other iOS flows still wait for" the shelf with no alert guard - small, other files than this slice's. Reconstructed.
+- Skipped #1 (`reviews/653-check.md`): "An alert that appears 1-2 s later would be missed" - small, not fixed per the gate. Reconstructed.
+- Skipped #2 (`reviews/653-check.md`): "matches by text only" - small, not fixed per the gate. Reconstructed.
+- No change asked: #3 (`reviews/653-check.md`): "No change needed; the comment is accurate."
 
 ## Not yet planned (found outside this slice)
 

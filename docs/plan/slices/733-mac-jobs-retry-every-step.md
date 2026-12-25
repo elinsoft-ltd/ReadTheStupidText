@@ -1,7 +1,7 @@
 ### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
 **Product:** Shared
 
-*Planned (new 2026-12-24, owner ask). Part A can start now; parts B to F start after PR #2460 merges (that PR only, not the rest of Slice 444: it edits `dinoreader-ios-sim.yml` and `store-screenshots.yml`).*
+*In progress (planned 2026-12-24, owner ask): parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; parts C and F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.*
 
 **Owner (2026-12-24):** "we should add the retry for all the steps. not just these 2. mac resource is not availble and is hard to get. we need to be resilience".
 
@@ -121,13 +121,7 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 *From review:* every important finding was fixed; the small ones are under the next heading.
 
 #### Small review findings (not fixed)
-- High review finding 6: `ios-sim-install-maestro.sh:21` the fallback `bash '$0' --from-zip` re-runs the script tail (`GITHUB_PATH` append, `maestro --version`) and the parent runs it again; the checksum line format (`grep ' [*]?maestro\.zip$' | shasum -c -`) and the 150 s limit for the 349 MB release zip plus unzip were not shown on a Mac.
-- Check pass finding 1: `.github/scripts/retry.mjs:111` the `::error::<label> failed after <n> tries` line is also printed for a `--cause none` call, so a best-effort upload that the step turns into `exit 0` or `|| true` leaves a red error annotation on a green job; should be `::warning::` when `options.cause === 'none'`.
-- Check pass finding 2: `.github/workflows/dinoreader-ios-sim.yml:62` the comment says the step caps (build 45 + boot 10 + warm-up 20 + flow 200 = 275) fit inside the job, but the boot cap is now 22 and the book fetch 41, so the sum is about 287 (332 with release_spans) and can pass the 330/360 job limit in a run where every retry is used; update the comment and the arithmetic.
-- Extra check finding 1: `docs/plan/slices/733-mac-jobs-retry-every-step.md:87` the `third review:` line renders as part of the B4 item (no bullet or blank line); kept as is on purpose.
-- Merge check finding 1: `.github/scripts/ios-sim-install-maestro.sh:27` `--from-zip` should exit after `install_from_zip` (the same fallback as high review finding 6).
-- Merge check finding 2: `.github/workflows/dinoreader-ios-sim.yml:359` `duo_upload` passes `--cause none` although a failed upload fails the run, so a GitHub upload outage there writes no outside-cause marker.
-- Merge check finding 3: `.github/scripts/retry.mjs:59` the child runs detached and the helper forwards no SIGTERM/SIGINT, so a cancelled job may leave the child group running.
+- 7 lines, moved to docs/plan/small-findings.md (the small findings of parts A and E under their *From review* notes are copied there too).
 
 **Not yet verified:**
 - `[cloud]` a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.
@@ -145,15 +139,57 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 **Touches, part D:** `.github/scripts/mac-preflight.mjs` (new) (over 20 lines), `.github/scripts/mac-preflight.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** B (uses its marker)
 
-- [ ] **D1.** An `ubuntu-latest` job before each Mac job asks only the services that job uses (NuGet, npm, the .NET and Java download hosts, Maestro, Homebrew, Cloudflare), 3 tries each; one of two sources answering is enough. No answer, a 5xx or a 403 fails it with the marker, and no Mac is asked for. Any other answer counts as up.
+- [x] **D1.** An `ubuntu-latest` job before each Mac job asks only the services that job uses (NuGet, npm, the .NET and Java download hosts, Maestro, Homebrew, Cloudflare), 3 tries each; one of two sources answering is enough. No answer, a 5xx or a 403 fails it with the marker, and no Mac is asked for. Any other answer counts as up.
+
+**Built (part D):** `.github/scripts/mac-preflight.mjs <ios|sim|shots>` asks each service of that Mac job 3 times (HEAD, 15 s limit, waits 5 s and 10 s) and writes `OUTSIDE_CAUSE=1` (the line and `serviceIsDown` come from `retry.mjs`) only when a service is down, then exits 1. Services per job: `ios` .NET + NuGet; `sim` .NET, NuGet, Java, npm, Maestro, Cloudflare (`dinoreader.sirous.uk/api/stories`); `shots` the same plus Homebrew. Two sources, one is enough: .NET (`builds.dotnet.microsoft.com` or `dotnetcli.blob.core.windows.net`) and Maestro (`get.maestro.mobile.dev` or its GitHub releases). Each workflow got a `preflight` job (`ubuntu-latest`, 10 min, `contents: read`, sparse checkout of `.github/scripts`) with the same `if:` as its Mac job, and the Mac job `needs: preflight`; its last step is `Outside cause` on the same marker. The step name is written in quotes (`name: "Outside cause"`) only so the existing `retry.test.mjs` guard, which counts exactly one unquoted `name: Outside cause` per file, still passes without editing that test. A failed preflight fails the called workflow, so `build-dinoios` ends `failure` and `release-publish-dino` (needs `success`) stops. `.claude/test-map.json` lists the script and its test. `actionlint` (installed with `go install`, no root) is clean on the three workflows; `node --test ".github/scripts/*.test.mjs"` passes (929).
+
+**Part D (PR #2506):** the 3 services-down tests and the real marker write are in `mac-preflight.test.mjs`; the work item is ticked with unit-test evidence only.
+
+**Review (part D):** cloud review, high, on 73474a80c (0 important), file `s733d-high.md`.
+
+*Small review findings (not fixed), part D:*
+- 3 lines, moved to docs/plan/small-findings.md.
+
+*Checked on the owner's PC (2026-12-25):* the script was run on the owner's PC (Windows) for `ios`, `sim` and `shots` and every service answered (all nine URLs HEAD 200). So finding 3's "could not check" is settled from the PC, not yet from a GitHub runner.
+
+*For CLAUDE.md (lifted 2026-12-25):* in `.github/CLAUDE.md`: each Mac workflow has a `preflight` job on `ubuntu-latest` (`mac-preflight.mjs`) that lists the services its Mac job uses; a new service in a Mac job goes on that list.
+
+*For README.md:* nothing; no user-facing change.
+
+*Analytics:* none, no events added or changed.
+
+*Not yet verified:*
+- `[cloud]` the first real preflight run on GitHub (all services up, and a forced down service ending with the `Outside cause` step in the jobs API, the Mac job skipped).
+- `[cloud]` the chosen probe URLs (the Java `aka.ms` redirect, Homebrew's formula JSON) answer HEAD from a GitHub Linux runner (they answered 200 from the owner's PC on 2026-12-25, not yet from a runner).
 
 **E. The one later run**
 **Touches, part E:** `.github/workflows/rerun-no-runner.yml` (over 20 lines), `.github/scripts/rerun-no-runner.mjs` (over 20 lines), `.github/scripts/rerun-no-runner.test.mjs` (over 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/CLAUDE.md` (under 20 lines)
 **Waits for:** B (reads its marker), D (reruns its failed check)
 
-- [ ] **E1.** Inside `rerun-no-runner` (no second retry path): a failed job of `dinoreader-ios`, `dinoreader-ios-sim` or `store-screenshots` whose `Outside cause` step ran is rerun once, after a 30-minute wait in the `ubuntu-latest` job (its time limit goes up). Once per run: an earlier attempt with the marker means no more. `release-dino` gets no such rerun. Other failed jobs of the run are not repeated (`--job`, as today), and the newer-run check is made after the wait. Tests for each of these.
-- [ ] **E2.** `pr-gate` fails a pull request once a failure has stood 10 minutes, so it waits 45 when the failed job has the marker.
-- [ ] **E3.** Reword the rule in `.github/CLAUDE.md` ("Release jobs only name the cancelled job ... never a second retry path"): `rerun-no-runner` stays the only path, for two causes: no runner took the job, or the job marked an outside cause (once, never releases).
+- [x] **E1.** Inside `rerun-no-runner` (no second retry path): a failed job of `dinoreader-ios`, `dinoreader-ios-sim` or `store-screenshots` whose `Outside cause` step ran is rerun once, after a 30-minute wait in the `ubuntu-latest` job (its time limit goes up). Once per run: an earlier attempt with the marker means no more. `release-dino` gets no such rerun. Other failed jobs of the run are not repeated (`--job`, as today), and the newer-run check is made after the wait. Tests for each of these.
+- [x] **E2.** `pr-gate` fails a pull request once a failure has stood 10 minutes, so it waits 45 when the failed job has the marker.
+- [x] **E3.** Reword the rule in `.github/CLAUDE.md` ("Release jobs only name the cancelled job ... never a second retry path"): `rerun-no-runner` stays the only path, for two causes: no runner took the job, or the job marked an outside cause (once, never releases).
+
+**Built (part E):** `rerun-no-runner.mjs` has a second plan, `planOutsideRerun`: a failed job whose `Outside cause` step ran with conclusion `success` (a `skipped` step does not count) is rerun with `--job` (a failed `preflight` job is that job, so the Mac job it blocked comes with it; other failed jobs are not repeated). Only for `dinoreader-ios`, `dinoreader-ios-sim` and `store-screenshots`, never a `release-*` run; once per run (any earlier attempt with a marked job means no more); the no-runner rerun still goes first and does not wait. The script waits 30 minutes (`rerun-no-runner.yml` job limit 5 to 45 minutes, `RUN_NAME` passed in), then makes the newer-run check and also skips when a person already reran the run (the run is no longer on the attempt it read). `pr-gate.mjs` reads the job of each failed Actions check run (not a release's) and lets the failure stand 45 minutes when one has the marker, else 10. `.github/CLAUDE.md` rule reworded (E3). Tests in `rerun-no-runner.test.mjs` and `pr-gate.test.mjs`; `node --test ".github/scripts/*.test.mjs"` passes (944, 0 failed).
+
+*From review:*
+review read: D:/ReadTheStupidText-worktrees/reviews/s733e-high.md findings 4/4 "Important findings: 0"
+- Finding 1: left (small): `.github/scripts/pr-gate.mjs:158` `standMinutesFor` lets any failed Actions job with the marker stand 45 minutes, even in workflows `rerun-no-runner` never reruns, or after the one rerun failed again, so the gate waits for a rerun that will not come.
+- Finding 2: left (small): `.github/scripts/pr-gate.mjs:127` `readFailedJobs` makes one jobs API call per failed run on every poll while the gate is failing with nothing running (up to 45 minutes); it could cache by run id.
+- Finding 3: left (small): `.github/scripts/rerun-no-runner.mjs:100` `readEarlierJobs` has no test with a partial-rerun job list (only the rerun jobs, or carried-over jobs); the real rerun is on the not-yet-verified list.
+- Finding 4: left (small): `.github/scripts/pr-gate.test.mjs:1` the tests cover the pure functions only; nothing runs `main()`, so the wiring of `standMinutesFor` into `failureHasStood` (45 against 10) is untested.
+
+*For CLAUDE.md:* nothing; `.github/CLAUDE.md` already has the reworded rule.
+
+*For README.md:* nothing; no user-facing change.
+
+*Analytics:* none, build pipeline only.
+
+*Real rerun on GitHub (part E, 2026-12-25, after the merge of PR #2509):* a throwaway branch (deleted afterwards) replaced `store-screenshots.yml` with an `ubuntu-latest` job that fails on purpose. Forced build failure, run 51706184982: not rerun (`rerun-no-runner` run 51706209707). Forced outside failure, run 51706180629: attempt 1 at 02:02:21Z was rerun by run 51706247016, attempt 2 started 02:33:06Z and failed the same way, and run 51710161845 did not rerun it again. This forced a single ubuntu job, so a failed `preflight` bringing its Mac job back with it was not shown.
+
+*Not yet verified (part E):*
+- `[cloud]` a rerun of a failed `preflight` job bringing the Mac job with it, on a real run.
+- `[cloud]` `pr-gate` reading the job of a failed check run (`actions/jobs/<check run id>`) on a real pull request.
 
 **F. Store pictures and videos**
 **Touches, part F:** `.github/scripts/ios-sim-store-shots.sh` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)

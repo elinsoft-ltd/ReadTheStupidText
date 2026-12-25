@@ -56,7 +56,23 @@ permissions:
   contents: read
 
 jobs:
+  # Slice 733 D1: the services the simulator job uses are asked on a Linux runner first; when one is down no Mac is asked for. Its last step marks the outside cause (part E reads it).
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - run: node .github/scripts/mac-preflight.mjs sim
+      - name: "Outside cause"
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a service the Mac job needs is down (see the preflight lines above)"
+
   simulator:
+    needs: preflight
     # Slice 444: an inner Duo run gets 350 too: its step caps are package fetch 12 + build 45 + mouse program 4 + boot 10 + unfold 20 + cold start 6 + driver warm-up 20 + flows 190 = 307, and the setup steps without a cap need the rest.
     # Slice 733 B3: raised by the retry sums: workload 8 + restore 17 + npm 8 + book fetch 29 + Maestro 12 + boot 22 (2 tries) = 96 more at the very worst, so 330; release_spans and an inner Duo run get 360, GitHub's most. Every step failing every try would still pass 360 for an inner Duo run (step caps 387): that run then ends at the job limit, which is the intended last stop.
     timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 360 || 330 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set

@@ -244,3 +244,61 @@ public sealed class UiUsageTests
         return Regex.Matches(list.Groups["names"].Value, "\"(?<name>[a-z0-9_:]+)\"").Select(m => m.Groups["name"].Value).ToArray();
     }
 }
+
+// Slice 724 part B: the rate popup is a modal screen with three counted choices.
+public sealed class RatePopupUsageTests
+{
+    [Fact]
+    public void The_rate_popup_and_its_three_choices_are_in_the_closed_lists()
+    {
+        Assert.Contains(UiScreens.RatePopup, UiScreens.All);
+        Assert.Equal(["rate", "not_now", "never"], [UiControls.Rate, UiControls.NotNow, UiControls.Never]);
+        Assert.All(new[] { UiControls.Rate, UiControls.NotNow, UiControls.Never }, control => Assert.Contains(control, UiControls.All));
+    }
+
+    [Fact]
+    public void The_popup_is_shown_once_and_the_screen_beneath_comes_back_when_it_closes()
+    {
+        var tracker = new UiScreenTracker();
+        var popup = new object();
+        tracker.Show(UiScreens.CornerStore);
+
+        Assert.True(tracker.Show(UiScreens.RatePopup, popup));
+        Assert.False(tracker.Show(UiScreens.RatePopup, popup)); // a second appearing event is no second count
+        Assert.Equal(UiScreens.CornerStore, tracker.Restore(popup));
+    }
+
+    [Theory]
+    [InlineData(UiScreens.CornerStore, LockArea.Store)]
+    [InlineData(UiScreens.Shelf, LockArea.None)]
+    [InlineData(UiScreens.CornerBooks, LockArea.GrownUp)]
+    [InlineData(UiScreens.Reading, LockArea.None)]
+    public void The_lock_follows_the_screen_beneath_the_popup(string beneath, LockArea expected)
+    {
+        var tracker = new UiScreenTracker();
+        var popup = new object();
+        tracker.Show(beneath);
+        tracker.Show(UiScreens.RatePopup, popup);
+
+        Assert.Equal(UiScreens.RatePopup, tracker.Current); // the counts carry the popup's name
+        Assert.Equal(beneath, tracker.LockScreen);
+        Assert.Equal(expected, LockTapRules.AreaOf(tracker.LockScreen, previewOnTop: false));
+        Assert.Equal(LockTapRules.IsGrownUpScreen(beneath), LockTapRules.IsGrownUpKey(tracker.LockScreen, true));
+        Assert.False(LockTapRules.IsGrownUpScreen(UiScreens.RatePopup));
+        tracker.Restore(popup);
+        Assert.Equal(beneath, tracker.LockScreen);
+    }
+
+    [Fact]
+    public void Every_choice_and_a_tap_outside_is_counted_in_the_page_and_no_marker_is_left()
+    {
+        string page = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "RateReminder", "RatePopupPage.cs"));
+
+        Assert.Contains("RateChoice.Rate => UiControls.Rate", page);
+        Assert.Contains("RateChoice.NotNow => UiControls.NotNow", page);
+        Assert.Contains("RateChoice.Never => UiControls.Never", page);
+        Assert.Contains("PressAsync(RateChoice.NotNow), UiControls.NotNow)", page); // a tap outside
+        Assert.Contains("ControlOf(choice))", page);
+        Assert.DoesNotContain("no-tap-count: the reminder has no usage event", page);
+    }
+}

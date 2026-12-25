@@ -225,12 +225,11 @@ public class UsageEventTests
     {
         string source = WorkerEventsSource.Read(RepoRoot());
 
-        foreach (string name in new[] { UsageEventName.StoryLanguagesSet, UsageEventName.StoryLanguageAdded, UsageEventName.StoryLanguageSwitched, UsageEventName.VoicePackDownload })
+        foreach (string name in new[] { UsageEventName.StoryLanguagesSet, UsageEventName.StoryLanguageAdded, UsageEventName.StoryLanguageSwitched })
         {
             Assert.Contains($"  {name}: {{", source);
         }
 
-        Assert.Contains($"PACK_OUTCOMES = [\"{UsageDetail.PackDone}\", \"{UsageDetail.PackFailed}\", \"{UsageDetail.PackCancelled}\"]", source);
         Assert.Contains($"STORY_LANGUAGE_WHERE = [\"{UsageDetail.LanguagesFromIntro}\", \"{UsageDetail.LanguagesFromSettings}\"]", source);
     }
 

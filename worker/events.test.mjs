@@ -145,7 +145,6 @@ const valid134 = [
   { ...ownEvent, name: "own_book_added", detail: "pdf", hasRecording: false },
   { ...shelfEvent, name: "recording_made", detail: "2-5" },
   { ...ownEvent, name: "recording_made", detail: "11+" },
-  { ...noBook, name: "voice_changed", detail: "flavour" },
   { ...noBook, name: "reading_language_changed", language: "nb", detail: "en" },
   { ...noBook, name: "app_opened" },
 ];
@@ -154,9 +153,9 @@ test("each Slice 134 event is accepted with its own detail and carries it as the
   const env = recorder();
   assert.equal((await handleEvents(post({ events: valid134 }), env, on)).status, 204);
   assert.equal(env.points.length, valid134.length);
-  assert.deepEqual(env.points.map((p) => p.blobs[8]), ["age+author", "pdf", "2-5", "11+", "flavour", "en", ""]);
+  assert.deepEqual(env.points.map((p) => p.blobs[8]), ["age+author", "pdf", "2-5", "11+", "en", ""]);
   assert.equal(env.points[4].blobs[1], "none");
-  assert.equal(env.points[5].blobs[2], "nb");
+  assert.equal(env.points[4].blobs[2], "nb");
 });
 
 test("a Slice 134 event with a wrong detail, source or book is dropped, and free text never gets through", () => {
@@ -174,9 +173,6 @@ test("a Slice 134 event with a wrong detail, source or book is dropped, and free
     { ...ownEvent, name: "own_book_added", detail: "pdf:1-5" },
     { ...ownEvent, name: "own_book_added", detail: "mixed:" },
     { ...shelfEvent, name: "recording_made", detail: "7" },
-    { ...noBook, name: "voice_changed", detail: "Fred's voice" },
-    { ...shelfEvent, name: "voice_changed", detail: "narrator" },
-    { ...noBook, name: "voice_changed", book: BOOK },
     { ...noBook, name: "reading_language_changed", detail: "english please" },
     { ...noBook, name: "reading_language_changed", detail: "xyz" },
     { ...noBook, name: "reading_language_changed" },
@@ -398,11 +394,9 @@ test("Dino takes the story-language counts with closed details (Slice 173)", () 
   }
   assert.notEqual(parseEvent({ ...noBook, name: "story_language_added" }), null);
   assert.equal(parseEvent({ ...noBook, name: "story_language_added", detail: "fa" }), null);
-  for (const detail of ["done", "failed", "cancelled"]) {
-    assert.notEqual(parseEvent({ ...noBook, name: "voice_pack_download", detail }), null, detail);
-  }
-  for (const detail of ["", "ok", "done:x"]) {
-    assert.equal(parseEvent({ ...noBook, name: "voice_pack_download", detail }), null, detail);
+  // Slice 724 part D: no Dino build fires voice_changed or voice_pack_download (no voice is chosen, audio packs count as audio_pack_download), so the Worker lists dropped both names.
+  for (const name of ["voice_changed", "voice_pack_download"]) {
+    assert.equal(parseEvent({ ...noBook, name, detail: "done" }), null, name);
   }
 });
 
@@ -1401,4 +1395,32 @@ test("Slice 643: the rollup files each play count under its own metric from the 
   const playQuery = bodies.filter((sql) => sql.includes("book_first_finish"));
   assert.equal(playQuery.length, 1, "the play counts cost no query of their own");
   for (const name of PLAY_COUNTS) assert.ok(playQuery[0].includes(`'${name}'`), name);
+});
+
+// ---- Slice 724 part D: Settings, Sonos link, music and playlist counts ---------------------------------------------------
+test("Slice 724 D: the Sonos link screen, its Connect press and the new settings are accepted with their closed values and no other", () => {
+  assert.notEqual(parseEvent({ ...noBook, name: "screen", detail: "sonos_link:shown" }), null);
+  assert.notEqual(parseEvent({ ...noBook, name: "tap", detail: "sonos_link:connect" }), null);
+  assert.notEqual(parseEvent({ ...noBook, name: "tap", detail: "corner_playlists:reorder" }), null);
+  const good = {
+    new_books_notification: ["on", "off"], music_choice: ["dino_and_mine", "only_mine"], music_mode: ["play_next", "repeat_same"], music_track: ["on", "off"],
+    music_repeat_track: ["picked"], music_playlist: ["reset"], music_own: ["added", "removed"], playlist_lock_screen: ["on", "off"],
+  };
+  for (const [setting, values] of Object.entries(good)) {
+    for (const value of values) assert.notEqual(parseEvent({ ...noBook, name: "setting_changed", detail: `${setting}:${value}` }), null, `${setting}:${value}`);
+    for (const value of ["", "maybe", "My song.mp3"]) assert.equal(parseEvent({ ...noBook, name: "setting_changed", detail: `${setting}:${value}` }), null, `${setting}:${value}`);
+  }
+});
+
+// ---- Slice 724 part B: the rate popup's screen and its three choices ----
+test("Slice 724 B: the rate popup screen and each of its choices are accepted as screen and tap details", async () => {
+  const noBookEvent = { ...shelfEvent, book: "none", source: "none" };
+  const events = [
+    { ...noBookEvent, name: "screen", detail: "rate_popup:shown" },
+    ...["rate", "not_now", "never"].map((control) => ({ ...noBookEvent, name: "tap", detail: `rate_popup:${control}` })),
+  ];
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events }), env, on)).status, 204);
+  assert.equal(env.points.length, events.length);
+  assert.equal(parseEvent({ ...noBookEvent, name: "tap", detail: "rate_popup:dismissed" }), null);
 });
