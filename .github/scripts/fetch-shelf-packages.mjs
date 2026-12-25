@@ -5,7 +5,7 @@
  * `node .github/scripts/fetch-shelf-packages.mjs <out folder>` reads the live store list (`/api/stories`, public), and for each book of
  * `tools/dino/full-shelf-books.json` that the list sells as paid (a free book is downloaded by the app from the live store itself) reads its stored package
  * `dinoreader/stories/<id>/story-v<n>.dino` from the downloads bucket with `wrangler r2 object get --remote` (the same read `publish-store-books.mjs` does; it needs CLOUDFLARE_API_TOKEN and
- * CLOUDFLARE_ACCOUNT_ID, or a wrangler login on this PC) and writes it to `<out folder>/<id>/story-v<n>.dino`. A package already there is kept only when its size equals the list's `bytes`; a download goes to `<file>.part` and is renamed on success. Exit 1, naming the book, when a chosen book is not in the list or its package cannot be read in two tries (each wrangler call has a time limit).
+ * CLOUDFLARE_ACCOUNT_ID, or a wrangler login on this PC) and writes it to `<out folder>/<id>/story-v<n>.dino`. A package already there is kept only when its size equals the list's `bytes`; a download goes to `<file>.part` and is renamed on success. Exit 1, naming the book, when a chosen book is not in the list or its package cannot be read in three tries (each wrangler call has a time limit).
  */
 
 import { spawnSync } from 'node:child_process';
@@ -19,7 +19,7 @@ const PAID = 'paid';
 const INCLUDE_FREE_FLAG = '--include-free'; // Slice 434: the Windows VM is offline, so its full shelf needs the free books' packages too
 const LISTING_FILE = 'shelf-listing.json'; // Slice 434: id -> { min, max, access, productId, unlockedBy } from the live list, next to the package folders; TestStore.ShelfListingOf reads its copy in the guest
 const WRANGLER_TIMEOUT_MS = 4 * 60 * 1000;
-const MAX_TRIES = 2; // per book
+const MAX_TRIES = 3; // per book (Slice 733 B3); with the 4-minute wrangler limit one hung book takes 12 minutes, so retry.mjs gives the whole fetch 13 minutes per try
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BOOKS_FILE = join(REPO_ROOT, 'tools', 'dino', 'full-shelf-books.json');
 
