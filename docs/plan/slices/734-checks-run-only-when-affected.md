@@ -1,7 +1,7 @@
 ### Slice 734 — GitHub checks run only when the change can affect what they check
 **Product:** Shared
 
-*In progress (planned 2026-12-24, owner ask): part B merged as PR #2507 (70cac686f, 2026-12-25), with its small review findings recorded in PR #2515; part A merged as PR #2519 (462e48073); part C merged as PR #2522 (2026-12-25), some of its live runs not yet verified. No outside waits.*
+*In progress (planned 2026-12-24, owner ask): part A merged as PR #2519 (462e48073, 2026-12-25); part B merged as PR #2507 (70cac686f, 2026-12-25), with its small review findings recorded in PR #2515; part C merged as PR #2522 (2026-12-25), some of its live runs not yet verified. No outside waits.*
 
 **The rule (owner, 2026-12-24):** "it should be relevant to the fact that their change can affect 1 or another and the concequences of that break. for example the script has nothing to do with the platforms we run on, so it shouldn have been there."
 
