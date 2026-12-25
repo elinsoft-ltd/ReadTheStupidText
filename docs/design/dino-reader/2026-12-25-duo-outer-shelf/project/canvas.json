@@ -1,0 +1,81 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-25T12:00:00Z"
+ },
+ "title": "Dino Reader slice 714: menu button on the closed iPhone Duo",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 466,
+   "h": 656,
+   "title": "A · Top right, as now (26 dp, 4 in)"
+  },
+  "OptB.dc.html": {
+   "x": 546,
+   "y": 0,
+   "w": 466,
+   "h": 656,
+   "title": "B · Bottom right of the cover"
+  },
+  "OptC.dc.html": {
+   "x": 1092,
+   "y": 0,
+   "w": 466,
+   "h": 656,
+   "title": "C · Off the cover, beside the title"
+  },
+  "OptD.dc.html": {
+   "x": 1638,
+   "y": 0,
+   "w": 466,
+   "h": 656,
+   "title": "D · On the corner, half off the cover"
+  },
+  "OptE.dc.html": {
+   "x": 0,
+   "y": 980,
+   "w": 466,
+   "h": 656,
+   "title": "E · Full width, 26 dp circle top right"
+  },
+  "OptF.dc.html": {
+   "x": 546,
+   "y": 980,
+   "w": 466,
+   "h": 656,
+   "title": "F · Full width, 34 dp circle top right (as every other shelf)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "OptB.dc.html",
+  "OptC.dc.html",
+  "OptD.dc.html",
+  "OptE.dc.html",
+  "OptF.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Closed iPhone Duo: where the ⋮ goes on narrow covers",
+   "kind": "title1",
+   "maxW": 2104
+  },
+  "t2": {
+   "x": 0,
+   "y": 740,
+   "text": "Use the empty right side: strip kept clear only beside the clock",
+   "kind": "title1",
+   "maxW": 1012
+  }
+ },
+ "designSystems": []
+}

@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*Built 2026-12-24, merged as PR #2477 (4e9e8e0d7), not yet released. Not yet verified on a real iPhone Duo or a closed Android foldable. One open point for the owner: the menu circle still covers a few printed letters.*
+*In progress: reopened 2026-12-25 by the owner's choice of mock F (items 3 to 5). Items 1 and 2 were merged 2026-12-24 as PR #2477 (4e9e8e0d7). Not yet verified on a real iPhone Duo or a closed Android foldable.*
 
-**Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
+**Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `docs/design/dino-reader/2026-12-25-duo-outer-shelf/**`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
 
 **Untried:** none
 
@@ -26,6 +26,16 @@ Found while running Slice 504 Part B (2026-12-22), moved out by the plan cleanup
 2. The outer Duo gets no guessed left strip: `ContentLeftInset` returns 0 for it and the system safe area does the work (Slice 403 Decision 1: the real safe areas replace the guesses). The inner Duo keeps 40 until a real inner shot shows its safe area.
 3. Narrow covers means the phone chrome (`ChromeFamily.Phone`) with 3 or more columns. There a title is 13 pt and takes up to 3 lines, and the menu circle is 26 dp, 4 dp in, with a 14 dp glyph; the tap area stays 48 dp. Every other shelf keeps 2 lines, its title size, and 34 / 8 / 18 dp (Slice 618). Same values on Android and iOS.
 4. The caption frame leaves clear air above the app: the phone form cuts 36 px less at the top (92 px, still below the status icons' end at about 68) and its band is 36 px shorter (252 px), so the bottom cut, the picture size and the capture size (1080 x 1823) do not change.
+5. **Owner, 2026-12-25, mock F.** On the outer Duo only the header row (icon, "My stories", flag button) keeps clear of the clock and island column. The cover grid and the tab bar use the full width, with 16 pt on both sides, and 3 columns stay. The menu circle stays at the top right with Slice 618's values (34 dp, 8 in, 18 dp glyph, 48 dp tap area), and titles go back to the normal shelf size and 2 lines. Decision 3's values no longer apply to the outer Duo; the rule goes if no other screen uses it. Some overlap of the circle with printed cover art is accepted, as on every other shelf.
+6. **The session's own, 2026-12-25: the covers start below the clock and the ring.** The numbers below show them beside the first row of covers, not beside the header, so a full-width grid placed right under the header would have them on top of the third cover. The owner asked for both "full width" and "nothing under the clock/island", so the header area on the outer Duo reaches to just below the ring (about 160 pt) and the full-width covers start there. The cost is about 85 pt of height.
+
+## The outer Duo's right column (measured 2026-12-25)
+
+From shots 5 and 6 of draft release `store-shots-dino-iphone-duo-outer-51641105745-1` (1398 x 2034 px, 466 x 678 pt at 3x):
+
+- The app's content and the tab bar's line stop at 382 pt, so iOS keeps 84 pt free on the right for the full height, tab bar included.
+- What the system draws there is only the clock and the ring: 397.7 to 438.7 pt across, 86.7 to 151.0 pt down. The rest of the column is empty.
+- The covers start at 76 pt today. Mock F's third cover would span 312 to 446 pt, so it would be under both.
 
 ## Work
 
@@ -39,9 +49,21 @@ Found while running Slice 504 Part B (2026-12-22), moved out by the plan cleanup
   - 21 languages x 7 phone pictures were re-rendered. The size check was ok for each. They were viewed: the icon is whole in shot 6 in every language.
   - Merged in dino-marketing PR 12 (68f291de2). Nothing was pushed to a store.
 
+- [ ] 3. The covers and the tab bar use the full width on the outer Duo (Decisions 5 and 6).
+  - The header keeps clear of the system's right column. The cover grid ignores that inset and has 16 pt on both sides; the tab bar runs edge to edge. The Store, Settings and Playlists contents keep today's safe area.
+  - The covers' own list area starts below the clock and camera ring, so scrolled covers never pass under them.
+  - The column count, the Reorder layer and the title height probe use the new width.
+  - Core tests for the outer Duo's sides, first row and tile sizes, and that the inner Duo, phones, tablets and Windows do not change.
+- [ ] 4. Decision 3's narrow-cover rule: list every screen that still has `ChromeFamily.Phone` with 3 or more columns (the closed Android foldables too). If none is left, remove the rule and its tests. If one is, keep the rule for it only. Write the answer here.
+- [ ] 5. Retake the outer Duo stills (`dinoreader-ios-sim.yml`, `duo_store_shots=true`, `duo_display=outer`) and view all six: every title whole, the circle at the top right, nothing under the clock or the ring, reader and record pages intact. Write the run, the draft release and the measured numbers here.
+
 ## Open point for the owner
 
-- On the narrow covers of the outer Duo, should the menu circle stay at the top right, or may it use another corner? Bottom right is free of titles on most covers.
+- Resolved 2026-12-25: the owner chose mock F (Decision 5).
+
+#### Design
+
+`docs/design/dino-reader/2026-12-25-duo-outer-shelf/project/OptF.dc.html` (board F; its README holds the owner's prompt). From the board: covers 134 x 179, 14 between columns, 16 between rows, 16 at the sides; circle 34, 8 in, glyph 18; titles 14, 2 lines. The board does not draw the clock (Decision 6).
 
 ## Tests
 
