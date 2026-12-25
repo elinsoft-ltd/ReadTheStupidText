@@ -63,7 +63,7 @@ public partial class StorePage
 	}
 
 	private string HomeKeyOf(StoreHomePlan<StoreRow> plan) =>
-		string.Join('|', LanguageChoice.Current(), string.Join(',', plan.Free.Select(r => r.Item.Id)), string.Join(';', plan.Highlights.Select(h => h.Kind + ":" + string.Join(',', h.Books.Select(r => r.Item.Id)))), string.Join(',', plan.Tiles), _justArrivedIds.Count);
+		string.Join('|', ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick(), LanguageChoice.Current()), string.Join(',', plan.Free.Select(r => r.Item.Id)), string.Join(';', plan.Highlights.Select(h => h.Kind + ":" + string.Join(',', h.Books.Select(r => r.Item.Id)))), string.Join(',', plan.Tiles), _justArrivedIds.Count);
 
 	private VerticalStackLayout NewHighlights(StoreHomePlan<StoreRow> plan)
 	{

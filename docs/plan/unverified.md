@@ -107,10 +107,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] After the Send: the Sonos app on the S21 shows the new logo.
 
 ### Slice 714: Dino: store screenshot layout defects ([slice](slices/714-dino-store-screenshot-layout-defects.md))
-- [owner] **You:** decide where the menu circle goes on the closed iPhone Duo's covers | it covers a few printed letters at the top right; keep it there (Slice 618 decision 1) or allow another corner (bottom right is free of titles on most covers); the stills: https://github.com/elinsoft-ltd/ReadTheStupidText/releases/tag/untagged-6872ed4d57eca6bbf31d (draft release store-shots-dino-iphone-duo-outer-51641105745-1).
 - [phone] Opening and closing a foldable with Reorder or the menu tip open.
 - [phone] The new layout on a real iPhone Duo or a closed Android foldable.
 - [session] The inner Duo shelf.
+- [session] On the closed Duo, the Playlists, Store and Settings tabs, Reorder, the shelf banners and the lock hint were not looked at.
+- [session] A Split View half of the inner Duo has not been seen on a simulator.
 
 ### Slice 662: A book's store products are made when its Farsi text is approved ([slice](slices/662-book-store-products-at-text-approval.md))
 - [session] First live run of `dino-book-store-products.yml`: whether the `AZURE_AD_*` secrets reach Partner Center and the job concludes `success` for destination-seagull-island (written 2026-12-16, not re-read).

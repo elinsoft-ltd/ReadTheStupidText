@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*Built 2026-12-24, merged as PR #2477 (4e9e8e0d7), not yet released. Not yet verified on a real iPhone Duo or a closed Android foldable. One open point for the owner: the menu circle still covers a few printed letters.*
+*Built: items 3 to 5 (mock F on the outer Duo) merged 2026-12-25 as PR #2534 (ec829d166), items 1 and 2 merged 2026-12-24 as PR #2477 (4e9e8e0d7). Not verified on a real iPhone Duo or a closed Android foldable.*
 
-**Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
+**Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/StoryLanguageButton.cs`, `src/Dino/DinoReader.App/ShelfEdges.cs`, `src/Dino/DinoReader.App/ShelfHeader.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Folding/IosFoldAdapter.cs`, `docs/design/dino-reader/2026-12-25-duo-outer-shelf/**`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
 
 **Untried:** none
 
@@ -26,6 +26,16 @@ Found while running Slice 504 Part B (2026-12-22), moved out by the plan cleanup
 2. The outer Duo gets no guessed left strip: `ContentLeftInset` returns 0 for it and the system safe area does the work (Slice 403 Decision 1: the real safe areas replace the guesses). The inner Duo keeps 40 until a real inner shot shows its safe area.
 3. Narrow covers means the phone chrome (`ChromeFamily.Phone`) with 3 or more columns. There a title is 13 pt and takes up to 3 lines, and the menu circle is 26 dp, 4 dp in, with a 14 dp glyph; the tap area stays 48 dp. Every other shelf keeps 2 lines, its title size, and 34 / 8 / 18 dp (Slice 618). Same values on Android and iOS.
 4. The caption frame leaves clear air above the app: the phone form cuts 36 px less at the top (92 px, still below the status icons' end at about 68) and its band is 36 px shorter (252 px), so the bottom cut, the picture size and the capture size (1080 x 1823) do not change.
+5. **Owner, 2026-12-25, mock F.** On the outer Duo only the header row (icon, "My stories", flag button) keeps clear of the clock and island column. The cover grid and the tab bar use the full width, with 16 pt on both sides, and 3 columns stay. The menu circle stays at the top right with Slice 618's values (34 dp, 8 in, 18 dp glyph, 48 dp tap area), and titles go back to the normal shelf size and 2 lines. Decision 3's values no longer apply to the outer Duo; the rule goes if no other screen uses it. Some overlap of the circle with printed cover art is accepted, as on every other shelf.
+6. **The session's own, 2026-12-25: the covers start below the clock and the ring.** The numbers below show them beside the first row of covers, not beside the header, so a full-width grid placed right under the header would have them on top of the third cover. The owner asked for both "full width" and "nothing under the clock/island", so the header area on the outer Duo reaches to just below the ring (about 160 pt) and the full-width covers start there. The cost is about 85 pt of height.
+
+## The outer Duo's right column (measured 2026-12-25)
+
+From shots 5 and 6 of draft release `store-shots-dino-iphone-duo-outer-51641105745-1` (1398 x 2034 px, 466 x 678 pt at 3x):
+
+- The app's content and the tab bar's line stop at 382 pt, so iOS keeps 84 pt free on the right for the full height, tab bar included.
+- What the system draws there is only the clock and the ring: 397.7 to 438.7 pt across, 86.7 to 151.0 pt down. The rest of the column is empty.
+- The covers start at 76 pt today. Mock F's third cover would span 312 to 446 pt, so it would be under both.
 
 ## Work
 
@@ -39,13 +49,34 @@ Found while running Slice 504 Part B (2026-12-22), moved out by the plan cleanup
   - 21 languages x 7 phone pictures were re-rendered. The size check was ok for each. They were viewed: the icon is whole in shot 6 in every language.
   - Merged in dino-marketing PR 12 (68f291de2). Nothing was pushed to a store.
 
+- [x] 3. The covers and the tab bar use the full width on the outer Duo (Decisions 5 and 6).
+  - The header keeps clear of the system's right column. The cover grid ignores that inset and has 16 pt on both sides; the tab bar runs edge to edge. The Store, Settings and Playlists contents keep today's safe area.
+  - The covers' own list area starts below the clock and camera ring, so scrolled covers never pass under them.
+  - The column count, the Reorder layer and the title height probe use the new width.
+  - Core tests for the outer Duo's sides, first row and tile sizes, and that the inner Duo, phones, tablets and Windows do not change.
+- [x] 4. Decision 3's narrow-cover rule: list every screen that still has `ChromeFamily.Phone` with 3 or more columns (the closed Android foldables too). If none is left, remove the rule and its tests. If one is, keep the rule for it only. Write the answer here.
+  - Answer (read in the code 2026-12-25): the rule stays, for the closed Galaxy Z Fold8. An ordinary phone's shelf has 2 columns (`ShelfTitleRules.Columns`) and so has the closed Fold8 Ultra (`FoldLayout.OuterShelfColumnsUltra`); the closed Fold8 has 3 (`OuterShelfColumns`) on a 411 wide phone bar. Any closed Android foldable whose size is nearer the Fold8's than the Ultra's counts as one (`AndroidScreenOf`), and so does a half-width split (under 600) on the inner Fold8 or inner Duo (`EffectiveScreen`). The closed Duo is left out (`ShelfTitleRules.TileSizesOf`). A Split View half of the inner Duo keeps the narrow values: iOS reports its window as the outer screen, and it can be wider than the closed screen (about 475 x 669, half of the simulator's 951 x 669 pt inner screen, against 466 x 678), so no width tells them apart. The full-width rule also asks that the window fill its display (`FoldLayout.FillsDisplay`, compared in `IosFoldAdapter` against the main display; 1 pt tolerance). The retake in item 5 shows full width on the closed Duo simulator, which the code allows only when the window fills its display. The Debug `[Fold] insets` line did not appear in the CI job log, and a real Duo has not been tried.
+- [x] 5. Retake the outer Duo stills (`dinoreader-ios-sim.yml`, `duo_store_shots=true`, `duo_display=outer`) and view all six: every title whole, the circle at the top right, nothing under the clock or the ring, reader and record pages intact. Write the run, the draft release and the measured numbers here.
+  - Run 51769100565, attempt 3: success, the preview video included. Draft release `store-shots-dino-iphone-duo-outer-51769100565-3`. Attempt 1 got no macOS runner. Attempt 2 took shots 1 to 5, then the Maestro driver died on shot 6.
+  - All six were viewed. Nothing is under the clock or the ring. Only the header keeps clear of the right column; the covers and the tab bar use the full width. The reader and record pages are intact.
+  - The first row's titles are whole. One whole row shows with its titles (the old stills showed 2). A second row of covers shows, with its titles below the tab bar, because the covers start below the ring (Decision 6).
+  - In shot 6 the 34 dp circle covers a few printed cover letters (accepted overlap, Decision 5).
+  - Measured: the right safe inset is 84 pt for the full height (from the shots of run 51641105745: the content and the tab bar stopped at 382 of 466 pt). Only the clock and the ring are drawn there, 397.7 to 438.7 x 86.7 to 151.0 pt. No public iOS API gives the ring's bottom, so Core holds a constant of 160 pt. The app's own reported insets were not read back.
+
 ## Open point for the owner
 
-- On the narrow covers of the outer Duo, should the menu circle stay at the top right, or may it use another corner? Bottom right is free of titles on most covers.
+- Resolved 2026-12-25: the owner chose mock F (Decision 5).
+- With the covers starting below the ring, only one row shows its titles. Mock F draws two whole rows, but no clock.
+
+#### Design
+
+`docs/design/dino-reader/2026-12-25-duo-outer-shelf/project/OptF.dc.html` (board F; its README holds the owner's prompt). From the board: covers 134 x 179, 14 between columns, 16 between rows, 16 at the sides; circle 34, 8 in, glyph 18; titles 14, 2 lines. Header, on the closed Duo's Books tab only: padding 16 left, 14 top, 10 bottom, nothing at the right beyond the system's 84 pt; gap 10; icon 36, radius 10; title 21; a flag pill 44 tall (flag 30, chevron 14, 66 wide). The other tabs keep the phone's header. The board does not draw the clock (Decision 6).
 
 ## Tests
 
-- `test-map.mjs run` exit 0 on 1cb8579ea. 10 groups passed on GitHub. The Android, iOS and Windows builds passed.
+- The `test-map` groups ran on GitHub after the pushes (PR checks).
+- The touched Core test classes passed locally, 248/248.
+- The Android and iOS Debug builds had 0 errors.
 
 #### From review
 
@@ -54,8 +85,11 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s714-check.md findings 1/1 "
 review read: D:/ReadTheStupidText-worktrees/reviews/s714-dm-medium.md findings 3/3 "Korean captions wrap inside a word"
 review read: D:/ReadTheStupidText-worktrees/reviews/s714-dm-high.md findings 5/5 "The white menu circles cover the ends of printed titles"
 review read: D:/ReadTheStupidText-worktrees/reviews/s714-check2.md findings 1/1 "The help text still says the Play phone band is 15% and the status bar is cut off"
+review read: D:/ReadTheStupidText-worktrees/reviews/s714-full-high.md findings 4/4 "A Split View half on the inner iPhone Duo gets the closed-Duo full-width layout."
+review read: D:/ReadTheStupidText-worktrees/reviews/s714-full-check.md findings 2/2 "A Split View half of the inner iPhone Duo still gets the closed-Duo layout"
+review read: D:/ReadTheStupidText-worktrees/reviews/s714-full-check2.md findings 3/3 "The window is compared with the app's main display, not with the screen the scene is on."
 
-No review found an important finding. In the picture review at level high, the review's own fork had rated the two caption findings (#1 and #2) important; the reviewer lowered them to small.
+The reviews of items 3 to 5 (`s714-full-high.md`, `s714-full-check.md`) found one important finding each, both applied. No review of items 1 and 2 found an important finding. In the picture review at level high, the review's own fork had rated the two caption findings (#1 and #2) important; the reviewer lowered them to small.
 
 - Applied #1 (`reviews/s714-high.md`), the caption text size, in 48224766. The check pass covered that fix.
 - Skipped #2 (`reviews/s714-high.md`): "The four menu-circle resources have no XAML default" - small, so the merge gate records it here and does not fix it.
@@ -71,6 +105,14 @@ No review found an important finding. In the picture review at level high, the r
 - Skipped #3 (`reviews/s714-dm-high.md`): "Older than this change and already tracked" - small; follow-up 1 covers the re-render after Slice 718.
 - Skipped #4 (`reviews/s714-dm-high.md`): "The white menu circles cover the ends of printed titles on the book covers" - small; Decision 3 says "Every other shelf keeps 2 lines, its title size, and 34 / 8 / 18 dp (Slice 618)".
 - Skipped #5 (`reviews/s714-dm-high.md`): "the Debug countdown-hide hook empties the label but keeps the chip" - small, so the merge gate records it here and does not fix it.
+- Applied #1 and #2 (`reviews/s714-full-high.md`): the Split View half (that fix, a minimum width, was replaced after the check pass) and mock F's header.
+- Skipped #3 (`reviews/s714-full-high.md`): "Every tab switch on the closed Duo resizes the hidden covers list by about 84 pt" - small, so it is listed here and not fixed; look for a stall or a lost scroll position in the simulator.
+- Skipped #4 (`reviews/s714-full-high.md`): "clears any layout equal to None, not only the ones it set" - small, so it is listed here and not fixed; no layout in those trees declares None today.
+- Applied #1 (`reviews/s714-full-check.md`): the minimum width is replaced by "the window fills its display".
+- Skipped #2 (`reviews/s714-full-check.md`): "The flag pill differs from mock F in two strokes." - small, so it is listed here and not fixed.
+- Skipped #1 (`reviews/s714-full-check2.md`): "The window is compared with the app's main display, not with the screen the scene is on." - small, so it is listed here and not fixed.
+- Skipped #2 (`reviews/s714-full-check2.md`): "A window that turns into a non-foldable shape keeps the last published" - small, so it is listed here and not fixed.
+- Skipped #3 (`reviews/s714-full-check2.md`): "line lost the space before" - small, so it is listed here and not fixed.
 
 ## Follow-ups
 
@@ -86,7 +128,9 @@ Each is older than this slice or outside it.
 - [phone] Opening and closing a foldable with Reorder or the menu tip open.
 - [phone] The new layout on a real iPhone Duo or a closed Android foldable.
 - [session] The inner Duo shelf.
+- [session] On the closed Duo, the Playlists, Store and Settings tabs, Reorder, the shelf banners and the lock hint were not looked at.
+- [session] A Split View half of the inner Duo has not been seen on a simulator.
 
 #### Small review findings (not fixed)
 
-- 13 lines, moved to docs/plan/small-findings.md
+- 19 lines, moved to docs/plan/small-findings.md
