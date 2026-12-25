@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned 2026-12-24, found by the device check of [Slice 706](706-dino-reading-page-caption-card-cuts-next-line.md). No outside waits.*
+*In progress (claimed).*
 
 **Untried:** none
 
