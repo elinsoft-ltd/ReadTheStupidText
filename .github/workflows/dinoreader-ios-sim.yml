@@ -679,6 +679,15 @@ jobs:
           echo "== $FIT"
           head -n 200 "$FIT"
 
+      # Slice 731: the caption card swipe flow is judged by the app's test-hook lines, which the unified log does not carry on iOS.
+      - name: Caption swipe log lines
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' && contains(env.FLOW, 'text-card-swipe') }}
+        timeout-minutes: 5
+        run: |
+          set -uo pipefail
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || { echo "no data container: $DATA"; exit 0; }
+          grep -nE 'HOOK|\[Reading\] text-card' "$DATA/Library/test-hook.log" | head -n 400 || echo "no matching lines"
+
       # Slice 625 item 3: the reorder flows' numbers. The Debug build appends every test-hook line (HOOK, the drag lines and, on iOS, the `[Reorder] frames` line) to Library/test-hook.log; copy it out of the container.
       # There is no rolling system log file to read in a Debug build (crash reporting is off there). Runs after a failed flow too.
       - name: Reorder log lines
