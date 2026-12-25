@@ -180,6 +180,7 @@ onFlowComplete:
     visible: "The Three Little Pigs"
     timeout: 15000
 # A restart keeps the choice.
+# launchApp-restart: the story-language pick must survive a restart of the app
 - launchApp:
     stopApp: true
     arguments:
