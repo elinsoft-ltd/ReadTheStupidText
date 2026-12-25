@@ -302,6 +302,9 @@ public sealed class StoryLanguageButton : Border
 	private const float ChipAlpha = 0.92f;
 	private const double RoundRingWidth = 1.5;
 	private const double RoundRingAlpha = 0.15;
+	private const double ShopHeight = 44;
+	private const double ShopFlag = 30;
+	private const double ShopFillAlpha = 0.07;
 
 	private readonly FlagView _flag = new() { WidthRequest = FlagSize, HeightRequest = FlagSize };
 	private readonly IconView _chevron = new() { Kind = IconKind.ChevronDown, Size = ChevronSize, StrokeWidth = 1.8, VerticalOptions = LayoutOptions.Center };
@@ -363,6 +366,21 @@ public sealed class StoryLanguageButton : Border
 		_chevron.IsVisible = true;
 		_chevron.Size = PillChevronSize;
 		SetShelfRing(flag);
+	}
+
+	/// <summary>
+	/// The shop's button (Slice 698 B1, boards 1 and 5): 44 high, radius 22, padding 0 10 0 6, a 30 dp flag in its 1.5 dp ring, a 14 dp chevron, on a 7% ink fill, as wide as its content, at the right of the header.
+	/// </summary>
+	public void SetShop()
+	{
+		HeightRequest = ShopHeight;
+		Padding = new Thickness(6, 0, 10, 0);
+		HorizontalOptions = LayoutOptions.End;
+		StrokeShape = new RoundRectangle { CornerRadius = ShopHeight / 2 };
+		_chevron.IsVisible = true;
+		_chevron.Size = PillChevronSize;
+		SetShelfRing(ShopFlag);
+		Colour(Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, ShopFillAlpha), DinoTokens.Get(DinoTokens.Muted));
 	}
 
 	private void SetShelfRing(double flag)

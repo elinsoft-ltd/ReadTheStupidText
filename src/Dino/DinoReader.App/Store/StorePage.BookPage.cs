@@ -193,15 +193,38 @@ public partial class StorePage
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
-		BookLanguages.Text = BookPageText.Languages(item);
-		BookLanguages.IsVisible = BookLanguages.Text.Length > 0;
-		FillBookBlurb(item);
+		FillBookFlags(item);
+		FillBookBlurb(row);
+	}
+
+	private const double FlagLineSize = 24;
+	private const double FlagLineRing = 1.5;
+	private const double FlagLineMoreSize = 13.5;
+	private static readonly Color FlagLineRingColour = Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, 0.12);
+
+	// Slice 698 B3 (board 5): the Languages line is flags only, 24 dp in a 1.5 dp ring, 8 apart, then "+N more" for the rest; the shop's story language leads. Nothing here is text of the book, so it is not read as names.
+	private void FillBookFlags(StoreItem item)
+	{
+		ShopStoryLanguage.FlagsLine line = BookPageText.LanguageFlags(item, StoryLanguages.ShopContentLanguage());
+		BookLanguages.Children.Clear();
+		foreach (string language in line.Shown)
+		{
+			BookLanguages.Children.Add(new FlagRing(language, FlagLineSize, FlagLineRing, FlagLineRingColour));
+		}
+
+		if (line.More > 0)
+		{
+			BookLanguages.Children.Add(new Label { Text = BookPageText.MoreFlags(line.More), FontSize = FlagLineMoreSize, TextColor = Color.FromArgb("#5a5470"), VerticalOptions = LayoutOptions.Center });
+		}
+
+		BookLanguages.IsVisible = line.Shown.Count > 0;
+		SemanticProperties.SetDescription(BookLanguages, StoryLanguages.Names(line.Shown));
 	}
 
 	// Slice 698 A2 (board 5): the author line under the title, in the story language, muted; hidden when empty. Direction and font follow its own text, Start alignment as the title.
 	private void FillBookAuthor(StoreRow row)
 	{
-		string credits = row.Item.CreditsIn(StoryLanguages.ShopContentLanguage()) ?? string.Empty;
+		string credits = row.Credits; // the card's own line (Slice 698 B): the credits in the story language, else the book's language, so the card and the page agree
 		BookAuthor.Text = credits;
 		BookAuthor.IsVisible = credits.Length > 0;
 		BookAuthor.FlowDirection = UiFlow.ForText(credits);
@@ -209,9 +232,9 @@ public partial class StorePage
 	}
 
 	// The story language (Slice 698 A2), English when the book has none in it; a book with no blurb shows none. Its direction, font and line height follow its own text (A3).
-	private void FillBookBlurb(StoreItem item)
+	private void FillBookBlurb(StoreRow row)
 	{
-		string? blurb = item.BlurbIn(StoryLanguages.ShopContentLanguage());
+		string? blurb = row.ShopText.Blurb;
 		BookBlurb.Text = blurb ?? string.Empty;
 		BookBlurb.IsVisible = blurb is not null;
 		BookBlurb.FlowDirection = UiFlow.ForText(BookBlurb.Text);

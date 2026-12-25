@@ -420,4 +420,43 @@ public class FreePreviewTests
         Assert.Null(PreviewCacheRecord.FromJson("{not json"));
         Assert.Null(PreviewCacheRecord.FromJson("""{"bookId":"","version":0,"pageCount":0}"""));
     }
+
+    // Slice 698 B4: the preview's pick is saved only after the new language's sound is on the phone.
+    [Theory]
+    [InlineData(false, true, true, true, PreviewSwitchResult.Saved)]
+    [InlineData(true, true, true, true, PreviewSwitchResult.Cancelled)]
+    [InlineData(false, false, true, true, PreviewSwitchResult.Failed)]
+    [InlineData(false, true, false, true, PreviewSwitchResult.Failed)]
+    [InlineData(false, true, true, false, PreviewSwitchResult.Failed)]
+    public void A_preview_switch_is_saved_only_when_the_file_is_ready_the_same_story_and_its_sound_loaded(bool stopped, bool ready, bool sameStory, bool hasSound, PreviewSwitchResult expected)
+    {
+        PreviewSwitchResult result = PreviewSwitchRule.Of(stopped, ready, sameStory, hasSound);
+
+        Assert.Equal(expected, result);
+        Assert.Equal(expected == PreviewSwitchResult.Saved, PreviewSwitchRule.SavesPick(result));
+    }
+
+    [Fact]
+    public void A_cancelled_or_failed_switch_saves_nothing_and_each_outcome_has_its_own_count_word()
+    {
+        Assert.False(PreviewSwitchRule.SavesPick(PreviewSwitchResult.Cancelled));
+        Assert.False(PreviewSwitchRule.SavesPick(PreviewSwitchResult.Failed));
+        Assert.Equal(["saved", "cancelled", "failed"], new[] { PreviewSwitchResult.Saved, PreviewSwitchResult.Cancelled, PreviewSwitchResult.Failed }.Select(UsageDetail.ShopOutcomeOf));
+    }
+
+    [Fact]
+    public void The_preview_page_keeps_the_pick_only_through_the_rule_and_opens_in_the_saved_language()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "ReadTheStupidText.slnx")))
+        {
+            root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException("repo root");
+        }
+
+        string page = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Reading", "ReadingPage.Preview.cs"));
+
+        Assert.Contains("remember: PreviewSwitchRule.SavesPick(PreviewSwitchResult.Saved)", page);
+        Assert.Contains("PreviewSwitchRule.Of(", page);
+        Assert.Equal("fa", PreviewCache.ReadingLanguage(Book(3, PreviewAddress, ("fa", 2)), "en", "fa"));
+    }
 }

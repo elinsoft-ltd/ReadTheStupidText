@@ -1,8 +1,10 @@
-# Slice 698 part A: the shop shows its books in the story language while the app text stays in the app language. The story language is picked on the shelf's button (the shop has no language button yet): English app,
-# Farsi added by the shelf-audio hook and picked on the shelf; the shop is then opened as a grown-up. Its book titles (home, All books, the book page) are Arabic script, while "Free books"-style app text, the tab names
-# and the heading stay English. Then back on the shelf English is picked and the shop shows an English title again. The shop needs the LIVE catalogue: test-store is offline only to install the small fixture pack for
-# the shelf button, then `test-store mode=off` puts the live store back (DinoTestCommands.FirstBooks.cs). An Arabic-script title is matched by the character range, as the live titles are not fixed here.
-# Not yet run on a device (the device stage runs it after the reviews). Screenshots: store home, All books, the book page.
+# Slice 698 parts A and B: the shop shows its books in the story language while the app text stays in the app language, and the shop has its own language button (StoreLanguageHome, StoreLanguageAllBooks,
+# StoreLanguageBookPage; flag + menu, shown with two or more story languages). English app, Farsi added by the shelf-audio hook; the shop is opened as a grown-up and switched to Farsi with the SHOP's button:
+# titles (home, All books, the book page) turn Arabic script while the tab names and headings stay English; the book page shows its flags line (StoreBookLanguages). The preview (when the book has one) is switched to
+# English with its two-way switch (ReadingPreviewLanguage_en), closing it returns to an English shop, and the shelf shows the last choice. A restart keeps it. With one story language (story-sides none) the shop has no
+# button. The shop needs the LIVE catalogue: test-store is offline only to install the small fixture pack, then `test-store mode=off` puts the live store back (DinoTestCommands.FirstBooks.cs). An Arabic-script title is
+# matched by the character range, as the live titles are not fixed here; the preview part is skipped when the live book has no preview button.
+# Not yet run on a device (the device stage runs it after the reviews). Screenshots: store home, the book page, All books.
 # expect-log: HOOK test-store ok offline
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK shelf-audio started fa
@@ -56,40 +58,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "The Three Little Pigs"
     timeout: 30000
-# Pick Farsi on the shelf button.
-- extendedWaitUntil:
-    visible:
-      id: GalleryLanguage
-    timeout: 60000
-- repeat:
-    times: 15
-    while:
-      notVisible:
-        text: "فارسی"
-    commands:
-      - tapOn:
-          id: GalleryLanguage
-          waitToSettleTimeoutMs: 300
-      - extendedWaitUntil:
-          visible:
-            text: "فارسی"
-          timeout: 4000
-          optional: true
-      - runFlow:
-          when:
-            notVisible:
-              text: "فارسی"
-          commands:
-            - tapOn:
-                id: GalleryLanguage
-                waitToSettleTimeoutMs: 300
-- tapOn:
-    text: "فارسی"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible: "سه بچه خوک کوچولو"
-    timeout: 15000
-# The live store back on, then the shop as a grown-up.
+# The live store back on, then the shop as a grown-up (story languages English and Farsi, the shelf still English).
 - launchApp:
     stopApp: false
     arguments:
@@ -104,6 +73,21 @@ onFlowComplete:
     visible:
       id: StoreHome
     timeout: 60000
+# The shop's own language button (two story languages): switch to Farsi with it.
+- extendedWaitUntil:
+    visible:
+      id: StoreLanguageHome
+    timeout: 30000
+- tapOn:
+    id: StoreLanguageHome
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "فارسی"
+    timeout: 8000
+- tapOn:
+    text: "فارسی"
+    waitToSettleTimeoutMs: 300
 # App text stays English: the tab names and the home's headings. Store card titles are Arabic script.
 - assertVisible: "Just arrived"
 - assertVisible: "Settings"
@@ -124,41 +108,103 @@ onFlowComplete:
       id: StoreBookTitle
     timeout: 30000
 - assertNotVisible: ".*Three Little Pigs.*"
+# The book page's Languages line is flags only (no names), and its own language button is there.
+- assertVisible:
+    id: StoreBookLanguages
+- assertVisible:
+    id: StoreLanguageBookPage
 - takeScreenshot: store-story-language-book-page
-# Back to the shelf (book page, All books, then the Books tab), English picked there.
+# The preview (when this book has one) is switched to English with its two-way switch; the pick is saved once the sound loaded. Without a preview the book page's own button does the same switch.
+- runFlow:
+    when:
+      visible:
+        id: StoreBookPreview
+    commands:
+      - tapOn:
+          id: StoreBookPreview
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: ReadingPreviewLanguage
+          timeout: 90000
+      - tapOn:
+          id: ReadingPreviewLanguage_en
+          waitToSettleTimeoutMs: 300
+      - waitForAnimationToEnd:
+          timeout: 15000
+      - tapOn:
+          id: ReadingBack
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: StoreBookPage
+          timeout: 30000
+- runFlow:
+    when:
+      visible:
+        text: ".*[\u0600-\u06FF]+.*"
+        id: StoreBookTitle
+    commands:
+      - tapOn:
+          id: StoreLanguageBookPage
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            text: "English"
+          timeout: 8000
+      - tapOn:
+          text: "English"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: ".*Three Little Pigs.*"
+      id: StoreBookTitle
+    timeout: 30000
+# Back out to the shop, now in English, and the shelf shows the last choice.
 - tapOn:
     id: StoreBookBack
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      text: ".*[\u0600-\u06FF]+.*"
-      childOf:
-        id: StoreAllBooksPage
+      id: StoreAllBooksPage
     timeout: 30000
 - takeScreenshot: store-story-language-all-books
 - tapOn:
     id: AllBooksBack
     waitToSettleTimeoutMs: 300
+- assertVisible: "Just arrived"
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible:
-      id: GalleryLanguage
-    timeout: 30000
-- tapOn:
-    id: GalleryLanguage
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      text: "English"
-    timeout: 8000
-- tapOn:
-    text: "English"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
     visible: "The Three Little Pigs"
     timeout: 15000
+# A restart keeps the choice.
+- launchApp:
+    stopApp: true
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 90000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- assertVisible:
+    text: ".*Three Little Pigs.*"
+    id: StoreBookTitle
+# One story language: the shop has no language button.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: story-sides
+      lang: none
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 300
 - launchApp:
     stopApp: false
     arguments:
@@ -168,10 +214,5 @@ onFlowComplete:
     visible:
       id: StoreHome
     timeout: 60000
-- runFlow:
-    file: helpers/open-store-book.yaml
-    env:
-      TITLE: ".*Three Little Pigs.*"
-- assertVisible:
-    text: ".*Three Little Pigs.*"
-    id: StoreBookTitle
+- assertNotVisible:
+    id: StoreLanguageHome

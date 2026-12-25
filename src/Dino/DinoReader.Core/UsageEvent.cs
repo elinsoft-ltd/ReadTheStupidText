@@ -44,6 +44,9 @@ public static class UsageEventName
     /// <summary>Slice 698 A5: the shop showed its books in a story language other than the app language, once per language per app run (language = the story language; no book, no detail).</summary>
     public const string StoreStoryLanguage = "store_story_language";
 
+    /// <summary>Slice 698 B2: a choice on the shop's language button or the preview's switch, detail <see cref="UsageDetail.ShopLanguagePick"/> (<c>&lt;where&gt;:&lt;outcome&gt;</c>); language = the language chosen.</summary>
+    public const string ShopLanguagePick = "shop_language_pick";
+
     // Slice 250: the playback events. Each names its book; read_stopped's detail is a ReadStopReason name (ReadPlaybackNames).
     public const string ReadStarted = "read_started";
     public const string ReadPaused = "read_paused";
@@ -279,6 +282,26 @@ public static class UsageDetail
 
     /// <summary>The detail of a <c>notify_ask</c> count (Slice 692): <c>&lt;where&gt;:&lt;answer&gt;</c>, like <c>unlock:yes_blocked</c>.</summary>
     public static string NotifyAsk(bool onboarding, string answer) => string.Concat(onboarding ? NotifyWhereOnboarding : NotifyWhereUnlock, WaitSeparator, answer);
+
+    /// <summary>Slice 698 B2: where a shop language choice was made (<c>shop_language_pick</c> detail, first half) and how it ended (second half).</summary>
+    public const string ShopWhereHome = "home";
+    public const string ShopWhereAllBooks = "all_books";
+    public const string ShopWhereBookPage = "book_page";
+    public const string ShopWherePreview = "preview";
+    public const string ShopSaved = "saved";
+    public const string ShopCancelled = "cancelled";
+    public const string ShopFailed = "failed";
+
+    /// <summary>The detail of a <c>shop_language_pick</c> count (Slice 698 B2), like <c>home:saved</c> or <c>preview:failed</c>.</summary>
+    public static string ShopLanguagePick(string where, string outcome) => string.Concat(where, WaitSeparator, outcome);
+
+    /// <summary>The outcome word of a preview switch's result.</summary>
+    public static string ShopOutcomeOf(PreviewSwitchResult result) => result switch
+    {
+        PreviewSwitchResult.Saved => ShopSaved,
+        PreviewSwitchResult.Cancelled => ShopCancelled,
+        _ => ShopFailed,
+    };
 
     /// <summary>Slice 712: where a <c>new_books_shown</c> pop-up came from (its detail): the cold start, or a tapped notification.</summary>
     public const string NewBooksFromStart = "start";

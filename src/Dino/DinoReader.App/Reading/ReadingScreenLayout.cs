@@ -266,6 +266,7 @@ public partial class ReadingPage
 		Header.Padding = PreviewSplit ? PreviewHeaderPadding : duo ? DuoHeaderPadding : DefaultHeaderPadding;
 		HeaderControls.IsVisible = !split;
 		PlacePreviewTrailing(split);
+		PlacePreviewLanguage(split);
 
 		Grid.SetRow(TitleLabel, compact ? 0 : 2);
 		Grid.SetColumn(TitleLabel, compact ? 1 : 0);
@@ -317,6 +318,55 @@ public partial class ReadingPage
 		MoveInto(_previewTrailing, _languageButton, 0);
 		MoveInto(_previewTrailing, _previewChip, 1);
 		_previewChip.HorizontalOptions = LayoutOptions.End;
+	}
+
+	private PreviewLanguageSwitch? _previewTwoWay;
+	private bool _languageOnPicture; // the preview's flag button sits on the picture (three or more languages)
+	private const double PreviewSwitchInset = 10;
+
+	// Slice 698 B4 (boards 6 and 7): on the single-column preview the language choice sits on the picture, top-right (10, 10): the two-way switch with two languages, the flag button and its list with three or more. The split and two-pane
+	// previews keep the flag button in the header row (Duo's drawn switch is part C). With one language there is nothing to place.
+	private void PlacePreviewLanguage(bool split)
+	{
+		if (_preview is null)
+		{
+			return;
+		}
+
+		PreviewSwitchKind kind = split ? PreviewSwitchKind.None : LanguagePick.PreviewSwitchOf(_readable.Count);
+		ShowPreviewTwoWay(kind == PreviewSwitchKind.TwoWay);
+		_languageOnPicture = kind == PreviewSwitchKind.Menu;
+		if (_languageOnPicture)
+		{
+			MoveInto(SurfaceHost, _languageButton, SurfaceHost.Children.Count);
+			_languageButton.VerticalOptions = LayoutOptions.Start;
+			_languageButton.HorizontalOptions = LayoutOptions.End;
+			_languageButton.Margin = new Thickness(0, PreviewSwitchInset, PreviewSwitchInset, 0);
+		}
+		else if (_languageButton.Parent == SurfaceHost)
+		{
+			MoveInto(HeaderControls, _languageButton, 0);
+			_languageButton.Margin = new Thickness(0);
+			_languageButton.VerticalOptions = LayoutOptions.Center;
+		}
+
+		_languageButton.IsVisible = _readable.Count >= LanguagePick.MinimumChoices && kind != PreviewSwitchKind.TwoWay;
+		ApplyLanguageChrome();
+	}
+
+	private void ShowPreviewTwoWay(bool show)
+	{
+		if (show && _previewTwoWay is null)
+		{
+			_previewTwoWay = new PreviewLanguageSwitch(_readable, OnPreviewSwitchPickedAsync) { Margin = new Thickness(0, PreviewSwitchInset, PreviewSwitchInset, 0), ZIndex = 3 };
+			SurfaceHost.Children.Add(_previewTwoWay);
+		}
+
+		if (_previewTwoWay is not null)
+		{
+			_previewTwoWay.IsVisible = show;
+			_previewTwoWay.Select(_session.ReadingLanguage);
+		}
 	}
 
 	private void RestorePreviewTrailing()

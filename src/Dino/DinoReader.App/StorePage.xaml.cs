@@ -78,7 +78,10 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public double EdgeThickness => _justArrived ? JustArrivedEdgeThickness : 0;
 
 	/// <summary>The title in the app language (Slice 159): the listing's <c>titles</c>, else the shipped-titles table, else the listing's own title.</summary>
-	public string Title => ShippedTitles.ShownInStore(Item, StoryLanguages.ShopContentLanguage()); // Slice 698 A1: book content follows the story language, app text stays in the app language
+	public string Title => ShopText.Title; // Slice 698 A1: book content follows the story language, app text stays in the app language
+
+	/// <summary>The title, credits and "about this book" text in the shop's story language, read through the one rule the tests run (<see cref="ShopStoryLanguage.TextOf"/>); the card and the book page both use it.</summary>
+	public ShopStoryLanguage.BookText ShopText => ShopStoryLanguage.TextOf(Item, StoryLanguages.Pick(), LanguageChoice.Current(), ShippedTitles.ShownInStore);
 
 	/// <summary>Slice 698 A3: a right-to-left title (and the pill under it) aligns to the right edge of its card; the card itself never mirrors.</summary>
 	public bool TitleAlignsEnd => ShopStoryLanguage.AlignsEnd(Title);
@@ -90,7 +93,7 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public string Detail => StoreText.Detail(Item);
 
 	/// <summary>The sub-line under the title: the credit line in the app language (Slice 192: <c>creditsByLanguage</c>, else <c>credits</c>), or the language in its own name when the story has none.</summary>
-	public string Credits => Item.CreditsIn(StoryLanguages.ShopContentLanguage()) ?? StoreText.Language(Item);
+	public string Credits => ShopText.Credits ?? StoreText.Language(Item);
 
 	/// <summary>The tag badges above the title (Slice 260): at most two, in list order; none for an untagged book or an older Worker.</summary>
 	public IReadOnlyList<StoreTag> Badges => Item.Badges;
@@ -458,6 +461,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_mode = mode;
 		_usage = usage;
 		_prices = new StorePriceCoordinator(PriceLookupTimeout, ReplanWhileShowingAsync, ReportPriceLookupFault);
+		BuildShopLanguageButtons(); // Slice 698 B1: the story-language button of the home, All books and the book page
 		RenderStore();
 		WaitOverlay overlay = DinoWait.OverPage(); // Slice 346: a purchase or a restore waits for the store; over 500 ms shows the shared wait overlay
 		Grid.SetRowSpan(overlay, 2);
@@ -539,6 +543,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		CountShopStoryLanguage();
+		ApplyShopLanguageButtons();
 		RenderHome();
 		RenderAllBooksIfOpen();
 		if (_bookOpen && _bookRow is { } row)
@@ -823,6 +828,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		StoryLanguages.PickChanged -= OnStoryPickChanged; // never twice
 		StoryLanguages.PickChanged += OnStoryPickChanged;
 		CountShopStoryLanguage();
+		ApplyShopLanguageButtons(); // Slice 698 B1: the story languages may have changed in Settings while the shop was away
 		AcceptNewBooksHandOff(); // Slice 470
 		RenderStore();
 		ShowPlansIfRequested(); // Slice 621

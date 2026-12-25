@@ -7,7 +7,6 @@ namespace DinoReader;
 public static class BookPageText
 {
 	private const string PartSeparator = " · ";
-	private const string NameSeparator = ", ";
 
 	/// <summary>"Ages 3–5 · 16 pages · 7 min": each part is left out when the listing gives none.</summary>
 	public static string Info(StoreItem item)
@@ -16,15 +15,17 @@ public static class BookPageText
 		return string.Join(PartSeparator, new[] { StoreText.Ages(item), pages, StoreText.Length(item) }.Where(part => part.Length > 0));
 	}
 
-	/// <summary>The languages line ("English, فارسی"): the book's own language first, then the languages it has pre-made voices in; empty when the listing names none.</summary>
-	public static string Languages(StoreItem item)
-	{
-		IEnumerable<string> codes = new[] { item.Language }.Concat((item.Audio ?? new Dictionary<string, AudioPackInfo>()).Keys.OrderBy(code => code, StringComparer.Ordinal));
-		return string.Join(NameSeparator, codes.Where(code => !string.IsNullOrWhiteSpace(code)).Distinct().Select(NameOf));
-	}
+	/// <summary>The languages the book offers: its own language first, then the languages it has pre-made voices in; empty when the listing names none.</summary>
+	public static IReadOnlyList<string> BookLanguages(StoreItem item) =>
+		[.. new[] { item.Language }.Concat((item.Audio ?? new Dictionary<string, AudioPackInfo>()).Keys.OrderBy(code => code, StringComparer.Ordinal)).Where(code => !string.IsNullOrWhiteSpace(code)).Distinct()];
 
-	private static string NameOf(string code) =>
-		LanguageNames.All.Any(l => l.Code == code) ? LanguageNames.NativeName(code) : code;
+	/// <summary>Slice 698 B3 (board 5): the flags line, the shop's story language leading, then the family's other story languages, then the book's others; flags only, no names.</summary>
+	public static ShopStoryLanguage.FlagsLine LanguageFlags(StoreItem item, string current) =>
+		BookLanguages(item) is { Count: > 0 } book ? ShopStoryLanguage.Flags(StoryLanguages.Current().All, current, book) : new ShopStoryLanguage.FlagsLine([], 0);
+
+	/// <summary>"+14 more": the count and the word the new-books card already has in every app language.</summary>
+	public static string MoreFlags(int more) =>
+		string.Join(' ', AppResources.Format(AppResources.NewBooks_MoreCount, more), AppResources.NewBooks_MoreWord);
 
 	/// <summary>The Dino Plus button's words: "Every book with Dino Plus · from £1.99/month" with the store's own monthly price, or "Every book with Dino Plus" when there is none.</summary>
 	public static string PlusButton(string? monthlyPrice) =>
