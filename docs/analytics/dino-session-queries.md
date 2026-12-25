@@ -60,7 +60,7 @@ ORDER BY times DESC
 
 ## Screens, taps, settings and where a read started (Slice 352)
 
-From the first build that ships Slice 352. `blob20` is the screen on every row (`none` for older builds). New event names (`blob1`), all with book `none`: `screen` (`blob9` = `<screen>:<action>`, actions `shown|next|back|skip|close`), `tap` (`<screen>:<control>`), `setting_changed` (`<setting>:<value>`), `app_backgrounded` and `app_resumed` (`blob9` = the screen). `book_opened` and `read_started` carry the origin in `blob9`: `wizard`, `shelf`, `corner` (`resume` and `next_book` are accepted but not sent yet). Screens: `intro_1`..`intro_4`, `first_run`, `first_books`, `shelf`, `reading`, `corner_books`, `corner_store`, `corner_settings`, `gate`, `story_languages`, `language`, `reading_speed`, `animal_sounds`, `music`, `record_intro`, `record`, `backup`, `usage_counts`, `about`, `report_problem`, `update`, `close_question`, `drop_language`, `rate_popup` (Slice 724; its taps are `rate_popup:rate`, `rate_popup:not_now`, `rate_popup:never`).
+From the first build that ships Slice 352. `blob20` is the screen on every row (`none` for older builds). New event names (`blob1`), all with book `none`: `screen` (`blob9` = `<screen>:<action>`, actions `shown|next|back|skip|close`), `tap` (`<screen>:<control>`), `setting_changed` (`<setting>:<value>`), `app_backgrounded` and `app_resumed` (`blob9` = the screen). `book_opened` and `read_started` carry the origin in `blob9`: `wizard`, `shelf`, `corner` (`resume` and `next_book` are accepted but not sent yet). Screens: `intro_1`..`intro_4`, `first_run`, `first_books`, `shelf`, `reading`, `corner_books`, `corner_store`, `corner_settings`, `gate`, `story_languages`, `language`, `reading_speed`, `animal_sounds`, `music`, `record_intro`, `record`, `backup`, `usage_counts`, `about`, `report_problem`, `update`, `close_question`, `drop_language`, `rate_popup` (Slice 724; its taps are `rate_popup:rate`, `rate_popup:not_now`, `rate_popup:never`). `first_books` ended with Slice 701 part A (setup no longer picks books); it stays listed for reading old rows.
 
 Where launches stop in the wizard (sessions that reached each page, and what the last action on it was). The first query counts the sessions that showed each page:
 
@@ -102,7 +102,7 @@ The timeline of one launch, with the screen and the button presses in time order
 
 ## First-book wait before and after Slice 459
 
-The first-run `first_books` screen waits only for the first book (prefetched during the intro) since Slice 459; `wait_shown` keeps its `getting_file:<bucket>` details (`>20`, `10-20`, `5-10`...), so the 19-26 Nov counts compare directly. Ninjalog (`dino_usage`): `index=dino_usage event=wait_shown screen=first_books detail=getting_file:* | stats dc(session) by detail, version`. Real first launches with `getting_file:>20` should be rare after the release (14 in 19-26 Nov) and `10-20` should shrink with them.
+Old rows only: the `first_books` screen ended with Slice 701 part A, so builds from then on send none. From Slice 459 until then it waited only for the first book (prefetched during the intro); `wait_shown` keeps its `getting_file:<bucket>` details (`>20`, `10-20`, `5-10`...), so the 19-26 Nov counts compare directly. Ninjalog (`dino_usage`): `index=dino_usage event=wait_shown screen=first_books detail=getting_file:* | stats dc(session) by detail, version`. Real first launches with `getting_file:>20` should be rare after the release (14 in 19-26 Nov) and `10-20` should shrink with them.
 
 ## Shelf Play after the intro (Slice 461)
 

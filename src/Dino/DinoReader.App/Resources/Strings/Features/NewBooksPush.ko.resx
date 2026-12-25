@@ -17,6 +17,5 @@
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>지금</value></data>
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>새 책: ‘{0}’ 책이 스토어에 나왔어요.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>빨간 암탉</value></data>
-  <data name="NewBooksPush_StepName" xml:space="preserve"><value>알림</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>새 책</value></data>
 </root>

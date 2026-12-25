@@ -7,7 +7,7 @@
 
 **Analytics:** none: a legal text page and a repo check; no screen, button or choice changes.
 
-**Touches:** `.github/scripts/check-elinsoft-privacy.mjs` (new) (over 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (new) (over 20 lines), `.github/workflows/privacy-in-step.yml` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
+**Touches:** `.github/scripts/check-elinsoft-privacy.mjs` (new) (over 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (new) (over 20 lines), `.github/workflows/privacy-in-step.yml` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `PRIVACY.md` (under 20 lines)
 
 ## What is wrong (both read 2026-12-25)
 
@@ -23,6 +23,7 @@
 - [ ] 3. A workflow that runs it after a merge to `main` that changes `site/dino/privacy.html`, and once a week. It goes red while the elinsoft page is behind; that is the reminder.
 - [ ] 4. A rule in `worker/CLAUDE.md`: a slice that changes `site/dino/privacy.html` also updates the elinsoft-site page in the same slice.
 - [ ] 5. After the deploy, run the check against the live page and write the result here.
+- [x] 6. (Do before item 1; found by the 2026-12-25 index pass.) `PRIVACY.md` and `site/dino/privacy.html` say the app "sends no count about the switch in Settings" for new-books notifications, but Slice 724 part D sends `setting_changed` `new_books_notification` with on or off (`src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs:34`). Fix the sentence and the effective date in both files. *Done 2026-12-25, both files dated 25 December 2026. The sentence now says the switch is counted, on or off. Also corrected in `site/dino/privacy.html`: the list of counted settings is marked "for example" (Slice 724 part D added the music, playlist lock-screen and notification settings). Items 1 to 5 carry this text to the elinsoft page.*
 
 ## Verification
 

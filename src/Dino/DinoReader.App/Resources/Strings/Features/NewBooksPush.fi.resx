@@ -17,6 +17,5 @@
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>nyt</value></data>
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Uusi kirja: {0} on nyt Kaupassa.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Pieni punainen kana</value></data>
-  <data name="NewBooksPush_StepName" xml:space="preserve"><value>Ilmoitukset</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Uudet kirjat</value></data>
 </root>

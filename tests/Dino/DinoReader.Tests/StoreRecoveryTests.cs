@@ -306,7 +306,7 @@ public sealed class StoreRecoveryTests
         Assert.False(StoreCauses.IsTooManyRequests(new HttpRequestException("x", null, HttpStatusCode.NotFound)));
     }
 
-    // One first-run list sequence as StoreClient.ListWithRetryAsync runs it: retried, then its final failure goes through the session flag; a success or a Cancel reports nothing.
+    // One first-run list sequence (the app's own ended with Slice 701 part A): retried, then its final failure goes through the session flag; a success or a Cancel reports nothing.
     private static async Task<bool> FirstRunSequence(FirstRunFailureOnce flag, List<string> rows, string name, bool succeeds, CancellationToken cancel)
     {
         bool failed = await StoreRetry.RunAsync(_ => Task.FromResult(!succeeds), failure => failure, cancel, (_, _) => Task.CompletedTask);

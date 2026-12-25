@@ -468,17 +468,14 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 			return _services.GetRequiredService<FirstRunPage>();
 		}
 
-		if (FirstBooksGate.Pending && FirstBooksGate.StoryLanguagesPending)
+		if (FirstBooksGate.StoryLanguagesPending)
 		{
-			return ActivatorUtilities.CreateInstance<OnboardingLanguagesPage>(_services); // Slice 362: killed on step 2: it opens again (the root, so no Back); its Continue goes on to the books
+			return ActivatorUtilities.CreateInstance<OnboardingLanguagesPage>(_services); // Slice 362: killed on step 2: it opens again; its Continue goes on to the listen step
 		}
 
-		if (FirstBooksGate.Pending)
-		{
-			return BooksPageAfterRestart();
-		}
+		FirstBooksGate.LeaveOldPicker(); // Slice 701: an install that updated while it stood on the removed book picker goes on at the listen step
 
-		// Slice 362: a kill after the books resumes the onboarding at its saved step (listen or voice). A step saved by the removed corner tour is no step any more (Slice 418): onboarding finishes normally
+		// Slice 362: a kill after the languages resumes the onboarding at its saved step (listen or voice). A step saved by the removed corner tour is no step any more (Slice 418): onboarding finishes normally
 		// (the saved step is cleared and intro_ended is sent, so the intro does not stay open in the counts) and the shelf opens.
 		if (OnboardingState.SavedOnOldCornerStep)
 		{
@@ -493,17 +490,8 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		return _services.GetRequiredService<GalleryPage>();
 	}
 
-	// Slice 261: the language was stored but the books were not chosen (the app was killed on the picker or while its books downloaded): the picker opens again, with the books that landed ticked,
-	// and carries on to the listen step when the shelf holds two (Slice 362). It is the root, so it has no language page to go back to.
-	private FirstBooksPage BooksPageAfterRestart()
-	{
-		var page = _services.GetRequiredService<FirstBooksPage>();
-		page.Completed = () => OnboardingRoute.AfterBooksAsync(_services);
-		return page;
-	}
-
 	/// <summary>
-	/// Replaces the whole page stack with <paramref name="root"/> (Slice 362: the onboarding's listen, voice and corner steps are each a root of their own, so Back can never return to the book picker or the language page).
+	/// Replaces the whole page stack with <paramref name="root"/> (Slice 362, Slice 701: every onboarding step is a root of its own, so nothing, the iOS edge swipe included, can return to an earlier step).
 	/// The fresh root speaks the language applied at the first run.
 	/// </summary>
 	public void ReplaceRoot(Page root)

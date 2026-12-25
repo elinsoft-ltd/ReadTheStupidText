@@ -1,0 +1,99 @@
+# Slice 709: "Yes, tell me" on the last onboarding step when the phone blocks notifications. The push stand-in's deny mode (new-books mode=push-deny) answers the permission with a no and reaches nothing.
+# The page changes to "off in your phone's settings". Before OK the stand-in is switched to push-stall-keep (allowed now, the saved yes kept, joining the topic never ends), so OK starts a join that never finishes:
+# OK ends setup, and the shelf must show within 3 s with no wait overlay.
+# The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out), so setup ends on the shelf.
+# Scripted only. A build that skips the blocked page fails at NotifyAskBlocked; one whose OK waits for the join fails the 3 s wait for the shelf.
+# layout-check
+# expect-log: HOOK new-books ok push stand-in deny
+# expect-log: [NotifyAsk] shown onboarding=True
+# expect-log: [NotifyAsk] yes state=BlockedByPhone
+# expect-log: HOOK new-books ok push stand-in stall, choice kept Yes
+# expect-log: [NewBooksPush] switch read joins the topic
+# expect-log: [NotifyAsk] blocked ok
+appId: uk.sirous.dinoreader.dbg
+name: First run, Yes to notifications on a phone that blocks them shows the way to its settings and OK goes to the shelf
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step, the saved push answer), on purpose: the flow is the fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: import-test-book
+      id: three-little-pigs
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-deny
+- tapOn:
+    id: FirstRunLanguage-en
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- repeat:
+    times: 45
+    while:
+      notVisible:
+        id: OnboardingVoice
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          optional: true
+          waitToSettleTimeoutMs: 1500
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskPage
+    timeout: 15000
+- tapOn:
+    id: NotifyAskYes
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskBlocked
+    timeout: 3000
+- assertNotVisible:
+    id: WaitLine
+- assertVisible:
+    id: NotifyAskOpenSettings
+# The phone's settings now allow notifications but the push service never answers: OK reads the switch, starts the join and must not wait for it.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-stall-keep
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskBlocked
+    timeout: 10000
+- tapOn:
+    id: NotifyAskOk
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 3000
+- assertNotVisible:
+    id: WaitLine
+- assertNotVisible:
+    id: NotifyAskPage

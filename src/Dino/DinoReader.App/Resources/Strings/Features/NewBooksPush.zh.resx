@@ -17,6 +17,5 @@
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>现在</value></data>
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>新书：《{0}》已上架商店。</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>小红母鸡</value></data>
-  <data name="NewBooksPush_StepName" xml:space="preserve"><value>通知</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>新书</value></data>
 </root>

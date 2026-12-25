@@ -65,6 +65,16 @@ jobs:
       - name: Test the release scripts
         run: node --test .github/scripts/*.test.mjs
 
+      # Slice 734 A6: no test runs ios-signing.sh, find-release.sh or stage-android-package.sh, so a syntax error in one would show only at the next release.
+      # `bash -n` reads every script without running it; the first broken one fails the step (each is named).
+      - name: Check every shell script's syntax
+        run: |
+          failed=0
+          for script in .github/scripts/*.sh; do
+            bash -n "$script" || { echo "::error file=$script::syntax error"; failed=1; }
+          done
+          exit "$failed"
+
       # Slice 245: sherpa-onnx and onnxruntime are one version, written in src/Shared/SherpaOnnxVersion.props.
       - name: Check every sherpa-onnx / onnxruntime pin
         run: node .github/scripts/check-sherpa-pins.mjs

@@ -17,6 +17,5 @@
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>maintenant</value></data>
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Nouveau livre : {0} est dans la Boutique.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>La Petite Poule rousse</value></data>
-  <data name="NewBooksPush_StepName" xml:space="preserve"><value>Notifications</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Nouveaux livres</value></data>
 </root>

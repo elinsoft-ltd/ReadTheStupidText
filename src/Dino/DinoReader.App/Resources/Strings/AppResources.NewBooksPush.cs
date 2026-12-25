@@ -21,5 +21,4 @@ public static partial class AppResources
 	public static string NewBooksPush_AskNow => GetFrom(NewBooksPushSet);
 	public static string NewBooksPush_AskCard => GetFrom(NewBooksPushSet);
 	public static string NewBooksPush_AskSampleTitle => GetFrom(NewBooksPushSet);
-	public static string NewBooksPush_StepName => GetFrom(NewBooksPushSet);
 }

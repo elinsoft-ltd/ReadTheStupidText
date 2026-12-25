@@ -15,7 +15,7 @@ namespace DinoReader.Testing;
 /// last shown <c>shown</c> days ago (the newest shown release is set to the same day, so no book counts as shown); it also marks the times as migrated. <c>state</c> logs the saved times. <c>since days=&lt;d&gt;</c> is the
 /// notification tap's entry point (Slice 471) over the shelf. <c>push-tap [days=&lt;d&gt;]</c> (Slice 470 P8) fakes the tap itself: it hands the release time to <see cref="NewBooksPushRouter"/> exactly as MainActivity or the iOS
 /// notification delegate does, so a cold start with it skips the cold-start takeover and the tap opens the takeover even when the books were seen. <c>push-allow|push-deny|push-stall|push-off</c> (Slices 629, 709) set
-/// the push stand-in and forget the saved answer (<c>push-stall</c>: allowed, but joining the topic never ends); <c>push-allow-keep</c> switches it to allow and keeps the answer. Every outcome is <c>HOOK new-books ok &lt;mode&gt;</c> or <c>failed &lt;reason&gt;</c>; the takeover itself writes <c>[NewBooks] ...</c> lines.
+/// the push stand-in and forget the saved answer (<c>push-stall</c>: allowed, but joining the topic never ends); <c>push-allow-keep|push-stall-keep</c> switch it and keep the answer. Every outcome is <c>HOOK new-books ok &lt;mode&gt;</c> or <c>failed &lt;reason&gt;</c>; the takeover itself writes <c>[NewBooks] ...</c> lines.
 /// </summary>
 internal static partial class DinoTestCommands
 {
@@ -62,11 +62,12 @@ internal static partial class DinoTestCommands
 				"push-allow" => NewBooksPushStandIn(NewBooksPushFake.Allow),
 				"push-deny" => NewBooksPushStandIn(NewBooksPushFake.Deny),
 				"push-stall" => NewBooksPushStandIn(NewBooksPushFake.Stall),
-				"push-allow-keep" => NewBooksPushAllowKeep(),
+				"push-allow-keep" => NewBooksPushKeep(NewBooksPushFake.Allow),
+				"push-stall-keep" => NewBooksPushKeep(NewBooksPushFake.Stall),
 				"push-off" => NewBooksPushStandIn(null),
 				"old-asked" => NewBooksOldAsked(command),
 #endif
-				_ => $"{TestHookDispatcher.Failed} bad mode '{mode}' (use reset, setup, state, since, push-tap, push-allow, push-deny, push-stall, push-allow-keep, push-off or old-asked)",
+				_ => $"{TestHookDispatcher.Failed} bad mode '{mode}' (use reset, setup, state, since, push-tap, push-allow, push-deny, push-stall, push-allow-keep, push-stall-keep, push-off or old-asked)",
 			};
 		}
 		catch (Exception ex)
@@ -96,11 +97,12 @@ internal static partial class DinoTestCommands
 		return $"{TestHookDispatcher.Ok} push stand-in {answer ?? NewBooksNone}";
 	}
 
-	// Slice 709: the connection is back after push-stall: the stand-in joins again and the saved yes and topic state stay. The stalled join still holds this run's push calls, so restart the app to see the topic joined.
-	private static string NewBooksPushAllowKeep()
+	// Slice 709: switches the stand-in and keeps the saved yes and topic state. allow is the connection back after push-stall (a stalled join still holds this run's push calls, so restart the app to see the topic joined);
+	// stall is a phone that now allows notifications, after push-deny, while joining the topic never ends.
+	private static string NewBooksPushKeep(string answer)
 	{
-		NewBooksPushFake.Set(NewBooksPushFake.Allow);
-		return $"{TestHookDispatcher.Ok} push stand-in allow, choice kept {NewBooksPushController.Prefs.Choice}";
+		NewBooksPushFake.Set(answer);
+		return $"{TestHookDispatcher.Ok} push stand-in {answer}, choice kept {NewBooksPushController.Prefs.Choice}";
 	}
 
 	// Slice 692: <c>new-books mode=old-asked [value=true|false]</c> sets or clears the old play-time pop-up's saved mark (an updater who answered it).

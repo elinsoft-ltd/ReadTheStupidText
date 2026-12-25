@@ -1,5 +1,6 @@
 # Slice 709: "Yes, tell me" on the last onboarding step never waits for the push service. The push stand-in's stalled mode (new-books mode=push-stall) makes joining the topic never finish and reaches nothing.
 # The shelf must show within 3 s of the Yes with no wait overlay; after the stand-in answers again (push-allow-keep keeps the saved yes) the next app start joins the topic by itself.
+# The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out), so setup ends on the shelf.
 # Scripted only. Against a build that waits for the join the ask page stays up under the wait overlay, so the 3 s wait for the shelf fails there.
 # layout-check
 # expect-log: [NotifyAsk] shown onboarding=True
@@ -15,8 +16,8 @@ name: First run, Yes to notifications moves on at once while the push service ne
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
+      cmd: import-test-book
+      id: three-little-pigs
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -27,7 +28,7 @@ name: First run, Yes to notifications moves on at once while the push service ne
       cmd: new-books
       mode: push-stall
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
@@ -39,16 +40,6 @@ name: First run, Yes to notifications moves on at once while the push service ne
     timeout: 15000
 - tapOn:
     id: OnboardingLanguagesContinue
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: FirstBooksPicker
-    timeout: 30000
-- tapOn:
-    id: FirstBookCard-1
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:

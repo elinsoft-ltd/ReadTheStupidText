@@ -60,7 +60,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	{
 		if (_onboarding)
 		{
-			return base.OnBackButtonPressed();
+			return true; // Slice 701: no setup page goes back; "Not now" is the way past
 		}
 
 		bool? answer = _saidYes ? true : null;

@@ -13,7 +13,7 @@ public sealed class UiUsageTests
     {
         string source = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
 
-        Assert.Equal(UiScreens.All.Order(), ListIn(source, "SCREENS").Order());
+        Assert.Equal(UiScreens.All.Append("first_books").Order(), ListIn(source, "SCREENS").Order()); // the book picker went with Slice 701; apps released before it still send its name
         Assert.Equal(UiScreenActions.All.Order(), ListIn(source, "SCREEN_ACTIONS").Order());
         Assert.Equal(UiControls.All.Order(), ListIn(source, "CONTROLS").Order());
         Assert.Equal(UiSettings.Values.Keys.Order(), ListIn(source, "SETTINGS").Order());

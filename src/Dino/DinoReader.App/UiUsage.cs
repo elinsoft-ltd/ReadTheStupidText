@@ -95,7 +95,6 @@ internal static class UiScreen
 	/// <summary>The screen a page of this type is, or null for a page that is not a screen of its own (a host page, a modal wrapper).</summary>
 	public static string? ScreenOf(Page page) => page switch
 	{
-		FirstBooksPage => UiScreens.FirstBooks,
 		FirstRunPage => UiScreens.FirstRun,
 		ReadingPage => UiScreens.Reading,
 		GatePage => UiScreens.Gate,
