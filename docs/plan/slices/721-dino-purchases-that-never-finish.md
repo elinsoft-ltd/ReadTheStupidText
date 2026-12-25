@@ -1,6 +1,8 @@
 ### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
+*Plan cleanup 2026-12-25: keep open, only A1 left, and it can be run now. The S21's store app `uk.sirous.dinoreader` is 1.149.13 (versionCode 1149013), installed from Play (`dumpsys package`: installer `com.android.vending`, updated 2026-12-24 15:26), and tag `dino-v1.149.13` contains part A (f8765af9c), so "needs the store package from a Play test track" is met. The licence-test account is recorded in Slice 358 (ticked 2026-11-14, `ashkan.sirous@gmail.com`; not re-read today). Worker: `PURCHASE_OUTCOMES` on `main` has `abandoned`, and `wrangler deployments list` shows deployments on 2026-12-25, after the merge. iOS: the App Store has 1.149.1, which is older than part A; `dino-ios-v1.150.1` holds it. The Play production version was not read. The week-after-release log read is now a Watch line in `plan.md`, not part of this slice.*
+
 *In progress (2026-12-24): part A merged as PR #2451 (f8765af9c), with A1 open (six real Play sheet cases); iOS's cancelled and failed cases not yet verified. Planned 2026-12-24 (new, owner ask; no outside waits). Corrected the same day: the first version had a part B on iPhone prices, written without a search of the earlier slices; Slices 590 and 647 already built that, so part B is removed (see "Earlier slices").*
 
 **Untried:** what the app records when the Play payment sheet is left open or the app goes to the background during a purchase. It has not been run on a device.
@@ -58,6 +60,7 @@
 
 - [ ] **A1.** Run the probe on the S21 dev app with a Play licence-test account: start the yearly subscription and a book purchase, and each time (a) close the payment sheet, (b) send the app to the background with the sheet open and come back, (c) let the test card decline. Write which events and which local trace lines appear, and whether a result ever reaches the app.
   - Left open: the probe ran, but no payment sheet could be opened, see the A1 result below. None of the six cases (the yearly subscription and a book purchase, each closed, sent to the background and declined) was reached; they are listed under *Not yet verified*.
+  - 2026-12-25: run it on the S21's Play-installed store app (1.149.13, has part A) signed in as the licence tester, not the dev app. Go on only if Google's sheet shows a test payment method; never clear or uninstall the app. A cancelled or failed row from this phone may be counted as a real one (Slice 502 flags only `bought`; whether Slice 623 covers it was not checked), so note the run's time.
 - [x] **A2.** `purchase.*.failed` carries the store's code (and on iOS the StoreKit error kind) in the event, and the message in the local purchase trace. Android, iOS and Windows.
 - [x] **A3.** A started purchase always gets one outcome event. If the app comes back or starts again with no answer, it asks the store and reports `bought`, `cancelled`, `pending` or `abandoned`, with the seconds since the start.
 - [x] **A4.** A failed acknowledge is reported as a fallback with its code, and retried at the next store read.
@@ -74,14 +77,14 @@
 
 **Device check**
 
-- Android: only the dev app `uk.sirous.dinoreader.dbg` on the S21 with a licence-test account, through `tools/phone/run-checks.ps1` or `run-flows.ps1`. No real payment is made. Never clear or uninstall the store app `uk.sirous.dinoreader`.
+- Android: only the dev app `uk.sirous.dinoreader.dbg` on the S21 with a licence-test account, through `tools/phone/run-checks.ps1` or `run-flows.ps1`. No real payment is made. Never clear or uninstall the store app `uk.sirous.dinoreader`. (Replaced for A1 on 2026-12-25: the dev app gets no products from Play, so A1 uses the store app, see A1. The rest of the line holds.)
 - iOS: a simulator or TestFlight build with a sandbox account, for the cancelled and failed cases of A2 and A3.
 
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green.
 - S21 dev app: each of the three A1 cases ends with exactly one outcome event, and the declined card shows its store code.
-- Ninjalog, the week after the release: no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code.
+- Ninjalog, the week after the release: no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code. (Moved 2026-12-25 to a Watch line in `plan.md`; it does not hold this slice.)
 
 **Built (2026-12-24)**
 

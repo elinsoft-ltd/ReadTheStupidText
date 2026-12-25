@@ -1,6 +1,8 @@
 ### Slice 709 — Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes
 **Product:** Dino
 
+*Plan cleanup 2026-12-25 (Watch): not due. First tag with the change is `dino-v1.150.0`; public are App Store 1.149.1 and Play production 1.148.0, and `dino_usage` has no `onboarding:yes_allowed` row from a 1.150 build.*
+
 *Built 2026-12-25, merged as PR #2518 (b8c0275a8); Android checked on the emulator and the S21, the iOS simulator flow not run.*
 
 **Untried:** none

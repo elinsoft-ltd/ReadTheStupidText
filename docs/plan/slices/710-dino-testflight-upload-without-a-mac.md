@@ -1,6 +1,8 @@
 ### Slice 710 — Dino: the TestFlight upload stops waiting for a Mac
 **Product:** Dino
 
+*Cleanup check 2026-12-25: keep open, work items 1-4 not on `origin/main` (no `testflight-upload-api.mjs`; `testflight-submit-dino` still says `runs-on: macos-26`). The build stopped on 2026-12-24 on the owner's word; draft PR #2492 (`feat/s710`, last commit dd2df8d4e) holds the script, its tests and a `resume:` note, and the uncommitted `testflight-probe.yml` is still in worktree `s710`. No outside wait holds it. Release runs that day: the Mac upload passed in 51710518557, 51821665203 and 51841344658, and got no runner in 51770805333 (cancelled, 0 steps), so 1.149.16 is not in App Store Connect while 1.150.0 and 1.150.1 are VALID. The `gh run rerun 51345318685 --failed` in the 2026-12-23 note and under "Getting the newest build up now" is obsolete: newer builds are up. 1.149.16's `.ipa` is on its release and is a missing upload the probe could use (an older version than the newest; whether the daily external send would then pick it was not checked).*
+
 *Cleanup check 2026-12-23: keep open, work items 1-4 not built (on `origin/main` there is no `testflight-upload-api.mjs` and `testflight-submit-dino` still says `runs-on: macos-26`). App Store Connect read live: the newest Dino build is 1.149.9 (20261222.142844, VALID); 1.149.10 and 1.149.11 are not there. Slice 711 has since published the reader 2 book sounds, so the order condition under "Getting the newest build up now" is met: `gh run rerun 51345318685 --failed` is due, when the owner asks.*
 
 *Planned (new 2026-12-23).*

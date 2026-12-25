@@ -14,6 +14,8 @@
 
 **Overlaps:** Slice 701 part A also changes `FirstRunPage.xaml.cs` and `.maestro/dino/**` (no wait).
 
+*Plan cleanup 2026-12-25: keep open; being built under draft PR #2565 (`feat/s725`), whose own copy of this file holds the item results. On `main`, Slice 701 part A has merged: the language buttons are now in `OnboardingSteps.Languages.cs` with a shrink-to-fit (`FitName`, commit 1ef5198bf), not at `FirstRunPage.xaml.cs:341`, and `ios-onboarding-phone.yaml` waits on page headings, not "Step N of 5". The iPad Pro 13-inch run is queued and has not been started (`tools/dino/ios-queue/queue.mjs` entry 16, "waiting" at 21:55 UTC): `node tools/dino/ios-queue/queue.mjs run 16`.*
+
 **Why.** Two faults seen while testing Slice 717 part C on 2026-12-24.
 
 **What was seen.**

@@ -205,6 +205,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Mikrofoni on pois päältä</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Salli mikrofoni Dino: Kids Books &amp; Storiesille laitteen asetuksissa ja yritä uudelleen.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>Nauhoitus ei onnistunut. Yritä uudelleen.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Tätä äänitystä ei tallennettu.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Tätä äänitystä ei tallennettu. Yritä uudelleen vai poistu ilman sitä?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Yritä uudelleen</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Ei nyt</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Poistu tallentamatta</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Äänitä äänesi</value></data>

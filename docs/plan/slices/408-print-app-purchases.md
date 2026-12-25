@@ -1,6 +1,8 @@
 # Slice 408 — Dino Worker: print-the-damn-book's own print products, a print-access check and its Windows ticket
 **Product:** Dino
 
+**Check 2026-12-25 (plan-cleanup):** Watch unfired. print-the-damn-book `origin/main` (4513b2c) plan row 24 still reads "parked: skipped by the user 2026-11-18"; `user-says` finds no message un-parking it.
+
 *Built 2026-12-08, merged as PR #1676 (5f6324744) with the batch-release marker (not live until a release without it); Partner Center association and deployed checks not yet verified.*
 
 *Changed while building:* the print product id is derived from the book's reading `productId` in `meta.json` (`printProductId` is null when the book has none). `MS_STORE_PRINT_*` Entra keys are used only when all three are set; otherwise the main `MS_STORE_*` keys are used. `upload-worker-secrets.mjs` has no `MS_STORE_PRINT_*` entries (add only if Partner Center needs the second Entra app). The new tests are all in `worker/entitlements.test.mjs`; `worker/stories.test.mjs` was not changed, though **Touches** still names it.

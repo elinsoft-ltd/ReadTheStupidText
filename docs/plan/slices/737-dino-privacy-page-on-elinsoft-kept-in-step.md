@@ -1,7 +1,7 @@
 ### Slice 737 — Dino: the privacy page the stores link matches the app's, and stays matched
 **Product:** Dino
 
-*In progress (planned 2026-12-25): items 2, 3 and 4 merged as PR #2540 (a62379960) and item 6 as PR #2521 (7a42a7753). Item 1 waits on elinsoft-site PR 18 being merged; item 5 is open (after that deploy).*
+*In progress (planned 2026-12-25): items 1 to 6 done; item 7 (the "No other services" contradiction) is approved and waits on Slice 744, because the code contradicts the planned fix.*
 
 **Untried:** none
 
@@ -18,12 +18,19 @@
 
 ## Work items
 
-- [ ] 1. In `elinsoft-ltd/elinsoft-site`, a PR that puts the current text of `site/dino/privacy.html` into `src/pages/dino/privacy.astro` (that site's layout kept), merged; its pipeline deploys it (never from a shell). Leave PR 17's sentence to PR 17, and say on that PR that `site/dino/privacy.html` here needs the same number when it merges.
+- [x] 1. In `elinsoft-ltd/elinsoft-site`, a PR that puts the current text of `site/dino/privacy.html` into `src/pages/dino/privacy.astro` (that site's layout kept), merged; its pipeline deploys it (never from a shell). Leave PR 17's sentence to PR 17, and say on that PR that `site/dino/privacy.html` here needs the same number when it merges.
 - [x] 2. A check here that compares the effective date and the visible body text of `site/dino/privacy.html` with the live elinsoft page, and names the first paragraph that differs. Tested with two fixed texts, no network.
 - [x] 3. A workflow that runs it after a merge to `main` that changes `site/dino/privacy.html`, and once a week. It goes red while the elinsoft page is behind; that is the reminder.
 - [x] 4. A rule in `worker/CLAUDE.md`: a slice that changes `site/dino/privacy.html` also updates the elinsoft-site page in the same slice.
-- [ ] 5. After the deploy, run the check against the live page and write the result here.
+- [x] 5. After the deploy, run the check against the live page and write the result here. *Done 2026-12-25: elinsoft-site PR 18 merged 13:05 UTC; `check-elinsoft-privacy.mjs` against the live page exits 0 (49 paragraphs, effective date 25 December 2026); `privacy-in-step.yml` run 51852453091 on `main` succeeded.*
 - [x] 6. (Do before item 1; found by the 2026-12-25 index pass.) `PRIVACY.md` and `site/dino/privacy.html` say the app "sends no count about the switch in Settings" for new-books notifications, but Slice 724 part D sends `setting_changed` `new_books_notification` with on or off (`src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs:34`). Fix the sentence and the effective date in both files. *Done 2026-12-25, both files dated 25 December 2026. The sentence now says the switch is counted, on or off. Also corrected in `site/dino/privacy.html`: the list of counted settings is marked "for example" (Slice 724 part D added the music, playlist lock-screen and notification settings). Items 1 to 5 carry this text to the elinsoft page.*
+- [ ] 7. Correct the contradiction between "No other services" (the app requests only this project's own server and the app store's purchase service) and the "new books" notification paragraph (Firebase Cloud Messaging, and Apple's push service on iPhone), in `site/dino/privacy.html`, any other copy of the claim, and the elinsoft page. Publish it together with Slice 735's new sentence. Waits on Slice 744.
+
+## Owner's approval (2026-12-25)
+
+Asked "when 735 merges, may I publish its new sentence together with a correction to that contradiction?", the owner answered "yes". It covers those two text changes on the website and in the app's own policy page, and nothing else.
+
+Not published on 2026-12-25: reading the code showed that an iPhone contacts Google on "Not now" (Slice 744), so naming only the opt-in notification as the exception would not be true.
 
 ## Verification
 
@@ -43,12 +50,13 @@ Item 1 is not done: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/
 
 - 7 new tests pass.
 - The check against the live page on 2026-12-25 exits 1 (repo "25 December 2026", live "10 December 2026"), as expected before the deploy.
-- Against the built page of PR 18 it exits 0 (49 paragraphs).
+- Against the built page of PR 18 it exits 0 (49 paragraphs). (Before Slice 739b added its sentence.)
 
 ## Not yet verified
 
 - [cloud] The live page after the deploy (item 5).
-- [cloud] A run of `privacy-in-step.yml` on GitHub.
+- [cloud] A run of `privacy-in-step.yml` on GitHub. (Settled 2026-12-25: hand-started runs 51822032654 and 51841321861 ran it; the second log names the real difference. No run from a merge yet: merges marked `[skip ci]` start none.)
+- Live check 2026-12-25: both fail. Run 51841321861 and the script run by hand report the live https://elinsoft.co.uk/dino/privacy effective 10 December 2026 against 25 December 2026 in the repo; https://github.com/elinsoft-ltd/elinsoft-site/pull/18 is still an open draft (item 1).
 
 ## Review
 

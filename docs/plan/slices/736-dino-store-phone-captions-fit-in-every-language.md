@@ -1,6 +1,8 @@
 ### Slice 736 — Dino: store phone pictures with captions that fit, saying 22 languages, Hindi included
 **Product:** Dino
 
+*Plan cleanup, 2026-12-25: **keep open**, nothing built yet, no outside wait (the picker holds it only for queue order). Every claim below was read again on `origin/main` and `dino-marketing` `main` and holds: line 39 and `Get-FittingFont` (line spacing 1.61 Andika, 1.56 Vazirmatn); `phone-captioned` has 21 folders and no `hi`; `captions.json` has 22 languages for all six shots; `ko` shot 1 breaks inside a word, `zh` shot 3 leaves one character, `uk` shot 2 is one small line.*
+
 *Planned (new 2026-12-25, left by Slice 714). No outside waits. Nothing is sent to a store by this slice.*
 
 **Untried:** none
@@ -23,8 +25,8 @@
 - [ ] 2. Korean wraps only between words; no line of one character in Chinese (an explicit break in `captions.json` is allowed). Self-test for both.
 - [ ] 3. Fix the script's stale help text and band comment (`reviews/s714-check2.md`).
 - [ ] 4. Re-render all phone sets in the 22 languages of `captions.json`, run the size check, look at a contact sheet of every language, and merge them in `elinsoft-ltd/dino-marketing`. Read that repo's open PRs first (PR 8 changes screenshots too).
-- [ ] 5. Look at shot 4 of the other captioned sets there (`iphone-6.9-captioned`, `ipad-13-captioned`, tablet); re-render any that still says 15, and write here which did.
+- [ ] 5. Look at shot 4 of the other captioned sets there (`iphone-6.9-captioned`, `ipad-13-captioned`, tablet); re-render any that still says 15, and write here which did. Looked 2026-12-25 (English shot 4): `iphone-6.9-captioned` and `ipad-13-captioned` (both hold only `en`) still say 15 and are to be re-rendered; `iphone-duo-outer-captioned` and `iphone-duo-inner-captioned` say 22; `tablet-framed` has no caption. PR 8 is open, conflicts with `main` and changes `iphone-6.9-captioned`.
 
 ## Verification
 
-`tools/emulator/test-store-captions.ps1` passes under pwsh and Windows PowerShell; `store-size-check.ps1` prints 0 failures for the phone sets; `phone-captioned` has 22 language folders. Uploading stays with [Slice 732](732-dino-stores-22-languages.md) and needs the owner's own ask.
+`tools/emulator/test-store-captions.ps1` passes under pwsh and Windows PowerShell; `store-size-check.ps1` prints 0 failures for the phone sets; `phone-captioned` has 22 language folders. Uploading stays with [Slice 732](732-dino-stores-22-languages.md) and needs the owner's own ask. No picture saying 22 goes to a store before a public release carries Hindi with its sound.

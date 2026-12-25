@@ -1,6 +1,8 @@
 ### Slice 641 — Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-25: still due. `curl -s https://dinoreader.sirous.uk/api/app-config` gives `windows.minVersion` 1.136.3 (android and ios 1.140.4); the Microsoft catalog now lists package 1.150.1.0; `dino-v1.136.13` is the first tag holding Slice 491's two-clip lines. The raise is a live config change on the owner's word only; no later message from the owner about it was found (`user-says`).*
+
 *Plan-cleanup check 2026-12-23: the minimum-version Watch has fired for Windows. The Microsoft catalog lists 1.149.11 (changed 2026-12-23T14:22Z), while `/api/app-config` still has `windows.minVersion` 1.136.3 (android and ios 1.140.4). Raising it to 1.136.13 or higher is the owner's step (owner, 2026-12-13: "I will increase teh min version").*
 
 *Built 2026-12-14, merged as PR #2016 (30f8b37f9); Android emulator flows and the iOS simulator flow passed, real phone not run.*

@@ -1,6 +1,8 @@
 ### Slice 601 — Dino: the app freezes and is killed right after a subscription is bought (iOS), and dies again after a cancel
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-25: `git ls-remote --heads origin fix/s601-before` still gives 55a3f844; PR #1846 is MERGED; `user-says` finds no owner word about deleting the branch. The Watch line stays.*
+
 *Plan-cleanup check 2026-12-23 (slice stays closed): `git ls-remote --heads origin fix/s601-before` gives 55a3f844 (commit of 2026-12-10); the branch has no `content/dino` commit and shares a base with `origin/main`. `user-says` (terms `s601-before,s601`, since 2026-12-16) found no owner message, so the branch stays until the owner says delete.*
 
 *Plan-cleanup check 2026-12-12 (origin/main 13742c9da): verdict close as a merged partial. PR #1846 merged; no run of `ios-subscription-flip.yaml` exists after 48820628546 (the 2026-12-11/12 `dinoreader-ios-sim.yml` runs are feat/s561-x and main, other flows), so the stall numbers did not change. The still-unmet part (items 1, 3, 4, 5: stalls of 500 ms or more on the iOS simulator, the 1.4 s stall in `ApplyTabShape`, the loading state for waits over 500 ms) is owned by Slice 606 (its Why names this slice; part 1 merged as PR #1892, items 1-6 open). Those items stay unticked here as not met, moved to Slice 606, and no longer keep this slice open. The "Follow-up work" list above is already carried by Slice 621 (items 19-21, 36 and the lease item 15) and Slice 606; the `resume:` note below is superseded by Slice 606. `subscription.yaml` still has the stale header on origin/main (Slice 621 item 21). Remote branch `fix/s601-before` still exists (e4e4c0575); delete only on the owner's word. The owner's iPhone checks stay in `unverified.md`.*

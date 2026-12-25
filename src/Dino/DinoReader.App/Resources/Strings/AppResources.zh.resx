@@ -204,6 +204,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>麦克风已关闭</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>请在设备设置中允许 Dino: Kids Books &amp; Stories 使用麦克风，然后重试。</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>录音失败了。请再试一次。</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>这段录音没有保存。</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>这段录音没有保存。再试一次，还是不保存就离开？</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>再试一次</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>以后再说</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>不保存并离开</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>录下你的声音</value></data>

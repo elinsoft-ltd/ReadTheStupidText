@@ -204,6 +204,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Le micro est désactivé</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Autorise le micro pour Dino: Kids Books &amp; Stories dans les réglages de l'appareil, puis réessaie.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>L'enregistrement n'a pas fonctionné. Réessaie.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Cet enregistrement n'a pas été sauvegardé.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Cet enregistrement n'a pas été sauvegardé. Réessayer ou quitter sans lui ?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Pas maintenant</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Quitter sans enregistrer</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Enregistrer ta voix</value></data>
