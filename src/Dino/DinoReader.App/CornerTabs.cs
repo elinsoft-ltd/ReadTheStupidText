@@ -267,7 +267,7 @@ internal sealed class CornerTabs : Grid
 		RowDefinitions = [];
 		ColumnDefinitions = [];
 		BackgroundColor = _rail ? Colors.Transparent : Colors.White;
-		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.Container); // Slice 738: the rail's background runs to the screen edge, its content clears a left safe area
+		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (RebuildBar); the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
 		if (_rail)
 		{
@@ -278,8 +278,7 @@ internal sealed class CornerTabs : Grid
 			RebuildBar();
 			if (_fullWidth)
 			{
-				ShelfEdges.Apply(this, edgeToEdge: true); // the items just built; the bar itself keeps the home bar's inset below
-				SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container);
+				ShelfEdges.Apply(this, edgeToEdge: true); // the items just built; the bar itself keeps the home bar's inset
 			}
 		}
 
@@ -297,6 +296,7 @@ internal sealed class CornerTabs : Grid
 		{
 			ColumnSpacing = 0,
 			Padding = new Thickness(_sizes.TabBar.Left, 0, _sizes.TabBar.Right, 0),
+			SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None),
 			ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
 		};
 		this.Add(items, 0, 1);

@@ -20,4 +20,12 @@ public class CornerTabsLabelFitTests
         Assert.Contains("label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width", source);
         Assert.Contains("_sizes.TabLabel * (room - 1) / natural", source);
     }
+
+    [Fact]
+    public void The_bar_line_and_background_run_edge_to_edge_and_only_the_items_clear_a_side_inset()
+    {
+        string source = Source();
+        Assert.Contains(": new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container);", source);
+        Assert.Contains("SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None),", source);
+    }
 }
