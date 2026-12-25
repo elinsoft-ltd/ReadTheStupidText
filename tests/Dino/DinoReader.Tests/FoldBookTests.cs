@@ -421,6 +421,12 @@ public class FoldBookTests
 
             Assert.Equal(2, raised);
             Assert.Equal(FoldScreen.None, FoldState.Screen);
+            Assert.True(FoldState.FillsDisplay);
+
+            FoldState.Set(FoldScreen.None, null, fillsDisplay: false); // Slice 714: a Split View change alone is a change
+
+            Assert.Equal(3, raised);
+            Assert.False(FoldState.FillsDisplay);
         }
         finally
         {

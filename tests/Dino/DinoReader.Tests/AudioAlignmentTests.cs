@@ -239,6 +239,30 @@ public sealed class AudioAlignmentTests
     }
 
     [Fact]
+    public void AnEmptyManifestSay_IsNotAStaleClip()
+    {
+        string json = SpokenJson(withSay: true).Replace("\"say\":\"S\"", "\"say\":\"\"");
+
+        Assert.Empty(SpokenGapsOf(json));
+    }
+
+    [Fact]
+    public void ACastSpokenFieldThatIsNotAString_IsSkippedWithoutThrowing()
+    {
+        string cast = Path.Combine(Directory.CreateTempSubdirectory("dino-say").FullName, "audio-cast.json");
+        try
+        {
+            File.WriteAllText(cast, """{"spoken":[{"kind":"title","lang":"fa","say":5},{"kind":"ending","lang":"fa","say":"x"}]}""");
+
+            Assert.Equal("ending", Assert.Single(AudioAlignment.SpokenSaysIn(cast, "fa")).Key);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(cast)!, recursive: true);
+        }
+    }
+
+    [Fact]
     public void TheCastsSpokenSays_AreReadForTheLanguageOnly_AsNfcTrimmedText()
     {
         string cast = Path.Combine(Directory.CreateTempSubdirectory("dino-say").FullName, "audio-cast.json");

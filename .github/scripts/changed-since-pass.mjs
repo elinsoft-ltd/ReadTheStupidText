@@ -15,6 +15,13 @@
  * --decide also matches the files with the workflow's own `on.pull_request.paths` (the last matching pattern decides) and
  * appends `build=true|false` to $GITHUB_OUTPUT and a line to $GITHUB_STEP_SUMMARY. Only an explicit `false` skips the build.
  *
+ * Slice 734 part C (the same rule for the other checks), options:
+ *   <job> may be several jobs, comma separated: the files are the union of what changed since EACH job last passed, and `*` when any of them has no pass.
+ *   --guard-lists  prints `*` (nothing may be narrowed on the strength of the older pass) when the list itself changed between that pass and now: .claude/test-map.json,
+ *                  ship-targets.mjs, changed-since-pass.mjs, test-map.mjs, the workflow file and anything under .github/actions/. Whole-tree, not only the pull request's own files.
+ *   --match <glob> (repeatable, with --decide) matches the files against these globs instead of the workflow's own `on.pull_request.paths` (a job whose list is narrower than its workflow's).
+ *   --output <name> (with --decide) writes `<name>=true|false` instead of `build=`: one `changed` job can decide for several jobs of one workflow, each from its own pass.
+ *
  * Environment: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, PR_NUMBER, PR_HEAD_SHA, BASE_REF (default origin/main),
  * GITHUB_API_URL (default https://api.github.com).
  */
@@ -64,6 +71,17 @@ export function makeGit(cwd) {
         if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
         return result.stdout;
     };
+}
+
+/** The files whose change makes every older pass worthless: the list (test-map), the programs that read it and the picker. The workflow file itself is added per call. */
+export const LIST_FILES = ['.claude/test-map.json', '.github/scripts/ship-targets.mjs', '.github/scripts/changed-since-pass.mjs', '.github/scripts/test-map.mjs'];
+export const LIST_DIRS = ['.github/actions/'];
+
+/** True when any list file differs (by content, deleted or new counts) between `then` and `now`. Throws on a git error, which the caller reads as "everything". */
+export function listChanged(git, then, now, workflowFile) {
+    const blob = (commit, file) => { try { return git(['rev-parse', `${commit}:${file}`]).trim(); } catch { return NONE; } };
+    if ([...LIST_FILES, workflowFile].some((file) => blob(then, file) !== blob(now, file))) return true;
+    return LIST_DIRS.some((dir) => git(['diff', '--name-only', '-z', '--no-renames', then, now, '--', dir]).length > 0);
 }
 
 const splitNul = (text) => text.split(String.fromCharCode(0)).filter(Boolean);
@@ -141,40 +159,87 @@ async function api(path, env) {
     return response.json();
 }
 
-/** Resolves to { files, reason, runId }: files is a list or [EVERYTHING]. Never throws. */
-export async function filesSincePass({ workflow, job, env, git, apiGet = (path) => api(path, env) }) {
+const apiCache = new Map();
+
+/** Resolves to { files, reason, runId }: files is a list or [EVERYTHING]. Never throws. `guard`: also everything when the list changed since the pass. */
+export async function filesSincePass({ workflow, job, env, git, guard = false, apiGet = (path) => cached(path, env) }) {
     try {
         const repo = env.GITHUB_REPOSITORY;
         const file = workflow.split('/').pop();
         const runs = (await apiGet(`repos/${repo}/actions/workflows/${file}/runs?event=pull_request&per_page=100`)).workflow_runs;
         const jobsOf = async (run) => (await apiGet(`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`)).jobs;
         const found = await findPassedRun(runsOfPullRequest(runs, env.PR_NUMBER, env.GITHUB_RUN_ID), jobsOf, job);
-        if (!found) return { files: [EVERYTHING], reason: 'no earlier run of this pull request passed this job (or the newest one failed)' };
+        if (!found) return { files: [EVERYTHING], reason: `no earlier run of this pull request passed ${job} (or the newest one failed)` };
         git(['cat-file', '-e', `${found.sha}^{commit}`]);
+        if (guard && listChanged(git, found.sha, env.PR_HEAD_SHA, workflow.replace(/^\.\//, ''))) {
+            return { files: [EVERYTHING], reason: `the list of checks changed since run ${found.runId} passed ${job}` };
+        }
         const files = changedOwnFiles(git, env.BASE_REF ?? 'origin/main', found.sha, env.PR_HEAD_SHA);
-        return { files, runId: found.runId, sha: found.sha, reason: `the pull request's own files changed since run ${found.runId} (${found.sha.slice(0, 9)}) passed` };
+        return { files, runId: found.runId, sha: found.sha, reason: `the pull request's own files changed since run ${found.runId} (${found.sha.slice(0, 9)}) passed ${job}` };
     } catch (error) {
         return { files: [EVERYTHING], reason: `could not tell (${String(error.message).split('\n')[0]})` };
     }
 }
 
-function report(decision, env) {
+function cached(path, env) {
+    if (!apiCache.has(path)) apiCache.set(path, api(path, env));
+    return apiCache.get(path);
+}
+
+/** The union over several jobs (comma separated): everything as soon as one of them has no pass. Never throws. */
+export async function filesSincePassOfJobs({ jobs, ...rest }) {
+    const results = [];
+    for (const job of jobs.split(',').map((name) => name.trim()).filter(Boolean)) results.push(await filesSincePass({ ...rest, job }));
+    if (results.length === 0) return { files: [EVERYTHING], reason: 'no job named' };
+    const everything = results.find((r) => r.files[0] === EVERYTHING);
+    if (everything) return everything;
+    const [first] = results;
+    return { files: [...new Set(results.flatMap((r) => r.files))].sort(), runId: first.runId, sha: first.sha, reason: results.map((r) => r.reason).join('; ') };
+}
+
+function report(decision, env, output = 'build') {
     const line = decision.build
         ? `Build runs: ${decision.reason}.`
-        : `Build skipped: ${decision.reason}; none of the ${decision.runId ? `files changed since run ${decision.runId}` : 'files'} is on this app's list.`;
+        : `Build skipped: ${decision.reason}; none of the ${decision.runId ? `files changed since run ${decision.runId}` : 'files'} is on this check's list.`;
     console.log(line);
-    if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `build=${decision.build}\n`);
+    if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${output}=${decision.build}\n`);
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${line}\n`);
 }
 
+const VALUE_OPTIONS = new Set(['--match', '--output']);
+
+/** Pure: { positional, flags, matches, output } from argv (`--match` repeats). */
+export function parseArgs(argv) {
+    const parsed = { positional: [], flags: new Set(), matches: [], output: 'build' };
+    for (let i = 0; i < argv.length; i++) {
+        const arg = argv[i];
+        if (arg === '--match') parsed.matches.push(argv[++i] ?? '');
+        else if (arg === '--output') parsed.output = argv[++i] ?? 'build';
+        else if (arg.startsWith('--') && !VALUE_OPTIONS.has(arg)) parsed.flags.add(arg);
+        else parsed.positional.push(arg);
+    }
+    return parsed;
+}
+
+/** Pure: skip only on an explicit, readable "none of these files is on the list". */
+export function decideSkip(files, paths) {
+    return files[0] !== EVERYTHING && paths.length > 0 && canSkip(files, paths);
+}
+
 async function main(argv, env) {
-    const [workflow, job] = argv.filter((arg) => !arg.startsWith('--'));
-    const since = await filesSincePass({ workflow, job, env, git: makeGit(process.cwd()) });
-    if (!argv.includes('--decide')) { console.log(since.files.join('\n')); return; }
-    let paths = [];
-    try { paths = readPullRequestPaths(readFileSync(workflow.includes('/') ? workflow : WORKFLOW_DIR + workflow, 'utf8')); } catch { /* no-fallback: no list means the build runs */ }
-    const skip = since.files[0] !== EVERYTHING && paths.length > 0 && canSkip(since.files, paths);
-    report({ build: !skip, reason: since.reason, runId: since.runId }, env);
+    const { positional: [workflow, jobs], flags, matches, output } = parseArgs(argv);
+    const since = await filesSincePassOfJobs({ workflow, jobs, env, git: makeGit(process.cwd()), guard: flags.has('--guard-lists') });
+    if (!flags.has('--decide')) {
+        console.log(since.files.join('\n'));
+        console.error(`${since.files[0] === EVERYTHING ? 'everything' : `${since.files.length} file(s)`}: ${since.reason}`);
+        if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${jobs}: ${since.files[0] === EVERYTHING ? 'everything' : `${since.files.length} file(s)`} (${since.reason}).\n`);
+        return;
+    }
+    let paths = matches;
+    if (paths.length === 0) {
+        try { paths = readPullRequestPaths(readFileSync(workflow.includes('/') ? workflow : WORKFLOW_DIR + workflow, 'utf8')); } catch { /* no-fallback: no list means the build runs */ }
+    }
+    report({ build: !decideSkip(since.files, paths), reason: since.reason, runId: since.runId }, env, output);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

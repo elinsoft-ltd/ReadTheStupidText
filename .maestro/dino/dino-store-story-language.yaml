@@ -1,0 +1,177 @@
+# Slice 698 part A: the shop shows its books in the story language while the app text stays in the app language. The story language is picked on the shelf's button (the shop has no language button yet): English app,
+# Farsi added by the shelf-audio hook and picked on the shelf; the shop is then opened as a grown-up. Its book titles (home, All books, the book page) are Arabic script, while "Free books"-style app text, the tab names
+# and the heading stay English. Then back on the shelf English is picked and the shop shows an English title again. The shop needs the LIVE catalogue: test-store is offline only to install the small fixture pack for
+# the shelf button, then `test-store mode=off` puts the live store back (DinoTestCommands.FirstBooks.cs). An Arabic-script title is matched by the character range, as the live titles are not fixed here.
+# Not yet run on a device (the device stage runs it after the reviews). Screenshots: store home, All books, the book page.
+# expect-log: HOOK test-store ok offline
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK shelf-audio started fa
+# expect-log: HOOK install-audio-pack ok
+# expect-log: HOOK test-store ok off
+# expect-log: HOOK enter-grown-up ok
+# expect-log: store_story_language session=
+appId: uk.sirous.dinoreader.dbg
+name: Store shows books in the story language
+# Runs after the flow pass or fail: the app goes back to English with no story language left behind.
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: set-language
+        lang: en
+        voice: "0"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, side languages, the remembered shelf pick, installed audio packs); fine here: skip-first-run puts the test books back and the hook adds Farsi again.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: shelf-audio
+      lang: fa
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: install-audio-pack
+      id: three-little-pigs
+      lang: fa
+- extendedWaitUntil:
+    visible: "The Three Little Pigs"
+    timeout: 30000
+# Pick Farsi on the shelf button.
+- extendedWaitUntil:
+    visible:
+      id: GalleryLanguage
+    timeout: 60000
+- repeat:
+    times: 15
+    while:
+      notVisible:
+        text: "فارسی"
+    commands:
+      - tapOn:
+          id: GalleryLanguage
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            text: "فارسی"
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              text: "فارسی"
+          commands:
+            - tapOn:
+                id: GalleryLanguage
+                waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "فارسی"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "سه بچه خوک کوچولو"
+    timeout: 15000
+# The live store back on, then the shop as a grown-up.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: "off"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 60000
+# App text stays English: the tab names and the home's headings. Store card titles are Arabic script.
+- assertVisible: "Just arrived"
+- assertVisible: "Settings"
+- extendedWaitUntil:
+    visible:
+      text: ".*[\u0600-\u06FF]+.*"
+      childOf:
+        id: StoreHome
+    timeout: 60000
+- takeScreenshot: store-story-language-home
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*[\u0600-\u06FF]+.*"
+- extendedWaitUntil:
+    visible:
+      text: ".*[\u0600-\u06FF]+.*"
+      id: StoreBookTitle
+    timeout: 30000
+- assertNotVisible: ".*Three Little Pigs.*"
+- takeScreenshot: store-story-language-book-page
+# Back to the shelf (book page, All books, then the Books tab), English picked there.
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: ".*[\u0600-\u06FF]+.*"
+      childOf:
+        id: StoreAllBooksPage
+    timeout: 30000
+- takeScreenshot: store-story-language-all-books
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryLanguage
+    timeout: 30000
+- tapOn:
+    id: GalleryLanguage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "English"
+    timeout: 8000
+- tapOn:
+    text: "English"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "The Three Little Pigs"
+    timeout: 15000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 60000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- assertVisible:
+    text: ".*Three Little Pigs.*"
+    id: StoreBookTitle

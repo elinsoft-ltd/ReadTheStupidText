@@ -27,7 +27,7 @@ internal static partial class DinoTestCommands
 	private const int ListedPackVersion = 1;
 
 	// A pack made by a hook is made for the reader that runs it. A listing that says nothing means reader 1, which the app refuses as soon as ReaderSchema.Version is raised.
-	private static BookSchema ThisReader => new(ReaderSchema.Version, []);
+	private static BookSchema ThisReader => FixturePackSchema.ThisReader;
 
 	private static string? RunPackNoAsk(TestHookCommand command)
 	{

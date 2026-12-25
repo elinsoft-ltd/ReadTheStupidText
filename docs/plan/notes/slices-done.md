@@ -493,12 +493,13 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 662 | Dino: a new book's store products are made when its text is approved | built, merged #2101 (42e62c4b8, 2026-12-16); checks in unverified.md | #2101 | | [662](../slices/662-book-store-products-at-text-approval.md) |
 | 685 | Dino: remove the old icon copies | built, merged #2219 (6d5a8e506, 2026-12-18) | #2219 | | [685](../slices/685-dino-remove-old-icon-copies.md) |
 | 718 | Dino: release order and leftovers from night 2026-12-21-2247 | built, merged #2480 (47cffe647, 2026-12-24); released in the 2026-12-24 20:00Z batch; one check in unverified.md | #2480 | | [718](../slices/718-dino-night-2247-leftovers.md) |
-| 714 | Dino: store screenshot layout defects (Duo titles and menu dots, caption clips the icon) | built, merged #2477 (4e9e8e0d7, 2026-12-24); not yet released; owner decision and checks in unverified.md | #2477 | | [714](../slices/714-dino-store-screenshot-layout-defects.md) |
+| 714 | Dino: store screenshot layout defects (Duo titles and menu dots, caption clips the icon) | built, merged #2477 (4e9e8e0d7, 2026-12-24), #2534 (ec829d166, 2026-12-25); checks in unverified.md | #2477, #2534 | | [714](../slices/714-dino-store-screenshot-layout-defects.md) |
 | 730 | Dino: a string that reads `undefined`, and six languages that get no new-books notification | built, merged #2498 (381cba6e7, 2026-12-24); the push dry run is in unverified.md | #2498 | | [730](../slices/730-dino-undefined-string-and-missing-push-languages.md) |
 | 486 | Dino: families record the title and the ending line too | built, merged #2491 (8859cdbb9, 2026-12-24); iPhone, Windows head and Farsi checks in unverified.md | #2491 | | [486](../slices/486-dino-family-records-title-and-ending.md) |
 | 672 | Dino: name the 700 to 1600 ms main-thread stalls on the Store page and after a background return, in a Release build | built, merged #2372, #2504 (f7507c29d, 2026-12-25); checks in unverified.md | #2372, #2504 | | [672](../slices/672-dino-name-store-page-and-background-return-stalls.md) |
 | 712 | Dino: count the new-books pop-up, how many books it held, and taps on the notification | built, merged #2497 (81d5966b5, 2026-12-25); Worker live 2026-12-25; iOS and live-count checks in unverified.md | #2497 | | [712](../slices/712-dino-count-new-books-popup-and-notification-taps.md) |
 | 724 | Dino: count the screens and presses that send nothing today | built, merged #2503, #2505, #2510, #2511, #2517 (ec06dace5, 2026-12-25); checks in unverified.md | #2503, #2505, #2510, #2511, #2517 | | [724](../slices/724-dino-count-uncounted-screens-and-presses.md) |
+| 709 | Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes | built, merged #2518 (b8c0275a8, 2026-12-25); users get it with the next batched release; checks in unverified.md | #2518 | | [709](../slices/709-dino-notify-yes-does-not-wait.md) |
 
 ## Shared
 
@@ -699,6 +700,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 722 | Every open slice says how many lines it changes in each file | built, merged #2448 (1e9940673, 2026-12-24); docs only | #2448 | | [722](../slices/722-sizes-on-open-slices-touches.md) |
 | 726 | A changed tools or flow file runs only the test groups that read it | built, merged #2462, #2464, #2466, #2474, #2467 (184423538, 2026-12-24); test tooling only, no device check | #2462, #2464, #2466, #2474, #2467 | | [726](../slices/726-changed-tools-file-runs-only-tests-that-read-it.md) |
 | 715 | Helper board reports under `agent-<id>` are refused on a slice card | built and verified 2026-12-24: agent-progress-board #321 (a11cbf4), record #2478 (062c69b); non-orchestrator text and `--key` rule covered by unit tests only | [#321](https://github.com/ashkansirous/agent-progress-board/pull/321), #2478 | | [715](../slices/715-helper-board-reports-refused-on-a-slice-card.md) |
+| 734 | GitHub checks run only when the change can affect what they check | built, merged #2519 (462e48073), #2507 (70cac686f), #2522 (457549f3d) (2026-12-25); checks in unverified.md | #2507, #2515, #2519, #2522 | | [734](../slices/734-checks-run-only-when-affected.md) |
 
 ## Batch ordering notes
 

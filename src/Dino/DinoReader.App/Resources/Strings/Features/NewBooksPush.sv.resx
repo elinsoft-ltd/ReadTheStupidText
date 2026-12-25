@@ -17,6 +17,5 @@
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>nu</value></data>
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Ny bok: {0} finns i Butiken.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Den lilla röda hönan</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Slår på aviseringar</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Nya böcker</value></data>
 </root>

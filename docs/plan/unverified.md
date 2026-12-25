@@ -47,14 +47,36 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 709: Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes ([slice](slices/709-dino-notify-yes-does-not-wait.md))
+- [session] The iOS simulator flow `ios-notify-ask-unlock` was not run (workflow `dinoreader-ios-sim.yml`, input `flow`).
+- [session] On iOS, Yes with the real pop-up allowed and denied, and the Settings switch.
+- [session] That the Settings switch reads off after Not now: the flow only checks that it is visible (screenshot `shot-notify-switch-off`).
+
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A) ([slice](slices/698-dino-shop-story-language.md))
+- [session] Windows head of the right-to-left alignment (a one-line description beside the cover may sit at the left of its column): not looked at.
+- [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
+- [session] iOS simulator run of the story language flow on the final code: see PR #2529 (still running on 2026-12-25).
+
+### Slice 704: Dino: the small review findings left open since Slice 664 (part B) ([slice](slices/704-dino-small-review-findings.md))
+- [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
+- [chrome] The privacy page wording is live only after the next site deploy.
+
+### Slice 701: Dino: onboarding redesign (part A) ([slice](slices/701-dino-onboarding-redesign.md))
+- [phone] The bar shows 5 segments on a push-capable build (a store-track install on the S21); test and debug installs have no push.
+- [session] iPad and Fold look of the two language pages: `dinoreader-ios-sim` with an iPad device, and a fold-shaped emulator.
+- [phone] The iOS 26 swipe on the setup's Record page on a real iPhone; an iOS 26 simulator could try the gesture first.
+- [phone] TalkBack speech on the setup pages (S21) and VoiceOver speech (a real iPhone).
+- [phone] Language names at 360 dp width (S21).
+- [phone] Tiles dimmed once 2 more languages are picked (S21 or emulator screenshot).
+- [session] Windows: a story language stays picked after Space (the VM check only presses it), read from the tile's state by a Windows VM check.
+- [session] Windows: keys on the listen and voice pages have no VM check until part B.
+
 ### Slice 719: Dino: the small review findings left open since Slice 704 ([slice](slices/719-dino-small-review-findings-since-704.md))
 - [session] iOS: the `build` job passed on 422c57054 (run 51724506256, 2026-12-25); it was still not run on a device.
 - [session] The Linux/macOS time-out kill path of `.github/scripts/test-map.mjs` (`killTree`, line 583) has not been run anywhere.
 - [phone] Cancel on the first-books page was not tapped.
 - [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
-- [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
 - [session] The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.
-- [owner] **You:** top up Gemini credits | https://aistudio.google.com/projects , then the finish steps in `D:/ReadTheStupidText-worktrees/korean-clips-719/README.md` can run
 
 ### Slice 724: Dino: count the screens and presses that send nothing today ([slice](slices/724-dino-count-uncounted-screens-and-presses.md))
 - [phone] Part A: on-screen Back and Android Back again after the later `BackgroundWork` change (the check ran before it), the "+N" tap, `book_page_opened` detail `new_books` after a cover press (the flow opens no book page), and all of it on iOS.
@@ -95,15 +117,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 5: the lock was tested with unit tests only, not with a real parallel all-books rebuild on the PC.
 
 ### Slice 716: Dino: the new logo on Sonos, and Sonos opens the link page by itself ([slice](slices/716-dino-sonos-new-logo-and-link-page.md))
-- [owner] **You:** sign in to the Sonos developer portal in Chrome (read 2026-12-24: signed out) | open https://developer.sonos.com/s/detail/a6BPs000000qWNBMA2 and sign in; a session then uploads the four files at https://developer.sonos.com/s/new-sandbox-content-integration?applicationId=a6BPs000000qWNBMA2&page=brandAssets and presses Send on Service Configuration (Slice 716 item 2b).
-- [chrome] Item 2b's upload and Send, once signed in.
+- [owner] ~~Sign in to the Sonos developer portal in Chrome~~ Done 2026-12-25: owner, "sonos is logged i"; the four logos were uploaded and sent the same day.
 - [phone] After the Send: the Sonos app on the S21 shows the new logo.
 
 ### Slice 714: Dino: store screenshot layout defects ([slice](slices/714-dino-store-screenshot-layout-defects.md))
-- [owner] **You:** decide where the menu circle goes on the closed iPhone Duo's covers | it covers a few printed letters at the top right; keep it there (Slice 618 decision 1) or allow another corner (bottom right is free of titles on most covers); the stills: https://github.com/elinsoft-ltd/ReadTheStupidText/releases/tag/untagged-6872ed4d57eca6bbf31d (draft release store-shots-dino-iphone-duo-outer-51641105745-1).
 - [phone] Opening and closing a foldable with Reorder or the menu tip open.
 - [phone] The new layout on a real iPhone Duo or a closed Android foldable.
 - [session] The inner Duo shelf.
+- [session] On the closed Duo, the Playlists, Store and Settings tabs, Reorder, the shelf banners and the lock hint were not looked at.
+- [session] A Split View half of the inner Duo has not been seen on a simulator.
 
 ### Slice 662: A book's store products are made when its Farsi text is approved ([slice](slices/662-book-store-products-at-text-approval.md))
 - [session] First live run of `dino-book-store-products.yml`: whether the `AZURE_AD_*` secrets reach Partner Center and the job concludes `success` for destination-seagull-island (written 2026-12-16, not re-read).
@@ -1386,6 +1408,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 734: GitHub checks run only when the change can affect what they check ([slice](slices/734-checks-run-only-when-affected.md))
+- [session] Part C: a push that changes one job's own file and runs only that job, and a shared code edit, are not shown live.
+- [session] Part C: the first real pull request after the merge shows `site-checks` skipped on a push that touches no Worker, site or Alexa file.
+- [session] Part A: the first release after the merge builds only the apps with a change since their last release.
+- [session] Part A: no live push of only release files yet; "nothing due, no draft" is shown by unit tests and by past run 51623264214.
 - [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.
 
 ### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step ([slice](slices/733-mac-jobs-retry-every-step.md))

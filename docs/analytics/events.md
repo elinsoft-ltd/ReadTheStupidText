@@ -35,7 +35,7 @@
 | `store_download` | detail (`none`, `age`, `author`, `age+author`: the store filters on), book, language (shelf) | a store book is downloaded to the shelf | which books are fetched and with which filter | unknown |
 | `own_book_added` | detail `<kind>:<page bucket>` (kind photo, pdf, scan, typed, docx, txt, mixed, restore; bucket 1, 2-5, 6-10, 11+; `restore` counts a book a backup put back), source own | an own book is saved (or put back by a backup restore, one per book) | how families add their own books and how long they are | 178, 191 |
 | `recording_made` | detail (page-count bucket 1, 2-5, 6-10, 11+), book, language | a family recording of a book is saved | how many books get a family voice | unknown |
-| `reading_language_changed` | detail (the new reading language), no book | the reading language is changed on the Language page | which reading languages are chosen | unknown |
+| `reading_language_changed` | language (the new reading language), detail (the reading language before the change), no book | the reading language is changed on the Language page | which reading languages are chosen | unknown |
 | `app_opened` | language, OS major version, no book | each cold start of the app | how many launches there are | unknown |
 | `wait_shown` | detail `<stage>:<seconds bucket>` (stages `preparing_voice`, `stalled`, `downloading_model`, `translating`, `reading_pictures`, `saving`, `getting_file`, `getting_quick_file`), language `und`, no book | a wait indicator has been on screen (sent when it ends) | which waits do people sit through and for how long | 148 |
 | `wait_cancelled` | same detail as `wait_shown`, language `und`, no book | the grown-up cancels a wait | which waits make people give up | 148 |
@@ -46,6 +46,7 @@
 | `story_languages_set` | language (the app language), detail `<how many>:<intro or settings>` | Continue on the setup's story languages step, and leaving the Settings page after a change (each added language also counts one `story_language_added`) | how many families read in more than one language | 173, 701 |
 | `story_language_added` | language (the one added), no book | one count per story language added when the set is saved | which story languages are added | 173 |
 | `story_language_switched` | book (or none), language (the one switched to) | a story language is picked while reading or on the gallery, or with a flag on the first run's listen step (no book, screen `reading`) | do families read in more than one language | 173, 701 |
+| `store_story_language` | language (the story language shown), no book, no detail | the shop shows its books in a story language other than the app language, once per language per app run | how many families browse the shop in another language, and which | 698 |
 | `read_started` | detail (read origin), book, source, language | playback of a book starts | how many reads start and from where | 250, 352 |
 | `read_paused` | book, source, seconds (audio played since the last paused or stopped row) | playback is paused | how long people listen before a pause | 250, 288 |
 | `read_resumed` | book, source | playback resumes after a pause | do people come back after a pause | 250 |
