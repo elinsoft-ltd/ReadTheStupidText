@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-25, PR #2530; the five flows passed on the emulator, not run on the S21.*
+*Built 2026-12-25, merged as PR #2530 (c7b401a27); the five flows passed on the emulator, not run on the S21.*
 
 **Untried:** none
 
@@ -51,9 +51,7 @@ Device run (2026-12-25, emulator) found two scripted-flow faults, fixed here: `u
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s723-medium2.md` findings 1/1 "The runner's log wait is 40 s by default"
 
 #### Small review findings (not fixed)
-- `.maestro/dino/update-blocked-by-sound-reader.yaml`:15 the `skipped_schema` log marker no longer pins the two numbers (app:book), so a gate that wrote the wrong pair would still pass (reviews/s723-high.md #1)
-- `docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md`:11 Touches lists `DinoTestCommands.cs`, which the diff does not change (reviews/s723-high.md #3)
-- `.maestro/dino/reading-sound-getting.yaml`:60 the last log marker fits only because of the runner's default 40 s log wait; a shorter `-LogTimeoutSeconds` would fail the flow, and the comment does not name the margin (reviews/s723-medium2.md #1)
+- 3 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 - `[phone]` The five flows under Verification were not run on the S21 (emulator only).
