@@ -3,7 +3,7 @@
 
 *Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
 
-*Planned (new 2026-12-21, from Slice 700 items 3 and 4; no outside waits). The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
+*In progress: part D built 2026-12-25 (commit 9f5b7f904, draft PR #2533), not merged. Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
 
 **Unparked 2026-12-25, every part.** Owner: "unpark 704". Part B resumes from `feat/s704b` (merge `main` in first), part E from `feat/s704e` (draft PR #2380). The Slice 719 lines marked "Waits for Slice 704" follow once the part that holds their files has merged.
 
@@ -130,22 +130,35 @@
   - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5)
 
 **D. The test list and its tooling (Slice 699)**
-**Touches, part D:** `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines, to run the self-test when the list changes)
+**Touches, part D:** `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines, to run the self-test when the list changes), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
 **Waits for:** none (Slice 699 parts A-F merged 2026-12-22; line numbers below predate the later test-list changes)
 
-- [ ] **D1.** Reviews `D:\ClaudeSkills-worktrees\reviews\s699a-high.md` and `D:\ClaudeSkills-worktrees\reviews\s699b-high.md`:
+- [x] **D1.** Reviews `D:\ClaudeSkills-worktrees\reviews\s699a-high.md` and `D:\ClaudeSkills-worktrees\reviews\s699b-high.md`:
   - `.claude/test-map.json:22` `tests/Shared/Shared.Windows.Tests/**` picks `shared-windows-tests` only; CI's `sharedtests` group also runs `Shared.Tests` (s699a skipped #6)
+    - Closed: Slice 615 decided it, its self-test case pins it, and no `Shared.Tests` class reads those files.
   - `.claude/test-map.json:42-45` `worker-node` is narrower than `site-checks.yml`'s `paths-ignore`, on purpose (s699a skipped #7)
+    - Closed, no longer applies: Slice 734 part C gave `site-checks.yml` a paths list of what the Worker tests read.
   - `test-targets.ps1:130` a file name with a comma is split by `pick`; only widens the selection (s699b skipped #2)
+    - Fixed: `pick` reads a UTF-8 file list (`--files-from`), with a self-test case. Not a pipe: PowerShell 5.1 ignores a function's `$OutputEncoding`.
   - `test-test-targets.ps1:25` the self-test hard-codes the list's commands and CI does not run it when the list changes (#3)
+    - Fixed: a change to only `test-map.json` or `test-map.mjs` picks `tools-selftests-root-pwsh` and starts `tools-selftests.yml` (also the gap Slice 734 part C left); two node tests.
   - `test-targets.ps1:131` the pick-failure fallback has no self-test and is narrower than its note says (#4)
+    - Closed: it has a self-test; a list that is not JSON stops the script with the parse error, which is visible.
   - `test-targets.ps1:134` a picked group with no `command` prints an empty line; no such group today (#5)
+    - Closed, no longer applies: empty commands are filtered and no group has a picker.
   - `test-targets.ps1:122` Windows PowerShell 5.1 reads the list and node's JSON without UTF-8; all ASCII today (#6)
+    - Fixed for the list: it is read as UTF-8, with a self-test case. That case was not shown failing on the old code on this PC (ANSI code page 65001); it fails when the read is forced to code page 1252. Left: 5.1's decoding of node's output, which only changes how a name is spelled in a note.
   - `tools/CLAUDE.md:28` the `-Checks` sentence became a run-on rule (#10)
+    - Fixed: the sentence is split.
   - `test-test-targets.ps1:61` a dropped self-test case, a `content/dino` book file (#11)
+    - Fixed: the `content/dino` self-test case is added.
 - [x] **D2.** The `content/dino` gap (s699b and part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` because the folder is git-ignored, and `check` fails a line that matches no tracked file, so an edit there picks every group. Closed 2026-12-23: `.claude/test-map.json:165` on `origin/main` has `content/dino/**` with `none` and `optional`, so it no longer picks every group.
-- [ ] **D3.** `test-test-targets.ps1:33` no self-test asserts the four new add lines (part D small finding 2).
-- [ ] **D4.** `DinoReader.Tests` does not reference `DinoReader.App`, so a typo in an `AddTransient` line passes the text-reading tests; confirm whether `test-targets.ps1 -Checks` covers it with the Dino builds (part D small finding 3).
+- [x] **D3.** `test-test-targets.ps1:33` no self-test asserts the four new add lines (part D small finding 2).
+  - Done: four self-test cases; they fail with the list lines disabled.
+- [x] **D4.** `DinoReader.Tests` does not reference `DinoReader.App`, so a typo in an `AddTransient` line passes the text-reading tests; confirm whether `test-targets.ps1 -Checks` covers it with the Dino builds (part D small finding 3).
+  - Closed: `-Checks` prints both Dino builds for a Registration file (the Slice 699 E4 case asserts it), and a mistyped `AddTransient<>` type is a compile error in those builds.
+
+context7 was not queried for part D (quota used up); `library-docs` read learn.microsoft.com `about_Preference_Variables`, `about_Character_Encoding` and `Get-Content`, and the docs.github.com workflow syntax page.
 
 **E. Turkish (Slice 664 part E)**
 **Touches, part E:** `src/Dino/DinoReader.Core/TurkishRules.cs`, `src/Dino/DinoReader.App/HeadingText.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**` (E4's label), `tests/Dino/DinoReader.Tests/**`
@@ -164,3 +177,15 @@
 **Verification**
 - Each fixed line has a test or a flow step that fails without the fix; each line left is closed with its reason here.
 - The Dino tests pass with `content/dino` pulled.
+
+*From review (part D):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704d-medium.md` findings 4/4 "A change to only the test list runs none of the node tests that read it"
+- No important finding. Small findings #1 to #3 are listed under *Small review findings (not fixed)* below; #4 (D1, D3 and D4 unticked, no reasons written) is done by the notes under part D.
+
+#### Small review findings (not fixed)
+
+Part D:
+- .claude/test-map.json:216 a list-only change still runs no node test that reads the list (reviews/s704d-medium.md #1)
+- tools/test-targets.ps1:139 a malformed list makes `-Checks` print no lines (reviews/s704d-medium.md #2)
+- tools/test-targets.ps1:153 PowerShell 5.1 decodes node output as non-UTF-8 (reviews/s704d-medium.md #3)
+- tools/test-targets.ps1:61 `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
