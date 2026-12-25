@@ -8,7 +8,7 @@
 
 **Analytics:** none: only Debug test hooks and scripted flows change, nothing a user sees.
 
-**Touches:** `src/Dino/DinoReader.App/Testing/TestStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.ReaderSchema.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/FixturePackSchema.cs` (new) (under 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/FixturePackSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.PackNoAsk.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Testing/TestStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.ReaderSchema.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/FixturePackSchema.cs` (new) (under 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/FixturePackSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.PackNoAsk.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 
 **Migrations:** none
 
