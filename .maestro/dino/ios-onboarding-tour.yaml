@@ -113,7 +113,8 @@ name: iOS five-step tour after setup, killed at T3 and resumed, the lock tap at 
 - extendedWaitUntil:
     visible: "Lock before you hand it over"
     timeout: 15000
-- assertVisible: "0:30"
+# iOS reads the chip by its screen reader text ("Locks in 30 seconds"), which stands in for the drawn "0:30" (run 51852483402).
+- assertVisible: "Locks in 30 seconds|0:30"
 - takeScreenshot: shot-ios-T5
 - extendedWaitUntil:
     # fixed-wait: this id never shows; it is longer than the 30 s lock time, which the tour holds still.
