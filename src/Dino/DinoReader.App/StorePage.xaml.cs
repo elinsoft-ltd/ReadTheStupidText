@@ -449,6 +449,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		ListPanel.SizeChanged += OnListPanelSizeChanged; // Slice 648 F3: the home's list is cut at the bar's top, worked out from where the list really is
 		BookHeaderGrid.SizeChanged += OnBookHeaderSizeChanged; // Slice 648 F1 (review 1 item 7): the Windows buttons column is capped at 420 from the details column's left edge
 		DinoFonts.ApplyBoldTree(this); // Slice 648 D item 3: the XAML's bold Fredoka words take the SemiBold face; the dynamic ones are covered where they are set
+		DeferHiddenPages(); // Slice 672 item 2: the pages hidden at first opening get their platform handlers only when first shown
 		_external = external;
 		_client = client;
 		_mode = mode;
@@ -461,6 +462,33 @@ public partial class StorePage : ContentView, ICornerTabView
 		StoreRoot.Children.Insert(StoreRoot.Children.IndexOf(RestoreResultView), overlay); // under the result message, which stays pinned above everything
 		_wait = new WaitController(overlay);
 		HandlerChanged += OnHandlerChanged;
+	}
+
+	// Slice 672 item 2: All books, the filter sheet, the book page, the Plus page and the member sheet start hidden. A hidden child of the tree still got its platform handlers on the first Store opening (ApplyTab.HostContent 594 ms
+	// on the CI simulator), so they stay out of StoreRoot until ShowPage first shows them, back at their first place in the stack. Their fields and bindings work while they are out; only the platform views wait.
+	private readonly HashSet<View> _deferredPages = [];
+	private List<IView> _firstOrder = [];
+
+	private void DeferHiddenPages()
+	{
+		_firstOrder = [.. StoreRoot.Children];
+		foreach (View page in new View[] { AllBooksPage, FilterSheetView, BookPage, PlusPage, MemberSheetView })
+		{
+			_deferredPages.Add(page);
+			StoreRoot.Children.Remove(page);
+		}
+	}
+
+	// The one way a hidden page is shown: puts it into the tree on the first time, then makes it visible.
+	private void ShowPage(View page)
+	{
+		if (_deferredPages.Remove(page))
+		{
+			using var span = MainThreadSpans.Measure("StorePage.AttachPage"); // Slice 672: the one-time handler cost moved here
+			StoreRoot.Children.Insert(DeferredChildren.InsertIndex(_firstOrder, [.. StoreRoot.Children], page), page);
+		}
+
+		page.IsVisible = true;
 	}
 
 	// Check2 #7: the page is destroyed (its handler goes away): the long-lived BookPurchases must not keep it alive. Appearing subscribes again if it is ever shown again.
