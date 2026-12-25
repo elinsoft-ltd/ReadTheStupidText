@@ -20,7 +20,6 @@ on:
       - 'global.json'
       - 'Directory.Build.props'
       - 'src/Shared/SherpaOnnxVersion.props'
-      - 'GitVersion.yml'
       - '.gitattributes'
       - 'src/Dino/DinoReader.App/**'
       - '!src/Dino/DinoReader.App/Platforms/iOS/**'

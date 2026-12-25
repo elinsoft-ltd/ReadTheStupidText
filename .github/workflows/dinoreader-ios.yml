@@ -23,7 +23,6 @@ on:
       - 'src/Shared/Sirous.Reading.Domain/**'
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'global.json'
-      - 'GitVersion.yml'
       - 'Directory.Build.props'
       - 'src/Shared/SherpaOnnxVersion.props'
       - '.gitattributes'

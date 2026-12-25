@@ -116,7 +116,6 @@ export const CORE_PATHS = [
     'global.json',
     'Directory.Build.props',
     'src/Shared/SherpaOnnxVersion.props',
-    'GitVersion.yml',
     '.gitattributes',
     // Slice 734 A2: release-shared.yml, tests.yml, find-release.sh and ship-targets.mjs are no longer here: they never go into an app and cannot break its build,
     // so they are in RELEASE_FILES (they start release-dino.yml, they make no app due).
@@ -140,6 +139,7 @@ export const RELEASE_FILES = [
     '.github/scripts/find-release.sh',
     '.github/scripts/ship-targets.mjs',
     DINO_VERSION_CONFIG,
+    'GitVersion.yml',
     '.github/scripts/stage-android-package.sh',
     '.github/scripts/ios-signing.sh',
     '.github/scripts/testflight-upload.sh',

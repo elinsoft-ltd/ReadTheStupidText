@@ -21,7 +21,6 @@ on:
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Shared/Sirous.Reading.Documents/**'
       - 'global.json'
-      - 'GitVersion.yml'
       - 'GitVersion.dino.yml'
       - 'Directory.Build.props'
       - 'src/Shared/SherpaOnnxVersion.props'

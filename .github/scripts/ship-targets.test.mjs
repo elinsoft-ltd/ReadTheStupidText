@@ -54,7 +54,7 @@ const CASES = [
     ['global.json', ['global.json'], ALL3],
     ['Directory.Build.props', ['Directory.Build.props'], ALL3],
     ['sherpa-onnx version props (Slice 245)', ['src/Shared/SherpaOnnxVersion.props'], ALL3],
-    ['GitVersion.yml', ['GitVersion.yml'], ALL3],
+    ['GitVersion.yml (no Dino build reads it: release files only, Slice 734 A2)', ['GitVersion.yml'], {}],
     ['GitVersion.dino.yml (Dino tests only, Slice 734 A2)', ['GitVersion.dino.yml'], { dinoreader: true }],
     ['.gitattributes', ['.gitattributes'], ALL3],
     ['shared release workflow (starts the release, makes no app due, Slice 734 A2)', ['.github/workflows/release-shared.yml'], {}],
@@ -412,6 +412,17 @@ const PR_TARGETS = {
     'dinoreader-windows.yml': ['core', 'dinowin', 'sharedroot', 'dinowinpr'],
     // Slice 699 part C2: tests.yml and dinoreader.yml are not here: their paths are a coarse trigger checked against the test list (the test after this loop).
 };
+
+for (const file of Object.keys(PR_TARGETS)) {
+    test(`${file}: GitVersion.yml is not on the pull_request paths (Slice 734 A2)`, () => {
+        assert.equal(readPullRequestPaths(file).includes('GitVersion.yml'), false);
+    });
+}
+
+test('GitVersion.yml is a release file, not a core path (Slice 734 A2)', () => {
+    assert.equal(GROUPS.core.include.includes('GitVersion.yml'), false);
+    assert.equal(RELEASE_FILES.includes('GitVersion.yml'), true);
+});
 
 for (const [file, groups] of Object.entries(PR_TARGETS)) {
     test(`${file}: pull_request.paths equals the paths derived from GROUPS (${groups.join(' + ')})`, () => {
