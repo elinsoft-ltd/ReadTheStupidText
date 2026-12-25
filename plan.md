@@ -49,6 +49,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 736 | Dino: store phone pictures with captions that fit, saying 22 languages, Hindi included | planned (new 2026-12-25, left by Slice 714; no outside waits) | | | [736](docs/plan/slices/736-dino-store-phone-captions-fit-in-every-language.md) |
 | 737 | Dino: the privacy page the stores link matches the app's, and stays matched | in progress: item 6 (privacy text says the new-books switch is counted) merged 2026-12-25 (#2521); left: items 1-5 (the elinsoft page and the check that keeps it in step); no outside waits | #2521 | | [737](docs/plan/slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md) |
 | 738 | Dino: on the open iPhone Duo the side menu and bottom bar reach the screen edge | planned (new 2026-12-25, a finding of Slice 444), starts after Slice 444. It needs that slice's inner Duo screenshot run (PR #2500) | | | [738](docs/plan/slices/738-dino-inner-duo-side-menu-reaches-the-edge.md) |
+| 739 | Dino: book downloads are not held back by the store page, and carry on after a dropped connection | planned (new 2026-12-25, owner ask; priority 7; part A, the redraw fix, ships first; no outside waits) | | | [739](docs/plan/slices/739-dino-faster-book-downloads-that-resume.md) |
 
 ### Notes
 
