@@ -137,6 +137,12 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - dino-marketing store-listings/screenshots/dino/phone/store-dino-phone-6-ages.png:1 Menu dots cover part of two book titles on the two column phone shelf (reviews/s714-dm-medium.md #3)
 - dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 White menu circles cover the ends of printed titles on the covers (reviews/s714-dm-high.md #4)
 - dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 Beside "My stories" is a pill holding only a lock icon (reviews/s714-dm-high.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1302 every tab switch on the closed Duo resizes the hidden covers list by about 84 pt (reviews/s714-full-high.md #3)
+- src/Dino/DinoReader.App/ShelfEdges.cs:19 `Apply(root, false)` clears any layout equal to None, not only the ones it set (reviews/s714-full-high.md #4)
+- src/Dino/DinoReader.App/StoryLanguageButton.cs:364 the flag pill's chevron stroke and ring strength differ from mock F (reviews/s714-full-check.md #2)
+- src/Dino/DinoReader.App/Platforms/iOS/Folding/IosFoldAdapter.cs:41 The window is compared with the app's main display, not with the screen the scene is on (reviews/s714-full-check2.md #1)
+- src/Dino/DinoReader.App/Platforms/iOS/Folding/IosFoldAdapter.cs:26 A window that turns into a non-foldable shape keeps the last published `FillsDisplay` (reviews/s714-full-check2.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2808 The Debug `[Fold] insets` line lost the space before `header=` (reviews/s714-full-check2.md #3)
 
 ### Slice 716: Dino: the new logo on Sonos
 
