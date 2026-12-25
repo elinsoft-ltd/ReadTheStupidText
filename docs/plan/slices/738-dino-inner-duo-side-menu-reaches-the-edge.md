@@ -69,7 +69,7 @@ The bar line and the full-width bottom inset were changed while building (found 
 
 ## Review
 
-*From review:* no important findings skipped; the important one is closed below, the small ones are listed below.
+*From review:* no findings skipped (`reviews/s738-medium.md`, `reviews/s738-check2.md`).
 
 - D:/ReadTheStupidText-worktrees/reviews/s738-medium.md
 - D:/ReadTheStupidText-worktrees/reviews/s738-check2.md
