@@ -29,8 +29,8 @@ public sealed class RecordSaveRulesTests
     {
         Assert.True(RecordSaveRules.MayMoveOn(unsaved: false));
         Assert.False(RecordSaveRules.LeaveAsks(unsaved: false));
-        Assert.True(RecordSaveRules.EdgeSwipeAllowed(backShown: true, unsaved: false));
-        Assert.False(RecordSaveRules.EdgeSwipeAllowed(backShown: false, unsaved: false));
+        Assert.True(RecordSaveRules.EdgeSwipeAllowed(backShown: true, waiting: false));
+        Assert.False(RecordSaveRules.EdgeSwipeAllowed(backShown: false, waiting: false));
         Assert.True(RecordSaveRules.MayReplaceTake(unsaved: false));
     }
 
@@ -142,5 +142,51 @@ public sealed class RecordSaveRulesTests
         Assert.Null(slot.Take);
         Assert.False(slot.Unsaved);
         Assert.Equal("next:left_unsaved", RecordSaveRules.Detail(RecordSaveWhere.Next, RecordSaveOutcome.LeftUnsaved));
+    }
+
+    [Fact]
+    public void Over_a_kept_clip_a_take_recorded_over_a_failed_one_is_held_not_saved_and_the_failed_one_goes()
+    {
+        Assert.False(RecordSaveRules.SavesAtOnce(pieceHasClip: true));
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake failed = new("failed.m4a");
+        FakeTake later = new("later.m4a");
+        slot.HoldUnsaved(failed);
+
+        Assert.Same(failed, slot.Hold(later)); // the page deletes the failed take's file
+        Assert.Same(later, slot.Take);
+        Assert.True(slot.Waiting);
+        Assert.False(slot.Unsaved);
+    }
+
+    [Fact]
+    public void Only_a_piece_with_no_clip_saves_a_take_at_once()
+    {
+        Assert.True(RecordSaveRules.SavesAtOnce(pieceHasClip: false));
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)] // a first take that did not save: no old one to keep
+    [InlineData(false, false, false)]
+    public void Old_take_and_Keep_the_old_one_exist_only_over_a_clip(bool hasClip, bool waiting, bool keepOld)
+    {
+        Assert.Equal(hasClip, RecordSaveRules.OldTakeButtonsShown(hasClip));
+        Assert.Equal(keepOld, RecordSaveRules.KeepOldAllowed(hasClip, waiting));
+    }
+
+    [Fact]
+    public void The_edge_swipe_is_off_while_any_take_waits_saved_or_not()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        Assert.True(RecordSaveRules.EdgeSwipeAllowed(backShown: true, slot.Waiting));
+
+        slot.Hold(new FakeTake("held.m4a"));
+        Assert.False(slot.Unsaved);
+        Assert.False(RecordSaveRules.EdgeSwipeAllowed(backShown: true, slot.Waiting));
+
+        slot.HoldUnsaved(new FakeTake("failed.m4a"));
+        Assert.False(RecordSaveRules.EdgeSwipeAllowed(backShown: true, slot.Waiting));
     }
 }

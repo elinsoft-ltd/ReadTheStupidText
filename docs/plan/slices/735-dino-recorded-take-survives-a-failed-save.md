@@ -7,7 +7,7 @@
 
 **Analytics:** `record_save_failed`, detail `<where>:<outcome>` (where `first`, `next`, `back_swipe`, `leave`; outcome `shown`, `retry_saved`, `retry_failed`, `left_unsaved`), book source and language: how often saving a take fails, and whether the take is saved in the end.
 
-**Touches:** `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Record.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (over 20 lines), `src/Dino/DinoReader.Core/RecordSaveRules.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/RecordSaveRulesTests.cs` (new) (over 20 lines), `.maestro/dino/record-save-fails.yaml` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `STORE.md` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Record.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (over 20 lines), `src/Dino/DinoReader.Core/RecordSaveRules.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/RecordSaveRulesTests.cs` (new) (over 20 lines), `.maestro/dino/record-save-fails.yaml` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `STORE.md` (under 20 lines), `src/Dino/DinoReader.App/RecordViews.cs` (under 20 lines), `PRIVACY.md` (under 20 lines)
 
 ## What happens today (read on origin/main 4fff96e70, not run)
 
@@ -42,11 +42,17 @@ All in `src/Dino/DinoReader.App/RecordPage.cs`:
 
 Built as the slice says, in PR #2553.
 
-- The rule lives in `DinoReader.Core/RecordSaveRules.cs` (new), so a test runs it; `RecordPage.cs` follows it: Next and Finish stay on the line when the save fails, with the message, **Try again** and **Not now**; the swipe back and every way of leaving follow Decisions 1 and 2; a good later take clears the failed one and its file.
+- The rule lives in `DinoReader.Core/RecordSaveRules.cs` (new), so a test runs it; `RecordPage.cs` follows it: Next and Finish stay on the line when the save fails, with the message, **Try again** and **Not now**; the swipe back and every way of leaving follow Decisions 1 and 2; a good later take clears the failed one and its file. One rule for the waiting take: over a kept or overlapping clip a new take is always held as the New take (also over a failed one, which goes with its file) and replaces the old clip only by a commit; only a piece with no clip saves at once. "Old take" and "Keep the old one" show only over a clip. The iOS edge swipe is off while any take waits.
 - The new words are in all 22 app languages.
 - The `record_save_failed` event: `UsageEvent.cs`, the Worker rule (`worker/events/dino.ts`, `lists.ts`), its test (`worker/events.test.mjs`), and its row in `docs/analytics/events.md` (checked: it matches the catalogue style and the slice's Analytics line), the privacy page and `STORE.md`.
 - The Debug hook is `record-state clips=fail-next-save` (no new command). The Maestro flow is `.maestro/dino/record-save-fails.yaml`.
 - Device runs: Android emulator flow `record-save-fails` PASS (2026-12-25, head `ebb566a60`, the expect-log lines seen). The iPhone simulator run (https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51826557543) never booted the simulator (a runner fault, no verdict); one retry is queued.
+
+Fixed finding #1 (s735-check-local.md): src/Dino/DinoReader.App/RecordPage.cs, src/Dino/DinoReader.Core/RecordSaveRules.cs - tests/Dino/DinoReader.Tests/RecordSaveRulesTests.cs
+
+Fixed finding #2 (s735-check-local.md): src/Dino/DinoReader.App/RecordPage.cs, src/Dino/DinoReader.App/RecordViews.cs, src/Dino/DinoReader.Core/RecordSaveRules.cs - tests/Dino/DinoReader.Tests/RecordSaveRulesTests.cs
+
+Fixed finding #3 (s735-check-local.md): src/Dino/DinoReader.App/RecordPage.cs, src/Dino/DinoReader.Core/RecordSaveRules.cs - tests/Dino/DinoReader.Tests/RecordSaveRulesTests.cs
 
 ## Review
 

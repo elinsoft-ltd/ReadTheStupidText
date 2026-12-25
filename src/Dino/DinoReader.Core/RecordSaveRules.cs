@@ -35,6 +35,9 @@ public sealed class RecordTakeSlot<T>
     /// <summary>The take waiting (a new take over a kept clip, or one that did not save), or null.</summary>
     public T? Take { get; private set; }
 
+    /// <summary>True when a take waits, saved-or-not: a new take held over a kept clip, or one that did not save.</summary>
+    public bool Waiting => Take is not null;
+
     /// <summary>True when <see cref="Take"/> was tried and did not save.</summary>
     public bool Unsaved { get; private set; }
 
@@ -86,8 +89,17 @@ public static class RecordSaveRules
     /// <summary>Whether the page may go on to another piece (Next, Finish, the swipe back) after a save attempt: only when no unsaved take is left.</summary>
     public static bool MayMoveOn(bool unsaved) => !unsaved;
 
-    /// <summary>Whether the iOS edge swipe is on: Back is shown (not recording) and no take is unsaved.</summary>
-    public static bool EdgeSwipeAllowed(bool backShown, bool unsaved) => backShown && !unsaved;
+    /// <summary>Whether the iOS edge swipe is on: Back is shown (not recording) and NO take is waiting (unsaved or not), so the page is never popped with a take whose failed save nobody can be told about (the Back button and Done still commit).</summary>
+    public static bool EdgeSwipeAllowed(bool backShown, bool waiting) => backShown && !waiting;
+
+    /// <summary>"One rule for the waiting take": a new take is saved at once only when the piece has no kept or overlapping clip; with one it is held as the New take and the old clip is replaced only by a commit.</summary>
+    public static bool SavesAtOnce(bool pieceHasClip) => !pieceHasClip;
+
+    /// <summary>Whether "Old take" and "Keep the old one" exist: only when the piece has a kept or overlapping clip.</summary>
+    public static bool OldTakeButtonsShown(bool pieceHasClip) => pieceHasClip;
+
+    /// <summary>Whether "Keep the old one" does anything: there must be an old clip and a waiting take.</summary>
+    public static bool KeepOldAllowed(bool pieceHasClip, bool waiting) => pieceHasClip && waiting;
 
     /// <summary>Whether leaving must ask first: a take that did not save is waiting.</summary>
     public static bool LeaveAsks(bool unsaved) => unsaved;

@@ -426,6 +426,9 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private bool Listening => _setup?.Listening == true;
 
+	// A kept or overlapping clip the piece's new take would replace: the only case "Old take" and "Keep the old one" exist.
+	private bool HasClip() => KeptClip() is not null || (Piece is { } piece && OldClipsOf(piece.Key).Count > 0);
+
 	private StoryClipKey? KeptClip() => Piece is { } piece && _story is { } story ? RecordSplitWalk.ClipOf(story, piece, PartListOf(story)) : null;
 
 	// Slice 395: the book's part list is cut once for the story on show (and only when a part clip needs it), not on every render, chip and log line.
@@ -585,7 +588,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		bool replacesRest = _take is { } take && StoryRecordings.ReplacesBeyond(_story!, take.Piece.Key, take.Piece.Cover);
 		bool widerPlays = StoryRecordings.WiderSentenceClipsOver(_story!, piece.Key, piece.Cover).Count > 0; // a kept whole-sentence clip covers this part's words: the take is not heard until it is removed
 		var view = new RecordCardView(says, piece.Text, setup.Language, font, chip, Recording, replacesRest, widerPlays);
-		return RecordViews.WordsCard(view, PlayOldTakeAsync, KeepOldAsync);
+		return RecordViews.WordsCard(view, HasClip() ? PlayOldTakeAsync : null, HasClip() ? KeepOldAsync : null);
 	}
 
 	// Slice 486 (mock RC2 and RC3): the words to say centred under their prompt, with the take's length in its green tag.
@@ -593,7 +596,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		RecordChip chip = _take is not null ? RecordChip.NewTake : KeptClip() is not null ? RecordChip.Recorded : RecordChip.None;
 		int seconds = _story is { } story ? StoryRecordings.ClipOf(story, piece.Key)?.Seconds ?? 0 : 0;
-		return RecordViews.LineCard(new RecordLineView(line, piece.Text, setup.Language, chip, TimeSpan.FromSeconds(seconds), Recording), PlayOldTakeAsync, KeepOldAsync);
+		return RecordViews.LineCard(new RecordLineView(line, piece.Text, setup.Language, chip, TimeSpan.FromSeconds(seconds), Recording), HasClip() ? PlayOldTakeAsync : null, HasClip() ? KeepOldAsync : null);
 	}
 
 	// The picture over the words: the piece's page; for the title (Slice 486) the book's cover, else its first page; for the ending the last page.
@@ -660,7 +663,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		RecordRowShown shown = Shown();
 		_header.BackHidden = !shown.Back;
-		RecordSwipeBack.Allow(RecordSaveRules.EdgeSwipeAllowed(shown.Back, Unsaved)); // Slice 735: also off while a take is unsaved. review 1 #4: the iOS edge swipe pops the page like Back, so it is off while only Stop works
+		RecordSwipeBack.Allow(RecordSaveRules.EdgeSwipeAllowed(shown.Back, _slot.Waiting)); // Slice 735: also off while any take waits (unsaved or not). review 1 #4: the iOS edge swipe pops the page like Back, so it is off while only Stop works
 		_header.ButtonHidden = !shown.Done;
 		Log($"[Record] buttons skip={shown.Skip} record={shown.Record} stop={shown.Stop} redo={shown.Redo} next={shown.Next} back={shown.Back} done={shown.Done}");
 	}
@@ -958,19 +961,15 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private async Task KeepTakeAsync(Take take)
 	{
-		if (OldClipsOf(take.Piece.Key).Count == 0)
+		if (RecordSaveRules.SavesAtOnce(OldClipsOf(take.Piece.Key).Count > 0))
 		{
-			await SaveFirstTakeAsync(take);
+			await SaveFirstTakeAsync(take); // no clip yet: saved at once; a later take that saves replaces a failed one
 			return;
 		}
 
-		if (Unsaved)
-		{
-			await SaveFirstTakeAsync(take); // Slice 735: a take recorded over one that did not save is saved at once too, so the failed one goes with it (Decision 3)
-			return;
-		}
-
-		TryDelete(_slot.Hold(take)?.Path); // one take back only: the earlier new take goes, the kept clip stays the "Old take"
+		// Slice 735 (one rule for the waiting take): over a clip the take is always held as the New take, also over a take that did not save (that one and its file go);
+		// the old clip is replaced only by a commit (Next, Finish, swipe back, leaving).
+		TryDelete(_slot.Hold(take)?.Path);
 		Log($"[Record] new-take piece={_index + 1} key={take.Piece.Key} seconds={StoryRecordings.WholeSeconds(take.Length)}");
 	}
 
@@ -1160,7 +1159,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	// "Keep the old one" (frame 191): the new take is dropped and the kept clip stays.
 	private Task KeepOldAsync()
 	{
-		if (_take is { } take)
+		if (RecordSaveRules.KeepOldAllowed(HasClip(), _slot.Waiting) && _take is { } take)
 		{
 			if (Unsaved)
 			{

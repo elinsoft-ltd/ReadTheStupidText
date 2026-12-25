@@ -189,12 +189,12 @@ internal static class RecordViews
 	private const double EndingLineHeight = 1.4;
 
 	/// <summary>The card of the title or ending step: the prompt with the chip beside it, then the words, all centred. The title is big and bold, the ending a sentence.</summary>
-	public static Border LineCard(RecordLineView view, Func<Task> oldTake, Func<Task> keepOld)
+	public static Border LineCard(RecordLineView view, Func<Task>? oldTake, Func<Task>? keepOld)
 	{
 		var column = new VerticalStackLayout { Spacing = 6 };
 		column.Add(LinePrompt(view));
 		column.Add(LineWords(view));
-		if (view.Chip == RecordChip.NewTake)
+		if (view.Chip == RecordChip.NewTake && oldTake is not null && keepOld is not null)
 		{
 			HorizontalStackLayout takes = TakeButtons(oldTake, keepOld);
 			takes.HorizontalOptions = LayoutOptions.Center;
