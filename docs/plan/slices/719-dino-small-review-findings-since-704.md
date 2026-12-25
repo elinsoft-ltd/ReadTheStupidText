@@ -4,6 +4,8 @@
 
 *In progress: built 2026-12-25 in PR #2501, not merged. 77 of 130 lines ticked; 6 Korean book lines of this slice wait for their clips (Gemini credits) and 47 lines wait for Slice 704.*
 
+resume: built, reviewed and checked at 44d0ccb4c; only the merge of PR #2501 is left. The iOS build job got no free Mac runner in 5 attempts (run 51713783213, 2026-12-25 03:02Z to 04:25Z). Next: when the checks on the newest commit are green, merge. This line may merge with the PR; the next index pass removes it.
+
 **Untried:** none
 
 **Analytics:** none: no new screen, button or choice; the app changes are small fixes to how Korean text is read, a speed-up, comments and test hooks.
@@ -341,3 +343,4 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check.md` (check pass over the two merges of main): 0 important, 0 small; both hand-resolved files kept both sides.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check-2.md` (check pass over `a77b7be38..a9b2c7b65`): 0 important, 0 small.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check-3.md` (check pass over the merge of main `8d72fcf5f` and the script refresh `af5a15377`): 0 important, 0 small.
+- `D:\ReadTheStupidText-worktrees\reviews\s719-check-4.md` (check pass over the merge of main `44d0ccb4c`): 0 important, 0 small.
