@@ -1,390 +1,287 @@
-using System.Diagnostics;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls.Shapes;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
+using Sirous.Reading.Application.Usage;
 using Sirous.Reading.Mobile.Shared.Waiting;
 
 namespace DinoReader;
 
 /// <summary>
-/// Step 5 of the first run, "Your voice" (Slice 362, mock N5 and WN5): the grown-up is asked to be the voice of one character on the demo page and sees where their voice stays (on this device, never uploaded, deleted when setup ends).
-/// Record opens the Record page on that character's lines on the demo page only (mock N6a, N6b: no Done; the microphone is asked there, not here); when the clips are in the page shows "That's you" (<see cref="OnboardingRoute.ShowHearYourselfAsync"/>).
-/// Skip this step (Slice 418, mock NO5) sits under Record and ends setup at once; the Record page has the same link (mock NO6).
-/// A refused microphone shows "Microphone is off" with Open settings and a quiet Continue without recording, the only way past the step with no recording (Decision 4). Android and iOS ask for the microphone in <see cref="RecordPage"/>; Windows has no prompt.
+/// Step 4 of the first run, "Read Pip's line" (Slice 701 part B, board i8_O5): the grown-up may read one line of the bundled page and sees that the voice stays on this device.
+/// Record, Stop and the step is over; Skip and a refused microphone go on too. The try is one file in the cache, never part of a book, and is deleted when the step ends (<see cref="OnboardingRoute.VoiceDoneAsync"/>) and before the page is ever shown again.
+/// Android and iOS ask for the microphone on the first press; Windows asks by itself when the recorder opens the device.
 /// </summary>
-internal sealed class OnboardingVoicePage : ContentPage, IDinoKeyTarget
+internal sealed class OnboardingVoicePage : OnboardingSamplePage
 {
-	private const string PrivacyTileFill = "#DFF5E3";
-	private const string PrivacyTileInk = "#2E7D32";
-	private const string RecordRed = "#E5484D";
-	private const double PictureHeight = 250;
-	private const double PictureCorner = 24;
-	private const double PictureZoom = 2.1;
-	private const double BadgeSize = 68;
-	private const double BadgeOverhang = 18;
-	private const double HeadingSize = 24;
-	private const double BodySize = 14.5;
-	private static readonly TimeSpan FinishWait = TimeSpan.FromSeconds(15);
+	private const string TryName = "onboarding-try.m4a";
+	private const double Gap = 12;
+	private const double CardCorner = 16;
+	private const double LineSize = 18;
+	private const double LineWideSize = 20;
+	private const double RecordSize = 72;
+	private const double RecordWideSize = 84;
+	private const double RecordEdge = 4;
+	private const double MicSize = 30;
+	private const double MicWideSize = 35;
+	private const double StopSize = 24;
+	private const double StopCorner = 5;
+	private const double PrivacySize = 14;
+	private const double PrivacyWideSize = 15;
+	private const string PrivacyInk = "#5a5470";
+	private static readonly TimeSpan FinishWait = TimeSpan.FromSeconds(10);
 
-	private readonly IServiceProvider _services;
-	private readonly IStoryLibrary _library;
-	private readonly UsageCounter _usage;
+	private readonly IMicRecorder _recorder;
+	private readonly Func<bool, Task> _done;
 	private readonly BusyGuard _busy = new();
 	private readonly WaitOverlay _waitOverlay = DinoWait.OverPage();
 	private readonly WaitController _wait;
-	private readonly Grid _root = new();
-	private OnboardingShell? _introShell;
-	private OnboardingShell? _micOffShell;
-	private CoralButton _record = null!;
-	private Size _windowSize;
-	private OnboardingShape? _shape;
-	private OnboardingDemoPage _demo = null!;
-	private Story _story = null!;
-	private RecordPage? _recordPage;
-	private string _characterName = string.Empty;
-	private bool _micOff;
+	private readonly Label _line;
+	private readonly Border _face;
+	private readonly Button _record = new() { AutomationId = "OnboardingRecord", BackgroundColor = Colors.Transparent, BorderWidth = 0, Padding = 0 };
+	private readonly IconView _mic = new() { Kind = IconKind.Mic, Color = Colors.White, StrokeWidth = 2.4, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+	private readonly Border _stop = new() { WidthRequest = StopSize, HeightRequest = StopSize, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = StopCorner }, BackgroundColor = Colors.White, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, IsVisible = false };
+	private readonly Button _skip;
+	private readonly Label _privacy;
+	private readonly IconView _lock;
+	private RecorderState _state = RecorderState.Idle;
+	private bool _left;
 
-	public OnboardingVoicePage(IServiceProvider services, IStoryLibrary library, UsageCounter usage)
+	/// <summary><paramref name="language"/> is the main story language; <paramref name="done"/> runs once, with true when a take was recorded.</summary>
+	public OnboardingVoicePage(OnboardingSample sample, string picturePath, IMicRecorder recorder, string language, Func<bool, Task> done)
+		: base("OnboardingVoice", "voice", AppResources.Format(AppResources.Onboarding_VoiceTitle, sample.Character))
 	{
-		_services = services;
-		_library = library;
-		_usage = usage;
-		NavigationPage.SetHasNavigationBar(this, false);
-		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
-		BackgroundColor = DinoTokens.Get(DinoTokens.Cream);
-		AutomationId = "OnboardingVoice";
+		_recorder = recorder;
+		_done = done;
+		string held = sample.Held(language);
+		_line = new Label { Text = sample.CharacterLine(held), FontFamily = DinoFonts.ReadingFor(held), TextColor = DinoTokens.Get(DinoTokens.Ink), FlowDirection = DinoFonts.IsRightToLeft(held) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, AutomationId = "OnboardingLine" };
+		_face = new Border { StrokeThickness = 0, Content = new Grid { Children = { _mic, _stop } } };
+		_skip = OnboardingText.SkipStepButton(() => BackgroundWork.Run(FallbackArea.Ui, SkipAsync, FallbackReason.TapFailed));
+		_lock = new IconView { Kind = IconKind.Lock, Color = Color.FromArgb(PrivacyInk), StrokeWidth = 2, VerticalOptions = LayoutOptions.Center };
+		_privacy = new Label { Text = OnboardingText.StaysTitle(), TextColor = Color.FromArgb(PrivacyInk), FontFamily = DinoFonts.Ui, VerticalOptions = LayoutOptions.Center };
+		_record.Clicked += (_, _) => PressRecord(); // no-tap-count: PressRecord counts Record or Stop through UiUsage.CountThenRun
 		_wait = new WaitController(_waitOverlay);
-		Content = new Grid { Children = { _root, _waitOverlay } };
+		Content = new Grid { Children = { Build(new OnboardingPicture(picturePath), BuildFoot(), OnboardingStep.Voice), _waitOverlay } };
+		ShowState(RecorderState.Idle);
 	}
 
-	/// <summary>Builds the screen for <paramref name="demo"/>'s character on <paramref name="story"/>. Called once, before the page shows.</summary>
-	public void Load(OnboardingDemoPage demo, Story story)
+	private VerticalStackLayout BuildFoot()
 	{
-		_demo = demo;
-		_story = story;
-		_characterName = NameOf(story, demo.Character);
-		_introShell = BuildIntro();
-		_root.Children.Add(_introShell);
+		var card = new Border { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = CardCorner }, BackgroundColor = Colors.White, Padding = new Thickness(14, 12), Content = _line };
+		// The words take the rest of the row and are centred with the lock before them; a long language wraps instead of running off a small phone.
+		var privacy = new FlexLayout { Direction = Microsoft.Maui.Layouts.FlexDirection.Row, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Center, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center, Children = { _lock, _privacy } };
+		_privacy.Padding = new Thickness(6, 0); // padding, never a margin: a FlexLayout counts an item's margin twice
+		FlexLayout.SetShrink(_lock, 0);
+		return new VerticalStackLayout { Spacing = Gap, Children = { card, BuildButtons(), privacy } };
 	}
 
-	// The character's name as the book's cast gives it (the Record page shows the same).
-	private static string NameOf(Story story, string character) =>
-		RecordSplitBook.Of(story).Speakers.FirstOrDefault(s => s.Id == character)?.Name ?? character;
-
-	// ---- N5, the intro ----
-
-	private OnboardingShell BuildIntro()
+	private Grid BuildButtons()
 	{
-		var heading = new Label { Text = AppResources.Onboarding_VoiceTitle, FontSize = HeadingSize, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.Ui, LineHeight = 1.2 };
-		SemanticProperties.SetHeadingLevel(heading, SemanticHeadingLevel.Level1);
-		var body = new Label { FontSize = BodySize, LineHeight = 1.45, TextColor = DinoTokens.Get(DinoTokens.Body), FontFamily = DinoFonts.Ui };
-		OnboardingText.ShowMarkup(body, AppResources.Format(AppResources.Onboarding_VoiceBody, _characterName));
-		var left = new VerticalStackLayout { Spacing = 8, Children = { heading, body } };
-		var right = new ScrollView { Content = new VerticalStackLayout { Spacing = 0, Children = { BuildPicture(), BuildPrivacyCard() } } };
-		var ask = new Label { Text = AppResources.Onboarding_MicAsk, FontSize = 13, TextColor = DinoTokens.Get(DinoTokens.Body), HorizontalTextAlignment = TextAlignment.Center, FontFamily = DinoFonts.Ui };
-		_record = new CoralButton { Text = AppResources.Format(AppResources.Onboarding_RecordLines, _characterName), AutomationId = "OnboardingRecord" };
-		UiUsage.Press(_record, UiControls.Record, () => _ = _busy.RunAsync(RecordAsync));
-		Button skip = OnboardingText.SkipStepLink(() => _ = _busy.RunAsync(() => OnboardingRoute.VoiceDoneAsync(_services, tried: false))); // Slice 418 decision 2: the try (none yet here) is deleted and setup ends
-		var foot = new VerticalStackLayout { Spacing = 8, Children = { ask, _record, skip } };
-		return new OnboardingShell(left, right, foot, stepBar: new OnboardingStepBar(OnboardingStep.Voice));
+		var record = new Grid { HorizontalOptions = LayoutOptions.Center, Children = { _face, _record } };
+		_skip.HorizontalOptions = LayoutOptions.Start;
+		_skip.VerticalOptions = LayoutOptions.Center;
+		var row = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Star)], ColumnSpacing = 8, FlowDirection = FlowDirection.LeftToRight };
+		row.Add(record, 1); // added before Skip: Windows gives the page's first focus to the first button added; the columns place them
+		row.Add(_skip, 0);
+		return row;
 	}
 
-	// The demo page's picture cropped on the character (the mock's background is 210% wide at 50% 52%), with the red microphone badge hanging 18 below the card.
-	private View BuildPicture()
+	protected override void Place(OnboardingShape shape)
 	{
-		string? file = _story.Pages[_demo.PageIndex].ImageFile is { } name ? _library.TryResolveFile(_story.Id, name) : null;
-		var card = new Border
-		{
-			HeightRequest = PictureHeight, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = PictureCorner }, BackgroundColor = DinoTokens.Get(DinoTokens.Sand),
-			Margin = new Thickness(0, 14, 0, BadgeOverhang),
-		};
-		if (file is not null && File.Exists(file))
-		{
-			// Slice 646 item 6: on iOS the Border's rounded clip does not cut a scaled child, so the zoomed picture spilled past the frame; a clipping Grid around it holds it in.
-			Image zoomed = new() { Source = ImageSource.FromFile(file), Aspect = Aspect.AspectFill, Scale = PictureZoom, AnchorY = 0.52, AnchorX = 0.5 };
-			card.Content = new Grid { IsClippedToBounds = true, Children = { zoomed } };
-		}
-
-		var badge = new Border
-		{
-			WidthRequest = BadgeSize, HeightRequest = BadgeSize, StrokeShape = new Ellipse(), StrokeThickness = 4, Stroke = DinoTokens.Get(DinoTokens.Cream), BackgroundColor = Color.FromArgb(RecordRed),
-			HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.End,
-			Content = new IconView { Kind = IconKind.Mic, Color = Colors.White, Size = 30, StrokeWidth = 2.4, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
-		};
-		SemanticProperties.SetDescription(card, _characterName);
-		return new Grid { Children = { card, badge } };
-	}
-
-	// The privacy card (mock N5): a green tile with the device icon, "Your voice stays on this phone", and the promise under it.
-	private static Border BuildPrivacyCard()
-	{
-		var tile = new Border
-		{
-			WidthRequest = 40, HeightRequest = 40, StrokeThickness = 0, BackgroundColor = Color.FromArgb(PrivacyTileFill), StrokeShape = new RoundRectangle { CornerRadius = 12 }, VerticalOptions = LayoutOptions.Start,
-			Content = new IconView { Kind = IconKind.Phone, Color = Color.FromArgb(PrivacyTileInk), Size = 22, StrokeWidth = 2, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
-		};
-		var title = new Label { Text = OnboardingText.StaysTitle(), FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Ink), FontFamily = DinoFonts.Ui };
-		var text = new Label { Text = AppResources.Onboarding_StaysBody, FontSize = 13.5, LineHeight = 1.4, TextColor = DinoTokens.Get(DinoTokens.Body), FontFamily = DinoFonts.Ui };
-		var row = new Grid { ColumnSpacing = 12, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)] };
-		row.Add(tile, 0);
-		row.Add(new VerticalStackLayout { Spacing = 2, Children = { title, text } }, 1);
-		return new Border { StrokeThickness = 0, BackgroundColor = Colors.White, StrokeShape = new RoundRectangle { CornerRadius = 16 }, Padding = new Thickness(14), Margin = new Thickness(0, 16, 0, 12), Content = row };
-	}
-
-	// ---- recording ----
-
-	// Opens the Record page on the demo character's lines on the demo page. The page's pieces are cut from that one page only, so it is quick.
-	private async Task RecordAsync()
-	{
-		RecordSetup? setup = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_GettingBook, canCancel: false, _ => PrepareAsync());
-		if (setup is null)
-		{
-			await OnboardingRoute.VoiceDoneAsync(_services, tried: false); // the page has no line to record: nothing to try, the step is passed over
-			return;
-		}
-
-		var record = _services.GetRequiredService<RecordPage>();
-		record.Onboarding = new OnboardingRecordMode(_characterName);
-		record.Load(setup, 0);
-		_recordPage = record;
-		await Navigation.PushAsync(record);
-		OnboardingLog($"record opened lines={setup.Pieces.Count}");
-	}
-
-	private async Task<RecordSetup?> PrepareAsync()
-	{
-		Story story = await _library.GetAsync(_story.Id) ?? _story;
-		string language = StoryLanguages.Current().Main;
-		RecordBook source = RecordSplitBook.Of(story);
-		RecordBook book = await RecordBooks.InAsync(_services, story, source, language, CancellationToken.None) ?? source;
-		// Slice 395: the onboarding try keeps whole-sentence lines: OnboardingDemo picks its line by sentence range and OnboardingTryRecord stores sentence keys (both outside this slice's Touches), so the demo page is cut without parts.
-		RecordBook demoPage = book with { Sentences = [.. book.Sentences.Where(s => s.Page == _demo.PageIndex).Select(s => s with { Parts = null })] };
-		var choice = new RecordChoice(RecordMode.PerCharacter, new HashSet<string> { _demo.Character });
-		IReadOnlyList<RecordPiece> pieces = OnboardingDemo.LinesOf(await Task.Run(() => RecordCard.Pieces(story, demoPage, choice, language)), _demo);
-		return pieces.Count == 0 ? null : new RecordSetup(story, book, choice, pieces, Listening: false, language);
+		bool wide = shape.Mode == OnboardingMode.Centred;
+		double size = wide ? RecordWideSize : RecordSize;
+		_line.FontSize = wide ? LineWideSize : LineSize;
+		_face.WidthRequest = _face.HeightRequest = _record.WidthRequest = _record.HeightRequest = size;
+		_face.StrokeShape = new RoundRectangle { CornerRadius = size / 2 };
+		_record.CornerRadius = (int)(size / 2);
+		_mic.Size = wide ? MicWideSize : MicSize;
+		_lock.Size = _privacy.FontSize = wide ? PrivacyWideSize : PrivacySize;
+		OnboardingText.SizeSkip(_skip, wide);
 	}
 
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
 		UiScreen.Show(UiScreens.RecordIntro, this);
-		FoldState.Changed -= OnFoldChanged; // -= first: a second OnAppearing never leaves a duplicate
-		FoldState.Changed += OnFoldChanged;
-		if (Window is { } window)
-		{
-			window.Resumed -= OnWindowResumed; // OnAppearing can fire twice without OnDisappearing
-			window.Resumed += OnWindowResumed;
-		}
-
-		if (_recordPage is { } record)
-		{
-			_recordPage = null;
-			_ = _busy.RunWhenFreeAsync(() => AfterRecordAsync(record));
-		}
+		Log("enter");
 	}
 
-	protected override void OnDisappearing()
-	{
-		base.OnDisappearing();
-		FoldState.Changed -= OnFoldChanged;
-		if (Window is { } window)
-		{
-			window.Resumed -= OnWindowResumed;
-		}
-	}
+	private static string TryPath => System.IO.Path.Combine(FileSystem.CacheDirectory, TryName);
 
-	// Back from the Record page: the microphone was refused (the "Microphone is off" state), or at least one clip is in ("That's you"), or the grown-up backed out with nothing recorded (stay).
-	private async Task AfterRecordAsync(RecordPage record)
+	/// <summary>Deletes the try's file; nothing happens when there is none.</summary>
+	public static void DeleteTry()
 	{
 		try
 		{
-			await record.FinishedAsync.WaitAsync(FinishWait); // a Record page that never reports finished must not keep this page's busy guard for ever: Record stays usable
+			File.Delete(TryPath);
 		}
-		catch (TimeoutException)
+		catch (Exception ex)
 		{
-			// no-fallback: the Record page did not report finished in time; the recorded clips (if any) are read below and the page stays usable
-			OnboardingLog("record page did not report finished");
-		}
-
-		if (record.OnboardingSkipped)
-		{
-			return; // Slice 418: Skip this step on the record page ended setup; the route replaces the root
-		}
-
-		if (record.MicRefused)
-		{
-			ShowMicOff();
-			return;
-		}
-
-		// Only a clip recorded in this step (the owned try record) counts; a clip the book held before, or from an earlier run, never jumps to "That's you".
-		Story? saved = await _library.GetAsync(_story.Id);
-		if (saved is not null && OnboardingTryStore.Current is { } tried && tried.BookId == saved.Id && tried.ClipsToDelete(saved).Count > 0)
-		{
-			await OnboardingRoute.ShowHearYourselfAsync(_services, _demo);
+			DinoFallbacks.Report(FallbackArea.Library, FallbackReason.OnboardingTryNotDeleted); // the file stays in the cache; the next setup step or shelf visit tries again
+			System.Diagnostics.Debug.WriteLine($"Dino Reader could not delete the onboarding try file: {ex}");
 		}
 	}
 
-	// Coming back from the system's settings: a microphone that is allowed now takes the grown-up back to the intro, so Record works at once.
-	private async void OnWindowResumed(object? sender, EventArgs e)
+	// ---- Record and Stop ----
+
+	private void PressRecord() => UiUsage.CountThenRun(_record, _state == RecorderState.Recording ? UiControls.Stop : UiControls.Record,
+		() => BackgroundWork.Run(FallbackArea.Ui, RecordOrStopAsync, FallbackReason.TapFailed));
+
+	private Task RecordOrStopAsync() => _busy.RunAsync(async () =>
 	{
-		if (!_micOff)
+		if (_left)
 		{
 			return;
 		}
 
-		try
+		if (_state == RecorderState.Recording)
 		{
-			if (await Permissions.CheckStatusAsync<Permissions.Microphone>() == PermissionStatus.Granted)
-			{
-				ShowIntro();
-			}
+			await StopAsync();
 		}
-		catch (Exception ex)
+		else if (_state == RecorderState.Idle)
 		{
-			// no-fallback: the check failed; the grown-up can still tap Continue without recording
-			Debug.WriteLine($"Dino Reader could not re-check the microphone: {ex.Message}");
+			await StartAsync();
 		}
-	}
-
-	// ---- the microphone is off (Decision 4; no mock frame, built from the shipped "Microphone is off" panel) ----
-
-	private void ShowMicOff()
-	{
-		_micOff = true;
-		_micOffShell ??= BuildMicOff();
-		_root.Children.Clear();
-		_root.Children.Add(_micOffShell);
-		if (_shape is { } shape)
-		{
-			_micOffShell.Place(shape);
-		}
-
-		OnboardingLog("microphone off");
-	}
-
-	private void ShowIntro()
-	{
-		_micOff = false;
-		_root.Children.Clear();
-		_root.Children.Add(_introShell!);
-		if (_shape is { } shape)
-		{
-			_introShell!.Place(shape);
-		}
-	}
-
-	private OnboardingShell BuildMicOff()
-	{
-		var icon = new Border
-		{
-			WidthRequest = 96, HeightRequest = 96, StrokeThickness = 0, StrokeShape = new Ellipse(), BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint), HorizontalOptions = LayoutOptions.Center,
-			Content = new IconView { Kind = IconKind.Mic, Color = DinoTokens.Get(DinoTokens.Brand), Size = 44, StrokeWidth = 2.4, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
-		};
-		var title = new Label { Text = AppResources.Rec_NoMicTitle, FontSize = 22, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.Ui, HorizontalTextAlignment = TextAlignment.Center, AutomationId = "OnboardingMicOffTitle" };
-		SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level1);
-		var text = new Label { Text = AppResources.Onboarding_MicOffBody, FontSize = 14.5, LineHeight = 1.4, TextColor = DinoTokens.Get(DinoTokens.Body), FontFamily = DinoFonts.Ui, HorizontalTextAlignment = TextAlignment.Center };
-		var words = new VerticalStackLayout { Spacing = 14, Children = { icon, title, text } };
-		var open = new CoralButton { Text = AppResources.Onboarding_OpenSettings, AutomationId = "OnboardingOpenSettings" };
-		UiUsage.Press(open, UiControls.Confirm, OpenSettings);
-		Button without = BuildQuietLink();
-		var foot = new VerticalStackLayout { Spacing = 4, Children = { open, without } };
-		return new OnboardingShell(words, null, foot, centred: true, stepBar: null);
-	}
-
-	// The quiet text link under the coral button: the only way past this step without a recording.
-	private Button BuildQuietLink()
-	{
-		var link = new Button
-		{
-			AutomationId = "OnboardingContinueWithout", Text = AppResources.Onboarding_ContinueWithoutRecording, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Body),
-			BackgroundColor = Colors.Transparent, BorderWidth = 0, HeightRequest = 44,
-		};
-		UiUsage.Press(link, UiControls.Skip, () => _ = _busy.RunAsync(() => OnboardingRoute.VoiceDoneAsync(_services, tried: false)));
-		return link;
-	}
-
-	private static void OpenSettings()
-	{
-		try
-		{
-			AppInfo.Current.ShowSettingsUI();
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: the settings screen could not be opened; the grown-up can allow the microphone by hand or continue without recording
-			Debug.WriteLine($"Dino Reader could not open the system settings: {ex.Message}");
-		}
-	}
-
-	// ---- layout ----
-
-	// Review 2 #2: a fold state that arrives after the window size (or the Debug hook, at an unchanged size) lays the page out again.
-	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
-	{
-		_windowSize = default;
-		LayOut(Width, Height);
 	});
 
-	protected override void OnSizeAllocated(double width, double height)
+	private async Task StartAsync()
 	{
-		base.OnSizeAllocated(width, height);
-		LayOut(width, height);
+		ShowState(RecorderState.Starting);
+		if (!await EnsureMicrophoneAsync())
+		{
+			await RefusedAsync();
+			return;
+		}
+
+		RecorderStart start = await RecordRecorderRun.StartAsync(_recorder.StartAsync, TryPath);
+		if (start.Kind == RecorderStartKind.MicRefused)
+		{
+			await RefusedAsync();
+			return;
+		}
+
+		if (start.Kind != RecorderStartKind.Started)
+		{
+			ShowState(RecorderState.Idle);
+			Log($"recorder failed {start.Error}");
+			await DisplayAlertAsync(AppResources.Record_Title, AppResources.Rec_Failed, AppResources.Common_Ok);
+			return;
+		}
+
+		ShowState(RecorderState.Recording);
+		Log("recording");
+		if (!InFront)
+		{
+			await DropTakeAsync(); // the app went to the background while the recorder was starting
+		}
 	}
 
-	private void LayOut(double width, double height)
+	// A refused microphone never holds setup up: the step is passed over, as with Skip.
+	private Task RefusedAsync()
 	{
-		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
-		if (width <= 0 || height <= 0 || (width == _windowSize.Width && height == _windowSize.Height))
+		Log("microphone refused");
+		return LeaveAsync(tried: false);
+	}
+
+	private static async Task<bool> EnsureMicrophoneAsync()
+	{
+#if WINDOWS
+		return await Task.FromResult(true);
+#else
+		return await Permissions.CheckStatusAsync<Permissions.Microphone>() == PermissionStatus.Granted
+			|| await Permissions.RequestAsync<Permissions.Microphone>() == PermissionStatus.Granted;
+#endif
+	}
+
+	private async Task StopAsync()
+	{
+		ShowState(RecorderState.Stopping);
+		bool saved = await _wait.RunAsync(WaitStage.Saving, AppResources.Wait_Saving, canCancel: false, _ => FinishTakeAsync());
+		Log(saved ? "recorded" : "not recorded");
+		await LeaveAsync(saved);
+	}
+
+	private async Task<bool> FinishTakeAsync()
+	{
+		try
+		{
+			await RecordRecorderRun.StopAsync(_recorder.StopAsync, FinishWait);
+			return true;
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: a try that could not be finished is thrown away like any other, and setup goes on; the step counts as passed over
+			Log($"stop failed: {ex.Message}");
+			await CancelRecorderAsync();
+			return false;
+		}
+	}
+
+	private Task CancelRecorderAsync() => RecordRecorderRun.CancelAsync(_recorder.CancelAsync, FinishWait, ex => Log($"cancel failed: {ex.Message}"));
+
+	private async Task DropTakeAsync()
+	{
+		ShowState(RecorderState.Stopping);
+		await CancelRecorderAsync();
+		DeleteTry();
+		ShowState(RecorderState.Idle);
+		Log("take dropped");
+	}
+
+	// In the background the microphone is let go: the take is thrown away and Record is offered again.
+	protected override void OnHidden()
+	{
+		if (_state == RecorderState.Recording && !_left)
+		{
+			BackgroundWork.Run(FallbackArea.Ui, DropTakeAsync);
+		}
+	}
+
+	private void ShowState(RecorderState state)
+	{
+		_state = state;
+		bool recording = state is RecorderState.Recording or RecorderState.Stopping;
+		_mic.IsVisible = !recording;
+		_stop.IsVisible = recording;
+		_face.BackgroundColor = DinoTokens.Get(recording ? DinoTokens.Danger : DinoTokens.Coral);
+		_face.Shadow = recording ? null! : new Shadow { Brush = DinoTokens.Get(DinoTokens.CoralEdge), Offset = new Point(0, RecordEdge), Radius = 0, Opacity = 1 };
+		SemanticProperties.SetDescription(_record, recording ? AppResources.Rec_Stop : AppResources.Rec_Start);
+	}
+
+	// ---- Skip, the end of the step and the keys ----
+
+	private Task SkipAsync() => _busy.RunWhenFreeAsync(async () =>
+	{
+		if (_left)
 		{
 			return;
 		}
 
-		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false, FoldState.Screen, FoldState.Gutter); // item 8 (review 1 #7)
-		if (shape != _shape)
+		if (_state == RecorderState.Recording)
 		{
-			_shape = shape;
-			_introShell?.Place(shape);
-			_micOffShell?.Place(shape);
-			(double buttonWidth, double buttonHeight) = OnboardingLayout.ContinueSize(shape);
-			if (_record is not null)
-			{
-				_record.SetSize(buttonWidth, buttonHeight);
-				_record.HorizontalOptions = shape.Split ? LayoutOptions.Start : LayoutOptions.Fill;
-			}
-
-			OnboardingLog($"shape={(shape.Split ? "split" : "stack")}");
+			await DropTakeAsync();
 		}
+
+		Log("skip");
+		await LeaveAsync(tried: false);
+	});
+
+	private Task LeaveAsync(bool tried)
+	{
+		_left = true;
+		return _done(tried);
 	}
 
-	// Android Back does nothing here, as Esc on Windows: the voice step has no way back.
-	protected override bool OnBackButtonPressed() => true;
-
-	// Windows: Enter is Record, Esc does nothing (the step has no way back).
-	DinoScreen IDinoKeyTarget.Screen => DinoScreen.FirstBooks;
-
-	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
+	// Windows: Enter records and stops, with Record focused too: the keyboard hook sees the key first and marks it used, so the button does not act again. Skip, focused with Tab, takes Enter itself; Space is the focused button's.
+	protected override bool OnKey(DinoKeyAction action)
 	{
-		switch (action)
+		if (action != DinoKeyAction.PickContinue || _skip.IsFocused)
 		{
-			case DinoKeyAction.PickContinue when !_micOff && !_record.IsFocused:
-				_ = _busy.RunAsync(RecordAsync);
-				return true;
-			case DinoKeyAction.Back:
-				return true;
-			default:
-				return false;
+			return false;
 		}
-	}
 
-	private static void OnboardingLog(string line)
-	{
-#if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Onboarding] voice {line}");
-#endif
-		Debug.WriteLine($"Dino Reader onboarding voice {line}");
+		PressRecord();
+		return true;
 	}
 }

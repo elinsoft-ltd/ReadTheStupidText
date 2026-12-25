@@ -95,26 +95,13 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>Trin {0} af {1}</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Historier på</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} er altid slået til. Vælg op til 2 mere, hvis I er tosprogede og vil læse historierne på forskellige sprog.</value></data>
-  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Lyt til, når Dino læser</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Hver figur har sin egen stemme, og Dino læser med følelse.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Spring dette trin over</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Vær stemmen til en figur</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Indtal {0}s replikker på denne side, og hør så siden med **dig** som {0}. Du kan springe det over.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Din stemme bliver på denne telefon</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Din stemme bliver på denne tablet</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Din stemme bliver på denne computer</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Den bliver aldrig sendt, hverken til os eller til skyen. Dette forsøg slettes, når opsætningen er færdig.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino beder om mikrofonen.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Indtal {0}s replikker</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino skal bruge mikrofonen for at optage. Du kan tillade det i Indstillinger.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Åbn indstillinger</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Fortsæt uden optagelse</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}s replikker</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Det er dig!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Det er {0} med din stemme. Det var kun et forsøg, så det slettes, når opsætningen er færdig. Du kan optage en figur senere fra en bogs •••-menu.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · din stemme</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Afspil igen</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Begynd at læse</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hør Dino læse</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Spring over</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Læs {0}s replik</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Din stemme bliver kun på denne telefon.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Din stemme bliver kun på denne tablet.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Din stemme bliver kun på denne iPad.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Din stemme bliver kun på denne computer.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} af {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Voksentilstand</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Sprog</value></data>

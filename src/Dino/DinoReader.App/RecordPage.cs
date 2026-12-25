@@ -119,20 +119,9 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	}
 
 	private readonly Grid _root;
-	private OnboardingStepBar? _onboardingBar;
-	private Button? _onboardingSkip;
 
 	/// <summary>Set by the intro wizard when it pushes the pages: the header button then reads "Continue" (Slice 229).</summary>
 	public bool LaunchedFromIntro { get; set; }
-
-	/// <summary>
-	/// Set by the onboarding's voice step (Slice 362, mock N6a and N6b) before <see cref="Load"/>: the page walks only the demo character's lines, shows the step bar and "{name}'s lines" in its header, has no Skip and no Done, and a refused
-	/// microphone leaves the page (see <see cref="MicRefused"/>) instead of raising an alert.
-	/// </summary>
-	internal OnboardingRecordMode? Onboarding { get; set; }
-
-	/// <summary>True when the microphone was refused while <see cref="Onboarding"/> was set: the page left itself, and the voice step shows its "Microphone is off" state.</summary>
-	internal bool MicRefused { get; private set; }
 
 	/// <summary>Opens the screen on the pieces of <paramref name="setup"/> at <paramref name="start"/>; a take file a killed app left in the cache is deleted first.</summary>
 	internal void Load(RecordSetup setup, int start)
@@ -140,7 +129,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_setup = setup;
 		_story = setup.Story;
 		_pieces = StepsOf(setup);
-		_index = Math.Clamp(Onboarding is null && !setup.Listening ? RecordLines.StartIndex(start) : start, 0, Math.Max(0, _pieces.Count - 1));
+		_index = Math.Clamp(!setup.Listening ? RecordLines.StartIndex(start) : start, 0, Math.Max(0, _pieces.Count - 1));
 		_lineCounted = null;
 		_left = false;
 		_finishUp = null;
@@ -149,24 +138,16 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_popped = false;
 		_take = null;
 		_header.Continue = LaunchedFromIntro;
-		_header.Title = Onboarding is { } step ? AppResources.Format(AppResources.Onboarding_LinesTitle, step.CharacterName) : setup.Story.Title;
-		_header.ButtonVisible = Onboarding is null; // Slice 362: no Done in the onboarding's recording; Finish is the way on
-		MicRefused = false;
-		ShowOnboardingStepBar();
+		_header.Title = setup.Story.Title;
 		DeleteStrayTakes();
 		Log($"[Record] open mode={setup.Choice.Mode} pieces={_pieces.Count} start={_index} listening={setup.Listening}");
 		_playOnAppear = setup.Listening; // each recording plays by itself on open (frame 190), once the screen is up
 		Render();
 	}
 
-	// Slice 486: the book's name goes before the pieces and its ending line after them (mock RC2 and RC3); "Listen and change" has only the ones the family recorded, and the onboarding walks its one character's lines alone.
+	// Slice 486: the book's name goes before the pieces and its ending line after them (mock RC2 and RC3); "Listen and change" has only the ones the family recorded.
 	private List<RecordPiece> StepsOf(RecordSetup setup)
 	{
-		if (Onboarding is not null)
-		{
-			return [.. setup.Pieces];
-		}
-
 		string title = _translator.ShelfTitle(setup.Story, setup.Language);
 		return [.. setup.Listening ? RecordLines.AroundRecorded(setup.Story, setup.Pieces, title, setup.Language) : RecordLines.Around(setup.Pieces, title, setup.Language)];
 	}
@@ -219,44 +200,6 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		}
 
 		return StopRecordingAsync();
-	}
-
-	// Slice 362: the step bar goes above the header once, in the onboarding's recording (mock N6a).
-	private void ShowOnboardingStepBar()
-	{
-		if (Onboarding is null || _onboardingBar is not null)
-		{
-			return;
-		}
-
-		_onboardingBar = new OnboardingStepBar(OnboardingStep.Voice) { Margin = new Thickness(20, 6, 20, 0) };
-		_root.RowDefinitions.Insert(0, new RowDefinition(GridLength.Auto));
-		Grid.SetRow(_header, 1);
-		Grid.SetRow(_column, 2);
-		_root.Add(_onboardingBar, 0, 0);
-		AddOnboardingSkip();
-	}
-
-	/// <summary>True when "Skip this step" ended the onboarding's recording: the voice step under this page must not show "That's you" for a clip it deleted.</summary>
-	internal bool OnboardingSkipped { get; private set; }
-
-	// Slice 418 decision 2 (mock NO6): the same "Skip this step" link as the voice intro, at the bottom of the recording page for someone who started and changed their mind. It stops a recording in progress, leaves,
-	// and ends setup: whatever was recorded so far is deleted with the try.
-	private void AddOnboardingSkip()
-	{
-		Button skip = OnboardingText.SkipStepLink(() => InBackground(() => RunHandlerAsync(SkipOnboardingAsync)));
-		_onboardingSkip = skip;
-		skip.Margin = new Thickness(20, 0, 20, 30);
-		_root.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-		_root.Add(skip, 0, 3);
-	}
-
-	private async Task SkipOnboardingAsync()
-	{
-		OnboardingSkipped = true; // set first: the voice step reads it when this page is popped
-		Log("[Record] onboarding skipped");
-		await LeaveOnceAsync(toCaller: false); // stops and keeps a recording in progress (it joins the try), then pops
-		await OnboardingRoute.VoiceDoneAsync(IPlatformApplication.Current!.Services, tried: false);
 	}
 
 	private static void Log(string line)
@@ -340,11 +283,6 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	protected override bool OnBackButtonPressed()
 	{
-		if (Onboarding is not null)
-		{
-			return true; // Slice 701: no setup page goes back; "Skip this step" is the way out
-		}
-
 		if (!Idle) // Starting, Recording and Stopping all count (review 2 #1)
 		{
 			Log("[Record] back ignored while recording"); // Slice 481: Back is hidden while recording; the system back does nothing either
@@ -527,16 +465,6 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		int right = book is null ? 0 : 1;
 		Grid.SetColumn(_header, right);
 		Grid.SetColumn(_column, right);
-		if (_onboardingBar is not null)
-		{
-			Grid.SetColumn(_onboardingBar, right);
-		}
-
-		if (_onboardingSkip is not null)
-		{
-			Grid.SetColumn(_onboardingSkip, right); // on the open book the picture covers the left page, so the Skip link goes to the right page with the rest
-		}
-
 		Log($"[Fold] record book={(book is null ? "closed" : "open")} line={_index + 1}");
 		if (book is null || picture is null)
 		{
@@ -703,8 +631,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	private RecordRowShown Shown()
 	{
 		RecordRowState state = RecordStepRules.StateOf(_state, Step == RecordStep.Recorded);
-		RecordRowShown shown = RecordStepRules.ShownFor(state, Onboarding is not null, Listening, Piece?.Key.Line, newTake: _take is not null);
-		return Onboarding is null ? shown : shown with { Back = false }; // Slice 701: no setup page goes back (this also turns the iOS edge swipe off)
+		return RecordStepRules.ShownFor(state, false, Listening, Piece?.Key.Line, newTake: _take is not null);
 	}
 
 	private void ShowHeaderButtons()
@@ -712,7 +639,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		RecordRowShown shown = Shown();
 		_header.BackHidden = !shown.Back;
 		RecordSwipeBack.Allow(shown.Back); // review 1 #4: the iOS edge swipe pops the page like Back, so it is off while only Stop works
-		_header.ButtonHidden = Onboarding is null && !shown.Done; // the onboarding has no Done at all (ButtonVisible), so there is no space to keep
+		_header.ButtonHidden = !shown.Done;
 		Log($"[Record] buttons skip={shown.Skip} record={shown.Record} stop={shown.Stop} redo={shown.Redo} next={shown.Next} back={shown.Back} done={shown.Done}");
 	}
 
@@ -722,7 +649,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private Task SkipAsync()
 	{
-		if (!Idle || Listening || Onboarding is not null) // Slice 362: the onboarding's recording cannot be skipped
+		if (!Idle || Listening)
 		{
 			return Task.CompletedTask;
 		}
@@ -907,19 +834,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 #endif
 	}
 
-	// The microphone was refused: an alert, except in the onboarding (Slice 362, Decision 4), where the page leaves and the voice step shows its own "Microphone is off" state with Open settings.
-	private async Task RefusedAsync()
-	{
-		if (Onboarding is not null)
-		{
-			MicRefused = true;
-			Log("[Record] microphone refused in onboarding");
-			InBackground(() => LeaveOnceAsync(toCaller: false));
-			return;
-		}
-
-		await AlertAsync(AppResources.Rec_NoMicTitle, AppResources.Rec_NoMic, AppResources.Common_Ok);
-	}
+	private Task RefusedAsync() => AlertAsync(AppResources.Rec_NoMicTitle, AppResources.Rec_NoMic, AppResources.Common_Ok);
 
 	private void StartTimer()
 	{
@@ -1086,8 +1001,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		StoryClipKey key = take.Piece.Key;
 		string storyId = _story!.Id;
-		Func<string, Task>? afterPlaced = Onboarding is null ? null : file => OnboardingTryStore.AddAsync(_library, storyId, key, file); // Slice 362: the try is owned from this moment, before the story names the clip, so a kill in between still finds the file
-		TakeCommitted committed = await RecordTakeCommit.CommitAsync(_library, storyId, _story!, key, take.Piece.Cover, take.Path, take.Length, afterPlaced); // Slice 557: the steps live in Core so a test runs them
+		TakeCommitted committed = await RecordTakeCommit.CommitAsync(_library, storyId, _story!, key, take.Piece.Cover, take.Path, take.Length); // Slice 557: the steps live in Core so a test runs them
 		string fileName = committed.FileName;
 		_story = committed.Story; // the story is saved: from here on nothing below can make this recording "fail"
 		TryDelete(take.Path);
@@ -1417,11 +1331,6 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		if (key == RecordKey.Leave)
 		{
-			if (Onboarding is not null)
-			{
-				return true; // Slice 701: no setup page goes back; "Skip this step" is the way out
-			}
-
 			if (!Idle)
 			{
 				Log("[Record] key Leave ignored while recording");// review 3 #2: also while starting or stopping, like the back button // Slice 481: only Stop works while recording
