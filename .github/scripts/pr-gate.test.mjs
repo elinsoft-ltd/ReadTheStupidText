@@ -146,8 +146,11 @@ test('pr-gate and dinoreader-ios run again on ready_for_review, and the iOS job 
   const types = /^ {2}pull_request:\r?\n {4}branches: \[main\]\r?\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\r?$/m;
   assert.match(workflow('pr-gate.yml'), types);
   assert.match(workflow('dinoreader-ios.yml'), types);
+  // Slice 733 D1 + 734 B3: `preflight` waits for `changed`, and `build` asks for a Mac only after a passed `preflight`.
   assert.match(workflow('dinoreader-ios.yml'),
-    /^ {2}build:\r?\n(?: {4}#.*\r?\n)* {4}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\r?$/m);
+    /^ {2}preflight:\r?\n {4}needs: changed\r?\n(?: {4}#.*\r?\n)* {4}if: \$\{\{ !cancelled\(\) && needs\.changed\.outputs\.build != 'false' && \(github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\) \}\}\r?$/m);
+  assert.match(workflow('dinoreader-ios.yml'),
+    /^ {2}build:\r?\n {4}needs: \[changed, preflight\]\r?\n(?: {4}#.*\r?\n)* {4}if: \$\{\{ !cancelled\(\) && needs\.preflight\.result == 'success' && needs\.changed\.outputs\.build != 'false' && \(github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\) \}\}\r?$/m);
 });
 
 test('fails on a failed or errored commit status', () => {
