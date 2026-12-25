@@ -47,7 +47,7 @@ In the raw inner shots 5 and 6 the pixel at x = 0 has the menu's or bar's own co
 
 ## Built
 
-- `ContentLeftInset` and `DuoIslandStrip` and all callers are removed: `FoldLayout`, `OnboardingLayout`, `StoreLayout`, `GalleryPage`, `FirstRunPage`, `OnboardingNotifyPage`, `OnboardingSteps.Languages`, `OnboardingVoicePage`, `RecordPage`, `OpenBookLayout`.
+- `ContentLeftInset` and `DuoIslandStrip` and all callers are removed: `FoldLayout`, `OnboardingLayout`, `StoreLayout`, `GalleryPage`, `FirstRunPage`, `OnboardingNotifyPage`, `OnboardingSteps.Languages`, `OnboardingListenPage`, `RecordPage`, `OpenBookLayout`.
 - `CornerTabs`: the rail has `SafeAreaEdges` Left = Container; the bar root is (None, Container, None, Container) with the items Grid clearing the side insets, restored after `ShelfEdges.Apply` in the full-width case.
 - A Debug-only "[Fold] edges" marker shows the rule.
 - `ShelfHeader.cs` needed no change: it already insets the rail's content (`SafeAreaEdges` Container) and paints the rail wash to the edge.
@@ -68,6 +68,7 @@ The bar line and the full-width bottom inset were changed while building (found 
 - [session] The 42 captioned inner shots are not added to the marketing repo and nothing is uploaded to a store.
 - [session] Item 3 is not fully shown: the hook "fold-state fold8-inner" answered ok but the insets log said device=None in the first run.
 - [phone] A fold-out phone with a left cutout in landscape: see small finding (a).
+- [ios] The inner iPhone Duo was photographed in one landscape rotation only; the other is unchecked, and small finding (a), the cut side-menu labels, may show there too.
 
 ## Review
 
@@ -81,6 +82,7 @@ Fixed finding #1 (s738-check2.md): src/Dino/DinoReader.App/CornerTabs.cs - tests
 #### Small review findings (not fixed)
 
 - (a) On a fold-out phone with a left cutout in landscape the kids' 220 pt side menu cuts its labels ("Boo...", "Loc..."), because the menu's width does not grow by the cutout; likely also so on main by code (`ShelfHeader` already inset it), not run on main.
-- (b) `StoreLayout.PanesOf`'s `leftInset` parameter is now always 0 in `src`.
+- (b) `StoreLayout.PanesOf`'s `leftInset` parameter is now always 0 in `src`, and so is `FoldLayout.SpreadColumnsOf`'s; the comments on both still describe the Duo's left strip.
+- (e) The open-book divider would sit off the fold if a left inset appeared again (the builder's note, not run).
 - (c) The "[Fold] edges" marker reads positions before the native arrange, so early lines can be old.
 - (d) Android `safeLeft` in the marker counts the cutout only.
