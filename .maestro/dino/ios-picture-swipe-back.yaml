@@ -22,6 +22,7 @@ onFlowComplete:
 - repeat:
     times: 3
     commands:
+      # launchApp-restart: each try starts a fresh app on page 6, so one try cannot hand a gesture state to the next.
       - launchApp:
           arguments:
             cmd: open-book
@@ -113,6 +114,7 @@ onFlowComplete:
     waitToSettleTimeoutMs: 1000
 
 # 4. Sideways, Picture + text.
+# launchApp-restart: a fresh app back on page 6.
 - launchApp:
     arguments:
       cmd: open-book
@@ -200,6 +202,7 @@ onFlowComplete:
     timeout: 30000
 
 # 8. A swipe from the screen edge is left to the system: recorded by the screenshot only.
+# launchApp-restart: the back button left the book, so the book is opened again in a fresh app.
 - launchApp:
     arguments:
       cmd: open-book
