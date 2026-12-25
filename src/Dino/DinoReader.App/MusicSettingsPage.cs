@@ -385,8 +385,8 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	private VerticalStackLayout ChoiceCard()
 	{
 		MusicChoice choice = MusicSettings.Choice;
-		var all = Segment(AppResources.Music_DinoAndMine, choice == MusicChoice.DinoAndMine, ChoiceAllId, () => ChooseChoice(MusicChoice.DinoAndMine));
-		var mine = Segment(AppResources.Music_OnlyMine, choice == MusicChoice.OnlyMine, ChoiceMineId, () => ChooseChoice(MusicChoice.OnlyMine));
+		var all = Segment(AppResources.Music_DinoAndMine, choice == MusicChoice.DinoAndMine, ChoiceAllId, UiSettings.MusicChoice, UiSettings.MusicChoiceOf(false), () => ChooseChoice(MusicChoice.DinoAndMine));
+		var mine = Segment(AppResources.Music_OnlyMine, choice == MusicChoice.OnlyMine, ChoiceMineId, UiSettings.MusicChoice, UiSettings.MusicChoiceOf(true), () => ChooseChoice(MusicChoice.OnlyMine));
 		if (!AnyTrackOnPhone())
 		{
 			mine.Opacity = DisabledOpacity;
@@ -396,11 +396,11 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		return Pill(AppResources.Music_Which, all, mine);
 	}
 
-	private Task ChooseChoice(MusicChoice choice)
+	private bool ChooseChoice(MusicChoice choice)
 	{
 		if (MusicSettings.Choice == choice || (choice == MusicChoice.OnlyMine && !AnyTrackOnPhone()))
 		{
-			return Task.CompletedTask;
+			return false;
 		}
 
 		MusicSettings.Choice = choice;
@@ -409,7 +409,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		_music.SettingsChanged();
 		RenderPack();
 		UpdatePreviewBar();
-		return Task.CompletedTask;
+		return true;
 	}
 
 	// "Add your own music" with "N of 5"; greyed and inert when the five are there.
@@ -445,7 +445,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 			button.IsEnabled = false;
 		}
 
-		Taps.AddTap(button, AddOwnAsync); // no-tap-count: a grown-up adds a file of their own, nothing about it is counted
+		Taps.AddTap(button, AddOwnAsync); // Slice 724 part D: UiUsage.Setting(MusicOwn) is called in CopyOwnAsync once a file was really added
 		return button;
 	}
 
@@ -498,6 +498,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		if (refusal is null)
 		{
 			_music.SettingsChanged();
+			UiUsage.Setting(UiSettings.MusicOwn, UiSettings.OwnMusicChanges[0]); // Slice 724 part D: only that a file of their own was chosen, never its name
 		}
 
 		if (!_grownUp.IsGrownUp)
@@ -538,6 +539,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		}
 
 		_music.RemoveOwn(track.Id);
+		UiUsage.Setting(UiSettings.MusicOwn, UiSettings.OwnMusicChanges[1]); // Slice 724 part D
 		RenderPack();
 		_preview.DropUnlessListed(_playlist!.Order);
 		UpdatePreviewBar();
@@ -555,8 +557,8 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	// "When a track ends": a small label over a white pill with two segments, the chosen one filled with the brand colour.
 	private VerticalStackLayout ModeCard()
 	{
-		var next = Segment(AppResources.Music_ModeNext, _playlist!.Mode == MusicMode.PlayNext, ModeNextId, () => ChooseMode(MusicMode.PlayNext));
-		var repeat = Segment(AppResources.Music_ModeRepeat, _playlist.Mode == MusicMode.RepeatSame, ModeRepeatId, () => ChooseMode(MusicMode.RepeatSame));
+		var next = Segment(AppResources.Music_ModeNext, _playlist!.Mode == MusicMode.PlayNext, ModeNextId, UiSettings.MusicMode, UiSettings.MusicModeOf(false), () => ChooseMode(MusicMode.PlayNext));
+		var repeat = Segment(AppResources.Music_ModeRepeat, _playlist.Mode == MusicMode.RepeatSame, ModeRepeatId, UiSettings.MusicMode, UiSettings.MusicModeOf(true), () => ChooseMode(MusicMode.RepeatSame));
 		return Pill(AppResources.Music_ModeTitle, next, repeat);
 	}
 
@@ -570,7 +572,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		return new VerticalStackLayout { Spacing = 6, Children = { OwnScript.InOwnScript(Helper(title)), pill } };
 	}
 
-	private static Border Segment(string text, bool selected, string automationId, Func<Task> choose)
+	private static Border Segment(string text, bool selected, string automationId, string setting, string value, Func<bool> choose)
 	{
 		var label = OwnScript.InOwnScript(new Label { Text = text, FontSize = 14, FontAttributes = selected ? FontAttributes.Bold : FontAttributes.None, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center, TextColor = selected ? Colors.White : DinoTokens.Get(DinoTokens.Body) });
 		var segment = new Border
@@ -584,21 +586,29 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 			Content = label,
 		};
 		SemanticProperties.SetDescription(segment, text);
-		Taps.AddTap(segment, choose); // no-tap-count: a music setting, saved at once
+		Taps.AddTap(segment, () =>
+		{
+			if (choose())
+			{
+				UiUsage.Setting(setting, value); // Slice 724 part D: the closed-list value, only when the choice changed
+			}
+
+			return Task.CompletedTask;
+		});
 		return segment;
 	}
 
-	private Task ChooseMode(MusicMode mode)
+	private bool ChooseMode(MusicMode mode)
 	{
 		if (_playlist is null || _playlist.Mode == mode)
 		{
-			return Task.CompletedTask;
+			return false;
 		}
 
 		_playlist.SetMode(mode);
 		Save();
 		RenderPack();
-		return Task.CompletedTask;
+		return true;
 	}
 
 	private void Save()
@@ -629,7 +639,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	{
 		var reset = new Label { Text = AppResources.Music_Reset, AutomationId = ResetId, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Brand), HorizontalOptions = LayoutOptions.Center, Padding = new Thickness(0, 6) };
 		SemanticProperties.SetDescription(reset, AppResources.Music_Reset);
-		Taps.AddTap(reset, () => { _playlist!.Reset(); Save(); RenderPack(); return Task.CompletedTask; }); // no-tap-count: a music setting, saved at once
+		Taps.AddTap(reset, () => { _playlist!.Reset(); Save(); RenderPack(); UiUsage.Setting(UiSettings.MusicPlaylist, UiSettings.Reset); return Task.CompletedTask; }); // Slice 724 part D
 		return reset;
 	}
 
@@ -727,7 +737,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 			Content = StrokeIcon(RemovePath, 16, DinoTokens.Get(DinoTokens.Body), 2.2),
 		};
 		SemanticProperties.SetDescription(button, AppResources.Format(AppResources.Music_RemoveTrack, track.Title));
-		Taps.AddTap(button, () => RemoveOwnAsync(track)); // no-tap-count: a grown-up removes a file of their own, nothing about it is counted
+		Taps.AddTap(button, () => RemoveOwnAsync(track)); // Slice 724 part D: UiUsage.Setting(MusicOwn) is called in RemoveOwnAsync once the file is removed
 		return button;
 	}
 
@@ -762,7 +772,15 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		var tick = Tick(on);
 		SemanticProperties.SetDescription(tick, AppResources.Format(AppResources.Music_UseTrack, track.Title));
 		tick.AutomationId = TrackIdPrefix + track.Id;
-		Taps.AddTap(tick, () => ToggleTrack(track.Id, !on)); // no-tap-count: a music setting, saved at once
+		Taps.AddTap(tick, () =>
+		{
+			if (ToggleTrack(track.Id, !on))
+			{
+				UiUsage.Setting(UiSettings.MusicTrack, UiSettings.OnOff(!on)); // Slice 724 part D: never which track
+			}
+
+			return Task.CompletedTask;
+		});
 		return tick;
 	}
 
@@ -780,15 +798,16 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		return length;
 	}
 
-	private Task ToggleTrack(string id, bool on)
+	private bool ToggleTrack(string id, bool on)
 	{
-		if (_playlist!.TrySetOn(id, on))
+		bool changed = _playlist!.TrySetOn(id, on);
+		if (changed)
 		{
 			Save();
 		}
 
 		RenderPack();
-		return Task.CompletedTask;
+		return changed;
 	}
 
 	// The "repeat the same" rows: name and length with a ring to pick one.
@@ -937,19 +956,28 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		row.AutomationId = TrackIdPrefix + track.Id;
 		row.Add(Radio(picked), 0);
 		SemanticProperties.SetDescription(row, AppResources.Format(AppResources.Music_PickTrack, track.Title));
-		Taps.AddTap(row, () => PickRepeat(track.Id)); // no-tap-count: a music setting, saved at once
+		Taps.AddTap(row, () =>
+		{
+			if (PickRepeat(track.Id))
+			{
+				UiUsage.Setting(UiSettings.MusicRepeatTrack, UiSettings.Picked); // Slice 724 part D: the track is never named
+			}
+
+			return Task.CompletedTask;
+		});
 		return row;
 	}
 
-	private Task PickRepeat(string id)
+	private bool PickRepeat(string id)
 	{
-		if (_playlist!.TrySetRepeatTrack(id))
+		bool changed = _playlist!.TrySetRepeatTrack(id);
+		if (changed)
 		{
 			Save();
 			RenderPack();
 		}
 
-		return Task.CompletedTask;
+		return changed;
 	}
 
 	private static Grid Radio(bool picked)
