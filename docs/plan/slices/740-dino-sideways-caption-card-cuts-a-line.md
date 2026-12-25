@@ -23,7 +23,7 @@ In the code (`PictureTextPages.cs`, read on origin/main `4d5f34150`, not run): t
 ## Work items
 
 - [ ] 1. Reproduce it on the sideways reading page, and check whether the stacked card (a tablet held upright) does the same.
-- [x] 2. The sideways card, and the stacked card where it does the same, rest on whole lines like the upright card: at first draw and after a hand drag or fling, on Android and iOS. Windows too where line positions are known (today it gives none: Slice 706, item 3).
+- [ ] 2. The sideways card, and the stacked card where it does the same, rest on whole lines like the upright card: at first draw and after a hand drag or fling, on Android and iOS. Windows too where line positions are known (today it gives none: Slice 706, item 3).
 - [x] 3. A test of the rule in `PictureTextBookTests.cs`, and the check in `text-card-cut-lines.yaml` extended to the sideways page.
 - [ ] 4. Device check sideways on the S21, with a picture.
 

@@ -210,6 +210,19 @@ public class PictureTextBookTests
         Assert.True(height <= available + 0.01);
     }
 
+    // Finding 7: the card's padding stays on the Border, so the scrolling area has no padding of its own and is a whole number of lines; a text that fits is not taller than itself.
+    [Fact]
+    public void WholeLinesHeight_WithoutPaddingIsWholeLinesOnly()
+    {
+        Assert.Equal(9 * 31.5, PictureTextBook.WholeLinesHeight(300, Uniform(12), 31.5, 0), 3);
+    }
+
+    [Fact]
+    public void WholeLinesHeight_ShortTextIsAsTallAsItsLines()
+    {
+        Assert.Equal(3 * 31.5, PictureTextBook.WholeLinesHeight(300, Uniform(3), 31.5, 0), 3);
+    }
+
     [Fact]
     public void WholeLinesHeight_AtLeastOneLine()
     {
