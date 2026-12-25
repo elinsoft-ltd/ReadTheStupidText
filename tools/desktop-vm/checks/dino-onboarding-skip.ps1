@@ -15,11 +15,11 @@ function Get-DinoWindow {
 
 Invoke-Check -ResultFile $ResultFile -Body {
     $null = Get-InstalledPackage $PackageName   # proves the package is installed before the UI is touched
-    Wait-Until { (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingSkipStep') -or (Find-UiaVisibleById (Get-DinoWindow) 'LockChip') } 30 'FAIL neither the voice intro nor the unlocked Store shows (dino-onboarding-keys should have left the app on one of them)' | Out-Null
+    Wait-Until { (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingSkipStep') -or (Test-UnlockedCornerShown (Get-DinoWindow)) } 30 'FAIL neither the voice intro nor the unlocked Store shows (dino-onboarding-keys should have left the app on one of them)' | Out-Null
     $skip = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingSkipStep'
     $route = if ($skip) { 'Skip this step on the voice intro' } else { 'the empty shelf (no voice step): the Store, then a tap on the lock' }
     if ($skip) { Invoke-Uia $skip } else { Enter-KidsShelf }
-    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 60 "FAIL no locked shelf (the lock without its countdown chip) after $route" | Out-Null
+    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 60 "FAIL no locked shelf (the lock does not read locked) after $route" | Out-Null
     if (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingHearYourself') { throw 'FAIL "That''s you" showed after Skip this step (no clip was recorded)' }
     Start-Sleep -Seconds 1   # fixed-wait: the shelf finishes laying out before the screenshot
     Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path (Split-Path $ResultFile) 'onboarding-skip-shelf.png')

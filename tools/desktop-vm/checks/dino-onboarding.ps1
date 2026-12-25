@@ -1,6 +1,6 @@
 # after: dino-onboarding-keys
 # The way from the end of setup to a shelf with books on the Windows head (Slice 701 part A): dino-onboarding-keys leaves the app in the unlocked Store, because the shelf of a fresh install is empty. This check gets the two free
-# test books its later checks need (the package's own test store, no network), then locks the corner and lands on the kids' shelf (the lock without its countdown chip).
+# test books its later checks need (the package's own test store, no network), then locks the corner and lands on the kids' shelf (the lock reads locked).
 # A second launch is not part of this check (the flow onboarding-phone.yaml proves later launches open on the shelf).
 # Screenshot: <results>\onboarding-shelf.png (the locked shelf). The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
@@ -30,13 +30,10 @@ function Wait-Present {
     Wait-Until { Test-Present $Id } $Seconds $Failure | Out-Null
 }
 
-function Press-Focused {
-    # A button off the page has empty bounds in UIA: the keyboard focus scrolls it into view first.
+function Press-Present {
+    # A button below the fold is in the UIA tree with empty bounds (keyboard focus did not scroll it into view in the VM): its invoke pattern presses it where it is.
     param([string] $Id, [string] $Failure)
-    $button = Wait-Until { Find-UiaById (Get-DinoWindow) $Id } 30 $Failure
-    try { $button.SetFocus() } catch { Write-Verbose "$Id takes no focus" }
-    Wait-Present $Id 15 $Failure
-    Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) $Id)
+    Invoke-Uia (Wait-Until { Find-UiaById (Get-DinoWindow) $Id } 30 $Failure)
 }
 
 function Find-GridCards {
@@ -60,14 +57,15 @@ function Get-StoreBook {
     Invoke-Uia @(Find-GridCards)[$Index]
     Wait-Present 'StoreBookBack' 15 "FAIL the page of book card $($Index + 1) did not open"
     $before = Get-OnShelfCount
-    Press-Focused 'StoreRowGet' "FAIL book card $($Index + 1) has no Get button (the test store's books are free)"
-    Wait-Until { (Get-OnShelfCount) -gt $before -and -not (Test-Present 'StoreRowGet') } 45 "FAIL book card $($Index + 1) did not reach the shelf" | Out-Null
+    Press-Present 'StoreRowGet' "FAIL book card $($Index + 1) has no Get button (the test store's books are free)"
+    # The button leaves the tree once the book is on the shelf; one below the fold is never "visible", so presence is what counts.
+    Wait-Until { (Get-OnShelfCount) -gt $before -and -not (Find-UiaById (Get-DinoWindow) 'StoreRowGet') } 45 "FAIL book card $($Index + 1) did not reach the shelf" | Out-Null
     Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'StoreBookBack')
     Wait-Until { -not (Test-Present 'StoreBookBack') } 15 'FAIL the book page did not close' | Out-Null
 }
 
 function Get-FirstBooks {
-    Press-Focused 'StoreAllBooks' 'FAIL the Store is not showing (dino-onboarding-keys should have left the app in it)'
+    Press-Present 'StoreAllBooks' 'FAIL the Store is not showing (dino-onboarding-keys should have left the app in it)'
     Wait-Present 'AllBooksBack' 15 'FAIL All books did not open'
     for ($i = 0; $i -lt $BooksToGet; $i++) { Get-StoreBook $i }
     Invoke-Uia (Find-UiaVisibleById (Get-DinoWindow) 'AllBooksBack')
@@ -77,7 +75,7 @@ function Get-FirstBooks {
 function Test-LockedShelf {
     Enter-KidsShelf
     Wait-Until { Find-UiaById (Get-DinoWindow) 'GalleryTitle' } 60 'FAIL locking the corner in the Store did not land on the shelf' | Out-Null
-    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 20 'FAIL the shelf after setup is not locked (the lock without its countdown chip)' | Out-Null
+    Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 20 'FAIL the shelf after setup is not locked (the lock does not read locked)' | Out-Null
     Start-Sleep -Seconds 1   # fixed-wait: the shelf finishes laying out before the screenshot
     Save-Shot 'onboarding-shelf.png'
 }

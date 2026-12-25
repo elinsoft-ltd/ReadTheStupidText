@@ -1,7 +1,7 @@
-# order: first in the Dino list (Invoke-DesktopTest.ps1 $Apps), so it has no `# after:` header; dino-launch declares `# after: dino-onboarding-keys`. On a guest whose first run is already done it returns at once ("first run already done").
+# order: first in the Dino list (Invoke-DesktopTest.ps1 $Apps), so it has no `# after:` header; dino-onboarding declares `# after: dino-onboarding-keys`. On a guest whose first run is already done it returns at once ("first run already done").
 # The Windows keys of the first run (Slice 701 part A, boards win_O1 and win_O2). It runs FIRST in the Dino list (before dino-launch) because it needs the fresh app.
 # Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the shelf is empty, so the listen and
-# voice steps are passed over and setup ends in the Store, unlocked (the countdown chip shows). Slice 701 took the books step out; the listen and voice keys have no VM check until setup can hand over a book (Slice 701 part B).
+# voice steps are passed over and setup ends in the Store, unlocked (the rail's lock row reads unlocked). Slice 701 took the books step out; the listen and voice keys have no VM check until setup can hand over a book (Slice 701 part B).
 # Keys are real key events (keybd_event) sent to the focused window; each is proved by what the page shows.
 # Screenshots go to <results>\onboarding-wn1.png (the language page), onboarding-wn2.png (the story languages) and onboarding-store.png (the Store setup ends in). The check leaves the app in the unlocked Store: dino-onboarding.ps1 goes on from there.
 # The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
@@ -85,9 +85,9 @@ function Test-StoryLanguagesKeys {
 }
 
 function Test-SetupEndsInStore {
-    # The Store's "All books" button may lie below the fold: it only has to be there. The countdown chip says the corner is unlocked.
+    # The Store's "All books" button may lie below the fold: it only has to be there. The rail's lock row says the corner is unlocked (the Windows Store tab hides the countdown chip).
     Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 60 'FAIL Enter on the story languages did not end setup in the Store (no All books button)' | Out-Null
-    Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'LockChip' } 15 'FAIL the Store after setup is locked (no countdown chip)' | Out-Null
+    Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL the Store after setup is locked (the lock does not read unlocked)' | Out-Null
     Save-Shot 'onboarding-store.png'
 }
 
@@ -97,7 +97,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $window = { Get-AppWindows 'DinoReader.App' | Select-Object -First 1 }
     [NativeKeys]::Chord(0x1B)   # closes the Start menu the VM checkpoint was taken with
     Start-PackagedApp $pkg
-    Wait-Until $window 30 'Dino Reader window did not open' | Out-Null
+    Wait-Until $window 90 'Dino Reader window did not open' | Out-Null   # the first start after a restored checkpoint took 21 s in one VM run and about 36 s in another (2026-12-25)
     $already = Find-UiaVisibleById (& $window) 'GalleryTitle'
     if ($already) { throw "FAIL first run already done, key walk not run (the shelf shows '$($already.Current.Name)'; the first-run keys need a fresh app)" }
     Wait-Until { Find-UiaById (& $window) 'FirstRunLanguage-en' } 30 'first-run language page did not show' | Out-Null
