@@ -25,6 +25,6 @@ In runs 51826557543 and 51779516430 `simctl bootstatus` itself answered "boot fa
 
 ## Work
 
-- [ ] 1. (probe) In one dispatch run, delete the booted simulator, create and boot a fresh one and run one flow on it. Also read the five failed retries' logs and say for each whether the device was lost or the flow failed on a healthy simulator.
-- [ ] 2. For a lost device (boot fails), create and boot a fresh simulator, install the app again, then retry the flow; the flows after it use the new one.
-- [ ] 3. Show it on a runner: force the case (delete or shut down the device mid-batch) in one dispatch run and read the retry passing.
+1. [ ] (probe) In one dispatch run, delete the booted simulator, create and boot a fresh one and run one flow on it. Also read the five failed retries' logs and say for each whether the device was lost or the flow failed on a healthy simulator.
+2. [ ] For a lost device (boot fails), create and boot a fresh simulator, install the app again, then retry the flow; the flows after it use the new one.
+3. [ ] Show it on a runner: force the case (delete or shut down the device mid-batch) in one dispatch run and read the retry passing.
