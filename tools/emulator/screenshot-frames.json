@@ -141,5 +141,17 @@
   { "shot": "card-28-sideways-fling", "flow": "text-card-cut-lines", "label": "Sideways caption card after a fling (Slice 740)", "mock": "none (Slice 740 evidence)", "frame": "none" },
   { "shot": "store-story-language-home", "flow": "dino-store-story-language", "label": "Store home, Farsi stories in an English app", "mock": "2026-12-21-shop-story-language", "frame": "Home_fa" },
   { "shot": "store-story-language-all-books", "flow": "dino-store-story-language", "label": "All books with Farsi titles", "mock": "2026-12-21-shop-story-language", "frame": "All_fa" },
-  { "shot": "store-story-language-book-page", "flow": "dino-store-story-language", "label": "Book page in Farsi", "mock": "2026-12-21-shop-story-language", "frame": "Book_fa" }
+  { "shot": "store-story-language-book-page", "flow": "dino-store-story-language", "label": "Book page in Farsi", "mock": "2026-12-21-shop-story-language", "frame": "Book_fa" },
+  { "shot": "s741-1-upright-both-after", "flow": "ios-picture-swipe-back", "label": "Right swipe on the picture, upright, picture and text: one page back (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-2-upright-picture-before", "flow": "ios-picture-swipe-back", "label": "Upright, picture only, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-2-upright-picture-after", "flow": "ios-picture-swipe-back", "label": "Upright, picture only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-3-upright-text-before", "flow": "ios-picture-swipe-back", "label": "Upright, text only, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-3-upright-text-after", "flow": "ios-picture-swipe-back", "label": "Upright, text only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-4-sideways-both-before", "flow": "ios-picture-swipe-back", "label": "Sideways, picture and text, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-4-sideways-both-after", "flow": "ios-picture-swipe-back", "label": "Sideways, picture and text, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-5-sideways-picture-before", "flow": "ios-picture-swipe-back", "label": "Sideways, picture only, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-5-sideways-picture-after", "flow": "ios-picture-swipe-back", "label": "Sideways, picture only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-6-sideways-text-before", "flow": "ios-picture-swipe-back", "label": "Sideways, text only, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-6-sideways-text-after", "flow": "ios-picture-swipe-back", "label": "Sideways, text only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-8-edge-after", "flow": "ios-picture-swipe-back", "label": "After a swipe from the screen edge (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" }
 ]
