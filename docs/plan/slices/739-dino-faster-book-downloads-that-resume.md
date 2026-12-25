@@ -1,0 +1,75 @@
+### Slice 739 — Dino: book downloads are not held back by the store page, and carry on after a dropped connection
+**Product:** Dino
+
+*Planned (new 2026-12-25, owner ask). **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
+
+**Untried:** that the redraws are the cause of the slow Android download. It is read from the code and fits the usage counts, but was not profiled on a phone; A1 settles it. Whether parallel ranges help on slow or filtered networks (part C).
+
+**Analytics:** `store_download_time`, detail `<stage>:<duration bucket>` (stage `purchase_check`, `book_fetch`, `book_import`, `audio_fetch`, `audio_unpack`; the buckets are the ones `wait_shown` uses): where the time of a store download goes. `store_download_resume`, detail `<file>:<outcome>` (file `book`, `audio`; outcome `resumed`, `restarted`, `gave_up`): how often a dropped download carries on. Names are the builder's to adjust to the closed lists.
+
+**Touches:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StoreCardView.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreBodyReader.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadRun.cs` (under 20 lines), `src/Dino/DinoReader.Core/ResumableDownload.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (over 20 lines), `worker/events/dino.ts`, `worker/events/lists.ts` and their test (under 20 lines each), `docs/analytics/events.md` (under 20 lines)
+
+## Why
+
+The owner downloaded a book in English and Farsi on a 1 gigabit line (2026-12-25) and it took 10 to 20 seconds, while Google Play updated the app almost at once. The owner then asked for downloads that also work well on a slow or flimsy connection, for example in Afghanistan or Iran, or on mobile data.
+
+Read in Ninjalog (`dino_usage`, `audio_pack_download` `started` to `done` by `sinceLaunch`, whole seconds only), 2026-12-11 to 2026-12-25:
+
+| Where | Time per audio pack |
+| --- | --- |
+| UK Android phone, book page in the store, 1.149.16, 2026-12-25 (the likely owner test) | 5 s Farsi, 5 s English; about 19 s from the tap to the finished book |
+| The same book and pack versions, UK iPhone, 1.149.1, 2026-12-24 | 0 s and 1 s |
+| UK Android phones, packs fetched while the shelf shows (43 packs) | about 0.4 s on average |
+
+Different books have different sizes, and other store downloads on Android were faster (often 1 to 3 s), so the counts point at the store page but do not prove it.
+
+Read in the code on `origin/main` (4835fa6):
+
+- **Redraws.** `StoreClient.CopyCappedAsync` reports progress after every read. `StoreRow.SetProgress` raises four property changes each time, also when the shown percentage is the same. `StorePage.BookPage.cs` `OnBookRowChanged` then queues `RefreshBookPage`, which works out the whole button plan and walks the page with `DinoFonts.ApplyBoldTree`. `StoreCardView.OnRowChanged` queues a card redraw that builds a new label. The shelf's own path (`PackRepair` `OnBytes`) tells its listeners only when the percentage moves.
+- **Main thread.** `StoreBodyReader.CopyAsync` awaits without `ConfigureAwait(false)`, so a download started from the page carries on reading on the main thread, behind those redraws. `AudioPackStore.Unpack` is synchronous on the caller's thread.
+- **One after another.** The book package, then each audio pack (`InstallPacksAsync`).
+- **Nothing resumes.** `RunDownloadAsync` and `InstallCoreAsync` write to a new random `.part` name and delete it in `finally`. A dropped connection fails the download, and Try again starts from zero. The first-books prefetch deletes leftovers for the same reason (`DeleteLeftoverParts`).
+- **The server is ready.** The Worker answers `Range`, `If-Range` and `ETag` for paid books (`worker/downloads.ts` `serveObject`) and passes them to the CDN for free ones (`worker/stories.ts` `readThroughCdn`). `MusicPackFetcher` already resumes music tracks with `Range`.
+
+Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, audio about 3 to 12 MB per language.
+
+## Decisions (by the planning session, 2026-12-25)
+
+1. Fix the redraws first and measure, before anything that opens more connections.
+2. Resuming matters more than parallel chunks on a flimsy connection: it keeps what already arrived. Parallel chunks (part C) are tried only with numbers, because they do not help when the line itself is the limit.
+3. A resumed file is used only when it is still the same file: `If-Range` with the stored `ETag`, and a matching total length. Anything else starts clean from zero. A file of another version or picture size is never continued.
+4. The grown-up's own Cancel deletes the part file, as today. Only a dropped connection, a stall or a killed app keeps it.
+5. Android, iOS and Windows share this code, so all three change together. The app's download addresses and the Worker's paid check do not change.
+
+## Work items
+
+### Part A: the store page no longer slows the download
+
+- [ ] A1. Measure first: on an Android phone, a Release build, one book in two languages from the book page, with the five stage times in the log; then the same with progress reporting off. Write both here. If they do not differ, stop part A and write what the time is spent on instead.
+- [ ] A2. Progress reaches the row only when the whole percentage changes (the rule in `DinoReader.Core`, with a test that feeds thousands of small reads and counts at most 101 reports).
+- [ ] A3. A progress step updates only the ring, the percentage and its spoken description, on the book page and on the card. The full `RefreshBookPage` runs only when the row's state changes.
+- [ ] A4. Reading, writing to disk, importing and unpacking run off the main thread; only the progress and the final state come back to it.
+- [ ] A5. The `store_download_time` count, its Worker rule and test, and its line in `events.md` (and the privacy page and `STORE.md` if the rules there ask for it). The Worker rule is live before an app version sends it.
+- [ ] A6. Repeat A1's measurement and write it here.
+
+### Part B: a dropped download carries on
+
+- [ ] B1. The smallest end-to-end step: a book package whose connection drops half-way continues from the bytes on disk. A fixed part name per book, version and size, the `ETag` kept beside it, `Range` with `If-Range`; 206 appends, 200 starts again, 416 or a wrong length deletes and starts again. Tests with a fake server for each answer.
+- [ ] B2. The same for audio packs. The length check against the listing and the unzip check stay the last word.
+- [ ] B3. A drop or stall is retried by itself a few times with growing waits before the row shows Try again; coming back online retries at once. The bar keeps its place instead of going back to zero. A refusal (402, 403, 404) is never retried here (`PurchaseLagRetry` keeps its own rule).
+- [ ] B4. Try again, and the next start of the app, continue from what is on disk. `DeleteLeftoverParts` keeps a part that can be continued; parts of old versions, and parts older than 7 days, are deleted.
+- [ ] B5. The slow-link switch still works: when the quick package replaces the standard one, the standard part is dropped and never read as quick bytes.
+- [ ] B6. The `store_download_resume` count, as A5.
+
+### Part C: more than one connection (only if the numbers say so)
+
+- [ ] C1. After part A, compare one connection with the book and its audio side by side, and with one file in 2 and 4 ranges: on normal Wi-Fi, on a slow link, and on a link with long delay and lost packets. Write the times here.
+- [ ] C2. Build only what is clearly faster on the weak links and no slower on Wi-Fi; otherwise write "not worth it" with the numbers and close the part. Side by side needs the audio store's one-at-a-time gate changed, and the book must still count as downloaded when an audio pack fails.
+
+## Verification
+
+- `node .github/scripts/test-map.mjs run`.
+- Part A: the owner's case (one book, English and Farsi, book page, fast Wi-Fi, Android) before and after, in A1 and A6. Target: each audio pack about as fast as when it is fetched from the shelf.
+- Part B, on the Android emulator and the iPhone simulator: turn the connection off half-way through a book and through an audio pack, turn it on again, and see the download finish without the bar going back to zero; the Worker's answer is 206. The same after killing the app. Once with a free book and once with a paid one.
+- The flow `high-res-limited-then-wifi` still passes. No flow on `main` covers the first book's slow-link switch any more (`first-book-slow-link` is gone), so B5 needs a unit test.
+- After release: `store_download_time` and `store_download_resume` by country, with Iran and Afghanistan looked at on their own.

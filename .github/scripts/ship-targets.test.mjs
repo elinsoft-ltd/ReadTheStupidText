@@ -484,15 +484,17 @@ for (const [file, startsWorkflow] of Object.entries(LIST_WORKFLOWS)) {
     });
 }
 
-test('a ship-targets.mjs change picks the self-test group that runs test-test-targets.ps1, and tools-selftests starts for it (Slice 734 part C)', () => {
-    const file = '.github/scripts/ship-targets.mjs';
-    const list = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude/test-map.json', import.meta.url)), 'utf8')).groups;
-    const picked = pickGroups([file]).groups.map((entry) => entry.group).filter((group) => group.startsWith('tools-selftests-'));
-    // pwsh only on the PC (Slice 726 A2); on GitHub a picked self-test group starts both shells.
-    assert.deepEqual(picked, ['tools-selftests-root-pwsh']);
-    assert.match(list[picked[0]].command, /-Only test-test-targets\b/);
-    assert.ok(pushRuns(readPullRequestPaths('tools-selftests.yml'), file));
-});
+// Slice 704 part D: the same for the test list and its picker, which tools/test-targets.ps1 reads and runs too.
+for (const file of ['.github/scripts/ship-targets.mjs', '.github/scripts/test-map.mjs', '.claude/test-map.json']) {
+    test(`a change of only ${file} picks the self-test group that runs test-test-targets.ps1, and tools-selftests starts for it (Slice 734 part C)`, () => {
+        const list = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude/test-map.json', import.meta.url)), 'utf8')).groups;
+        const picked = pickGroups([file]).groups.map((entry) => entry.group).filter((group) => group.startsWith('tools-selftests-'));
+        // pwsh only on the PC (Slice 726 A2); on GitHub a picked self-test group starts both shells.
+        assert.deepEqual(picked, ['tools-selftests-root-pwsh']);
+        assert.match(list[picked[0]].command, /-Only test-test-targets\b/);
+        assert.ok(pushRuns(readPullRequestPaths('tools-selftests.yml'), file));
+    });
+}
 
 // Slice 507: the RTST workflows that no push or pull request starts any more. The parity tests below skip them; this one pins it.
 const RTST_HAND_RUN_ONLY = ['windows.yml', 'android.yml', 'ios.yml', 'release-rtst.yml'];

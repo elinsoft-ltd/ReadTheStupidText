@@ -205,6 +205,7 @@
     { "path": ".github/scripts/ios-no-runner.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "a runner, workflow or CI script: only the node tests that read it, not the app suites (owner, 2026-12-22; Slice 707 C1)" },
     { "path": ".github/scripts/ios-no-runner.test.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "a runner, workflow or CI script: only the node tests that read it, not the app suites (owner, 2026-12-22; Slice 707 C1)" },
     { "path": ".github/scripts/ship-targets.mjs", "run": ["scripts-node", "scripts-node-owner", "tools-selftests-root-pwsh"], "why": "only the tests that read it, not the app suites (Slice 707 C1); tools/test-targets.ps1 runs it, so its self-test in the root group does too (Slice 734 part C)" },
+    { "path": ".github/scripts/test-map.mjs", "run": ["scripts-node", "scripts-node-owner", "tools-selftests-root-pwsh"], "why": "tools/test-targets.ps1 runs its `pick`, so the self-test of that script in the root group does too (Slice 704 part D)" },
     { "path": ".github/scripts/retry.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "retry.test.mjs runs it with fake commands; every Mac workflow calls it (Slice 733 B2)" },
     { "path": ".github/scripts/changed-since-pass*.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "changed-since-pass.test.mjs runs it; the three Dino app builds call it (Slice 734 B)" },
     { "path": ".github/scripts/mac-preflight*.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "mac-preflight.test.mjs runs it with a fake fetch; the preflight job of every Mac workflow calls it (Slice 733 D1)" },
@@ -212,6 +213,7 @@
     { "path": ".github/actions/dino-content/**", "run": ["scripts-node", "scripts-node-owner"] },
 
     { "path": ".claude/**", "none": true, "why": "Claude config (agents, settings, merge gate) reaches no test; site-checks ignores .claude" },
+    { "path": ".claude/test-map.json", "run": ["tools-selftests-root-pwsh"], "why": "tools/test-test-targets.ps1 in the root group expects the commands this list gives (Slice 704 part D)" },
     { "path": ".claude/store-writes.json", "run": ["scripts-node", "scripts-node-owner"] },
     { "path": ".claude/skills/**", "run": ["tools-node"] },
     { "path": ".claude/skills/*/SKILL.md", "run": ["skill-size"], "why": "only tests/skill-size.test.mjs reads a SKILL.md (Slice 707 B3)" },
