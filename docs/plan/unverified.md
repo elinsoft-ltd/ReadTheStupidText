@@ -47,6 +47,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 740: Dino: the caption card on the sideways reading page shows half a line ([slice](slices/740-dino-sideways-caption-card-cuts-a-line.md))
+- [cloud] iPhone simulator: the sideways card ends on a whole line at first draw, and after a drag or fling (a scripted drag there is untried).
+- [phone] The stacked card (800x1280 dp) after the fix: it has not been looked at.
+- [session] Windows: it gives no line positions, so these cards are sized from the estimated line height only and stay where the hand leaves them; look at the sideways, stacked and split-preview cards there.
+
+### Slice 737: Dino: the privacy page the stores link matches the app's, and stays matched ([slice](slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md))
+- [cloud] The live page after the deploy (item 5).
+- [cloud] A run of `privacy-in-step.yml` on GitHub.
+
 ### Slice 723: Dino: the test sound packs carry the app's reader version ([slice](slices/723-dino-test-sound-packs-carry-the-reader-version.md))
 - [phone] The five flows under Verification were not run on the S21 (emulator only).
 - [phone] The other flows that use `install-audio-pack` were not run.
@@ -85,7 +94,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The locked "Kilitli" label at 411 dp after the fix.
 - [session] The offline subscription banner date on a device after a language change.
 
-### Slice 701: Dino: onboarding redesign (parts A, C) ([slice](slices/701-dino-onboarding-redesign.md))
+### Slice 701: Dino: onboarding redesign (parts A, B, C) ([slice](slices/701-dino-onboarding-redesign.md))
 - [phone] `notify-ask-blocked-unlock` on Android: never started (three runs had no time left, the fourth could not install on a freshly booted emulator). `notify-ask-blocked-onboarding` and `notify-ask-unlock` passed separately.
 - [session] The notifications page on a 375x667 phone in the longest language.
 - [phone] The notifications page with large text.
@@ -100,7 +109,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Language names at 360 dp width (S21).
 - [phone] Tiles dimmed once 2 more languages are picked (S21 or emulator screenshot).
 - [session] Windows: a story language stays picked after Space (the VM check only presses it), read from the tile's state by a Windows VM check.
-- [session] Windows: keys on the listen and voice pages have no VM check until part B.
+- [session] Part B, iOS: the look of the listen page and its language flags. Run 51795126523 took no screenshot of it: the flow's two listen shots run only when `OnboardingLanguage-zh` is visible, and that block was skipped; why is not checked.
+- [session] Part B, iOS and Windows: the sentence marker's timing against the voice, by eye.
+- [phone] Part B: the listen page in Farsi or Arabic and in Chinese, Japanese or Korean (S21 or emulator screenshots).
+- [phone] Part B: rotation and a text size change in place on the listen page.
+- [session] Part B, Windows: a real recording on the voice step and the Record screen (the VM has no microphone).
+- [session] Part B, Windows: the listen page's read is not heard (the VM has no sound).
 
 ### Slice 719: Dino: the small review findings left open since Slice 704 ([slice](slices/719-dino-small-review-findings-since-704.md))
 - [session] iOS: the `build` job passed on 422c57054 (run 51724506256, 2026-12-25); it was still not run on a device.
@@ -1456,9 +1470,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] Part D: the probe URLs (the Java `aka.ms` redirect, Homebrew's formula JSON) answer HEAD from a GitHub Linux runner (they answered 200 from the owner's PC on 2026-12-25, not yet from a runner).
 - [cloud] Part E: a rerun of a failed `preflight` job bringing the Mac job with it, on a real run.
 - [cloud] Part E: `pr-gate` reading the job of a failed check run (`actions/jobs/<check run id>`) on a real pull request.
+- [cloud] Part C: a setup step hitting its time limit on a real Mac.
+- [cloud] Part C: the outside-cause failure after 3 failed tries of checkout or .NET.
+- [cloud] Part C: the Node fallback (the image has Node 24, the job asks 26, so it cannot succeed today).
+- [cloud] Part C: `store-screenshots` has not run with these steps.
 
 ### Slice 633: Small tooling and cleanup follow-ups ([slice](slices/633-small-tooling-and-cleanup-followups.md))
 - [session] Item 18: a fourth attempt started by `rerun-no-runner.yml`, and a release run under the new condition; not seen on GitHub.
+- [session] Items 10, 11, 12: the desktop VM runs (`Invoke-DesktopTest.ps1 -Check dino-launch`, `dino-keyboard`, `dino-open-book`) were not done; item 12 has no self-test.
+- [session] Item 17: not yet three runs with every job under 8 minutes (run 51792545785 selftests-slow (powershell) took 8m51s; run 51795193579 was all under 8 min).
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 ([slice](slices/707-test-picker-copy-after-claudeskills-564.md))
 - [cloud] Part C: a pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.

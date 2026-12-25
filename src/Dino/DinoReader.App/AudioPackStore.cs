@@ -36,6 +36,9 @@ public static class CancelledAudioLanguages
 public interface IAudioPackFetcher
 {
 	Task FetchAsync(string url, string toPath, IProgress<long> bytesSoFar, CancellationToken cancel);
+
+	/// <summary>Slice 739 B2: the same fetch that carries on from the bytes of an earlier part and tells <paramref name="tally"/> what it did; a fetcher that cannot resume just fetches.</summary>
+	Task FetchAsync(string url, string toPath, IProgress<long> bytesSoFar, ResumeTally tally, CancellationToken cancel) => FetchAsync(url, toPath, bytesSoFar, cancel);
 }
 
 /// <summary>The server has no such pack version, so retrying will not help.</summary>
@@ -488,7 +491,7 @@ public sealed partial class AudioPackStore
 	{
 		RecoverInterruptedSwaps();
 		int removed = 0;
-		removed += DeleteMatching(_partFolder, file: true, PartExtension);
+		removed += DeleteUnusableParts();
 		if (Directory.Exists(_root))
 		{
 			foreach (string book in Directory.EnumerateDirectories(_root))
@@ -685,7 +688,7 @@ public sealed partial class AudioPackStore
 	/// optional, so the caller's book is never failed or rolled back for it. <paramref name="bytes"/> reports the zip's bytes as they arrive.
 	/// <paramref name="fits"/> (Slice 720 D3) judges the pack's manifest before anything is installed: false throws the pack away (<see cref="PackInstall.NotFitting"/>).
 	/// </summary>
-	public async Task<PackInstall> InstallAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher = null, bool replaceSameVersion = false, CancellationToken? gateCancel = null, Func<PremadeAudio, bool>? fits = null, Action<StoreDownloadStage, TimeSpan>? counted = null)
+	public async Task<PackInstall> InstallAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher = null, bool replaceSameVersion = false, CancellationToken? gateCancel = null, Func<PremadeAudio, bool>? fits = null, Action<StoreDownloadStage, TimeSpan>? counted = null, Action<ResumeOutcome>? resumeCounted = null)
 	{
 		if (!IsSafe(bookId, language))
 		{
@@ -731,7 +734,7 @@ public sealed partial class AudioPackStore
 		try
 		{
 			_lastFailure.TryRemove(Key(bookId, language), out _);
-			return await InstallGuardedAsync(bookId, language, pack, arriving, cancel, fetcher ?? _fetcher, replaceSameVersion, fits, counted);
+			return await InstallGuardedAsync(bookId, language, pack, arriving, cancel, fetcher ?? _fetcher, replaceSameVersion, fits, counted, resumeCounted);
 		}
 		finally
 		{
@@ -740,7 +743,7 @@ public sealed partial class AudioPackStore
 	}
 
 	// Audio never fails a book: whatever goes wrong here (a disk error, a bad address) is a failed install, never an exception for the caller. Only the caller's own cancel is passed on as Cancelled.
-	private async Task<PackInstall> InstallGuardedAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted)
+	private async Task<PackInstall> InstallGuardedAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted, Action<ResumeOutcome>? resumeCounted = null)
 	{
 		try
 		{
@@ -751,7 +754,7 @@ public sealed partial class AudioPackStore
 				return PackInstall.AlreadyInstalled;
 			}
 
-			return await InstallCoreAsync(bookId, language, pack, bytes, cancel, fetcher, replaceSameVersion, fits, counted);
+			return await InstallCoreAsync(bookId, language, pack, bytes, cancel, fetcher, replaceSameVersion, fits, counted, resumeCounted);
 		}
 		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
 		{
@@ -893,10 +896,11 @@ public sealed partial class AudioPackStore
 		}
 	}
 
-	private async Task<PackInstall> InstallCoreAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted)
+	private async Task<PackInstall> InstallCoreAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted, Action<ResumeOutcome>? resumeCounted = null)
 	{
 		string label = $"pack {bookId}/{language} v{pack.Version}";
-		string part = Path.Combine(_partFolder, $"{bookId.ToLowerInvariant()}-{language}-v{pack.Version}-{Guid.NewGuid():N}{PartExtension}");
+		string part = Path.Combine(_partFolder, PartFiles.PackPart(bookId, language, pack.Version)); // Slice 739 B2: a fixed name, so a dropped download carries on
+		bool keepPart = false; // only a drop or a stall keeps it; a cancel, a wrong length, a bad zip and a finished install delete it
 		string tmp = FolderOf(bookId, language, pack.Version) + TmpExtension;
 #if DEBUG
 		bool forced = false;
@@ -904,6 +908,7 @@ public sealed partial class AudioPackStore
 		try
 		{
 			Directory.CreateDirectory(_partFolder);
+			DeleteOtherVersionParts(bookId, language, pack.Version);
 			Report(bookId, language, AudioPackUsage.PackStarted, pack.Version);
 #if DEBUG
 			PackFailureInjection forcedNow = ForcedFailure; // read once: the hook can switch it from another thread
@@ -914,7 +919,7 @@ public sealed partial class AudioPackStore
 				fetcher = new FailingAudioPackFetcher(fetcher, forcedNow);
 			}
 #endif
-			await StoreDownloadStages.TimeAsync(StoreDownloadStage.AudioFetch, () => fetcher.FetchAsync(pack.Url, part, bytes ?? new Progress<long>(), cancel), (stage, elapsed) => StoreTimeLog.Stage(stage, elapsed, counted));
+			await StoreDownloadStages.TimeAsync(StoreDownloadStage.AudioFetch, () => fetcher.FetchAsync(pack.Url, part, bytes ?? new Progress<long>(), new ResumeTally(resumeCounted), cancel), (stage, elapsed) => StoreTimeLog.Stage(stage, elapsed, counted));
 			long length = new FileInfo(part).Length;
 			if (pack.Bytes is { } listed && listed != length)
 			{
@@ -953,13 +958,19 @@ public sealed partial class AudioPackStore
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException || !cancel.IsCancellationRequested)
 		{
+			keepPart = ResumeRetry.IsDrop(ex, false); // Slice 739 B2
 			_log($"{label}: failed, the book is kept without it ({FailureDetail(ex, pack.Url)})");
 			Report(bookId, language, AudioPackUsage.PackFailed(KindOf(ex)), pack.Version);
 			return PackInstall.Failed;
 		}
 		finally
 		{
-			DeleteFile(part);
+			if (!keepPart || !File.Exists(ResumableDownload.MetaPathOf(part))) // a part with no sidecar can never be continued
+			{
+				DeleteFile(part);
+				DeleteFile(ResumableDownload.MetaPathOf(part));
+			}
+
 			DeleteFolder(tmp);
 #if DEBUG
 			if (forced) // only an attempt with a forced failure logs this, so a normal install writes no probe line
@@ -1129,6 +1140,40 @@ public sealed partial class AudioPackStore
 	private string FolderOf(string bookId, string language, int version) => Path.Combine(BookFolder(bookId), $"{language}-v{version}");
 
 	private static bool IsSafe(string bookId, string language) => SafeName.IsMatch(bookId) && SafeName.IsMatch(language);
+
+	// Slice 739 B4: a part that can still be continued survives the start; old ones, those of an installed or older version and those over 7 days go.
+	private int DeleteUnusableParts()
+	{
+		if (!Directory.Exists(_partFolder))
+		{
+			return 0;
+		}
+
+		int removed = 0;
+		foreach (string path in Directory.EnumerateFiles(_partFolder).Where(p => p.EndsWith(PartExtension, StringComparison.OrdinalIgnoreCase) || p.EndsWith(PartExtension + ResumableDownload.MetaExtension, StringComparison.OrdinalIgnoreCase)))
+		{
+			TimeSpan age = DateTime.UtcNow - File.GetLastWriteTimeUtc(path);
+			if (PartFiles.JudgePackPart(Path.GetFileName(path), age, InstalledVersion) == PartVerdict.Delete)
+			{
+				DeleteFile(path);
+				removed++;
+			}
+		}
+
+		return removed;
+	}
+
+	// Slice 739 B4: a part of another version of this pack can never be continued.
+	private void DeleteOtherVersionParts(string bookId, string language, int version)
+	{
+		foreach (string path in Directory.EnumerateFiles(_partFolder).ToList())
+		{
+			if (PartFiles.PackPartOf(Path.GetFileName(path)) is { } other && other.Language == language && string.Equals(other.Book, bookId, StringComparison.OrdinalIgnoreCase) && other.Version != version)
+			{
+				DeleteFile(path);
+			}
+		}
+	}
 
 	private static int DeleteMatching(string folder, bool file, string extension)
 	{
