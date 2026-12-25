@@ -135,6 +135,32 @@ export function missingListed(dir, scanned) {
     return missing;
 }
 
+/**
+ * Slice 633 item 19 (b): a book some of whose listed files were never pulled (a pull with --include) and whose files on disk all match the list is not touched by the push, so it
+ * is taken out of `scanned` (its list is not rebuilt and the missing files are not asked for). A listed file the pull placed and that is gone now is a deletion: the book stays and
+ * `missingListed` refuses it. Returns the names of the books left alone.
+ */
+export function leaveUnpulledBooks(dir, scanned) {
+    const placed = placedOf(dir, 'update');
+    const left = [];
+    for (const [book, files] of scanned) {
+        const listed = listOf(dir, book);
+        const onDisk = new Set(files.map((f) => f.rel));
+        const absent = listed.filter((entry) => !onDisk.has(entry.path));
+        if (absent.length === 0 || absent.some((entry) => placed.get(`${book}/${entry.path}`) !== undefined)) continue;
+        if (!binaryMatchesList(files, listed)) continue;
+        left.push(book);
+    }
+    for (const book of left) scanned.delete(book);
+    return left;
+}
+
+/** True when every binary file on disk is listed with the bytes it has now (nothing new, nothing edited). */
+function binaryMatchesList(files, listed) {
+    const sha = new Map(listed.map((entry) => [entry.path, entry.sha256]));
+    return files.every(({ rel, file }) => isTextPath(rel) || sha.get(rel) === sha256Hex(readFileSync(file)));
+}
+
 /** Hashes every binary file: `{ path: 'content/dino/<book>/<rest>', sha256, size, source: { file } }`. */
 export function hashBinaries(scanned, write) {
     const all = [...scanned].flatMap(([book, files]) => files.map((f) => ({ ...f, book })));
@@ -191,12 +217,24 @@ function stageBooks(dir, books, skipped) {
 }
 
 /**
+ * Slice 633 item 19 (a, c): the branch the clone is on when it holds commits its remote branch lacks (a merge made by hand, with no pending-push record), else null. A branch never
+ * pushed is compared with origin/main. Such a branch is pushed as it is, and a change made on top of it is committed on it, never on a new branch.
+ */
+function aheadBranch(dir) {
+    if (!gitSucceeds(dir, ['symbolic-ref', '-q', 'HEAD'])) return null;
+    const branch = gitOut(dir, ['symbolic-ref', '--short', 'HEAD']);
+    if (PROTECTED_BRANCHES.has(branch)) return null;
+    const base = [`origin/${branch}`, 'origin/main'].find((ref) => gitSucceeds(dir, ['rev-parse', '-q', '--verify', `refs/remotes/${ref}`]));
+    return base && Number(gitOut(dir, ['rev-list', '--count', `${base}..HEAD`])) > 0 ? branch : null;
+}
+
+/**
  * Commits `books` (and any book folder deleted from the disk) on a new branch of the clone and pushes it. When an earlier
  * push left a branch unfinished (HEAD on a branch other than the lock's commit) it commits on that branch and pushes it
  * again. Returns `{ commit, branch }`; null when nothing changed and nothing was left unfinished.
  */
 export function commitAndPush(dir, books, branch, message, { skipped = [] } = {}) {
-    const resumed = unfinishedBranch(dir);
+    const resumed = unfinishedBranch(dir) ?? aheadBranch(dir);
     assertNotProtected(resumed ?? branch);
     stageBooks(dir, books, skipped);
     const staged = !gitSucceeds(dir, ['diff', '--cached', '--quiet']);
@@ -222,6 +260,8 @@ export async function runPush(options, deps = {}, write) {
     if (skipped.length > 0) console.log(`skipped ${skipped.length} scratch or non-book entries (never uploaded or committed): ${skipped.slice(0, MAX_SHOWN).join(', ')}${skipped.length > MAX_SHOWN ? ', ...' : ''}`);
     assertKnownBinaryTypes(scanned, listedPaths(dir, scanned));
     assertNotStale(dir, scanned);
+    const left = leaveUnpulledBooks(dir, scanned);
+    if (left.length > 0) console.log(`left alone ${left.length} books with listed files that were never pulled and nothing changed: ${left.slice(0, MAX_SHOWN).join(', ')}${left.length > MAX_SHOWN ? ', ...' : ''}`);
     const missing = missingListed(dir, scanned);
     if (missing.length > 0) {
         throw new Error(`${missing.length} listed files are missing on disk, so nothing was pushed (pull the whole folder; to drop a file on purpose, delete it and its entry in files.json): ${missing.slice(0, MAX_SHOWN).join(', ')}${missing.length > MAX_SHOWN ? ', ...' : ''}`);
