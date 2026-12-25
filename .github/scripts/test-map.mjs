@@ -438,12 +438,19 @@ export function pickerCommand(def, os, which) {
   return def[key] ?? (which === 'all' ? null : def.picker);
 }
 
+// A held temp folder refuses a new folder in it and the removal of one (Slice 593): the first is tried again, the second
+// never replaces a run's result.
+const makeTmpDir = () => mkdtempSync(join(tmpdir(), 'test-map-'));
+function removeTmpDir(dir) {
+  try { retryWhileHeld(() => rmSync(dir, { recursive: true, force: true })); } catch { /* left in the temp folder */ }
+}
+
 export function testFiles(opts, list, result, files) {
   const auto = result.groups.filter((g) => !g.manual);
   const pickers = auto.filter((g) => g.kind === 'picker');
   const others = auto.filter((g) => g.kind !== 'picker').map((g) => g.group);
   if (others.length) throw new Error(`pick --tests: group(s) ${others.join(', ')} have no picker command, so their test files cannot be listed; run them with \`run\``);
-  const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
+  const tmpDir = retryWhileHeld(makeTmpDir);
   const collect = (which) => pickers.flatMap((g) => {
     const cmd = pickerCommand(list.groups[g.group], opts.os, which);
     return cmd ? pickerLines(opts.root, cmd, files, opts.base, tmpDir) : [];
@@ -455,7 +462,7 @@ export function testFiles(opts, list, result, files) {
     if (opts.os === 'windows' && !real.length && pickers.length) return [...new Set(collect('all'))];
     return [...new Set(real)];
   } finally {
-    rmSync(tmpDir, { recursive: true, force: true });
+    removeTmpDir(tmpDir);
   }
 }
 
@@ -1414,34 +1421,58 @@ function parseHolder(text) {
   try { return JSON.parse(text); } catch { return { pid: 0, started: 'unknown' }; }
 }
 
+// ---- a held folder or file (Slice 593) ----
+// Windows can refuse a rename, a link or a read for minutes while another program holds the lock's folder or a file in it.
+// That says nothing about who has the lock: such an error is never read as "free", "stale" or "taken".
+const isHeld = (error) => HELD_CODES.includes(error.code);
+
+// One temp name per process and use, so tries that fail for minutes leave at most one file each.
+const OWN_ID = `${process.pid}-${randomUUID()}`;
+const ownTmp = (file, use) => `${file}.tmp-${use}-${OWN_ID}`;
+
+// This process's own files that could not be deleted yet. A left-behind ticket is no longer in the line for this process.
+const leftBehind = new Set();
+const isLeftBehind = (path) => [...leftBehind].some((left) => basename(left) === basename(path));
+
+function removeOwn(path) {
+  try { rmSync(path, { force: true }); leftBehind.delete(path); } catch { leftBehind.add(path); }
+}
+
+function sweepOwn() {
+  for (const path of [...leftBehind]) {
+    try { retryWhileHeld(() => rmSync(path, { force: true })); leftBehind.delete(path); } catch { /* tried again at the next sweep */ }
+  }
+}
+
 // Writes the lock content to a temp file, then hard-links it to the lock path: the link is atomic, so the lock never exists
 // half-written. Returns true when taken, false when the lock exists (EEXIST).
 function tryCreateLock(file, content) {
-  const tmp = uniqueSibling(file, 'tmp');
-  writeFileSync(tmp, content);
+  const tmp = ownTmp(file, 'lock');
   try {
+    writeFileSync(tmp, content);
     linkSync(tmp, file);
     return true;
   } catch (error) {
     if (error.code === 'EEXIST') return false;
     throw error;
   } finally {
-    rmSync(tmp, { force: true });
+    removeOwn(tmp);
   }
 }
 
 // Moves the stale lock aside in one atomic rename, so only one of two racing runs takes it over. Returns null when the file
 // moved was the stale content read (the caller retries the acquire); else the file moved was a newer lock: it is linked back
-// (when that fails someone holds a newer one still) and its holder is returned.
+// (when that fails someone holds a newer one still) and its holder is returned. A rename refused because the file is held
+// throws: nothing was moved.
 function takeStaleLock(file, staleText) {
   const aside = uniqueSibling(file, 'stale');
-  try { renameSync(file, aside); } catch { return null; }
-  let movedText = '';
-  try { movedText = readFileSync(aside, 'utf8'); } catch { /* gone */ }
-  if (movedText === staleText) { rmSync(aside, { force: true }); return null; }
-  try { linkSync(aside, file); } catch { /* another run already holds a new lock */ }
-  rmSync(aside, { force: true });
-  return parseHolder(movedText);
+  try { renameSync(file, aside); } catch (error) { if (isHeld(error)) throw error; return null; }
+  let movedText = null; // null: could not be read, so never taken for the stale one
+  try { movedText = retryWhileHeld(() => readFileSync(aside, 'utf8')); } catch { /* gone or held */ }
+  if (movedText === staleText) { removeOwn(aside); return null; }
+  try { retryWhileHeld(() => linkSync(aside, file)); } catch { /* another run already holds a new lock */ }
+  removeOwn(aside);
+  return parseHolder(movedText) ?? { pid: 0, started: 'unknown' };
 }
 
 // A lock this process holds already gets what it is held for now. One held open by another program keeps the old text.
@@ -1449,45 +1480,59 @@ function renewLock(file, content) {
   try {
     writeAtomic(file, content);
   } catch (error) {
-    if (!HELD_CODES.includes(error.code)) throw error;
+    removeOwn(`${file}.${process.pid}.tmp`); // writeAtomic's own delete may have been refused too
+    if (!isHeld(error)) throw error;
   }
 }
 
 // Takes the host-wide lock without waiting; returns null when taken, else the live holder (a stale lock is replaced).
 // The lock holds the pid, the process start time and `info` (the worktree and what runs); startOf and probe are test seams.
+// A lock another program holds open cannot be judged: it is not taken, and the holder returned (pid 0) carries the error.
 export function acquireLock(file = lockPath(), pid = process.pid, startOf = processStartTime, info = {}, probe = {}) {
   const content = JSON.stringify({ pid, started: new Date().toISOString(), processStart: startOf(pid), ...info });
+  let heldError = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (tryCreateLock(file, content)) return null;
     let staleText = '';
     let holder = null;
-    try { staleText = readFileSync(file, 'utf8'); holder = JSON.parse(staleText); } catch { /* unreadable: treated as stale */ }
+    try {
+      staleText = readFileSync(file, 'utf8');
+      holder = JSON.parse(staleText);
+    } catch (error) { // text that does not parse is treated as stale
+      if (isHeld(error)) { heldError = error; continue; }
+      if (error.code === 'ENOENT') continue; // released in between
+    }
     // A live lock of this very process is one its release could not delete: taken, or the run waits for itself.
     if (lockIsLive(holder, startOf, probe)) {
       if (holder.pid !== pid) return holder;
       renewLock(file, content);
       return null;
     }
-    const raced = takeStaleLock(file, staleText);
-    if (raced) return raced;
+    try {
+      const raced = takeStaleLock(file, staleText);
+      if (raced) return raced;
+    } catch (error) { heldError = error; }
   }
-  return { pid: 0, started: 'unknown' };
+  return { pid: 0, started: 'unknown', ...(heldError ? { heldError } : {}) };
 }
 
 // The delete is retried: another program may hold the file for a moment. `remove` is a test seam.
 export function releaseLock(file = lockPath(), pid = process.pid, remove = rmSync) {
   try {
-    if (JSON.parse(readFileSync(file, 'utf8')).pid === pid) retryWhileHeld(() => remove(file, { force: true }));
-  } catch { /* already gone, or still held: the next acquire by this process takes it */ }
+    if (retryWhileHeld(() => readHolder(file))?.pid === pid) retryWhileHeld(() => remove(file, { force: true }));
+  } catch { /* still held: the next acquire by this process takes it */ }
 }
 
+// null when there is no lock or it does not parse; throws while another program holds the file.
 function readHolder(file) {
-  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
+  try { return JSON.parse(readFileSync(file, 'utf8')); } catch (error) { if (isHeld(error)) throw error; return null; }
 }
 
-// The live run holding the host test lock, or null; pc-lock.mjs asks it before it gives a step the whole PC.
+// The live run holding the host test lock, or null; pc-lock.mjs asks it before it gives a step the whole PC. A lock file that
+// stays held open is no proof that no test runs, so it answers with a holder it cannot name.
 export function testLockHolder(file = lockPath()) {
-  const holder = readHolder(file);
+  let holder;
+  try { holder = retryWhileHeld(() => readHolder(file)); } catch (error) { return { pid: 0, what: `the lock file cannot be read, ${error.code}` }; }
   return lockIsLive(holder, recentStartTime) ? holder : null;
 }
 
@@ -1505,11 +1550,17 @@ export const pcLockPath = (env = process.env, testLock = lockPath()) => env[PC_L
 
 // The pending or locked state, or null for free: no file, or one that is not a lock's.
 export function readPcLock(file = pcLockPath()) {
+  try { return pcLockNow(file); } catch { return null; }
+}
+
+// The same, but throws while another program holds the file: a run in the line must not read that as free.
+function pcLockNow(file) {
   if (!existsSync(file)) return null;
   try {
     const lock = JSON.parse(retryWhileHeld(() => readFileSync(file, 'utf8')));
     return PC_LOCK_STATES.includes(lock?.state) && Number.isInteger(lock.pid) && lock.token ? lock : null;
-  } catch {
+  } catch (error) {
+    if (isHeld(error)) throw error;
     return null;
   }
 }
@@ -1527,12 +1578,12 @@ function pcLockReader(file, env) {
   let checked = 0;
   const expired = (lock) => Date.now() >= Date.parse(lock.freeBy);
   return () => {
-    let lock = readPcLock(file);
+    let lock = pcLockNow(file);
     if (lock && lock.token === env[PC_TOKEN_ENV]) return { own: true };
     if (lock && (expired(lock) || Date.now() - checked >= PROCESS_READ_TTL_MS)) {
       checkPcLock(file, env);
       checked = Date.now();
-      lock = readPcLock(file);
+      lock = pcLockNow(file);
     }
     return lock && !expired(lock) ? { other: lock } : {};
   };
@@ -1546,19 +1597,25 @@ function pcLockText(lock) {
 // Written under another name first, so no other waiter reads half a ticket.
 function addTicket(file, entry) {
   const ticket = `${file}.wait-${String(Date.now()).padStart(15, '0')}-${process.pid}-${randomUUID()}`;
-  const tmp = uniqueSibling(file, 'tmp');
-  writeFileSync(tmp, JSON.stringify(entry));
-  renameSync(tmp, ticket);
+  const tmp = ownTmp(file, 'ticket');
+  try {
+    writeFileSync(tmp, JSON.stringify(entry));
+    renameSync(tmp, ticket);
+  } catch (error) {
+    removeOwn(tmp);
+    throw error;
+  }
   return ticket;
 }
 
 // Whether the ticket's run still waits; a ticket whose process is gone is removed.
 function ticketWaits(ticket, startOf, probe) {
+  if (isLeftBehind(ticket)) return false; // this process's own, from an earlier turn: waiting behind it would never end
   let text;
   try { text = readFileSync(ticket, 'utf8'); } catch (error) { return error.code !== 'ENOENT'; }
   // A ticket is renamed into place whole, so one that does not parse (a power cut) is dead, never waited behind.
   if (lockIsLive(parseHolder(text), startOf, probe)) return true;
-  rmSync(ticket, { force: true });
+  try { rmSync(ticket, { force: true }); } catch { /* held: dead all the same, the next look deletes it */ }
   return false;
 }
 
@@ -1608,22 +1665,61 @@ function waitingText(holder, pcLock, place, file) {
 
 function inheritedHolder(file, env) {
   const pid = Number(env[HELD_ENV]);
-  return pid && readHolder(file)?.pid === pid && pidAlive(pid) ? pid : 0;
+  return pid && pidAlive(pid) && readHolder(file)?.pid === pid ? pid : 0;
+}
+
+const HELD_LIMIT_MS = 15 * 60 * 1000;
+const HELD_QUIET_MS = 2000; // a lock file is held for a moment whenever it is deleted: not worth a line
+
+// Runs a file step of the queue until it is no longer refused because a file or the folder is held, for at most `limitMs` in
+// one stretch; any other error is thrown at once. `waited()` says whether it ever had to wait.
+function heldPatience(file, log, limitMs, pollMs) {
+  let ever = false;
+  const cause = (error) => `another program holds its folder or a file in it (${error.code}${error.syscall ? `, ${error.syscall}` : ''})`;
+  return {
+    waited: () => ever,
+    async until(step) {
+      const since = Date.now();
+      for (let saidAt = since + HELD_QUIET_MS - LOCK_REPORT_MS; ;) {
+        try {
+          return step();
+        } catch (error) {
+          if (!isHeld(error)) throw error;
+          ever = true;
+          const now = Date.now();
+          if (now - since >= limitMs) sweepOwn();
+          if (now - since >= limitMs) throw new Error(`gave up ${WAITING_FOR_LOCK} after ${heldFor(new Date(since).toISOString())}: ${cause(error)}. The tests did not run; start the run again. Lock: ${file}`, { cause: error });
+          if (now - saidAt >= LOCK_REPORT_MS) {
+            log(`${WAITING_FOR_LOCK}: ${cause(error)} for ${heldFor(new Date(since).toISOString())}. It tries again for up to ${Math.round(limitMs / 60000)} min and starts by itself: do not stop it or start it again. Lock: ${file}`);
+            saidAt = now;
+          }
+        }
+        await delay(pollMs);
+      }
+    },
+  };
 }
 
 // Waits for this run's turn. `info` is { root, what }. Returns { holderPid, waited, release() }; under a holder that
 // started this process it returns at once and releases nothing.
 // While another step has or wants the PC lock, no turn comes; a run of the step that has it goes before the whole line,
 // which waits for that step.
-export async function waitForLock(info, { file = lockPath(), log = console.error, env = process.env, probe = {}, pcFile = pcLockPath(env, file) } = {}) {
-  const inherited = inheritedHolder(file, env);
-  if (inherited) return { holderPid: inherited, waited: false, release() {} };
-  const readPc = pcLockReader(pcFile, env);
-  const ticket = addTicket(file, { pid: process.pid, processStart: recentStartTime(process.pid), ...info });
-  const readPlace = placeReader(file, ticket, probe);
+// A file step refused because another program holds the folder or a file is tried again for up to `heldLimitMs` (Slice 593).
+export async function waitForLock(info, { file = lockPath(), log = console.error, env = process.env, probe = {}, pcFile = pcLockPath(env, file), heldLimitMs = HELD_LIMIT_MS, pollMs = LOCK_POLL_MS } = {}) {
   let reported = { key: '', at: 0 };
+  // After such a wait the holder's line is printed again.
+  const patience = heldPatience(file, (text) => { reported = { key: '', at: 0 }; log(text); }, heldLimitMs, pollMs);
+  sweepOwn();
+  const inherited = await patience.until(() => inheritedHolder(file, env));
+  if (inherited) return { holderPid: inherited, waited: patience.waited(), release() {} };
+  const readPc = pcLockReader(pcFile, env);
+  const ticket = await patience.until(() => addTicket(file, { pid: process.pid, processStart: recentStartTime(process.pid), ...info }));
+  const readPlace = placeReader(file, ticket, probe);
   try {
-    for (let waited = false; ; waited = true) {
+    // One look at the line: the turn when it is this run's, else null.
+    const look = (waited) => {
+      // A ticket of an earlier turn that could not be deleted then: a run queued behind it waits until it goes.
+      sweepOwn();
       let pc = readPc();
       const held = readHolder(file);
       const mine = held?.pid === process.pid;
@@ -1632,11 +1728,12 @@ export async function waitForLock(info, { file = lockPath(), log = console.error
       // A left-over lock of this process is taken at any place: those ahead wait for it, so waiting behind them never ends.
       const mayTake = free && (pc.own || place === 1 || mine);
       const holder = mayTake ? acquireLock(file, process.pid, recentStartTime, info, probe) : held;
+      if (holder?.heldError) throw holder.heldError;
       if (mayTake && !holder) {
         // Read again with the lock in hand: a step that asked for the PC in between looks for a holder only after asking, so
         // either it sees this run or this run sees it.
         pc = readPc();
-        if (!pc.other) return { holderPid: process.pid, waited, release: () => releaseLock(file) };
+        if (!pc.other) return { holderPid: process.pid, waited: waited || patience.waited(), release: () => { releaseLock(file); sweepOwn(); } };
       }
       if (pc.other) releaseLock(file); // only ever this process's own
       const key = `${pc.other?.token} ${pc.other?.state} ${holder?.pid} ${holder?.what} ${place}`;
@@ -1644,10 +1741,19 @@ export async function waitForLock(info, { file = lockPath(), log = console.error
         log(waitingText(holder, pc.other, place, file));
         reported = { key, at: Date.now() };
       }
-      await new Promise((done) => setTimeout(done, LOCK_POLL_MS));
+      return null;
+    };
+    for (let waited = false; ; waited = true) {
+      const turn = await patience.until(() => look(waited));
+      if (turn) return turn;
+      await delay(pollMs);
     }
+  } catch (error) {
+    releaseLock(file); // a run that gives up keeps no lock; only ever this process's own
+    throw error;
   } finally {
-    rmSync(ticket, { force: true });
+    leftBehind.add(ticket);
+    sweepOwn();
   }
 }
 
@@ -1718,7 +1824,8 @@ async function findOrNote(recordFile, note, wanted) {
 async function resultOf(recordFile, first, io) {
   io.out(`this folder is already being tested at this head by pid ${first.pid}, started ${first.started}, groups ${Object.keys(first.groups).join(', ')}: nothing is started here. Waiting for its result: do not stop it or start it again.`);
   while (existsSync(first.file) && lockIsLive(first, recentStartTime)) await delay(LOCK_POLL_MS);
-  const result = readHolder(resultPath(recordFile));
+  let result = null;
+  try { result = retryWhileHeld(() => readHolder(resultPath(recordFile))); } catch { /* stays held: this run tests here */ }
   return result?.id === first.id ? result : null;
 }
 
@@ -1969,7 +2076,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
   // Once waiting, a group waits for the whole run, also when its code is pushed meanwhile: GitHub runs it then.
   run.pushWait = (g, hash) => waits.get(g.group) ?? waitingForPush(list, opts.root, [g], new Map([[g.group, hash]]), pull).get(g.group);
   run.halves = halvesToRun(opts, list, result.groups, hashes, { groups: before }, io);
-  const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
+  const tmpDir = await heldPatience(lockPath(), io.out, HELD_LIMIT_MS, LOCK_POLL_MS).until(makeTmpDir);
   const open = result.groups.filter((g) => !opts.force && !onGitHub.has(g.group) && !isCovered({ groups: before }, g.group, hashes.get(g.group), g.files));
   run.cover = mergeCover(list, opts.root, { base: opts.base, head: 'HEAD', record: { groups: before }, groups: open });
   for (const line of mergeLines(run.cover)) io.out(line);
@@ -2006,7 +2113,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
       logRun(opts, run, file, io, false);
     }
   } finally {
-    rmSync(tmpDir, { recursive: true, force: true });
+    removeTmpDir(tmpDir);
   }
   if (!result.groups.length) io.out(`nothing to run: ${nothingReason(files, picked)}`);
   // Nothing ran here (no groups, or all left to GitHub): the record is still written.
