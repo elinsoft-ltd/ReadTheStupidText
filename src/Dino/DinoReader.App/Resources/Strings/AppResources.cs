@@ -100,6 +100,11 @@ public static partial class AppResources
 	public static string Rec_NoMicTitle => Get();
 	public static string Rec_NoMic => Get();
 	public static string Rec_Failed => Get();
+	public static string Rec_NotSaved => Get();
+	public static string Rec_NotSavedLeave => Get();
+	public static string Rec_TryAgain => Get();
+	public static string Rec_NotNow => Get();
+	public static string Rec_LeaveWithoutSaving => Get();
 	public static string Record_Title => Get();
 	public static string Record_YourVoice => Get();
 	public static string Record_NoteRead => Get();
