@@ -24,8 +24,13 @@ public sealed record StoreListing(StoreLoadStatus Status, IReadOnlyList<StoreIte
 /// temp file first and imported into the library only when whole, so a dropped one leaves nothing on the shelf (the importer writes
 /// <c>story.json</c> last).
 /// </summary>
-public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, BookSales sales, IFallbackSink? fallbacks = null, PictureSizeSource? pictureSize = null, HighResUpgrades? upgrades = null)
+public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, BookSales sales, IFallbackSink? fallbacks = null, PictureSizeSource? pictureSize = null, HighResUpgrades? upgrades = null, UsageCounter? usage = null)
 {
+	// Slice 739 A5: every finished stage is logged ([StoreTime]); it is counted for analytics only when the run was started by the store page (StoreDownloadStages.SinkFor).
+	private static void LogStage(StoreDownloadStage stage, TimeSpan elapsed) => StoreTimeLog.Stage(stage, elapsed);
+
+	private void CountOnly(StoreDownloadStage stage, TimeSpan elapsed) => usage?.RecordStoreDownloadTime(stage, elapsed);
+
 	/// <summary>Slice 375: which pack this device takes for a book now (a phone, or a build with no source: standard).</summary>
 	public PictureSize PictureSizeFor(StoreItem item) => pictureSize?.ChoiceFor(item) ?? PictureSize.Standard;
 
@@ -447,9 +452,10 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// second call for a story still downloading joins the first. On any failure nothing is left on the shelf.
 	/// Slice 459: an entry whose task already ended (finished, failed or cancelled) is removed before the lookup, so it is never joined. A caller that joins a run does not install packs: after a book lands, the caller installs
 	/// the packs it needs itself (<see cref="EnsurePackAsync"/>). <paramref name="packLanguages"/> narrows the packs a fresh run fetches (the first book asks for its main language only).
+	/// Slice 739 A5: <paramref name="userStarted"/> (the store page's tap only) makes the run's stage times count for analytics; it is read only by the caller that STARTS the run, so a joiner's flag never changes it.
 	/// Slice 463: <paramref name="allowQuick"/> (the first book of the first-books step only) lets a slow standard download be dropped for the listed quick package (<see cref="FirstBookSwitch"/>).
 	/// </summary>
-	public async Task<DownloadOutcome> DownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore = null, IReadOnlyList<string>? packLanguages = null, bool allowQuick = false)
+	public async Task<DownloadOutcome> DownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore = null, IReadOnlyList<string>? packLanguages = null, bool allowQuick = false, bool userStarted = false)
 	{
 		Task<DownloadOutcome> task;
 		lock (_inFlight)
@@ -461,7 +467,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 			if (!_inFlight.TryGetValue(item.Id, out task!))
 			{
-				task = RunDownloadHeldAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick);
+				task = Task.Run(() => RunDownloadHeldAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick, userStarted)); // Slice 739 A4: reading, writing, importing and unpacking run on the thread pool; only the posted progress and the result return to the caller's thread
 				_inFlight[item.Id] = task;
 			}
 		}
@@ -508,33 +514,35 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	}
 
 	// Slice 656c: books go first, so the music queue pauses while any book (first-book prefetch, a store or shelf book) downloads.
-	private async Task<DownloadOutcome> RunDownloadHeldAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick)
+	private async Task<DownloadOutcome> RunDownloadHeldAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick, bool userStarted)
 	{
 		using (BookDownloadSignal.Shared.Begin())
 		{
-			return await RunDownloadAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick);
+			return await RunDownloadAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick, userStarted);
 		}
 	}
 
-	private async Task<DownloadOutcome> RunDownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick)
+	private async Task<DownloadOutcome> RunDownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick, bool userStarted)
 	{
+		Action<StoreDownloadStage, TimeSpan> stageSink = StoreDownloadStages.SinkFor(userStarted, LogStage, CountOnly);
 		string part = Path.Combine(FileSystem.CacheDirectory, DownloadFolder, $"{item.Id}-{Guid.NewGuid():N}{PartExtension}");
 		_downloadErrors.TryRemove(item.Id, out _);
 		_switchedToQuick.TryRemove(item.Id, out _); // review #6: a retry on a faster link is its own download, counted as what it is
 		IReadOnlyList<(string Language, AudioPackInfo Pack)> wanted = [];
 		SummedProgress? summed = null;
+		var gated = new PercentGate(progress); // Slice 739 A2: one gate per download, before the post to the main thread
 		var steps = new StoreDownloadSteps
 		{
 			IsInstalled = async () => (await InstalledIdsAsync()).Contains(item.Id),
-			Prepare = async () =>
+			Prepare = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.PurchaseCheck, async () =>
 			{
 				await SettlePurchasesAsync(cancel);
 				wanted = WantedPacks(item, packLanguages ?? StoryLanguages.Current().All); // Slice 459: the first book asks for its main-language pack only; the rest follow in the background queue
-				summed = new SummedProgress(progress, wanted.Sum(w => w.Pack.Bytes ?? 0));
-			},
+				summed = new SummedProgress(gated, wanted.Sum(w => w.Pack.Bytes ?? 0));
+			}, stageSink),
 			// The summed progress is the only reporter: the book fetch's own 0..1 would jump the bar between the book-only and the combined fraction.
-			Fetch = () => FetchBookPackageRetryingLagAsync(item, part, summed!, waitingForStore, allowQuick, cancel),
-			Import = size => ImportQuickRecordedFirstAsync(item, part, size),
+			Fetch = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookFetch, () => FetchBookPackageRetryingLagAsync(item, part, summed!, waitingForStore, allowQuick, cancel), stageSink),
+			Import = size => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookImport, () => ImportQuickRecordedFirstAsync(item, part, size), stageSink),
 			RecordImported = size =>
 			{
 				sales.RecordDownload(item); // Slice 384: what opened the book (free, bought, the subscription), so only a subscription-only book can lock when it ends
@@ -542,16 +550,23 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 				// A quick copy is recorded BEFORE its import, so a kill never leaves a quick copy recorded as standard; this line confirms it, and for a standard or high-res copy it is the record (a kill between the import and here leaves a high-res copy recorded as standard, which the next upgrade pass swaps once more: harmless).
 				RecordPictureSize(item.Id, item.Version, size);
 			},
-			InstallPacks = () => InstallPacksAsync(item, wanted, summed!, cancel), // audio is optional: it never fails or rolls back the book
+			InstallPacks = () => InstallPacksAsync(item, wanted, summed!, cancel, userStarted ? CountOnly : null), // audio is optional: it never fails or rolls back the book
 			IsExpectedFailure = ex => IsNetworkFailure(ex) || ex is StoreStorageException or StoryPackageException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException,
 			LogFailure = ex => Debug.WriteLine($"Dino Reader could not get the story {item.Id}: {ex}"),
 			ReportFailure = ReportFallback,
 			RecordFailure = ex => RecordDownloadError(item.Id, ex),
 		};
 
+		long started = StoreDownloadStages.Start();
 		try
 		{
-			return await StoreDownloadRun.RunAsync(steps, cancel);
+			DownloadOutcome outcome = await StoreDownloadRun.RunAsync(steps, cancel);
+			if (outcome == DownloadOutcome.Done)
+			{
+				StoreTimeLog.Total(started); // Slice 739 A1: log-only, tap to finished book including its packs
+			}
+
+			return outcome;
 		}
 		finally
 		{
@@ -814,12 +829,12 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// Installs <paramref name="wanted"/> packs of a book that is on the shelf, one after the other, and returns true when none of them failed in a way a retry could fix (offline or a bad
 	/// download is false; a missing pack, a pack already installed and a cancel are not). A failed pack leaves the book and the other packs alone.
 	/// </summary>
-	public async Task<bool> InstallPacksAsync(StoreItem item, IReadOnlyList<(string Language, AudioPackInfo Pack)> wanted, SummedProgress? summed, CancellationToken cancel)
+	public async Task<bool> InstallPacksAsync(StoreItem item, IReadOnlyList<(string Language, AudioPackInfo Pack)> wanted, SummedProgress? summed, CancellationToken cancel, Action<StoreDownloadStage, TimeSpan>? counted = null)
 	{
 		bool allOk = true;
 		foreach ((string language, AudioPackInfo pack) in wanted)
 		{
-			PackInstall result = await InstallOnePackAsync(item.Id, language, pack, summed, cancel);
+			PackInstall result = await InstallOnePackAsync(item.Id, language, pack, summed, cancel, counted: counted);
 			summed?.PackEnded();
 			allOk &= result != PackInstall.Failed;
 			if (result == PackInstall.Cancelled)
@@ -892,12 +907,12 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	}
 
 	// Audio never fails the book or the update check: whatever the install throws is a failed pack. The pack bytes reach the summed progress on the downloading thread, in order.
-	private async Task<PackInstall> InstallOnePackAsync(string bookId, string language, AudioPackInfo pack, SummedProgress? summed, CancellationToken cancel, IProgress<long>? bytes = null, Func<PremadeAudio, bool>? fits = null)
+	private async Task<PackInstall> InstallOnePackAsync(string bookId, string language, AudioPackInfo pack, SummedProgress? summed, CancellationToken cancel, IProgress<long>? bytes = null, Func<PremadeAudio, bool>? fits = null, Action<StoreDownloadStage, TimeSpan>? counted = null)
 	{
 		try
 		{
 			await SettlePurchasesAsync(cancel);
-			return await packs.InstallAsync(bookId, language, pack, bytes ?? (summed is null ? null : new SyncProgress<long>(summed.Pack)), cancel, fits: fits); // Slice 463 item 6: a quick book gets the standard audio pack, there is no quick copy
+			return await packs.InstallAsync(bookId, language, pack, bytes ?? (summed is null ? null : new SyncProgress<long>(summed.Pack)), cancel, fits: fits, counted: counted); // Slice 463 item 6: a quick book gets the standard audio pack, there is no quick copy
 		}
 		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
 		{
