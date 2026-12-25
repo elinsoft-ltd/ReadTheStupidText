@@ -204,6 +204,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>الميكروفون مغلق</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>اسمح بالميكروفون لتطبيق Dino: Kids Books &amp; Stories في إعدادات جهازك، ثم حاول مجدداً.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>لم ينجح التسجيل. حاول مرة أخرى.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>لم يتم حفظ هذا التسجيل.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>لم يتم حفظ هذا التسجيل. حاول مرة أخرى، أو غادر بدونه؟</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>حاول مرة أخرى</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>ليس الآن</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>المغادرة دون حفظ</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>سجّل صوتك</value></data>

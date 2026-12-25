@@ -11,7 +11,7 @@ import {
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
-  RECORD_LINES, RECORD_LINE_ACTIONS, SPOKEN_LINES, SPOKEN_LINE_VOICES,
+  RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 
@@ -79,6 +79,11 @@ const notifyAskDetail = (value: unknown): boolean => {
 const recordLineDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 2 && oneOf(RECORD_LINES, parts[0]) && oneOf(RECORD_LINE_ACTIONS, parts[1]);
+};
+// Slice 735: a record_save_failed count's detail is "<where>:<outcome>", like "next:retry_saved": both halves come from closed lists.
+const recordSaveFailedDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(RECORD_SAVE_WHERE, parts[0]) && oneOf(RECORD_SAVE_OUTCOMES, parts[1]);
 };
 const spokenLineDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
@@ -205,6 +210,8 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   // Slice 486: the book's name and its ending line: the two steps on the Record screen, and whose voice said each in a read.
   record_line: { sources: BOOK_SOURCES, detail: recordLineDetail },
   spoken_line: { sources: BOOK_SOURCES, detail: spokenLineDetail },
+  // Slice 735: a take of the Record screen did not save, and whether it was saved in the end.
+  record_save_failed: { sources: BOOK_SOURCES, detail: recordSaveFailedDetail },
   // Slice 376 item 5: `count` is the pack version the download asked for (double3), so a `failed:missing` says which version the store did not have; no `deviceCount`.
   audio_pack_download: { sources: [SHELF_SOURCE], detail: detailIn(AUDIO_PACK_OUTCOMES), counts: true, deviceCount: false },
   // Slice 720: a read stopped waiting for its sound pack; `count` is the whole seconds it waited (double3); no `deviceCount`.

@@ -14,9 +14,17 @@ internal static partial class DinoTestCommands
 {
 	private const string RecordStateName = "record-state";
 	private const string ClipsKey = "clips";
+	private const string FailNextSaveWord = "fail-next-save";
 
 	private static async Task RecordStateAsync(string id, string expected)
 	{
+		if (expected == FailNextSaveWord)
+		{
+			RecordPage.FailNextSave = true; // Slice 735: the next take save fails once
+			Log($"{RecordStateName} save-will-fail");
+			return;
+		}
+
 		try
 		{
 			IStoryLibrary library = IPlatformApplication.Current!.Services.GetRequiredService<IStoryLibrary>();

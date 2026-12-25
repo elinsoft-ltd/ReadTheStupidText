@@ -660,6 +660,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_appeared.TrySetResult();
 		_visible = true;
 		_onStack = true;
+		RecordSwipeBack.HoldContent(this, true); // Slice 741: on iOS the swipe from anywhere pops the book; a swipe on the picture turns a page instead
 		SubscribeLock(); // Slice 598: a playlist page hears the lock again after the gate (or another page) was over it
 		RefreshPlaylistLock();
 		_missingOnPlayReported.Clear(); // once per book and language per visit, so a page kept alive between visits counts each one
@@ -693,6 +694,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] page disappeared state={_session.State}"); // Slice 477 item 3: a device check reads whether a lock raises OnDisappearing (the read must go on either way)
 #endif
 		_visible = false;
+		RecordSwipeBack.HoldContent(this, false);
 		UnsubscribeFold();
 		_introPopQueued = false; // a pop that has not run yet must not fire once the page is covered or leaving
 		_beatCover.Disappeared();
@@ -720,6 +722,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private void LeavePage()
 	{
 		_onStack = false;
+		RecordSwipeBack.HoldContent(this, false); // review 4 #1: a page replaced as the root never reaches OnDisappearing
 		UnsubscribePreviewLock(); // Slice 648 F1: the preview's rail stops watching the corner's lock with the page
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
