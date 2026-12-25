@@ -141,6 +141,34 @@ public class TourUsageAndRemovalTests
     }
 
     [Fact]
+    public void TheTimeChipIsDrawnFromCoreWithItsWordsInTheMiddle()
+    {
+        string overlay = App("Tour", "TourOverlay.cs");
+
+        Assert.Contains("TourGeometry.ChipOver(new TourRect(at.X, at.Y, chip.Width, chip.Height))", overlay);
+        Assert.Contains("HorizontalTextAlignment = TextAlignment.Center", overlay);
+    }
+
+    [Fact]
+    public void TheDotsRingIsMeasuredFromTheWhiteCircle()
+    {
+        string overlay = App("Tour", "TourOverlay.cs");
+
+        Assert.Contains("return overlay.MoreFace;", App("TileOverlay.xaml.cs"));
+        Assert.Contains("rect = step == TourStep.BookMenu ? RoundTheFace(rect, target) : rect;", overlay);
+        Assert.Contains("TourGeometry.CentredWithin(", overlay);
+    }
+
+    [Fact]
+    public void TheFreeRowKeepsRoomUnderTheBadgesWithoutMovingTheRowsBelow()
+    {
+        string home = App("Store", "StorePage.Home.cs");
+
+        Assert.Contains("freeRow.Padding = new Thickness(0, 0, 0, TourGeometry.FreeRowRoomBelow);", home);
+        Assert.Contains("freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);", home);
+    }
+
+    [Fact]
     public void EveryBreakOffFindsTheLayerAndTheHoldGone()
     {
         string session = App("Tour", "TourSession.cs");

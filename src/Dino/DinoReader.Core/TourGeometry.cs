@@ -43,6 +43,15 @@ public static class TourGeometry
     /// <summary>The ring and the hole sit this far (dp) outside the measured target on every side (the mock's 3 dp amber band); the target's own size is always the measured one.</summary>
     public const double HoleGrow = 3;
 
+    /// <summary>The least space (dp) kept between the ring and the layer's sides (px_T1: the free row's ring starts 8 in), so a full-width target's ring is not cut by the screen edges.</summary>
+    public const double HoleSideMargin = 8;
+
+    /// <summary>The space (dp) the Store's "Free books" row keeps under its cards inside its own measured bounds, so T1's ring passes below the "Free" badges (px_T1: the row's box ends 8 under them).</summary>
+    public const double FreeRowRoomBelow = 8;
+
+    /// <summary>The height (dp) of T5's 0:30 chip (px_T5); the real lock chip under it is lower.</summary>
+    public const double ChipHeight = 36;
+
     /// <summary>The clear space (dp) between the hole and the pop-up, the pointer included.</summary>
     public const double CardGap = 16;
 
@@ -83,8 +92,35 @@ public static class TourGeometry
     }
 
     /// <summary>
+    /// The square that rings a round face sitting off-centre in its tap area (the ⋮'s white circle): centred on the face, as large as the tap area allows once <see cref="Layout"/> has grown it by
+    /// <see cref="HoleGrow"/>, so the tap-through hole never leaves the area. A face with no room for that is returned as it is.
+    /// </summary>
+    public static TourRect CentredWithin(TourRect face, TourRect area)
+    {
+        double centreX = face.X + (face.Width / 2);
+        double centreY = face.Y + (face.Height / 2);
+        double half = Math.Min(Math.Min(centreX - area.X, area.Right - centreX), Math.Min(centreY - area.Y, area.Bottom - centreY)) - HoleGrow;
+        return 2 * half < Math.Max(face.Width, face.Height) ? face : new TourRect(centreX - half, centreY - half, 2 * half, 2 * half);
+    }
+
+    /// <summary>T5's 0:30 chip over the real lock chip: exactly as wide (so it never reaches over the title beside it), <see cref="ChipHeight"/> high (never lower than the real chip) and centred on it.</summary>
+    public static TourRect ChipOver(TourRect chip)
+    {
+        double height = Math.Max(chip.Height, ChipHeight);
+        return new TourRect(chip.X, chip.Y - ((height - chip.Height) / 2), chip.Width, height);
+    }
+
+    // The hole keeps HoleSideMargin from both sides of the layer, cut by the same amount left and right so it stays centred on its target; a target only a few dp wide keeps at least half its hole.
+    private static TourRect KeptInside(TourRect hole, double layerWidth)
+    {
+        double over = Math.Max(HoleSideMargin - hole.X, hole.Right - (layerWidth - HoleSideMargin));
+        double cut = Math.Clamp(over, 0, hole.Width / 4);
+        return new TourRect(hole.X + cut, hole.Y, hole.Width - (2 * cut), hole.Height);
+    }
+
+    /// <summary>
     /// The tour's picture for one target, all in the layer's own coordinates (Slice 701 part D1/D6), or null when the target cannot be measured (the caller then leaves no dimming layer up). The hole is the
-    /// measured target grown by <see cref="HoleGrow"/>; the pop-up is <see cref="CardGap"/> from it, on the side with room (below when the target is in the upper half, above otherwise), and is
+    /// measured target grown by <see cref="HoleGrow"/> and kept <see cref="HoleSideMargin"/> from the layer's sides; the pop-up is <see cref="CardGap"/> from it, on the side with room (below when the target is in the upper half, above otherwise), and is
     /// never over it: when neither side holds <paramref name="cardHeight"/> the card takes the side with more room and its <see cref="TourLayout.CardMaxHeight"/> is cut to it, so its words scroll.
     /// </summary>
     public static TourLayout? Layout(TourRect target, double layerWidth, double layerHeight, double cardHeight, bool circular)
@@ -94,7 +130,7 @@ public static class TourGeometry
             return null;
         }
 
-        var hole = new TourRect(target.X - HoleGrow, target.Y - HoleGrow, target.Width + (2 * HoleGrow), target.Height + (2 * HoleGrow));
+        TourRect hole = KeptInside(new TourRect(target.X - HoleGrow, target.Y - HoleGrow, target.Width + (2 * HoleGrow), target.Height + (2 * HoleGrow)), layerWidth);
         double radius = circular ? Math.Min(hole.Width, hole.Height) / 2 : Math.Min(20, Math.Min(hole.Width, hole.Height) / 2);
         double width = Math.Max(0, Math.Min(layerWidth - (2 * CardMargin), CardMaxWidth));
         double centreX = target.X + (target.Width / 2);

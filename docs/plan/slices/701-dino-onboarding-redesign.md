@@ -332,6 +332,10 @@ Recorded in `plan.md` *Outstanding work* (index pass, 2026-12-25); no slice yet.
 - **Flows:** every flow that walks the first run for another reason sets the tour done at its start (`helpers/tour-done.yaml`, hook `tour mode=done`, Windows `tour.request`); the tour has `onboarding-tour.yaml` and `ios-onboarding-tour.yaml`. The Slice 461 flow lost its highlight half.
 - **Left for later parts:** nothing for installs that did not just finish the new setup (part F), and no Windows or Duo look (part E): the Windows build gets the same card over a rail whose items are measured the same way.
 
+#### From review (part D)
+
+- Skipped #2 (`reviews/701d-check2.md`): "with a large system text size the "0:30" digits can be clipped top and bottom." - small, listed and not fixed in the PR that found it
+
 **E. Windows and Duo**
 **Touches, part E:** `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** B, C, D

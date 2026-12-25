@@ -61,10 +61,10 @@ public class TourLayoutTests
     [Fact]
     public void ABigTargetGetsAHoleOfItsOwnSizeNotAFixedOne()
     {
-        TourLayout row = TourGeometry.Layout(new TourRect(8, 74, 359, 243), 375, 667, Card, circular: false)!;
+        TourLayout row = TourGeometry.Layout(new TourRect(20, 74, 335, 243), 375, 667, Card, circular: false)!;
         TourLayout button = TourGeometry.Layout(new TourRect(130, 75, 48, 48), 375, 667, Card, circular: true)!;
 
-        Assert.Equal(359 + 6, row.Hole.Width, 6);
+        Assert.Equal(335 + 6, row.Hole.Width, 6);
         Assert.Equal(243 + 6, row.Hole.Height, 6);
         Assert.Equal(48 + 6, button.Hole.Width, 6);
         Assert.Equal((48 + 6) / 2.0, button.HoleRadius, 6); // a round button gets a round ring
@@ -146,6 +146,72 @@ public class TourLayoutTests
         TourRect? visible = TourGeometry.Visible(new TourRect(8, 600, 359, 243), 375, 667);
 
         Assert.Equal(new TourRect(8, 600, 359, 67), visible);
+    }
+
+    [Theory]
+    [MemberData(nameof(Layers))]
+    public void AFullWidthRowsRingStaysInsideTheSidesAndCentred(double width, double height)
+    {
+        TourLayout layout = TourGeometry.Layout(new TourRect(0, 112, width, 293), width, height, Card, circular: false)!;
+
+        Assert.Equal(TourGeometry.HoleSideMargin, layout.Hole.X, 6);
+        Assert.Equal(width - TourGeometry.HoleSideMargin, layout.Hole.Right, 6);
+    }
+
+    [Fact]
+    public void ATargetNearOneSideIsCutEquallySoItsRingStaysCentred()
+    {
+        var lockTab = new TourRect(324.1, 829, 77.9, 64); // the Pixel's lock item: 3 dp more would leave 6.4 dp to the edge
+
+        TourRect hole = TourGeometry.Layout(lockTab, 411.4, 914, Card, circular: false)!.Hole;
+
+        Assert.Equal(411.4 - TourGeometry.HoleSideMargin, hole.Right, 6);
+        Assert.Equal(lockTab.X + (lockTab.Width / 2), hole.X + (hole.Width / 2), 6);
+        Assert.True(hole.X <= lockTab.X && hole.Right >= lockTab.Right, "the ring still goes round the tab");
+    }
+
+    [Theory]
+    [InlineData(6, 8, 34, 3, 5, 40)] // the phone's circle: 8 in from the top right of the 48 dp tap area
+    [InlineData(18, 4, 26, 17, 3, 28)] // a closed foldable's narrow cover: a 26 circle, 4 in
+    public void TheDotsRingIsCentredOnTheWhiteCircleWithRoomForTheHole(double faceX, double faceY, double face, double x, double y, double side)
+    {
+        TourRect ringed = TourGeometry.CentredWithin(new TourRect(faceX, faceY, face, face), new TourRect(0, 0, 48, 48));
+
+        Assert.Equal(new TourRect(x, y, side, side), ringed);
+    }
+
+    // The hole is tap-through: a part of it outside the ⋮'s tap area would hand the tap to the book's cover, which opens the book.
+    [Theory]
+    [InlineData(6, 8, 34)]
+    [InlineData(18, 4, 26)]
+    public void TheDotsHoleLiesInsideTheTapArea(double faceX, double faceY, double face)
+    {
+        var area = new TourRect(100, 60, 48, 48); // clear of the layer's sides, so only the ring's own size is checked
+        var circle = new TourRect(area.X + faceX, area.Y + faceY, face, face);
+
+        TourRect hole = TourGeometry.Layout(TourGeometry.CentredWithin(circle, area), 375, 667, Card, circular: true)!.Hole;
+
+        Assert.True(hole.X >= area.X && hole.Y >= area.Y && hole.Right <= area.Right && hole.Bottom <= area.Bottom, $"{hole}");
+        Assert.Equal(circle.X + (circle.Width / 2), hole.X + (hole.Width / 2), 6);
+        Assert.Equal(circle.Y + (circle.Height / 2), hole.Y + (hole.Height / 2), 6);
+    }
+
+    [Fact]
+    public void ACircleOutsideItsTapAreaIsRingedAsItIs()
+    {
+        var face = new TourRect(40, 8, 34, 34);
+
+        Assert.Equal(face, TourGeometry.CentredWithin(face, new TourRect(0, 0, 48, 48)));
+    }
+
+    [Theory]
+    [InlineData(26, 55, 36)] // the lock chip is 26 high: the 0:30 chip is the board's 36, centred on it
+    [InlineData(44, 60, 44)] // words grown by the text size: never lower than the real chip
+    public void TheTimeChipIsAsWideAsTheRealChipAndCentredOnIt(double chipHeight, double top, double height)
+    {
+        TourRect over = TourGeometry.ChipOver(new TourRect(119.7, 60, 115, chipHeight));
+
+        Assert.Equal(new TourRect(119.7, top, 115, height), over);
     }
 
     [Fact]

@@ -35,7 +35,7 @@
              (GalleryPage.ApplyTileSizes): smaller on the narrow covers of a closed foldable (Slice 714). The tap area stays 48 dp. Never mirrored for Farsi and Arabic (decision 6): every screen is left to right (UiFlow.Screen). -->
         <Grid x:Name="MoreButton" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="48" HeightRequest="48" AutomationId="TileMore"
               SemanticProperties.Description="{Binding MoreHint}">
-            <Border WidthRequest="{DynamicResource TileMenuCircle}" HeightRequest="{DynamicResource TileMenuCircle}" HorizontalOptions="End" VerticalOptions="Start" Margin="{DynamicResource TileMenuMargin}"
+            <Border x:Name="MoreFace" WidthRequest="{DynamicResource TileMenuCircle}" HeightRequest="{DynamicResource TileMenuCircle}" HorizontalOptions="End" VerticalOptions="Start" Margin="{DynamicResource TileMenuMargin}"
                     BackgroundColor="#F0FFFFFF" StrokeThickness="0">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="{DynamicResource TileMenuRadius}" />

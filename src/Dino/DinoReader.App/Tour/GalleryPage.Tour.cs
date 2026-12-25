@@ -46,7 +46,7 @@ public partial class GalleryPage
 	private View? TourTargetOf(TourStep step) => step switch
 	{
 		TourStep.FreeBook => _mode.Tab == CornerTab.Store ? _store?.TourFreeRow : null,
-		TourStep.BookMenu => _mode.Tab == CornerTab.Books ? FirstBookMenuButton() : null,
+		TourStep.BookMenu => _mode.Tab == CornerTab.Books ? FirstBookMenuFace() : null,
 		TourStep.Playlists => TourTab(CornerTab.Playlists),
 		TourStep.Settings => TourTab(CornerTab.Settings),
 		_ => TourTab(null),
@@ -56,8 +56,8 @@ public partial class GalleryPage
 	private View? TourTab(CornerTab? tab) =>
 		_tabs is { IsVisible: true, Handler: not null } ? (tab is { } wanted ? _tabs.TabView(wanted) : _tabs.LockView) : null;
 
-	private View? FirstBookMenuButton() =>
-		_items.OfType<StoryTile>().FirstOrDefault() is { } first ? TileOverlay.MoreButtonOf(first.Story.Id) : null;
+	private View? FirstBookMenuFace() =>
+		_items.OfType<StoryTile>().FirstOrDefault() is { } first ? TileOverlay.MoreFaceOf(first.Story.Id) : null;
 
 	// T1 lives in the Store, T2 on the shelf; the others need no tab.
 	private void PrepareTourStep(TourStep step)

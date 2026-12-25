@@ -26,8 +26,6 @@ internal sealed class TourOverlay : AbsoluteLayout
 	private const double BodySize = 15;
 	private const double BodyLineHeight = 1.4;
 	private const double PointerCorner = 3;
-	private const double ChipPadding = 12;
-	private const double ChipGap = 6;
 
 	private readonly BoxView[] _dim = [NewDim(), NewDim(), NewDim(), NewDim()];
 	private readonly HoleCorners _corners = new();
@@ -61,8 +59,8 @@ internal sealed class TourOverlay : AbsoluteLayout
 		SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
 		_card = NewCard();
 		_pointer = new BoxView { Color = Colors.White, CornerRadius = PointerCorner, Rotation = 45, InputTransparent = true, WidthRequest = TourGeometry.PointerSize, HeightRequest = TourGeometry.PointerSize };
-		_chipLabel = new Label { FontSize = BodySize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5B57E8"), VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap };
-		_chip = new Border { AutomationId = "TourChip", Stroke = DinoTokens.Get(DinoTokens.Amber), StrokeThickness = RingThickness, BackgroundColor = Colors.White, InputTransparent = true, IsVisible = false, Padding = new Thickness(ChipPadding, 0), Content = _chipLabel };
+		_chipLabel = new Label { FontSize = BodySize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5B57E8"), HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap };
+		_chip = new Border { AutomationId = "TourChip", Stroke = DinoTokens.Get(DinoTokens.Amber), StrokeThickness = RingThickness, BackgroundColor = Colors.White, InputTransparent = true, IsVisible = false, Padding = 0, Content = _chipLabel };
 		_parts = [.. _dim, _cornerView, _ring, _card, _pointer];
 		foreach (View part in _parts)
 		{
@@ -120,6 +118,8 @@ internal sealed class TourOverlay : AbsoluteLayout
 			return Hide();
 		}
 
+		rect = step == TourStep.BookMenu ? RoundTheFace(rect, target) : rect;
+
 		SetWords(step);
 		double cardWidth = Math.Max(0, Math.Min(Width - (2 * TourGeometry.CardMargin), TourGeometry.CardMaxWidth));
 		_card.MaximumHeightRequest = double.PositiveInfinity;
@@ -137,6 +137,10 @@ internal sealed class TourOverlay : AbsoluteLayout
 		PlaceChip(step, chip);
 		return true;
 	}
+
+	// T2's target is the ⋮'s white circle, which sits off-centre in its tap area (its parent): the ring is centred on the circle and fills the tap area around it.
+	private TourRect RoundTheFace(TourRect face, View target) =>
+		target.Parent is View area && ViewPlace.Of(area, this) is { } at ? TourGeometry.CentredWithin(face, new TourRect(at.X, at.Y, area.Width, area.Height)) : face;
 
 	/// <summary>Takes the layer's parts off the screen (the layer stays laid out); always false, so a caller can <c>return Hide()</c>.</summary>
 	public bool Hide()
@@ -185,7 +189,7 @@ internal sealed class TourOverlay : AbsoluteLayout
 	private static void SetBounds(View view, double x, double y, double width, double height) =>
 		SetLayoutBounds(view, new Rect(x, y, Math.Max(0, width), Math.Max(0, height)));
 
-	// T5 shows the 0:30 over the real chip, from the chip's own measured bounds; no chip on screen, none drawn.
+	// T5 shows the 0:30 over the real chip, centred on it and as wide (TourGeometry.ChipOver); no chip on screen, none drawn.
 	private void PlaceChip(TourStep step, View? chip)
 	{
 		_chip.IsVisible = false;
@@ -195,8 +199,9 @@ internal sealed class TourOverlay : AbsoluteLayout
 		}
 
 		_chipLabel.Text = TextOfSeconds(LockClock.DefaultSeconds);
-		SetBounds(_chip, at.X - ChipPadding - ChipGap, at.Y - ChipGap, chip.Width + (2 * ChipPadding) + ChipGap, chip.Height + (2 * ChipGap));
-		_chip.StrokeShape = new RoundRectangle { CornerRadius = (chip.Height + (2 * ChipGap)) / 2 };
+		TourRect over = TourGeometry.ChipOver(new TourRect(at.X, at.Y, chip.Width, chip.Height));
+		SetBounds(_chip, over.X, over.Y, over.Width, over.Height);
+		_chip.StrokeShape = new RoundRectangle { CornerRadius = over.Height / 2 };
 		SemanticProperties.SetDescription(_chip, AppResources.Format(AppResources.Tour_ChipLocksIn, LockClock.DefaultSeconds));
 		_chip.IsVisible = true;
 	}

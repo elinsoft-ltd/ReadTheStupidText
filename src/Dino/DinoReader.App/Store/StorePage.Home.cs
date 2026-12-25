@@ -53,6 +53,9 @@ public partial class StorePage
 		{
 			VerticalStackLayout freeRow = NewHomeRow(AppResources.StoreHome_FreeBooks, AppResources.StoreHome_FreeLine, StoreSeeAllFreeId, null, plan.Free, StoreHome.FreeFilter);
 			_tourFreeRow = freeRow; // Slice 701 part D: the tour's T1 rings this row
+			// The row's box ends at the "Free" badges, so its ring would cross them: room under them inside the box, taken back by the margin so nothing below moves.
+			freeRow.Padding = new Thickness(0, 0, 0, TourGeometry.FreeRowRoomBelow);
+			freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);
 			HomeRows.Children.Add(freeRow);
 		}
 
