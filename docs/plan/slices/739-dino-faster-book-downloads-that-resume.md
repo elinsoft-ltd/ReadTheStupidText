@@ -1,7 +1,7 @@
 ### Slice 739 — Dino: book downloads are not held back by the store page, and carry on after a dropped connection
 **Product:** Dino
 
-*In progress: part A built and measured on a phone 2026-12-25 (A6), not merged; parts B and C not built. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
+*In progress: part A built, measured on a phone 2026-12-25 (A6) and merged as PR #2546 (8e947a884), not verified on Windows or iOS; parts B and C not built. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
 
 **Untried:** that the redraws are the cause of the slow Android download. It is read from the code and fits the usage counts, but was not profiled on a phone; A1 settles it. Whether parallel ranges help on slow or filtered networks (part C).
 
@@ -112,8 +112,8 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 - [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch.
 - [windows] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped before any store download ("no book in All books has both a free preview and cards in its 'If you like this one' row"), so the book page's download, ring and Buy are not verified on Windows; not run on origin/main. Evidence: `reviews/s739a-dino-store`.
-- [ios] Part A on iPhone and iPad: `ios-store-server-errors` (queue entry #6, run 51806514614) was still queued for a Mac at the 10-minute limit.
+- [ios] Part A on iPhone and iPad: not verified. `ios-store-server-errors` (run 51806514614) FAILED before any download: the first-run page did not show to the test tool within its 5-minute wait (the simulator was slow; the screen dump later shows that page); cause not known.
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/AudioPackStore.cs:936 The `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3)
+- 1 line, moved to docs/plan/small-findings.md
