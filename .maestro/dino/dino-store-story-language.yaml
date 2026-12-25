@@ -1,4 +1,4 @@
-# Slice 698 parts A and B: the shop shows its books in the story language while the app text stays in the app language, and the shop has its own language button (StoreLanguageHome, StoreLanguageAllBooks,
+# Slice 698 parts A and B: the shop shows its books in the story language while the app text stays in the app language, and the shop has its own language button (GalleryLanguage, StoreLanguageAllBooks,
 # StoreLanguageBookPage; flag + menu, shown with two or more story languages). English app, Farsi added by the shelf-audio hook; the shop is opened as a grown-up and switched to Farsi with the SHOP's button:
 # titles (home, All books, the book page) turn Arabic script while the tab names and headings stay English; the book page shows its flags line (StoreBookLanguages). The preview (when the book has one) is switched to
 # English with its two-way switch (ReadingPreviewLanguage_en), closing it returns to an English shop, and the shelf shows the last choice. A restart keeps it. With one story language (story-sides none) the shop has no
@@ -76,10 +76,10 @@ onFlowComplete:
 # The shop's own language button (two story languages): switch to Farsi with it.
 - extendedWaitUntil:
     visible:
-      id: StoreLanguageHome
+      id: GalleryLanguage
     timeout: 30000
 - tapOn:
-    id: StoreLanguageHome
+    id: GalleryLanguage
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
@@ -93,7 +93,7 @@ onFlowComplete:
 - assertVisible: "Settings"
 - extendedWaitUntil:
     visible:
-      text: ".*[\u0600-\u06FF]+.*"
+      text: "(?!Story language).*[\u0600-\u06FF]+.*"
       childOf:
         id: StoreHome
     timeout: 60000
@@ -101,10 +101,10 @@ onFlowComplete:
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
-      TITLE: ".*[\u0600-\u06FF]+.*"
+      TITLE: "(?!Story language).*[\u0600-\u06FF]+.*"
 - extendedWaitUntil:
     visible:
-      text: ".*[\u0600-\u06FF]+.*"
+      text: "(?!Story language).*[\u0600-\u06FF]+.*"
       id: StoreBookTitle
     timeout: 30000
 - assertNotVisible: ".*Three Little Pigs.*"
@@ -142,7 +142,7 @@ onFlowComplete:
 - runFlow:
     when:
       visible:
-        text: ".*[\u0600-\u06FF]+.*"
+        text: "(?!Story language).*[\u0600-\u06FF]+.*"
         id: StoreBookTitle
     commands:
       - tapOn:
@@ -216,4 +216,4 @@ onFlowComplete:
       id: StoreHome
     timeout: 60000
 - assertNotVisible:
-    id: StoreLanguageHome
+    id: GalleryLanguage

@@ -1218,6 +1218,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		_subPageReported = now;
+		ApplyShopLanguageButtons(); // two panes draw the home's own button, one pane leaves it to the header
 		SubPageChanged?.Invoke();
 	}
 

@@ -440,6 +440,10 @@ public sealed class StoryLanguageMenu : Grid, IPageOverlay
 {
 	private const int OverlayZ = 50;
 	private const double CardWidth = 200;
+	private const double ShopCardWidth = 230; // Slice 698 B1 (board 2): the shop's and the preview's list is wider, with a tick at the current row
+	private const double TickSize = 18;
+	private const double TickStroke = 3;
+	private static readonly Color TickColour = Color.FromArgb("#5B57E8");
 	private const double RowHeight = 56;
 	private const double RowFlag = 38;
 	private const double CardCorner = 20;
@@ -447,8 +451,11 @@ public sealed class StoryLanguageMenu : Grid, IPageOverlay
 	private readonly TaskCompletionSource<string?> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private bool _closing;
 
-	private StoryLanguageMenu(IReadOnlyList<string> languages, string current, Thickness anchor)
+	private bool _shop;
+
+	private StoryLanguageMenu(IReadOnlyList<string> languages, string current, Thickness anchor, bool shop)
 	{
+		_shop = shop;
 		BackgroundColor = DinoTokens.Get(DinoTokens.Scrim);
 		ZIndex = OverlayZ;
 		FlowDirection = UiFlow.Screen;
@@ -466,7 +473,7 @@ public sealed class StoryLanguageMenu : Grid, IPageOverlay
 
 		var card = new Border
 		{
-			WidthRequest = CardWidth,
+			WidthRequest = _shop ? ShopCardWidth : CardWidth,
 			BackgroundColor = Colors.White,
 			StrokeThickness = 0,
 			Padding = 8,
@@ -511,11 +518,27 @@ public sealed class StoryLanguageMenu : Grid, IPageOverlay
 			StrokeThickness = 0,
 			BackgroundColor = selected ? DinoTokens.Get(DinoTokens.SelectedRow) : Colors.Transparent,
 			StrokeShape = new RoundRectangle { CornerRadius = 14 },
-			Content = new HorizontalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center, Children = { flag, name } },
+			Content = RowContent(flag, name, _shop && selected),
 		};
 		SemanticProperties.SetDescription(row, AppResources.Format(AppResources.StoryLanguages_ButtonLabel, LanguageNames.NativeName(language)));
 		Taps.AddLanguageTap(row, () => CloseAsync(language), UiControls.Pick); // never a grown-up tap (Slice 418 decision 13)
 		return row;
+	}
+
+	// The shop's current row ends with the board's tick; the shelf's and the reading page's rows stay as they were.
+	private static View RowContent(View flag, View name, bool tick)
+	{
+		var content = new HorizontalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center, Children = { flag, name } };
+		if (!tick)
+		{
+			return content;
+		}
+
+		var mark = new IconView { Kind = IconKind.Check, Size = TickSize, StrokeWidth = TickStroke, Color = TickColour, VerticalOptions = LayoutOptions.Center };
+		var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, VerticalOptions = LayoutOptions.Center };
+		grid.Add(content, 0, 0);
+		grid.Add(mark, 1, 0);
+		return grid;
 	}
 
 	private Task CloseAsync(string? language)
@@ -564,9 +587,9 @@ public sealed class StoryLanguageMenu : Grid, IPageOverlay
 	/// Shows the list over <paramref name="host"/> (the page's root grid) under <paramref name="button"/> and returns the language the child tapped, or null when it was
 	/// closed without a pick.
 	/// </summary>
-	public static Task<string?> PickAsync(Grid host, VisualElement button, IReadOnlyList<string> languages, string current, double gap)
+	public static Task<string?> PickAsync(Grid host, VisualElement button, IReadOnlyList<string> languages, string current, double gap, bool shop = false)
 	{
-		var menu = new StoryLanguageMenu(languages, current, BelowButton(host, button, gap));
+		var menu = new StoryLanguageMenu(languages, current, BelowButton(host, button, gap), shop);
 		SetRowSpan(menu, Math.Max(1, host.RowDefinitions.Count));
 		SetColumnSpan(menu, Math.Max(1, host.ColumnDefinitions.Count));
 		host.Children.Add(menu);

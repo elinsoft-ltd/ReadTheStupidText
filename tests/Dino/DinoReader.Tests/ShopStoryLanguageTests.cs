@@ -197,8 +197,21 @@ public class ShopStoryLanguageTests
 
         Assert.Contains("StoryLanguages.SetPick(language)", shop);
         Assert.Contains("LanguagePick.ShopButtonShown(StoryLanguages.Current().All)", shop);
-        Assert.Contains("StoryLanguageMenu.PickAsync(StoreRoot", shop);
+        Assert.Contains("StoryLanguageMenu.PickAsync(host, button", shop);
         Assert.Contains("BuildShopLanguageButtons();", page);
+    }
+
+    [Fact]
+    public void The_gallery_header_button_is_the_shops_on_the_Store_home_and_the_home_draws_no_own_button_outside_two_panes()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string gallery = File.ReadAllText(Path.Combine(app, "GalleryPage.xaml.cs"));
+        string shop = File.ReadAllText(Path.Combine(app, "Store", "StorePage.ShopLanguage.cs"));
+
+        Assert.Contains("HeaderLanguage.Of(ShownTab", gallery);
+        Assert.Contains("store.ChooseHeaderLanguageAsync(GalleryRoot, _languageButton)", gallery);
+        Assert.Contains("_shelfHeader.SetFlagShop(", gallery);
+        Assert.Contains("HeaderLanguage.StoreHomeOwnButton(TwoPanes", shop);
     }
 
     [Fact]

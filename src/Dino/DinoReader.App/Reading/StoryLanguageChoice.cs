@@ -145,7 +145,7 @@ public partial class ReadingPage
 	{
 		bool wasActive = PauseForLanguageSwitch();
 		_languageButton.SetOpen(true);
-		string? picked = await StoryLanguageMenu.PickAsync(Root, _languageButton, _readable, _session.ReadingLanguage, MenuGap);
+		string? picked = await StoryLanguageMenu.PickAsync(Root, _languageButton, _readable, _session.ReadingLanguage, MenuGap, shop: _preview is not null);
 		_languageButton.SetOpen(false);
 		if (picked is null || picked == _session.ReadingLanguage)
 		{

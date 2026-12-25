@@ -48,6 +48,7 @@ public partial class StorePage
 	// The buttons show with two or more story languages and name the one the shop is in; the home's first line shows when either the member badge or the button is there.
 	private void ApplyShopLanguageButtons()
 	{
+		IReadOnlyList<string> all = StoryLanguages.Current().All;
 		bool shown = LanguagePick.ShopButtonShown(StoryLanguages.Current().All);
 		string current = StoryLanguages.Pick();
 		foreach (StoryLanguageButton button in new[] { _homeLanguage, _allBooksLanguage, _bookLanguage })
@@ -56,21 +57,26 @@ public partial class StorePage
 			button.SetLanguage(current);
 		}
 
-		MemberBadgeRow.IsVisible = shown || MemberBadge.IsVisible;
+		_homeLanguage.IsVisible = HeaderLanguage.StoreHomeOwnButton(TwoPanes, all); // the gallery header's one button is the home's wherever the header shows; this one is only for two panes
+		MemberBadgeRow.IsVisible = _homeLanguage.IsVisible || MemberBadge.IsVisible;
 	}
 
-	private async Task ChooseShopLanguageAsync(string where)
+	private Task ChooseShopLanguageAsync(string where) => ChooseShopLanguageAsync(where, StoreRoot, ShopButtonOf(where));
+
+	/// <summary>Slice 698 B1: the gallery header's button is the shop's on the Store home; its tap runs the shop's own pick (menu, count, save) over the gallery's root.</summary>
+	public Task ChooseHeaderLanguageAsync(Grid host, StoryLanguageButton button) => ChooseShopLanguageAsync(UsageDetail.ShopWhereHome, host, button);
+
+	private async Task ChooseShopLanguageAsync(string where, Grid host, StoryLanguageButton button)
 	{
 		UiUsage.Tap(UiControls.Language); // Slice 352: the story-language button, counted as a press
-		await _busy.RunAsync(() => PickShopLanguageAsync(where));
+		await _busy.RunAsync(() => PickShopLanguageAsync(where, host, button));
 	}
 
-	private async Task PickShopLanguageAsync(string where)
+	private async Task PickShopLanguageAsync(string where, Grid host, StoryLanguageButton button)
 	{
-		StoryLanguageButton button = ShopButtonOf(where);
 		string current = StoryLanguages.Pick();
 		button.SetOpen(true);
-		string? picked = await StoryLanguageMenu.PickAsync(StoreRoot, button, StoryLanguages.Current().All, current, ShopMenuGap);
+		string? picked = await StoryLanguageMenu.PickAsync(host, button, StoryLanguages.Current().All, current, ShopMenuGap, shop: true);
 		button.SetOpen(false);
 		if (ShopStoryLanguage.PickToSave(current, picked) is not { } language)
 		{
