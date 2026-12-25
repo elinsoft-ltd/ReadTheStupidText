@@ -107,7 +107,8 @@ const FILE_TYPES = [
   ['font', /\.(ttf|otf|woff2?|eot)$/i],
   [TEXT_TYPE, /\.(md|txt)$/i],
 ];
-const CACHE_FOLDER = /Cache|^(\.cache|__pycache__|obj|bin)$/;
+// Whole names only: a source folder such as CacheRules or ImageCache is tested (Slice 586).
+const CACHE_FOLDERS = new Set(['.cache', '__pycache__', 'obj', 'bin', 'Cache', 'Caches', 'Code Cache', 'GPUCache', 'ShaderCache', 'GrShaderCache', 'DawnCache', 'INetCache']);
 // A cache written as one file with no extension, such as PowerShell's ModuleAnalysisCache.
 const CACHE_FILE = /^[^.]*Cache$/;
 
@@ -115,7 +116,7 @@ const CACHE_FILE = /^[^.]*Cache$/;
 export function unneededType(file, textNeedsTests) {
   const parts = file.split('/');
   const name = parts.pop();
-  if (parts.some((p) => CACHE_FOLDER.test(p))) return 'in a cache folder';
+  if (parts.some((p) => CACHE_FOLDERS.has(p))) return 'in a cache folder';
   if (CACHE_FILE.test(name)) return 'cache file';
   const found = FILE_TYPES.find(([type, pattern]) => pattern.test(name) && !(type === TEXT_TYPE && textNeedsTests));
   return found ? `${found[0]} file` : null;
@@ -476,8 +477,22 @@ export function recordPath(root) {
   return join(dirname(abs), 'reviews', `${basename(abs)}-tests.json`);
 }
 
-export function readRecord(file) {
-  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return { groups: {} }; }
+// Only a missing record is empty: one that can't be read (held by another program) is tried again, then an error. A damaged
+// one never heals, since records are written whole, so it is warned about and started anew (Slice 586).
+export function readRecord(file, warn = console.error) {
+  let text;
+  try {
+    text = retryWhileHeld(() => readFileSync(file, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return { groups: {} };
+    throw new Error(`the test record can't be read (${error.code ?? error.message}): ${file}`, { cause: error });
+  }
+  try {
+    const record = JSON.parse(text);
+    if (record?.groups && typeof record.groups === 'object') return record;
+  } catch { /* damaged: warned about below */ }
+  warn(`test-map: the test record is damaged, starting a new one: ${file}`);
+  return { groups: {} };
 }
 
 // path -> blob id for the working tree (tracked and untracked, not ignored); hash-object applies the same filters as a commit.
@@ -553,16 +568,42 @@ const FAILED_MARK = 'failed\t'; // a tab, which no test file name holds, so a fa
 export const ONE_COMMAND = 'one command, not a list of files';
 const OUTPUT_MAX = 64 * 1024 * 1024;
 
+const KILL_TREE_TIMEOUT_MS = 15 * 1000;
+
+// Every process started by `pid`, directly or not. Not on Windows, where taskkill finds them itself.
+function descendantsOf(pid) {
+  const run = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', timeout: KILL_TREE_TIMEOUT_MS });
+  const rows = (run.stdout ?? '').split('\n').map((line) => line.trim().split(/\s+/).map(Number));
+  const found = [pid];
+  for (const parent of found) found.push(...rows.filter(([, ppid]) => ppid === parent).map(([id]) => id));
+  return found.slice(1);
+}
+
+// Stops `child` and what it started, nothing else. A child that has ended is left alone: its pid may be another process's now.
+function killTree(child) {
+  if (child.pid && child.exitCode === null && child.signalCode === null) {
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', timeout: KILL_TREE_TIMEOUT_MS });
+    } else {
+      for (const pid of descendantsOf(child.pid)) {
+        try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+      }
+    }
+  }
+  child.kill();
+}
+
 // spawnSync, but the program stays free while the group runs, so a signal it gets is written down at once (Slice 564 I4).
-function spawnWhileListening(command, args, { timeout, ...opts }) {
+function spawnWhileListening(command, args, { timeout, beforeKill, ...opts }) {
   return new Promise((done) => {
     const child = spawn(command, args, opts);
     const out = { stdout: '', stderr: '' };
     let error;
     const timer = setTimeout(() => {
       error = { code: 'ETIMEDOUT' };
-      child.kill();
-      // A grandchild can hold the pipes open long after the shell is gone.
+      beforeKill?.();
+      killTree(child);
+      // A process that got away can hold the pipes open long after the shell is gone.
       child.stdout.destroy();
       child.stderr.destroy();
     }, timeout);
@@ -581,6 +622,7 @@ function spawnWhileListening(command, args, { timeout, ...opts }) {
 }
 
 const REPORTERS = (passedFile) => ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${import.meta.url}`, `--test-reporter-destination=${passedFile}`];
+const resultLines = (passedFile) => (existsSync(passedFile) ? readFileSync(passedFile, 'utf8').split('\n').filter(Boolean) : []);
 
 // `passedBefore` (the test files that passed on this very code) leaves only the rest of a picker group to run.
 async function runCommand(root, def, files, tmpDir, env, passedBefore = [], log = () => {}) {
@@ -609,8 +651,11 @@ async function runCommand(root, def, files, tmpDir, env, passedBefore = [], log 
   const passedFile = join(tmpDir, 'passed.txt');
   rmSync(passedFile, { force: true });
   const limit = Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || groupTimeoutMs(wanted.length);
-  const r = done(await spawnWhileListening('node', ['--test', ...REPORTERS(passedFile), ...wanted], { ...spawnOpts, timeout: limit }), wanted.length);
-  const now = existsSync(passedFile) ? readFileSync(passedFile, 'utf8').split('\n').filter(Boolean) : [];
+  // At the time limit, read before the tree kill: a file the kill ends is written as failed while `node --test` still runs.
+  let atLimit;
+  const beforeKill = () => { atLimit = resultLines(passedFile); };
+  const r = done(await spawnWhileListening('node', ['--test', ...REPORTERS(passedFile), ...wanted], { ...spawnOpts, timeout: limit, beforeKill }), wanted.length);
+  const now = atLimit ?? resultLines(passedFile);
   const passedTests = slashed.filter((t) => now.includes(t) || !wanted.includes(t));
   const failedTests = wanted.filter((t) => !now.includes(t));
   // Over the time limit, a file with no result was too slow; otherwise every file that did not pass failed.
@@ -678,15 +723,37 @@ export function retryWhileHeld(action) {
 const renameRetrying = (from, to, fsOps) => retryWhileHeld(() => fsOps.renameSync(from, to));
 
 // A record that stays held is warned about, not thrown: the run goes on and the next save writes every group again.
+// Returns whether the record was saved; its .md twin, which nothing reads back, only warns.
 export function writeRecord(file, record, fsOps = { writeFileSync, renameSync }, warn = console.error) {
   mkdirSync(dirname(file), { recursive: true });
   try {
     writeAtomic(file, JSON.stringify(record, null, 2), fsOps);
-    writeAtomic(file.replace(/\.json$/, '.md'), recordMarkdown(record), fsOps);
   } catch (error) {
     if (!HELD_CODES.includes(error.code)) throw error;
     warn(`test-map: the record was not saved (${error.code}, another program holds it open): ${file}`);
+    return false;
   }
+  try {
+    writeAtomic(file.replace(/\.json$/, '.md'), recordMarkdown(record), fsOps);
+  } catch (error) {
+    warn(`test-map: the record's .md copy was not saved (${error.code ?? error.message}); the record itself was: ${file}`);
+  }
+  return true;
+}
+
+// The record as it is now with this run's entries, saved. One that can't be read is not written over: it may hold
+// another run's passes.
+function saveRecord(root, file, latestRecord, warn) {
+  let record;
+  try {
+    record = latestRecord();
+  } catch (error) {
+    warn(`test-map: the record was not saved: ${error.message}`);
+    return false;
+  }
+  record.head = headSha(root);
+  record.at = new Date().toISOString();
+  return writeRecord(file, record, undefined, warn);
 }
 
 // ---- the run log (Slice 564a): one line per `run`, beside the record ----
@@ -853,7 +920,7 @@ function logThrown(opts, run, file, io, error) {
 
 function reportRun(opts, run, file, io) {
   const number = logRun(opts, run, file, io, true);
-  io.out(`record: ${file}`);
+  io.out(run.saved === false ? `the record was not saved, so \`verify\` will not see these passes: run again (${file})` : `record: ${file}`);
   io.out(`run ${number ?? '(not logged)'} for this folder`);
   io.out(runTotals(run.rows, Date.now() - run.started));
   const waiting = run.rows.filter((r) => r.status === WAITS_FOR_PUSH).map((r) => r.group);
@@ -1135,6 +1202,15 @@ function takeStaleLock(file, staleText) {
   return parseHolder(movedText);
 }
 
+// A lock this process holds already gets what it is held for now. One held open by another program keeps the old text.
+function renewLock(file, content) {
+  try {
+    writeAtomic(file, content);
+  } catch (error) {
+    if (!HELD_CODES.includes(error.code)) throw error;
+  }
+}
+
 // Takes the host-wide lock without waiting; returns null when taken, else the live holder (a stale lock is replaced).
 // The lock holds the pid, the process start time and `info` (the worktree and what runs); startOf and probe are test seams.
 export function acquireLock(file = lockPath(), pid = process.pid, startOf = processStartTime, info = {}, probe = {}) {
@@ -1145,7 +1221,11 @@ export function acquireLock(file = lockPath(), pid = process.pid, startOf = proc
     let holder = null;
     try { staleText = readFileSync(file, 'utf8'); holder = JSON.parse(staleText); } catch { /* unreadable: treated as stale */ }
     // A live lock of this very process is one its release could not delete: taken, or the run waits for itself.
-    if (lockIsLive(holder, startOf, probe)) return holder.pid === pid ? null : holder;
+    if (lockIsLive(holder, startOf, probe)) {
+      if (holder.pid !== pid) return holder;
+      renewLock(file, content);
+      return null;
+    }
     const raced = takeStaleLock(file, staleText);
     if (raced) return raced;
   }
@@ -1230,18 +1310,40 @@ function addTicket(file, entry) {
   return ticket;
 }
 
-// The waiting line, oldest first; a ticket whose process is gone is removed.
+// Whether the ticket's run still waits; a ticket whose process is gone is removed.
+function ticketWaits(ticket, startOf, probe) {
+  let text;
+  try { text = readFileSync(ticket, 'utf8'); } catch (error) { return error.code !== 'ENOENT'; }
+  // A ticket is renamed into place whole, so one that does not parse (a power cut) is dead, never waited behind.
+  if (lockIsLive(parseHolder(text), startOf, probe)) return true;
+  rmSync(ticket, { force: true });
+  return false;
+}
+
+// The waiting line, oldest first.
 function waitingLine(file, startOf, probe) {
   const prefix = `${basename(file)}.wait-`;
   const tickets = readdirSync(dirname(file)).filter((n) => n.startsWith(prefix)).sort().map((n) => join(dirname(file), n));
-  return tickets.filter((ticket) => {
-    let text;
-    try { text = readFileSync(ticket, 'utf8'); } catch (error) { return error.code !== 'ENOENT'; }
-    // A ticket is renamed into place whole, so one that does not parse (a power cut) is dead, never waited behind.
-    if (lockIsLive(parseHolder(text), startOf, probe)) return true;
-    rmSync(ticket, { force: true });
-    return false;
-  });
+  return tickets.filter((ticket) => ticketWaits(ticket, startOf, probe));
+}
+
+// Returns a function that gives this ticket's place in the line. Listing the folder is slow (the OS temp folder can hold
+// tens of thousands of files), so it is listed only when the lock is free to take, its holder changed or a progress line is
+// due (Slice 586). In between only the tickets known to be ahead are looked at: a new one always goes behind.
+function placeReader(file, ticket, probe) {
+  let ahead = [];
+  let listed = { holder: null, at: 0 };
+  return (holder, free) => {
+    if (free || holder !== listed.holder || Date.now() - listed.at >= LOCK_REPORT_MS) {
+      const line = waitingLine(file, recentStartTime, probe);
+      // By name: join() rewrites the folder's slashes on Windows, so the whole paths may differ.
+      ahead = line.slice(0, Math.max(line.findIndex((t) => basename(t) === basename(ticket)), 0));
+      listed = { holder, at: Date.now() };
+    } else {
+      ahead = ahead.filter((t) => ticketWaits(t, recentStartTime, probe));
+    }
+    return ahead.length + 1;
+  };
 }
 
 function heldFor(started) {
@@ -1276,15 +1378,18 @@ export async function waitForLock(info, { file = lockPath(), log = console.error
   if (inherited) return { holderPid: inherited, waited: false, release() {} };
   const readPc = pcLockReader(pcFile, env);
   const ticket = addTicket(file, { pid: process.pid, processStart: recentStartTime(process.pid), ...info });
+  const readPlace = placeReader(file, ticket, probe);
   let reported = { key: '', at: 0 };
   try {
     for (let waited = false; ; waited = true) {
-      // By name: join() rewrites the folder's slashes on Windows, so the whole paths may differ.
-      const place = Math.max(waitingLine(file, recentStartTime, probe).map((t) => basename(t)).indexOf(basename(ticket)), 0) + 1;
-      // A left-over lock of this process is taken at any place: those ahead wait for it, so waiting behind them never ends.
       let pc = readPc();
-      const mayTake = !pc.other && (pc.own || place === 1 || readHolder(file)?.pid === process.pid);
-      const holder = mayTake ? acquireLock(file, process.pid, recentStartTime, info, probe) : readHolder(file);
+      const held = readHolder(file);
+      const mine = held?.pid === process.pid;
+      const free = !pc.other && (mine || !lockIsLive(held, recentStartTime, probe));
+      const place = readPlace(`${pc.other?.token} ${held?.pid} ${held?.started}`, free);
+      // A left-over lock of this process is taken at any place: those ahead wait for it, so waiting behind them never ends.
+      const mayTake = free && (pc.own || place === 1 || mine);
+      const holder = mayTake ? acquireLock(file, process.pid, recentStartTime, info, probe) : held;
       if (mayTake && !holder) {
         // Read again with the lock in hand: a step that asked for the PC in between looks for a holder only after asking, so
         // either it sees this run or this run sees it.
@@ -1478,26 +1583,31 @@ function readTree(opts, list) {
   return { files, picked, result, blobs, hashes, untracked: untrackedFiles(opts.root), wanted:{ head: headSha(opts.root), groups: result.groups, hashes, named: !!opts.group } };
 }
 
+// stale: a group has waited or run since `files` and the hashes were read, so later groups read the tree again.
+// tested and github: what a waiting run compares with its own reading. saved: whether the last save of the record worked.
+const newRun = (how) => ({ id: randomUUID(), started: Date.now(), how, rows: [], stale: false, tested: {}, github: [], halves: new Map(), saved: undefined });
+
+// `io` that also keeps its lines, for a waiting run to print again.
+function keepingLines(io) {
+  const lines = [];
+  const keep = (print) => (line) => { if (!line.startsWith(WAITING_FOR_LOCK)) lines.push(line); print(line); };
+  return { lines, heard: { ...io, out: keep(io.out), err: keep(io.err) } };
+}
+
 async function runGroups(opts, list, io, how) {
   io.out(runPidLine());
-  // stale: a group has waited or run since `files` and the hashes were read, so later groups read the tree again.
-  // tested and github: what a waiting run compares with its own reading.
-  const run = { id: randomUUID(), started: Date.now(), how, rows: [], stale: false, tested: {}, github: [], halves: new Map() };
+  const run = newRun(how);
   const file = opts.record ?? recordPath(opts.root);
   const shared = await shareRun(file, run, () => readTree(opts, list), io);
-  const { files, picked, result, blobs, hashes, untracked } = shared;
-  for (const line of [...deletedLines(picked), ...leftOutLines(picked)]) io.out(line);
+  for (const line of [...deletedLines(shared.picked), ...leftOutLines(shared.picked)]) io.out(line);
   if ('exit' in shared) return shared.exit;
-  run.hashes = Object.fromEntries(hashes);
-  const lines = []; // what a waiting run prints again
-  const keep = (print) => (line) => { if (!line.startsWith(WAITING_FOR_LOCK)) lines.push(line); print(line); };
-  const heard = shared.note ? { ...io, out: keep(io.out), err: keep(io.err) } : io;
-  const state = { run, files, picked, result, blobs, hashes, untracked, file };
+  run.hashes = Object.fromEntries(shared.hashes);
+  const { lines, heard } = shared.note ? keepingLines(io) : { lines: [], heard: io };
   let exit = 2;
   let error;
   const stopListening = onStopSignal((signal) => stopRun(opts, run, file, io, signal));
   try {
-    exit = await runPicked(opts, list, state, heard);
+    exit = await runPicked(opts, list, { ...shared, run, file }, heard);
     return exit;
   } catch (e) {
     error = e.message;
@@ -1583,11 +1693,15 @@ function refusedPasses(opts, list, io, entries, record) {
 }
 
 async function runPicked(opts, list, { run, files, picked, result, blobs, hashes, untracked, file }, io) {
-  const before = readRecord(file).groups ?? {};
+  const before = readRecord(file, io.err).groups ?? {};
   const kept = dropUnpicked(before, branchGroups(list, opts.root), picked.groups, result.groups);
   const dropped = Object.keys(before).filter((name) => !(name in kept));
   const own = new Map(); // this run's entries; every save puts all of them in, so one lost to a held file is written later
-  const latestRecord = () => mergeRecord(readRecord(file), before, dropped, own);
+  const latestRecord = () => mergeRecord(readRecord(file, io.err), before, dropped, own);
+  // While the record can't be read, what this run knows of it still tells which groups passed.
+  const knownRecord = () => {
+    try { return latestRecord(); } catch { return mergeRecord({ groups: before }, before, dropped, own); }
+  };
   await startLog(run, file, blobs, io);
   run.noteDoing = (doing) => { run.running = doing; logRun(opts, run, file, io, false); };
   run.noteReread = (now) => noteReread(run, list, file, now, io);
@@ -1610,12 +1724,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
   const open = result.groups.filter((g) => !onGitHub.has(g.group) && !isCovered({ groups: before }, g.group, hashes.get(g.group), g.files));
   run.cover = mergeCover(list, opts.root, { base: opts.base, head: 'HEAD', record: { groups: before }, groups: open });
   for (const line of mergeLines(run.cover)) io.out(line);
-  const save = () => {
-    const record = latestRecord();
-    record.head = headSha(opts.root);
-    record.at = new Date().toISOString();
-    writeRecord(file, record, undefined, io.err);
-  };
+  const save = () => { run.saved = saveRecord(opts.root, file, latestRecord, io.err); }; // the last one counts: each writes every group
   let failed = 0;
   try {
     for (const g of result.groups) {
@@ -1629,7 +1738,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
         continue;
       }
       const start = { g, files, hash: hashes.get(g.group), untracked };
-      const { row, entry, tested = entry?.hash } = await runOneGroup(opts, list, start, run, latestRecord(), tmpDir, io);
+      const { row, entry, tested = entry?.hash } = await runOneGroup(opts, list, start, run, knownRecord, tmpDir, io);
       const waiting = row.status === WAITS_FOR_PUSH;
       if (!waiting) { // a waiting group keeps the entry it had, and never counts as tested
         own.set(g.group, entry);
@@ -1650,7 +1759,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
   // Nothing ran here (no groups, or all left to GitHub): the record is still written.
   if (result.groups.every((g) => onGitHub.has(g.group))) save();
   reportRun(opts, run, file, io);
-  return failed ? 1 : 0;
+  return failed || run.saved === false ? 1 : 0;
 }
 
 const headSha = (root) => git(root, 'rev-parse', 'HEAD')[0];
@@ -1677,14 +1786,13 @@ function leftForPush(name, why, io) {
   return { row: unrunRow(name, WAITS_FOR_PUSH, null) };
 }
 
-// Returns the group's run-log row and its record entry (none for a group that waits for the push); exit 0 means covered
-// (skipped or passed).
-async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
-  const name = start.g.group;
-  let now = run.stale ? groupNow(opts, list, start.g) : start;
+// The answer for a group that needs no test here as the tree and the record are now: it passed earlier, or it waits for the
+// push. null: it has to run.
+function answeredWithoutTest(opts, list, now, run, record, io) {
+  const name = now.g.group;
   const half = run.halves.get(name) ?? null;
-  const covered = (n) => (half ? halfCovered(record, name, n.hash, n.g.files, half) : isCovered(record, name, n.hash, n.g.files));
-  if (covered(now)) {
+  const covered = half ? halfCovered(record, name, now.hash, now.g.files, half) : isCovered(record, name, now.hash, now.g.files);
+  if (covered) {
     // A file that appeared since the run started (an earlier group's test) can refuse it too.
     const [refused] = refusedPasses(opts, list, io, [now], record);
     if (refused) {
@@ -1700,7 +1808,17 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
     return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true }, tested: now.hash };
   }
   const why = run.pushWait(now.g, now.hash);
-  if (why) return leftForPush(name, why, io);
+  return why ? leftForPush(name, why, io) : null;
+}
+
+// Returns the group's run-log row and its record entry (none for a group that waits for the push); exit 0 means covered
+// (skipped or passed).
+async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
+  const name = start.g.group;
+  let now = run.stale ? groupNow(opts, list, start.g) : start;
+  let record = latestRecord();
+  const answered = answeredWithoutTest(opts, list, now, run, record, io);
+  if (answered) return answered;
   // A manual group (a VM, a device) keeps its own lock. Every other group takes the host lock for its own run only, so
   // a waiting run gets its turn between two groups; the group's time limit starts after the wait.
   if (!isManual(list, name)) run.noteDoing(`waiting for the host test lock before group ${name}`);
@@ -1709,18 +1827,23 @@ async function runOneGroup(opts, list, start, run, record, tmpDir, io) {
   if (!run.testing && lock?.waited) await measureLoad(run);
   run.testing = true;
   run.stale = true;
-  // Files may have changed during a wait.
+  // Files may have changed during a wait, and another run may have passed the group.
   if (lock?.waited) {
-    try { now = groupNow(opts, list, start.g); } catch (e) { lock.release(); throw e; }
-    const whyNow = run.pushWait(now.g, now.hash);
-    if (whyNow) {
+    let answeredNow;
+    try {
+      now = groupNow(opts, list, start.g);
+      record = latestRecord();
+      answeredNow = answeredWithoutTest(opts, list, now, run, record, io);
+    } catch (e) { lock.release(); throw e; }
+    if (answeredNow) {
       lock.release();
-      return leftForPush(name, whyNow, io);
+      return answeredNow;
     }
   }
   if (now.blobs) run.noteReread(now.blobs);
   run.noteDoing(`testing group ${name}`);
   const { files, hash } = now;
+  const half = run.halves.get(name) ?? null;
   const env = lock ? { ...process.env, [HELD_ENV]: String(lock.holderPid) } : process.env;
   const head = headSha(opts.root);
   const fed = feeding(list, name, now.untracked);
@@ -1958,6 +2081,17 @@ function cmdCloudComment(argv, io) {
 
 const runThemLine = (opts) => `run them with: node ${fileURLToPath(import.meta.url)} run --root "${opts.root}" --base ${opts.base}`;
 
+// The record for `verify`, which never throws over it: merge-gate.mjs lets a merge through when `verify` gives no verdict.
+// One that can't be read covers nothing, so the groups that need it are refused.
+function recordToVerify(file, io) {
+  try {
+    return readRecord(file, io.err);
+  } catch (error) {
+    io.out(`${error.message}; it counts as empty`);
+    return { groups: {} };
+  }
+}
+
 // The one check the merge gate and CI both call: exit 0 only when GitHub or the record covers every group the head's diff needs.
 function cmdVerify(argv, io) {
   const opts = parseArgs(argv);
@@ -1983,7 +2117,7 @@ function cmdVerify(argv, io) {
   const verdict = new Map(required.map((g) => [g.group, githubVerdict(g.group, states.get(g.group))]));
   const committed = commitBlobs(opts.root, opts.head);
   const hashes = hashesFor(list, required, committed);
-  const record = readRecord(opts.record ?? recordPath(opts.root));
+  const record = recordToVerify(opts.record ?? recordPath(opts.root), io);
   const unrecorded = missingGroups(record, required, hashes);
   const halves = halvesCovered(opts, list, { required, unrecorded, verdict, hashes, record, head }, io);
   const open = required.filter((g) => unrecorded.includes(g.group) && !halves.has(g.group) && !verdict.get(g.group).passed && !verdict.get(g.group).blocked);

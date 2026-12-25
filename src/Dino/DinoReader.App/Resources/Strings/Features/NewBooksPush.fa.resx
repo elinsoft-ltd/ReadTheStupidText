@@ -17,7 +17,6 @@
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>همین حالا</value></data>
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>کتاب تازه: {0} در فروشگاه است.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>مرغ سرخ کوچولو</value></data>
-  <data name="NewBooksPush_StepName" xml:space="preserve"><value>اعلان‌ها</value></data>
   <data name="NewBooksPush_Waiting" xml:space="preserve"><value>در حال روشن کردن اعلان‌ها</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>کتاب‌های تازه</value></data>
 </root>

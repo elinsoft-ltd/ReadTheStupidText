@@ -27,8 +27,13 @@ public static class NewBooksPushCard
 		View blocked = BlockedNote(external);
 		bool settingFromCode = false;
 		void SetFromCode(bool value) => settingFromCode = value;
-		toggle.Toggled += (_, _) => // no-tap-count: flipping this Settings switch is never counted (only the answer on the new-books question page is, notify_ask, Slice 692)
+		toggle.Toggled += (_, _) =>
 		{
+			if (!settingFromCode)
+			{
+				UiUsage.Setting(UiSettings.NewBooksNotification, UiSettings.OnOff(toggle.IsOn)); // Slice 724 part D: what the grown-up chose, not what the phone allowed
+			}
+
 			if (!settingFromCode)
 			{
 				_ = BackgroundWork.Run(FallbackArea.Store, () => ApplyBusyAsync(toggle, spinner, blocked, SetFromCode), FallbackReason.StoreFailed);

@@ -56,7 +56,7 @@ RECOMMENDED = {
     "fa": ["دنگ! دنگ! دنگ!", "دنگ… دنگ… دنگ!", "ووش… ووش!", "تق تق تق!", "هاپ هاپ!", "میو میو!"],
 }
 
-# Farsi flavours act on the engine through their pace (VoiceFlavours.ShapeOf): Sleepy .85, Big .92, Small 1.08, Bouncy 1.15.
+# Farsi flavours act on the engine through their pace (these numbers are the only copy; Slice 719 deleted the app's own, which nothing used): Sleepy .85, Big .92, Small 1.08, Bouncy 1.15.
 # The pitch shift runs on the finished samples, so it cannot make the engine drop or keep a word and is not simulated.
 FLAVOUR_PACES = [0.85, 0.92, 1.08, 1.15]
 FLAVOUR_VOICES = ("mana", "ganji", "gyro")

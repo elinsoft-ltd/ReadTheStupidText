@@ -34,7 +34,7 @@ internal static class UiScreen
 		}
 
 		AreaChanged();
-		if (changed)
+		if (changed && UiScreens.CountsShown(screen)) // Slice 724 part A: the new-books pop-up's showing is Slice 712's count, never a second one here
 		{
 			CountShown();
 		}
@@ -54,7 +54,7 @@ internal static class UiScreen
 	/// <summary>Called right after the launch's <c>app_opened</c> is counted: counts the current screen as shown unless a <c>screen:shown</c> was already recorded this launch (the first page appeared before the config said counting is on, so its count was dropped).</summary>
 	public static void CountLaunchScreen()
 	{
-		if (ShownCounted.TryClaim())
+		if (UiScreens.CountsShown(Current) && ShownCounted.TryClaim())
 		{
 			UiUsage.Screen(UiScreenActions.Shown);
 		}
@@ -71,7 +71,7 @@ internal static class UiScreen
 		}
 
 		AreaChanged();
-		if (restored is not null)
+		if (restored is not null && UiScreens.CountsShown(restored))
 		{
 			UiUsage.Screen(UiScreenActions.Shown);
 		}
@@ -95,7 +95,6 @@ internal static class UiScreen
 	/// <summary>The screen a page of this type is, or null for a page that is not a screen of its own (a host page, a modal wrapper).</summary>
 	public static string? ScreenOf(Page page) => page switch
 	{
-		FirstBooksPage => UiScreens.FirstBooks,
 		FirstRunPage => UiScreens.FirstRun,
 		ReadingPage => UiScreens.Reading,
 		GatePage => UiScreens.Gate,
@@ -105,6 +104,7 @@ internal static class UiScreen
 		CloseQuestionPage => UiScreens.CloseQuestion,
 		DropLanguageSheet => UiScreens.DropLanguage,
 		RatePopupPage => UiScreens.RatePopup,
+		NewBooksPage => UiScreens.NewBooks,
 		LanguagePage => UiScreens.Language,
 		BackupPage => UiScreens.Backup,
 		StoryLanguagesPage => UiScreens.StoryLanguages,
@@ -114,6 +114,7 @@ internal static class UiScreen
 		UsageCountsPage => UiScreens.UsageCounts,
 		AboutPage => UiScreens.About,
 		ReportProblemPage => UiScreens.ReportProblem,
+		SonosLinkPage => UiScreens.SonosLink,
 		_ => null,
 	};
 

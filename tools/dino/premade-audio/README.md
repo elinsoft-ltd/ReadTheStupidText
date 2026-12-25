@@ -59,7 +59,7 @@ piece, matches several without an `occurrence`, or sets a field of one piece twi
 A line entry takes `"as": "<character name>"` (a name in `characters`): that piece is delivered with that character's voice, style and direction instead of its own speaker's. For a line the dump
 tags as narration though characters say it, e.g. a chorus "they said together": `{"speaker": null, "source": "We all miss you, ...", "as": "Granny Seagull", "direction": "..."}` (Love from Seagull Island, page 15).
 A `direction` on the same entry still wins over the character's own. An `as` that names no character, or sits on an entry whose speaker is not null, fails when the cast is loaded: `as` is for narration pieces only. It applies in every language.
-`testdata/farsi-delivery-styles.json` pins the styles recorded before the accent moved (A8); entries for books added after A8 are copies of the current cast, so they guard only against later drift.
+`testdata/farsi-delivery-styles.json` pins the styles recorded before the accent moved (A8). An entry for a book added after A8 is optional: it is a copy of the current cast, so it guards only against later drift, and the test checks only the books that have one.
 
 ### `say`: a Gemini-only pronunciation fix per line (A6)
 

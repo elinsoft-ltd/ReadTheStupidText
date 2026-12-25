@@ -23,9 +23,6 @@ name: Romanian picked in onboarding shows Romanian text and flag
     id: "FirstRunLanguage-ro"
     waitToSettleTimeoutMs: 500
 - tapOn:
-    text: "Continue|Continuă"
-    waitToSettleTimeoutMs: 300
-- tapOn:
     id: android:id/button2
     optional: true
     waitToSettleTimeoutMs: 300

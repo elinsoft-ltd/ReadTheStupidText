@@ -340,6 +340,11 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	protected override bool OnBackButtonPressed()
 	{
+		if (Onboarding is not null)
+		{
+			return true; // Slice 701: no setup page goes back; "Skip this step" is the way out
+		}
+
 		if (!Idle) // Starting, Recording and Stopping all count (review 2 #1)
 		{
 			Log("[Record] back ignored while recording"); // Slice 481: Back is hidden while recording; the system back does nothing either
@@ -700,7 +705,8 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	private RecordRowShown Shown()
 	{
 		RecordRowState state = RecordStepRules.StateOf(_state, Step == RecordStep.Recorded);
-		return RecordStepRules.ShownFor(state, Onboarding is not null, Listening, Piece?.Key.Line, newTake: _take is not null);
+		RecordRowShown shown = RecordStepRules.ShownFor(state, Onboarding is not null, Listening, Piece?.Key.Line, newTake: _take is not null);
+		return Onboarding is null ? shown : shown with { Back = false }; // Slice 701: no setup page goes back (this also turns the iOS edge swipe off)
 	}
 
 	private void ShowHeaderButtons()
@@ -1413,9 +1419,14 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		if (key == RecordKey.Leave)
 		{
+			if (Onboarding is not null)
+			{
+				return true; // Slice 701: no setup page goes back; "Skip this step" is the way out
+			}
+
 			if (!Idle)
 			{
-				Log("[Record] key Leave ignored while recording"); // review 3 #2: also while starting or stopping, like the back button // Slice 481: only Stop works while recording
+				Log("[Record] key Leave ignored while recording");// review 3 #2: also while starting or stopping, like the back button // Slice 481: only Stop works while recording
 				return true;
 			}
 

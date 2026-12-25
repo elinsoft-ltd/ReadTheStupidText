@@ -198,7 +198,7 @@
                                 <local:IconView Grid.Column="2" Kind="Chevron" Color="#5a5470" Size="20" StrokeWidth="2.2" VerticalOptions="Center" />
                             </Grid>
                         </Border>
-                        <!-- no-tap-count: opening All books is navigation, see Store/StorePage.AllBooks.cs --><Button x:Name="HomeAllBooksPress" AutomationId="StoreAllBooks" Style="{StaticResource CardPressButton}" CornerRadius="16" Clicked="OnAllBooksButtonClicked" />
+                        <!-- no-tap-count: counted inside OnAllBooksButtonClicked (Store/StorePage.AllBooks.cs), Slice 724 part C --><Button x:Name="HomeAllBooksPress" AutomationId="StoreAllBooks" Style="{StaticResource CardPressButton}" CornerRadius="16" Clicked="OnAllBooksButtonClicked" />
                     </Grid>
                     <!-- Slice 396 (Subscription mock RR1, RR2, RR3): "Restore purchases" and the footer note, at the bottom of the home (the mock draws neither; the stores require Restore and a parent who bought single books needs it on a new phone).
                          The page moves this block to the offline view while that shows, so Restore stays reachable there. Shown only while books are sold (the remote switch). A running restore turns its icon into a spinner and its
@@ -291,7 +291,7 @@
                             <Label x:Name="FilterPanelTitle" FontSize="20" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
                             <Grid x:Name="FilterPanelClearHost" Grid.Column="1" HeightRequest="44" Margin="0,-10" VerticalOptions="Center" IsVisible="False">
                                 <Label x:Name="FilterPanelClearLabel" FontSize="14" FontAttributes="Bold" TextColor="#5B57E8" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
-                                <!-- no-tap-count: a filter is not a counted control --><Button x:Name="FilterPanelClearPress" AutomationId="FilterPanelClearAll" Style="{StaticResource CardPressButton}" CornerRadius="12" Clicked="OnFilterPanelClearClicked" />
+                                <!-- no-tap-count: counted inside OnFilterPanelClearClicked (Store/StorePage.Filter.cs), Slice 724 part C --><Button x:Name="FilterPanelClearPress" AutomationId="FilterPanelClearAll" Style="{StaticResource CardPressButton}" CornerRadius="12" Clicked="OnFilterPanelClearClicked" />
                             </Grid>
                         </Grid>
                         <VerticalStackLayout x:Name="FilterPanelGroups" Spacing="18" />
@@ -302,7 +302,7 @@
             <Grid x:Name="AllBooksHeader" ColumnDefinitions="Auto,*" ColumnSpacing="6" Padding="8,14,18,0">
                 <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
                     <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
-                    <!-- no-tap-count: closing All books is navigation, see Store/StorePage.AllBooks.cs --><Button AutomationId="AllBooksBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAllBooksBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+                    <!-- no-tap-count: counted inside OnAllBooksBackClicked (Store/StorePage.AllBooks.cs), Slice 724 part C --><Button AutomationId="AllBooksBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAllBooksBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
                 </Grid>
                 <Label x:Name="AllBooksTitle" Grid.Column="1" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
             </Grid>
@@ -356,7 +356,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <Label x:Name="FilterTitle" FontSize="22" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
                         <Label x:Name="FilterClearAll" Grid.Column="1" AutomationId="FilterClearAll" FontSize="14" FontAttributes="Bold" TextColor="#5B57E8" HeightRequest="44" VerticalTextAlignment="Center">
-                            <!-- no-tap-count: a filter is not a counted control --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnFilterClearAllTapped" /></Label.GestureRecognizers>
+                            <!-- no-tap-count: counted inside OnFilterClearAllTapped (Store/StorePage.Filter.cs), Slice 724 part C --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnFilterClearAllTapped" /></Label.GestureRecognizers>
                         </Label>
                     </Grid>
                     <ScrollView x:Name="FilterScroll">
@@ -594,7 +594,7 @@
                             <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                             <Label Text="{x:Static res:AppResources.DinoPlus_BestValue}" FontSize="12" FontAttributes="Bold" TextColor="White" VerticalOptions="Center" />
                         </Border>
-                        <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusYearlyPress" AutomationId="StorePlusYearly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusYearlyClicked" />
+                        <!-- no-tap-count: counted inside OnPlusYearlyClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusYearlyPress" AutomationId="StorePlusYearly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusYearlyClicked" />
                     </Grid>
                     <Grid x:Name="PlusMonthly">
                         <Border x:Name="PlusMonthlyCard" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" Stroke="#e6dcc8" StrokeThickness="2" Padding="16,14">
@@ -607,7 +607,7 @@
                                 <Label x:Name="PlusMonthlyPrice" Grid.Column="1" FontSize="17" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" />
                             </Grid>
                         </Border>
-                        <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusMonthlyPress" AutomationId="StorePlusMonthly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusMonthlyClicked" />
+                        <!-- no-tap-count: counted inside OnPlusMonthlyClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusMonthlyPress" AutomationId="StorePlusMonthly" Style="{StaticResource CardPressButton}" CornerRadius="18" Clicked="OnPlusMonthlyClicked" />
                     </Grid>
 
                     <Grid x:Name="PlusContinue">
@@ -616,7 +616,7 @@
                             <Border.Shadow><Shadow Brush="#E2583A" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
                             <Label Text="{x:Static res:AppResources.DinoPlus_Continue}" FontSize="18" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
-                        <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="PlusContinuePress" AutomationId="StorePlusContinue" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusContinueClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Continue}" />
+                        <!-- no-tap-count: counted inside OnPlusContinueClicked (Store/StorePage.DinoPlus.cs), Slice 724 part C --><Button x:Name="PlusContinuePress" AutomationId="StorePlusContinue" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusContinueClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Continue}" />
                     </Grid>
                     <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
                         <Label AutomationId="StorePlusRestore" Text="{x:Static res:AppResources.DinoPlus_Restore}" FontSize="13.5" FontAttributes="Bold" TextDecorations="Underline" TextColor="#5B57E8" HeightRequest="44" VerticalTextAlignment="Center">

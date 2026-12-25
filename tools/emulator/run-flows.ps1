@@ -17,6 +17,7 @@
   Slice 532: a flow whose header says `# needs: slow-link` runs with its DOWNLOAD held, not the link: `adb root`, then a `tc` ingress police on wlan0 starts when logcat shows
   `[Prefetch] downloading` and is removed after -HoldSeconds (default 20) and after the flow, also when it fails (`DOWNLOAD HOLD:` lines say which path ran). The link itself is throttled
   (-NetSpeed kbit/s, -NetDelay) only when you pass one, and reset to full/none after the flow; Wi-Fi is not changed. The phone runner skips such flows.
+  No flow has this header since Slice 701 part A, which also removed the line `[Prefetch] downloading` from the app: see $script:DownloadHoldMarker in common.ps1 before writing a new one.
   Slice 207: lint-flows.ps1 runs first and stops the run when it finds a problem. A lease on the emulator (tools/lease-common.ps1, owner from
   $env:RTST_DEVICE_OWNER, else $env:RTST_PHONE_OWNER, else run-flows-<pid>) keeps two runs off one serial: the second prints `LEASE waiting on <owner>`
   once a minute for up to -LeaseWaitMinutes (default 15), then exits 4 naming the holder.

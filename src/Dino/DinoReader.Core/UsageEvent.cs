@@ -18,7 +18,6 @@ public static class UsageEventName
     public const string StoreDownload = "store_download";
     public const string OwnBookAdded = "own_book_added";
     public const string RecordingMade = "recording_made";
-    public const string VoiceChanged = "voice_changed";
     public const string ReadingLanguageChanged = "reading_language_changed";
     public const string AppOpened = "app_opened";
     public const string WaitShown = "wait_shown";
@@ -38,7 +37,6 @@ public static class UsageEventName
     public const string StoryLanguagesSet = "story_languages_set";
     public const string StoryLanguageAdded = "story_language_added";
     public const string StoryLanguageSwitched = "story_language_switched";
-    public const string VoicePackDownload = "voice_pack_download";
 
     // Slice 250: the playback events. Each names its book; read_stopped's detail is a ReadStopReason name (ReadPlaybackNames).
     public const string ReadStarted = "read_started";
@@ -239,10 +237,6 @@ public static class UsageDetail
     public const string LanguagesFromIntro = "intro";
     public const string LanguagesFromSettings = "settings";
 
-    public const string PackDone = "done";
-    public const string PackFailed = "failed";
-    public const string PackCancelled = "cancelled";
-
     /// <summary>Separates a wait count's stage from its duration bucket in <c>detail</c> (Slice 148): <c>stalled:2-5</c>.</summary>
     public const char WaitSeparator = ':';
 
@@ -376,14 +370,13 @@ public static class IntroSteps
     // Slice 362: the steps of the new first run (OnboardingFlow, five since Slice 418; the retired Corner name stays for apps that sent it) count under these closed names; the old wizard names above stay for apps released before it and for the wizard's last installs.
     public const string Language = "language";
     public const string StoryLanguages = "story_languages";
-    public const string Books = "books";
     public const string Listen = "listen";
     public const string Voice = "voice";
     public const string Corner = "corner";
     public const string Notifications = "notifications";
 
-    /// <summary>The names of the first run's steps (Slice 362; Slice 629 added notifications; Corner is retired but kept), which the Worker lists next to the wizard's.</summary>
-    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Books, Listen, Voice, Notifications, Corner];
+    /// <summary>The names of the first run's steps (Slice 362; Slice 629 added notifications; Corner is retired but kept), which the Worker lists next to the wizard's. The Worker also keeps the retired "books" (Slice 701) for apps that still send it.</summary>
+    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Listen, Voice, Notifications, Corner];
 
     /// <summary>The retired add-your-own-book step (Slice 278): no longer shown, but apps released before it still send <c>add:tried</c> and <c>add:skipped</c>, so the Worker keeps the name.</summary>
     public const string Add = "add";

@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 
 // Slice 504: ios-sim-boot.sh against a pretend xcrun (an exported shell function), no Mac needed.
 const script = join(dirname(fileURLToPath(import.meta.url)), 'ios-sim-boot.sh').replace(/\\/g, '/');
 const id = 'com.apple.CoreSimulator.SimRuntime.';
+// Started from PowerShell, a plain `bash` on Windows is WSL's, which cannot open a `C:/` path: use Git's own.
+const GIT_BASH = 'C:/Program Files/Git/bin/bash.exe';
+const BASH = process.platform === 'win32' && existsSync(GIT_BASH) ? GIT_BASH : 'bash';
 
 // The image's runtimes in `simctl list` order; `accepts` is the one runtime the device type can be created on.
 function boot(accepts, env = '', deleted = '') {
@@ -26,7 +29,7 @@ function boot(accepts, env = '', deleted = '') {
 }
 export -f xcrun
 SIM_DEVICE_NAME=shots-a ${env} DELETED_LOG='${deleted}' SIM_DEVICE_PATTERNS='iPhone Duo' GITHUB_ENV='' bash "${script}"`;
-    return spawnSync('bash', ['-c', stub], { encoding: 'utf8' });
+    return spawnSync(BASH, ['-c', stub], { encoding: 'utf8' });
 }
 
 test('a device the newest general runtime accepts is created there', () => {
@@ -34,6 +37,7 @@ test('a device the newest general runtime accepts is created there', () => {
 
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /udid=UDID-.*iOS-27-2\n$/);
+    assert.doesNotMatch(run.stderr, /::warning::/);
 });
 
 test('a device the newest general runtime refuses is created on another runtime, newest first', () => {
@@ -42,6 +46,7 @@ test('a device the newest general runtime refuses is created on another runtime,
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /udid=UDID-.*iOS-27-1\n$/);
     assert.match(run.stderr, /runtime: \S+iOS-27-2\n[\s\S]*runtime: \S+iOS-27-2-iPhone19-4\n[\s\S]*runtime: \S+iOS-27-1\n/);
+    assert.match(run.stderr, /::warning::.*iOS-27-1 instead of \S+iOS-27-2\b/);
 });
 
 test('a device no runtime accepts fails the run', () => {

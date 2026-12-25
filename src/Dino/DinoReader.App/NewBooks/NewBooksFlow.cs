@@ -167,6 +167,7 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 		}
 
 		NewBooksHandOff.Set(books, firstId); // before the shelf is back, so the Store's first appearance finds it
+		StoreOrigin.Hold.Set(StoreOrigins.NewBooks); // Slice 724 part A: the first book page the Store opens for a book of this group carries the origin
 		await page.Navigation.PopModalAsync(animated: false);
 		mode.Enter();
 		mode.SelectTab(CornerTab.Store);

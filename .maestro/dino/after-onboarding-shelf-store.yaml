@@ -1,5 +1,7 @@
 # Slice 461 device check (to commit): after the intro the shelf highlights the first book with a large Play button; the corner store lists free books first with no empty slot; Restore with nothing bought says so and points to the free books.
 # Not scripted here: the "Checking prices..." overlay and Cancel/Try again (no Debug hook makes the price lookup slow; the fake store answers at once).
+# The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out); the test store goes on right after, on the language page.
+# expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
 # expect-log: [StoreOrder] free=2 sold=2 firstFree=True
@@ -19,14 +21,19 @@ onFlowComplete:
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
+      cmd: import-test-book
+      id: three-little-pigs
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
     timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: ok
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
@@ -38,16 +45,6 @@ onFlowComplete:
     timeout: 15000
 - tapOn:
     id: OnboardingLanguagesContinue
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: FirstBooksPicker
-    timeout: 30000
-- tapOn:
-    id: FirstBookCard-1
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:

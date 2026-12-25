@@ -225,12 +225,11 @@ public class UsageEventTests
     {
         string source = WorkerEventsSource.Read(RepoRoot());
 
-        foreach (string name in new[] { UsageEventName.StoryLanguagesSet, UsageEventName.StoryLanguageAdded, UsageEventName.StoryLanguageSwitched, UsageEventName.VoicePackDownload })
+        foreach (string name in new[] { UsageEventName.StoryLanguagesSet, UsageEventName.StoryLanguageAdded, UsageEventName.StoryLanguageSwitched })
         {
             Assert.Contains($"  {name}: {{", source);
         }
 
-        Assert.Contains($"PACK_OUTCOMES = [\"{UsageDetail.PackDone}\", \"{UsageDetail.PackFailed}\", \"{UsageDetail.PackCancelled}\"]", source);
         Assert.Contains($"STORY_LANGUAGE_WHERE = [\"{UsageDetail.LanguagesFromIntro}\", \"{UsageDetail.LanguagesFromSettings}\"]", source);
     }
 
@@ -242,8 +241,9 @@ public class UsageEventTests
         string[] worker = Regex.Matches(list.Groups["names"].Value, "\"([a-z_]+)\"").Select(m => m.Groups[1].Value).ToArray();
 
         // Slice 261 and 278: the store and add steps are retired, but apps released before them still send "store:tried" and "add:tried", so the Worker keeps the names.
-        // Slice 362: the new first run's step names (five shown since Slice 418, plus the retired corner) are listed too.
-        Assert.Equal(Enumerable.Range(0, IntroSteps.Count).Select(i => IntroSteps.NameAt(i)!).Append(IntroSteps.Store).Append(IntroSteps.Add).Concat(IntroSteps.Onboarding).Order(), worker.Order());
+        // Slice 362: the new first run's step names (five, plus the retired corner) are listed too. Slice 701 retired the books step the same way: the app cannot name it any more, the Worker keeps it.
+        Assert.DoesNotContain("books", IntroSteps.Onboarding);
+        Assert.Equal(Enumerable.Range(0, IntroSteps.Count).Select(i => IntroSteps.NameAt(i)!).Append(IntroSteps.Store).Append(IntroSteps.Add).Append("books").Concat(IntroSteps.Onboarding).Order(), worker.Order());
     }
 
     [Fact]

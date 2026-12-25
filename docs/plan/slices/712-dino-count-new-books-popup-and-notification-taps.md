@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-23: not started (no PR, no branch), keep open. The code facts were re-read on `origin/main` f79253957 and hold; the dashboard `new-book-notifications` was read live (6 widgets, its first tile counts `notify_ask`). Item 8 no longer waits on the release, and the after-release data check moved out to a plan* Watch *line.*
 
-*In progress (claimed).*
+*Built 2026-12-25: merged as PR #2497 (81d5966b5); item 7 (the Worker with the new rules live) confirmed 2026-12-25; the iOS check was not run and is in docs/plan/unverified.md.*
 
 **Untried:** none
 
@@ -37,7 +37,7 @@
 - [x] **4.** Both go through `UsageCounter`, so the grown-up's usage-counts switch, the remote switch and the production-only gate apply. A failed count never stops the pop-up or the tap.
 - [x] **5.** Add both counts to `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`.
 - [x] **6.** Tests: one count per pop-up with the real number of books (1, 5 and 7, where 7 shows four covers and "+3"); none when it is skipped or the push fails; the right detail for each way in; one count per tap when showing takes several tries; one for a tap that started the app; none for a message without a release time.
-- [ ] **7.** *(Not ticked: a batched `[skip ci]` merge does not deploy the Worker; the night's batch release calls the Workers Builds deploy hook, and no live read shows the rules are live yet.)* Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
+- [x] **7.** Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost. *Verified 2026-12-25: the batch release of 78569de called the Workers Builds deploy hook at 02:36:06Z, build e98d6118 ended success, `wrangler deployments list` shows a deployment at 02:36:44Z, https://dinoreader.sirous.uk/dino/privacy.html serves the `data-slice="712"` text from that commit, and `release-dino.yml` run 51710518557 succeeded.*
 - [x] **8.** At merge, without waiting for store approval or for data (an empty tile is expected), add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from. *Done 2026-12-24: dashboard saved and read back with 10 widgets; the 4 new ones are `Notifications opened` (`name=new_books_notification_opened`), `Books per pop-up, average` (`stats avg(count)`), `New-books pop-ups shown, per day` (`timechart count by detail`) and `Pop-ups by how many books they held` (`stats count by count`), all with `version!=99.0.0` and the note "Counted from 24 Dec 2026 (Slice 712), in Dino versions released after 1.149.14". Dashboard: https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/d/new-book-notifications*
 
 **Verification**
@@ -63,8 +63,7 @@ third review: code conflict with main (Slice 486) in worker/events.test.mjs and 
 
 #### Small review findings (not fixed)
 
-- `NewBooksPushRouter.cs:42`: the tests cover `NewBooksTapCount` alone, so the wiring (`Receive`, `AttachUsage` in `App.xaml.cs`) has only the device check.
-- `NewBooksFlow.cs:127`: if `RecordShown` throws after a successful push, the pop-up is on screen and uncounted (as before this change).
+- 2 lines, moved to docs/plan/small-findings.md.
 
 #### For CLAUDE.md
 
@@ -78,5 +77,4 @@ None.
 
 - [phone] The same two flows (`new-books-banner`, `new-books-push-tap`) on iOS: no iOS device or harness on the PC.
 - [phone] A real notification tap, on Android and iOS, including a tap that starts the app before the counter exists (the debug hook calls `Receive` after the app started).
-- [cloud] Item 7: that the Worker with the new rules is live before the app version that sends the events; no live read yet.
 - [session] After release, `index=dino_usage name=new_books_shown` has rows with `count` 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows (tracked as a plan Watch line).

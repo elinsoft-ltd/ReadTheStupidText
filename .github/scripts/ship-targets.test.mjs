@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { SKIP_NOTICE, TEST_TRACKS } from './play-upload.mjs';
-import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, groupCommands, groupOutputs, matchesPattern, newestAppTag,parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
+import { ANDROID_ONLY_APP_FILES, CONTENT_MARKDOWN, GROUPS, RELEASE_FILES, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, groupCommands, groupOutputs, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
 const CONTENT_DIR = fileURLToPath(new URL('../../content/dino/', import.meta.url));
@@ -30,15 +30,15 @@ function targetsOf(changedFiles, extra = {}) {
 const CASES = [
     ['Android platform only', [`${M}/Platforms/Android/AndroidSpeechReader.cs`], { android: true }],
     ['iOS platform only', [`${M}/Platforms/iOS/AppDelegate.cs`], { ios: true }],
-    ['iOS signing script', ['.github/scripts/ios-signing.sh'], { ios: true, dinoios: true }],
-    ['TestFlight upload script', ['.github/scripts/testflight-upload.sh'], { ios: true, dinoios: true }],
+    ['iOS signing script (release only: no app due, Slice 734 A2)', ['.github/scripts/ios-signing.sh'], { ios: true }],
+    ['TestFlight upload script (release only, Slice 734 A2)', ['.github/scripts/testflight-upload.sh'], { ios: true }],
     ['iOS bundle check script', ['.github/scripts/check-ios-bundle.sh'], { dinoios: true }],
-    ['iOS icon check script (Slice 636)', ['.github/scripts/check-ios-icon.mjs'], { dinoios: true }],
-    ['iOS Firebase plist check script (Slice 642)', ['.github/scripts/check-ios-firebase-plist.mjs'], { dinoios: true }],
+    ['iOS icon check script (Slice 636; release only, Slice 734 A2)', ['.github/scripts/check-ios-icon.mjs'], {}],
+    ['iOS Firebase plist check script (Slice 642; release only, Slice 734 A2)', ['.github/scripts/check-ios-firebase-plist.mjs'], {}],
     ['retry helper of the Mac jobs (Slice 733 B3)', ['.github/scripts/retry.mjs'], { dinoios: true }],
-    ['old icon hashes (Slice 636)', ['tools/dino/icon/old-icon-hashes.txt'], { dinoreader: true, dinoios: true }],
-    ['old IPA icon digests (Slice 636)', ['tools/dino/icon/old-ipa-icon-digests.txt'], { dinoreader: true, dinoios: true }],
-    ['Android stage script', ['.github/scripts/stage-android-package.sh'], { android: true, dinoapp: true }],
+    ['old icon hashes (Slice 636; Dino tests only, Slice 734 A2)', ['tools/dino/icon/old-icon-hashes.txt'], { dinoreader: true }],
+    ['old IPA icon digests (Slice 636; Dino tests only, Slice 734 A2)', ['tools/dino/icon/old-ipa-icon-digests.txt'], { dinoreader: true }],
+    ['Android stage script (release only for Dino, Slice 734 A2)', ['.github/scripts/stage-android-package.sh'], { android: true }],
     ['Android natives check script', ['.github/scripts/check-android-natives.sh'], { android: true, dinoapp: true }],
     ['shared Mobile code', [`${M}/ReaderPage.xaml.cs`], { android: true, ios: true }],
     ['Mobile csproj', [`${M}/ReadTheStupidText.Mobile.csproj`], { android: true, ios: true }],
@@ -54,17 +54,17 @@ const CASES = [
     ['global.json', ['global.json'], ALL3],
     ['Directory.Build.props', ['Directory.Build.props'], ALL3],
     ['sherpa-onnx version props (Slice 245)', ['src/Shared/SherpaOnnxVersion.props'], ALL3],
-    ['GitVersion.yml', ['GitVersion.yml'], ALL3],
-    ['GitVersion.dino.yml', ['GitVersion.dino.yml'], { dinoreader: true, dinoapp: true, dinoios: true, dinowin: true }],
+    ['GitVersion.yml (no Dino build reads it: release files only, Slice 734 A2)', ['GitVersion.yml'], {}],
+    ['GitVersion.dino.yml (Dino tests only, Slice 734 A2)', ['GitVersion.dino.yml'], { dinoreader: true }],
     ['.gitattributes', ['.gitattributes'], ALL3],
-    ['shared release workflow (the pipeline itself, both products)', ['.github/workflows/release-shared.yml'], ALL3],
+    ['shared release workflow (starts the release, makes no app due, Slice 734 A2)', ['.github/workflows/release-shared.yml'], {}],
     ['RTST release workflow rebuilds RTST only (Slice 369)', ['.github/workflows/release-rtst.yml'], { windows: true, android: true, ios: true }],
-    ['Dino release workflow rebuilds Dino Reader only (Slice 369)', ['.github/workflows/release-dino.yml'], { dinoapp: true, dinoios: true, dinowin: true }],
-    ['find-release script', ['.github/scripts/find-release.sh'], ALL3],
+    ['Dino release workflow makes no app due (Slice 369; Slice 734 A5)', ['.github/workflows/release-dino.yml'], {}],
+    ['find-release script (release only, Slice 734 A2)', ['.github/scripts/find-release.sh'], {}],
     ['Windows app only', ['src/Rtst/ReadTheStupidText.App/App.xaml.cs'], { windows: true, windowsstore: true }],
     ['Windows tray library only (no Dino target)', ['src/Rtst/ReadTheStupidText.Windows.Tray/Input/X.cs'], { windows: true, windowsstore: true }],
     ['Infrastructure only', ['src/Shared/Sirous.Reading.Infrastructure/X.cs'], { windows: true, windowsstore: true, dinowin: true }],
-    ['store-submit workflow', ['.github/workflows/store-submit.yml'], { windows: true, windowsstore: true, dinowin: true }],
+    ['store-submit workflow (RTST Windows only, Slice 734 A2)', ['.github/workflows/store-submit.yml'], { windows: true, windowsstore: true }],
     ['Dino Reader Windows workflow', ['.github/workflows/dinoreader-windows.yml'], { dinowin: true }],
     ['docs only', ['CLAUDE.md', 'docs/plan/decisions.md', 'plan.md'], {}],
     ['DinoReader only', ['src/Dino/DinoReader.Core/Parser.cs'], { dinoreader: true, dinoapp: true, dinoios: true, dinowin: true, dinostore: true }],
@@ -198,6 +198,48 @@ test('running groups fails rather than run less: no names, an unknown name or an
     assert.throws(() => groupCommands('nojob', ['dino-store']), /nojob/);
     const script = fileURLToPath(new URL('./ship-targets.mjs', import.meta.url));
     assert.throws(() => execFileSync('node', [script, '--run-groups', 'dinotests'], { env: { ...process.env, TEST_GROUPS: '' }, stdio: 'ignore' }));
+});
+
+/** Runs `use` on a throwaway repo root whose list holds only these commands. */
+function withList(commands, use) {
+    const root = mkdtempSync(join(tmpdir(), 'ship-targets-groups-'));
+    try {
+        mkdirSync(join(root, '.claude'));
+        const groups = Object.fromEntries(Object.entries(commands).map(([name, command]) => [name, { command }]));
+        writeFileSync(join(root, '.claude', 'test-map.json'), JSON.stringify({ groups }));
+        return use(root);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+}
+
+test('a failed group command fails the step, after every group has run (Slice 719)', () => {
+    const script = fileURLToPath(new URL('./ship-targets.mjs', import.meta.url));
+    withList({ 'dino-one': 'dotnet test no-such-one.csproj', 'dino-two': 'dotnet test no-such-two.csproj' }, (root) => {
+        const run = spawnSync('node', [script, '--run-groups', 'dinotests', '--repo-root', root], { env: { ...process.env, TEST_GROUPS: 'dino-one dino-two' }, encoding: 'utf8' });
+        assert.equal(run.status, 1, run.stderr);
+        for (const name of ['one', 'two']) assert.ok(run.stdout.includes(`> dotnet test no-such-${name}.csproj --configuration Release`), run.stdout);
+        assert.match(run.stderr, /ship-targets: 2 test command\(s\) failed:/);
+    });
+});
+
+test('a group that chains a second command is refused, a quoted sign in a filter is not (Slice 719)', () => {
+    const commands = { 'dino-and': 'dotnet test X.csproj && node a.mjs', 'dino-or': 'dotnet test X.csproj || exit 0', 'dino-then': 'dotnet test X.csproj; node a.mjs', 'dino-ok': 'dotnet test X.csproj --filter "A|B"' };
+    withList(commands, (root) => {
+        for (const name of ['dino-and', 'dino-or', 'dino-then']) assert.throws(() => groupCommands('dinotests', [name], root), new RegExp(name));
+        assert.equal(groupCommands('dinotests', ['dino-ok'], root).length, 1);
+    });
+});
+
+test('a change that picks more than five narrow groups runs the whole project instead (Slice 719)', () => {
+    const picked = (count) => ({ groups: Array.from({ length: count }, (_, i) => ({ group: `dino-area${i}` })) });
+    assert.equal(groupOutputs(picked(5)).dinotests_groups.split(' ').length, 5);
+    assert.equal(groupOutputs(picked(6)).dinotests_groups, '');
+});
+
+test('a later shared-windows area group goes to the Windows job, not the Linux one (Slice 719)', () => {
+    const jobs = suiteOutputs({ groups: [{ group: 'shared-windows-clipboard' }] });
+    assert.deepEqual([jobs.sharedwindows, jobs.shared], [true, false]);
 });
 
 test('a new shared area group is run by the shared job, and every dotnet test group of the list has a job', () => {
@@ -350,12 +392,12 @@ function readPullRequestPaths(file) {
 const globOf = (pattern) => (pattern.endsWith('/') ? `${pattern}**` : pattern);
 
 /** The PR paths implied by a set of GROUPS: includes as globs, excludes negated. */
-function derivedPaths(groupNames) {
+function derivedPaths(groupNames, keepExclude = () => true) {
     const wanted = new Set();
     for (const name of groupNames) {
         const { include, exclude = [] } = GROUPS[name];
         include.forEach((pattern) => wanted.add(globOf(pattern)));
-        exclude.forEach((pattern) => wanted.add(`!${globOf(pattern)}`));
+        exclude.filter(keepExclude).forEach((pattern) => wanted.add(`!${globOf(pattern)}`));
     }
     return wanted;
 }
@@ -364,11 +406,23 @@ function derivedPaths(groupNames) {
 // Slice 507 (RTST maintenance mode): windows.yml, android.yml and ios.yml have no pull_request trigger any more (see RTST_HAND_RUN_ONLY below), and
 // tests.yml no longer lists RTST-only paths (the RTST groups windows, android, ios, mobileshared, unittests and rtstrelease), so it is derived from the shared and Dino groups only.
 const PR_TARGETS = {
-    'dinoreader-android.yml': ['core', 'dinoapp', 'sharedroot', 'dinorelease'],
-    'dinoreader-ios.yml': ['core', 'dinoios', 'sharedroot', 'dinorelease'],
-    'dinoreader-windows.yml': ['core', 'dinowin', 'sharedroot', 'dinorelease'],
+    // Slice 734 A2/A4: no `dinorelease` (the release files make no app due); the Windows build alone also reads `dinowinpr` (its own version, the VM test package).
+    'dinoreader-android.yml': ['core', 'dinoapp', 'sharedroot'],
+    'dinoreader-ios.yml': ['core', 'dinoios', 'sharedroot'],
+    'dinoreader-windows.yml': ['core', 'dinowin', 'sharedroot', 'dinowinpr'],
     // Slice 699 part C2: tests.yml and dinoreader.yml are not here: their paths are a coarse trigger checked against the test list (the test after this loop).
 };
+
+for (const file of Object.keys(PR_TARGETS)) {
+    test(`${file}: GitVersion.yml is not on the pull_request paths (Slice 734 A2)`, () => {
+        assert.equal(readPullRequestPaths(file).includes('GitVersion.yml'), false);
+    });
+}
+
+test('GitVersion.yml is a release file, not a core path (Slice 734 A2)', () => {
+    assert.equal(GROUPS.core.include.includes('GitVersion.yml'), false);
+    assert.equal(RELEASE_FILES.includes('GitVersion.yml'), true);
+});
 
 for (const [file, groups] of Object.entries(PR_TARGETS)) {
     test(`${file}: pull_request.paths equals the paths derived from GROUPS (${groups.join(' + ')})`, () => {
@@ -971,6 +1025,22 @@ test('every step that reads the books as they are on main has the content store 
     assert.ok(checked >= 4, `only ${checked} steps found`);
 });
 
+test('dino-store.yml: the steps that only build or check with .NET get none of the job\'s Cloudflare keys (Slice 719)', () => {
+    const steps = runStepsOf(readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8').replaceAll('\r\n', '\n'));
+    const dotnet = steps.filter((step) => /dotnet (?:run|build) .*tools\/dino\/DinoReader\.BookBuilder/.test(step));
+    assert.equal(dotnet.length, 5, 'the audio check, the schema check, the build and the two preview steps');
+    for (const step of dotnet) {
+        for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_PURGE_TOKEN']) assert.match(step, new RegExp(`^ {10}${name}: ''$`, 'm'), step);
+    }
+});
+
+test('a pull request that moves the book pin runs the clip test and the Farsi word check (Slice 719)', () => {
+    const text = readFileSync(`${WORKFLOWS_DIR}tests.yml`, 'utf8').replaceAll('\r\n', '\n');
+    const job = text.split(/\n(?= {2}[\w-]+:\n)/).find((part) => part.startsWith('  dino-content:\n'));
+    const command = runStepsOf(job).find((step) => step.includes('dotnet test'));
+    for (const name of ['AudioClipManifestTests', 'FarsiGlossaryTests']) assert.ok(command.includes(`--filter-class "DinoReader.Tests.${name}"`), name);
+});
+
 test('dino-store.yml push paths cover every path of the dinostore group (one source of truth) plus its own extras', () => {
     const paths = pushPathsOf('dino-store.yml');
     const probe = (entry) => (entry.endsWith('/') ? `${entry}sub/file.x` : entry);
@@ -1034,7 +1104,7 @@ const RELEASE_CASES = [
     ['the RTST phone app starts only the RTST workflow', [`${M}/ReaderPage.xaml.cs`], { rtst: true, dino: false }],
     ['a shared engine change starts both', ['src/Shared/Sirous.Reading.Application/Reading/X.cs'], BOTH],
     ['Infrastructure starts both (Dino reads with its Windows engines)', ['src/Shared/Sirous.Reading.Infrastructure/X.cs'], BOTH],
-    ['the shared release workflow starts both', ['.github/workflows/release-shared.yml'], BOTH],
+    ['the shared release workflow starts the Dino release (RTST is hand-run only)', ['.github/workflows/release-shared.yml'], { rtst: false, dino: true }],
     ['each product release workflow starts only its own product', ['.github/workflows/release-rtst.yml'], { rtst: true, dino: false }],
     ['docs only start neither', ['CLAUDE.md', 'plan.md', 'docs/plan/slices/1-x.md'], { rtst: false, dino: false }],
     ['a store book starts neither (dino-store.yml owns it)', ['content/dino/x-marks-the-treasure/story.md'], { rtst: false, dino: false }],
@@ -1078,7 +1148,8 @@ test('push paths: every path of every group starts the workflow(s) of the produc
 
 test('release-dino.yml push paths equal the paths derived from GROUPS (core + every Dino group + sharedroot + dinorelease), like a Dino build workflow', () => {
     const actual = pushPathsOf('release-dino.yml');
-    const expected = derivedPaths(['core', 'dinoapp', 'dinoios', 'dinowin', 'dinoreader', 'sharedroot', 'dinorelease']);
+    // Slice 734 A3: an app group's exclusion of another platform's app files is a rule of that app's build, not of the release: every one of those files is in some app group.
+    const expected = derivedPaths(['core', 'dinoapp', 'dinoios', 'dinowin', 'dinoreader', 'sharedroot', 'dinorelease'], (pattern) => !pattern.startsWith('src/Dino/DinoReader.App/'));
     IGNORED_PATTERNS.forEach((pattern) => expected.add(`!${pattern}`));
     assert.equal(new Set(actual).size, actual.length, 'duplicate path entries');
     assert.deepEqual([...new Set(actual)].sort(), [...expected].sort());
@@ -1169,4 +1240,114 @@ test('Slice 733 A2: planFor reads the iPhone marker; no marker follows the relea
         commit(DINO_ANDROID_FILE, 'dino-v1.2.0', 'dino-store-v1.2.0');
         assert.deepEqual(planFor('dino', 'DINO_VERSION_UNSET', dir).iosChangedFiles.sort(), [DINO_ANDROID_FILE, DINO_IOS_FILE]);
     });
+});
+
+// ---- Slice 734 part A: the right lists for the three app builds and the release ----
+const DINO_APP_DIR = 'src/Dino/DinoReader.App/';
+const ANDROID_PLATFORM_FILE = `${DINO_APP_DIR}Platforms/Android/MainActivity.cs`;
+const IOS_PLATFORM_FILE = `${DINO_APP_DIR}Platforms/iOS/AppDelegate.cs`;
+const WINDOWS_PLATFORM_FILE = `${DINO_APP_DIR}Platforms/Windows/DinoCursor.cs`;
+const DINO_NONE = { dinoapp: false, dinoios: false, dinowin: false };
+const dinoFlags = (files) => { const { dinoapp, dinoios, dinowin } = targetsOf(files); return { dinoapp, dinoios, dinowin }; };
+
+test('Slice 734 A3: another platform\'s own app files make only their own platform due', () => {
+    assert.deepEqual(dinoFlags([ANDROID_PLATFORM_FILE]), { ...DINO_NONE, dinoapp: true });
+    assert.deepEqual(dinoFlags([IOS_PLATFORM_FILE]), { ...DINO_NONE, dinoios: true });
+    assert.deepEqual(dinoFlags([WINDOWS_PLATFORM_FILE]), { ...DINO_NONE, dinowin: true });
+    for (const name of ['AndroidCardScroll.cs', 'AndroidTextLineSource.cs', 'AndroidTextMeasurer.cs']) assert.deepEqual(dinoFlags([`${DINO_APP_DIR}${name}`]), { ...DINO_NONE, dinoapp: true }, name);
+    // Files with only some platform code inside, and the rest of the app, still make all three due.
+    for (const name of ['CardScroll.cs', 'TextLineSource.cs', 'IosUpdateTarget.cs', 'MainPage.xaml.cs']) assert.deepEqual(dinoFlags([`${DINO_APP_DIR}${name}`]), { dinoapp: true, dinoios: true, dinowin: true }, name);
+    assert.deepEqual(dinoFlags([ANDROID_PLATFORM_FILE, WINDOWS_PLATFORM_FILE]), { ...DINO_NONE, dinoapp: true, dinowin: true });
+});
+
+test('Slice 734 A3: a file left out of the iPhone and Windows lists as wholly Android has no code outside #if ANDROID', () => {
+    for (const file of ANDROID_ONLY_APP_FILES) {
+        const lines = readFileSync(fileURLToPath(new URL(`../../${file}`, import.meta.url)), 'utf8').split(/\r?\n/);
+        const code = lines.map((line) => line.trim()).filter((line) => line !== '');
+        assert.equal(code[0], '#if ANDROID', `${file}: must start with #if ANDROID`);
+        assert.equal(code.at(-1), '#endif', `${file}: must end with the #endif that closes it`);
+        const depth = code.reduce((open, line) => { if (/^#if\b/.test(line)) return open + 1; if (/^#endif\b/.test(line)) return open - 1; return open; }, 0);
+        assert.equal(depth, 0, `${file}: unbalanced #if`);
+        const closedAtLine = code.findIndex((line, index) => index > 0 && code.slice(0, index + 1).reduce((open, text) => open + (/^#if\b/.test(text) ? 1 : /^#endif\b/.test(text) ? -1 : 0), 0) === 0);
+        assert.equal(closedAtLine, code.length - 1, `${file}: the first #if ANDROID must stay open to the end, code outside it would build on another platform`);
+    }
+});
+
+test('Slice 734 A2: the release files start the release but make no app due', () => {
+    for (const file of RELEASE_FILES) {
+        assert.deepEqual(dinoFlags([file]), DINO_NONE, file);
+        assert.equal(releaseWorkflows([file]).dino, true, `${file} must start release-dino.yml`);
+        assert.equal(pushRuns(pushPathsOf('release-dino.yml'), file), true, `${file}: release-dino.yml's push paths must start on it`);
+        for (const workflow of ['dinoreader-android.yml', 'dinoreader-ios.yml', 'dinoreader-windows.yml']) {
+            const startsPullRequest = pushRuns(readPullRequestPaths(workflow), file);
+            const windowsOwn = workflow === 'dinoreader-windows.yml' && file === 'GitVersion.dino.yml';
+            assert.equal(startsPullRequest, windowsOwn, `${workflow}: ${file}${windowsOwn ? ' must start the Windows pull request build (it computes its own version)' : ' must not start a pull request build'}`);
+        }
+    }
+});
+
+test('Slice 734 A4: compile-dino-test-package.sh starts only the Windows pull request build, never a release or another app', () => {
+    const file = '.github/scripts/compile-dino-test-package.sh';
+    assert.equal(pushRuns(readPullRequestPaths('dinoreader-windows.yml'), file), true);
+    assert.equal(pushRuns(readPullRequestPaths('dinoreader-android.yml'), file), false);
+    assert.equal(pushRuns(readPullRequestPaths('dinoreader-ios.yml'), file), false);
+    assert.equal(pushRuns(pushPathsOf('release-dino.yml'), file), false);
+    assert.deepEqual(dinoFlags([file]), DINO_NONE);
+});
+
+test('Slice 734 A3: the three pull request lists keep a platform\'s own files and drop the others\', as GitHub reads them (last match wins)', () => {
+    const lists = { android: readPullRequestPaths('dinoreader-android.yml'), ios: readPullRequestPaths('dinoreader-ios.yml'), windows: readPullRequestPaths('dinoreader-windows.yml') };
+    const expected = (file) => ({ android: dinoFlags([file]).dinoapp, ios: dinoFlags([file]).dinoios, windows: dinoFlags([file]).dinowin });
+    for (const file of [ANDROID_PLATFORM_FILE, IOS_PLATFORM_FILE, WINDOWS_PLATFORM_FILE, `${DINO_APP_DIR}MainPage.xaml.cs`, `${DINO_APP_DIR}CardScroll.cs`, ...ANDROID_ONLY_APP_FILES]) {
+        assert.deepEqual({ android: pushRuns(lists.android, file), ios: pushRuns(lists.ios, file), windows: pushRuns(lists.windows, file) }, expected(file), file);
+    }
+});
+
+// The release: apps with a change not yet released stay due, whatever a release-script fix does (flags are measured from the last tag and the marker tags).
+const RELEASE_SCRIPT = '.github/scripts/ios-signing.sh';
+const dinoPlan = (changedFiles, extra = {}) => ({ dino: { changedFiles, bump: 'other', ...extra } });
+const DUE = (flags) => { const all = shipTargetsPerProduct({ plans: dinoPlan(flags.files, flags.extra) }); return { dinoapp: all.dinoapp, dinoios: all.dinoios, dinowin: all.dinowin, dinowinstore: all.dinowinstore }; };
+const NOTHING_DUE = { dinoapp: false, dinoios: false, dinowin: false, dinowinstore: false };
+
+test('Slice 734 A5: a script-only change makes nothing due', () => {
+    assert.deepEqual(DUE({ files: [RELEASE_SCRIPT, '.github/workflows/release-shared.yml', '.github/workflows/release-dino.yml'] }), NOTHING_DUE);
+});
+
+test('Slice 734 A5: a script fix with an app change still waiting leaves that app due', () => {
+    assert.deepEqual(DUE({ files: [RELEASE_SCRIPT, ANDROID_PLATFORM_FILE] }), { ...NOTHING_DUE, dinoapp: true });
+    assert.deepEqual(DUE({ files: [RELEASE_SCRIPT, WINDOWS_PLATFORM_FILE] }), { ...NOTHING_DUE, dinowin: true, dinowinstore: true });
+    assert.deepEqual(DUE({ files: [RELEASE_SCRIPT, IOS_PLATFORM_FILE] }), { ...NOTHING_DUE, dinoios: true });
+});
+
+test('Slice 734 A5: an Android-only change makes Android due only', () => {
+    assert.deepEqual(DUE({ files: [ANDROID_PLATFORM_FILE] }), { ...NOTHING_DUE, dinoapp: true });
+    assert.deepEqual(DUE({ files: [`${DINO_APP_DIR}AndroidCardScroll.cs`] }), { ...NOTHING_DUE, dinoapp: true });
+});
+
+test('Slice 734 A5: a pending Microsoft Store submission after a script-only fix still builds Windows and submits', () => {
+    // Since the last store marker a Windows change was never submitted; the new commit only changes a script.
+    const plans = dinoPlan([RELEASE_SCRIPT]);
+    plans.dino.storeChangedFiles = [WINDOWS_PLATFORM_FILE, RELEASE_SCRIPT];
+    const flags = shipTargetsPerProduct({ plans });
+    assert.equal(flags.dinowinstore, true);
+    assert.equal(flags.dinowin, true, 'the pending submission turns the MSIX build on');
+    assert.equal(flags.dinoapp, false);
+    assert.equal(flags.dinoios, false);
+    // The same pending list after only script fixes would submit nothing.
+    plans.dino.storeChangedFiles = [RELEASE_SCRIPT];
+    assert.equal(shipTargetsPerProduct({ plans }).dinowinstore, false);
+});
+
+test('Slice 734 A5: a pending iPhone change (no .ipa since the marker) stays due after a script-only fix', () => {
+    const plans = dinoPlan([RELEASE_SCRIPT]);
+    plans.dino.iosChangedFiles = [IOS_PLATFORM_FILE, RELEASE_SCRIPT];
+    assert.equal(shipTargetsPerProduct({ plans }).dinoios, true);
+    plans.dino.iosChangedFiles = [RELEASE_SCRIPT];
+    assert.equal(shipTargetsPerProduct({ plans }).dinoios, false);
+});
+
+test('Slice 734 A5: with nothing due the release workflow still starts on a release file, and a release makes no version or tag then (release-shared.yml reads the flags)', () => {
+    const shared = readFileSync(`${WORKFLOWS_DIR}release-shared.yml`, 'utf8').replaceAll('\r\n', '\n');
+    // release-draft (the only job that makes a draft, which release-publish turns into the tag and release) needs a Dino app output.
+    assert.match(shared, /inputs\.product == 'dino' && \(needs\.version\.outputs\.dinoapp == 'true' \|\| needs\.version\.outputs\.dinoios == 'true' \|\| needs\.version\.outputs\.dinowin == 'true'\)/);
 });
