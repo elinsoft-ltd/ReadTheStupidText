@@ -20,6 +20,9 @@ on:
       - '.github/scripts/check-reader-schema*.mjs'
       # Slice 734 part C: tools/test-targets.ps1 runs this script, so tools/test-test-targets.ps1 can fail on a change to it.
       - '.github/scripts/ship-targets.mjs'
+      # Slice 704 part D: that self-test also runs the picker and expects the commands the list gives.
+      - '.github/scripts/test-map.mjs'
+      - '.claude/test-map.json'
       # Slice 406 item 6b: the folder lint checks every `# expect-log:` marker against the app source, so a reworded log line anywhere under src must run it. The `scope` job sends a src-only change to the small `flow-lint` job, not the Windows self-tests.
       - 'src/**'
       # Slice 272: the Dino audio alignment check below. The `scope` job keeps the Windows self-tests off these paths (and off any src-only change).
