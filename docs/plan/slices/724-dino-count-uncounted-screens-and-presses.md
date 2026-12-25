@@ -220,6 +220,20 @@ if (covered.length < names.length) console.log(' missing', names.filter(n => !co
 process.exit(bad ? 1 : 0);
 ```
 
+- Generic rows added after the review: one `screen`, one `tap` and one `fallback` row in `events.md`, read from `UiUsage.cs`, `UsageCounter.cs`, `FallbackKind.cs` and `worker/events/`; the rows about single values stay. `screen` and `tap` point at the Screens and Controls lists, `fallback` at where its areas and reasons are declared.
+
+*Changed while building (part E):* E2's "times shown (`screen new_books`)" is read as `name=new_books_shown`, as *Changed while building (part A)* says: no `screen new_books:shown` row is sent.
+
+*From review (part E):* cloud review level high, head 16f9128c501dad4dcb78eddbb824ce5b21da640f (`reviews/s724e-high.md`), 0 important findings and 2 small ones, both fixed in the docs step; no findings skipped.
+- Fixed #1: "small docs/analytics/events.md:10 `fallback` has one row (`store:acknowledge_failed`) though many `FallbackArea` details are sent. The "one row per name" claim holds only because the name check matches a prefix, so a reader will not find the other fallback details."
+- Fixed #2: "small docs/analytics/events.md:11 No generic `screen` / `tap` row (fields, when each fires). The 52/52 check passes on the `rate_popup` and `new_books` rows alone, so a name can be "covered" by a row about one value."
+- review read: `reviews/s724e-high.md` findings 2/2 "so a reader will not find the other fallback details."
+- Left, outside part E's Touches (not a finding of this review, first noted under D5): `tools/dino/dino-usage-report.ps1` lines 92 and 137 still query the removed `voice_changed` and `voice_pack_download`.
+
+**Not yet verified (part E):**
+
+- [session] the three tiles are not yet saved to live Ninjalog (the PC runs `--upload` after the merge).
+
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green for each part; `node --test worker/events.test.mjs`.
@@ -250,3 +264,4 @@ process.exit(bad ? 1 : 0);
 - tests/Dino/DinoReader.Tests/UiUsageTests.cs:376 the part A press and origin tests only grep source text (reviews/s724a-high.md #2)
 - src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 `ClearJustArrived` returns early when `_justArrivedIds` is empty, so a hold can stay set (reviews/s724a-high.md #3)
 - docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md:12 the Analytics line and A1/A3 still list `screen new_books` (reviews/s724a-high.md #4)
+- tools/dino/dino-usage-report.ps1:92,137 still query the removed `voice_changed` and `voice_pack_download`, so they return only old rows (part D's D5 finding, left by part E: outside its Touches)
