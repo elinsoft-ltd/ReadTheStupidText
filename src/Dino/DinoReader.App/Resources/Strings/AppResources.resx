@@ -95,26 +95,13 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>Step {0} of {1}</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Stories in</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} is always on. Pick up to 2 more if you are bilingual and want to read the stories in different languages.</value></data>
-  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Listen to Dino read</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Every character has its own voice, and Dino reads with feeling.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Skip this step</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Be the voice of a character</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Record {0}’s lines on this page, then hear the page with **you** as {0}. You can skip this.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Your voice stays on this phone</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Your voice stays on this tablet</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Your voice stays on this computer</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>It is never uploaded, not to us and not to the cloud. This try is deleted when setup ends.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino will ask for the microphone.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Record {0}’s lines</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino needs the microphone to record. You can allow it in Settings.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Open settings</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Continue without recording</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}’s lines</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>That’s you!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>That’s {0} in your voice. This was just a try, so it’s deleted when setup ends. You can record any character later from a book’s ••• menu.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · your voice</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Play again</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Start reading</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hear Dino read</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Skip</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Read {0}’s line</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Your voice stays only on this phone.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Your voice stays only on this tablet.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Your voice stays only on this iPad.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Your voice stays only on this computer.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Grown-up mode</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Language</value></data>

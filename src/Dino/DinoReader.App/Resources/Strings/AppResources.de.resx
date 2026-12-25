@@ -96,26 +96,13 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>Schritt {0} von {1}</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Geschichten auf</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} ist immer dabei. Wähle bis zu 2 weitere, wenn ihr mehrsprachig seid und die Geschichten in verschiedenen Sprachen lesen möchtet.</value></data>
-  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hör Dino beim Vorlesen zu</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Jede Figur hat ihre eigene Stimme, und Dino liest mit Gefühl.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Diesen Schritt überspringen</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Sei die Stimme einer Figur</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Sprich die Zeilen von {0} auf dieser Seite ein und hör dir dann die Seite mit **dir** als {0} an. Du kannst das überspringen.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Deine Stimme bleibt auf diesem Handy</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Deine Stimme bleibt auf diesem Tablet</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Deine Stimme bleibt auf diesem Computer</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Sie wird nie hochgeladen, weder zu uns noch in die Cloud. Dieser Versuch wird gelöscht, wenn die Einrichtung endet.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino fragt nach dem Mikrofon.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Zeilen von {0} aufnehmen</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino braucht das Mikrofon zum Aufnehmen. Du kannst es in den Einstellungen erlauben.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Einstellungen öffnen</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Ohne Aufnahme weiter</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Zeilen von {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Das bist du!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Das ist {0} mit deiner Stimme. Das war nur ein Versuch, deshalb wird er gelöscht, wenn die Einrichtung endet. Später kannst du jede Figur über das •••-Menü eines Buchs aufnehmen.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · deine Stimme</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Nochmal abspielen</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Lesen starten</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hör Dino vorlesen</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Überspringen</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Lies die Zeile von {0}</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Deine Stimme bleibt nur auf diesem Handy.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Deine Stimme bleibt nur auf diesem Tablet.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Deine Stimme bleibt nur auf diesem iPad.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Deine Stimme bleibt nur auf diesem Computer.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} von {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Erwachsenen-Modus</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Sprache</value></data>

@@ -95,25 +95,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Histoires en</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} est toujours activée. Choisissez jusqu’à 2 langues de plus si vous êtes bilingues et voulez lire les histoires dans différentes langues.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Écoutez Dino lire</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Chaque personnage a sa propre voix, et Dino lit avec émotion.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Passer cette étape</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Devenez la voix d’un personnage</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Enregistrez les répliques de {0} sur cette page, puis écoutez la page avec **votre voix** pour {0}. Vous pouvez passer cette étape.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Votre voix reste sur ce téléphone</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Votre voix reste sur cette tablette</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Votre voix reste sur cet ordinateur</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Elle n’est jamais envoyée, ni à nous ni dans le cloud. Cet essai est supprimé à la fin de la configuration.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino va demander l’accès au micro.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Enregistrer les répliques de {0}</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino a besoin du micro pour enregistrer. Vous pouvez l’autoriser dans les réglages.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Ouvrir les réglages</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Continuer sans enregistrer</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Répliques de {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>C’est vous !</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Voici {0} avec votre voix. Ce n’était qu’un essai : il est supprimé à la fin de la configuration. Vous pourrez enregistrer n’importe quel personnage plus tard depuis le menu ••• d’un livre.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · votre voix</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Réécouter</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Commencer à lire</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Passer</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Lisez la réplique de {0}</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Votre voix reste uniquement sur ce téléphone.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Votre voix reste uniquement sur cette tablette.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Votre voix reste uniquement sur cet iPad.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Votre voix reste uniquement sur cet ordinateur.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} sur {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Mode adulte</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Langue</value></data>
