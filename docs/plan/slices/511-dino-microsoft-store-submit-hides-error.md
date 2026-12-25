@@ -3,6 +3,8 @@
 
 *Plan-cleanup check 2026-12-08: verdict close. Item 1: the read script ran live (run 47788574432 success); the one open question (is 1152921505702585470 still in progress in Partner Center) is an owner look, moved to a Watch line, not slice work. Item 2: `-ut 300` is in use and release-dino runs 47978344533 (2026-12-08 03:22Z) and 48084423687 (14:41Z) concluded success with it; `store-submit.yml` lines 245-250 document why `-ut` is required; `msstore publish --help` is denied to agents and not needed. The parked and "waits" lines below are superseded.*
 
+**Plan-cleanup check 2026-12-25 (item 5):** still unbuilt: on `origin/main` the publish step's `::error::` annotation keeps Ingestion API lines and lines with "exception", "error" or "fail", and extracts no HTTP status. The *Outstanding work* line stays.
+
 **Plan-cleanup check 2026-12-23:** the 504 failure did not recur: `store-submit-dino / submit` succeeded in release-dino runs 51241900212 and 51345318685 (both runs are marked failure only because the `testflight-submit-dino` macOS job got no hosted runner and was cancelled). Item 5 is still unbuilt (`store-submit.yml` prints no HTTP status); it was added after this slice was built and is moved to *Outstanding work* in `plan.md`, replacing the Watch line.
 
 - [moved to *Outstanding work* 2026-12-23] 5. (added by Slice 674 item 9, 2026-12-21) `release-dino.yml` run 49985623469 (2026-12-17 05:40Z) failed again only in `store-submit-dino / submit`, step "Publish the update to the Store": `msstore publish failed (-2)`, "Could not find". Make a failed publish print the Partner Center HTTP status and reason (not just "Could not find"), then prove it on the next failing or green release's store job log. The Watch line in `plan.md` stays.

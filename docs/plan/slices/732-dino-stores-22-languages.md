@@ -1,9 +1,13 @@
 ### Slice 732: Dino: the stores get 22 languages (new public version and listing texts, 29 December or later)
 **Product:** Dino
 
+*Cleanup check 2026-12-25: keep open, no work item done yet; only the date still holds it. Read live: Slice 664 is built (PR #2481 merged 2026-12-24), so the 22-language texts are on `main`; Hindi is in `dino-v1.149.14` and later (newest `dino-v1.150.1`). Play production 1.148.0, internal and alpha 1.150.1, 17 listings (en-GB says 15). App Store public 1.149.1. Microsoft publishes package 1.150.1.0, which has Hindi, and its en-us text still says "FIFTEEN LANGUAGES", so item 5's "once the published package has Hindi" is met. `LANGUAGES` in `store-listings.mjs` still lacks the seven new ones. Not read: what is in review on Play and the App Store.*
+
 *Planned 2026-12-24 (owner).*
 
-**Starts after:** Slice 664. It sends the 22-language texts that part H writes, draft PR #2481. And not before 29 December: the plan row says `starts after 2026-12-28`, which the night picker reads as "offered from the 29th, UTC".
+**Starts after:** 28 December (UTC; offered from the 29th). The plan row's `starts after 2026-12-28` is what the night picker reads.
+
+*2026-12-25: the wait on Slice 664 is over, built in PR #2481 (merged 2026-12-24); part H's texts are on `main`.*
 
 **Untried:** none
 

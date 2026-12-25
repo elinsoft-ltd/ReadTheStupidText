@@ -1,6 +1,8 @@
 # Slice 311 — Crash data for the Windows apps from the Microsoft Store
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-25: the real Dino pull has still not run. No file under `.github` on `origin/main` names `pull-store`; the three `AZURE_AD_*` secrets and `DINOREADER_STORE_APP_ID` (9N9VHRLCZXN5) exist. `.github/workflows/partner-center-read.yml` (hand-run, read-only, same secrets) is the nearest workflow to copy or extend. The job is tracked in `plan.md`, Outstanding work.*
+
 *Built 2026-11-07 (wave 2026-11-07, night 2026-11-07-1412 wave 5), merged as PR #930 (18d34a9); the real pull is not yet verified.* *Planned 2026-11-07.* Not covered by any slice (round 3 feedback loop of 2026-11-01): crash data for the Windows apps (RTST's WinUI tray app and Dino's Windows head) from the Microsoft Store. The vendor docs read on 2026-11-01 (session 6777932c, entry 453) say Partner Center's Health report shows crashes and hangs and the Store analytics API has a `failurehits` endpoint. Not checked: whether they cover these MSIX/WinUI apps, and the reported 100-install threshold. Moved from plan.md's *Outstanding work*. Related: [Slice 227](227-crash-reports.md) (Android/iOS crash reports), [Slice 243](243-crash-report-gaps.md).
 
 **Touches:** `tools/crashes/**` (new `pull-store.mjs` or `.py` and a test; `pull-crashes.test.mjs` and `stub-server.mjs` if shared), `.github/workflows/store-submit.yml` (only for the secrets it already holds), `STORE.md`, `docs/plan/slices/311-windows-store-crash-data.md`
