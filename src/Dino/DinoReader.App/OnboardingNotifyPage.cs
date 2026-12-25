@@ -297,7 +297,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	private async Task NotNowAsync()
 	{
 		// The no is saved before this call returns. Leaving the topic and deleting the token can take many seconds and is retried at every start, so the page does not wait.
-		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.TurnOffAsync, FallbackReason.StoreFailed);
+		NewBooksPushController.TurnOff();
 		Log("not now");
 		CountAnswer(UsageDetail.NotifyNotNow);
 		await _answered(false);

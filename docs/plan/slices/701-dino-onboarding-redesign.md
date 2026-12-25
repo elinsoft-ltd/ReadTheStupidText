@@ -184,6 +184,11 @@ Words (English; every other app language is translated):
 - [ ] **C2.** `send.mjs` and `strings.mjs` send "New this week: <title>", and "<title> and N more" for several, in every app language; the 12-hour life, Saturday 17:00 local and "nothing when there are no new books" stay.
 - [ ] **C3.** A comment in `send.mjs` and one beside the O5 string name each other, so a schedule change changes the text; a test fails when the string's day differs from `SATURDAY`.
 
+#### From review (part C)
+
+- Skipped #2 (`reviews/701c-high.md`): "an old-shape week state can be recounted to include books already announced." - small, listed and not fixed in the PR that found it; it is a one-time transition that a merge before 26 December 2026 03:00 UTC or after 27 December 05:45 UTC avoids
+- Skipped #3 (`reviews/701c-high.md`): "the blocked state can leave an empty tinted panel." - small, listed and not fixed in the PR that found it
+
 **D. The tour on phones and iPad**
 **Touches, part D:** `src/Dino/DinoReader.Core/TourGeometry.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/LockClock.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/ViewPlace.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfMenuTip.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/LockTimer.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `worker/events.ts` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** A
