@@ -183,6 +183,17 @@ public sealed class UiUsageTests
         Assert.Contains("OnboardingStep.Voice, tried)", File.ReadAllText(Path.Combine(app, "OnboardingSteps.Route.cs")));
     }
 
+    // Device finds: Windows focused Skip first (Enter skipped the step), and MAUI multiplied the font's own line height on Android.
+    [Fact]
+    public void The_voice_step_gives_Enter_to_Record_and_keeps_the_fonts_line_height()
+    {
+        string voice = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "OnboardingVoicePage.cs"));
+
+        Assert.Matches(@"row\.Add\(record, 1\);[^}]*row\.Add\(_skip, 0\);", voice);
+        Assert.Contains("if (action != DinoKeyAction.PickContinue || _skip.IsFocused)", voice);
+        Assert.DoesNotContain("LineHeight", voice);
+    }
+
     [Fact]
     public void The_launch_screen_is_claimed_once_when_no_shown_was_recorded()
     {

@@ -55,7 +55,7 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_recorder = recorder;
 		_done = done;
 		string held = sample.Held(language);
-		_line = new Label { Text = sample.CharacterLine(held), FontFamily = DinoFonts.ReadingFor(held), LineHeight = 1.45, TextColor = DinoTokens.Get(DinoTokens.Ink), FlowDirection = DinoFonts.IsRightToLeft(held) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, AutomationId = "OnboardingLine" };
+		_line = new Label { Text = sample.CharacterLine(held), FontFamily = DinoFonts.ReadingFor(held), TextColor = DinoTokens.Get(DinoTokens.Ink), FlowDirection = DinoFonts.IsRightToLeft(held) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, AutomationId = "OnboardingLine" };
 		_face = new Border { StrokeThickness = 0, Content = new Grid { Children = { _mic, _stop } } };
 		_skip = OnboardingText.SkipStepButton(() => BackgroundWork.Run(FallbackArea.Ui, SkipAsync, FallbackReason.TapFailed));
 		_lock = new IconView { Kind = IconKind.Lock, Color = Color.FromArgb(PrivacyInk), StrokeWidth = 2, VerticalOptions = LayoutOptions.Center };
@@ -82,8 +82,8 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_skip.HorizontalOptions = LayoutOptions.Start;
 		_skip.VerticalOptions = LayoutOptions.Center;
 		var row = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Star)], ColumnSpacing = 8, FlowDirection = FlowDirection.LeftToRight };
+		row.Add(record, 1); // added before Skip: Windows gives the page's first focus to the first button added; the columns place them
 		row.Add(_skip, 0);
-		row.Add(record, 1);
 		return row;
 	}
 
@@ -273,10 +273,10 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		return _done(tried);
 	}
 
-	// Windows: Enter records and stops; a focused button takes Enter and Space itself.
+	// Windows: Enter records and stops, with Record focused too: the keyboard hook sees the key first and marks it used, so the button does not act again. Skip, focused with Tab, takes Enter itself; Space is the focused button's.
 	protected override bool OnKey(DinoKeyAction action)
 	{
-		if (action != DinoKeyAction.PickContinue || _record.IsFocused || _skip.IsFocused)
+		if (action != DinoKeyAction.PickContinue || _skip.IsFocused)
 		{
 			return false;
 		}
