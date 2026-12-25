@@ -55,6 +55,13 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 - [x] **A6.** `release-scripts` runs `bash -n` on every `.github/scripts/*.sh`: today no test runs `ios-signing.sh`, `find-release.sh` or `stage-android-package.sh`. Show it fails on a broken script. Update the list rule in `.github/CLAUDE.md`.
   **Done.** Step "Check every shell script's syntax" in the `test` job of `release-scripts.yml` runs `bash -n` over `.github/scripts/*.sh` (20 scripts, all pass) and names the broken one; shown failing on a temporary broken copy outside the repo (exit 1, `::error file=...::syntax error`). The workflow's own `paths:` start with `.github/scripts/**`, so a change in any of them starts it. The list rule is in `.github/CLAUDE.md`.
 
+*Changed while building (part A, 2026-12-25):*
+- `RELEASE_FILES` in `ship-targets.mjs` (group `dinorelease`) starts `release-dino.yml` and makes no app due; group `dinowinpr` holds what only the Windows pull request build reads.
+- `GitVersion.yml` was at first left in and then taken out (A2 names it, commit c4c7a52cc).
+
+*From review (part A):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s734a-high.md` findings 1/1 "noted only because it is a separate rule from shipTargets"
+
 **B. No repeat of an app build that already passed**
 **Touches, part B:** `.github/scripts/changed-since-pass.mjs` (new) (over 20 lines), `.github/scripts/changed-since-pass.test.mjs` (new) (over 20 lines), `.github/scripts/pr-gate.test.mjs` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-android.yml` (over 20 lines), `.github/workflows/dinoreader-windows.yml` (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 **Waits for:** none
@@ -122,8 +129,14 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 - `.github/scripts/pr-gate.mjs:39` a draft iPhone run now ends `success`, so it can supersede an older cancelled run on the same commit (reviews/s734b-check3.md #1)
 - `.github/scripts/changed-since-pass.mjs:118` `readPullRequestPaths` takes the first 4-space `paths:` line under any trigger (reviews/s734b-check4.md #1)
 - `.github/scripts/changed-since-pass.test.mjs:170` the real-workflow test counts items by the reader's own rule, so a badly indented line would still pass (reviews/s734b-check4.md #2)
+- `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
 
 #### Not yet verified
+
+- [session] Part A: the first release after the merge builds only the apps with a change since their last release.
+- [session] Part A: no live push of only release files yet; "nothing due, no draft" is shown by unit tests and by past run 51623264214.
+
+Read on 2026-12-25 with the built code: the range from `dino-v1.149.15` to the branch head (108 files) still makes Android, iPhone, Windows and the Store due, and a change of only release files makes no app due.
 
 - [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.
 
@@ -135,3 +148,7 @@ Part B.
 - `D:/ReadTheStupidText-worktrees/reviews/s734b-check4.md` (the fix): 0 important, 2 small not fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/s734b-check2.md` (level medium, the merge resolution): 0 important, no findings.
 - `D:/ReadTheStupidText-worktrees/reviews/s734b-check3.md` (the merge of `main`, 764043ec7): 0 important, 1 small not fixed.
+
+Part A.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s734a-high.md` (level high): 0 important, 1 small not fixed.
