@@ -13,17 +13,15 @@ public sealed class IosCardScroll : ICardScroll
 
 	public void Stop(ScrollView scroll) => MoveTo(scroll, view => view.ContentOffset, animated: false);
 
-	private const double SwipePoints = 50; // about the length the picture's own swipe recogniser asks for (Apple gives no number)
-
 	/// <summary>
 	/// Slice 731: a pan of its own on the scroll view that begins only for a sideways drag. The scroll view's pan waits for it, so a slanted swipe does not scroll; an up or down drag fails it at its first move and scrolls as before.
 	/// MAUI's swipe recognisers never run together with one that sits on a scroll view, so the reading surface's swipe and this pan cannot both turn the page.
 	/// It is taken off again when the card leaves the window: the native view would otherwise keep the whole page alive through it.
 	/// </summary>
-	public void WatchSwipe(ScrollView scroll, Action<CaptionTurn> onTurn)
+	public void WatchSwipe(Border card, ScrollView scroll, Action<CaptionTurn> onTurn)
 	{
 		UIPanGestureRecognizer? sideways = null;
-		scroll.Loaded += (_, _) =>
+		card.Loaded += (_, _) =>
 		{
 			if (sideways is null && Native(scroll) is { } view)
 			{
@@ -32,7 +30,7 @@ public sealed class IosCardScroll : ICardScroll
 				view.PanGestureRecognizer.RequireGestureRecognizerToFail(sideways);
 			}
 		};
-		scroll.Unloaded += (_, _) =>
+		card.Unloaded += (_, _) =>
 		{
 			sideways?.View?.RemoveGestureRecognizer(sideways);
 			sideways?.Dispose();
@@ -44,7 +42,7 @@ public sealed class IosCardScroll : ICardScroll
 
 	private static UIPanGestureRecognizer SidewaysPan(Action<CaptionTurn> onTurn)
 	{
-		var drag = new CaptionDrag(slop: 0, SwipePoints); // the recogniser has its own slop: it asks to begin only once the finger has moved
+		var drag = new CaptionDrag(slop: 0, CaptionDrag.SwipeLength);// the recogniser has its own slop: it asks to begin only once the finger has moved
 		return new UIPanGestureRecognizer(pan => Follow(pan, drag, onTurn))
 		{
 			ShouldBegin = asked =>

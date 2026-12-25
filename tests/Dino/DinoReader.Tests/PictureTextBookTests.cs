@@ -614,6 +614,32 @@ public class PictureTextBookTests
     [Fact]
     public void Drag_LiftedWithoutAMove_IsTheTextsTap() => Assert.Equal(CaptionTurn.None, Pressed().Lift(20));
 
+    // A thumb rests on a button and a second finger lands on the words: Android gives the words a press of their own, but the noted place and the moves are the thumb's.
+    [Fact]
+    public void Press_WithASecondFingerDown_IsNotTheCards()
+    {
+        var window = new WindowPress();
+        window.Down(200, 300);
+        Assert.Equal((200d, 300d), window.At);
+
+        window.AnotherFinger();
+        Assert.Null(window.At);
+
+        window.Down(50, 60);
+        Assert.Equal((50d, 60d), window.At);
+    }
+
+    // The phones' own files are not built for tests, so their source is read: one swipe length, so a drag that turns the page on one phone turns it on the other.
+    [Theory]
+    [InlineData("AndroidCardScroll.cs")]
+    [InlineData("Platforms/iOS/IosCardScroll.cs")]
+    public void Drag_BothPhonesAskForTheSameSwipeLength(string file)
+    {
+        string source = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", file));
+
+        Assert.Contains("CaptionDrag.SwipeLength", source);
+    }
+
     private static CaptionDrag Pressed()
     {
         var drag = new CaptionDrag(slop: 8, leastTravel: 100);

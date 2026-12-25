@@ -40,3 +40,10 @@ Read from source on 2026-12-25 (MAUI 11.0.20; AndroidX `NestedScrollView` from a
 - [ ] `node .github/scripts/test-map.mjs run`.
 - [ ] S21: swipe left and right on the card and on the picture; slow drag and fling up and down on the card; tap a sentence.
 - [ ] iOS simulator: the same swipe flow.
+
+#### From review
+
+- Skipped #2 (`reviews/s731-high.md`): "The open book's right-page words probably have the same dead swipe (older than this change)." - small finding, not promoted: listed here, not fixed in this PR.
+- Skipped #3 (`reviews/s731-high.md`): "A curved swipe that starts upward turns nothing on the card but turns on the picture." - small finding, not promoted: listed here, not fixed in this PR.
+- Skipped #4 (`reviews/s731-high.md`): "Unconfirmed: the iOS pan decides from `TranslationInView` inside `ShouldBegin`, never run on iOS." - small finding, not promoted: listed here, not fixed in this PR. The iOS simulator check must see `text-card swipe holds the scroll`.
+- Skipped #6 (`reviews/s731-high.md`): "Work item 1's iOS and Windows answer is not recorded." - small finding, not promoted: listed here, not fixed in this PR.

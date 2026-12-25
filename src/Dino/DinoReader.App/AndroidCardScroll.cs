@@ -12,14 +12,13 @@ namespace DinoReader;
 public sealed class AndroidCardScroll : ICardScroll
 {
 	private const int SettleMs = 200;
-	private const double SwipeDp = 100; // MAUI's own SwipeGestureRecognizer.Threshold, which the picture's swipe uses
 	private static readonly FingersOnScreen Fingers = new();
+	private static readonly WindowPress Pressed = new();
 
 	// Slice 731: the touch that went down on a caption card, from its press to its lift.
 	private sealed record CardTouch(NestedScrollView Card, CaptionDrag Drag, Action<CaptionTurn> OnTurn);
 
 	private static CardTouch? _onCard;
-	private static (float X, float Y) _pressed;
 
 	/// <summary>Notes where each finger goes down, in window pixels, and forgets it when it lifts, and follows a sideways swipe on the caption card. The event itself goes on unchanged.</summary>
 	public static void Watch(MotionEvent e)
@@ -45,7 +44,7 @@ public sealed class AndroidCardScroll : ICardScroll
 	/// The story's text takes the whole touch for its sentence taps, so no recogniser around it hears a swipe, and the scroll view takes a slanted one as soon as it drifts past the slop (both seen on the emulator, Slice 731).
 	/// The press marks the card when its own views get it, so a card under another view is never swiped; the moves are read before the views see them, because the scroll view would decide first.
 	/// </summary>
-	public void WatchSwipe(ScrollView scroll, Action<CaptionTurn> onTurn)
+	public void WatchSwipe(Border card, ScrollView scroll, Action<CaptionTurn> onTurn)
 	{
 		scroll.HandlerChanged += (_, _) =>
 		{
@@ -75,15 +74,15 @@ public sealed class AndroidCardScroll : ICardScroll
 
 	private static void Press(ScrollView scroll, Action<CaptionTurn> onTurn, MotionEvent? e)
 	{
-		if (_onCard is not null || e?.ActionMasked != MotionEventActions.Down || Native(scroll) is not { } card)
+		if (_onCard is not null || e?.ActionMasked != MotionEventActions.Down || Pressed.At is not { } at || Native(scroll) is not { } card)
 		{
 			return;
 		}
 
 		float density = card.Resources?.DisplayMetrics?.Density ?? 1f;
 		int slop = card.Context is { } context ? ViewConfiguration.Get(context)?.ScaledTouchSlop ?? 0 : 0;
-		var drag = new CaptionDrag(slop, SwipeDp * density);
-		drag.Down(_pressed.X, _pressed.Y);
+		var drag = new CaptionDrag(slop, CaptionDrag.SwipeLength * density);
+		drag.Down(at.X, at.Y);
 		_onCard = new CardTouch(card, drag, turn => scroll.Dispatcher.Dispatch(() => onTurn(turn))); // after this touch is through the views the turn takes away
 	}
 
@@ -93,15 +92,20 @@ public sealed class AndroidCardScroll : ICardScroll
 		{
 			case MotionEventActions.Down:
 				_onCard = null;
-				_pressed = (e.GetX(), e.GetY());
+				Pressed.Down(e.GetX(), e.GetY());
 				break;
 			case MotionEventActions.Move when _onCard is { } touch && touch.Drag.Move(e.GetX(), e.GetY()):
 				touch.Card.RequestDisallowInterceptTouchEvent(true); // until the next press; asked on the card itself, because asking its parent leaves the card free to take the touch
 				Log("holds the scroll");
 				break;
-			case MotionEventActions.PointerDown when _onCard is { } touch:
-				touch.Drag.Cancel();
-				Log("dropped for a second finger");
+			case MotionEventActions.PointerDown:
+				Pressed.AnotherFinger(); // its own press on the words comes after this
+				if (_onCard is { } held)
+				{
+					held.Drag.Cancel();
+					Log("dropped for a second finger");
+				}
+
 				break;
 			case MotionEventActions.Up when _onCard is { } touch:
 				_onCard = null;

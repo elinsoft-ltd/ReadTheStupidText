@@ -30,6 +30,9 @@ public enum CaptionTurn
 /// </summary>
 public sealed class CaptionDrag(double slop, double leastTravel)
 {
+    /// <summary>How far sideways a swipe on the card goes before it turns the page, the same on both phones: dp on Android, points on iOS. MAUI's own <c>SwipeGestureRecognizer.Threshold</c>, which the picture's swipe uses on Android.</summary>
+    public const double SwipeLength = 100;
+
     private double _startX;
     private double _startY;
 
@@ -74,4 +77,18 @@ public sealed class CaptionDrag(double slop, double leastTravel)
 
     /// <summary>A second finger landed or the system took the gesture: this touch turns nothing any more.</summary>
     public void Cancel() => Kind = CaptionDragKind.None;
+}
+
+/// <summary>
+/// Where the window's one finger went down, for a view of the card that gets the press after the window saw it. Android splits touches: a second finger on the words gets a press of its own there,
+/// while the noted place and the moves are another finger's, so there is no press to take.
+/// </summary>
+public sealed class WindowPress
+{
+    public (double X, double Y)? At { get; private set; }
+
+    public void Down(double x, double y) => At = (x, y);
+
+    /// <summary>A second finger landed: no card takes a press until a finger goes down on a window nothing else touches.</summary>
+    public void AnotherFinger() => At = null;
 }

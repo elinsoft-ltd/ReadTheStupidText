@@ -18,8 +18,9 @@ public interface ICardScroll
 	/// <summary>Ends a <see cref="SettleTo"/> that still runs, where it is.</summary>
 	void Stop(ScrollView scroll);
 
-	/// <summary>Calls <paramref name="onTurn"/> once for each sideways swipe that starts on the scroll view or its text (<see cref="CaptionDrag"/>), after the touch is over. Call it before the view is shown.</summary>
-	void WatchSwipe(ScrollView scroll, Action<CaptionTurn> onTurn);
+	/// <summary>Calls <paramref name="onTurn"/> once for each sideways swipe that starts on the scroll view or its text (<see cref="CaptionDrag"/>), after the touch is over. Call it before the view is shown.
+	/// <paramref name="card"/> is the border around <paramref name="scroll"/>: whatever waits for the card to come on screen or leave it asks the border, never the scroll view (iOS crash, Slice 274).</summary>
+	void WatchSwipe(Border card, ScrollView scroll, Action<CaptionTurn> onTurn);
 
 	/// <summary>
 	/// The card's border needs swipe recognisers of its own. Android: for its padding, the only part of it where a touch passes the scroll view. iOS: no, the reading surface's own recogniser hears the padding too, and with both one
@@ -54,7 +55,7 @@ internal sealed class NoCardScroll : ICardScroll
 	{
 	}
 
-	public void WatchSwipe(ScrollView scroll, Action<CaptionTurn> onTurn)
+	public void WatchSwipe(Border card, ScrollView scroll, Action<CaptionTurn> onTurn)
 	{
 	}
 

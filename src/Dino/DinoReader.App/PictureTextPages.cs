@@ -940,7 +940,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 
 		_label.SizeChanged += (_, _) => QueueMeasure();
 		ScrollView words = _scroll!;
-		CardScrolls.Platform.WatchSwipe(words, turn => OnCardSwiped(words, turn));
+		CardScrolls.Platform.WatchSwipe(panel, words, turn => OnCardSwiped(words, turn));
 		if (CardScrolls.Platform.BorderTakesSwipes)
 		{
 			panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Left));

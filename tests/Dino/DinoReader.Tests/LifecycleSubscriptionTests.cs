@@ -25,6 +25,7 @@ public partial class LifecycleSubscriptionTests
         ["StoreCardView.cs:this"] = "a ContentView: platform view is the MauiView ContentView (Slice 648 part D)",
         ["DinoKeyTarget.cs:button"] = "a Border: BorderHandler's platform view is the MauiView ContentView (and Windows only)",
         ["StallSpanProbe.cs:view"] = "a ContentView: Watch takes no other type (Slice 672, measuring builds only)",
+        ["IosCardScroll.cs:card"] = "a Border: BorderHandler's platform view is the MauiView ContentView (Slice 731; the card's ScrollView is a UIScrollView and is not safe)",
     };
 
     private static readonly string[] Roots =
