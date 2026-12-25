@@ -164,14 +164,14 @@ context7 was not queried for part D (quota used up); `library-docs` read learn.m
 **Touches, part E:** `src/Dino/DinoReader.Core/TurkishRules.cs`, `src/Dino/DinoReader.App/HeadingText.cs`, `src/Dino/DinoReader.App/CornerTabs.cs` (E4, under 30 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**` (E4's label), `tests/Dino/DinoReader.Tests/**`
 **Waits for:** none
 
-- [ ] **E1.** Speaker names in `TurkishRules.cs`:
+- [x] **E1.** Speaker names in `TurkishRules.cs`:
   - `:60` a real speaker is rejected when a listener with an apostrophe follows, "dedi Pip Ayşe'ye" (reviews/664e-medium2.md #1)
   - `:60` the apostrophe branch blocks every apostrophe suffix, not only the dative, and the title branch rejects a name that ends in a title plus a/e (same file, #2)
   - `:50` `dedi Pip Ali'ye` (Pip said to Ali) gets no speaker (reviews/664e-check.md #2)
   - `:50` a speaker with a non-dative apostrophe ending is dropped (same file, #3)
   - the guard tests miss "Name Name'ye" and non-dative suffixes (reviews/664e-medium2.md #4; the heading half of #4 was fixed by Slice 700)
-- [ ] **E2.** `HeadingText.cs:15` only `tr` gets the hand i/ı mapping; Azerbaijani and Crimean Tatar share the pairs (reviews/664e-medium2.md #3).
-- [ ] **E3.** `GalleryPage.xaml.cs` formats the subscription banner date with `CultureInfo.CurrentUICulture` (the night's audit, Slice 700 item 3). Defect: `UiCulture.Apply` never sets `CurrentUICulture` on the running thread, so after a language change in the app the date can keep the old language's order while the sentence around it is in the new one. Wanted: the date in the app's own chosen language, `AppResources.Culture`, with a test.
+- [x] **E2.** `HeadingText.cs:15` only `tr` gets the hand i/ı mapping; Azerbaijani and Crimean Tatar share the pairs (reviews/664e-medium2.md #3).
+- [x] **E3.** `GalleryPage.xaml.cs` formats the subscription banner date with `CultureInfo.CurrentUICulture` (the night's audit, Slice 700 item 3). Defect: `UiCulture.Apply` never sets `CurrentUICulture` on the running thread, so after a language change in the app the date can keep the old language's order while the sentence around it is in the new one. Wanted: the date in the app's own chosen language, `AppResources.Culture`, with a test.
 - [ ] **E4.** A Turkish tab label is cut off (the night's audit, Slice 700 item 3; no review file or screenshot was found, so reproduce it first).
 
 **Verification**
