@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Parked 2026-12-25, merged as PR #2501 (cd7c46b49): 77 of 130 lines ticked; of the 53 open, 47 wait for Slice 704 (parked by the owner) and 6 Korean book lines wait for their clips (Gemini credits), so none can be built now. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.*
+*Planned: unparked 2026-12-25 (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49): 77 of 130 lines ticked; of the 53 open, 47 follow Slice 704 and the 6 Korean book lines can be rendered now (their "Waits for Gemini credits" notes below are out of date). The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.*
 
 **Untried:** none
 
@@ -325,7 +325,8 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - [phone] Cancel on the first-books page was not tapped.
 - [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
 - [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
-- [owner] **You:** top up Gemini credits | https://aistudio.google.com/projects , then the finish steps in korean-clips-719/README.md can run
+- [owner] ~~Top up Gemini credits~~ Done 2026-12-25: owner, "gemini credits is fixed"; AI Studio, read the same day, no longer shows "No credits".
+- [session] The finish steps in korean-clips-719/README.md (11 Korean clips).
 
 #### For CLAUDE.md (lifted 2026-12-25)
 - (`src/Dino/DinoReader.Core/CLAUDE.md`) The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests. (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
