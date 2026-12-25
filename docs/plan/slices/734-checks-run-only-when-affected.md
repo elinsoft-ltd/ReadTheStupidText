@@ -1,7 +1,7 @@
 ### Slice 734 — GitHub checks run only when the change can affect what they check
 **Product:** Shared
 
-*Planned (new 2026-12-24, owner ask). No outside waits.*
+*In progress (planned 2026-12-24, owner ask): part B merged as PR #2507 (70cac686f, 2026-12-25), with its small review findings recorded in PR #2515; parts A and C left (C's wait for B is met). No outside waits.*
 
 **The rule (owner, 2026-12-24):** "it should be relevant to the fact that their change can affect 1 or another and the concequences of that break. for example the script has nothing to do with the platforms we run on, so it shouldn have been there."
 
@@ -124,21 +124,16 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 
 #### Small review findings (not fixed)
 
-- `.github/scripts/changed-since-pass.test.mjs:134` no end-to-end test of the skip decision (the success path of `filesSincePass` and the `build=` output) (reviews/s734b-high.md #2)
-- `.github/scripts/changed-since-pass.mjs:174` a merge of `main` alone never re-checks the merged result (accepted, Decision 2) (reviews/s734b-high.md #3)
-- `.github/scripts/pr-gate.mjs:39` a draft iPhone run now ends `success`, so it can supersede an older cancelled run on the same commit (reviews/s734b-check3.md #1)
-- `.github/scripts/changed-since-pass.mjs:118` `readPullRequestPaths` takes the first 4-space `paths:` line under any trigger (reviews/s734b-check4.md #1)
-- `.github/scripts/changed-since-pass.test.mjs:170` the real-workflow test counts items by the reader's own rule, so a badly indented line would still pass (reviews/s734b-check4.md #2)
+- 5 lines, moved to docs/plan/small-findings.md.
 - `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
 
 #### Not yet verified
 
 - [session] Part A: the first release after the merge builds only the apps with a change since their last release.
 - [session] Part A: no live push of only release files yet; "nothing due, no draft" is shown by unit tests and by past run 51623264214.
+- [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.
 
 Read on 2026-12-25 with the built code: the range from `dino-v1.149.15` to the branch head (108 files) still makes Android, iPhone, Windows and the Store due, and a change of only release files makes no app due.
-
-- [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.
 
 ## Review
 
