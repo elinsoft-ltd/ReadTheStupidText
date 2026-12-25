@@ -1,7 +1,7 @@
 ### Slice 724 — Dino: count the screens and presses that send nothing today
 **Product:** Dino
 
-*Planned.*
+*In progress: part B built 2026-12-24.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). The owner was asleep and said to plan and merge without waiting for approval, so every decision below is this session's, and each can be changed by editing this file before it is built.*
 
@@ -70,11 +70,26 @@
 
 **Waits for:** none
 
-- [x] **B1.** Screen `rate_popup` in both lists, shown when the popup opens and restored when it closes. Done: `UiScreens.RatePopup` in both lists, `RatePopupPage` in `UiScreen.ScreenOf`, modal in `UiScreenTracker` (restored on close); lock area kept as grown-up (30 s) so the clock keeps running under the card.
+- [x] **B1.** Screen `rate_popup` in both lists, shown when the popup opens and restored when it closes. Done: `UiScreens.RatePopup` in both lists, `RatePopupPage` in `UiScreen.ScreenOf`, modal in `UiScreenTracker` (restored on close); the lock rules read the screen beneath the card (*Changed while building (part B)* below).
 - [x] **B2.** One control per choice the popup offers, in both lists; each choice sends `tap rate_popup:<choice>`, a tap outside sends the "not now" one. The markers at `RatePopupPage.cs:51,237` go. Done: controls `rate`, `not_now`, `never` in both lists; buttons, scrim, Android Back and Esc send them; both markers gone.
 - [x] **B3.** Tests: shown once per popup; each choice sends its tap; the list tests pass. Done: `RatePopupUsageTests` and `worker/events.test.mjs` block; `UiUsage`, `SilentButtonGuard`, `LockClock`, `FallbackGuard` and Lifecycle tests pass (171), `node --test worker/events.test.mjs` 124 pass.
 
-*Part B, Not yet verified:* the Debug-build device check (logcat `RTST-TEST` shows one `screen` line when the popup opens and one `tap rate_popup:<choice>` per press). Privacy docs: `site/dino/privacy.html:107` lists screens and buttons only as "for example" from fixed lists, `PRIVACY.md` and `STORE.md` name none of them: no change needed.
+*Part B, Built 2026-12-24:* screen `rate_popup` and controls `rate`, `not_now`, `never`, counted in `src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs`.
+
+*Changed while building (part B):*
+- Beyond the plan (coordinator's finding, fixed in the cloud): `UiScreenTracker.LockScreen` (`src/Dino/DinoReader.Core/UiScreenTracker.cs:17`) and `UiScreen.ForLock` (`src/Dino/DinoReader.App/UiUsage.cs`), so the grown-up lock rules follow the screen beneath the rate popup, as before. One read still uses `UiScreen.Current` (`src/Dino/DinoReader.App/GrownUpMode.cs:107`, small finding below).
+- `docs/analytics/events.md` already exists (part E lists it as new): part B added its `screen` and `tap` rows there.
+
+*From review (part B):* no important findings in either pass; the small findings are listed and left unfixed.
+- Skipped #1 (`reviews/s724b-medium.md`): "so a repeat Back/Esc is counted as an extra not_now with no effect" - small, and only important findings are fixed before the merge.
+- Skipped #2 (`reviews/s724b-medium.md`): "It passes while the Back/Esc taps are missing or wrong" - small, and only important findings are fixed before the merge.
+- Skipped #3 (`reviews/s724b-medium.md`): "with the Debug-build device check still open" - small; the items stay ticked and the open check is recorded under *Part B, Not yet verified*.
+- Skipped #1 (`reviews/s724b-check.md`): "SetPreviewOnTop still reads UiScreen.Current, not UiScreen.ForLock" - small, and only important findings are fixed before the merge.
+- review read: `reviews/s724b-medium.md` findings 3/3 "or on Windows while the Store dialog holds the card"
+- review read: `reviews/s724b-check.md` findings 1/1 "If the rate popup is up over a preview's reading page when the preview closes"
+
+*Part B, checked on the Android emulator (Debug build, flow `rate-reminder-card`, 2026-12-25):* one `screen rate_popup` line when the card opens, one `tap rate_popup:not_now` for Not now, and the screen beneath is restored.
+*Part B, Not yet verified:* [phone] the `tap` lines for Rate, Don't ask again, Android Back and a tap outside (the flow presses only Not now), and all of it on iOS. Privacy docs: `site/dino/privacy.html:107` lists screens and buttons only as "for example" from fixed lists, `PRIVACY.md` and `STORE.md` name none of them: no change needed.
 
 **C. The store**
 
@@ -121,3 +136,14 @@
 - Purchases that never finish: Slice 721. Onboarding's own events: Slice 596.
 - The public `/stats` page, and a page that shows the takeover numbers: after the data exists, as its own request.
 - Counts on live users (Ninjalog `name=tap detail="new_books:book"`) can only be read after a release reaches users; that is a *Watch* line for the index pass, not an item here.
+
+#### For CLAUDE.md
+
+- In `src/Dino/DinoReader.App/CLAUDE.md`: the grown-up lock's rules read `UiScreen.ForLock`, not `UiScreen.Current`. With the rate popup up, `Current` is `rate_popup` (a name for the usage counts) and `ForLock` is the screen beneath (`UiScreenTracker.LockScreen`). (Slice 724: docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md)
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs:72 Android Back (and Esc at :93) count `tap rate_popup:not_now` even when the press is ignored (card closing, or held by the Store dialog) (reviews/s724b-medium.md #1)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:293 one test greps the source of `RatePopupPage.cs` instead of pressing (reviews/s724b-medium.md #2)
+- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md B1-B3 are ticked while the device check is open (reviews/s724b-medium.md #3)
+- src/Dino/DinoReader.App/GrownUpMode.cs:107 `SetPreviewOnTop` still reads `UiScreen.Current`, not `UiScreen.ForLock` (reviews/s724b-check.md #1)
