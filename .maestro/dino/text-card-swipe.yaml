@@ -1,0 +1,168 @@
+# Slice 731: a sideways swipe that starts on the caption card turns one page, as on the picture. The Gingerbread Man from page 5, words shown: level and slanted swipes both ways on the upright card, a swipe on the
+# picture, an up and a down drag that must not turn, a tap on a sentence, then the sideways card. Each page is known by its own words (id StoryText), so a page turned twice fails as well as one not turned.
+# The slanted swipes matter: the scroll view takes a finger that drifts up or down, so a level swipe alone can pass while a child's cannot.
+# Not here: the stacked card (a tablet held upright), a second finger (Maestro has one; PictureTextBookTests Drag_* covers it) and iOS (Maestro's swipe moves nothing on iOS 27.2).
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened page=5
+# expect-log: [Reading] text-card swipe holds the scroll
+# expect-log: [Reading] text-card swipe turns next=True
+# expect-log: [Reading] text-card swipe turns next=False
+# expect-log: [Reading] text-card still after a hand drag
+# expect-no-log: [Reading] text-card hand drag cuts letters
+appId: uk.sirous.dinoreader.dbg
+name: A sideways swipe on the caption card turns the page
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: skip-first-run puts the test books back and the book opens in its default Picture + text view.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "5"
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Cow.*'
+    timeout: 60000
+# A slow emulator still stalls right after the book opens, and a swipe sent then arrives as a tap (no move in between). HoldForShot never shows: an optional wait.
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 6000
+    optional: true
+# 1. Level, to the left: page 6.
+- swipe:
+    start: 80%, 75%
+    end: 20%, 75%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Horse.*'
+    timeout: 5000
+# 2. Slanted up, to the left: page 7.
+- swipe:
+    start: 80%, 76%
+    end: 20%, 67%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*came to a river.*'
+    timeout: 5000
+# 3. Level, to the right: page 6.
+- swipe:
+    start: 20%, 75%
+    end: 80%, 75%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Horse.*'
+    timeout: 5000
+# 4. Slanted down, to the right: page 5.
+- swipe:
+    start: 20%, 71%
+    end: 80%, 79%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Cow.*'
+    timeout: 5000
+# 5. The same way on the picture: page 6 and back.
+- swipe:
+    start: 80%, 40%
+    end: 20%, 40%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Horse.*'
+    timeout: 5000
+- swipe:
+    start: 20%, 40%
+    end: 80%, 40%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Cow.*'
+    timeout: 5000
+# 6. Up and down drags scroll the card and leave the page; the still marker proves the card did move.
+- swipe:
+    start: 50%, 76%
+    end: 50%, 68%
+    duration: 1000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- assertVisible:
+    id: StoryText
+    text: '.*met a Cow.*'
+- swipe:
+    start: 50%, 72%
+    end: 55%, 80%
+    duration: 1000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- assertVisible:
+    id: StoryText
+    text: '.*met a Cow.*'
+# 7. A tap on a sentence still reads from it.
+- tapOn:
+    point: 40%, 75%
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 15000
+- tapOn: Pause
+- extendedWaitUntil:
+    visible: Play
+    timeout: 10000
+# 8. Held sideways: the text card is the right part of the page.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "5"
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 3000
+    optional: true
+- swipe:
+    start: 80%, 55%
+    end: 50%, 45%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Horse.*'
+    timeout: 5000
+- swipe:
+    start: 50%, 50%
+    end: 80%, 50%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Cow.*'
+    timeout: 5000
+- setOrientation: PORTRAIT

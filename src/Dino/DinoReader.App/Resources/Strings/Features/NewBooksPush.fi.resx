@@ -4,8 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Haluatko tietää, kun uusi kirja ilmestyy?</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Näytämme ilmoituksen puhelimessasi, kun uusi kirja saapuu. Voit kytkeä sen pois milloin tahansa Asetuksissa.</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Kerrotaanko sinulle uusista kirjoista?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Enintään yksi ilmoitus viikossa, lauantai-iltana, ja vain kun uusia kirjoja on. Voit kytkeä sen pois milloin tahansa Asetuksissa.</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Kyllä, kerro</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Ei nyt</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Uusien kirjojen ilmoitukset</value></data>
@@ -13,9 +13,9 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Ilmoitukset ovat pois päältä</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Dinon ilmoitukset on kytketty pois puhelimen asetuksissa. Kytke ne siellä päälle, niin kuulet uusista kirjoista.</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>Avaa puhelimen asetukset</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>Esimerkki</value></data>
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>Dino</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>nyt</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Uusi kirja: {0} on nyt Kaupassa.</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Uutta tällä viikolla: {0}</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Pieni punainen kana</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Uudet kirjat</value></data>
 </root>

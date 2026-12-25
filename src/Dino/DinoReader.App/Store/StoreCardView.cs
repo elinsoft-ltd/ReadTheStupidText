@@ -46,6 +46,7 @@ public sealed class StoreCardView : ContentView
 	private readonly VerticalStackLayout _words = new() { Spacing = WordsGap }; // the title and the pill under the cover
 	private readonly ContentView _pillHost = new() { HorizontalOptions = LayoutOptions.Start };
 	private StoreRow? _attached;
+	private Label? _progressLabel; // Slice 739 A3: the progress label the pill host shows while the row downloads, null otherwise
 
 	public StoreCardView()
 	{
@@ -166,8 +167,22 @@ public sealed class StoreCardView : ContentView
 	{
 		if (e.PropertyName is nameof(StoreRow.Cover) or nameof(StoreRow.CardDescription) or nameof(StoreRow.EdgeBrush) && sender is StoreRow row)
 		{
-			Dispatcher.Dispatch(() => Redraw(row));
+			string? name = e.PropertyName;
+			Dispatcher.Dispatch(() => RedrawOrStep(row, name));
 		}
+	}
+
+	// Slice 739 A3: while the card shows its progress label for a row that is still downloading, a step only sets that label's text and the spoken description; every other change redraws the card as before.
+	private void RedrawOrStep(StoreRow row, string? changed)
+	{
+		if (!StoreRowChange.IsProgressOnly(changed) || StoreRowChange.CardNeedsFullRedraw(row.IsDownloading, _progressLabel is not null && ReferenceEquals(_pillHost.Content, _progressLabel)) || !ReferenceEquals(row, Row))
+		{
+			Redraw(row);
+			return;
+		}
+
+		_progressLabel!.Text = row.ProgressText;
+		SemanticProperties.SetDescription(this, row.CardDescription);
 	}
 
 	private void Redraw(StoreRow row)
@@ -187,7 +202,8 @@ public sealed class StoreCardView : ContentView
 		_coverBox.Stroke = row.EdgeBrush; // the warm gold edge of a just-arrived book (Slice 470)
 		_coverBox.StrokeThickness = row.EdgeThickness;
 		ReserveWords();
-		_pillHost.Content = row.IsDownloading ? NewProgress(row) : NewPill(row);
+		_progressLabel = row.IsDownloading ? NewProgress(row) : null;
+		_pillHost.Content = (View?)_progressLabel ?? NewPill(row);
 		SemanticProperties.SetDescription(this, row.CardDescription);
 	}
 

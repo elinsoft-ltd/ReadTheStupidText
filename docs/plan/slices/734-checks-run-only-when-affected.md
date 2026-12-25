@@ -158,10 +158,7 @@ Found by part C's first CI run (2026-12-25): `tools/test-test-targets.ps1` fails
 
 #### Small review findings (not fixed)
 
-- 5 lines, moved to docs/plan/small-findings.md.
-- `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
-- `.claude/test-map.json:161` `site-checks.yml` lists `alexa/skill-package/**` and `tests/contracts/store/**`, which Worker tests read, but the test list never sends them to `worker-node`, so the PC run picks nothing for them (GitHub does run it) (reviews/s734c-high.md #1)
-- `docs/plan/slices/734-checks-run-only-when-affected.md:139` C3 is ticked on unit tests only; the live pushes are under *Not yet verified* (reviews/s734c-high.md #2)
+- 8 lines, moved to docs/plan/small-findings.md.
 
 #### Not yet verified
 

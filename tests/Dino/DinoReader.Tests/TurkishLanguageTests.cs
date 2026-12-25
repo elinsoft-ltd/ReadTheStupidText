@@ -104,6 +104,76 @@ public class TurkishLanguageTests
     [InlineData("Ayşe geldi. Sonra Ayşe teyzeye dedi: “Gel!”")]
     public void The_one_spoken_to_is_not_the_speaker(string text) => Assert.Null(FirstSpeaker(text));
 
+    // A listed first name in the dative is the listener; the name before it is the speaker.
+    [Theory]
+    [InlineData("Sonra Pip geldi. “Gel buraya!” dedi Pip Ayşe'ye.", "Pip")]
+    [InlineData("Sonra Pip geldi. “Gel buraya!” dedi Pip Ali’ye.", "Pip")]
+    [InlineData("Ayşe geldi. “Gel buraya!” dedi Ayşe İrem'e.", "Ayşe")]
+    public void The_name_before_a_listener_is_the_speaker(string text, string speaker) => Assert.Equal(speaker, FirstSpeaker(text));
+
+    // Review 664e-medium2 #2: a name that reads like a title plus a or e ("Baya" is "bay" plus a) keeps its line.
+    [Fact]
+    public void A_name_that_reads_like_a_title_with_an_ending_still_speaks() =>
+        Assert.Equal("Baya", FirstSpeaker("Sonra Baya geldi. “Hayır!” dedi Baya."));
+
+    // A title or an unlisted word after the first one leaves the pair as one listener.
+    [Theory]
+    [InlineData("Ali geldi. “Gel buraya!” dedi Kral Ali'ye.")]
+    [InlineData("Ali geldi. “Gel buraya!” dedi Ali Amca'ya.")]
+    [InlineData("Tavuk geldi. “Gel buraya!” dedi Kırmızı Tavuk'a.")]
+    public void A_two_word_listener_names_no_speaker(string text) => Assert.Null(FirstSpeaker(text));
+
+    // "Pip'se" is "as for Pip": still the speaker. Other endings (of, with, from) are not.
+    [Theory]
+    [InlineData("Sonra Pip geldi. Pip'se şöyle dedi: “Hayır!”")]
+    [InlineData("Pip geldi. “Hayır!” dedi Pip’se.")]
+    [InlineData("Ada geldi. “Hayır!” dedi Ada'ysa.")]
+    public void As_for_a_name_still_speaks(string text) => Assert.NotNull(FirstSpeaker(text));
+
+    [Theory]
+    [InlineData("Pip geldi. “Gel!” dedi Pip'in annesine.")]
+    [InlineData("Pip geldi. “Gel!” dedi Pip'le Ali.")]
+    [InlineData("Pip geldi. “Gel!” dedi Pip'ten sonra.")]
+    public void Of_with_and_from_a_name_do_not_speak(string text) => Assert.Null(FirstSpeaker(text));
+
+    // Azerbaijani and Crimean Tatar share the i/ı pairs.
+    private sealed class WithoutCasingData(string name) : CultureInfo(name)
+    {
+        public override TextInfo TextInfo => InvariantCulture.TextInfo;
+    }
+
+    [Theory]
+    [InlineData("az")]
+    [InlineData("crh")]
+    public void Other_dotted_i_languages_map_i_by_hand(string language)
+    {
+        CultureInfo app = AppResources.Culture;
+        try
+        {
+            AppResources.UseCulture(new WithoutCasingData(language));
+            Assert.Equal("İKİ ILIK", HeadingText.Upper("iki ılık"));
+        }
+        finally
+        {
+            AppResources.UseCulture(app);
+        }
+    }
+
+    // The page cannot be built in a unit test, so its source is read: the banner date is written in the chosen app language.
+    [Fact]
+    public void The_offline_banner_date_uses_the_app_language()
+    {
+        string page = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Dino", "DinoReader.App", "GalleryPage.xaml.cs"));
+        Assert.Contains("SubscriptionAccess.FormatLockDate(lockDate, AppResources.Culture)", page);
+    }
+
+    private static string RepositoryRoot()
+    {
+        DirectoryInfo? folder = new(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "ReadTheStupidText.slnx"))) folder = folder.Parent;
+        return folder!.FullName;
+    }
+
     private static string? FirstSpeaker(string text)
     {
         LanguageRules rules = LanguageRules.For("tr");

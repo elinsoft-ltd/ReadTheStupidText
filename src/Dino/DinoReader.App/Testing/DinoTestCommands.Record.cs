@@ -30,6 +30,44 @@ internal static partial class DinoTestCommands
 		}
 	}
 
+	// Slice 444 B2: open-record id=<book> unlocks the shelf as enter-grown-up does and opens the book's Record intro as a tap on Record does (StoryActions.RecordAsync), for a picture taken without taps.
+	private static async Task OpenRecordAsync(string text)
+	{
+		try
+		{
+			Log(OpenRecordPlan.TryReadId(text, out string id, out string error) ? await OpenRecordIntroAsync(id) : OpenRecordPlan.Failed(error));
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: Debug test hook, logs the fault
+			Log($"{OpenRecordPlan.Name} fault {TestHookLog.FaultSummary(ex)}");
+		}
+	}
+
+	private static async Task<string> OpenRecordIntroAsync(string id)
+	{
+		IServiceProvider services = IPlatformApplication.Current!.Services;
+		NavigationPage? root = await WaitForAsync(() => Task.FromResult(GalleryRoot()));
+		if (root is null)
+		{
+			return OpenRecordPlan.Failed("no gallery");
+		}
+
+		services.GetRequiredService<GrownUpMode>().SetTotalSeconds(FlowLockSeconds);
+		if (!await EnterUntilStableAsync())
+		{
+			return OpenRecordPlan.Failed("mode kept resetting");
+		}
+
+		if (await FindWhenImportedAsync(services.GetRequiredService<IStoryLibrary>(), id) is not { } story)
+		{
+			return OpenRecordPlan.Failed($"no book {id}");
+		}
+
+		bool opened = await MainThread.InvokeOnMainThreadAsync(() => services.GetRequiredService<StoryActions>().RecordAsync(root.Navigation, story));
+		return opened ? OpenRecordPlan.Opened(id) : OpenRecordPlan.Failed("the shelf is locked");
+	}
+
 	private static string DescribeRecordings(IStoryLibrary library, Story story, string expected)
 	{
 		int clips = 0;

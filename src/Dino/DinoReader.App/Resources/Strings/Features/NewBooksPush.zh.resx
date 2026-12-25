@@ -4,8 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>想知道什么时候有新书吗？</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>有新书时，我们会在您的手机上显示通知。您可以随时在“设置”中关闭。</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>有新书时通知您吗？</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>每周最多通知一次，在星期六傍晚，而且只在有新书时才通知。您可以随时在“设置”中关闭。</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>好的，通知我</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>暂时不用</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>新书通知</value></data>
@@ -13,9 +13,9 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>通知已关闭</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>手机设置中已关闭 Dino 的通知。请在那里开启，才能收到新书消息。</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>打开手机设置</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>示例</value></data>
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>Dino</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>现在</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>新书：《{0}》已上架商店。</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>本周新书：《{0}》</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>小红母鸡</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>新书</value></data>
 </root>

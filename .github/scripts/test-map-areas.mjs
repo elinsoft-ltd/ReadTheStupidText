@@ -8,12 +8,12 @@
 // (the runner would report zero tests), when a quoted filter value is glued to the next argument, or (d) when a `dotnet test` group
 // chains a second command.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
 import { CHAINS_COMMANDS } from './ship-targets.mjs';
-import { LIST_PATH, lineKind, readList, resolveFile, trackedFiles } from './test-map.mjs';
+import { LIST_PATH, lineKind, readList, resolveFile } from './test-map.mjs';
 
 export const PROJECTS = { dino: 'tests/Dino/DinoReader.Tests/', shared: 'tests/Shared/Shared.Tests/' };
 /** The project whose every test class must be in an area group (check a). */
@@ -231,9 +231,16 @@ function report(list, files, read) {
     }
 }
 
+/** The files as the next commit would hold them: tracked or new (not ignored), without the ones deleted on disk, so a class is checked before it is committed. */
+export function workingFiles(root) {
+    const args = ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'];
+    const names = execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+    return [...new Set(names)].filter((file) => existsSync(resolve(root, file)));
+}
+
 export function main(argv, root = resolve(fileURLToPath(new URL('../..', import.meta.url)))) {
     const path = resolve(root, LIST_PATH);
-    const files = trackedFiles(root);
+    const files = workingFiles(root);
     const cache = new Map();
     const read = (file) => cache.get(file) ?? cache.set(file, readFileSync(resolve(root, file), 'utf8')).get(file);
     if (argv.includes('--write')) write(path, readList(path), files, read);

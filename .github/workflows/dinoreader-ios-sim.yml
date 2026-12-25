@@ -33,6 +33,7 @@ on:
       # Slice 444: the iPhone Duo App Store set. With duo_store_shots the "Run the flow" step ignores `flow` and runs the six store-shot-ios-duo-<n>-<screen> flows and the footage flow
       # store-shot-ios-duo-video-1-reading in order on the simulator booted from device_patterns (use "iPhone Duo"), then hands the PNGs and the footage to the draft release
       # store-shots-dino-iphone-duo-<display>-<run id>-<run attempt> (no Actions artifacts). One run takes one display; run it again with the other duo_display.
+      # That is the outer display. The inner one runs no flows: ios-sim-duo-inner-shots.sh takes the same six screens in portrait and in landscape (12 PNGs, no footage).
       duo_store_shots:
         description: 'Slice 444: take the iPhone Duo store shots and preview footage (set device_patterns to "iPhone Duo")'
         required: false
@@ -73,12 +74,12 @@ jobs:
 
   simulator:
     needs: preflight
-    # Slice 444: an inner Duo run gets 350 too: its step caps are package fetch 12 + build 45 + mouse program 4 + boot 10 + unfold 20 + cold start 6 + driver warm-up 20 + flows 190 = 307, and the setup steps without a cap need the rest.
-    # Slice 733 B3: raised by the retry sums: workload 8 + restore 17 + npm 8 + book fetch 29 + Maestro 12 + boot 22 (2 tries) = 96 more at the very worst, so 330; release_spans and an inner Duo run get 360, GitHub's most. Every step failing every try would still pass 360 for an inner Duo run (step caps 387): that run then ends at the job limit, which is the intended last stop.
-    timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 360 || 330 }}   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275; Slice 672 release_spans: build 90, so 320) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    # Slice 444 and Slice 733 B3: an inner Duo run's step caps, retries included, are draft release 5 + workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 (2 tries) + Maestro 12 + cold start 6 + unfold 60 + driver warm-up 25 + shots 160 = 413, and the steps without a cap took 5 to 10 min in real runs.
+    # So it gets 360, GitHub's most (release_spans too), and the other runs get 330. A run whose steps fail every try can pass its job limit: it then ends at that limit, which is the intended last stop.
+    timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 360 || 330 }}   # Slice 627 item 23: a step cap should fire before the job's own limit; GitHub-hosted jobs allow up to 360 (Slice 672 release_spans: build 90). Slice 444: an outer Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
-      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
+      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the steps that call gh get GH_TOKEN, and a Duo run uses it in the draft release step and "Run the flow"
     env:
       DUO: ${{ inputs.duo_store_shots && 'yes' || 'no' }}
       DUO_DISPLAY: ${{ inputs.duo_display }}
@@ -92,7 +93,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN in one step only)
+          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN from its step's env)
+
+      # Slice 444: the Duo shots' draft release, made before anything is built, so a refusal (HTTP 403, run 51712864799) costs a minute and not the build. A draft needs no --target. It may stay empty when a later step fails.
+      - name: Create the draft release (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        timeout-minutes: 5   # 3 tries x 60 s + waits 60 s = 240 s
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$DUO_DISPLAY" in
+            outer|inner) ;;
+            *) echo "::error::duo_display must be outer or inner, got: $DUO_DISPLAY"; exit 1 ;;
+          esac
+          TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # Safe to run twice: a first try killed at its limit after the draft was made must not turn the next tries into "already exists".
+          # shellcheck disable=SC2016 # the single quotes are intended: bash -c expands $1..$4 itself
+          node .github/scripts/retry.mjs --label "Duo draft release" --cause none --limit 60 -- bash -c 'gh release view "$1" --repo "$2" >/dev/null 2>&1 || gh release create "$1" --draft --repo "$2" --title "Store screenshots, dino, iPhone Duo $4, run $3" --notes "iPhone Duo $4 display shots (outer: and the preview footage) of Dino from run $3 (dinoreader-ios-sim.yml, Slice 444). Delete this draft once the files are fetched."' _ "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$DUO_DISPLAY" || { echo "::error::could not create the draft release $TAG"; exit 1; }
+          echo "DUO_TAG=$TAG" >> "$GITHUB_ENV"
 
       # The input is untrusted text: every entry must be a file directly under .maestro/dino/ before any step uses it. The checked list goes to $RUNNER_TEMP/flows.txt, one path per line (Slice 561).
       - name: Check the flow input
@@ -216,13 +235,6 @@ jobs:
           # Only a log line (also before each Duo flow): this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
           echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
 
-      # Slice 444 (B2): the Duo boots folded and its inner display is black then, so an inner run opens it first and stops here when that fails. Device Hub stays open: it holds the pose.
-      # It logs simctl's screenshot sizes of both displays; the shots themselves are Maestro's own and are still checked for the exact size in "Run the flow".
-      - name: Unfold the iPhone Duo simulator (inner display only)
-        if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
-        timeout-minutes: 20   # the script's budget is 600 s; a try started just before its end takes about 9 minutes at the very worst
-        run: UNFOLD_MOUSE="$RUNNER_TEMP/duo-mouse" bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
-
       - name: Show the booted device type and runtime
         run: xcrun simctl list devices booted
 
@@ -316,12 +328,25 @@ jobs:
           fi
           echo "cold start ok: $BUNDLE_ID alive after 20 s, no crash report"
 
+      # Slice 444 (B2): the Duo boots folded and its inner display is black then, so an inner run opens it here and stops when that fails. The app install, the book copy and the cold start come before it:
+      # they work on the folded phone (every outer run does them so) and are on disk, and both attempts of run 51661529978 lost the simulator service one to two minutes after the unfold.
+      # Device Hub stays open afterwards: closing it shut the simulator down (run 51678396453). The step logs simctl's screenshot sizes of both displays.
+      - name: Unfold the iPhone Duo simulator (inner display only)
+        if: ${{ env.DUO == 'yes' && env.DUO_DISPLAY == 'inner' }}
+        timeout-minutes: 60   # a hung screen service restarts the phone, 2 times at most: 863 s to the end of the 600 s budget's last try + 2 x (841 s restart + 413 s clicks) + 165 s evidence = 3536 s
+        run: UNFOLD_MOUSE="$RUNNER_TEMP/duo-mouse" bash .github/scripts/ios-sim-duo-unfold.sh "$SIM_UDID"
+
       # Slice 393 item 23: start Maestro's iOS driver (retried) before the flow, so the flow does not pay for the cold driver start.
       # A driver that never answers is a warning here; the flow's own driver start follows.
       # Slice 442: worst case 3 attempts x 360 s + 2 x 10 s pause = 1100 s, and the step allows 20 min = 1200 s; the script's own 1080 s budget (18 min) stops it first, so the step timeout never kills an attempt half-way.
+      # Slice 444 (B2): on the unfolded Duo it goes through ios-sim-steady.sh, which brings the phone back after a dropped simulator service and tries again, 1380 s in all.
       - name: Warm the Maestro driver
-        timeout-minutes: 20
+        timeout-minutes: ${{ inputs.duo_store_shots && inputs.duo_display == 'inner' && 25 || 20 }}
         run: |
+          if [ "$DUO" = "yes" ] && [ "$DUO_DISPLAY" = "inner" ]; then
+            DRIVER_READY_BUDGET_SECONDS=1080 STEADY_BUDGET_SECONDS=1380 bash .github/scripts/ios-sim-steady.sh run "$SIM_UDID" -- bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
+            exit 0
+          fi
           DRIVER_READY_BUDGET_SECONDS=1080 bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
 
       # The flow's appId is the Android dev package; the iOS app's bundle id has no .dbg suffix.
@@ -330,8 +355,8 @@ jobs:
       - name: Run the flow
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
-        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note) plus about 1 min of diagnostics per failed flow, and for the inner display the orientation trials add 22 min at most.
-        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 190 || 170) || 200 }}
+        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note) plus about 1 min of diagnostics per failed flow. The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
+        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 170) || 200 }}
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
@@ -339,7 +364,7 @@ jobs:
           set -uo pipefail
           # Slice 444: the iPhone Duo store set. One Maestro run per flow (only a failed flow 1 stops the set, the others need just its shelf; 40 minutes at most for flow 1, 20 for each other flow; the step fails at the end), the shot files named
           # store-dino-iphone-duo-<display>-<n>-<screen>.png and checked for the Duo display's exact portrait size (a wrong size is a failure: never cropped, stretched or rotated),
-          # the footage flow's recording (+ its commands.json, the cut marks) named store-dino-iphone-duo-<display>-video-1-reading.mp4. Everything goes to the draft release as it is taken.
+          # the footage flow's recording (+ its commands.json, the cut marks) named store-dino-iphone-duo-<display>-video-1-reading.mp4. Everything goes to the draft release as it is taken. The inner display is taken another way, by ios-sim-duo-inner-shots.sh: 12 shots (six screens, two orientations) and no footage.
           if [ "$DUO" = "yes" ]; then
             case "$DUO_DISPLAY" in
               outer) WANT_W=1398; WANT_H=2034 ;;
@@ -351,10 +376,7 @@ jobs:
             bash .github/scripts/ios-sim-duo-xcrun.sh --self-check || { echo "::error::the self-check of ios-sim-duo-xcrun.sh failed"; exit 1; }
             DUO_BIN="$RUNNER_TEMP/duo-bin"
             if ! { mkdir -p "$DUO_BIN" && cp .github/scripts/ios-sim-duo-xcrun.sh "$DUO_BIN/xcrun" && chmod +x "$DUO_BIN/xcrun"; }; then echo "::error::could not install the Duo xcrun in $DUO_BIN"; exit 1; fi
-            TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-              --title "Store screenshots, dino, iPhone Duo $DUO_DISPLAY, run $GITHUB_RUN_ID" \
-              --notes "iPhone Duo $DUO_DISPLAY display shots and preview footage of Dino from run $GITHUB_RUN_ID (dinoreader-ios-sim.yml, Slice 444). Delete this draft once the files are fetched." || { echo "::error::could not create the draft release $TAG"; exit 1; }
+            TAG="$DUO_TAG"   # the draft release of the "Create the draft release" step
             xcrun simctl list devices booted
             touch "$RUNNER_TEMP/flow-start"
             rc=0
@@ -385,17 +407,22 @@ jobs:
               fi
               return $lrc
             }
-            # The unfolded Duo stands in landscape (run 51599403497): find the orientation whose screenshot has the wanted size; every flow copy below starts with its lines.
-            DUO_ORIENTATION="$RUNNER_TEMP/duo-orientation"
+            # The inner display has no Maestro flows: on the unfolded phone Maestro does not see the app where it is (run 51689865535). The script takes the same six screens with test hooks and simctl, in two orientations.
             if [ "$DUO_DISPLAY" = "inner" ]; then
-              if ! PATH="$DUO_BIN:$PATH" bash .github/scripts/ios-sim-duo-orientation.sh "$SIM_UDID" "$BUNDLE_ID" "$WANT_W" "$WANT_H" "$DUO_ORIENTATION"; then
-                while IFS= read -r png; do
-                  duo_upload "$png"
-                done < <(find "$DUO_ORIENTATION" -name 'duo-orientation-*.png')
-                duo_diagnose
+              if ! STEADY_BUDGET_SECONDS=900 bash .github/scripts/ios-sim-steady.sh ready "$SIM_UDID"; then
+                echo "::error::the iPhone Duo simulator is not booted and unfolded: no shots are taken"
                 echo "rc=1" >> "$GITHUB_OUTPUT"
                 exit 1
               fi
+              shots="$RUNNER_TEMP/duo-inner-shots"
+              mkdir -p "$shots"
+              # The script uploads each picture as soon as it is taken, tries a failed one again at the end and fails for a shot that is still missing.
+              INNER_RELEASE_TAG="$TAG" bash .github/scripts/ios-sim-duo-inner-shots.sh "$SIM_UDID" "$BUNDLE_ID" "$WANT_W" "$WANT_H" "$shots" || rc=1
+              echo "inner shots: exit code $rc (draft release $TAG)"
+              echo "rc=$rc" >> "$GITHUB_OUTPUT"
+              echo "### iPhone Duo $DUO_DISPLAY" >> "$GITHUB_STEP_SUMMARY"
+              echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
+              exit "$rc"
             fi
             for f in .maestro/dino/store-shot-ios-duo-[1-6]-*.yaml .maestro/dino/store-shot-ios-duo-video-1-reading.yaml; do
               name="$(basename "$f" .yaml)"
@@ -404,10 +431,6 @@ jobs:
               mkdir -p "$out"
               sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$f" > "$run"
               grep -q "^appId: $BUNDLE_ID\$" "$run" || { echo "::error::the appId line of $f was not swapped for $BUNDLE_ID"; exit 1; }
-              if [ "$DUO_DISPLAY" = "inner" ]; then
-                sed -e "/^---\$/r $DUO_ORIENTATION/orientation.yaml" "$run" > "$run.turned" && mv "$run.turned" "$run"
-                [ "$(grep -A 2 '^---$' "$run" | tail -n 2)" = "$(cat "$DUO_ORIENTATION/orientation.yaml")" ] || { echo "::error::the orientation lines were not put at the start of $run"; exit 1; }
-              fi
               echo "load average before $name: $(sysctl -n vm.loadavg 2>&1 || true)"
               echo "::group::$name"
               step_rc=0
@@ -423,7 +446,7 @@ jobs:
                 failpng="$(find "$out/maestro" -path '*/screenshots/step-*.png' | sort | tail -n 1)"
                 if [ -n "$failpng" ]; then cp "$failpng" "$RUNNER_TEMP/failed-$name.png"; duo_upload "$RUNNER_TEMP/failed-$name.png"; fi
                 duo_diagnose
-                # Every flow restarts the app and sets its own language (and orientation, on the inner display), and only the last one records, so a failed flow leaves nothing behind for the next.
+                # Every flow restarts the app and sets its own language, and only the last one records, so a failed flow leaves nothing behind for the next.
                 case "$name" in store-shot-ios-duo-1-*) echo "::error::$name failed; the flows after it need its shelf and are not run"; break ;; esac
                 echo "::error::$name failed; the next flows still run"
                 continue

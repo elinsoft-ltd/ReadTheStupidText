@@ -678,13 +678,8 @@ public sealed class OpenBookWords : Grid
 			_panel.BackgroundColor = theme.TextCard; // the preview's words panel follows the day or night card
 		}
 
-		_label.TextColor = theme.ReadText; // review 2 #9: recolour only; a rebuild would drop the tap recognizers and scroll to the top
-		foreach (Span span in _spans)
-		{
-			span.TextColor = _previewPanel ? PreviewInkOf(theme, false) : theme.ReadText; // ApplyMarks below sets the read ones of the preview
-		}
-
-		ApplyMarks();
+		_label.TextColor = theme.Ink; // review 2 #9: recolour only; a rebuild would drop the tap recognizers and scroll to the top
+		ApplyMarks(); // colours every span
 	}
 
 	/// <summary>The page's sentence range (null for none) and the sentence marked (-1 for none; <paramref name="lastMarked"/> ends a recorded page's soft highlight). A new page rebuilds the spans; a new mark only recolours them.</summary>
@@ -726,7 +721,7 @@ public sealed class OpenBookWords : Grid
 		}
 
 		_label.FontFamily = content.Font;
-		_label.TextColor = theme.ReadText;
+		_label.TextColor = theme.Ink;
 		_label.FlowDirection = content.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.MatchParent; // a text element only (Decision 100): the words, never the layout
 		var text = new FormattedString();
 		for (int i = range.First; i <= range.Last && i < content.Sentences.Count; i++)
@@ -899,9 +894,9 @@ public sealed class OpenBookWords : Grid
 	private const int PitchRetries = 8;
 	private const int PitchRetryMs = 80;
 
-	// Slice 648 F3 (board DuoPreview): in the preview's words panel the sentences already read are #6f6884 (the night card's own muted colour at night), the one being read and the ones to come are ink.
-	private static Color PreviewInkOf(ReadingTheme theme, bool alreadyRead) =>
-		!alreadyRead ? theme.Ink : theme.IsBedtime ? theme.ReadText : Color.FromArgb(StoreLayout.DuoPreviewReadInk);
+	// Slice 648 F3 (board DuoPreview) and Slice 444 B8 (mock DI5): in the preview's words panel and on the open book the sentences already read are #6f6884 (the night card's own muted colour at night), the one being read and the ones to come are ink.
+	private static Color InkOf(ReadingTheme theme, SentenceMark mark) =>
+		mark != SentenceMark.Read ? theme.Ink : theme.IsBedtime ? theme.ReadText : Color.FromArgb(StoreLayout.DuoPreviewReadInk);
 
 	// Only the highlight changes while the page is read: the span (and its tap) stays, so a touch in progress survives the next sentence starting.
 	private void ApplyMarks()
@@ -913,13 +908,9 @@ public sealed class OpenBookWords : Grid
 
 		for (int i = 0; i < _spans.Count; i++)
 		{
-			int sentence = range.First + i;
-			bool on = _marked >= 0 && sentence >= _marked && sentence <= Math.Max(_marked, _lastMarked);
-			_spans[i].BackgroundColor = on ? theme.TextHighlight : Colors.Transparent;
-			if (_previewPanel)
-			{
-				_spans[i].TextColor = PreviewInkOf(theme, _marked >= 0 && sentence < _marked); // board DuoPreview: read #6f6884, the current and the coming ink
-			}
+			SentenceMark mark = SentenceMarks.Of(range.First + i, _marked, _lastMarked);
+			_spans[i].BackgroundColor = mark == SentenceMark.Current ? theme.TextHighlight : Colors.Transparent;
+			_spans[i].TextColor = InkOf(theme, mark);
 		}
 
 		if (_previewPanel)
@@ -942,7 +933,7 @@ public sealed class OpenBookWords : Grid
 	// Slice 648 F3 (D6): the words panel scrolls with the sentence being read. A label has no position for a span, so the place is estimated from the characters before the marked sentence; nothing moves while it is already in view.
 	private void ScrollMarkIntoView(int firstSentence)
 	{
-		int index = _marked - firstSentence;
+		int index = SentenceMarks.FirstMarkedFrom(firstSentence, _marked, _lastMarked) - firstSentence ?? -1;
 		double viewport = _scroll.Height;
 		double total = _label.Height;
 		if (index < 0 || index >= _spans.Count || viewport <= 0 || total <= viewport)
@@ -973,7 +964,7 @@ public sealed class OpenBookWords : Grid
 	{
 		SentenceSpan span = content.Sentences[sentence];
 		string piece = content.Text.Substring(span.Start, Math.Min(span.Length, content.Text.Length - span.Start));
-		var word = new Span { Text = piece + (spaceAfter ? " " : string.Empty), TextColor = _previewPanel ? PreviewInkOf(theme, false) : theme.ReadText, BackgroundColor = Colors.Transparent, FontFamily = content.Font, FontSize = _wordSize };
+		var word = new Span { Text = piece + (spaceAfter ? " " : string.Empty), TextColor = theme.Ink, BackgroundColor = Colors.Transparent, FontFamily = content.Font, FontSize = _wordSize };
 		word.GestureRecognizers.Add(BuildSentenceTap(sentence));
 		return word;
 	}

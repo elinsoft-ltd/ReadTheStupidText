@@ -1,13 +1,13 @@
 ### Slice 739 — Dino: book downloads are not held back by the store page, and carry on after a dropped connection
 **Product:** Dino
 
-*Planned (new 2026-12-25, owner ask). **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
+*In progress: part A built and measured on a phone 2026-12-25 (A6), not merged; parts B and C not built. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
 
 **Untried:** that the redraws are the cause of the slow Android download. It is read from the code and fits the usage counts, but was not profiled on a phone; A1 settles it. Whether parallel ranges help on slow or filtered networks (part C).
 
 **Analytics:** `store_download_time`, detail `<stage>:<duration bucket>` (stage `purchase_check`, `book_fetch`, `book_import`, `audio_fetch`, `audio_unpack`; the buckets are the ones `wait_shown` uses): where the time of a store download goes. `store_download_resume`, detail `<file>:<outcome>` (file `book`, `audio`; outcome `resumed`, `restarted`, `gave_up`): how often a dropped download carries on. Names are the builder's to adjust to the closed lists.
 
-**Touches:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StoreCardView.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreBodyReader.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadRun.cs` (under 20 lines), `src/Dino/DinoReader.Core/ResumableDownload.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (over 20 lines), `worker/events/dino.ts`, `worker/events/lists.ts` and their test (under 20 lines each), `docs/analytics/events.md` (under 20 lines)
+**Touches:** `.claude/test-map.json`, `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StoreCardView.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreBodyReader.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadRun.cs` (under 20 lines), `src/Dino/DinoReader.Core/ResumableDownload.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/*.cs` (over 20 lines), `worker/events/dino.ts`, `worker/events/lists.ts` and their test (under 20 lines each), `docs/analytics/events.md` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadStages.cs` (new) (over 20 lines), `site/dino/privacy.html`, `PRIVACY.md`, `STORE.md` (under 20 lines each)
 
 ## Why
 
@@ -45,12 +45,46 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 ### Part A: the store page no longer slows the download
 
-- [ ] A1. Measure first: on an Android phone, a Release build, one book in two languages from the book page, with the five stage times in the log; then the same with progress reporting off. Write both here. If they do not differ, stop part A and write what the time is spent on instead.
-- [ ] A2. Progress reaches the row only when the whole percentage changes (the rule in `DinoReader.Core`, with a test that feeds thousands of small reads and counts at most 101 reports).
-- [ ] A3. A progress step updates only the ring, the percentage and its spoken description, on the book page and on the card. The full `RefreshBookPage` runs only when the row's state changes.
-- [ ] A4. Reading, writing to disk, importing and unpacking run off the main thread; only the progress and the final state come back to it.
-- [ ] A5. The `store_download_time` count, its Worker rule and test, and its line in `events.md` (and the privacy page and `STORE.md` if the rules there ask for it). The Worker rule is live before an app version sends it.
-- [ ] A6. Repeat A1's measurement and write it here.
+- [x] A1. Measure first: on an Android phone, a Release build, one book in two languages from the book page, with the five stage times in the log; then the same with progress reporting off. Write both here. If they do not differ, stop part A and write what the time is spent on instead.
+
+  **A1 measured 2026-12-25** (S21, Wi-Fi, Release build of ac366c444 under the dev package, no Firebase file, "X Marks the Treasure!" in English and Farsi, book 3.45 MB and audio 2.42 + 2.67 MB, removed from the shelf between runs, times in ms from `adb logcat -s DinoStore`). The two differ about ten times, so part A goes on.
+
+  | Progress | Run | purchase_check | book_fetch | book_import | audio_fetch (two packs) | audio_unpack | total |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | on | 1 | 25 | 4115 | 154 | 2971, 3272 | 26, 20 | 10654 |
+  | on | 2 | 0 | 4175 | 75 | 2965, 3192 | 19, 16 | 10549 |
+  | on | 3 | 26 | 4116 | 76 | 2935, 3483 | 16, 21 | 10747 |
+  | on | 4 | 32 | 5163 | 100 | 2843, 3156 | 15, 14 | 11368 |
+  | off | 1 | 26 | 338 | 150 | 284, 275 | 45, 23 | 1250 |
+  | off | 2 | 0 | 314 | 54 | 242, 224 | 17, 14 | 950 |
+  | off | 3 | 0 | 282 | 59 | 232, 480 | 15, 12 | 1167 |
+
+  The "off" build was a throwaway, never committed: `StorePage` passed an `IProgress<double>` that does nothing.
+- [x] A2. Progress reaches the row only when the whole percentage changes (the rule in `DinoReader.Core`, with a test that feeds thousands of small reads and counts at most 101 reports). Built as `PercentGate` (in `StoreDownloadRun.cs`, no new file), one per `RunDownloadAsync`, in front of `SummedProgress` and so before the `Progress<double>` post; every `DownloadAsync` caller (store page, restore, background queue) goes through it. Tests: `StoreDownloadSpeedTests`.
+- [x] A3. A progress step updates only the ring, the percentage and its spoken description, on the book page and on the card. The full `RefreshBookPage` runs only when the row's state changes. Built: `StoreRowChange.IsProgressOnly` / `CardNeedsFullRedraw` (Core, tested); the book page's `OnBookRowChanged` queues `DrawBookProgress` for the four progress names and `RefreshBookPage` for any other; the card's `RedrawOrStep` sets only the existing label's text. The other listener of `StoreRow.PropertyChanged` is `WhenNotDownloadingAsync` (reads `IsDownloading` only); no XAML binding names these properties (`BookProgressText` is set in code).
+- [x] A4. Reading, writing to disk, importing and unpacking run off the main thread; only the progress and the final state come back to it. Built: `DownloadAsync` starts the run with `Task.Run` (the join behaviour, the in-flight entry and the awaiting caller are unchanged) and `StoreBodyReader` uses `ConfigureAwait(false)`; test: the body reader makes no post to a captured synchronization context. Not measured on a phone (A6).
+- [x] A5. The `store_download_time` count, its Worker rule and test, and its line in `events.md` (and the privacy page and `STORE.md` if the rules there ask for it). The Worker rule is live before an app version sends it. Built: counted only through `StoreClient.DownloadAsync` (`CountStage`/`CountOnly`; shelf audio, book updates and previews pass no sink). **Release order:** merges are batched with the skip-CI marker and the batch release posts the Workers Builds deploy hook when `workerPaths` changed (`worker/**` and `site/**` here), the app versions reach users only after that release, and the Worker drops only the row of an event it does not know (`worker/events/batch.ts` loops over the batch and skips a null `parseEvent`, still answering 204), so an app sending the count early would lose just those rows.
+- [x] A6. Repeat A1's measurement and write it here.
+
+  **A6 measured 2026-12-25** (Galaxy S21, Wi-Fi 6, "X Marks the Treasure!" (free) in English and Farsi, book page, Release build of the reviewed head 5d752d7c2, 4 downloads; before is A1 with progress on).
+
+  | | Before (A1) | After (A6) |
+  | --- | --- | --- |
+  | total, ms (4 runs) | 10654, 10549, 10747, 11368 | 1703, 1441, 1054, 1343 |
+  | book_fetch, ms | about 4100-5200 | 258-734 |
+  | audio_fetch per pack, ms | about 2800-3500 | 211-472 |
+
+  Each audio pack now takes about what it takes from the shelf, so the target is met. A 5th, screen-recorded run (1156 ms) showed the book page's ring and percentage stepping 0, 23, 35, 40, 68, 83, then "On the shelf", with no crash.
+
+*Changed while building:* part A was built and reviewed in the cloud.
+
+#### From review
+
+- review read: `reviews/s739a-high.md` findings 3/3 "`CountStage` counts every stage of every `DownloadAsync` run"
+- review read: `reviews/s739a-medium.md` findings 1/1 "does not say a store-page tap that joins a run"
+- Review 1 (high), 1 important finding (#1: downloads the user did not start were counted): fixed (07810531d). #2 (small, the usage test): the same commit added a test that only a run the user started is counted.
+- Check pass (medium), 0 important. #1 (small, the `store_download_time` row): applied in `docs/analytics/events.md`.
+- Skipped #3 (`reviews/s739a-high.md`): "manifest check and `PublishFolder`, not just the unpack" - small, so listed and not fixed (only important findings go to the fixer).
 
 ### Part B: a dropped download carries on
 
@@ -73,3 +107,13 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 - Part B, on the Android emulator and the iPhone simulator: turn the connection off half-way through a book and through an audio pack, turn it on again, and see the download finish without the bar going back to zero; the Worker's answer is 206. The same after killing the app. Once with a free book and once with a paid one.
 - The flow `high-res-limited-then-wifi` still passes. No flow on `main` covers the first book's slow-link switch any more (`first-book-slow-link` is gone), so B5 needs a unit test.
 - After release: `store_download_time` and `store_download_resume` by country, with Iran and Afghanistan looked at on their own.
+
+#### Not yet verified
+
+- [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch.
+- [windows] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped before any store download ("no book in All books has both a free preview and cards in its 'If you like this one' row"), so the book page's download, ring and Buy are not verified on Windows; not run on origin/main. Evidence: `reviews/s739a-dino-store`.
+- [ios] Part A on iPhone and iPad: `ios-store-server-errors` (queue entry #6, run 51806514614) was still queued for a Mac at the 10-minute limit.
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/AudioPackStore.cs:936 The `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3)

@@ -1,9 +1,9 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B in draft PR #2523; parts C, D, E and F left. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B in draft PR #2523; part C built in PR #2527 (2026-12-25); parts D, E and F left. No outside waits.*
 
-The design copy is on `main`. Slice 709 (planned 2026-12-22, not built) changes the same notifications page and controller: whichever of it and part C is built second keeps 709's rule, that after a yes the grown-up waits only for the phone's permission pop-up.
+The design copy is on `main`. Slice 709 (planned 2026-12-22, merged first, PR #2518) changes the same notifications page and controller: whichever of it and part C is built second keeps 709's rule, that after a yes the grown-up waits only for the phone's permission pop-up.
 
 **Touches:** `src/Dino/DinoReader.Core/OnboardingDemo.cs` (over 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/LockClock.cs` (under 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/FirstRunPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstBooksPage*.cs`, `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfMenuTip.cs` (over 20 lines), `src/Dino/DinoReader.App/ViewPlace.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/LockTimer.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (over 20 lines), `tools/dino/onboarding-sample/` (new), `tools/dino/new-books-push/**`, `worker/events.ts` (under 20 lines), `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
 
@@ -180,9 +180,60 @@ Words (English; every other app language is translated):
 **Touches, part C:** `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/dino/new-books-push/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** A
 
-- [ ] **C1.** O5 as `i8_O6`: heading, the example alert with a real book title, the timing line, "Yes, tell me" (asks the OS) and "Not now" (does not). The answer is saved in the existing push choice and the page never shows again. Android and iOS; Windows has no step.
-- [ ] **C2.** `send.mjs` and `strings.mjs` send "New this week: <title>", and "<title> and N more" for several, in every app language; the 12-hour life, Saturday 17:00 local and "nothing when there are no new books" stay.
-- [ ] **C3.** A comment in `send.mjs` and one beside the O5 string name each other, so a schedule change changes the text; a test fails when the string's day differs from `SATURDAY`.
+- [x] **C1.** O5 as `i8_O6`: heading, the example alert with a real book title, the timing line, "Yes, tell me" (asks the OS) and "Not now" (does not). The answer is saved in the existing push choice and the page never shows again. Android and iOS; Windows has no step.
+- [x] **C2.** `send.mjs` and `strings.mjs` send "New this week: <title>", and "<title> and N more" for several, in every app language; the 12-hour life, Saturday 17:00 local and "nothing when there are no new books" stay.
+- [x] **C3.** A comment in `send.mjs` and one beside the O5 string name each other, so a schedule change changes the text; a test fails when the string's day differs from `SATURDAY`.
+
+*Built (part C, 2026-12-25, PR #2527):*
+- The page is redrawn from the `i8_O6`, `px_O6` and `pad_O6` boards, for the last setup step and for the first unlock (no step bar there).
+- The example card names the newest book in the Store, with its cover; with no Store it keeps the sample title over a tinted placeholder.
+- After "Yes" the page waits only for the phone's permission pop-up; the topic is joined in the background (Slice 709's rule, kept).
+- The alert's title is "Dino" (its own spelling in Persian and Arabic); the body names the newest book and, for several, how many more, in 22 languages.
+- No analytics event is added or changed.
+
+*Changed from the plan (part C):*
+- `tools/emulator/screenshot-frames.json` changed too (not in Touches); `NewBooksPushController.cs` is not changed by this part.
+- A week begun by the old sender, with no headline saved, takes it from the store list; a test send with no batch names the newest book in the store.
+- The comment at `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs`:11 still names the old mock `NotifyAskUnlock`; wording only, left.
+
+*Checked (part C):*
+- Android emulator, debug build of `6e5135c1a`, pass: `notify-ask-onboarding` (220 s), `notify-ask-blocked-onboarding` (105 s), `notify-ask-stalled` (237 s), `notify-ask-unlock` (305 s, second run).
+- The first run of `notify-ask-unlock` failed before the notification page: the shelf took about 78 s against a 60 s wait on a PC at full load.
+- iPhone simulator, `ios-notify-ask-unlock`, same commit: pass on the second run (233 s, run 51798799851); the first (run 51793325749) stopped at the shelf before this page.
+- The page was looked at in English on one phone size, on Android only, from the onboarding and the unlock flow: nothing cut off apart from the card's shadow.
+
+*Merge timing (part C):* merge before 26 December 2026 03:00 UTC or after 27 December 05:45 UTC, or already announced books are counted once more (review finding 2, `send.mjs`).
+
+*Watch:* the first Saturday send after the merge carries the new alert text.
+
+#### From review (part C)
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701c-high.md` findings 3/3 "it waits on the sync gate (behind a start-up call), then enables push and subscribes to the topic"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701c-check.md` findings 0/0 "A failed join keeps the saved yes and no saved topic"
+- Applied: #1 (important) of `701c-high.md`, the page waiting for the topic join with nothing on screen; the check pass on the fix found nothing.
+- Small, seen in the emulator shot (not from a review file), not fixed: on Android the example alert card's shadow (`CardShadow`, `OnboardingNotifyPage.cs`) is cut off at the card's own rectangle, so faint square corners show left, right and below and there is no shadow under the card. Cosmetic.
+- Skipped #2 (`reviews/701c-high.md`): "an old-shape week state can be recounted to include books already announced." - small, listed and not fixed in the PR that found it; it is a one-time transition that a merge before 26 December 2026 03:00 UTC or after 27 December 05:45 UTC avoids
+- Skipped #3 (`reviews/701c-high.md`): "the blocked state can leave an empty tinted panel." - small, listed and not fixed in the PR that found it
+
+#### Not yet verified
+
+- [phone] `notify-ask-blocked-unlock` on Android: never started (three runs had no time left, the fourth could not install on a freshly booted emulator). `notify-ask-blocked-onboarding` and `notify-ask-unlock` passed separately.
+- [session] The page on a 375x667 phone in the longest language.
+- [phone] The page with large text.
+- [session] The page's column on an iPad.
+- [phone] The page in a right-to-left language.
+- [phone] How the blocked state looks: the flow checks it, no picture was taken.
+- [phone] A real weekly alert arriving with the new text (the first Saturday send after the merge).
+
+#### Small review findings (not fixed)
+
+- tools/dino/new-books-push/send.mjs:88 an old-shape week state can be recounted to include books already announced; a one-time transition, see the merge timing above, small (reviews/701c-high.md #2)
+- src/Dino/DinoReader.App/OnboardingNotifyPage.cs:203 the blocked state can leave an empty tinted panel with very large text or a short window, small (reviews/701c-high.md #3)
+
+#### For CLAUDE.md
+
+- (`src/Dino/DinoReader.App/CLAUDE.md`) The notifications page's example card is the real alert: `NewBooksPush_AskApp` and `NewBooksPush_AskCard` in each `NewBooksPush*.resx` equal `title` and `one` of that language in `tools/dino/new-books-push/strings.mjs`, and `NewBooksPush_OfferBody` names the day of `SATURDAY` in `send.mjs`. Change them together (`NewBooksPushTextTests`). (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
+- (`.claude/skills/add-dino-language/SKILL.md`, step 2, the new-books notification lines) A new language's `strings.mjs` entry is `title`, `one`, `several`; `title` and `one` are word for word the app's `AskApp` and `AskCard`, and `OfferBody` names Saturday as `NewBooksPushTextTests` can find it (the culture's day name, or add the code to `InflectedLastLetter`). The "language counts" and "no test fails" wording there is out of date: `send.test.mjs` reads the codes from `AppLanguage.cs` and fails without the entry. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 
 **D. The tour on phones and iPad**
 **Touches, part D:** `src/Dino/DinoReader.Core/TourGeometry.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/LockClock.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/ViewPlace.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfMenuTip.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/LockTimer.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `worker/events.ts` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
