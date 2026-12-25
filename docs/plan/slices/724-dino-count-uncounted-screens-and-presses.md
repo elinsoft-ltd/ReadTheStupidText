@@ -119,7 +119,8 @@
 - Skipped #5 (`reviews/s724c-high.md`): "C1-C3 are ticked while the on-phone `[Usage] tap` check is still open" - small; the items stay ticked and the open check is recorded under *Part C, Not yet verified*.
 - review read: `reviews/s724c-high.md` findings 5/5 "The Analytics line names `store:<control>`, but the code and events.md send `corner_store:<control>`"
 
-*Part C, Not yet verified:* [phone] the Debug-build `[Usage] tap corner_store:<control>` line of each store press, on Android and iOS (never run in the cloud). Privacy docs: `site/dino/privacy.html:107` lists screens and buttons only as "for example" from fixed lists, `PRIVACY.md` and `STORE.md` name none: no change needed.
+*Part C, checked on the Android emulator (Debug build, 2026-12-25; `dino-plus-page` and `store-home` passed, `subscription` cut at the 10-minute cap):* `tap corner_store:` lines seen for `plus_monthly`, `plus_continue`, `all_books_open`, `all_books_close`, `filter_open`.
+*Part C, Not yet verified:* [phone] the lines for `plus_yearly`, `terms`, `privacy`, `manage_subscription` and `filter_clear` (no flow pressed them), and all of it on iOS. Privacy docs: `site/dino/privacy.html:107` lists screens and buttons only as "for example" from fixed lists, `PRIVACY.md` and `STORE.md` name none: no change needed.
 
 **D. Settings, Sonos and playlists**
 
