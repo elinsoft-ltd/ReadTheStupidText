@@ -227,6 +227,16 @@ Also waits for PR #2460 to merge.
 - [ ] **F2.** The Duo flows in `dinoreader-ios-sim` get one more try each. A retry starts only when it fits the step's limit, and the limits are raised for it. When flow 1 (the shelf) fails twice the others cannot run, as today.
 - [ ] **F3.** Write the exception beside the rule: a store picture or video is tried twice; a test is never rerun (`tools/CLAUDE.md`'s rule stays for tests; the "no per-flow retry" words for Duo in `.github/CLAUDE.md` go).
 
+**G. The iOS queue lets go of a batch that got no Mac (follow-up, 2026-12-25)**
+**Touches, part G:** `tools/dino/ios-queue/queue.mjs` (under 20 lines), `tools/dino/ios-queue/queue.test.mjs` (over 20 lines)
+**Waits for:** none
+
+- [x] **G1.** Seen 2026-12-25: queue batch `95b9b3ca` (run 51813818747) got no Mac 4 times and every `queue.mjs run` that took it over exited 2 with `log not found`, so the waiting entries behind it never ran. Cause: `readLog` called a run "no Mac" only when every job had no runner, and part D's `preflight` job succeeds. Fix: only the jobs that did not succeed are judged (`splitJobs`); such a batch ends with its entries waiting, noted `no Mac took the job`, for the next `run`, and the batches behind it run. A run whose jobs all succeeded still keeps its batch when the log cannot be read. Tests use that run's job list.
+
+*From review (part G):*
+review read: D:/ReadTheStupidText-worktrees/reviews/s733g-medium.md findings 1/1 "Important findings: 0"
+- Finding 1: left (small): a finished run whose log stays unreadable and that has a job which failed in another way (not a no-runner one) still keeps its batch; no real run of that kind with an unreadable log was found.
+
 **Verification**
 - `node --test ".github/scripts/*.test.mjs"` passes, with the new tests (the iPhone marker, the no-runner publish cases, each retry, limit, marker and rerun rule).
 - Part A: a release run's log shows the marker tag made; the first real run that gets no Mac twice publishes Android and Windows with no `.ipa`, skips TestFlight, and the next release builds iOS (run ids written here; this one waits for the event, so it is a *Watch* line, not a box).
