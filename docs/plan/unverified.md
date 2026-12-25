@@ -48,7 +48,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
 ### Slice 731: Dino: a sideways swipe on the caption card does not turn the page ([slice](slices/731-dino-swipe-on-caption-card-turns-page.md))
-- [owner] iPhone (physical): a level swipe and a slanted swipe on the caption card each turn one page (one turn per swipe), an up or down drag scrolls, a sentence tap reads; try 60-90 pt drags on the picture and on the card (Maestro's swipe moves nothing on iOS 27.2).
+- [owner] iPhone (physical): a level swipe and a slanted swipe on the caption card each turn one page (one turn per swipe), an up or down drag scrolls a card that has more text, a sentence tap reads; try 60-90 pt drags on the picture and on the card (the simulator run of 2026-12-25 covered the swipes, not the tap, a scrolling card or the drag length).
+- [session] iOS simulator: the `[Reading] text-card swipe` log lines, `text-card swipe holds the scroll` among them, were not obtained in run 51804350929.
 - [session] Windows head: a sideways drag on the caption card.
 - [phone] The stacked card (a tablet held upright): a sideways swipe on it turns the page.
 - [phone] A right-to-left book: a swipe on the card turns in the same direction as on the picture.

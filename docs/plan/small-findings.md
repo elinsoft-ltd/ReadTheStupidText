@@ -302,8 +302,8 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 
 - src/Dino/DinoReader.App/ReadingSurface.cs:615 The open book's right-page words probably have the same dead swipe (older than this change). (reviews/s731-high.md #2)
 - src/Dino/DinoReader.Core/CaptionDrag.cs:54 A curved swipe that starts upward turns nothing on the card but turns on the picture. (reviews/s731-high.md #3)
-- src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:57 Unconfirmed: the iOS pan decides from `TranslationInView` inside `ShouldBegin`, never run on iOS; the iOS simulator check must see `text-card swipe holds the scroll`. (reviews/s731-high.md #4)
-- docs/plan/slices/731-dino-swipe-on-caption-card-turns-page.md:33 Work item 1's iOS and Windows answer is not recorded; what is known is now under *Findings so far*, and the iOS simulator and Windows head are still not run. (reviews/s731-high.md #6)
+- src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:57 Unconfirmed: the iOS pan decides from `TranslationInView` inside `ShouldBegin`; on the iOS simulator (2026-12-25, run 51804350929) card swipes turned one page, but the log line `text-card swipe holds the scroll` was not obtained. (reviews/s731-high.md #4)
+- docs/plan/slices/731-dino-swipe-on-caption-card-turns-page.md:33 Work item 1's iOS and Windows answer is not recorded; what is known is now under *Findings so far*; the iOS simulator swipe ran on 2026-12-25 on the built code, and the Windows head is still not run. (reviews/s731-high.md #6)
 - src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 Unconfirmed: iOS card swipe now needs 100 pt; the picture likely turns on a shorter flick. (reviews/s731-check.md #1)
 - src/Dino/DinoReader.App/PictureTextPages.cs:946 A second finger can likely still turn the page through the card's padding or the picture (older than this change). (reviews/s731-check.md #2)
 - src/Dino/DinoReader.App/AndroidCardScroll.cs:101 With a thumb resting elsewhere, a one-finger card swipe is ignored on Android but turns on iOS. (reviews/s731-check.md #3)
