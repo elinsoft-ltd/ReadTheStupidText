@@ -7,9 +7,10 @@
 | `spoken_line` | detail `<line>:<voice>` (line `title`, `ending` or `now_story`; voice `family` or `narrator`), book, language | the title or ending clip of a read starts playing | how often families hear their own title and ending instead of the narrator's | 486 |
 | `pack_wait` | detail (`installed`, `cancelled`, `left`, `gave_up`), book, language, count (whole seconds waited) | a read that waited for its sound pack stops waiting | how many reads waited, how each wait ended and how long it took | 720 |
 | `purchase` | detail `<what>.<outcome>[.<offer>]`, outcomes now including `abandoned`; `seconds` on a settled outcome; `deviceCount` = store code on `failed` | A started buy settles, by the store's answer or by a later store read | How does every started purchase end, and why did the failed ones fail? | 721 |
-| `intro_step` | detail `<step>:<tried or skipped>`; steps `language`, `story_languages`, `listen`, `voice`, `notifications` (`books` and `corner` are retired: only apps released before their removal send them) | a setup step is left | how far do people get in the setup, and which step do they skip | 362, 629, 701 |
-| `story_languages_set` | language (the app language), detail `<how many>:<intro or settings>` | Continue on the setup's story languages step, and leaving the Settings page after a change (each added language also counts one `story_language_added`) | how many families read in more than one language | 173, 701 |
-| `fallback` `store:acknowledge_failed` | `deviceCount` = Play's response code | Google Play refuses to acknowledge a paid purchase (Android) | Are paid purchases at risk of being refunded? | 721 |
+| `fallback` | detail `<area>:<reason>` (both closed lists, declared as `FallbackArea` and `FallbackReason` in `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs`; the Worker's `FALLBACK_AREAS` and `FALLBACK_REASONS` in `worker/events/lists.ts`), with a third part only as `library:<reason>:<book id>` (story and backup reasons), `store:prices_missing:<price groups>` or `store:buy_ask_failed:<book id>`; book and source (a store book, the grown-up's own book or none); language; count (times in the session); `deviceCount` (the store's code, only on `store:billing_error` and `store:acknowledge_failed`); `textVersion`, `packVersion`, `missedPosition` (only on `premade_audio` rows) | a feature fell back to something else; the first of each area, reason, book and language in a session is queued at once, and one that happened again gets one more row with the session total | where and why do features fall back, and how often | 273 |
+>| `fallback` `store:acknowledge_failed` | `deviceCount` = Play's response code | Google Play refuses to acknowledge a paid purchase (Android) | Are paid purchases at risk of being refunded? | 721 |
+| `screen` | detail `<screen>:<action>` (a screen from Screens below; action `shown` or `quick_upgraded`), language `und`, no book | `shown`: the screen on view changes to a named one, also when a pop-up closes and the screen beneath returns (`new_books` sends none). `quick_upgraded`: the shelf, when a quick first book is replaced by its standard package. The closed list also holds `next`, `back`, `skip` and `close`, which nothing sends | which screens people open, and how often | 352 |
+| `tap` | detail `<screen>:<control>` (a screen from Screens and a control from Controls below), language `und`, no book | a counted button or control is pressed on a named screen | what do people press on each screen | 352 |
 | `screen` `rate_popup` | detail `rate_popup:shown` | the rate popup opens | How often is the popup shown? | 724 |
 | `tap` `rate_popup` | detail `rate_popup:rate`, `rate_popup:not_now`, `rate_popup:never` | a choice on the rate popup; a tap outside, Android Back and Esc count as `not_now` (also a Back or Esc the popup ignores) | What do people choose? | 724 |
 | `tap` `new_books` | detail `new_books:book`, `new_books:more`, `new_books:main`, `new_books:back` | a cover, the "+N" tile, the main button or Back (on screen or Android Back, once per close) on the new-books pop-up; the screen name has no `screen new_books:shown` row (Slice 712's `new_books_shown` is the showing) | do people tap a book, go to the store or leave? | 724 |
@@ -26,3 +27,183 @@
 | `tap` `corner_store` | detail `corner_store:all_books_close` | the on-screen Back arrow on All books is pressed while it is open (the system Back closes All books without a tap) | Do people leave All books by Back? | 724 |
 | `tap` `corner_store` | detail `corner_store:filter_open` | Add filter on All books opens the filter sheet | Is the filter used? | 724 |
 | `tap` `corner_store` | detail `corner_store:filter_clear` | Clear all is pressed while a filter is on | Do people start the filter over? | 724 |
+| `book_opened` | detail (read origin, see Origins), book, source, language | a book's reading page is shown for the first time in that open | how many books are opened and from where | 352 |
+| `book_finished` | book, source, language | the reader reaches the end of a book | how many books are read to the end | unknown |
+| `book_first_finish` | book, language (shelf books only) | the phone's first finish of a store book | how many store books are ever finished | 643 |
+| `book_replayed` | book, language (shelf books only) | a store book is started again after the phone finished it once | do families read a book again | 643 |
+| `book_started_month` | book, language (shelf books only) | a store book is started for the first time in 30 days | do books stay in use over a month | 643 |
+| `store_download` | detail (`none`, `age`, `author`, `age+author`: the store filters on), book, language (shelf) | a store book is downloaded to the shelf | which books are fetched and with which filter | unknown |
+| `own_book_added` | detail `<kind>:<page bucket>` (kind photo, pdf, scan, typed, docx, txt, mixed, restore; bucket 1, 2-5, 6-10, 11+; `restore` counts a book a backup put back), source own | an own book is saved (or put back by a backup restore, one per book) | how families add their own books and how long they are | 178, 191 |
+| `recording_made` | detail (page-count bucket 1, 2-5, 6-10, 11+), book, language | a family recording of a book is saved | how many books get a family voice | unknown |
+| `reading_language_changed` | detail (the new reading language), no book | the reading language is changed on the Language page | which reading languages are chosen | unknown |
+| `app_opened` | language, OS major version, no book | each cold start of the app | how many launches there are | unknown |
+| `wait_shown` | detail `<stage>:<seconds bucket>` (stages `preparing_voice`, `stalled`, `downloading_model`, `translating`, `reading_pictures`, `saving`, `getting_file`, `getting_quick_file`), language `und`, no book | a wait indicator has been on screen (sent when it ends) | which waits do people sit through and for how long | 148 |
+| `wait_cancelled` | same detail as `wait_shown`, language `und`, no book | the grown-up cancels a wait | which waits make people give up | 148 |
+| `intro_started` | detail (`first_run`, `replay`), no book | the first-run intro begins (or is replayed) | how many installs start the intro | 155 |
+| `intro_step` | detail `<step>:<tried or skipped>`; steps `language`, `story_languages`, `listen`, `voice`, `notifications` (`books` and `corner` are retired: only apps released before their removal send them) | a setup step is left | how far do people get in the setup, and which step do they skip | 362, 629, 701 |
+| `intro_ended` | detail (`finished`, `skipped_all`), no book | the intro ends | how many finish the intro | 155 |
+| `notify_ask` | detail `<where>:<answer>` (where `onboarding`, `unlock`; answer `yes_allowed`, `yes_blocked`, `not_now`), no book | the new-book news page is answered | do grown-ups allow new-book news | 692 |
+| `story_languages_set` | language (the app language), detail `<how many>:<intro or settings>` | Continue on the setup's story languages step, and leaving the Settings page after a change (each added language also counts one `story_language_added`) | how many families read in more than one language | 173, 701 |
+| `story_language_added` | language (the one added), no book | one count per story language added when the set is saved | which story languages are added | 173 |
+| `story_language_switched` | book (or none), language (the one switched to) | a story language is picked while reading or on the gallery | do families read in more than one language | 173 |
+| `read_started` | detail (read origin), book, source, language | playback of a book starts | how many reads start and from where | 250, 352 |
+| `read_paused` | book, source, seconds (audio played since the last paused or stopped row) | playback is paused | how long people listen before a pause | 250, 288 |
+| `read_resumed` | book, source | playback resumes after a pause | do people come back after a pause | 250 |
+| `read_stopped` | detail (`left_book`, `finished`, `cancelled`, `language_changed`, `restarted`, `window_stopped`, `skipped`, `failed`, `other`), book, source, seconds | playback stops | why and when reads end | 250, 288 |
+| `book_left` | book, source | the reading page is left | where in a session people leave a book | 250 |
+| `book_listened` | book, source, language (no seconds) | a reading reaches 30 s of played audio, once per reading | how many reads are real listens | 288 |
+| `read_voice` | detail (`premade`, `partial`, `device:no_pack`, `device:pack_failed`, `device:text_mismatch`, `device:clip_missing`), count (pieces read by clips), deviceCount (pieces by the device voice), book | a read starts (after its voice is chosen) | how often the pre-made voice is used instead of the device voice | 267, 273 |
+| `book_update` | detail `<result>:<from>:<to>` (result `staged`, `updated`, `skipped_edited`, `failed`, `skipped_schema`; versions only), shelf book | a shelf book meets a newer text from the store | do book updates reach phones | 313 |
+| `setting_changed` | detail `<setting>:<value>` (see Settings), no book | a setting is changed | which settings are used and how | 352 |
+| `app_backgrounded` | detail (the screen name), no book | the app goes to the background | which screens people leave from | 352 |
+| `app_resumed` | detail (the screen name), no book | the app comes back from the background | how long and on which screen people return | 352 |
+| `prices_shown` | detail `<live|saved>:<try>`, no book, once per session | the store's prices are first shown in a session | are prices read live or from the saved copy | 647 |
+| `prices_recovered` | detail `<reason>:<store code>` (of the first failure), no book, once per session | a price read that failed at first succeeds | why price reads fail first | 647 |
+| `reorder_entered` | detail (book-count bucket), no book | the shelf's reorder mode is entered | is reordering used | 604 |
+| `reorder_moved` | no detail, no book | a book is moved in reorder mode | do people actually move books | 604 |
+| `reorder_left` | detail (moved or not), no book | reorder mode is left | do people leave having moved something | 604 |
+| `reorder_slow` | no detail, no book | the first 3 seconds of reorder mode dropped more than a quarter of their frames (sent once the 3 seconds passed) | is reorder mode smooth enough | 604 |
+| `preview_started` | book, language (shelf) | a store book's preview starts playing | how many previews are heard | 648 |
+| `preview_finished` | book, language (shelf) | a preview plays to its end | do previews run to the end | 648 |
+| `preview_end_choice` | detail (`buy`, `dino_plus`, `back`), book | a choice is made on the preview's end card | what do people do after a preview | 648 |
+| `dino_plus_opened` | detail (`book_page`, `preview_end`, `member_badge`, `store_home`, `plans_link`), no book | the Dino Plus page is opened | where Dino Plus visits come from | 648 |
+| `filter_applied` | detail (filter id: `new`, `kids_favourite`, `popular`, `bedtime`, `animals`, `funny`, `fairy_tales`, `short_reads`, `free`, `not_on_shelf`), no book | a filter is applied on All books | which filters are used | 648 |
+
+# Closed lists
+
+Every value the app may send in a count's screen, control, setting or origin; the Worker's lists are `worker/events/lists.ts`, the app's `src/Dino/DinoReader.Core/UiUsage.cs`.
+
+## Screens
+
+`screen` and `app_backgrounded`/`app_resumed` carry a screen; a `tap` detail is `<screen>:<control>`. Slice 352.
+
+- `intro_1`
+- `intro_2`
+- `intro_3`
+- `intro_4`
+- `first_run`
+- `first_books`
+- `shelf`
+- `reading`
+- `corner_books`
+- `corner_store`
+- `corner_settings`
+- `corner_playlists`
+- `gate`
+- `story_languages`
+- `language`
+- `reading_speed`
+- `animal_sounds`
+- `music`
+- `record_intro`
+- `record`
+- `backup`
+- `usage_counts`
+- `about`
+- `report_problem`
+- `update`
+- `close_question`
+- `drop_language`
+- `rate_popup` — the rate popup
+- `sonos_link` — the speaker link page
+- `new_books` — the new-books pop-up (a name for its presses; no `screen new_books:shown` row, its showing is `new_books_shown`)
+
+## Controls
+
+The second half of a `tap` detail, `<screen>:<control>`. Slice 352; later ones Slice 724.
+
+- `play` — Play pressed
+- `pause` — Pause pressed
+- `stop` — Stop pressed
+- `next_page` — next page
+- `previous_page` — previous page
+- `sentence` — a sentence tapped
+- `back` — Back
+- `close` — Close
+- `done` — Done
+- `cancel` — Cancel
+- `confirm` — Confirm
+- `next` — Next
+- `skip` — Skip
+- `skip_all` — Skip all
+- `try_it` — Try it
+- `continue` — Continue
+- `retry` — Retry
+- `save` — Save
+- `restore` — Restore
+- `send` — Send
+- `copy_code` — copy a code
+- `update` — Update
+- `download` — Download
+- `delete` — Delete
+- `filter` — a filter chip
+- `language` — a language row
+- `voice` — a voice row
+- `speed` — a speed row
+- `mode` — a reading-mode row
+- `book` — a book cover
+- `book_more` — the more-books control
+- `read_now` — Read now
+- `record` — Record
+- `open_corner` — open the corner (grown-up area)
+- `tab_books` — the Books tab
+- `tab_store` — the Store tab
+- `tab_settings` — the Settings tab
+- `tab_playlists` — the Playlists tab
+- `settings_row` — a settings row
+- `toggle` — a switch
+- `reorder` — reorder
+- `pick` — a pick
+- `dismiss` — dismiss
+- `gate_key` — a key of the grown-up lock
+- `see_stories` — See stories
+- `rate` — rate popup: Rate
+- `not_now` — rate popup: Not now
+- `never` — rate popup: Never
+- `plus_yearly` — Dino Plus yearly plan
+- `plus_monthly` — Dino Plus monthly plan
+- `plus_continue` — Dino Plus Continue
+- `terms` — terms link
+- `privacy` — privacy link
+- `manage_subscription` — Manage subscription
+- `all_books_open` — All books opened
+- `all_books_close` — All books closed by its Back arrow
+- `filter_open` — the filter sheet opens
+- `filter_clear` — Clear all filters
+- `connect` — connect a speaker (Slice 724 part D)
+- `more` — the "+N" tile of the new-books pop-up
+- `main` — the main button of the new-books pop-up
+
+## Settings
+
+The detail of `setting_changed` is `<setting>:<value>`; the values allowed are listed after each setting.
+
+- `usage_counts` — values: on / off
+- `animal_sounds` — values: on / off
+- `reading_speed` — values: slow, normal, fast
+- `reading_mode` — values: text, picture, picture_text
+- `app_language` — values: an app language code
+- `new_books_notification` — values: on / off
+- `music_choice` — values: dino_and_mine, only_mine
+- `music_mode` — values: play_next, repeat_same
+- `music_track` — values: on / off
+- `music_repeat_track` — values: picked
+- `music_playlist` — values: reset
+- `music_own` — values: added, removed
+- `playlist_lock_screen` — values: on / off
+
+## Origins
+
+Where a read started (`book_opened`, `read_started` detail) and where a store visit began (`book_page_opened` detail).
+
+### Read origins
+
+- `wizard`
+- `shelf`
+- `corner`
+- `resume`
+- `next_book`
+
+### Store origins
+
+- `new_books` — a press on the new-books pop-up
