@@ -24,10 +24,10 @@
 - `update-blocked-by-sound-reader` uses reader 2 as "newer than the app" and expects `skipped_schema:1:2`. The app is at 2 now, so the flow no longer checks what it says.
 
 **Work items:**
-1. [ ] One place, `FixturePackSchema`, gives the made-up packs the app's own reader version (`ReaderSchema.Version`). `FixtureListing` and `install-audio-pack` both use it. A pack listed with `store-pack-schema` keeps the version the flow asked for.
-2. [ ] A unit test: a made-up pack is supported by the current reader, with no literal number in the hooks, so the next raise cannot break it.
-3. [ ] `update-blocked-by-sound-reader`: the "newer" reader number stays newer than the app after every raise, without editing the flow; its header and expected log lines match.
-4. [ ] `reader-schema-bump` skill: after raising the number, run one flow with a made-up pack (`reading-sound-getting`).
+1. [x] One place, `FixturePackSchema`, gives the made-up packs the app's own reader version (`ReaderSchema.Version`). `FixtureListing` and `install-audio-pack` both use it. A pack listed with `store-pack-schema` keeps the version the flow asked for.
+2. [x] A unit test: a made-up pack is supported by the current reader, with no literal number in the hooks, so the next raise cannot break it.
+3. [x] `update-blocked-by-sound-reader`: the "newer" reader number stays newer than the app after every raise, without editing the flow; its header and expected log lines match.
+4. [x] `reader-schema-bump` skill: after raising the number, run one flow with a made-up pack (`reading-sound-getting`).
 
 **Verification**
 - [ ] The unit test of item 2 fails with the packs as they are today and passes after the fix.

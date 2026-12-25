@@ -448,7 +448,7 @@ internal static class TestStore
 	}
 
 	private static AudioPackInfo FixtureListing(string stem, string language = AudioLanguage) =>
-		new(1, FixturePack(language).Length, UrlScheme + AudioAssetPrefix + stem + (language == AudioLanguage ? string.Empty : LanguageMark + language) + PackExtension);
+		new(1, FixturePack(language).Length, UrlScheme + AudioAssetPrefix + stem + (language == AudioLanguage ? string.Empty : LanguageMark + language) + PackExtension) { Schema = FixturePackSchema.ThisReader };
 
 	private const char LanguageMark = '@';
 	private const string PackExtension = ".zip";

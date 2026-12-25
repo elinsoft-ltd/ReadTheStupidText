@@ -3,8 +3,8 @@
 # and seed-old-book (the copy on the shelf becomes one version behind and the audio run checks it).
 # The Farsi sound on the phone is the fixture pack (install-audio-pack, v9999, above the listed v1, so nothing is downloaded for it).
 # Whether the newer copy was taken is read from the log only: an update keeps the stored title and serves the same pages, so nothing on the shelf changes.
-# Part 1: schema=2 with no compatible reader: "book_update skipped_schema:1:2", and the old book is read in Farsi to its last page with its clips.
-# Part 2: schema=2 compatible=1: the newer copy is staged and swapped in ("book_update updated").
+# Part 1: schema=newer (the app's reader plus one, so no number to edit after a raise) with no compatible reader: "book_update skipped_schema:<app>:<book>", and the old book is read in Farsi to its last page with its clips.
+# Part 2: schema=newer compatible=current (the app's own reader is listed as one that reads it): the newer copy is staged and swapped in ("book_update updated").
 # To see it fail against the old behaviour (no gate): part 1 takes the update, so no skipped_schema line is written.
 # Same flow on Android and iOS: the first launch passes launch arguments, every later hook goes as launch arguments (stopApp: false) on Android and as openLink on the dino-test:// URL on iOS
 # (dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, then looks for them in the app log).
@@ -13,13 +13,13 @@
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK install-audio-pack ok
-# expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=2 compatible=
+# expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=newer compatible=
 # expect-log: HOOK seed-old-book ok
-# expect-log: [BookUpdate] book_update skipped_schema:1:2
+# expect-log: [BookUpdate] book_update skipped_schema:
 # expect-log: HOOK open-book opened page=1
 # expect-log: [AudioPack] premade clip plays
 # expect-log: [Reading] book finished: read all
-# expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=2 compatible=1
+# expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=newer compatible=current
 # expect-log: [BookUpdate] book_update staged
 # expect-log: [BookUpdate] book_update updated
 appId: uk.sirous.dinoreader.dbg
@@ -210,7 +210,7 @@ onFlowComplete:
       id: PackInstallNeverShown
     timeout: 6000
     optional: true
-# Part 1: the listed Farsi sound needs reader 2 and names no older one.
+# Part 1: the listed Farsi sound needs a reader newer than the app's and names no older one.
 - runFlow:
     when:
       platform: Android
@@ -221,7 +221,7 @@ onFlowComplete:
             cmd: store-pack-schema
             id: three-little-pigs
             lang: fa
-            schema: "2"
+            schema: newer
       - launchApp:
           stopApp: false
           arguments:
@@ -231,7 +231,7 @@ onFlowComplete:
     when:
       platform: iOS
     commands:
-      - openLink: "dino-test://store-pack-schema?id=three-little-pigs&lang=fa&schema=2"
+      - openLink: "dino-test://store-pack-schema?id=three-little-pigs&lang=fa&schema=newer"
       - runFlow:
           when:
             platform: iOS
@@ -307,7 +307,7 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 30000
-# Part 2: the same book, and the listed sound now names reader 1 as one that reads it.
+# Part 2: the same book, and the listed sound now names the app's own reader as one that reads it.
 - runFlow:
     when:
       platform: Android
@@ -318,8 +318,8 @@ onFlowComplete:
             cmd: store-pack-schema
             id: three-little-pigs
             lang: fa
-            schema: "2"
-            compatible: "1"
+            schema: newer
+            compatible: current
       - launchApp:
           stopApp: false
           arguments:
@@ -329,7 +329,7 @@ onFlowComplete:
     when:
       platform: iOS
     commands:
-      - openLink: "dino-test://store-pack-schema?id=three-little-pigs&lang=fa&schema=2&compatible=1"
+      - openLink: "dino-test://store-pack-schema?id=three-little-pigs&lang=fa&schema=newer&compatible=current"
       - runFlow:
           when:
             platform: iOS
