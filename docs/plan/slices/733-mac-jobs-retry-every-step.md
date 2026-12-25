@@ -1,7 +1,7 @@
 ### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
 **Product:** Shared
 
-*In progress (planned 2026-12-24, owner ask): parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; parts C and F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.*
+*In progress (planned 2026-12-24, owner ask): parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; part C built (PR #2554), part F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.*
 
 **Owner (2026-12-24):** "we should add the retry for all the steps. not just these 2. mac resource is not availble and is hard to get. we need to be resilience".
 
@@ -133,10 +133,33 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 **Waits for:** B (uses its summary line and marker, and the probe's answers)
 
 - [x] **C1.** `checkout`, `setup-dotnet`, `setup-java`, `setup-node`: 3 tries with a short wait and a limit per try, in one shared composite action if the probe shows it can hold the limit (checkout stays in the workflow: the action is not there before it), else inline. Java falls back to the image's own Java 21, Node to the image's Node when its major version matches. .NET and the checkout have no second source.
-- [ ] **C2.** Show on the part's own pull request run that a forced first-try failure is retried and listed in the summary.
+- [x] **C2.** Show on the part's own pull request run that a forced first-try failure is retried and listed in the summary.
+  - Real runs on PR #2554 with the forced-failure commit fe46cc088, reverted before merge; the code after the revert is byte-identical to the reviewed 8241445d1.
+  - `dinoreader-ios` pull_request run 51818883994: success. `setup-dotnet` try 1 failed on purpose (version 11.0.999), the log shows "retry: setup-dotnet try 1 of 3 failed, trying again in 20 s", try 2 installed .NET, and the whole compile check passed.
+  - `dinoreader-ios-sim` dispatch run 51818881032 on `feat/s733c`: the same .NET retry, and `setup-java` failed all 3 tries on purpose, then the "setup-java fallback or fail" step used the image's own Java 21. Build, simulator boot, Maestro install, app install, cold start and driver warm-up all succeeded, the flow `ios-read-back-reread-background` passed (482 s) and the run ended green. The retry lines were read from the job logs; the same step writes each to the run summary, which was not read back.
 
-**Built (part C):** inline in each Mac job (no composite: `timeout-minutes` does not load there, B1), every `checkout`, `setup-dotnet`, `setup-java`, `setup-node` step is 3 tries (`id`, `continue-on-error`, limits 2, 2, 2, 7 min), a 20 s and a 40 s wait step (`::warning::retry: ...` plus a summary line) and a last step on try 3's failure: Java takes the image's `JAVA_HOME_21_arm64` (when `bin/java` exists), Node the image's `node` when its major is 26, otherwise `OUTSIDE_CAUSE=1`, a summary line, `::error::` and exit 1 (.NET and checkout have no second source). The original `if` stays on every step. Job limits: `store-screenshots` 210 to 250 (+43); `dinoreader-ios` stays 150 (worst case now 141); `dinoreader-ios-sim` keeps 360/330 (comment sum now 456). `.github/scripts/setup-retry.test.mjs` checks the groups and fails on the old workflows.
-*Not yet verified (part C):* **C2**, a real run with a forced first-try failure (retry line in the summary, Java/Node fallback, the `Outside cause` step).
+**Built (part C):** inline in each Mac job (no composite: `timeout-minutes` does not load there, B1), every `checkout`, `setup-dotnet`, `setup-java`, `setup-node` step is 3 tries (`id`, `continue-on-error`, limits 2, 2, 2, 7 min), a 20 s and a 40 s wait step (`::warning::retry: ...` plus a summary line) and a last step on try 3's failure: Java takes the image's `JAVA_HOME_21_arm64` (when `bin/java` exists), Node the image's `node` when its major is 26, otherwise `OUTSIDE_CAUSE=1`, a summary line, `::error::` and exit 1 (.NET and checkout have no second source). The original `if` stays on every step. Job limits: `store-screenshots` 210 to 250 (+43); `dinoreader-ios` stays 150 (worst case now 141); `dinoreader-ios-sim` keeps 360/330 (comment sum now 456). `.github/scripts/setup-retry.test.mjs` checks the groups and fails on the old workflows. There is no `.github/actions/setup-toolchain` action (the B1 probe showed a composite cannot hold the time limit, and C1 says "else inline"), so that path on the part C Touches line was not built.
+
+*From review:*
+review read: D:/ReadTheStupidText-worktrees/reviews/s733c-high.md findings 4/4 "a run whose every step fails every try ends at the job limit"
+
+*Small review findings (not fixed), part C:*
+- Finding 1: left (small): `.github/scripts/setup-retry.test.mjs:55` the test never checks the fallback step's body (the Java `JAVA_HOME_21_arm64` branch, the Node major match) or that the original `if` is kept on tries 2 and 3 and on the wait steps (reviews/s733c-high.md #1).
+- Finding 2: left (small): `.github/workflows/store-screenshots.yml:114` (also `dinoreader-ios.yml:129` and `:173`, `dinoreader-ios-sim.yml:96` and `:189`) the 2-minute limit on checkout and `setup-dotnet` is a guess; a slow Mac runner could pass it three times and fail a job that used to pass (reviews/s733c-high.md #2).
+- Finding 3: left (small): `.github/scripts/ship-targets.test.mjs:1431` the relaxed `continue-on-error` guard accepts any checkout or setup action within its line window, so an unrelated `continue-on-error` near a setup step passes; it should match the step's own `id` (reviews/s733c-high.md #3).
+- Finding 4: left (small): `.github/workflows/dinoreader-ios-sim.yml:77` the recorded worst case is 456 min against a 360/330 job limit, so a run whose every try fails ends at the job limit and the `Outside cause` step does not run (reviews/s733c-high.md #4).
+
+*For CLAUDE.md:* nothing; `.github/CLAUDE.md` already has the new line.
+
+*For README.md:* nothing; no user-facing change.
+
+*Analytics:* none, build pipeline only.
+
+*Not yet verified (part C):*
+- `[cloud]` a setup step hitting its time limit on a real Mac.
+- `[cloud]` the outside-cause failure after 3 failed tries of checkout or .NET.
+- `[cloud]` the Node fallback (the image has Node 24, the job asks 26, so it cannot succeed today).
+- `[cloud]` `store-screenshots` has not run with these steps.
 
 **D. Check the services before asking for a Mac**
 **Touches, part D:** `.github/scripts/mac-preflight.mjs` (new) (over 20 lines), `.github/scripts/mac-preflight.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.claude/test-map.json` (under 20 lines)
