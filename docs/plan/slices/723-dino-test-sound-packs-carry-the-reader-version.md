@@ -2,15 +2,17 @@
 
 **Product:** Dino
 
-*Planned (new 2026-12-24, found by Slice 717 part B's phone run; no outside waits).*
+*In progress (claimed).*
 
 **Untried:** none
 
 **Analytics:** none: only Debug test hooks and scripted flows change, nothing a user sees.
 
-**Touches:** `src/Dino/DinoReader.App/Testing/TestStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.ReaderSchema.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/FixturePackSchema.cs` (new) (under 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/FixturePackSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/Testing/TestStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.ReaderSchema.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/FixturePackSchema.cs` (new) (under 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/FixturePackSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.PackNoAsk.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (under 20 lines)
 
 **Migrations:** none
+
+*Read at the claim (2026-12-25, `origin/main`):* since Slice 720 E2, `install-audio-pack` already gives its pack `Schema = ThisReader` (defined in `DinoTestCommands.PackNoAsk.cs`, pinned by `ReaderSchemaTests.InstallAudioPackHook_NamesThisAppsReader`), so the second bullet under *What the code shows* no longer holds. `FixtureListing` still has no `Schema`. The last two Touches paths were added for this: `ThisReader` takes its value from `FixturePackSchema`, and that test follows.
 
 **Why.** The scripted flows that check a book's sound use made-up sound packs. Those packs do not say which reader they were built for, so the app counts them as reader 1. The app's reader is 2 since Slice 695 (commit b9f76a17e, 2026-12-22), so it refuses them, and flows that need one fail although the app is fine.
 
