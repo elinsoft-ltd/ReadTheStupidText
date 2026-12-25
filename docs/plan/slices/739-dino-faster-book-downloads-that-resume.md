@@ -45,7 +45,21 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 ### Part A: the store page no longer slows the download
 
-- [ ] A1. Measure first: on an Android phone, a Release build, one book in two languages from the book page, with the five stage times in the log; then the same with progress reporting off. Write both here. If they do not differ, stop part A and write what the time is spent on instead.
+- [x] A1. Measure first: on an Android phone, a Release build, one book in two languages from the book page, with the five stage times in the log; then the same with progress reporting off. Write both here. If they do not differ, stop part A and write what the time is spent on instead.
+
+  **A1 measured 2026-12-25** (S21, Wi-Fi, Release build of ac366c444 under the dev package, no Firebase file, "X Marks the Treasure!" in English and Farsi, book 3.45 MB and audio 2.42 + 2.67 MB, removed from the shelf between runs, times in ms from `adb logcat -s DinoStore`). The two differ about ten times, so part A goes on.
+
+  | Progress | Run | purchase_check | book_fetch | book_import | audio_fetch (two packs) | audio_unpack | total |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | on | 1 | 25 | 4115 | 154 | 2971, 3272 | 26, 20 | 10654 |
+  | on | 2 | 0 | 4175 | 75 | 2965, 3192 | 19, 16 | 10549 |
+  | on | 3 | 26 | 4116 | 76 | 2935, 3483 | 16, 21 | 10747 |
+  | on | 4 | 32 | 5163 | 100 | 2843, 3156 | 15, 14 | 11368 |
+  | off | 1 | 26 | 338 | 150 | 284, 275 | 45, 23 | 1250 |
+  | off | 2 | 0 | 314 | 54 | 242, 224 | 17, 14 | 950 |
+  | off | 3 | 0 | 282 | 59 | 232, 480 | 15, 12 | 1167 |
+
+  The "off" build was a throwaway, never committed: `StorePage` passed an `IProgress<double>` that does nothing.
 - [ ] A2. Progress reaches the row only when the whole percentage changes (the rule in `DinoReader.Core`, with a test that feeds thousands of small reads and counts at most 101 reports).
 - [ ] A3. A progress step updates only the ring, the percentage and its spoken description, on the book page and on the card. The full `RefreshBookPage` runs only when the row's state changes.
 - [ ] A4. Reading, writing to disk, importing and unpacking run off the main thread; only the progress and the final state come back to it.
