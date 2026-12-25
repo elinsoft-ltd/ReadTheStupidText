@@ -501,6 +501,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 724 | Dino: count the screens and presses that send nothing today | built, merged #2503, #2505, #2510, #2511, #2517 (ec06dace5, 2026-12-25); checks in unverified.md | #2503, #2505, #2510, #2511, #2517 | | [724](../slices/724-dino-count-uncounted-screens-and-presses.md) |
 | 709 | Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes | built, merged #2518 (b8c0275a8, 2026-12-25); users get it with the next batched release; checks in unverified.md | #2518 | | [709](../slices/709-dino-notify-yes-does-not-wait.md) |
 | 731 | Dino: a sideways swipe on the caption card does not turn the page | built, merged #2528 (4d5f34150, 2026-12-25); S21 checked; iOS, Windows, the stacked card and a right-to-left book not run; checks in unverified.md | #2528 | | [731](../slices/731-dino-swipe-on-caption-card-turns-page.md) |
+| 723 | Dino: the test sound packs carry the app's reader version | built, merged #2530 (c7b401a27, 2026-12-25); five flows passed on the emulator, not run on the S21; checks in unverified.md | #2530 | | [723](../slices/723-dino-test-sound-packs-carry-the-reader-version.md) |
 
 ## Shared
 
