@@ -685,7 +685,7 @@ public sealed partial class AudioPackStore
 	/// optional, so the caller's book is never failed or rolled back for it. <paramref name="bytes"/> reports the zip's bytes as they arrive.
 	/// <paramref name="fits"/> (Slice 720 D3) judges the pack's manifest before anything is installed: false throws the pack away (<see cref="PackInstall.NotFitting"/>).
 	/// </summary>
-	public async Task<PackInstall> InstallAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher = null, bool replaceSameVersion = false, CancellationToken? gateCancel = null, Func<PremadeAudio, bool>? fits = null)
+	public async Task<PackInstall> InstallAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher = null, bool replaceSameVersion = false, CancellationToken? gateCancel = null, Func<PremadeAudio, bool>? fits = null, Action<StoreDownloadStage, TimeSpan>? counted = null)
 	{
 		if (!IsSafe(bookId, language))
 		{
@@ -731,7 +731,7 @@ public sealed partial class AudioPackStore
 		try
 		{
 			_lastFailure.TryRemove(Key(bookId, language), out _);
-			return await InstallGuardedAsync(bookId, language, pack, arriving, cancel, fetcher ?? _fetcher, replaceSameVersion, fits);
+			return await InstallGuardedAsync(bookId, language, pack, arriving, cancel, fetcher ?? _fetcher, replaceSameVersion, fits, counted);
 		}
 		finally
 		{
@@ -740,7 +740,7 @@ public sealed partial class AudioPackStore
 	}
 
 	// Audio never fails a book: whatever goes wrong here (a disk error, a bad address) is a failed install, never an exception for the caller. Only the caller's own cancel is passed on as Cancelled.
-	private async Task<PackInstall> InstallGuardedAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits)
+	private async Task<PackInstall> InstallGuardedAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted)
 	{
 		try
 		{
@@ -751,7 +751,7 @@ public sealed partial class AudioPackStore
 				return PackInstall.AlreadyInstalled;
 			}
 
-			return await InstallCoreAsync(bookId, language, pack, bytes, cancel, fetcher, replaceSameVersion, fits);
+			return await InstallCoreAsync(bookId, language, pack, bytes, cancel, fetcher, replaceSameVersion, fits, counted);
 		}
 		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
 		{
@@ -893,7 +893,7 @@ public sealed partial class AudioPackStore
 		}
 	}
 
-	private async Task<PackInstall> InstallCoreAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits)
+	private async Task<PackInstall> InstallCoreAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits, Action<StoreDownloadStage, TimeSpan>? counted)
 	{
 		string label = $"pack {bookId}/{language} v{pack.Version}";
 		string part = Path.Combine(_partFolder, $"{bookId.ToLowerInvariant()}-{language}-v{pack.Version}-{Guid.NewGuid():N}{PartExtension}");
@@ -914,7 +914,7 @@ public sealed partial class AudioPackStore
 				fetcher = new FailingAudioPackFetcher(fetcher, forcedNow);
 			}
 #endif
-			await StoreDownloadStages.TimeAsync(StoreDownloadStage.AudioFetch, () => fetcher.FetchAsync(pack.Url, part, bytes ?? new Progress<long>(), cancel), StoreTimeLog.Stage);
+			await StoreDownloadStages.TimeAsync(StoreDownloadStage.AudioFetch, () => fetcher.FetchAsync(pack.Url, part, bytes ?? new Progress<long>(), cancel), (stage, elapsed) => StoreTimeLog.Stage(stage, elapsed, counted));
 			long length = new FileInfo(part).Length;
 			if (pack.Bytes is { } listed && listed != length)
 			{
@@ -933,7 +933,7 @@ public sealed partial class AudioPackStore
 			}
 
 			PublishFolder(bookId, language, pack.Version, tmp, replaceSameVersion);
-			StoreDownloadStages.Report(StoreDownloadStage.AudioUnpack, unpackStarted, StoreTimeLog.Stage);
+			StoreDownloadStages.Report(StoreDownloadStage.AudioUnpack, unpackStarted, (stage, elapsed) => StoreTimeLog.Stage(stage, elapsed, counted));
 			_log($"{label}: installed");
 			Report(bookId, language, AudioPackUsage.PackDone, pack.Version);
 			NotifyPacksChanged();
@@ -1197,7 +1197,12 @@ public sealed partial class AudioPackStore
 /// </summary>
 internal static class StoreTimeLog
 {
-	public static void Stage(StoreDownloadStage stage, TimeSpan elapsed) => Write(StoreDownloadStages.Line(StoreDownloadStages.NameOf(stage), elapsed));
+	/// <summary>Logs a finished stage and, for a user's store download only, also hands it to <paramref name="counted"/> (Slice 739 A5: the analytics count; shelf audio, book updates and previews pass none).</summary>
+	public static void Stage(StoreDownloadStage stage, TimeSpan elapsed, Action<StoreDownloadStage, TimeSpan>? counted = null)
+	{
+		Write(StoreDownloadStages.Line(StoreDownloadStages.NameOf(stage), elapsed));
+		counted?.Invoke(stage, elapsed);
+	}
 
 	public static void Total(long startedAt) => Write(StoreDownloadStages.Line(StoreDownloadStages.TotalName, System.Diagnostics.Stopwatch.GetElapsedTime(startedAt)));
 

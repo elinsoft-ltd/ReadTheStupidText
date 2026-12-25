@@ -340,6 +340,20 @@ test("Dino takes the intro counts about no book, with a closed detail (Slice 155
   assert.equal(parseEvent({ ...intro, name: "intro_ended", detail: "finished", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the store_download_time count about no book, with a closed stage:bucket detail and no language (Slice 739)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "und", name: "store_download_time" };
+  for (const stage of ["purchase_check", "book_fetch", "book_import", "audio_fetch", "audio_unpack"]) {
+    for (const bucket of ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"]) {
+      assert.notEqual(parseEvent({ ...noBook, detail: `${stage}:${bucket}` }), null, `${stage}:${bucket}`);
+    }
+  }
+  for (const detail of ["", "total:2-5", "book_fetch", "book_fetch:3", "book_fetch:2-5:x", ":2-5", "2-5:book_fetch"]) {
+    assert.equal(parseEvent({ ...noBook, detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...noBook, detail: "book_fetch:2-5", language: "en" }), null);
+  assert.equal(parseEvent({ ...noBook, detail: "book_fetch:2-5", book: BOOK, source: "shelf" }), null);
+});
+
 test("Dino takes the notify_ask count about no book, with a closed where:answer detail (Slice 692)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "en", name: "notify_ask" };
   for (const detail of ["onboarding:yes_allowed", "onboarding:yes_blocked", "onboarding:not_now", "unlock:yes_allowed", "unlock:yes_blocked", "unlock:not_now"]) {

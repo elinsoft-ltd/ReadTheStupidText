@@ -38,6 +38,8 @@ export const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru"
 /** The waits the phone apps' overlay can show (WaitStage in the app, Slice 148); both products count them, and a test keeps this list and the app's `UsageWaitStage` the same. */
 export const WAIT_STAGES = ["preparing_voice", "stalled", "downloading_model", "translating", "reading_pictures", "saving", "getting_file", "getting_quick_file"] as const;
 export const WAIT_DETAIL_SEPARATOR = ":";
+// Slice 739 A5: `store_download_time`, "<stage>:<duration bucket>": which stage of a user's store download finished and how long it took (the app's StoreDownloadStage wire names; a test keeps the list the same; the buckets are the wait count's).
+export const STORE_DOWNLOAD_STAGES = ["purchase_check", "book_fetch", "book_import", "audio_fetch", "audio_unpack"] as const;
 export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
 // The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
 // Slice 362: the new first run's steps (language, story_languages, listen, voice, and Slice 629's notifications) count as intro steps too; corner and books (Slice 701) are retired, but apps released before still send them.

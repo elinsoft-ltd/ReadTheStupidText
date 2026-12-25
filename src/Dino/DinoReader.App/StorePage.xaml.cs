@@ -322,7 +322,7 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public void SetProgress(double progress)
 	{
 		_progress = Math.Clamp(progress, 0, 1);
-		Raise(nameof(Progress), nameof(ProgressText), nameof(ProgressHint), nameof(CardDescription));
+		Raise(StoreRowChange.Progress, StoreRowChange.ProgressText, StoreRowChange.ProgressHint, StoreRowChange.CardDescription); // Slice 739 A3: the four names a listener may treat as a progress-only step (Core, with the test)
 	}
 
 	private void Set<T>(ref T field, T value, string name)

@@ -39,6 +39,7 @@
 | `app_opened` | language, OS major version, no book | each cold start of the app | how many launches there are | unknown |
 | `wait_shown` | detail `<stage>:<seconds bucket>` (stages `preparing_voice`, `stalled`, `downloading_model`, `translating`, `reading_pictures`, `saving`, `getting_file`, `getting_quick_file`), language `und`, no book | a wait indicator has been on screen (sent when it ends) | which waits do people sit through and for how long | 148 |
 | `wait_cancelled` | same detail as `wait_shown`, language `und`, no book | the grown-up cancels a wait | which waits make people give up | 148 |
+| `store_download_time` | detail `<stage>:<seconds bucket>` (stages `purchase_check`, `book_fetch`, `book_import`, `audio_fetch`, `audio_unpack`; buckets as `wait_shown`), language `und`, no book | one finished stage of a user's store download (audio stages once per pack); not for shelf audio, book updates or previews | where the time of a store download goes, by country | 739 |
 | `intro_started` | detail (`first_run`, `replay`), no book | the first-run intro begins (or is replayed) | how many installs start the intro | 155 |
 | `intro_step` | detail `<step>:<tried or skipped>`; steps `language`, `story_languages`, `listen`, `voice`, `notifications` (`books` and `corner` are retired: only apps released before their removal send them) | a setup step is left | how far do people get in the setup, and which step do they skip | 362, 629, 701 |
 | `intro_ended` | detail (`finished`, `skipped_all`), no book | the intro ends | how many finish the intro | 155 |

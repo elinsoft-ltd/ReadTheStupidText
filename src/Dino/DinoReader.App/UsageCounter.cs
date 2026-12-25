@@ -483,6 +483,10 @@ public sealed class UsageCounter
 			UsageEventName.StoreDownload, item.Id, item.Language, UsageDetail.StoreFilters(ageFilterSet, authorFilterSet),
 			sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) is { } count ? Stamp(count) : null);
 
+	/// <summary>Slice 739 A5: a finished stage of a user's store download, detail <c>&lt;stage&gt;:&lt;duration bucket&gt;</c>, about no book, language none.</summary>
+	public void RecordStoreDownloadTime(StoreDownloadStage stage, TimeSpan elapsed) =>
+		RecordGeneral(UsageEventName.StoreDownloadTime, UsageEvent.NoLanguage, UsageDetail.StoreDownloadTime(StoreDownloadStages.NameOf(stage), UsageBuckets.Duration(elapsed)));
+
 	/// <summary>Sends what is queued, a batch at a time. Never throws; a batch that could not be delivered stays queued and is tried again after a growing pause. Calls overlap safely.</summary>
 	public Task FlushAsync()
 	{

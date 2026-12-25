@@ -22,6 +22,9 @@ public static class UsageEventName
     public const string AppOpened = "app_opened";
     public const string WaitShown = "wait_shown";
     public const string WaitCancelled = "wait_cancelled";
+
+    /// <summary>Slice 739 A5: how long one stage of a user's store download took, detail <see cref="UsageDetail.StoreDownloadTime"/>.</summary>
+    public const string StoreDownloadTime = "store_download_time";
     public const string IntroStarted = "intro_started";
     public const string IntroStep = "intro_step";
     public const string IntroEnded = "intro_ended";
@@ -258,6 +261,9 @@ public static class UsageDetail
 
     /// <summary>The detail of a wait count: the wait's stage (a <c>UsageWaitStage</c> name) and how long its overlay showed (a <c>UsageBuckets.Duration</c> bucket).</summary>
     public static string Wait(string stage, string durationBucket) => string.Concat(stage, WaitSeparator, durationBucket);
+
+    /// <summary>The detail of a <c>store_download_time</c> count (Slice 739 A5): a <see cref="StoreDownloadStage"/> wire name and a <c>UsageBuckets.Duration</c> bucket, like <c>book_fetch:2-5</c>.</summary>
+    public static string StoreDownloadTime(string stage, string durationBucket) => string.Concat(stage, WaitSeparator, durationBucket);
 
     /// <summary>The detail of an intro step count (Slice 155): the step (an <see cref="IntroSteps"/> name) and the action (<c>tried</c> or <c>skipped</c>), like <c>store:tried</c>.</summary>
     public static string IntroStepAction(string step, bool tried) => string.Concat(step, WaitSeparator, tried ? IntroTried : IntroSkipped);
