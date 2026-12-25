@@ -58,7 +58,7 @@ public sealed class PreviewLanguageSwitch : Border
 			},
 		};
 		SemanticProperties.SetDescription(segment, name);
-		Taps.AddLanguageTap(segment, () => picked(language), UiControls.Pick); // never a grown-up tap (Slice 418 decision 13)
+		Taps.AddLanguageTap(segment, () => picked(language)); // the page counts the choice once as the language tap; never a grown-up tap (Slice 418 decision 13)
 		_segments.Add((language, segment, label));
 		return segment;
 	}

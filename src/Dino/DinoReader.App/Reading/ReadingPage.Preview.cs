@@ -274,10 +274,11 @@ public partial class ReadingPage
 	private async Task ApplyPreviewSwitchAsync(PreviewReading preview, string language, bool restart, string before, string? failure)
 	{
 		RecordPreviewSwitch(language, failure);
-		if (failure is not null)
+		PreviewSwitchResult result = PreviewSwitchRule.ResultOfFailure(failure);
+		if (!PreviewSwitchRule.SavesPick(result))
 		{
 			PreviewStore.Mark($"language switch to {language} kept {before}: {failure}");
-			if (failure == PreviewSwitchMissing)
+			if (result == PreviewSwitchResult.Failed)
 			{
 				ShowPreviewSoundMissing(language);
 			}
@@ -292,13 +293,12 @@ public partial class ReadingPage
 
 		PreviewStore.Mark($"language switch {before} -> {language}");
 		_preview = preview with { ReadingLanguage = language };
-		await SwitchLanguageAsync(_story!, language, restart, remember: PreviewSwitchRule.SavesPick(PreviewSwitchResult.Saved), mayStart: MayStartPreviewRead); // Slice 698 B4: the sound is on the phone, so the pick is kept (the shelf and the shop follow); dropped after the language changed: page, button and sound all show the new language, only the read is not started
+		await SwitchLanguageAsync(_story!, language, restart, remember: PreviewSwitchRule.SavesPick(result), mayStart: MayStartPreviewRead); // Slice 698 B4: the sound is on the phone, so the pick is kept (the shelf and the shop follow); dropped after the language changed: page, button and sound all show the new language, only the read is not started
 	}
 
 	// Right before the read restarts: the switch was not dropped, the end sheet is not open and the page is still here.
 	private bool MayStartPreviewRead() => _previewSwitch.MayStartRead && _endSheet is not { IsOpen: true } && _onStack;
 
-	private const string PreviewSwitchMissing = "no sound";
 	private readonly PreviewSwitchGate _previewSwitch = new(); // the one owner of "a language switch's fetch is running" (behind the wait overlay); the end sheet opening or the page leaving interrupts it
 
 	// null when the language's sound is on the phone and the page is still here; else why the old language stays.
@@ -322,18 +322,13 @@ public partial class ReadingPage
 		}
 
 		PreviewSwitchResult result = PreviewSwitchRule.Of(opened.Outcome == PreviewOutcome.Cancelled, opened.Outcome == PreviewOutcome.Ready, opened.Story?.Id == _story.Id, opened.HasSound);
-		return result switch
-		{
-			PreviewSwitchResult.Saved => null,
-			PreviewSwitchResult.Cancelled => "cancelled",
-			_ => PreviewSwitchMissing,
-		};
+		return PreviewSwitchRule.FailureOf(result);
 	}
 
 	// Slice 698 B4: how the switch ended, counted once about no book (language = the one asked for).
 	private void RecordPreviewSwitch(string language, string? failure)
 	{
-		PreviewSwitchResult result = failure is null ? PreviewSwitchResult.Saved : failure == PreviewSwitchMissing ? PreviewSwitchResult.Failed : PreviewSwitchResult.Cancelled;
+		PreviewSwitchResult result = PreviewSwitchRule.ResultOfFailure(failure);
 		_usage.RecordGeneral(UsageEventName.ShopLanguagePick, language, UsageDetail.ShopLanguagePick(UsageDetail.ShopWherePreview, UsageDetail.ShopOutcomeOf(result)));
 	}
 

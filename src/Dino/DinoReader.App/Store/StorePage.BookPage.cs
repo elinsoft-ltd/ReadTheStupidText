@@ -224,7 +224,7 @@ public partial class StorePage
 	// Slice 698 A2 (board 5): the author line under the title, in the story language, muted; hidden when empty. Direction and font follow its own text, Start alignment as the title.
 	private void FillBookAuthor(StoreRow row)
 	{
-		string credits = row.Credits; // the card's own line (Slice 698 B): the credits in the story language, else the book's language, so the card and the page agree
+		string credits = ShopStoryLanguage.AuthorLine(row.ShopText); // the credits in the story language; empty hides the line (never the card's language-name fallback)
 		BookAuthor.Text = credits;
 		BookAuthor.IsVisible = credits.Length > 0;
 		BookAuthor.FlowDirection = UiFlow.ForText(credits);

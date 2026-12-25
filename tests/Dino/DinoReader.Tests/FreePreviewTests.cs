@@ -444,6 +444,35 @@ public class FreePreviewTests
         Assert.Equal(["saved", "cancelled", "failed"], new[] { PreviewSwitchResult.Saved, PreviewSwitchResult.Cancelled, PreviewSwitchResult.Failed }.Select(UsageDetail.ShopOutcomeOf));
     }
 
+    // The page turns the fetch's result into a failure word and back before it decides to save: only a null word (a loaded sound) saves.
+    [Theory]
+    [InlineData(true, false, false, false)] // cancelled
+    [InlineData(false, false, true, true)] // not ready
+    [InlineData(false, true, false, true)] // another story
+    [InlineData(false, true, true, false)] // no sound
+    [InlineData(false, true, true, true)] // loaded
+    public void The_fetch_result_decides_through_the_rule_whether_the_pick_is_saved(bool stopped, bool ready, bool sameStory, bool hasSound)
+    {
+        PreviewSwitchResult result = PreviewSwitchRule.Of(stopped, ready, sameStory, hasSound);
+        string? failure = PreviewSwitchRule.FailureOf(result);
+
+        Assert.Equal(result, PreviewSwitchRule.ResultOfFailure(failure));
+        Assert.Equal(!stopped && ready && sameStory && hasSound, PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOfFailure(failure)));
+        Assert.Equal(failure is null, PreviewSwitchRule.SavesPick(result));
+    }
+
+    [Theory]
+    [InlineData("cancelled")]
+    [InlineData("end sheet opened")]
+    [InlineData("page left")]
+    [InlineData("no sound")]
+    public void A_cancelled_or_failed_load_never_saves_whatever_the_failure_word(string failure)
+    {
+        Assert.False(PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOfFailure(failure)));
+        Assert.Equal(PreviewSwitchResult.Failed, PreviewSwitchRule.ResultOfFailure(PreviewSwitchRule.Missing));
+        Assert.True(PreviewSwitchRule.SavesPick(PreviewSwitchRule.ResultOfFailure(null)));
+    }
+
     [Fact]
     public void The_preview_page_keeps_the_pick_only_through_the_rule_and_opens_in_the_saved_language()
     {
@@ -455,7 +484,9 @@ public class FreePreviewTests
 
         string page = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Reading", "ReadingPage.Preview.cs"));
 
-        Assert.Contains("remember: PreviewSwitchRule.SavesPick(PreviewSwitchResult.Saved)", page);
+        Assert.Contains("remember: PreviewSwitchRule.SavesPick(result)", page);
+        Assert.DoesNotContain("SavesPick(PreviewSwitchResult.Saved)", page);
+        Assert.Contains("PreviewSwitchRule.ResultOfFailure(failure)", page);
         Assert.Contains("PreviewSwitchRule.Of(", page);
         Assert.Equal("fa", PreviewCache.ReadingLanguage(Book(3, PreviewAddress, ("fa", 2)), "en", "fa"));
     }

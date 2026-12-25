@@ -26,6 +26,12 @@ public static class ShopStoryLanguage
         return new BookText(titleIn?.Invoke(item, language) ?? item.TitleIn(language) ?? item.Title, item.CreditsIn(language), item.BlurbIn(language));
     }
 
+    /// <summary>The book page's author line: the credits in the story language, empty (so the line is hidden) when the book has none; never a language name (board 5).</summary>
+    public static string AuthorLine(BookText text) => text.Credits ?? string.Empty;
+
+    /// <summary>The language of the shop's app text (buttons, chips, prices): always the app language, whatever the story language is.</summary>
+    public static string AppTextLanguage(string? pick, string appLanguage) => appLanguage;
+
     /// <summary>The flags of the book page's Languages line (Slice 698 B3, board 5).</summary>
     public sealed record FlagsLine(IReadOnlyList<string> Shown, int More);
 

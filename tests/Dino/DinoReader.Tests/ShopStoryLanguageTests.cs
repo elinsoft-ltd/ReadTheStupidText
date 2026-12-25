@@ -99,7 +99,8 @@ public class ShopStoryLanguageTests
         string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.BookPage.cs"));
 
         Assert.Contains("row.ShopText.Blurb", source);
-        Assert.Contains("string credits = row.Credits;", source);
+        Assert.Contains("string credits = ShopStoryLanguage.AuthorLine(row.ShopText);", source);
+        Assert.DoesNotContain("row.Credits", source);
         Assert.DoesNotContain("BlurbIn(", source);
         Assert.DoesNotContain("CreditsIn(", source);
     }
@@ -251,6 +252,61 @@ public class ShopStoryLanguageTests
         Assert.Contains($"  {UsageEventName.StoreStoryLanguage}: {{ sources: [NO_BOOK], detail: emptyDetail }}", source);
         UsageEvent sent = UsageEvent.ForNoBook(UsageEventName.StoreStoryLanguage, Farsi, "", 1, "1.0", AppPlatform.Android, DateTimeOffset.UtcNow);
         Assert.Equal(("store_story_language", "none", "none", Farsi), (sent.Name, sent.Book, sent.Source, sent.Language));
+    }
+
+    // Slice 698 B5 and the high review's #5: the book page's author line is hidden when the story language has no credits.
+    [Fact]
+    public void The_author_line_is_empty_when_the_book_has_no_credits_and_never_a_language_name()
+    {
+        var bare = new StoreItem("owl", "Owl", English, 1, 1, 5, 3, null, "https://x/owl");
+
+        Assert.Equal(string.Empty, ShopStoryLanguage.AuthorLine(ShopStoryLanguage.TextOf(bare, Farsi, English)));
+        Assert.Equal("Retold by Ash", ShopStoryLanguage.AuthorLine(ShopStoryLanguage.TextOf(Book(), English, English)));
+        Assert.Equal("بازگویی از اش", ShopStoryLanguage.AuthorLine(ShopStoryLanguage.TextOf(Book(), Farsi, English)));
+    }
+
+    [Fact]
+    public void The_home_and_All_books_title_caches_are_keyed_by_the_story_language_in_the_page_code()
+    {
+        string store = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store");
+
+        Assert.Contains("ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick()", File.ReadAllText(Path.Combine(store, "StorePage.Home.cs")));
+        Assert.Contains("ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick()", File.ReadAllText(Path.Combine(store, "StorePage.AllBooks.cs")));
+        Assert.NotEqual(ShopStoryLanguage.TitleCacheLanguage(null, English), ShopStoryLanguage.TitleCacheLanguage(Farsi, English));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("fa")]
+    [InlineData("de")]
+    public void App_text_stays_in_the_app_language_whatever_the_story_language_is(string? pick)
+    {
+        Assert.Equal(English, ShopStoryLanguage.AppTextLanguage(pick, English));
+        Assert.Equal("fa", ShopStoryLanguage.AppTextLanguage(pick, "fa"));
+    }
+
+    [Fact]
+    public void Every_page_reaches_the_same_stored_pick_for_the_same_choice()
+    {
+        string[] shown = [English, Farsi, "de"];
+
+        foreach (string current in shown)
+        {
+            foreach (string picked in shown)
+            {
+                string? expected = current == picked ? null : picked;
+                Assert.Equal(expected, ShopStoryLanguage.PickToSave(current, picked)); // home, All books, the book page and the preview all call this one rule
+            }
+        }
+    }
+
+    [Fact]
+    public void The_preview_switch_counts_one_tap_for_a_choice()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Reading");
+
+        Assert.DoesNotContain("UiControls.Pick", File.ReadAllText(Path.Combine(app, "PreviewLanguageSwitch.cs")).Split('\n').Single(l => l.Contains("Taps.AddLanguageTap")));
+        Assert.Contains("UiUsage.Tap(UiControls.Language)", File.ReadAllText(Path.Combine(app, "ReadingPage.Preview.cs")));
     }
 
     private static string RepoRoot()

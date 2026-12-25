@@ -173,6 +173,24 @@ public static class PreviewSwitchRule
 
     /// <summary>Only a switch whose sound loaded is remembered.</summary>
     public static bool SavesPick(PreviewSwitchResult result) => result == PreviewSwitchResult.Saved;
+
+    /// <summary>The page's failure word for a failed load (the sound-missing pill reads it).</summary>
+    public const string Missing = "no sound";
+
+    /// <summary>The page's failure word for a cancelled load.</summary>
+    public const string CancelledWord = "cancelled";
+
+    /// <summary>The page's failure word for a result: null for a save, else why the old language stays.</summary>
+    public static string? FailureOf(PreviewSwitchResult result) => result switch
+    {
+        PreviewSwitchResult.Saved => null,
+        PreviewSwitchResult.Cancelled => CancelledWord,
+        _ => Missing,
+    };
+
+    /// <summary>The result a failure word stands for: null is a save, <see cref="Missing"/> a failed load, any other word (cancel, end sheet, page left) a cancel.</summary>
+    public static PreviewSwitchResult ResultOfFailure(string? failure) =>
+        failure is null ? PreviewSwitchResult.Saved : failure == Missing ? PreviewSwitchResult.Failed : PreviewSwitchResult.Cancelled;
 }
 
 /// <summary>Slice 648 E5: the closed words of the store redesign's usage counts; <c>worker/events/lists.ts</c> holds the same lists and <c>StoreUsageTests</c> compares them.</summary>
