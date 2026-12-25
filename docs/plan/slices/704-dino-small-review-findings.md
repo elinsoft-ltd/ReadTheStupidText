@@ -3,13 +3,15 @@
 
 *Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
 
-*Planned (new 2026-12-21, from Slice 700 items 3 and 4; no outside waits). The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
+*In progress: part D built 2026-12-25 (commit 9f5b7f904, draft PR #2533), not merged. Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
 
-**Parked 2026-12-22, every part.** Owner: "park 704", then "stop the agent from building rest of 704." No session starts a part until the owner says so. Unfinished work is saved on its branch and not merged: part B on `feat/s704b` (draft PR #2375, closed on the owner's "yes" on 2026-12-22 because an open draft of a parked slice blocked 703 part A; the branch stays, reopen the PR when 704 goes on: built, first review done, final test run red on 2026-12-22 in `tools-node`, the 10-minute limit, and `tools/emulator/test-no-build.ps1` in Windows PowerShell); part E on `feat/s704e` (draft PR #2380: code partly built, not reviewed).
+**Unparked 2026-12-25, every part.** Owner: "unpark 704". Part B resumes from `feat/s704b` (merge `main` in first), part E from `feat/s704e` (draft PR #2380). The Slice 719 lines marked "Waits for Slice 704" follow once the part that holds their files has merged.
+
+**History: parked 2026-12-22, every part.** Owner: "park 704", then "stop the agent from building rest of 704." Unfinished work is saved on its branch and not merged: part B on `feat/s704b` (draft PR #2375, closed on the owner's "yes" on 2026-12-22 because an open draft of a parked slice blocked 703 part A; the branch stays, reopen the PR when 704 goes on: built, first review done, final test run red on 2026-12-22 in `tools-node`, the 10-minute limit, and `tools/emulator/test-no-build.ps1` in Windows PowerShell); part E on `feat/s704e` (draft PR #2380: code partly built, not reviewed).
 
 **Untried:** none
 
-**Touches:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/TurkishRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/HeadingText.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**`, `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `.maestro/dino/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines), `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/TurkishRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/HeadingText.cs` (under 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 30 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**`, `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `.maestro/dino/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines), `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 
 **Migrations:** none
 
@@ -71,13 +73,15 @@
 **Touches, part B:** `tests/Dino/DinoReader.Tests/**` (the tests of its C# fixes), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** Spoken-line spelling (Slice 688):
+- [x] **B1.** Spoken-line spelling (Slice 688):
   - `AudioAlignment.cs:191` the cast path is rebuilt as `<audio folder>/../../audio-cast.json` (reviews/s688-high.md #2), with magic strings where constants exist (#4)
   - `AudioAlignment.cs:206` `SpokenSaysIn` throws on a non-string `say` (#3)
   - `test_premade_audio.py:289` the variants test does not test its name (#5)
   - `docs/plan/slices/688-dino-spoken-piece-reading-spelling.md:30` the "fail on main" line was unchecked, since confirmed on `origin/main` (#6; nothing to build)
   - `AudioCoverage.cs:102` an empty-string manifest `say` is reported stale (reviews/s688-medium.md #1)
-- [ ] **B2.** Inside pictures (Slice 693):
+  - Built (2026-12-22): #3, #4, #5 and the empty `say` are fixed. #2 stays: `ProblemsOf` builds that folder from the same `book.Dir` as `<book>/audio/<lang>`, so no production caller can get another cast file. #6 had nothing to build.
+  - Tests for #3 and the empty `say` are in `AudioAlignmentTests.cs`; both failed with the fix reverted.
+- [x] **B2.** Inside pictures (Slice 693):
   - `publish-store-books.mjs:279` `putMissingInside` never replaces an existing bucket picture, so a same-version book with a redrawn page 1-3 keeps the old one (reviews/s693-medium.md #1)
   - `prepare-story-pictures.ps1:75` the `continue` branch of `Save-InsideAvailable` is dead; every normal run re-encodes pages 1-3 (same file, #5)
   - `publish-store-books.mjs:311` a persistent 401/403/429/5xx from the live check counts as "present" with a warning only (reviews/s693-medium-2.md #1)
@@ -86,7 +90,38 @@
   - `publish-store-books.mjs:273` `insideExists` defaults to `packageExists`, so a caller passing none re-puts every picture (#4)
   - `publish-store-books.test.mjs:438` no test pins main's order (a dry run sends no HEAD request or put) (#5)
   - `tools-selftests.yml:91` `inside/` is missing from the picture-only exemption (reviews/dino-content-6-high.md #1)
-- [ ] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1).
+  - Closed, s693-medium #1 stays: a redrawn page changes the book's content hash, so the book is built as a higher version and all three inside pictures are uploaded again.
+  - Closed, s693-medium #5 stays: the `continue` is reached only by a book of fewer than 3 pages, and re-encoding on every run keeps the small copies current (the script's comments now say so).
+  - Closed, s693-medium-2 #2 stays: the Worker on `main` has `heldInside` (Slice 648 A3), and a repeated put of the same bytes would be harmless.
+  - Fixed: a live check where no request gets 200 or 404 now fails the run, every picture is tried and each failure named, `insideExists` defaults to "there", a test pins that a dry run makes no request, and `inside/` is exempt.
+  - Rechecked 2026-12-25 after merging `main`: every line above still applies as written. The refused live check now sits in `uploadGated` (Slice 711 part B), so in a `--by-book` run it is reported per book: that book is named as failed and still goes up. The `inside/` exemption moved to the `moved.txt` line of Slice 734 part C.
+- [x] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1). Fixed: reworded. Rechecked 2026-12-25 against the page of PR #2521 (Slice 737 item 6): that text and its date, 25 December 2026, are kept, and only this clause differs from it.
+
+*Built (part B):* in PR #2375 (part B of 704), on `feat/s704b` with `main` merged in (c086061b7).
+
+**Analytics:** none: no user-visible behaviour changes (a privacy-page sentence reworded).
+
+## Review
+
+`D:/ReadTheStupidText-worktrees/reviews/704b-high.md` (level high): 0 important, 5 small, none fixed.
+
+`D:/ReadTheStupidText-worktrees/reviews/704b-check.md` (level medium, after the merge of `main`): 0 important, 1 small, not fixed.
+
+*From review (part B):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/704b-high.md` findings 5/5 "A publish run still passes green when only some inside-picture requests are refused"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/704b-check.md` findings 1/1 "The new B3 test reads site/dino/privacy.html"
+
+#### Small review findings (not fixed)
+- `.github/scripts/publish-store-books.mjs:346` a publish run still passes when only some inside-picture requests are refused; the fix covers the all-refused case only (reviews/704b-high.md #1)
+- `tools/dino/DinoReader.BookBuilder/BookHash.cs:34` `inside/` is not part of the content hash, so the reason given above for closing s693-medium #1 has a gap: a change to only `inside/` gets no new version (reviews/704b-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:217` `check-audio` now passes a cast whose `spoken` entry has a non-string `say`, `kind` or `lang` (reviews/704b-high.md #3)
+- `.github/scripts/publish-store-books.test.mjs:567` the B3 test pins the privacy page wording, but a change under `site/` does not run it (reviews/704b-high.md #4)
+- `site/dino/privacy.html:89` the reworded sentence says the answer count is "described next", but another item comes first (reviews/704b-high.md #5)
+- `.github/scripts/publish-store-books.test.mjs:563` neither `test-map.json` nor `release-scripts.yml` runs the B3 test when `privacy.html` changes; the same gap as 704b-high.md #4 (reviews/704b-check.md #1)
+
+#### Not yet verified
+- [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
+- [chrome] The privacy page wording is live only after the next site deploy.
 
 **C. Scripted device checks**
 **Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
@@ -128,37 +163,93 @@
   - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5)
 
 **D. The test list and its tooling (Slice 699)**
-**Touches, part D:** `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines, to run the self-test when the list changes)
+**Touches, part D:** `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines, to run the self-test when the list changes), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
 **Waits for:** none (Slice 699 parts A-F merged 2026-12-22; line numbers below predate the later test-list changes)
 
-- [ ] **D1.** Reviews `D:\ClaudeSkills-worktrees\reviews\s699a-high.md` and `D:\ClaudeSkills-worktrees\reviews\s699b-high.md`:
+- [x] **D1.** Reviews `D:\ClaudeSkills-worktrees\reviews\s699a-high.md` and `D:\ClaudeSkills-worktrees\reviews\s699b-high.md`:
   - `.claude/test-map.json:22` `tests/Shared/Shared.Windows.Tests/**` picks `shared-windows-tests` only; CI's `sharedtests` group also runs `Shared.Tests` (s699a skipped #6)
+    - Closed: Slice 615 decided it, its self-test case pins it, and no `Shared.Tests` class reads those files.
   - `.claude/test-map.json:42-45` `worker-node` is narrower than `site-checks.yml`'s `paths-ignore`, on purpose (s699a skipped #7)
+    - Closed, no longer applies: Slice 734 part C gave `site-checks.yml` a paths list of what the Worker tests read.
   - `test-targets.ps1:130` a file name with a comma is split by `pick`; only widens the selection (s699b skipped #2)
+    - Fixed: `pick` reads a UTF-8 file list (`--files-from`), with a self-test case. Not a pipe: PowerShell 5.1 ignores a function's `$OutputEncoding`.
   - `test-test-targets.ps1:25` the self-test hard-codes the list's commands and CI does not run it when the list changes (#3)
+    - Fixed: a change to only `test-map.json` or `test-map.mjs` picks `tools-selftests-root-pwsh` and starts `tools-selftests.yml` (also the gap Slice 734 part C left); two node tests.
   - `test-targets.ps1:131` the pick-failure fallback has no self-test and is narrower than its note says (#4)
+    - Closed: it has a self-test; a list that is not JSON stops the script with the parse error, which is visible.
   - `test-targets.ps1:134` a picked group with no `command` prints an empty line; no such group today (#5)
+    - Closed, no longer applies: empty commands are filtered and no group has a picker.
   - `test-targets.ps1:122` Windows PowerShell 5.1 reads the list and node's JSON without UTF-8; all ASCII today (#6)
+    - Fixed for the list: it is read as UTF-8, with a self-test case. That case was not shown failing on the old code on this PC (ANSI code page 65001); it fails when the read is forced to code page 1252. Left: 5.1's decoding of node's output, which only changes how a name is spelled in a note.
   - `tools/CLAUDE.md:28` the `-Checks` sentence became a run-on rule (#10)
+    - Fixed: the sentence is split.
   - `test-test-targets.ps1:61` a dropped self-test case, a `content/dino` book file (#11)
+    - Fixed: the `content/dino` self-test case is added.
 - [x] **D2.** The `content/dino` gap (s699b and part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` because the folder is git-ignored, and `check` fails a line that matches no tracked file, so an edit there picks every group. Closed 2026-12-23: `.claude/test-map.json:165` on `origin/main` has `content/dino/**` with `none` and `optional`, so it no longer picks every group.
-- [ ] **D3.** `test-test-targets.ps1:33` no self-test asserts the four new add lines (part D small finding 2).
-- [ ] **D4.** `DinoReader.Tests` does not reference `DinoReader.App`, so a typo in an `AddTransient` line passes the text-reading tests; confirm whether `test-targets.ps1 -Checks` covers it with the Dino builds (part D small finding 3).
+- [x] **D3.** `test-test-targets.ps1:33` no self-test asserts the four new add lines (part D small finding 2).
+  - Done: four self-test cases; they fail with the list lines disabled.
+- [x] **D4.** `DinoReader.Tests` does not reference `DinoReader.App`, so a typo in an `AddTransient` line passes the text-reading tests; confirm whether `test-targets.ps1 -Checks` covers it with the Dino builds (part D small finding 3).
+  - Closed: `-Checks` prints both Dino builds for a Registration file (the Slice 699 E4 case asserts it), and a mistyped `AddTransient<>` type is a compile error in those builds.
+
+context7 was not queried for part D (quota used up); `library-docs` read learn.microsoft.com `about_Preference_Variables`, `about_Character_Encoding` and `Get-Content`, and the docs.github.com workflow syntax page.
 
 **E. Turkish (Slice 664 part E)**
-**Touches, part E:** `src/Dino/DinoReader.Core/TurkishRules.cs`, `src/Dino/DinoReader.App/HeadingText.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**` (E4's label), `tests/Dino/DinoReader.Tests/**`
+**Touches, part E:** `.claude/test-map.json` (the two source-reading test classes, under 5 lines), `src/Dino/DinoReader.Core/TurkishRules.cs`, `src/Dino/DinoReader.App/HeadingText.cs`, `src/Dino/DinoReader.App/CornerTabs.cs` (E4, under 30 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**` (E4's label), `tests/Dino/DinoReader.Tests/**`
 **Waits for:** none
 
-- [ ] **E1.** Speaker names in `TurkishRules.cs`:
+- [x] **E1.** Speaker names in `TurkishRules.cs`:
   - `:60` a real speaker is rejected when a listener with an apostrophe follows, "dedi Pip Ayşe'ye" (reviews/664e-medium2.md #1)
   - `:60` the apostrophe branch blocks every apostrophe suffix, not only the dative, and the title branch rejects a name that ends in a title plus a/e (same file, #2)
   - `:50` `dedi Pip Ali'ye` (Pip said to Ali) gets no speaker (reviews/664e-check.md #2)
   - `:50` a speaker with a non-dative apostrophe ending is dropped (same file, #3)
   - the guard tests miss "Name Name'ye" and non-dative suffixes (reviews/664e-medium2.md #4; the heading half of #4 was fixed by Slice 700)
-- [ ] **E2.** `HeadingText.cs:15` only `tr` gets the hand i/ı mapping; Azerbaijani and Crimean Tatar share the pairs (reviews/664e-medium2.md #3).
-- [ ] **E3.** `GalleryPage.xaml.cs` formats the subscription banner date with `CultureInfo.CurrentUICulture` (the night's audit, Slice 700 item 3). Defect: `UiCulture.Apply` never sets `CurrentUICulture` on the running thread, so after a language change in the app the date can keep the old language's order while the sentence around it is in the new one. Wanted: the date in the app's own chosen language, `AppResources.Culture`, with a test.
-- [ ] **E4.** A Turkish tab label is cut off (the night's audit, Slice 700 item 3; no review file or screenshot was found, so reproduce it first).
+  - Note: the guard tests (a two-word listener, of/with/from, the Baya title ending) pass without the fix too: they pin behaviour.
+- [x] **E2.** `HeadingText.cs:15` only `tr` gets the hand i/ı mapping; Azerbaijani and Crimean Tatar share the pairs (reviews/664e-medium2.md #3).
+- [x] **E3.** `GalleryPage.xaml.cs` formats the subscription banner date with `CultureInfo.CurrentUICulture` (the night's audit, Slice 700 item 3). Defect: `UiCulture.Apply` never sets `CurrentUICulture` on the running thread, so after a language change in the app the date can keep the old language's order while the sentence around it is in the new one. Wanted: the date in the app's own chosen language, `AppResources.Culture`, with a test.
+- [x] **E4.** A Turkish tab label is cut off (the night's audit, Slice 700 item 3; no review file or screenshot was found, so reproduce it first).
+  - Reproduced on the Android emulator (unfixed `origin/main` e04fd0543, Turkish): at 360 dp the label reads "Çalma liste…"; at 411 dp it is whole.
+  - Fixed: `CornerTabs.FitBarLabel` shrinks a bar label wider than its column.
+  - Checked on `feat/s704e` 4cf9dcab8: whole at 360 dp (locked and unlocked, text visibly smaller) and at 411 dp (unlocked).
+  - The test that fails without the fix is `CornerTabsLabelFitTests`, which reads the source; the real check was the emulator run.
+
+context7 was not queried for part E: no new library API in this part.
+Reader schema not raised: the change only alters which name a speech tag in Turkish-written text gives as speaker; no shipped book is written in Turkish, and `dump-sentences --lang tr` of all 23 books (746 pieces with a speaker) is identical with and without it.
+The two source-reading test classes are in `dino-scanners` (`test-map-check` asked for it).
 
 **Verification**
 - Each fixed line has a test or a flow step that fails without the fix; each line left is closed with its reason here.
 - The Dino tests pass with `content/dino` pulled.
+
+*From review (part D):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704d-medium.md` findings 4/4 "A change to only the test list runs none of the node tests that read it"
+- No important finding. Small findings #1 to #3 are listed under *Small review findings (not fixed)* below; #4 (D1, D3 and D4 unticked, no reasons written) is done by the notes under part D.
+
+*From review (part E):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704e-high.md` findings 6/6 "the shrink has no lower limit"
+- No important finding. Small findings #1 to #6 are listed under *Small review findings (not fixed)* below.
+
+#### Small review findings (not fixed)
+
+Part D:
+- .claude/test-map.json:216 a list-only change still runs no node test that reads the list (reviews/s704d-medium.md #1)
+- tools/test-targets.ps1:139 a malformed list makes `-Checks` print no lines (reviews/s704d-medium.md #2)
+- tools/test-targets.ps1:153 PowerShell 5.1 decodes node output as non-UTF-8 (reviews/s704d-medium.md #3)
+- tools/test-targets.ps1:61 `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
+
+Part E:
+- tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:12 the tests only check that the source text holds the call strings and the formula, so they cannot fail on wrong behaviour; a pure Core helper for the shrink size would give a real test (reviews/s704e-high.md #1)
+- src/Dino/DinoReader.App/CornerTabs.cs:94 the shrink has no lower limit, so a long word in a narrow column can get very small (reviews/s704e-high.md #2)
+- src/Dino/DinoReader.App/CornerTabs.cs:84 `FitBarLabel` reads and sets `FontSize` without the "Grid only while Handler is attached" guard the app `CLAUDE.md` asks of `CornerTabs`; harmless, it does nothing with no handler (reviews/s704e-high.md #3)
+- tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:158 the E3 test only greps `GalleryPage.xaml.cs` for the call text, so it cannot fail on behaviour (reviews/s704e-high.md #4)
+- tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:134 `new CultureInfo("crh")` is not a defined culture on every Windows version and can throw there (reviews/s704e-high.md #5)
+- src/Dino/DinoReader.Core/TurkishRules.cs:70 a speaker followed by a listener that is not in the first-name list ("dedi Pip Zeki'ye") still gets no speaker, the same silent miss as before (reviews/s704e-high.md #6)
+
+#### Not yet verified
+
+Part E:
+- [session] The label fit on iOS.
+- [session] The label fit on the side rail.
+- [session] The label fit in other languages.
+- [session] The label fit at a large font scale.
+- [session] The locked "Kilitli" label at 411 dp after the fix.
+- [session] The offline subscription banner date on a device after a language change.

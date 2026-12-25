@@ -33,7 +33,7 @@ $desktopOpenBook = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps
 $desktopPageTurn = 'pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-page-turn'
 $dinoContent = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests"'   # Slice 697 / 699 part C: a book pin (content.lock) runs only this
 # Slice 699 part E: the area groups' commands are long class lists, so they are read from the list by name.
-$testList = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') | ConvertFrom-Json
+$testList = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') | ConvertFrom-Json
 function Get-GroupCommand([string]$Group) { return $testList.groups.$Group.command }
 # The self-tests run as one group per folder (the emulator folder as five, the phone folder as two) and shell, because one group passed the 10-minute cap; in the order pick prints them.
 $selftestFolders = @('desktop-vm', 'emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'root', 'scan')
@@ -81,6 +81,9 @@ Assert-NoRtst 'the shared fake files' @('tests/Shared/Shared.Tests/TestFakes.cs'
 Assert-NoRtst 'an unreadable change' @('*')
 Assert-NoRtst 'an unknown file (every group runs)' @('weird/never-listed.bin')
 Assert-Lines 'Dino.Core reaches the Dino and shared tests (the repo-wide guards scan it) and the Dino builds only' @('src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests1, $dinoTests2, $dinoTests3, $sharedDino, $sharedWinTests)
+foreach ($core in 'PlaybackSteps', 'HighlightMarks', 'StorySegmenter', 'SegmentSlicer') {
+    Assert-Lines "Slice 704 D3: $core.cs adds the two desktop checks to what every DinoReader.Core file runs" @("src/Dino/DinoReader.Core/$core.cs") @($dinoAndroid, $dinoWindows, $desktopOpenBook, $desktopPageTurn, $dinoTests1, $dinoTests2, $dinoTests3, $sharedDino, $sharedWinTests)
+}
 $purchases = 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs'
 Assert-Lines 'Slice 699 E3: a store file runs the store, scanner and Shared source guard classes, not a whole test project' @($purchases) @($dinoAndroid, $dinoScanners, $dinoStore, $sharedGuards)
 foreach ($startup in 'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs', 'src/Dino/DinoReader.App/MauiProgram.cs') {
@@ -96,6 +99,7 @@ Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVer
 Assert-Lines 'a Shared.Tests file runs the shared tests with no build' @('tests/Shared/Shared.Tests/A.cs') @($sharedDebug, $sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only shared tests, with no build' @('tests/Shared/Shared.Windows.Tests/A.cs') @($sharedWinTests)
 Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests1, $dinoTests2, $dinoTests3)
+Assert-Lines 'Slice 704 D1: a file name with a comma is one file, not an unknown half that names every group' @('tests/Dino/DinoReader.Tests/Last, first.cs') @($dinoTests1, $dinoTests2, $dinoTests3)
 Assert-Lines 'Slice 616: an RTST test file prints nothing to run (RTST is dropped)' @('tests/Rtst/ReadTheStupidText.Tests/A.cs') @()
 Assert-Lines 'test tooling alone names no build line and runs the self-tests that load it' @('tools/lease-common.ps1') (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'scan'))
 Assert-Lines 'Slice 726: a Windows check script runs the self-tests that read it, not the emulator or phone ones' @('tools/desktop-vm/checks/dino-store.ps1') (Get-SelftestCommands @('desktop-vm', 'root', 'scan'))
@@ -120,6 +124,7 @@ Assert-Lines 'Slice 635 item 65: PRIVACY.md names the public-name check' @('PRIV
 Assert-Lines 'Slice 635 item 65: the Alexa skill package names the public-name check' @('alexa/skill-package/skill.json') @($publicName)
 Assert-Lines 'Slice 635 item 65: a slice file names the public-name check' @('docs/plan/slices/635-feedback-loop-2026-12-12-0955-leftovers.md') @($publicName)
 Assert-Lines 'Slice 675 part D: a new pin (content.lock) names only the orphan-clip test (Slice 697) and the public-name check, never the full Dino suite' @('content.lock') @($dinoContent, $publicName)
+Assert-Lines 'Slice 704 D1: a book file (content/dino, git-ignored) reaches no test group, only the public-name check' @('content/dino/some-book/book.json') @($publicName)
 Assert-Lines 'Slice 635 item 65: a Worker source file names the Worker tests and the public-name check' @('worker/sonos.ts') @($workerNode, $publicName)
 Assert-Lines 'Slice 635 item 65: the check itself names the tool tests and the public-name check' @('tools/dino/check-public-name.mjs') @($toolsNode, $publicName)
 Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') (@($dinoFlowSelftests) + $selfTests + @($publicName))
@@ -133,7 +138,7 @@ Assert-Lines 'Slice 699: a docs-only change names no test' @('docs/notes/x.txt')
 $unknownNote = (& $script -Checks -Files @('weird/never-listed.bin') 6>&1 | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object { "$_" }) -join "`n"
 if ($unknownNote -notmatch 'UNKNOWN files.*weird/never-listed\.bin') { $failed++; Write-Host "FAIL: the unknown-file note is missing; got: $unknownNote" }
 
-# Review finding 1: a change set too long for one command line (600 paths of about 100 characters) is sent to pick in batches and still gives the right lines.
+# Review finding 1: a change set too long for one command line (600 paths of about 100 characters) still gives the right lines (pick reads the paths from a file).
 $bigDino = 1..300 | ForEach-Object { 'tests/Dino/DinoReader.Tests/' + ('Long' * 15) + "$_.cs" }
 $bigShared = 1..300 | ForEach-Object { 'tests/Shared/Shared.Windows.Tests/' + ('Long' * 15) + "$_.cs" }
 Assert-Lines 'Slice 699 review 1: a 600-path change set (over one command line) picks the Dino and Windows-only shared tests' (@($bigDino) + @($bigShared)) @($dinoTests1, $dinoTests2, $dinoTests3, $sharedWinTests)
@@ -151,6 +156,11 @@ try {
     if (($failLines -join "`n") -ne ($allGroups -join "`n")) { $failed++; Write-Host "FAIL: a failing pick should print every group; got: $($failLines -join ' | ')" }
     $failNote = (& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>&1 | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object { "$_" }) -join "`n"
     if ($failNote -notmatch 'test-map\.mjs pick failed.*every test group runs') { $failed++; Write-Host "FAIL: the pick-failure note is missing; got: $failNote" }
+    # Slice 704 D1: the list is UTF-8 without a BOM, which Windows PowerShell 5.1 reads as ANSI unless told; the character is built here so this file stays ASCII.
+    $accented = 'node caf' + [char]0x00E9 + '.mjs'
+    [System.IO.File]::WriteAllText((Join-Path $fixtureClaude 'test-map.json'), '{ "groups": { "accented": { "command": "' + $accented + '" } } }')
+    $accentedLines = (& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>$null | ForEach-Object { "$_" }) -join "`n"
+    if (-not $accentedLines.Contains($accented)) { $failed++; Write-Host "FAIL: a command with a non-ASCII character is not printed as the list has it; got: $accentedLines" }
 } finally {
     Remove-Item -LiteralPath (Join-Path $fixtureScripts 'test-map.mjs'), (Join-Path $fixtureScripts 'ship-targets.mjs'), (Join-Path $fixtureClaude 'test-map.json') -Force
     Remove-Item -LiteralPath $fixtureScripts, $fixtureClaude, (Join-Path $fixture '.github'), $fixture -Force

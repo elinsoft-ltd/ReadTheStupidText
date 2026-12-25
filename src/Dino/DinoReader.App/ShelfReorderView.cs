@@ -13,6 +13,7 @@ namespace DinoReader;
 internal sealed class ShelfReorderView : Grid
 {
 	private const double HeaderHeight = 44;
+	private const double HeaderPadding = 10; // above and below it in the ink bar
 	private const double TitleSpacing = WindowShapeSeam.ReorderTitleSpacing; // the row gap in Core is computed against this spacing
 	internal const double EdgeBand = 72; // the Debug hook reorder-drag refuses a drop inside it
 	private const double EdgeStep = 36;
@@ -31,6 +32,8 @@ internal sealed class ShelfReorderView : Grid
 	private readonly Label _titleLabel = new();
 	private readonly Label _doneLabel = new();
 	private readonly Label _hint = new();
+	private readonly Grid _hintHost = new() { SafeAreaEdges = SafeAreaEdges.None }; // the layer keeps the insets; full width (SetReach) the hint keeps the sides itself
+	private double _reach; // Slice 714: how far down the bar and the hint reach at least (0: their own height, and the layer keeps every inset)
 	private readonly List<ReorderEntry> _entries = [];
 	private Border _lit = null!;
 	private ShelfOrderGrid _grid;
@@ -74,7 +77,8 @@ internal sealed class ShelfReorderView : Grid
 		_hint.FontSize = 13.5;
 		_hint.TextColor = DinoTokens.Get(DinoTokens.Body);
 		_hint.AutomationId = "ReorderHint";
-		this.Add(_hint, 0, 1);
+		_hintHost.Children.Add(_hint);
+		this.Add(_hintHost, 0, 1);
 		var drop = new DropGestureRecognizer { AllowDrop = true };
 		drop.DragOver += OnDragOver;
 		drop.Drop += (_, _) => ApplyDragOutcome(_drag.Drop(Environment.TickCount64));
@@ -101,9 +105,35 @@ internal sealed class ShelfReorderView : Grid
 		? [.. unbuilt.Select(t => t.Story.Id)] // the covers are not (all) built yet: nothing was moved, the order is the one the mode opened with, never a short list
 		: [.. _entries.OrderBy(e => e.Slot).Select(e => e.Id)];
 
+	/// <summary>
+	/// Slice 714 (the outer Duo): with a <paramref name="reach"/> above 0 the grid runs the window's full width and starts at least that far down, below the clock and the camera ring, while Cancel, Done and the hint keep clear
+	/// of the system's right column. 0: the whole layer keeps clear of every inset, as on every other device.
+	/// </summary>
+	public void SetReach(double reach)
+	{
+		if (_reach == reach)
+		{
+			return;
+		}
+
+		_reach = reach;
+		bool full = reach > 0;
+		SafeAreaEdges = full ? new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container) : SafeAreaEdges.Container; // the bar is a Layout, so its own default (Container) then keeps Cancel and Done clear
+		_hintHost.SafeAreaEdges = full ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None) : SafeAreaEdges.None;
+		_hintHost.MinimumHeightRequest = full ? Math.Max(0, reach - HeaderHeight - (2 * HeaderPadding)) : -1;
+		if (full)
+		{
+			_scroll.SafeAreaEdges = SafeAreaEdges.None; // a ScrollView's own default would take the side inset off its content again
+		}
+		else
+		{
+			_scroll.ClearValue(ScrollView.SafeAreaEdgesProperty);
+		}
+	}
+
 	private Grid Header()
 	{
-		var bar = new Grid { BackgroundColor = DinoTokens.Get(DinoTokens.Ink), Padding = new Thickness(8, 10), ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
+		var bar = new Grid { BackgroundColor = DinoTokens.Get(DinoTokens.Ink), Padding = new Thickness(8, HeaderPadding), ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		_cancelLabel.FontSize = 15;
 		_cancelLabel.FontAttributes = FontAttributes.Bold;
 		_cancelLabel.TextColor = Colors.White;

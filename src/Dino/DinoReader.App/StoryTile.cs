@@ -61,7 +61,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string RtlCoverFont => DinoFonts.Persian;
 
 	/// <summary>The font of the title under the cover (Slice 323): Vazirmatn for a Farsi or Arabic title, as on the reading page, else the UI font of the screens. It follows the title's own direction, not the app language.
-	/// The label's direction follows its own text through <c>TextFlowHandlers</c>.</summary>
+	/// The label's direction follows its own text through <c>TextFlowConverter</c>, so a right-to-left title sits at the right edge of its tile (Slice 698 A3).</summary>
 	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
 
 	/// <summary>The font of a left-to-right generated cover's title: Andika Bold, or the bundled Noto for Korean and Hindi (Slice 664 D1, G1).</summary>

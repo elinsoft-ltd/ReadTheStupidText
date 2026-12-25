@@ -407,6 +407,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		DinoFallbacks.Report(FallbackArea.Library, FallbackUsage.ShelfRebuildReasonOf(ex)); // Slice 325: the shelf keeps what it showed and is rebuilt on the next request; the same for every merged requester
 	}
 
+	// Slice 698 A4: the story language changed elsewhere (the shop): the button and the tile titles follow, on the UI thread.
+	private void OnStoryPickChanged(string language) => MainThread.BeginInvokeOnMainThread(() =>
+	{
+		ApplyLanguageButton();
+		_ = BackgroundWork.Run(FallbackArea.Library, RequestShelfCheckAsync, FallbackReason.ShelfRebuildOther);
+	});
+
 	// A trigger nobody waits for. RequestShelfRefresh never faults, so it needs no catch.
 	private async Task RequestShelfCheckAsync() => await RequestShelfRefresh(false);
 
@@ -442,6 +449,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_appeared = true;
 		FoldState.Changed -= OnFoldChanged;
 		FoldState.Changed += OnFoldChanged;
+		StoryLanguages.PickChanged -= OnStoryPickChanged; // Slice 698 A4: a pick made in the shop redraws the shelf
+		StoryLanguages.PickChanged += OnStoryPickChanged;
 		ApplyBarColours(); // first appearance: the colours and bar icons stand before any size is known
 		string? reopenSheetFor = _reopenSheetFor; // taken now: only this appearing (the return from the Record push) may reopen the sheet; any other one clears it
 		_reopenSheetFor = null;
@@ -531,6 +540,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_appeared = false;
 		_reorder.StopFrames(); // Slice 604: the app in the background or a locked phone is no dropped frame
 		FoldState.Changed -= OnFoldChanged;
+		StoryLanguages.PickChanged -= OnStoryPickChanged;
 		SyncTabViews();
 		CancelSheetCount();
 		_mode.PropertyChanged -= OnModeChanged;
@@ -1137,8 +1147,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		bool rail = chrome.IsRail;
 		int columns = ShelfColumns(chrome, grownUp, fold);
-		string key = $"{chrome}|{columns}|{fold}";
-		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns);
+		_fullWidth = FoldLayout.ShelfIsFullWidth(fold, rail, FoldState.FillsDisplay);
+		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
+		_reorder.SetReach(FoldLayout.ShelfHeaderReach(fold, rail, FoldState.FillsDisplay, CornerTab.Books));
+		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns, fold, FoldState.FillsDisplay);
 		if (rail)
 		{
 			_shelfGeometry = _shelfGeometry with { Top = 0 }; // beside a rail the title row (ContentHeader) carries the space above the grid
@@ -1168,7 +1180,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		WindowTrace.Write($"Dino shelf: columns={columns} sideways=False rail={rail} grownUp={grownUp} content={_windowSize.Width:0}x{_windowSize.Height:0}"); // the VM check reads the shelf's shape from this
 #endif
 		ApplyChrome(chrome, grownUp);
-		ApplyTileSizes(chrome, columns);
+		ApplyTileSizes(chrome, columns, fold);
 		ApplyShelfList(columns);
 		LogShape(chrome, columns, grownUp);
 		ApplyBarColours();
@@ -1268,7 +1280,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyBarHeaderRow(rail);
 		PlaceLockOverlay(rail);
 		MoveFlagAndChip(rail);
-		_shelfHeader.Apply(chrome, ShelfTitleRules.SizesOf(chrome), _languageButton.IsVisible);
+		_shelfHeader.Apply(chrome, ShelfTitleRules.HeaderSizesOf(chrome, FoldState.Screen, FoldState.FillsDisplay, ShownTab), _languageButton.IsVisible);
 		ApplyMenu(chrome);
 		if (rail)
 		{
@@ -1297,11 +1309,19 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_shelfHeader.IsVisible = shown;
 		}
 
-		SafeAreaEdges edges = ContentSafeArea(ShelfPageRules.ContentKeepsTopInset(rail, shown));
+		if (!rail)
+		{
+			_shelfHeader.SetSizes(ShelfTitleRules.HeaderSizesOf(_chrome, FoldState.Screen, FoldState.FillsDisplay, ShownTab)); // Slice 714: the closed Duo's Books header is mock F's, its other tabs' the phone's
+		}
+
+		_shelfHeader.SetReach(FoldLayout.ShelfHeaderReach(FoldState.Screen, rail, FoldState.FillsDisplay, ShownTab)); // Slice 714: over the outer Duo's covers the header area reaches below the clock and the camera ring
+		SafeAreaEdges edges = ContentSafeArea(ShelfPageRules.ContentKeepsTopInset(rail, shown), _fullWidth);
 		if (!ContentHost.SafeAreaEdges.Equals(edges))
 		{
 			ContentHost.SafeAreaEdges = edges;
 		}
+
+		ApplyFullWidthEdges();
 
 		if (_storeSubPageShown != StoreSubPageOpen)
 		{
@@ -1311,8 +1331,27 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// The content keeps clear of the notch on its sides; beside a rail it keeps clear of the top too. A bar's covers run under the menu's own safe area.
-	private static SafeAreaEdges ContentSafeArea(bool rail) =>
-		new(SafeAreaRegions.Container, rail ? SafeAreaRegions.Container : SafeAreaRegions.None, SafeAreaRegions.Container, rail ? SafeAreaRegions.Container : SafeAreaRegions.None);
+	private static SafeAreaEdges ContentSafeArea(bool rail, bool fullWidth)
+	{
+		SafeAreaRegions sides = fullWidth ? SafeAreaRegions.None : SafeAreaRegions.Container;
+		SafeAreaRegions ends = rail ? SafeAreaRegions.Container : SafeAreaRegions.None;
+		return new(sides, ends, sides, ends);
+	}
+
+	private bool _fullWidth; // Slice 714: the outer iPhone Duo's covers and menu bar run under the system's right column (FoldLayout.ShelfIsFullWidth)
+
+	// The content no longer keeps the sides clear for its parts then: the covers' banners and the lock's hint (it points at the bar's lock) go edge to edge with them, the Store, Playlists and Settings keep clear themselves
+	// (the host's own sides are then padding inside that, ApplyTabShape), so switching tabs never lays the covers out at another width.
+	private void ApplyFullWidthEdges()
+	{
+		ShelfEdges.Apply(ShelfBanners, _fullWidth);
+		ShelfEdges.Apply(_lockOverlay, _fullWidth);
+		SafeAreaEdges host = _fullWidth ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None) : SafeAreaEdges.None;
+		if (!TabHost.SafeAreaEdges.Equals(host))
+		{
+			TabHost.SafeAreaEdges = host;
+		}
+	}
 
 	// The hint and the message sit over the content (a bar: the row between the header and the menu; a rail: the column right of it).
 	private void PlaceLockOverlay(bool rail)
@@ -1341,7 +1380,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void ApplyMenu(ChromeShape chrome)
 	{
 		CornerSizes sizes = CornerLayout.SizesOf(chrome, _windowSize.Width, FoldState.Screen);
-		_tabs.Apply(chrome.IsRail, sizes);
+		_tabs.Apply(chrome.IsRail, sizes, _fullWidth);
 		_tabs.Selected = ShownTab;
 		_tabs.Locked = !_mode.IsGrownUp;
 		if (chrome.IsRail)
@@ -1405,11 +1444,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	// The cover, its title and the grown-ups' "⋯" dot follow the window's family; they are page resources the tiles bind to, written only when the value really changes.
 	// Slice 418: the covers are the shelf's (mock L1 and L4 draw the same cover locked and unlocked); the title and the menu button come from one Core rule, ShelfTitleRules.TileSizesOf (Slice 714).
-	private void ApplyTileSizes(ChromeShape chrome, int columns)
+	private void ApplyTileSizes(ChromeShape chrome, int columns, FoldScreen fold)
 	{
 		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
-		ShelfSizes s = ShelfTitleRules.SizesOf(chrome);
-		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns);
+		ShelfSizes s = ShelfTitleRules.SizesOf(chrome, fold, FoldState.FillsDisplay);
+		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns, fold, FoldState.FillsDisplay);
 		SetResourceIfChanged(TileCoverRadiusKey, new CornerRadius(s.CoverRadius));
 		SetResourceIfChanged(TileTitleSizeKey, _tileSizes.TitleSize);
 		SetResourceIfChanged(TileTitleLinesKey, _tileSizes.TitleLines);
@@ -1471,6 +1510,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			StoryList.Margin = margin;
 		}
 
+		ShelfEdges.Apply(ShelfBanners, _fullWidth); // a banner built after the last layout pass
 		ShelfBanners.Margin = new Thickness(geometry.Left, BannerTop, geometry.Right, BannerBottom); // Slice 398 (mock SB6: 12 above, 8 below): the banners sit on the list's own sides
 	}
 
@@ -2225,7 +2265,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (locksOn is { } lockDate)
 		{
 			OfflineBannerTitle.Text = AppResources.Sub_OfflineTitle;
-			OfflineBannerBody.Text = AppResources.Format(AppResources.Sub_OfflineBody, SubscriptionAccess.FormatLockDate(lockDate, System.Globalization.CultureInfo.CurrentUICulture));
+			OfflineBannerBody.Text = AppResources.Format(AppResources.Sub_OfflineBody, SubscriptionAccess.FormatLockDate(lockDate, AppResources.Culture));
 		}
 
 #if DEBUG
@@ -2729,9 +2769,16 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyBarHeaderRow(_chrome.IsRail);
 		double top = CornerLayout.TabHostTop(_chrome, _mode.Tab, subPage, sizes.Content.Top);
 		Thickness margin = new(CornerLayout.TabHostSide(_chrome, _mode.Tab, sizes.Content.Left), top, CornerLayout.TabHostSide(_chrome, _mode.Tab, sizes.Content.Right), 0); // Slice 648 D: the Store keeps its own 18 under a bar, not the host's margin on top of it
+		Thickness inside = _fullWidth ? new Thickness(margin.Left, 0, margin.Right, 0) : new Thickness(0); // Slice 714: the host keeps the system's right column clear itself then, and its sides come after it
+		margin = _fullWidth ? new Thickness(0, top, 0, 0) : margin;
 		if (TabHost.Margin != margin)
 		{
 			TabHost.Margin = margin; // a set of the same value still lays the host out again
+		}
+
+		if (TabHost.Padding != inside)
+		{
+			TabHost.Padding = inside;
 		}
 
 		_store?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth), _windowSize.Width, _windowSize.Height); // Slice 648 F2: the store follows the window's shape (phone, tablet)
@@ -2748,10 +2795,34 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		MainThreadSpans.AfterLayout(nameof(ApplyTabShape), this); // Slice 606 part 2, Debug: the platform layout that follows (b: 771 ms after this returned)
 #if DEBUG
 		NoteTabSettled();
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(InsetsLogDelayMilliseconds), LogInsets);
 #endif
 	}
 
 #if DEBUG
+	private const int InsetsLogDelayMilliseconds = 500; // the platform's layout pass that follows a shape has run by then
+	private string? _insetsLine;
+
+	// Slice 714: the window's real safe area, the fold screen and where the covers lie, once per change, so a simulator run's log proves the measured right column (84 pt) and that the covers start below the ring.
+	private void LogInsets()
+	{
+		string insets = "n/a";
+#if IOS
+		if ((Handler?.PlatformView as UIKit.UIView)?.Window?.SafeAreaInsets is { } safe)
+		{
+			insets = $"{safe.Left:0.#},{safe.Top:0.#},{safe.Right:0.#},{safe.Bottom:0.#}";
+		}
+#endif
+		FoldScreen fold = FoldState.Screen;
+		Microsoft.Maui.Devices.DisplayInfo display = Microsoft.Maui.Devices.DeviceDisplay.Current.MainDisplayInfo;
+		string line = $"[Fold] insets l,t,r,b={insets} device={fold.Device} inner={fold.IsInner} window={_windowSize.Width:0.#}x{_windowSize.Height:0.#} screen={display.Width / display.Density:0.#}x{display.Height / display.Density:0.#} fillsDisplay={FoldState.FillsDisplay} fullWidth={_fullWidth}header={_shelfHeader.Height:0.#} list={StoryList.Width:0.#}x{StoryList.Height:0.#} bar={_tabs.Width:0.#}";
+		if (line != _insetsLine)
+		{
+			_insetsLine = line;
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line);
+		}
+	}
+
 	private string? _settledWatch; // the tab and chrome whose "[Layout] tab settled" line is already waited for
 
 	// Slice 690 item 3: once per tab and chrome, "[Layout] tab settled tab=<tab> chrome=<bar|rail>" is written when no layout event came for a whole check after the tab was drawn. A page that keeps laying out

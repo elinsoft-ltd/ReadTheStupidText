@@ -17,6 +17,5 @@
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>今</value></data>
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>新しい本：「{0}」がストアに登場しました。</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>あかいめんどりさん</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>通知をオンにしています</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>新しい本</value></data>
 </root>

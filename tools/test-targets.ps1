@@ -117,9 +117,12 @@ $buildCommands = [ordered]@{
     'dino-windows' = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-windows10.0.19041.0 -p:IncludeAndroid=false -p:Platform=x64'
 }
 
+# The list is UTF-8 without a BOM; Windows PowerShell 5.1 reads such a file as ANSI unless told (Slice 704 part D).
+function Read-TestList { return Get-Content -Raw -Encoding UTF8 -LiteralPath $testMapList | ConvertFrom-Json }
+
 # Every group's command, in the list's own order: what this script prints for an unknown file or a failed pick (everything except a `manual` group, a check that needs a PC run, Slice 699 part C). `test-map.mjs run` itself stops on an unknown file.
 function Get-AllTestCommands {
-    $list = Get-Content -Raw -LiteralPath $testMapList | ConvertFrom-Json
+    $list = Read-TestList
     return @($list.groups.PSObject.Properties | Where-Object { $_.Value.command -and -not $_.Value.manual } | ForEach-Object { $_.Value.command })
 }
 
@@ -127,10 +130,10 @@ function Get-AllTestCommands {
 function Get-FastCheckTests([string[]]$Changed) {
     if ($Changed -contains $unknown) { return @{ Commands = @(Get-AllTestCommands); Note = 'the changed files could not be read, so every test group runs.' } }
     if ($Changed.Count -eq 0) { return @{ Commands = @(); Note = $null } }
-    # Any failure (node missing, pick exits non-zero, the command line too long, bad JSON) must mean "test more": $ErrorActionPreference = 'Stop' makes a native failure throw, so it is caught here.
+    # Any failure (node missing, pick exits non-zero, bad JSON) must mean "test more": $ErrorActionPreference = 'Stop' makes a native failure throw, so it is caught here.
     try {
         $picked = Invoke-Pick $Changed
-        $list = Get-Content -Raw -LiteralPath $testMapList | ConvertFrom-Json
+        $list = Read-TestList
         $commands = @($picked.Groups | ForEach-Object { $list.groups.($_).command } | Where-Object { $_ })
     } catch {
         return @{ Commands = @(Get-AllTestCommands); Note = "test-map.mjs pick failed ($($_.Exception.Message)), so every test group runs." }
@@ -141,29 +144,19 @@ function Get-FastCheckTests([string[]]$Changed) {
     return @{ Commands = $commands; Note = $null }
 }
 
-# `pick` takes the files as one --files argument, and a Windows command line holds about 32K characters: send the files in batches
-# under $pickBatchChars and join the answers (the groups of every batch, the unknown files of every batch). Returns @{ Groups; Unknown }.
-$pickBatchChars = 6000
+# `pick` reads the files from a UTF-8 file, one a line: a comma in a name would split a --files argument, and a long change set passes the length of a Windows command line.
+# Not a pipe: Windows PowerShell 5.1 takes only the global $OutputEncoding for one, so a non-ASCII name would arrive as `?` (Slice 704 part D). Returns @{ Groups; Unknown }.
 function Invoke-Pick([string[]]$Changed) {
-    $batches = New-Object System.Collections.Generic.List[string]
-    $current = New-Object System.Collections.Generic.List[string]
-    $size = 0
-    foreach ($file in $Changed) {
-        if ($current.Count -gt 0 -and $size + $file.Length + 1 -gt $pickBatchChars) { $batches.Add($current -join ','); $current.Clear(); $size = 0 }
-        $current.Add($file); $size += $file.Length + 1
-    }
-    $batches.Add($current -join ',')
-    $groups = @(); $unknown = @()
-    foreach ($batch in $batches) {
-        $json = & node $testMapScript pick --json --root $repoRoot --files $batch
+    $fileList = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllLines($fileList, $Changed)
+        $json = & node $testMapScript pick --json --root $repoRoot --files-from $fileList
         $pickExit = $LASTEXITCODE
-        $result = if ($json) { ($json | Out-String) | ConvertFrom-Json }
-        # Exit 1 with files under `unknown` is an answer: those files have no line. Any other non-zero exit is a failed pick.
-        if ($pickExit -ne 0 -and -not ($pickExit -eq 1 -and $result.unknown)) { throw "exit code $pickExit" }
-        $groups += @($result.groups | ForEach-Object { $_.group })
-        $unknown += @($result.unknown)
-    }
-    return @{ Groups = @($groups | Select-Object -Unique | Sort-Object); Unknown = @($unknown | Select-Object -Unique) }
+    } finally { Remove-Item -LiteralPath $fileList -Force }
+    $result = if ($json) { ($json | Out-String) | ConvertFrom-Json }
+    # Exit 1 with files under `unknown` is an answer: those files have no line. Any other non-zero exit is a failed pick.
+    if ($pickExit -ne 0 -and -not ($pickExit -eq 1 -and $result.unknown)) { throw "exit code $pickExit" }
+    return @{ Groups = @($result.groups | ForEach-Object { $_.group } | Sort-Object -Unique); Unknown = @($result.unknown | Where-Object { $_ }) }
 }
 
 function Get-FastCheckBuilds([string[]]$Changed) {

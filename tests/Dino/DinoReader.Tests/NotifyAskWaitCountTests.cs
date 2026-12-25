@@ -1,28 +1,30 @@
 namespace DinoReader.Tests;
 
 /// <summary>
-/// Slice 629: only a Yes on the notification ask page waits, so a counted wait there would be a second count for the same answer, on top of <c>notify_ask</c> (Slice 692), and would tell a Yes from "Not now" a second way.
-/// The wait controller is MAUI code no test can load, so the sources are read.
+/// Slice 709: a Yes on the notification ask page waits only for the phone's own permission pop-up, so the page has no wait overlay and no counted wait; the answer is counted once, as <c>notify_ask</c> (Slice 692).
+/// The page is MAUI code no test can load, so the source is read.
 /// </summary>
 public class NotifyAskWaitCountTests
 {
     [Fact]
-    public void The_ask_page_waits_without_being_counted()
+    public void The_ask_page_has_no_wait_overlay()
     {
-        string page = Source("Dino", "DinoReader.App", "OnboardingNotifyPage.cs");
+        string page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "OnboardingNotifyPage.cs"));
 
-        Assert.Contains("new WaitController(_waitOverlay, counted: false)", page);
+        Assert.DoesNotContain("WaitController", page);
+        Assert.DoesNotContain("WaitOverlay", page);
+        Assert.DoesNotContain("ActivityIndicator", page);
     }
 
     [Fact]
-    public void An_uncounted_wait_raises_no_Finished()
+    public void The_waiting_text_is_gone_in_every_language()
     {
-        string controller = Source("Shared", "Sirous.Reading.Mobile.Shared", "Waiting", "WaitController.cs");
+        string strings = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features");
+        string[] files = Directory.GetFiles(strings, "NewBooksPush*.resx");
 
-        Assert.Contains("if (_counted && shown is { } duration)", controller);
+        Assert.NotEmpty(files);
+        Assert.DoesNotContain(files, file => File.ReadAllText(file).Contains("NewBooksPush_Waiting", StringComparison.Ordinal));
     }
-
-    private static string Source(params string[] parts) => File.ReadAllText(Path.Combine([RepoRoot(), "src", .. parts]));
 
     private static string RepoRoot()
     {

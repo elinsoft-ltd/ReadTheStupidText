@@ -39,7 +39,22 @@ public static class StoryLanguages
 	/// <summary>The language the child picked (remembered across books and restarts), the app language when none or when it left the set.</summary>
 	public static string Pick() => Current().Reading(Preferences.Default.Get(PickKey, (string?)null));
 
-	public static void SetPick(string language) => Preferences.Default.Set(PickKey, UiLanguage.Resolve(language));
+	/// <summary>Slice 698 A4: raised after <see cref="SetPick"/> really changed the stored pick, with the new language. Subscribers (the shop pages, the shelf) must unsubscribe when they go and redraw on the UI thread.</summary>
+	public static event Action<string>? PickChanged;
+
+	public static void SetPick(string language)
+	{
+		string before = Pick();
+		Preferences.Default.Set(PickKey, UiLanguage.Resolve(language));
+		string after = Pick();
+		if (!string.Equals(before, after, StringComparison.Ordinal))
+		{
+			PickChanged?.Invoke(after);
+		}
+	}
+
+	/// <summary>Slice 698: the language the shop's book content (titles, credits, the about text) is in: the story language, the app language when there is none. App text never uses it.</summary>
+	public static string ShopContentLanguage() => ShopStoryLanguage.ContentLanguage(Pick(), LanguageChoice.Current());
 
 	/// <summary>The country code whose flag stands for <paramref name="language"/> (one fixed flag per language, kept in the strings file so it can change); empty when none.</summary>
 	public static string FlagOf(string language)

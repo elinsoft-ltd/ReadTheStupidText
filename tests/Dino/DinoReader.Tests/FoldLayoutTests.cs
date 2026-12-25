@@ -229,6 +229,60 @@ public class FoldLayoutTests
         Assert.Equal(CornerLayout.SizesOf(shape), CornerLayout.SizesOf(shape, w, FoldScreen.None));
     }
 
+    // Slice 714 decisions 5 and 6: only the closed Duo's covers run full width, and only its Books tab gets the tall header area.
+    [Fact]
+    public void The_outer_Duos_covers_start_below_the_clock_and_the_camera_ring()
+    {
+        const double ringBottom = 151; // measured, see FoldLayout.OuterDuoHeaderReach
+
+        Assert.True(FoldLayout.ShelfIsFullWidth(DuoOuter, rail: false, fillsDisplay: true));
+        Assert.Equal(160, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, fillsDisplay: true, CornerTab.Books));
+        Assert.True(FoldLayout.OuterDuoHeaderReach > ringBottom);
+    }
+
+    // Slice 714: the closed screen is measured (466 x 678); the inner one is the simulator's 2853 x 2007 px at 3x.
+    [Theory]
+    [InlineData(466, 678, 466, 678, true)] // the whole closed screen
+    [InlineData(465.7, 678, 466, 678, true)] // rounding
+    [InlineData(475, 669, 951, 669, false)] // a Split View half of the inner screen: wider than the closed screen
+    [InlineData(433.5, 669, 951, 669, false)]
+    public void A_window_fills_its_display_only_when_both_sides_match(double w, double h, double displayWidth, double displayHeight, bool fills)
+    {
+        Assert.Equal(fills, FoldLayout.FillsDisplay(w, h, displayWidth, displayHeight));
+    }
+
+    [Fact] // Slice 714: iOS reports a Split View half of the inner Duo as the outer screen, so the display decides
+    public void A_split_view_half_of_the_inner_Duo_does_not_go_full_width()
+    {
+        FoldScreen half = FoldLayout.IosScreenOf(475, 669);
+        bool fills = FoldLayout.FillsDisplay(475, 669, 951, 669);
+
+        Assert.Equal(DuoOuter, half);
+        Assert.False(FoldLayout.ShelfIsFullWidth(half, rail: false, fills));
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(half, rail: false, fills, CornerTab.Books));
+    }
+
+    [Theory]
+    [InlineData(CornerTab.Playlists)]
+    [InlineData(CornerTab.Store)]
+    [InlineData(CornerTab.Settings)]
+    public void The_outer_Duos_other_tabs_keep_the_headers_own_height(CornerTab tab) =>
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, fillsDisplay: true, tab));
+
+    [Theory]
+    [MemberData(nameof(NotTheOuterDuo))]
+    public void No_other_screen_goes_full_width(FoldScreen screen, bool rail)
+    {
+        Assert.False(FoldLayout.ShelfIsFullWidth(screen, rail, fillsDisplay: true));
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(screen, rail, fillsDisplay: true, CornerTab.Books));
+    }
+
+    public static TheoryData<FoldScreen, bool> NotTheOuterDuo() => new()
+    {
+        { FoldScreen.None, false }, { FoldScreen.None, true }, { DuoInner, true }, { DuoInner, false }, { DuoOuter, true },
+        { FoldOuter, false }, { FoldInner, false }, { UltraOuter, false }, { UltraInner, true },
+    };
+
     [Fact]
     public void An_outer_screen_keeps_the_phone_bar_sizes()
     {

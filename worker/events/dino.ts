@@ -176,6 +176,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   story_languages_set: { sources: [NO_BOOK], detail: storyLanguagesDetail },
   story_language_added: { sources: [NO_BOOK], detail: emptyDetail },
   story_language_switched: { sources: [...BOOK_SOURCES, NO_BOOK], detail: emptyDetail },
+  store_story_language: { sources: [NO_BOOK], detail: emptyDetail }, // Slice 698 A5: `language` is the story language the shop shows; once per language per app run
   // Slice 250: playback events, each about a book (a shelf book or the grown-up's own); only read_stopped has a detail.
   read_started: { sources: BOOK_SOURCES, detail: originDetail },
   read_paused: { sources: BOOK_SOURCES, detail: emptyDetail, seconds: true },

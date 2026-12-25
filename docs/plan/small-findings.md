@@ -137,6 +137,12 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - dino-marketing store-listings/screenshots/dino/phone/store-dino-phone-6-ages.png:1 Menu dots cover part of two book titles on the two column phone shelf (reviews/s714-dm-medium.md #3)
 - dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 White menu circles cover the ends of printed titles on the covers (reviews/s714-dm-high.md #4)
 - dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 Beside "My stories" is a pill holding only a lock icon (reviews/s714-dm-high.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1302 every tab switch on the closed Duo resizes the hidden covers list by about 84 pt (reviews/s714-full-high.md #3)
+- src/Dino/DinoReader.App/ShelfEdges.cs:19 `Apply(root, false)` clears any layout equal to None, not only the ones it set (reviews/s714-full-high.md #4)
+- src/Dino/DinoReader.App/StoryLanguageButton.cs:364 the flag pill's chevron stroke and ring strength differ from mock F (reviews/s714-full-check.md #2)
+- src/Dino/DinoReader.App/Platforms/iOS/Folding/IosFoldAdapter.cs:41 The window is compared with the app's main display, not with the screen the scene is on (reviews/s714-full-check2.md #1)
+- src/Dino/DinoReader.App/Platforms/iOS/Folding/IosFoldAdapter.cs:26 A window that turns into a non-foldable shape keeps the last published `FillsDisplay` (reviews/s714-full-check2.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:2808 The Debug `[Fold] insets` line lost the space before `header=` (reviews/s714-full-check2.md #3)
 
 ### Slice 716: Dino: the new logo on Sonos
 
@@ -215,13 +221,50 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - (part D) `MusicSettingsPage.cs:803`: a tick already in the asked state can still send `music_track`.
 - (part D) `SettingsSonosPlaylistCountsTests.cs` checks the source text, not that a press sends an event.
 
-### Slice 734: GitHub checks run only when the change can affect what they check (part B)
+### Slice 709: Dino: "Yes, tell me" never waits for the push service
+
+- `src/Dino/DinoReader.Core/NewBooksPush.cs:171` a "no" is stored before its clean-up mark, so a kill between the two writes loses the clean-up (reviews/s709-high.md #2)
+- `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:667` two new checks still pass with their rule broken, and the new retry condition has no test (reviews/s709-high.md #3)
+- `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs:31` the `counted` option has no caller and no test any more (reviews/s709-high.md #4)
+- `.maestro/dino/notify-ask-blocked-unlock.yaml:57` the menu tip gets only 3 s after OK, while `notify-ask-unlock.yaml` allows 30 s for it (reviews/s709-check-2.md #2)
+
+### Slice 704: Dino: the small review findings left open since Slice 664 (parts B, D)
+
+- `.github/scripts/publish-store-books.mjs:346` a publish run still passes when only some inside-picture requests are refused; the fix covers the all-refused case only (reviews/704b-high.md #1)
+- `tools/dino/DinoReader.BookBuilder/BookHash.cs:34` `inside/` is not part of the content hash, so the reason given above for closing s693-medium #1 has a gap: a change to only `inside/` gets no new version (reviews/704b-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs:217` `check-audio` now passes a cast whose `spoken` entry has a non-string `say`, `kind` or `lang` (reviews/704b-high.md #3)
+- `.github/scripts/publish-store-books.test.mjs:567` the B3 test pins the privacy page wording, but a change under `site/` does not run it (reviews/704b-high.md #4)
+- `site/dino/privacy.html:89` the reworded sentence says the answer count is "described next", but another item comes first (reviews/704b-high.md #5)
+- `.github/scripts/publish-store-books.test.mjs:563` neither `test-map.json` nor `release-scripts.yml` runs the B3 test when `privacy.html` changes; the same gap as 704b-high.md #4 (reviews/704b-check.md #1)
+- `.claude/test-map.json:216` a list-only change still runs no node test that reads the list (reviews/s704d-medium.md #1)
+- `tools/test-targets.ps1:139` a malformed list makes `-Checks` print no lines (reviews/s704d-medium.md #2)
+- `tools/test-targets.ps1:153` PowerShell 5.1 decodes node output as non-UTF-8 (reviews/s704d-medium.md #3)
+- `tools/test-targets.ps1:61` `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
+
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A)
+
+- `docs/plan/slices/698-dino-shop-story-language.md:127` the book page has no author line, so A2's credits show only on cards (reviews/s698a-high.md #7)
+- `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:1` A4's tests for titles, credits, the about text and app-language strings are not written (reviews/s698a-high.md #4)
+- `src/Dino/DinoReader.App/GalleryPage.xaml.cs:410-415` a shelf pick can rebuild the shelf request twice (reviews/s698a-high.md #5)
+- `src/Dino/DinoReader.App/StorePage.xaml.cs:83` `ShopContentLanguage` reads `Preferences` on each property read (reviews/s698a-high.md #6)
+- `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:36-41` the filter-key test cannot fail and `FilterCacheLanguage` is unused (reviews/s698a-high.md #3)
+- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:158` `BookInfo` and `BookLanguages` take direction only from the global handler (reviews/s698a-check.md #1)
+- `tools/emulator/screenshot-frames.json:136` the three new frames' board names (Home_fa, All_fa, Book_fa) were not checked against the mock file names (reviews/s698a-medium.md #1)
+- `.maestro/dino/dino-store-story-language.yaml:103` the final English check assumes the live catalogue still lists the three pigs title (reviews/s698a-medium.md #2)
+- `src/Dino/DinoReader.App/StorePage.xaml.cs:552` `store_story_language` also fires while the shop is offline with no books (part A brief, no findings file)
+- `.maestro/dino/dino-store-story-language.yaml:1` and `.maestro/dino/ios-store-story-language.yaml:1` the flow header says the shop has no language button, although the header shows a flag button (part A brief, no findings file)
+- "Prices couldn't load" shows on the dev app (no store products; not checked) (part A brief, no findings file)
+
+### Slice 734: GitHub checks run only when the change can affect what they check (parts A, B, C)
 
 - `.github/scripts/changed-since-pass.test.mjs:134` no end-to-end test of the skip decision (the success path of `filesSincePass` and the `build=` output) (reviews/s734b-high.md #2)
 - `.github/scripts/changed-since-pass.mjs:174` a merge of `main` alone never re-checks the merged result (accepted, Decision 2) (reviews/s734b-high.md #3)
 - `.github/scripts/pr-gate.mjs:39` a draft iPhone run now ends `success`, so it can supersede an older cancelled run on the same commit (reviews/s734b-check3.md #1)
 - `.github/scripts/changed-since-pass.mjs:118` `readPullRequestPaths` takes the first 4-space `paths:` line under any trigger (reviews/s734b-check4.md #1)
 - `.github/scripts/changed-since-pass.test.mjs:170` the real-workflow test counts items by the reader's own rule, so a badly indented line would still pass (reviews/s734b-check4.md #2)
+- `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
+- `.claude/test-map.json:161` `site-checks.yml` lists `alexa/skill-package/**` and `tests/contracts/store/**`, which Worker tests read, but the test list never sends them to `worker-node`, so the PC run picks nothing for them (GitHub does run it) (reviews/s734c-high.md #1)
+- `docs/plan/slices/734-checks-run-only-when-affected.md:139` C3 is ticked on unit tests only; the live pushes are under *Not yet verified* (reviews/s734c-high.md #2)
 
 ### Slice 719: Dino: the small review findings left open since Slice 704
 
@@ -253,3 +296,4 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - (part E) `reviews/s733e-high.md` finding 2: `.github/scripts/pr-gate.mjs:127` `readFailedJobs` makes one jobs API call per failed run on every poll while the gate is failing with nothing running (up to 45 minutes); it could cache by run id.
 - (part E) `reviews/s733e-high.md` finding 3: `.github/scripts/rerun-no-runner.mjs:100` `readEarlierJobs` has no test with a partial-rerun job list (only the rerun jobs, or carried-over jobs); the real rerun is on the not-yet-verified list.
 - (part E) `reviews/s733e-high.md` finding 4: `.github/scripts/pr-gate.test.mjs:1` the tests cover the pure functions only; nothing runs `main()`, so the wiring of `standMinutesFor` into `failureHasStood` (45 against 10) is untested.
+- (fix/pigs-cast-ko) `.claude/test-map.json:171` `content/dino/**` picks no tests, so a `content.lock` change never picks `tools-python` although `tools/dino/premade-audio/test_premade_audio.py` reads the real `audio-cast.json` files: PR #2532 merged with that test failing (`tool-tests` skipped). Fix: a line `content/dino/*/audio-cast.json` that picks `tools-python` (and the same for every other book file those Python tests read), so `tools-selftests.yml`'s scope job starts `tool-tests` for a pin that moves them.

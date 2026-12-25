@@ -38,6 +38,9 @@ public static class UsageEventName
     public const string StoryLanguageAdded = "story_language_added";
     public const string StoryLanguageSwitched = "story_language_switched";
 
+    /// <summary>Slice 698 A5: the shop showed its books in a story language other than the app language, once per language per app run (language = the story language; no book, no detail).</summary>
+    public const string StoreStoryLanguage = "store_story_language";
+
     // Slice 250: the playback events. Each names its book; read_stopped's detail is a ReadStopReason name (ReadPlaybackNames).
     public const string ReadStarted = "read_started";
     public const string ReadPaused = "read_paused";
