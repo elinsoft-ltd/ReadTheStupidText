@@ -1,0 +1,29 @@
+### Slice 737 — Dino: the privacy page the stores link matches the app's, and stays matched
+**Product:** Dino
+
+*Planned (new 2026-12-25). No outside waits.*
+
+**Untried:** none
+
+**Analytics:** none: a legal text page and a repo check; no screen, button or choice changes.
+
+**Touches:** `.github/scripts/check-elinsoft-privacy.mjs` (new) (over 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (new) (over 20 lines), `.github/workflows/privacy-in-step.yml` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines), `worker/CLAUDE.md` (under 20 lines)
+
+## What is wrong (both read 2026-12-25)
+
+- https://elinsoft.co.uk/dino/privacy, the address the stores link, is dated 10 December 2026, says "Crash reports (Android and iPhone)" and that Windows sends no crash reports.
+- `site/dino/privacy.html` here is dated 24 December 2026 and says Windows sends them.
+- The elinsoft page is `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site`, a hand copy of this file in that site's layout (Slice 632, elinsoft-site Slice 07). Nothing copies it. The only check is that repo's `scripts/check-live-privacy.mjs`, run by hand, which compares the age range only, so this difference passes it.
+- elinsoft-site PR 17 (draft, held until the Hindi release, Slice 664 part H) edits the same page. It says the app offers twenty-two languages; `site/dino/privacy.html` still says fifteen.
+
+## Work items
+
+- [ ] 1. In `elinsoft-ltd/elinsoft-site`, a PR that puts the current text of `site/dino/privacy.html` into `src/pages/dino/privacy.astro` (that site's layout kept), merged; its pipeline deploys it (never from a shell). Leave PR 17's sentence to PR 17, and say on that PR that `site/dino/privacy.html` here needs the same number when it merges.
+- [ ] 2. A check here that compares the effective date and the visible body text of `site/dino/privacy.html` with the live elinsoft page, and names the first paragraph that differs. Tested with two fixed texts, no network.
+- [ ] 3. A workflow that runs it after a merge to `main` that changes `site/dino/privacy.html`, and once a week. It goes red while the elinsoft page is behind; that is the reminder.
+- [ ] 4. A rule in `worker/CLAUDE.md`: a slice that changes `site/dino/privacy.html` also updates the elinsoft-site page in the same slice.
+- [ ] 5. After the deploy, run the check against the live page and write the result here.
+
+## Verification
+
+`curl -sL https://elinsoft.co.uk/dino/privacy` shows this file's effective date and the Windows crash-report wording; the new check exits 0.

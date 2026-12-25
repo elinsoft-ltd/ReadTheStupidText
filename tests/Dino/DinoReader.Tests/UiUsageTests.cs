@@ -351,3 +351,95 @@ public sealed class RatePopupUsageTests
         _ => throw new ArgumentOutOfRangeException(nameof(control)),
     };
 }
+
+// Slice 724 part A: the new-books pop-up is a name-only modal screen with four counted presses, no "shown" row, and an origin on the book page that follows.
+public sealed class NewBooksPopupUsageTests
+{
+    [Fact]
+    public void The_popup_screen_its_controls_and_origin_are_in_the_closed_lists()
+    {
+        Assert.Contains(UiScreens.NewBooks, UiScreens.All);
+        Assert.All(new[] { UiControls.Book, UiControls.More, UiControls.Main, UiControls.Back }, control => Assert.Contains(control, UiControls.All));
+        Assert.Equal(["new_books"], StoreOrigins.All);
+        Assert.False(UiScreens.CountsShown(UiScreens.NewBooks)); // Slice 712's new_books_shown is the one count of the showing
+        Assert.True(UiScreens.CountsShown(UiScreens.RatePopup));
+    }
+
+    [Theory]
+    [InlineData(UiScreens.Shelf, LockArea.None)]
+    [InlineData(UiScreens.CornerBooks, LockArea.GrownUp)]
+    public void The_lock_follows_the_screen_beneath_the_popup_and_a_gate_over_it_puts_it_back(string beneath, LockArea expected)
+    {
+        var tracker = new UiScreenTracker();
+        var popup = new object();
+        var gate = new object();
+        tracker.Show(beneath);
+        tracker.Show(UiScreens.NewBooks, popup);
+
+        Assert.Equal(UiScreens.NewBooks, tracker.Current); // the presses carry the popup's name
+        Assert.Equal(beneath, tracker.LockScreen);
+        Assert.Equal(expected, LockTapRules.AreaOf(tracker.LockScreen, previewOnTop: false));
+        Assert.False(LockTapRules.IsGrownUpScreen(UiScreens.NewBooks));
+
+        tracker.Show(UiScreens.Gate, gate);
+        Assert.Equal(UiScreens.Gate, tracker.LockScreen);
+        Assert.Equal(UiScreens.NewBooks, tracker.Restore(gate)); // a failed gate puts the popup back
+        Assert.Equal(beneath, tracker.LockScreen);
+        Assert.Equal(beneath, tracker.Restore(popup));
+    }
+
+    [Fact]
+    public void Every_press_is_counted_with_its_control_and_no_marker_is_left_but_the_shared_back()
+    {
+        string page = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPage.cs"));
+
+        Assert.Contains("UiControls.Book);", page);
+        Assert.Contains("UiControls.More);", page);
+        Assert.Contains("UiControls.Main);", page);
+        Assert.Contains("UiUsage.Tap(UiControls.Back)", page);
+        Assert.Contains("OnBackButtonPressed", page);
+        Assert.DoesNotContain("the takeover is not in the usage screen list", page);
+        Assert.DoesNotContain("no-tap-count: as the covers", page);
+    }
+
+    [Fact]
+    public void Back_pops_the_pop_up_once_however_it_is_pressed()
+    {
+        string page = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPage.cs"));
+
+        // The page is not built here (MAUI), so this reads the source: both Backs go through the one guard, and only a pop that worked ends it.
+        Assert.Contains("BackAsync() => _backing.RunAsync(PopOnceAsync);", page);
+        Assert.Matches(@"await _back\(\);\s+_popped = true;", page);
+        Assert.Contains("FallbackArea.Ui, BackAsync,", page);
+    }
+
+    [Fact]
+    public void The_origin_goes_only_on_the_first_book_page_of_the_group_and_never_sticks()
+    {
+        var hold = new StoreOriginHold();
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true)); // no press, no origin
+
+        hold.Set(StoreOrigins.NewBooks);
+        Assert.Equal(StoreOrigins.NewBooks, hold.TakeForBookPage(inGroup: true));
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true)); // spent
+
+        hold.Set(StoreOrigins.NewBooks);
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: false)); // another book first: spent, no origin
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true));
+
+        hold.Set(StoreOrigins.NewBooks);
+        hold.Clear(); // the lock ended
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true));
+    }
+
+    [Fact]
+    public void The_store_page_takes_the_origin_for_book_page_opened()
+    {
+        string root = StarterBuilder.RepoRoot();
+        string store = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Store", "StorePage.Preview.cs"));
+        string flow = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksFlow.cs"));
+
+        Assert.Contains("BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBookPage(", store);
+        Assert.Contains("StoreOrigin.Hold.Set(StoreOrigins.NewBooks)", flow);
+    }
+}
