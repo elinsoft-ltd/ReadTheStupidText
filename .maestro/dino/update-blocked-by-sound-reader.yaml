@@ -15,7 +15,7 @@
 # expect-log: HOOK install-audio-pack ok
 # expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=newer compatible=
 # expect-log: HOOK seed-old-book ok
-# expect-log: [BookUpdate] book_update skipped_schema:
+# expect-log: [BookUpdate] book_update skipped_schema
 # expect-log: HOOK open-book opened page=1
 # expect-log: [AudioPack] premade clip plays
 # expect-log: [Reading] book finished: read all
