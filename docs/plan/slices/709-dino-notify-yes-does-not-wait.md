@@ -1,7 +1,7 @@
 ### Slice 709 — Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes
 **Product:** Dino
 
-*Built 2026-12-25, not merged; Android checked on the emulator and the S21, the iOS simulator flow not run.*
+*Built 2026-12-25, merged as PR #2518 (b8c0275a8); Android checked on the emulator and the S21, the iOS simulator flow not run.*
 
 **Untried:** none
 
@@ -82,12 +82,9 @@ Seen in Ninjalog, 2026-12-22 (`dino_usage`, session `082f9f2f0af0d2b5a4a2dc610b1
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.Core/NewBooksPush.cs:171 a "no" is stored before its clean-up mark, so a kill between the two writes loses the clean-up (reviews/s709-high.md #2)
-- tests/Dino/DinoReader.Tests/NewBooksPushTests.cs:667 two new checks still pass with their rule broken, and the new retry condition has no test (reviews/s709-high.md #3)
-- src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs:31 the `counted` option has no caller and no test any more (reviews/s709-high.md #4)
-- .maestro/dino/notify-ask-blocked-unlock.yaml:57 the menu tip gets only 3 s after OK, while `notify-ask-unlock.yaml` allows 30 s for it (reviews/s709-check-2.md #2)
+- 4 lines, moved to docs/plan/small-findings.md.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`:
 

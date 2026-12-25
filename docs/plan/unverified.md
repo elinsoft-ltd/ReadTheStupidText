@@ -47,6 +47,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 709: Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes ([slice](slices/709-dino-notify-yes-does-not-wait.md))
+- [session] The iOS simulator flow `ios-notify-ask-unlock` was not run (workflow `dinoreader-ios-sim.yml`, input `flow`).
+- [session] On iOS, Yes with the real pop-up allowed and denied, and the Settings switch.
+- [session] That the Settings switch reads off after Not now: the flow only checks that it is visible (screenshot `shot-notify-switch-off`).
+
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A) ([slice](slices/698-dino-shop-story-language.md))
+- [session] Windows head of the right-to-left alignment (a one-line description beside the cover may sit at the left of its column): not looked at.
+- [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
+- [session] iOS simulator run of the story language flow on the final code: see PR #2529 (still running on 2026-12-25).
+
+### Slice 704: Dino: the small review findings left open since Slice 664 (part B) ([slice](slices/704-dino-small-review-findings.md))
+- [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
+- [chrome] The privacy page wording is live only after the next site deploy.
+
 ### Slice 701: Dino: onboarding redesign (part A) ([slice](slices/701-dino-onboarding-redesign.md))
 - [phone] The bar shows 5 segments on a push-capable build (a store-track install on the S21); test and debug installs have no push.
 - [session] iPad and Fold look of the two language pages: `dinoreader-ios-sim` with an iPad device, and a fold-shaped emulator.
