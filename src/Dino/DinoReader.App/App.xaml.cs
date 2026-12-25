@@ -33,7 +33,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		// The kids' palette is light; night colours belong to ReadingTheme on the reading screen only.
 		UserAppTheme = AppTheme.Light;
 #if WINDOWS
-		DinoReader.Resources.Strings.AppResources.UseClickWording = true; // Slice 235 part B: a desktop window says "click", not "tap"
+		DinoReader.Resources.Strings.AppResources.UseClickWording = true; // Slice 235 part C: a hint that names the keyboard is read from its "...Windows" twin
 #endif
 		ApplyScriptFonts();
 		_services = services;

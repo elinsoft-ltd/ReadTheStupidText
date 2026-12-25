@@ -16,7 +16,7 @@ const workflow = read('.github/workflows/tools-selftests.yml');
 const PREFIX = 'tools-selftests-';
 const COMMAND = /^pwsh -NoProfile -File tools\/run-selftests-ci-form\.ps1 -Shell (pwsh|powershell) -Only (\S+)$/;
 // The steps run-selftests-ci-form.ps1 cannot reproduce (Get-StepSkipReason). A new one must be added here on purpose: no group runs it.
-const NOT_REPRODUCED = ['Install ffmpeg', 'Cloud .NET SDK hook self-tests','Dino content store self-tests', 'PowerShell lint (${{ matrix.shell }})'];
+const NOT_REPRODUCED = ['Install ffmpeg', 'Cloud .NET SDK hook self-tests', 'Dino content store self-tests', 'PowerShell lint (${{ matrix.shell }})'];
 
 const job = workflow.slice(workflow.indexOf('\n  selftests:\n'));
 const shells = job.match(/shell: \[([^\]]+)\]/)[1].split(',').map((s) => s.trim());
@@ -343,6 +343,22 @@ for (const [file, folders] of [
         assert.deepEqual(picked(file), inPwsh(folders));
     });
 }
+
+// Slice 719: the flows come from the files that name them, so a new one that no line sends to its self-test fails here.
+const flowFile = (name) => ['', 'needs-file/'].map((folder) => `.maestro/dino/${folder}${name}.yaml`).find((file) => existsSync(`${REPO_ROOT}${file}`));
+const notPicking = (names, folder) => names.map((name) => flowFile(name) ?? name).filter((file) => !picked(file).includes(inPwsh([folder])[0]));
+
+test('every flow the screenshot list names picks the self-test that reads that list (Slice 719)', () => {
+    const flows = [...new Set(JSON.parse(read('tools/emulator/screenshot-frames.json')).map((shot) => shot.flow))];
+    assert.ok(flows.length > 1);
+    assert.deepEqual(notPicking(flows, 'emulator-rest'), []);
+});
+
+test('every flow the phone self-test plans in its dry run picks that self-test (Slice 719)', () => {
+    const flows = read('tools/phone/test-run-flows.ps1').match(/^\$flows = '([^']+)'$/m)?.[1].split(',') ?? [];
+    assert.ok(flows.length > 1);
+    assert.deepEqual(notPicking(flows, 'phonerun'), []);
+});
 
 // Slice 726 part B: every group a changed file picks, not only the self-tests.
 for (const [file, groupsPicked] of [

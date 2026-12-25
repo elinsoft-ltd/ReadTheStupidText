@@ -186,7 +186,7 @@ internal static class AnimalGuessWords
             AppLanguage.Italian => "e ed o oppure",
             AppLanguage.Polish => "i oraz a lub albo",
             AppLanguage.Ukrainian => "і й та або чи",
-            AppLanguage.Korean => "그리고 와 과 또는 하고",
+            AppLanguage.Korean => "그리고 와 과 이와 이랑 랑 또는 하고",
             AppLanguage.Romanian => "și iar sau ori",
             AppLanguage.Turkish => "ve veya ile ya",
             AppLanguage.Hindi => "और या व तथा",

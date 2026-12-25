@@ -308,11 +308,12 @@ export function shipTargets({ changedFiles, bump, forceAll = false }) {
 // Slice 718: the whole Dino project is split in three groups (`dino-tests-1`, `-2`, `-3`) to stay under the 600 s cap of one group on the PC.
 const isWholeDinoGroup = (group) => /^dino-tests-\d+$/.test(group);
 const isDinoArea = (group) => group.startsWith('dino-') && !isWholeDinoGroup(group) && group !== 'dino-content';
+const isWindowsGroup = (group) => group.startsWith('shared-windows-');
 
 export const JOB_GROUPS = {
     // By prefix, so an area group added to the list later is run, never silently dropped.
-    shared: (group) => group.startsWith('shared-') && group !== 'shared-windows-tests',
-    sharedwindows: (group) => group === 'shared-windows-tests',
+    shared: (group) => group.startsWith('shared-') && !isWindowsGroup(group),
+    sharedwindows: isWindowsGroup,
     dinotests: (group) => isWholeDinoGroup(group) || isDinoArea(group),
     dinocontent: (group) => group === 'dino-content',
 };
@@ -328,15 +329,23 @@ export function suiteOutputs(pickResult) {
     return Object.fromEntries(Object.entries(JOB_GROUPS).map(([job, startsJob]) => [job, picked.some(startsJob)]));
 }
 
+/** Each narrow group is its own `dotnet test` start, one after the other: past this many, one run of the whole project is the shorter job. */
+const MAX_NARROW_GROUPS = 5;
+
 /** `shared_groups` and `dinotests_groups`: the narrow groups the job runs, space separated. Empty means the job runs its whole project. */
 export function groupOutputs(pickResult) {
     const picked = pickedGroupNames(pickResult);
-    return Object.fromEntries(Object.entries(WHOLE_GROUPS).map(([job, whole]) =>
-        [`${job}_groups`, picked.some(whole) ? '' : picked.filter(JOB_GROUPS[job]).join(' ')]));
+    return Object.fromEntries(Object.entries(WHOLE_GROUPS).map(([job, isWhole]) => {
+        const narrow = picked.filter(JOB_GROUPS[job]);
+        return [`${job}_groups`, picked.some(isWhole) || narrow.length > MAX_NARROW_GROUPS ? '' : narrow.join(' ')];
+    }));
 }
 
 // The workflows test a Release build; the commands of the list name no configuration.
 const CI_CONFIGURATION = '--configuration Release';
+
+/** A second command after the first one of a group: outside quotes, a `&`, a `|` or a `;`. test-map-areas.mjs refuses it on every pull request. */
+export const CHAINS_COMMANDS = /^(?:[^"&|;]|"[^"]*")*[&|;]/;
 
 /** The command CI runs for each named group of one job: the list's own, plus the CI configuration. Throws rather than run less than asked. */
 export function groupCommands(job, names, repoRoot = DEFAULT_REPO_ROOT) {
@@ -344,8 +353,8 @@ export function groupCommands(job, names, repoRoot = DEFAULT_REPO_ROOT) {
     const { groups } = JSON.parse(readFileSync(join(repoRoot, '.claude', 'test-map.json'), 'utf8'));
     return names.map((name) => {
         const command = groups[name]?.command;
-        // A `&&` chain would get the configuration on its last part only.
-        if (!JOB_GROUPS[job](name) || !command?.startsWith('dotnet test ') || command.includes('&&')) {
+        // A chain would get the configuration on its last part only, and `||` or `;` could hide a failure.
+        if (!JOB_GROUPS[job](name) || !command?.startsWith('dotnet test ') || CHAINS_COMMANDS.test(command)) {
             throw new Error(`ship-targets: '${name}' is not a single 'dotnet test' group of job '${job}'`);
         }
         return `${command} ${CI_CONFIGURATION}`;

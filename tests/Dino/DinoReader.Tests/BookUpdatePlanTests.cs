@@ -205,7 +205,7 @@ public sealed class BookUpdatePlanTests
     [Fact]
     public void TheContentHash_ChangesWithAPictureAndKeepsTheTextOnlyFormApart()
     {
-        Story story = Story.NewOwnBook("s", "en", DateTimeOffset.UnixEpoch, 0) with { Pages = [new StoryPage("One")] };
+        Story story = TestStories.Empty("s") with { Pages = [new StoryPage("One")] };
 
         string none = StarterUpdate.ContentHash(story, [null]);
 

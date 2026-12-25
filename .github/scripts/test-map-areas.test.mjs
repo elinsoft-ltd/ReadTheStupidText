@@ -11,6 +11,8 @@ const DINO = PROJECTS.dino;
 const SHARED = PROJECTS.shared;
 const run = (project, ...names) => `dotnet test ${project}X.csproj ${names.map((n) => `--filter-class "${n}"`).join(' ')}`;
 const testFile = (name, body, namespace = 'DinoReader.Tests') => `namespace ${namespace};\n\npublic class ${name}\n{\n    [Fact]\n    public void Works() { ${body} }\n}\n`;
+/** A `dotnet test` of a project with no class filter, whatever other arguments follow. */
+const isWholeProject = (command) => /dotnet test\s+\S+\.csproj(?!.*--filter)/.test(command ?? '');
 const source = (type) => `namespace DinoReader.Core;\n\npublic static class ${type}\n{\n}\n`;
 
 /** A tiny repo: one store source file, one other source file, and the Dino test classes. */
@@ -98,6 +100,12 @@ test('the code in an interpolation hole stays, the text around it goes', () => {
     for (const name of ['Gone', 'Lost', 'Braced']) assert.ok(!code.includes(name), name);
 });
 
+test('a type after a nested string literal in an interpolation hole stays (Slice 719)', () => {
+    const code = stripProse('var a = $"Lost {string.Join(", ", Kept.One)} Gone {Kept.Two("}")}"; var b = $$"""Lost {{string.Join("; ", Kept.Three)}}"""; Kept.Four();');
+    for (const name of ['One', 'Two', 'Three', 'Four']) assert.ok(code.includes(`Kept.${name}`), `${name}: ${code}`);
+    for (const name of ['Lost', 'Gone', '"']) assert.ok(!code.includes(name), `${name}: ${code}`);
+});
+
 test('a shared class cannot compile a Dino file, so it is never missed there', () => {
     const shared = { [`${SHARED}ATests.cs`]: testFile('ATests', 'StoreThing.Go();', 'ReadTheStupidText.Tests') };
     const { files, read } = repo({ StoreTests: '' }, shared);
@@ -115,6 +123,20 @@ test('a quoted filter value glued to the next argument is named', () => {
     const command = run(DINO, 'DinoReader.Tests.Store*', 'DinoReader.Tests.Shelf*').replace('" --filter', '"--filter');
     const problems = areaProblems(list([storeLine], { all: `dotnet test ${DINO}X.csproj`, 'dino-store': command }), files, read);
     assert.deepEqual(problems, ['group dino-store: --filter-class "DinoReader.Tests.Store*" is glued to the next argument']);
+});
+
+test('a dotnet test group that chains a second command is named on the pull request that writes it (Slice 719)', () => {
+    const { files, read } = repo({ StoreTests: '' });
+    for (const chain of ['&& node x.mjs', '|| exit 0', '; node x.mjs']) {
+        const command = `${run(DINO, 'DinoReader.Tests.Store*')} ${chain}`;
+        const problems = areaProblems(list([storeLine], { all: `dotnet test ${DINO}X.csproj`, 'dino-store': command }), files, read);
+        assert.deepEqual(problems, ['group dino-store: the command must be one `dotnet test`, with nothing chained after it (CI adds the build configuration at its end)']);
+    }
+});
+
+test('a whole-project command is seen with other arguments after the project, a filtered one is not (Slice 719)', () => {
+    for (const rest of ['', ' ', ' --configuration Release', ' --no-build']) assert.ok(isWholeProject(`dotnet test ${DINO}X.csproj${rest}`), rest);
+    for (const command of [run(DINO, 'N.A'), `dotnet test ${DINO}X.csproj --no-build --filter-not-class "N.A"`, 'node --test "a/*.mjs"', undefined]) assert.ok(!isWholeProject(command), command);
 });
 
 test('filters are read from the command, and leaving classes out inverts them', () => {
@@ -179,7 +201,7 @@ test('the real list: no command is too long for the Windows shell', () => {
 
 test('the real list: no line for a file under .github/ names a whole test project', () => {
     const { rules, groups: named } = realList();
-    const whole = (group) => /dotnet test\s+\S+\.csproj\s*$/.test((named[group]?.command ?? '').trim());
+    const whole = (group) => isWholeProject(named[group]?.command);
     const bad = [];
     for (const rule of rules.filter((r) => r.path.startsWith('.github/') && r.path !== '.github/**')) {
         for (const group of [...(rule.run ?? []), ...(rule.only ?? []), ...(rule.add ?? [])]) if (whole(group)) bad.push(`${rule.path} -> ${group}`);

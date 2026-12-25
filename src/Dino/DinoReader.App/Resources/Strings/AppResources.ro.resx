@@ -181,7 +181,7 @@
   <data name="Gate_Continue" xml:space="preserve"><value>Continuă la întrebare</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>Cât face</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Șterge</value></data>
-  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "Gate_..." hints below name the mouse or keyboard; the "Key_..." strings name the keys. -->
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Cu mouse-ul sau ține apăsată bara de spațiu.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Scrie, apoi Enter</value></data>
   <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Scrie, apoi Enter, sau dă clic pe răspuns</value></data>

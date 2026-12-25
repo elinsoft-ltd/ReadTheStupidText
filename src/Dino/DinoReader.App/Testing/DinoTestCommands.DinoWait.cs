@@ -24,16 +24,28 @@ internal static partial class DinoTestCommands
 			return $"{TestHookDispatcher.Failed} no backup page on screen";
 		}
 
+		overlay.CancelTapped -= HideHeldWait;
 		if (action == DinoWaitAction.Hide)
 		{
 			overlay.Hide();
 		}
 		else
 		{
+			overlay.CancelTapped += HideHeldWait;
 			overlay.Show(AppResources.Wait_GettingBook, null, canCancel: true);
 		}
 
 		return TestHookDispatcher.Ok;
+	}
+
+	// Slice 719: no real work stands behind the held wait, so its Cancel button takes it away itself instead of going dead.
+	private static void HideHeldWait(object? sender, EventArgs e)
+	{
+		if (sender is WaitOverlay overlay)
+		{
+			overlay.CancelTapped -= HideHeldWait;
+			overlay.Hide();
+		}
 	}
 
 	// The Backup page is never pushed, the Settings tab hosts its grid, which is known by its header's title.

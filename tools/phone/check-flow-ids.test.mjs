@@ -78,6 +78,32 @@ test('an id removed on purpose passes under notVisible only', () => {
   assert.deepEqual(checkFlow('- assertVisible:\n    id: BookSheetEdit\n', CORPUS).missing.map((e) => e.value), ['BookSheetEdit']);
 });
 
+test('an id built from a name prefix or a prefix constant plus a value is found, a misspelled one is not (Slice 719)', () => {
+  const corpus = 'var host = new Grid { AutomationId = "FilterChip" + ChoiceId(choice) }; private const string CoverId = "NewBooksCover-"; slot.AutomationId = CoverId + index; const string Lonely = "LonelyCover-"; Log("Shelf" + name);';
+  assert.equal(idExists('FilterChipKidsFavourite', corpus), true);
+  assert.equal(idExists('NewBooksCover-4', corpus), true);
+  assert.equal(idExists('FilterChp', corpus), false);
+  assert.equal(idExists('FilterChipkids', corpus), false, 'the added part starts a new word');
+  assert.equal(idExists('LonelyCover-4', corpus), false, 'a constant nothing is added to builds no id');
+  assert.equal(idExists('ShelfGone', corpus), false, 'a prefix that is not an AutomationId builds no id');
+});
+
+test('run: an id under notVisible that only a comment or a document names is missing (Slice 719)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'flow-ids-absent-'));
+  try {
+    mkdirSync(join(root, 'src'), { recursive: true });
+    writeFileSync(join(root, 'src', 'Page.cs'), '// GoneInComment went away\nnew Grid { AutomationId = "StoryTile" }; // GoneAtTheEnd\nvar url = "https://example.org"; new Grid { AutomationId = "AfterAUrl" };\n/// <summary>GoneInSummary</summary>');
+    writeFileSync(join(root, 'src', 'Page.xaml'), '<Grid><!-- GoneInXaml\n went --><Label AutomationId="XamlLabel" /></Grid>');
+    writeFileSync(join(root, 'src', 'CLAUDE.md'), 'GoneInDocs was removed.');
+    const flow = join(root, 'flow.yaml');
+    const ids = ['GoneInComment', 'GoneAtTheEnd', 'GoneInSummary', 'GoneInXaml', 'GoneInDocs', 'StoryTile', 'XamlLabel', 'AfterAUrl'];
+    writeFileSync(flow, ids.map((id) => `- assertNotVisible:\n    id: ${id}\n`).join(''));
+    const lines = [];
+    assert.equal(run([flow, '--root', root], (line) => lines.push(line)), 1);
+    assert.deepEqual(lines.flatMap((line) => line.match(/id '(\w+)'/)?.[1] ?? []), ids.slice(0, 5));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test('text matching ignores case and curly quotes', () => {
   assert.deepEqual(checkFlow('- assertVisible: "OPEN BOOK"\n- assertVisible: "Child’s shelf"\n', `${CORPUS} Child's shelf`).missing, []);
 });
