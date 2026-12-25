@@ -4,10 +4,16 @@
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
 Add-Type -AssemblyName System.Windows.Forms
 
+function Add-Win32Members {
+    # Adds a Win32.<Name> class once per session. A second dot-source finds the type already there and skips; a compile error is never hidden (Slice 633 item 10).
+    param([Parameter(Mandatory)] [string] $Name, [Parameter(Mandatory)] [string] $MemberDefinition)
+    if (-not ("Win32.$Name" -as [type])) { Add-Type -Namespace Win32 -Name $Name -MemberDefinition $MemberDefinition }
+}
+
 $script:AutomationElement = [System.Windows.Automation.AutomationElement]
 $script:TreeScope = [System.Windows.Automation.TreeScope]
 
-Add-Type -Namespace Win32 -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);' -ErrorAction SilentlyContinue
+Add-Win32Members -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);'
 
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
@@ -119,14 +125,14 @@ function Invoke-Uia {
     [Win32.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 }
 
-Add-Type -Namespace Win32 -Name ForePid -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);' -ErrorAction SilentlyContinue
+Add-Win32Members -Name ForePid -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);'
 
 function Test-AppInFront {
-    # True when the window in front belongs to a process of the given executable base name. The Start menu, a flyout or no window in front is false.
+    # True when the window in front belongs to a process of the given executable base name and that process answers (a hung window is not "in front" for a check). The Start menu, a flyout or no window in front is false.
     param([Parameter(Mandatory)] [string] $ProcessName)
     $pidOut = [uint32]0
     [Win32.ForePid]::GetWindowThreadProcessId([Win32.ForePid]::GetForegroundWindow(), [ref]$pidOut) | Out-Null
-    return [bool](Get-Process -Id $pidOut -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq $ProcessName })
+    return [bool](Get-Process -Id $pidOut -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq $ProcessName -and $_.Responding })
 }
 
 function Get-AppWindows {
@@ -138,7 +144,7 @@ function Get-AppWindows {
     return @($wins | Where-Object { $ids -contains $_.Current.ProcessId })
 }
 
-Add-Type -Namespace Win32 -Name Windows -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr FindWindow(string cls, string title);' -ErrorAction SilentlyContinue
+Add-Win32Members -Name Windows -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr FindWindow(string cls, string title);'
 
 function Get-TaskbarElement {
     # AutomationElement.RootElement does not list the taskbar as a child, so go through its window handle.
