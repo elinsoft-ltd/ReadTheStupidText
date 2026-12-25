@@ -85,6 +85,11 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s734b-high.md` findings 3/3 "A comment line, a double-quoted or unquoted item inside the list truncates it"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s734b-check.md` findings 0/0 "readPullRequestPaths never returns a partial list"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s734b-check2.md` findings 0/0 "Code merged from main was not reviewed."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s734b-check3.md` findings 1/1 "a draft cannot merge and marking it ready starts a new run"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s734b-check4.md` findings 2/2 "a badly indented line would cut both alike and still pass"
+- Skipped #1 (`reviews/s734b-check3.md`): "a draft cannot merge and marking it ready starts a new run" - small, listed and not fixed; only important findings are fixed.
+- Skipped #1 (`reviews/s734b-check4.md`): "No dinoreader-*.yml has a push trigger, so nothing shipped reaches it" - small, listed and not fixed; only important findings are fixed.
+- Skipped #2 (`reviews/s734b-check4.md`): "a badly indented line would cut both alike and still pass" - small, listed and not fixed; only important findings are fixed.
 - #1 (marked small in the file, judged important on the PC): fixed in 78225f3c6.
 - #2 (small), left as it is: no end-to-end test of the skip decision.
 - #3 (small), left as it is: a merge of `main` alone never re-checks the merged result; accepted, Decision 2.
@@ -104,6 +109,9 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 
 - `.github/scripts/changed-since-pass.test.mjs:134` no end-to-end test of the skip decision (the success path of `filesSincePass` and the `build=` output) (reviews/s734b-high.md #2)
 - `.github/scripts/changed-since-pass.mjs:174` a merge of `main` alone never re-checks the merged result (accepted, Decision 2) (reviews/s734b-high.md #3)
+- `.github/scripts/pr-gate.mjs:39` a draft iPhone run now ends `success`, so it can supersede an older cancelled run on the same commit (reviews/s734b-check3.md #1)
+- `.github/scripts/changed-since-pass.mjs:118` `readPullRequestPaths` takes the first 4-space `paths:` line under any trigger (reviews/s734b-check4.md #1)
+- `.github/scripts/changed-since-pass.test.mjs:170` the real-workflow test counts items by the reader's own rule, so a badly indented line would still pass (reviews/s734b-check4.md #2)
 
 #### Not yet verified
 
@@ -114,5 +122,6 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 Part B.
 
 - `D:/ReadTheStupidText-worktrees/reviews/s734b-high.md` (level high): 0 important as marked, 3 small; finding 1 was judged important on the PC and fixed in 78225f3c6; 2 small not fixed.
-- `D:/ReadTheStupidText-worktrees/reviews/s734b-check.md` (level medium, the fix): 0 important, no findings.
+- `D:/ReadTheStupidText-worktrees/reviews/s734b-check4.md` (the fix): 0 important, 2 small not fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/s734b-check2.md` (level medium, the merge resolution): 0 important, no findings.
+- `D:/ReadTheStupidText-worktrees/reviews/s734b-check3.md` (the merge of `main`, 764043ec7): 0 important, 1 small not fixed.
