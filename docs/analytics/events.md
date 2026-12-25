@@ -8,7 +8,7 @@
 | `pack_wait` | detail (`installed`, `cancelled`, `left`, `gave_up`), book, language, count (whole seconds waited) | a read that waited for its sound pack stops waiting | how many reads waited, how each wait ended and how long it took | 720 |
 | `purchase` | detail `<what>.<outcome>[.<offer>]`, outcomes now including `abandoned`; `seconds` on a settled outcome; `deviceCount` = store code on `failed` | A started buy settles, by the store's answer or by a later store read | How does every started purchase end, and why did the failed ones fail? | 721 |
 | `fallback` | detail `<area>:<reason>` (both closed lists, declared as `FallbackArea` and `FallbackReason` in `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs`; the Worker's `FALLBACK_AREAS` and `FALLBACK_REASONS` in `worker/events/lists.ts`), with a third part only as `library:<reason>:<book id>` (story and backup reasons), `store:prices_missing:<price groups>` or `store:buy_ask_failed:<book id>`; book and source (a store book, the grown-up's own book or none); language; count (times in the session); `deviceCount` (the store's code, only on `store:billing_error` and `store:acknowledge_failed`); `textVersion`, `packVersion`, `missedPosition` (only on `premade_audio` rows) | a feature fell back to something else; the first of each area, reason, book and language in a session is queued at once, and one that happened again gets one more row with the session total | where and why do features fall back, and how often | 273 |
->| `fallback` `store:acknowledge_failed` | `deviceCount` = Play's response code | Google Play refuses to acknowledge a paid purchase (Android) | Are paid purchases at risk of being refunded? | 721 |
+| `fallback` `store:acknowledge_failed` | `deviceCount` = Play's response code | Google Play refuses to acknowledge a paid purchase (Android) | Are paid purchases at risk of being refunded? | 721 |
 | `screen` | detail `<screen>:<action>` (a screen from Screens below; action `shown` or `quick_upgraded`), language `und`, no book | `shown`: the screen on view changes to a named one, also when a pop-up closes and the screen beneath returns (`new_books` sends none). `quick_upgraded`: the shelf, when a quick first book is replaced by its standard package. The closed list also holds `next`, `back`, `skip` and `close`, which nothing sends | which screens people open, and how often | 352 |
 | `tap` | detail `<screen>:<control>` (a screen from Screens and a control from Controls below), language `und`, no book | a counted button or control is pressed on a named screen | what do people press on each screen | 352 |
 | `screen` `rate_popup` | detail `rate_popup:shown` | the rate popup opens | How often is the popup shown? | 724 |
@@ -82,7 +82,7 @@ Every value the app may send in a count's screen, control, setting or origin; th
 - `intro_3`
 - `intro_4`
 - `first_run`
-- `first_books`
+- `first_books` (retired: only apps released before Slice 701 send it)
 - `shelf`
 - `reading`
 - `corner_books`

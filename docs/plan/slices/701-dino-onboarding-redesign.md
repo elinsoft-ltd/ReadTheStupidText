@@ -139,6 +139,8 @@ Words (English; every other app language is translated):
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check2.md` findings 4/4 "The VM check no longer proves those two buttons are reachable."
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check3-2.md` findings 0/0 "every line added by either parent is in the merge."
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check4.md` findings 0/0 "every non-blank line added by either parent is in the merge."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check5.md` findings 2/2 "The catalogue table is broken by a stray `>` left from the hand resolution in 5130da260 (neither parent has it)."
+- Applied: #1 and #2 (small, both in `docs/analytics/events.md`) of `701a-check5.md`.
 - Applied: #1 and #2 (important) and #3 (small) of `701a-high.md`. The other small findings are listed below, not fixed.
 
 #### Not yet verified
@@ -161,6 +163,7 @@ Words (English; every other app language is translated):
 - .maestro/dino/ios-onboarding-phone.yaml:5 the LIMIT comment still speaks of the removed "always on" chip text; comment only, small (reviews/701a-check2.md #3)
 - tools/desktop-vm/checks/dino-onboarding-keys.ps1:1 the header says the check "returns at once" after a done first run, but it throws; comment only and older than this change, small (reviews/701a-check2.md #4)
 - tools/desktop-vm/checks/dino-keyboard.ps1:267 will likely fail on the Store tab because `main`'s Windows Store hides the lock chip (not caused by this part; `Test-UnlockedCornerShown` can replace the check; found on the way, not run)
+- tools/phone/check-flow-ids.mjs reports `FilterSheetKidsFavourite` as missing (`store-home.yaml`:104, `store-tablet.yaml`:148) because it cannot follow the id chosen by a condition at `src/Dino/DinoReader.App/Store/StorePage.Filter.cs`:226; the same on `main`, not caused by this part
 - tools/desktop-vm/checks/dino-store.ps1:166 would tap the lock and lock an already unlocked Store, same cause (`Test-UnlockedCornerShown` can replace the check; found on the way, not run)
 
 **B. Steps 3-4: the bundled page, listen and record**
@@ -232,3 +235,4 @@ Words (English; every other app language is translated):
 - `D:/ReadTheStupidText-worktrees/reviews/701a-check2.md` (level medium): 0 important, 4 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701a-check3-2.md` (level medium, a merge commit only): 0 important, no findings. A copy of `701a-check3.md` with its last two sections in the order the merge check reads.
 - `D:/ReadTheStupidText-worktrees/reviews/701a-check4.md` (level medium, the next merge commit only): 0 important, no findings.
+- `D:/ReadTheStupidText-worktrees/reviews/701a-check5.md` (level medium, the last two merge commits): 0 important, 2 small, both fixed.
