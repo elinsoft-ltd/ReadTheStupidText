@@ -50,6 +50,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tooling: ${{ steps.scope.outputs.tooling }}
+      toolingslow: ${{ steps.scope.outputs.toolingslow }}
       tooltests: ${{ steps.scope.outputs.tooltests }}
       flowlint: ${{ steps.scope.outputs.flowlint }}
       audio: ${{ steps.scope.outputs.audio }}
@@ -64,7 +65,7 @@ jobs:
 
       # Slice 734 part C: each job below is decided from the files changed since THAT job last passed on this pull request (changed-since-pass.mjs), so one job's pass never skips another.
       # `*` (no earlier pass of that job, a matrix leg that did not pass, a failed newest run, a force-push, any doubt, or the list, this workflow or the picker changed since) gives that job the
-      # whole pull request, as before. `reader-schema-selftest`, `audio-alignment`, `content-from-bucket`, `flow-lint`, `selftests` and `tool-tests` (both legs of a matrix) are the jobs that read it.
+      # whole pull request, as before. `reader-schema-selftest`, `audio-alignment`, `content-from-bucket`, `flow-lint`, `selftests`, `selftests-slow` and `tool-tests` (both legs of a matrix) are the jobs that read it.
       - name: Files changed since each job last passed
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -72,7 +73,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do
             node .github/scripts/changed-since-pass.mjs .github/workflows/tools-selftests.yml "$job" --guard-lists > "$RUNNER_TEMP/files-$job.txt"
           done
 
@@ -113,7 +114,7 @@ jobs:
           # Slice 694 part E: the second grep drops the moved picture logs, originals and review notes too, so a picture approval or a note change starts no audio job.
           # The whole pull request: the list of a job that has no earlier pass (`*`).
           changed="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do
             if [ "$(head -n 1 "$RUNNER_TEMP/files-$job.txt")" = '*' ]; then printf '%s\n' "$changed" > "$RUNNER_TEMP/files-$job.txt"; fi
           done
           : > "$RUNNER_TEMP/moved.txt"
@@ -135,13 +136,16 @@ jobs:
             fi
           }
           flag() { if grep -qE "$2" "$RUNNER_TEMP/$3"; then echo "$1=true" >> "$GITHUB_OUTPUT"; else echo "$1=false" >> "$GITHUB_OUTPUT"; fi; }
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do expand "$job"; done
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do expand "$job"; done
           # The route's own files, before the pin is replaced by the paths it moved (the pin alone does not start the proof: every content pull request will change it).
           flag bucketproof '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)' files-content-from-bucket.txt
           flag lock '^content\.lock$' files-audio-alignment.txt
           pick_to selftests
           picked_file="$RUNNER_TEMP/picked-selftests.json"
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
+          # Slice 633 item 17: the slow self-tests run in their own job, decided from the files changed since THAT job last passed (a pass of `selftests` says nothing about them).
+          pick_to selftests-slow
+          if grep -qE '"group": "tools-selftests-(emulator-lintselftest|scan)-' "$RUNNER_TEMP/picked-selftests-slow.json"; then echo "toolingslow=true" >> "$GITHUB_OUTPUT"; else echo "toolingslow=false" >> "$GITHUB_OUTPUT"; fi
           pick_to tool-tests
           # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node, skill-size or tools-python without any self-test group (a skill, a dashboard template).
           flag tooltests '"group": "(tools-selftests-|tools-node"|skill-size"|tools-python")' picked-tool-tests.json
@@ -294,7 +298,7 @@ jobs:
       - name: Lint the Maestro flows against the app source
         run: ./tools/emulator/lint-flows.ps1
 
-  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) and the self-tests that `selftests` below has no time left for (both shells).
+  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) the self-tests that `selftests` below has no time left for (both shells) and, last, the PowerShell lint (Slice 633 item 17: it moved here from `selftests`, whose pwsh leg was over 8 min; every change that picks a tools-selftests-* group, as PSScriptAnalyzerSettings.psd1 and this workflow do, also starts this job).
   # The node and Python commands are read from .claude/test-map.json, so this job runs what the PC runs. Keep it above `selftests`: test-map-selftests.test.mjs reads from that job to the end of the file.
   tool-tests:
     needs: scope
@@ -364,12 +368,43 @@ jobs:
       - name: Download hold self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-download-hold.ps1
 
+      # Slice 225 item 17: PowerShell lint. PSScriptAnalyzer is installed on demand; PSScriptAnalyzerSettings.psd1 holds the baseline (rules that fire by design are off).
+      # Any Error-level finding and any parse error (checked with the shell's own parser, so PowerShell 7-only syntax fails the Windows PowerShell 5.1 leg) fails the job, except the one baseline
+      # entry: that rule in that one file (the VM password helper reads a local secret). Warnings are annotated, not failing.
+      - name: PowerShell lint (${{ matrix.shell }})
+        run: |
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
+            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+          $baseline = @(@{ Rule = 'PSAvoidUsingConvertToSecureStringWithPlainText'; Script = 'tools/desktop-vm/_common.ps1' })
+          $newErrors = 0
+          foreach ($file in Get-ChildItem tools -Recurse -Filter *.ps1) {
+            $relative = ((Resolve-Path -Relative $file.FullName) -replace '^\.[\\/]', '') -replace '\\', '/'
+            $parseErrors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$parseErrors)
+            foreach ($parseError in $parseErrors) {
+              Write-Host "::error file=$relative,line=$($parseError.Extent.StartLineNumber)::ParseError: $($parseError.Message)"
+              $newErrors++
+            }
+            foreach ($finding in Invoke-ScriptAnalyzer -Path $file.FullName -Settings ./PSScriptAnalyzerSettings.psd1) {
+              if ($finding.Severity -eq 'ParseError') { continue }   # counted above
+              if ($finding.Severity -ne 'Error') { Write-Host "::warning file=$relative,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"; continue }
+              $known = @($baseline | Where-Object { $_.Rule -eq $finding.RuleName -and $_.Script -eq $relative }).Count -gt 0
+              if ($known) { Write-Host "baseline error kept: $($finding.RuleName) in $relative line $($finding.Line)"; continue }
+              Write-Host "::error file=$relative,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"
+              $newErrors++
+            }
+          }
+          if ($newErrors -gt 0) { Write-Host "$newErrors new PSScriptAnalyzer error(s)."; exit 1 }
+          Write-Host 'PSScriptAnalyzer: no new error-level finding.'
+
   # Slice 215: one job, two shells (pwsh = PowerShell 7, powershell = Windows PowerShell 5.1), instead of two copies of the same steps.
   selftests:
     needs: scope
     if: needs.scope.outputs.tooling == 'true'
     runs-on: windows-latest
-    timeout-minutes: 25 # the Windows PowerShell 5.1 leg runs 6-10 min on a busy runner; 10 cancelled it twice on PR 1762
+    timeout-minutes: 25 # Slice 633 item 17: the slow steps run in `selftests-slow` below; each Windows PowerShell 5.1 leg of the two jobs is meant to stay under 8 min (it was 12-17 min as one job, and the old 10-min limit cancelled it twice on PR 1762)
     strategy:
       fail-fast: false
       matrix:
@@ -393,9 +428,6 @@ jobs:
         shell: pwsh
         run: choco install ffmpeg -y --no-progress
 
-      - name: Flow lint self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-lint-flows.ps1
-
       - name: Lint the Maestro flows (${{ matrix.shell }})
         run: ./tools/emulator/lint-flows.ps1
 
@@ -404,12 +436,6 @@ jobs:
 
       - name: Device-test speed self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-speed.ps1
-
-      - name: Emulator -NoBuild and tablet instance self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-no-build.ps1
-
-      - name: Emulator build-key self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-build-key.ps1
 
       - name: Build cache prune self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-build-prune.ps1
@@ -499,15 +525,12 @@ jobs:
       - name: Log marker self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-log-marker.ps1
 
-      - name: Switch-parameter assignment self-test (${{ matrix.shell }})
-        run: ./tools/test-switch-param-assign.ps1
-
-      # Slice 315: Maestro's tmp<digits>.apk cleanup (item 1), no duplicate function names in tools/phone (item 27), the CI-form runner (item 7).
+      # Slice 315: Maestro's tmp<digits>.apk cleanup (item 1) and the CI-form runner (item 7); the duplicate function name check moved to `selftests-slow`.
       - name: Maestro temp APK cleanup self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-maestro-temp-apks.ps1
 
-      - name: Phone duplicate function name self-test (${{ matrix.shell }})
-        run: ./tools/phone/test-duplicate-functions.ps1
+      - name: Emulator -NoBuild and tablet instance self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-no-build.ps1
 
       # Slice 393 items 14 and 15: the store-shot status bar demo mode and the Dino in-app language reset.
       - name: Store screenshots self-test (${{ matrix.shell }})
@@ -541,33 +564,39 @@ jobs:
           npm ci
           node --test "*.test.mjs"
 
-      # Slice 225 item 17: PowerShell lint. PSScriptAnalyzer is installed on demand; PSScriptAnalyzerSettings.psd1 holds the baseline (rules that fire by design are off).
-      # Any Error-level finding and any parse error (checked with the shell's own parser, so PowerShell 7-only syntax fails the Windows PowerShell 5.1 leg) fails the job, except the one baseline
-      # entry: that rule in that one file (the VM password helper reads a local secret). Warnings are annotated, not failing.
-      - name: PowerShell lint (${{ matrix.shell }})
-        run: |
-          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
-            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-            Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -SkipPublisherCheck
-          }
-          $baseline = @(@{ Rule = 'PSAvoidUsingConvertToSecureStringWithPlainText'; Script = 'tools/desktop-vm/_common.ps1' })
-          $newErrors = 0
-          foreach ($file in Get-ChildItem tools -Recurse -Filter *.ps1) {
-            $relative = ((Resolve-Path -Relative $file.FullName) -replace '^\.[\\/]', '') -replace '\\', '/'
-            $parseErrors = $null
-            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$parseErrors)
-            foreach ($parseError in $parseErrors) {
-              Write-Host "::error file=$relative,line=$($parseError.Extent.StartLineNumber)::ParseError: $($parseError.Message)"
-              $newErrors++
-            }
-            foreach ($finding in Invoke-ScriptAnalyzer -Path $file.FullName -Settings ./PSScriptAnalyzerSettings.psd1) {
-              if ($finding.Severity -eq 'ParseError') { continue }   # counted above
-              if ($finding.Severity -ne 'Error') { Write-Host "::warning file=$relative,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"; continue }
-              $known = @($baseline | Where-Object { $_.Rule -eq $finding.RuleName -and $_.Script -eq $relative }).Count -gt 0
-              if ($known) { Write-Host "baseline error kept: $($finding.RuleName) in $relative line $($finding.Line)"; continue }
-              Write-Host "::error file=$relative,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"
-              $newErrors++
-            }
-          }
-          if ($newErrors -gt 0) { Write-Host "$newErrors new PSScriptAnalyzer error(s)."; exit 1 }
-          Write-Host 'PSScriptAnalyzer: no new error-level finding.'
+  # Slice 633 item 17: the self-test steps that took 2-4 min each (flow lint self-test, build-key, and the two scans of every script) in a job of their own, so neither job's Windows PowerShell leg passes 8 min.
+  # Their groups in .claude/test-map.json (emulator-lintselftest, scan) name this job, and the `scope` job decides it from its own list (`toolingslow`).
+  selftests-slow:
+    needs: scope
+    if: needs.scope.outputs.toolingslow == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Flow lint self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-lint-flows.ps1
+
+      - name: Emulator build-key self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-build-key.ps1
+
+      - name: Switch-parameter assignment self-test (${{ matrix.shell }})
+        run: ./tools/test-switch-param-assign.ps1
+
+      - name: Phone duplicate function name self-test (${{ matrix.shell }})
+        run: ./tools/phone/test-duplicate-functions.ps1
