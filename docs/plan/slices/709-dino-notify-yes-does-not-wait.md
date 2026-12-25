@@ -3,7 +3,7 @@
 
 *Plan cleanup, 2026-12-23: keep open, work items 1-8 are not built (on `origin/main` f792539 `YesAsync` still runs `TurnOnAsync` behind `_wait` with `canCancel: false`, `NewBooksPushSync.TurnOnAsync` and `SaveBlockedYesAsync` still save the yes only after `_gate`, the Settings card still shows a spinner, and `NewBooksPushFake` has only `allow` and `deny`; no open PR or branch for this slice). The code facts below still hold. The Ninjalog session under Why was not re-read (this check had no Ninjalog tool). The after-release Ninjalog check is now a Watch line in `plan.md`, not part of the slice.*
 
-*Planned (new 2026-12-22, owner ask; no outside waits).*
+*In progress (claimed).*
 
 **Untried:** none
 
