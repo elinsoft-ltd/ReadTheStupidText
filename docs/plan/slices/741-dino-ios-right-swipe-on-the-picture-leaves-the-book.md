@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (new 2026-12-25, seen in the iOS simulator run of [Slice 731](731-dino-swipe-on-caption-card-turns-page.md); no outside waits).*
+*In progress (claimed).*
 
 **Untried:** none
 
