@@ -69,7 +69,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private double _appTargetY = -1;
 	private long _userScrollTick = long.MinValue / 2;
 
-	// Slice 706: only the upright card has one (it is a whole number of lines high); null on the stacked and sideways cards, which stay where the hand leaves them.
+	// Slice 706, 740: every card has one (each is a whole number of lines high).
 	private CaptionSettle? _settle;
 	private IDispatcherTimer? _settleTimer;
 
@@ -931,11 +931,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		}
 		else
 		{
-			panel.Padding = padding;
-			_scrollPad = 0;
-			_scroll = new ScrollView { Content = _label };
-			WatchScroll(_scroll);
-			panel.Content = _scroll;
+			panel.Content = FreeCardContent(panel, padding);
 		}
 
 		_label.SizeChanged += (_, _) => QueueMeasure();
@@ -948,6 +944,43 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		}
 
 		return panel;
+	}
+
+	// Slice 740: the stacked and sideways cards keep their size and place (the Border takes the rest of the page, and its padding stays on all four sides so nothing above the first visible line is drawn),
+	// but the scrolling area inside is a whole number of lines high, like the upright card's, and a hand drag or fling rests on whole lines (CaptionSettle).
+	private View FreeCardContent(Border panel, Thickness padding)
+	{
+		panel.Padding = padding;
+		_scrollPad = 0;
+		var scroll = new ScrollView { Content = _label, VerticalOptions = LayoutOptions.Start };
+		_scroll = scroll;
+		_settle = new CaptionSettle();
+		WatchScroll(scroll);
+		Action fit = () => FitFreeCard(panel, scroll, padding.Top + padding.Bottom);
+		_replace = fit;
+		panel.SizeChanged += (_, _) => fit();
+		return scroll;
+	}
+
+	private void FitFreeCard(Border panel, ScrollView scroll, double verticalPadding)
+	{
+		if (panel.Height <= 0 || !ReferenceEquals(scroll, _scroll))
+		{
+			return; // not measured yet: sized on the card's next SizeChanged
+		}
+
+		double pitch = KnownPitch.TryGetValue(PitchKey, out double known) ? known : FontSize * LineHeight;
+#if DEBUG
+		NotePitch(pitch, known > 0);
+#endif
+		double height = PictureTextBook.WholeLinesHeight(panel.Height - verticalPadding, _lines, pitch, 0);
+		double current = scroll.MaximumHeightRequest;
+		if (Math.Abs(current - height) >= 0.5)
+		{
+			HoldAppScroll();
+			scroll.MaximumHeightRequest = height;
+			ReleaseAppScroll();
+		}
 	}
 
 	// Slice 731: a swipe that started on the words; the surface turns the page as for a swipe on the picture. At the first or last page nothing turns, so a settle the card still needs goes on.
