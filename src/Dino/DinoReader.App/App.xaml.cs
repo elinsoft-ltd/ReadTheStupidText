@@ -33,11 +33,13 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		// The kids' palette is light; night colours belong to ReadingTheme on the reading screen only.
 		UserAppTheme = AppTheme.Light;
 #if WINDOWS
-		DinoReader.Resources.Strings.AppResources.UseClickWording = true; // Slice 235 part B: a desktop window says "click", not "tap"
+		DinoReader.Resources.Strings.AppResources.UseClickWording = true; // Slice 235 part C: a hint that names the keyboard is read from its "...Windows" twin
 #endif
 		ApplyScriptFonts();
 		_services = services;
 		_config = config;
+		NewBooksFlow.Usage = services.GetRequiredService<UsageCounter>(); // Slice 712: the pop-up's count
+		NewBooksPushRouter.AttachUsage(services.GetRequiredService<UsageCounter>()); // Slice 712: a tap that started the app is counted now
 		services.GetRequiredService<PictureSizeSource>().InitializeDevice(); // Slice 375 C: the display is read once here, on the main thread, never blocking later
 		services.GetRequiredService<PictureSizeSource>().StartWatching(); // Slice 375 review #5: starts the iOS connection watcher now, so the first download already knows Wi-Fi from limited
 		BackgroundWork.UseSink(new DinoFallbackSink(services.GetRequiredService<UsageCounter>())); // Slice 554: a failed background task is counted as a fallback with its area
@@ -349,12 +351,10 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		return navigation;
 	}
 
-	// The language's own UI font (Farsi/Arabic, Korean) is written into the shared styles before the pages of that language are built.
+	// The language's own UI font (Farsi/Arabic, Korean, Hindi) is written into the shared styles before the pages of that language are built.
 	private void ApplyScriptFonts()
 	{
-		string? family = UiCulture.IsRightToLeft ? DinoFonts.Persian
-			: DinoFonts.IsKorean(DinoReader.Resources.Strings.AppResources.Culture.Name) ? DinoFonts.Korean
-			: null;
+		string? family = UiCulture.IsRightToLeft ? DinoFonts.Persian : DinoFonts.ForLanguage(DinoReader.Resources.Strings.AppResources.Culture.Name);
 		if (family != _uiScriptFont)
 		{
 			DinoFonts.UseForUi(Resources, family);
@@ -468,17 +468,14 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 			return _services.GetRequiredService<FirstRunPage>();
 		}
 
-		if (FirstBooksGate.Pending && FirstBooksGate.StoryLanguagesPending)
+		if (FirstBooksGate.StoryLanguagesPending)
 		{
-			return ActivatorUtilities.CreateInstance<OnboardingLanguagesPage>(_services); // Slice 362: killed on step 2: it opens again (the root, so no Back); its Continue goes on to the books
+			return ActivatorUtilities.CreateInstance<OnboardingLanguagesPage>(_services); // Slice 362: killed on step 2: it opens again; its Continue goes on to the listen step
 		}
 
-		if (FirstBooksGate.Pending)
-		{
-			return BooksPageAfterRestart();
-		}
+		FirstBooksGate.LeaveOldPicker(); // Slice 701: an install that updated while it stood on the removed book picker goes on at the listen step
 
-		// Slice 362: a kill after the books resumes the onboarding at its saved step (listen or voice). A step saved by the removed corner tour is no step any more (Slice 418): onboarding finishes normally
+		// Slice 362: a kill after the languages resumes the onboarding at its saved step (listen or voice). A step saved by the removed corner tour is no step any more (Slice 418): onboarding finishes normally
 		// (the saved step is cleared and intro_ended is sent, so the intro does not stay open in the counts) and the shelf opens.
 		if (OnboardingState.SavedOnOldCornerStep)
 		{
@@ -493,17 +490,8 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		return _services.GetRequiredService<GalleryPage>();
 	}
 
-	// Slice 261: the language was stored but the books were not chosen (the app was killed on the picker or while its books downloaded): the picker opens again, with the books that landed ticked,
-	// and carries on to the listen step when the shelf holds two (Slice 362). It is the root, so it has no language page to go back to.
-	private FirstBooksPage BooksPageAfterRestart()
-	{
-		var page = _services.GetRequiredService<FirstBooksPage>();
-		page.Completed = () => OnboardingRoute.AfterBooksAsync(_services);
-		return page;
-	}
-
 	/// <summary>
-	/// Replaces the whole page stack with <paramref name="root"/> (Slice 362: the onboarding's listen, voice and corner steps are each a root of their own, so Back can never return to the book picker or the language page).
+	/// Replaces the whole page stack with <paramref name="root"/> (Slice 362, Slice 701: every onboarding step is a root of its own, so nothing, the iOS edge swipe included, can return to an earlier step).
 	/// The fresh root speaks the language applied at the first run.
 	/// </summary>
 	public void ReplaceRoot(Page root)

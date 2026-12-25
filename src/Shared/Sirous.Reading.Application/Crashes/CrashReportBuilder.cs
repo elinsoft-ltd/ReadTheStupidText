@@ -5,7 +5,7 @@ namespace Sirous.Reading.Application.Crashes;
 
 /// <summary>What every report of one run says about the build (Slice 227).</summary>
 /// <param name="App">A <see cref="CrashApp"/> value.</param>
-/// <param name="Platform">"android" or "ios".</param>
+/// <param name="Platform">"android", "ios" or "windows".</param>
 /// <param name="Version">The app version; null in a context made about an earlier launch that is not in the launch history.</param>
 /// <param name="Channel">The install channel; a <see cref="InstallChannel.Dev"/> install builds no report.</param>
 /// <param name="Device">The coarse device buckets, or null.</param>
@@ -30,7 +30,7 @@ public static class CrashReportBuilder
 
     /// <summary>
     /// The message of an <c>unclean_exit</c> report (Slice 424 items 3-4): the fixed sentence, then the last page the dead launch showed (a class name, never text), then the system's
-    /// exit record of it when Android had one, each only when known. No new wire field: the Worker keeps the message as it is.
+    /// exit record of it when Android had one, each only when known. Slice 720 E1 sends the page as a field of its own too (<see cref="CrashFacts.LastScreen"/>); the sentence stays for people reading the report.
     /// </summary>
     public static string UncleanExitMessage(string? exitReason, string? lastPage)
     {

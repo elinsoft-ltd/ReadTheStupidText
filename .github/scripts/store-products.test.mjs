@@ -1697,7 +1697,8 @@ const FEW_LISTINGS = [
 
 test('Slice 454: the listings file gives every Apple language (fa has none), each within Apple\'s limits', () => {
     const listings = readSubscriptionListings();
-    assert.equal(listings.length, 15);
+    assert.equal(listings.length, 22);
+    for (const language of ['it', 'pl', 'uk', 'ko', 'tr', 'ro', 'hi']) assert.ok(listings.some((listing) => listing.language === language), `${language} has an Apple listing (Slice 664)`);
     assert.ok(!listings.some((listing) => listing.language === 'fa'));
     assert.deepEqual(listings.filter((listing) => ['es-MX', 'zh-Hans', 'no', 'ar-SA'].includes(listing.locale)).map((listing) => listing.locale).sort(), ['ar-SA', 'es-MX', 'no', 'zh-Hans']);
     assert.ok(listings.every((listing) => Array.from(listing.name).length <= 30 && Array.from(listing.description).length <= 45));
@@ -1787,7 +1788,7 @@ test('Slice 454 review #7: an unreadable or duplicated language heading is an er
     assert.throws(() => parseSubscriptionListings(body('## fr (Apple fr-FR; Play fr-FR)')), /would be dropped silently/);
     assert.throws(() => parseSubscriptionListings(body('## fr (Apple fr-FR, Play fr-FR)') + body('## fr2 (Apple fr-FR, Play fr-FR)')), /fr-FR has two headings/);
     assert.equal(parseSubscriptionListings(body('## fa (Apple no App Store listing, Play fa)')).length, 0);
-    assert.throws(() => readSubscriptionListings(null, () => body('## fr (Apple fr-FR, Play fr-FR)')), /holds 1 Apple languages, expected 15/);
+    assert.throws(() => readSubscriptionListings(null, () => body('## fr (Apple fr-FR, Play fr-FR)')), /holds 1 Apple languages, expected 22/);
 });
 
 test('Slice 454 review #3: a subscription item never reaches the Microsoft add-on create', async () => {

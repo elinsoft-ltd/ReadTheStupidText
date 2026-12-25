@@ -444,13 +444,6 @@ test("Google: a trial push retried after the trial ended is still a trial start;
   assert.equal(await detail(7, playSub()), null);
 });
 
-test("the Dino run_worker_first entries are also in wrangler.workers-dev.jsonc", async () => {
-  const { readFileSync } = await import("node:fs");
-  const text = readFileSync(new URL("../wrangler.workers-dev.jsonc", import.meta.url), "utf8");
-  assert.match(text, /"\/api\/store\/\*"/);
-  assert.match(text, /"\/dino\/api\/store\/\*"/);
-});
-
 // ---- Pass 2 review fixes ----------------------------------------------------------------------------------------------------
 
 test("Apple: only an exact Production on both the notification and the transaction is production; Xcode, LocalTesting or a missing field are tests", async () => {

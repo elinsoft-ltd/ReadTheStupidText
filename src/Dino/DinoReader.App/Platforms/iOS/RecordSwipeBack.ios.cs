@@ -4,16 +4,25 @@ namespace DinoReader;
 
 internal static partial class RecordSwipeBack
 {
-	private static bool? _before; // review 2 #2: the gesture's value from before this page switched it off; null while it is not switched off by us
-	private static UINavigationController? _disabledOn; // review 3 #4: the controller the gesture was switched off on, so giving it back never depends on what is on top
+	private static bool? _edgeBefore; // review 2 #2: each gesture's value from before this page switched it off; null while it is not switched off by us
+	private static bool? _contentBefore;
+	private static UINavigationController? _disabledOn; // review 3 #4: the controller the gestures were switched off on, so giving them back never depends on what is on top
 
 	static partial void ApplyPlatform(bool allowed) => MainThread.BeginInvokeOnMainThread(() =>
 	{
 		UINavigationController? nav = allowed && _disabledOn is not null ? _disabledOn : FindNavigationController();
-		if (nav?.InteractivePopGestureRecognizer is { } gesture)
+		if (nav is null)
 		{
-			Apply(nav, gesture, allowed);
+			return;
 		}
+
+		Apply(nav.InteractivePopGestureRecognizer, ref _edgeBefore, allowed);
+		if (OperatingSystem.IsIOSVersionAtLeast(26) || OperatingSystem.IsMacCatalystVersionAtLeast(26))
+		{
+			Apply(nav.InteractiveContentPopGestureRecognizer, ref _contentBefore, allowed); // iOS 26 also pops on a swipe from the middle of the screen
+		}
+
+		_disabledOn = allowed ? null : nav;
 	});
 
 	// Walks the key window's root and everything presented over it, and takes the first navigation controller on the way (an alert or a modal on top does not hide it).
@@ -33,19 +42,22 @@ internal static partial class RecordSwipeBack
 		return found;
 	}
 
-	private static void Apply(UINavigationController nav, UIGestureRecognizer gesture, bool allowed)
+	private static void Apply(UIGestureRecognizer? gesture, ref bool? before, bool allowed)
 	{
+		if (gesture is null)
+		{
+			return;
+		}
+
 		if (!allowed)
 		{
-			_before ??= gesture.Enabled;
-			_disabledOn = nav;
+			before ??= gesture.Enabled;
 			gesture.Enabled = false;
 		}
-		else if (_before is { } before)
+		else if (before is { } was)
 		{
-			gesture.Enabled = before; // give back what was there, never force it on for other pages
-			_before = null;
-			_disabledOn = null;
+			gesture.Enabled = was; // give back what was there, never force it on for other pages
+			before = null;
 		}
 	}
 }

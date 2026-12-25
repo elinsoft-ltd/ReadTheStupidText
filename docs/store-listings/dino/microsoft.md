@@ -29,8 +29,8 @@ Description (<= 10000):
     STORIES AND PRICES
     Four illustrated stories are free: The Lion and the Mouse, The Gingerbread Man, The Three Little Pigs and X Marks the Treasure. Every other story on the built-in story shelf is $0.99 each (the Store shows the price in your own currency). A grown-up buys a story once, behind the grown-ups gate, through the Microsoft Store, and can restore past purchases at any time. Stories you already have stay on your device.
 
-    FIFTEEN LANGUAGES
-    English, Chinese, Spanish, Arabic, French, Portuguese, Russian, German, Japanese, Farsi, Dutch, Swedish, Danish, Finnish and Norwegian.
+    TWENTY-TWO LANGUAGES
+    English, Chinese, Hindi, Spanish, Arabic, French, Portuguese, Russian, German, Japanese, Turkish, Farsi, Korean, Italian, Polish, Ukrainian, Dutch, Romanian, Swedish, Danish, Finnish and Norwegian.
 
     MADE FOR KIDS
     - No ads.
@@ -38,7 +38,7 @@ Description (<= 10000):
     - Settings, buying and deleting stories sit behind a grown-ups gate.
     - Once a story and its language are downloaded, it reads offline.
 
-Features (<= 200 each): Bedtime stories for kids, read aloud with a different voice for every character | Each sentence lights up as it is read | Four free stories, the rest $0.99 each | Fifteen languages | Night theme for bedtime | No ads, no account, buy a story only if you want it | Grown-ups gate for settings | Works offline once a story is downloaded
+Features (<= 200 each): Bedtime stories for kids, read aloud with a different voice for every character | Each sentence lights up as it is read | Four free stories, the rest $0.99 each | 22 languages | Night theme for bedtime | No ads, no account, buy a story only if you want it | Grown-ups gate for settings | Works offline once a story is downloaded
 
 **Pushed 2026-11-13 (Slice 346 Part D): English in submission 82 (published), German (Partner Center locale `de`) in submission 1152921505702395457 (listing only, committed).** New file: the English and German texts were read from the live public pages (`apps.microsoft.com/detail/9N9VHRLCZXN5?hl=en-gb` and `?hl=de-de`, last update 2026-11-12). Only the purchase lines below differ from live; everything else stays as live. Push with the next Partner Center submission once the paid-books switch is on (Partner Center changes only with a submission; never one that discards a pending draft). The price field stays "Free" (the app is free to download; each paid story is an add-on product made by `store-products.mjs`).
 

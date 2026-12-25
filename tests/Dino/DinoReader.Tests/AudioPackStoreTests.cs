@@ -53,7 +53,7 @@ public sealed class AudioPackStoreTests : IDisposable
         entry.Write(content);
     }
 
-    private static AudioPackInfo Info(byte[] zip, int version = 1) => new(version, zip.Length, "u");
+    private static AudioPackInfo Info(byte[] zip, int version = 1) => CurrentReader.Pack(version, zip.Length, "u");
 
     [Fact]
     public async Task Install_PutsTheWholePackInItsFinalFolder_AndOpenFindsTheClip()
@@ -264,7 +264,7 @@ public sealed class AudioPackStoreTests : IDisposable
 
         Assert.Equal(PackInstall.Failed, await timeout.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None));
         Assert.Equal(PackInstall.Failed, await io.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None));
-        Assert.Equal(PackInstall.Failed, await wrongSize.InstallAsync(Book, "fa", new AudioPackInfo(1, zip.Length + 5, "u"), null, CancellationToken.None));
+        Assert.Equal(PackInstall.Failed, await wrongSize.InstallAsync(Book, "fa", CurrentReader.Pack(1, zip.Length + 5, "u"), null, CancellationToken.None));
 
         Assert.NotEqual(PackFailureKind.Size, timeout.LastFailure(Book, "fa")!.Value);
         Assert.NotEqual(PackFailureKind.Size, io.LastFailure(Book, "fa")!.Value);
@@ -425,7 +425,7 @@ public sealed class AudioPackStoreTests : IDisposable
         byte[] zip = Zip();
         AudioPackStore store = Store(new FakeFetcher(zip));
 
-        PackInstall result = await store.InstallAsync(Book, "fa", new AudioPackInfo(1, zip.Length + 5, "u"), null, CancellationToken.None);
+        PackInstall result = await store.InstallAsync(Book, "fa", CurrentReader.Pack(1, zip.Length + 5, "u"), null, CancellationToken.None);
 
         Assert.Equal(PackInstall.Failed, result);
         Assert.Null(store.InstalledVersion(Book, "fa"));
@@ -446,6 +446,54 @@ public sealed class AudioPackStoreTests : IDisposable
         Assert.Equal(PackInstall.Cancelled, result);
         Assert.Equal([AudioPackUsage.PackStarted, AudioPackUsage.PackCancelled], details);
         Assert.False(store.FailedThisLaunch(Book, "fa"));
+    }
+
+    // Slice 720 D4: a download the app itself stopped leaves nothing that holds the pack back; the next open of the book gets it.
+    [Fact]
+    public async Task Install_AfterACancelledDownload_TheNextTryInstallsThePack()
+    {
+        using var cancel = new CancellationTokenSource();
+        byte[] zip = Zip();
+        AudioPackStore store = Store(new FakeFetcher(zip) { OnFetch = cancel.Cancel });
+        await store.InstallAsync(Book, "fa", Info(zip), null, cancel.Token);
+        Assert.Null(store.InstalledVersion(Book, "fa"));
+
+        PackInstall result = await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None);
+
+        Assert.Equal(PackInstall.Installed, result);
+        Assert.Equal(1, store.InstalledVersion(Book, "fa"));
+    }
+
+    // Slice 720 D3: a pack made for another text than the phone's is thrown away before it is installed, counted with its own outcome, and is not a failure the reader is told about.
+    [Fact]
+    public async Task Install_APackThatDoesNotFitThePhonesText_IsNotKept_AndHasItsOwnOutcome()
+    {
+        byte[] zip = Zip();
+        AudioPackStore store = Store(new FakeFetcher(zip));
+        var details = new List<string>();
+        store.Outcome += (_, _, detail, _) => details.Add(detail);
+
+        PackInstall result = await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None, fits: audio => PackFit.Fits(audio, ["another text"]));
+
+        Assert.Equal(PackInstall.NotFitting, result);
+        Assert.Equal([AudioPackUsage.PackStarted, AudioPackUsage.PackNotFitting], details);
+        Assert.Null(store.InstalledVersion(Book, "fa"));
+        Assert.Null(store.Open(Book, "fa"));
+        Assert.Empty(Directory.EnumerateFiles(Cache));
+        Assert.Empty(Directory.Exists(Path.Combine(Root, Book)) ? Directory.EnumerateDirectories(Path.Combine(Root, Book)) : []);
+        Assert.False(store.FailedThisLaunch(Book, "fa"));
+    }
+
+    [Fact]
+    public async Task Install_APackThatFitsThePhonesText_IsInstalled()
+    {
+        byte[] zip = Zip();
+        AudioPackStore store = Store(new FakeFetcher(zip));
+
+        PackInstall result = await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None, fits: audio => PackFit.Fits(audio, [Text + "a.m4a"]));
+
+        Assert.Equal(PackInstall.Installed, result);
+        Assert.Equal(1, store.InstalledVersion(Book, "fa"));
     }
 
     [Fact]
@@ -490,7 +538,7 @@ public sealed class AudioPackStoreTests : IDisposable
     {
         byte[] zip = Zip();
 
-        PackInstall result = await Store(new FakeFetcher(zip)).InstallAsync(Book, "fa", new AudioPackInfo(1, null, "u"), null, CancellationToken.None);
+        PackInstall result = await Store(new FakeFetcher(zip)).InstallAsync(Book, "fa", CurrentReader.Pack(1, null, "u"), null, CancellationToken.None);
 
         Assert.Equal(PackInstall.Installed, result);
     }
@@ -512,7 +560,7 @@ public sealed class AudioPackStoreTests : IDisposable
     [Fact]
     public async Task Install_NotInTheStore_IsNotFound_AndNotRetriedAsAFailure()
     {
-        PackInstall result = await Store(new FakeFetcher(null) { Throw = new AudioPackNotFoundException("u") }).InstallAsync(Book, "fa", new AudioPackInfo(1, 10, "u"), null, CancellationToken.None);
+        PackInstall result = await Store(new FakeFetcher(null) { Throw = new AudioPackNotFoundException("u") }).InstallAsync(Book, "fa", CurrentReader.Pack(1, 10, "u"), null, CancellationToken.None);
 
         Assert.Equal(PackInstall.NotFound, result);
     }
@@ -1021,7 +1069,7 @@ public sealed class AudioPackStoreTests : IDisposable
         byte[] zip = Zip();
         AudioPackStore store = Store(new FakeFetcher(zip) { Throw = new IOException("disk is full") });
 
-        PackInstall result = await store.InstallAsync(Book, "fa", new AudioPackInfo(1, zip.Length, "https://packs.example/fa.zip"), null, CancellationToken.None);
+        PackInstall result = await store.InstallAsync(Book, "fa", CurrentReader.Pack(1, zip.Length, "https://packs.example/fa.zip"), null, CancellationToken.None);
 
         Assert.Equal(PackInstall.Failed, result);
         Assert.Contains(_log, line => line.Contains("failed") && line.Contains("IOException; url=https://packs.example/fa.zip") && !line.Contains("disk is full"));

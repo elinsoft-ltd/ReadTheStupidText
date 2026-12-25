@@ -17,17 +17,48 @@ const SETTLE_SECONDS = 90;        // other workflows' check runs may not exist y
 const STABLE_POLLS = 2;           // "all finished" must hold on two polls in a row before passing
 const MAX_MINUTES = 170;          // the job's timeout-minutes is 180; the slowest PR build (Dino iOS) takes about 50
 const FAIL_STANDS_MINUTES = 10;   // a failure with nothing running must stand this long before the gate fails (time to re-run the red job)
+const OUTSIDE_CAUSE_STANDS_MINUTES = 45; // Slice 733 part E: rerun-no-runner reruns a marked job once after 30 minutes, and the rerun needs time to finish
+const OUTSIDE_CAUSE_STEP = 'Outside cause';
+const RELEASE_PREFIX = 'release-';  // a release run is never rerun for an outside cause
 const READ_TRIES = 5;             // a failed `gh api` read is retried before it fails the gate
 const READ_RETRY_SECONDS = 15;
 
 export const Verdict = Object.freeze({ Pending: 'pending', Pass: 'pass', Fail: 'fail' });
 
+const NOTHING_CHECKED = new Set(['skipped', 'cancelled']);
+
+/**
+ * Whether a cancelled `pull_request` run has a newer one of the same workflow and branch on the head commit that was
+ * neither skipped nor cancelled (still running counts; a re-run keeps its number). A failed, green, skipped or
+ * unfinished run is never superseded. Runs of any other event all count: two hand runs can check different things.
+ */
+const isSuperseded = (wf, workflowRuns) => wf.conclusion === 'cancelled' && wf.event === 'pull_request'
+  && wf.workflow_id != null
+  && workflowRuns.some((other) => other.workflow_id === wf.workflow_id && other.event === wf.event
+    && other.head_branch === wf.head_branch && other.run_number > wf.run_number
+    && !NOTHING_CHECKED.has(other.conclusion));
+
+/**
+ * Pure: drops the superseded cancelled runs of one head commit and their check runs (Slice 728). Marking a draft ready
+ * starts a second run on the same commit and cancels the first, and the API's `filter=latest` is per check suite, so
+ * the cancelled check runs stay listed. A check run that no superseded run owns (Cloudflare, other apps) is kept.
+ */
+export function withoutSuperseded(checkRuns, workflowRuns) {
+  const superseded = new Set(workflowRuns.filter((wf) => isSuperseded(wf, workflowRuns)));
+  const suites = new Set([...superseded].map((wf) => wf.check_suite_id).filter((id) => id != null));
+  return {
+    checkRuns: checkRuns.filter((run) => !suites.has(run.check_suite?.id)),
+    workflowRuns: workflowRuns.filter((wf) => !superseded.has(wf)),
+  };
+}
+
 /**
  * Pure: the gate's verdict from the head commit's check runs, statuses and workflow runs, leaving out its own check
- * run and its own workflow run. A workflow run that has not completed counts as still waiting even before it has
- * created any check run.
+ * run, its own workflow run and superseded runs. A workflow run that has not completed counts as still waiting even
+ * before it has created any check run. `counted` is the number of check runs the verdict looked at.
  */
-export function verdict(checkRuns, statuses, ownName, workflowRuns = [], ownRunId = '') {
+export function verdict(allCheckRuns, statuses, ownName, allWorkflowRuns = [], ownRunId = '') {
+  const { checkRuns, workflowRuns } = withoutSuperseded(allCheckRuns, allWorkflowRuns);
   const others = checkRuns.filter((run) => run.name !== ownName);
   const failed = [
     ...others.filter((run) => run.status === 'completed' && !OK_CONCLUSIONS.has(run.conclusion))
@@ -47,9 +78,25 @@ export function verdict(checkRuns, statuses, ownName, workflowRuns = [], ownRunI
     ...workflowRuns.filter((wf) => wf.status !== 'completed' && String(wf.id) !== String(ownRunId))
       .map((wf) => `${wf.name} (workflow run)`),
   ];
-  if (failed.length > 0) return { verdict: Verdict.Fail, failed, waiting };
-  return { verdict: waiting.length > 0 ? Verdict.Pending : Verdict.Pass, failed: [], waiting };
+  const counted = others.length;
+  if (failed.length > 0) return { verdict: Verdict.Fail, failed, waiting, counted };
+  return { verdict: waiting.length > 0 ? Verdict.Pending : Verdict.Pass, failed: [], waiting, counted };
 }
+
+/** Pure: a failed job whose `Outside cause` step ran (a skipped step does not count). */
+export const hasOutsideCause = (job) => job.conclusion === 'failure'
+  && (job.steps ?? []).some((step) => step.name === OUTSIDE_CAUSE_STEP && step.conclusion === 'success');
+
+/** Pure: the failed GitHub Actions check runs of the head commit that a rerun may repeat (not a release-* run's, not superseded ones). */
+export function failedActionsRuns(allCheckRuns, allWorkflowRuns, ownName) {
+  const { checkRuns, workflowRuns } = withoutSuperseded(allCheckRuns, allWorkflowRuns);
+  const releaseSuites = new Set(workflowRuns.filter((wf) => String(wf.name).startsWith(RELEASE_PREFIX)).map((wf) => wf.check_suite_id));
+  return checkRuns.filter((run) => run.name !== ownName && run.status === 'completed' && !OK_CONCLUSIONS.has(run.conclusion)
+    && run.app?.slug === 'github-actions' && !releaseSuites.has(run.check_suite?.id));
+}
+
+/** Pure: how long a failure must stand: 45 minutes when a failed job marked an outside cause, else 10. */
+export const failStandsMinutes = (failedJobs) => (failedJobs.some(hasOutsideCause) ? OUTSIDE_CAUSE_STANDS_MINUTES : FAIL_STANDS_MINUTES);
 
 const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
@@ -77,8 +124,22 @@ async function readChecks(repo, sha) {
   return { runs, statuses, workflowRuns };
 }
 
-/** Tracks how long the same failure has stood with nothing running; true once it has stood long enough. */
-function failureHasStood(state, result) {
+/** A check run of GitHub Actions is the job with the same id; its steps say whether the marker ran. A failed read counts as no marker. */
+async function readFailedJobs(repo, runs) {
+  const jobs = await Promise.all(runs.map(async (run) => {
+    try {
+      const { stdout } = await execFileAsync('gh', ['api', `repos/${repo}/actions/jobs/${run.id}`], { encoding: 'utf8' });
+      return JSON.parse(stdout);
+    } catch (error) {
+      console.log(`gh api job ${run.id} failed: ${error.message.split('\n')[0]}`);
+      return { conclusion: 'failure', steps: [] };
+    }
+  }));
+  return jobs;
+}
+
+/** Tracks how long the same failure has stood with nothing running; true once it has stood `minutes` long. */
+function failureHasStood(state, result, minutes = FAIL_STANDS_MINUTES) {
   if (result.verdict !== Verdict.Fail || result.waiting.length > 0) {
     state.key = null;
     return false;
@@ -88,7 +149,13 @@ function failureHasStood(state, result) {
     state.key = key;
     state.since = Date.now();
   }
-  return (Date.now() - state.since) / 60000 >= FAIL_STANDS_MINUTES;
+  return (Date.now() - state.since) / 60000 >= minutes;
+}
+
+/** 45 minutes when a failed job marked an outside cause (it is rerun once after 30), else 10; reads jobs only while the gate is failing with nothing running. */
+async function standMinutesFor(repo, runs, workflowRuns, ownName, result) {
+  if (result.verdict !== Verdict.Fail || result.waiting.length > 0) return FAIL_STANDS_MINUTES;
+  return failStandsMinutes(await readFailedJobs(repo, failedActionsRuns(runs, workflowRuns, ownName)));
 }
 
 async function main([repo, sha, ownName, ownRunId]) {
@@ -101,8 +168,9 @@ async function main([repo, sha, ownName, ownRunId]) {
   while ((Date.now() - started) / 60000 < MAX_MINUTES) {
     const { runs, statuses, workflowRuns } = await readChecks(repo, sha);
     const result = verdict(runs, statuses, ownName, workflowRuns, ownRunId);
-    if (failureHasStood(failure, result)) {
-      console.log(`Failed checks (stood ${FAIL_STANDS_MINUTES} minutes, nothing running):\n  ${result.failed.join('\n  ')}`);
+    const standMinutes = await standMinutesFor(repo, runs, workflowRuns, ownName, result);
+    if (failureHasStood(failure, result, standMinutes)) {
+      console.log(`Failed checks (stood ${standMinutes} minutes, nothing running):\n  ${result.failed.join('\n  ')}`);
       process.exit(1);
     }
     if (result.verdict === Verdict.Fail) {
@@ -113,8 +181,7 @@ async function main([repo, sha, ownName, ownRunId]) {
     const settled = (Date.now() - started) / 1000 >= SETTLE_SECONDS;
     stable = result.verdict === Verdict.Pass && settled ? stable + 1 : 0;
     if (stable >= STABLE_POLLS) {
-      const others = runs.filter((checkRun) => checkRun.name !== ownName).length;
-      console.log(`All ${others} other check runs and ${statuses.length} statuses passed.`);
+      console.log(`All ${result.counted} other check runs and ${statuses.length} statuses passed.`);
       return;
     }
     console.log(`Waiting on: ${result.waiting.join(', ') || '(settling)'}`);

@@ -1,15 +1,17 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
-*In progress: parts A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; parts E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21, not yet fully verified on a device (see Not yet verified); part D (Korean) built 2026-12-22 on draft PR #2291, not merged, not yet fully verified (see Not yet verified (part D)); parts G and H not started.*
+*Plan-cleanup check 2026-12-23 (origin/main f79253957): keep open for G and H only. A-F are built. G: no `hi` resx, listing, Devanagari font or Dino rules on `origin/main`; its "Waits for: A, D" is met. H: `appstore.md` still says FIFTEEN LANGUAGES. Audio is now published: `https://dinoreader.sirous.uk/api/stories` lists `it`, `pl`, `uk`, `ko`, `tr` and `ro` audio on all 23 stories, so the "no sound until the pack is published" notes below no longer hold as a reason; the flow reruns stay unverified. Sonos: `subscribe/en.m4a` is served, `it`, `uk`, `ko`, `tr` and `ro` are not in the bucket (`wrangler r2 object get`); rendering them is not an owner step (Slice 439 note, `docs/plan/notes/2026-12-10-outstanding-detail-moved.md:24`) and is moved to Outstanding work. Reading the live store listings and sites back after a release is a Watch line, not part of closing.*
 
-*State of the pull requests, read with `gh pr view` 2026-12-21: #2339 (part F, Romanian) MERGED (57fed6ab8), dino-content #15 MERGED (0a98fcfd0), `release-dino` run 50820204566 success; #2293 (the first part F attempt) CLOSED unmerged, replaced by #2339; #2292 (part E, Turkish) MERGED (c9c26c914), dino-content #9 MERGED (fc094d60b); #2291 (part D, Korean) OPEN, draft, and dino-content #16 (Korean books) OPEN (both read 2026-12-22).*
+*Built: all parts A-H merged. A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21; D (Korean) built 2026-12-22, merged as PR #2291 (beeef3a73); G (Hindi) merged as PR #2459 (8271df747) and H (22 languages) as PR #2481 (66c891b), both 2026-12-24. Not fully verified on devices (see the Not yet verified lists); nothing sent to any store; the site lines are held for a release with Hindi (see After the release with Hindi (part H)).*
+
+*State of the pull requests, read with `gh pr view` 2026-12-21: #2339 (part F, Romanian) MERGED (57fed6ab8), dino-content #15 MERGED (0a98fcfd0), `release-dino` run 50820204566 success; #2293 (the first part F attempt) CLOSED unmerged, replaced by #2339; #2292 (part E, Turkish) MERGED (c9c26c914), dino-content #9 MERGED (fc094d60b); #2291 (part D, Korean) MERGED (beeef3a73) and dino-content #16 (Korean books) MERGED (c427533), both 2026-12-22.*
 
 *Plan-cleanup check 2026-12-21: keep open. Parts A, B and C are built and merged (`gh pr view`: #2200 merged 2026-12-18T09:49Z, #2212 merged 2026-12-18T20:16Z, #2211 merged 2026-12-19T00:48Z); `origin/main` has `AppResources.{it,pl,uk}.resx` and `docs/store-listings/dino/{it,pl,uk}.md`, `AppLanguage` has Italian, Polish and Ukrainian (18 languages), and no `ko/tr/ro/hi` resx or font beyond Andika, Fredoka and Vazirmatn exists, so D-H are still open. Slice 663 is in `slices-done.md` (done), so "Waits for Slice 663" is met. The two `resume:` blocks below (merge-gate refusal of #2200/#2212) are stale: both PRs merged. The "Small review findings (not fixed)" lists are not this slice's own work and never hold it open; the stale-count comment fixes belong to part H's sweep of "15/fifteen" wording. Book files live in the private content store, not checked here. Remaining own work: D, E, F, G, H.*
 
 *Plan-cleanup check 2026-12-18: keep open, nothing built. On `origin/main` there are 15 `AppResources.<xx>.resx` files (base en plus ar da de es fa fi fr ja nb nl pt ru sv zh), no `it/pl/uk/ko/tr/ro/hi` resx and no listing files for them in `docs/store-listings/dino/` (15 language files incl. de): every part A-H item is still open and the claims in Why still hold. Slice 663 (the "waits for" below) is in progress on `origin/main` with parts A and B built and only the voice-pick frontmatter reword left, so it no longer blocks the counts and dead text this slice would copy; it is a start condition, not a wait inside the work. The "Waits for: A/D/..." lines are build order between this slice's own parts and stay.*
 
-**Touches:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs`, `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.*.resx`, `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`, `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Platforms/iOS/Resources/*.lproj/**`, `src/Dino/DinoReader.App/Platforms/Android/**`, `src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest`, `src/Dino/DinoReader.App/**/LanguagePage*`, `src/Dino/DinoReader.App/**/LanguageChooser*`, `tests/Dino/**`, `content/dino/*/translations/*.json`, `content/dino/*/audio/**`, `content/dino/*/titles.json`, `content/dino/*/book.json`, `tools/dino/premade-audio/audio_cast.py`, `worker/**`, `docs/store-listings/dino/**`, `STORE.md`, `.claude/skills/create-dino-story/SKILL.md`
+**Touches:** `src/Shared/Sirous.Reading.Application/Reading/AppLanguage.cs` (under 20 lines), `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.*.resx`, `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Resources/*.lproj/**`, `src/Dino/DinoReader.App/Platforms/Android/**`, `src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest` (under 20 lines), `src/Dino/DinoReader.App/**/LanguagePage*`, `src/Dino/DinoReader.App/**/LanguageChooser*`, `tests/Dino/**`, `content/dino/*/translations/*.json`, `content/dino/*/audio/**`, `content/dino/*/titles.json`, `content/dino/*/book.json`, `tools/dino/premade-audio/audio_cast.py` (under 20 lines), `worker/**`, `docs/store-listings/dino/**`, `STORE.md` (under 20 lines), `.claude/skills/create-dino-story/SKILL.md` (under 20 lines)
 
 **Why.** Owner, 2026-12-16: "I want to add polish, ukrainian, Korean, Turkish as well as Romanian and Hindi to the app and the stories", with: translate the app, translate the books and do the audio, update the notes, update sirous.uk and elinsoft.co.uk, and update the stores with the number and list of languages and a proper listing and notes in each new market (Google Play, App Store, Microsoft Store). Checked on `origin/main` 2026-12-16: Dino ships 15 languages (en fa fr es pt zh ar ru ja da fi sv nb nl de); German is fully there (app, 20 books with audio, listing `de.md`); Italian is in none of them.
 
@@ -23,7 +25,7 @@
 
 **Waits for Slice 663** (wrong counts and dead voice-pack text go first, so no part copies them).
 
-Per-language part template (parts A-G): each part, for its language `<xx>`:
+Per-language part template (parts A-G): each part, for its language `<xx>` (Slice 686: no part writes an owner step for a native-speaker read; the owner reads only Farsi and English, so a machine check stands in):
 - add `<xx>` to `AppLanguage` + its code map, `RuleSets` (FlavourWords, AnimalSounds and the other word lists), `LanguageNames` (endonym), `ShippedTitles.cs`, `StoryEndingLine.cs`; `AppResources.<xx>.resx` (every string); iOS `<xx>.lproj/InfoPlist.strings` and `CFBundleLocalizations` + microphone string (`DinoReader.App.csproj:96`); Android locale config; Windows `<Resource Language>` in `Package.appxmanifest`; tests (`BundledTranslationsTests`, `FlavourTests`, the coverage test) updated;
 - every book in `content/dino/` (20 on 2026-12-16, plus any shipped since): `translations/<xx>.json` and `titles.json` written by the `dino-story-writer` agent the way `create-dino-story` translates; audio rendered with `render_all.py --langs <xx>` (Gemini batch), then `check-audio`, `stamp`, `build`, `check`; `book.json` version raised;
 - the worker's language allow-lists (story store, Sonos subscribe clip: `tools/dino/sonos-subscribe` text in `worker/sonos-labels.ts`) take `<xx>`;
@@ -150,25 +152,63 @@ resume: (part E, 2026-12-21) nothing is left uncommitted: PR #2292 and dino-cont
 - `MaxTitleLanguages` is still 20: parts D, E and G must raise it and the worker blurb cap.
 
 **G. Hindi (`hi`) with its font**
-**Touches, part G:** as the slice Touches, for `hi`, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs`
+**Touches, part G:** as the slice Touches, for hi, plus `src/Dino/DinoReader.App/Resources/Fonts/**`, `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines)
 **Waits for:** A, D
-- [ ] **G1.** Bundle Noto Sans Devanagari (OFL) the same way as D1; check line breaking and the reading highlight on Devanagari conjuncts.
-- [ ] **G2.** App: the template for `hi`.
-- [ ] **G3.** Books: every book's `hi` translation and Gemini audio.
-- [ ] **G4.** Store listing `hi.md` (Play `hi-IN`, App Store `hi`, Microsoft `hi-in`), worker allow-lists.
+- [x] **G1.** Bundle Noto Sans Devanagari (OFL) the same way as D1; check line breaking and the reading highlight on Devanagari conjuncts.
+- [x] **G2.** App: the template for `hi`. Hindi is appended last, after Korean, in the list the app shows and in the Worker's per-language order (owner, 2026-12-23: "make sure the 2 new languages would land at the end of the list"; ReadTheStupidText Slice 717 parts A and C hold the rule and its tests).
+- [x] **G3.** Books: every book's `hi` translation and Gemini audio.
+- [x] **G4.** Store listing `hi.md` (Play `hi-IN`, App Store `hi`, Microsoft `hi-in`), worker allow-lists. (`hi.md` is a draft; nothing is sent to a store.)
+
+*Built, part G (2026-12-24):*
+- App: Noto Sans Devanagari (OFL; `Licenses/OFL-NotoSansDevanagari.txt`, registered in `MauiProgram.cs`, picked in `DinoFonts.cs`); the template for `hi` including `HindiRules.cs`, `HindiNames.cs`, `HindiWords.cs` and `Devanagari.cs` (new); Hindi app text in `AppResources.hi.resx` and every `Features/*.hi.resx`; iOS `hi.lproj/InfoPlist.strings`, `Info.plist` and the csproj entry; Windows `Package.appxmanifest` resource; the flag; `hi` appended last, after Korean, in the app and Worker lists.
+- Books: all 23 books translated, with 1,941 Gemini clips ([dino-content PR 18](https://github.com/elinsoft-ltd/dino-content/pull/18)); checked by file checks, not listened to.
+- Listing: `docs/store-listings/dino/hi.md` (draft: Play 2707/4000, App Store 2661/4000, Microsoft 1977/10000, what's new 210); nothing sent to a store.
+- Worker, site and Sonos allow-lists take `hi`, as does the language list of `tools/dino/sonos-subscribe`; `ShippedTitles.cs`; Hindi store captions (preview video font: the Windows Nirmala UI); Maestro flows `.maestro/dino/hi-language-onboarding-read.yaml` and `.maestro/dino/hi-read-book.yaml`.
+
+**Analytics (part G):** none: Hindi is one more value of existing events (`hi` joins `READING_LANGUAGES` in `worker/events/lists.ts`).
+
+*Changed while building (part G):*
+- `ReaderSchema.Version` is NOT raised: the change adds Hindi only. The commits that touch the reader files carry `reader-schema-ok: adds Hindi only, no existing language's reading changes`.
+- The Hindi speaker rule (`HindiNames.cs`) was redesigned once; a further rule change was dropped on 2026-12-24.
 
 **H. 22 languages everywhere: notes, skills, stores, sites**
-**Touches, part H:** `docs/store-listings/dino/**`, `STORE.md`, `.claude/skills/create-dino-story/SKILL.md`, `README.md`
+**Touches, part H:** `docs/store-listings/dino/**`, `STORE.md` (under 20 lines), `.claude/skills/create-dino-story/SKILL.md` (under 20 lines), `README.md` (under 20 lines), `site/dino/index.html` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `site/dino/books.html` (under 20 lines, comments only), `.github/scripts/store-products.mjs` (under 20 lines, the Apple language count) and its test
 **Waits for:** A, B, C, D, E, F, G
-- [ ] **H1.** Every Dino store text in all 22 languages (Play, App Store, Microsoft, subscription listings): the language count becomes 22 and the language list names all 22 (store name too, where it carries a count — Slice 413); what's new for the new-languages release in every locale.
-- [ ] **H2.** Read the live listings in every store and locale (read-only) and write in the slice which locales still lack their own listing or notes; fill each gap in the repo.
-- [ ] **H3.** Prepare the store pushes and ask the owner, one line per store (what would be sent, what is in review there now, the console deep link). Nothing is pushed without that ask.
-- [ ] **H4.** sirous.uk (`D:/sirous.uk`, `src/data/products.ts:168-169, 375, 398`): 22 languages, the full list (today it says "Fourteen" and leaves out German), its own branch and PR in that repo.
-- [ ] **H5.** elinsoft.co.uk (`D:/elinsoft-site`): add the Dino language count and list where the products are described (today only `privacy.astro:61, 90` mention story languages), its own branch and PR in that repo.
+- [x] **H1.** Every Dino store text in all 22 languages (Play, App Store, Microsoft, subscription listings): the language count becomes 22 and the language list names all 22 (store name too, where it carries a count — Slice 413); what's new for the new-languages release in every locale.
+  - Built: 20 files under `docs/store-listings/dino/` now carry the 22 list (it, uk, ko, tr, ro, hi already did); `APPLE_LISTING_COUNT = 22` in `.github/scripts/store-products.mjs` and its test; `STORE.md`, `README.md`, comments in `site/dino/books.html`. All new texts are machine drafts. Sent to no store.
+- [x] **H2.** Read the live listings in every store and locale (read-only) and write in the slice which locales still lack their own listing or notes; fill each gap in the repo.
+  - Read live 2026-12-24 18:49Z:
+
+    | Store | Locales live | No listing | Still say 15 | Notes | Versions |
+    |---|---|---|---|---|---|
+    | Google Play | 17: en-GB, de-DE, fr-FR, ar, zh-CN, da-DK, nl-NL, fa, fi-FI, ja-JP, no-NO, pt-BR, pt-PT, ru-RU, es-ES, es-419, sv-SE | it-IT, pl-PL, uk, ko-KR, tr-TR, ro, hi-IN | all 17 | none on any track release | production 1.148.0; internal and alpha 1.149.13; "Public beta" 1.129.0 |
+    | App Store | 16: en-US, de-DE, fr-FR, es-ES, es-MX, pt-BR, pt-PT, ar-SA, ru, ja, zh-Hans, nl-NL, sv, da, fi, no | it, pl, uk, ko, tr, ro, hi | all 16 | what's new in all 16 (the app-icon note) | 1.149.1 live; no editable version |
+    | Microsoft Store | 15: en-us, fa, fr, es, pt, zh-hans, ar, ru, ja, da, fi, sv, nb, nl, de | it, pl, uk, ko, tr, ro, hi | all 15 | release notes empty in all 15 | packages 1.149.13.0; submission published, none pending |
+
+  - Not read: live subscription listing texts. The gaps are filled in the repo, not live.
+- [x] **H3.** Prepare the store pushes and ask the owner, one line per store (what would be sent, what is in review there now, the console deep link). Nothing is pushed without that ask.
+  - Prepared; no owner was present (night session). The three asks, for `docs/plan/unverified.md` (index pass):
+    - [owner] **You:** say "send the Dino 22-language text to Google Play" | after a public release with Hindi: updates 17 listings, adds 7 (it, pl, uk, ko, tr, ro, hi); in review now: the Publishing overview showed no pending changes (read 2026-12-24); https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
+    - [owner] **You:** say "send the Dino 22-language text to the App Store" | goes with a new version: updates 16 listings, adds 7, what's new in 23; in review now: nothing (read 2026-12-24); https://appstoreconnect.apple.com/apps/6825053435/distribution
+    - [owner] **You:** say "send the Dino 22-language text to the Microsoft Store" | after a public release with Hindi: updates 15 listings, adds 7; in review now: nothing (read 2026-12-24); https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview
+  - How H3 holds for Microsoft (decided 2026-12-24): `store-submit-dino` in `release-dino.yml` sends the text `.github/scripts/store-listings.mjs` builds from 13 files (ar da es fa fi fr ja nb nl pt ru sv zh: `Title`, `Play short description`, `Microsoft search terms`, `## Description`) with every Dino Windows release, with nobody asked. So in those 13 files these four fields stay as they are, and the 22-language text goes in its own section `## Description, 22 languages (waits for the owner's go)`. The output of `node .github/scripts/store-listings.mjs --app dino` must be byte-identical before and after this part. The seven new languages are not added to that script's `LANGUAGES` either. Both happen in one small change after the owner's go for Microsoft.
+- [x] **H4.** sirous.uk (`D:/sirous.uk`, `src/data/products.ts:168-169, 375, 398`): 22 languages, the full list (read 2026-12-23 on its `origin/main`: the Dino entry says "Fifteen languages" at lines 375 and 398 and lists German; line 168 "Fourteen" is not Dino), its own branch and PR in that repo.
+  - Built: draft PR https://github.com/ashkansirous/sirous.uk/pull/16. Held on purpose: merging deploys.
+- [x] **H5.** elinsoft.co.uk (`D:/elinsoft-site`): add the Dino language count and list where the products are described (today only `privacy.astro:61, 90` mention story languages), its own branch and PR in that repo.
+  - Built: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/17. Held on purpose: merging deploys.
+
+**Analytics (part H):** none: text and counts only, no new screen, button or choice.
+
+*Changed while building (part H):*
+- `site/dino/index.html` keeps 15 languages until a release with Hindi is public; its one change removes the sentence "The store has 15 books."
+- `site/dino/privacy.html` says "one of the languages the app offers", with no number.
+- The store picture captions' count is Slice 718 (its open PR #2480).
 
 split-ok: one request; parts are per language so each ships alone, and the two sites are only text lines in H.
 
-**Verification:** per part: `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `tests/Shared/Shared.Tests` green (the coverage test fails on a book missing the new language); BookBuilder `check-audio` and `check` pass for every book; device: the language picked in onboarding on Android (S21) and the iOS simulator, one book read with its audio and highlight, the Windows head showing the UI in that language; D and G also a screenshot of Korean and Hindi text on all three heads with the bundled font. H: the live store listings read back in each locale after the owner's go; sirous.uk and elinsoft.co.uk pages read live after their deploys.
+**Verification:** per part: `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `tests/Shared/Shared.Tests` green (the coverage test fails on a book missing the new language); BookBuilder `check-audio` and `check` pass for every book; device: the language picked in onboarding on Android (S21) and the iOS simulator, one book read with its audio and highlight, the Windows head showing the UI in that language; D and G also a screenshot of Korean and Hindi text on all three heads with the bundled font. H: the live store listings read back in each locale after the owner's go; sirous.uk and elinsoft.co.uk pages read live after their deploys. (2026-12-23: these two read-backs wait on outside events and are now a Watch line in `plan.md`; they do not hold this slice.)
+
+**Follow-up (live check 2026-12-23):** `dinoreader/sonos/subscribe-ro.m4a` is not in the `readthestupidtext-downloads` bucket (`subscribe-en.m4a` is). Render and upload it (`tools/dino/sonos-subscribe`). (Moved 2026-12-23 to Outstanding work, together with `it`, `uk`, `ko` and `tr`; it does not hold this slice. The "owner-run" wording in the Not yet verified lists below is wrong: a session does it.)
 
 ## Review (part A)
 
@@ -186,8 +226,8 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664a-high.md` (high pass
 - [phone] Italian onboarding with the flag and the Italian UI passed on the emulator. Reading `three-little-pigs` in Italian shows the text but no sound, because the Italian audio pack is not published until the content merge's dino-store workflow has run; re-run `.maestro/dino/it-read-book.yaml` after it.
 - [phone] The story-language list check (Italian offered and picked) was not reached on the emulator.
 - [phone] The Windows head showing the UI in Italian, and the iOS simulator run, were not reached.
-- [owner] A native Italian read of the UI strings, the 20 book translations and `docs/store-listings/dino/it.md` (all machine drafts).
 - [owner] The `subscribe-it.m4a` Sonos clip is not rendered or uploaded (the worker falls back to the English clip); the render and upload step is owner-run.
+- Slice 686 item 3: `render_all.py --langs <one>` now runs every book step. 664c's incidental rebuild of `town-mouse-country-mouse` zh audio (v2 to v3) is not restored here (`content/` is a private store): v3 is unverified, intended or not.
 - [phone] Italian push-notification text falls back to English.
 - [owner] `it.md` says 22 languages: nothing goes to a store before part H's release and the owner's ask that turn.
 
@@ -216,7 +256,6 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` (high pass
 - [phone] Opening bremen-town-musicians (a book that shipped after Polish was built) in Polish on a device was not run; the flows open three-little-pigs only.
 - [phone] The story-language list check and the highlight were not reached on the emulator.
 - [phone] The Windows head showing the UI in Polish, and the iOS simulator run, were not reached.
-- Not an owner step (the owner reads only Farsi and English): no native speaker has read the Polish app text, the 23 book translations and `docs/store-listings/dino/pl.md` (all machine drafts). The writer was unsure of: "Do stu krabów!", "z taką miną, jakby od trzech dni padał deszcz", the kettledrum as "bęben", and Bremen's closing joke line.
 - [owner] The Polish Sonos clip is not made (Sonos has no `pl-PL`); push text falls back to English.
 
 #### Small review findings (not fixed) (part B)
@@ -265,7 +304,6 @@ resume: (STALE, 2026-12-21: #2212 merged 2026-12-18; kept as history) (part C) P
 - [phone] The story-language list showing Ukrainian has no flow step.
 - [phone] There is no Russian onboarding flow, so Russian was not re-checked after the script-guess change (Russian detection unchanged by unit tests).
 - [phone] The Windows head and the iOS simulator were not reached.
-- [owner] A native Ukrainian read of the UI strings, the 20 books and `uk.md` (machine drafts; mixed apostrophes ʼ/’, Polly Pancake names inconsistent across books, mouse feminine «Миша», pig name «Pop» unresolved, rhyme quality unchecked, Kathryn as «Кетрін»).
 - [owner] The `subscribe-uk` Sonos clip is not rendered or uploaded (the worker falls back to English).
 - [phone] Ukrainian push-notification text falls back to English.
 - [owner] `uk.md` says 22 languages and must not go to a store before part H and the owner's ask that turn.
@@ -339,13 +377,13 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664f-high.md` (high pass
 
 Part F merge state (2026-12-21): PR #2339 (`feat/s664f-2`, one clean commit) replaces draft PR #2293, closed the same day; the Romanian book text is on dino-content main (PR #15). `.scratch*/` is now in `.gitignore`. The one follow-up outside the diff is on the board card `claudeskills/task-n7park`. Open: the Romanian gingerbread title is still "Omul de turtă dulce" in `ShippedTitles.cs` because the three spoken title, ending and now-story clips of the `ro` pack were recorded with that title; the story text says "Omulețul de turtă dulce", so re-record those three clips (content PR) and then change the table and the three store listings together.
 
-## Part D: Korean name reading (draft PR #2291)
+## Part D: Korean name reading (PR #2291)
 
 Name rule (pasted Korean text): an unknown word is a name only when the whole story shows it with a particle of both groups (이/가 and 은/는/도/에게); a table noun or title counts as before. Limit: an unknown name seen with a single particle group gets no character voice.
 
 third review: the name check was redesigned after two fix rounds failed; the redesign has its own review and check pass (`reviews/664d-medium2.md`, `664d-medium3.md`).
 
-Found on the way, not from this part: on the S21's upright reading page the caption card cuts the next line through the middle, in English too (seen on The Gingerbread Man with the sound pill shown). It needs its own slice.
+Found on the way, not from this part: on the S21's upright reading page the caption card cuts the next line through the middle, in English too (seen on The Gingerbread Man with the sound pill shown). It is planned as Slice 706.
 
 ## Review (part D)
 
@@ -378,17 +416,74 @@ Suite run: `D:/ReadTheStupidText-worktrees/reviews/664d-suite.md`; after the nam
 Done on a device: on the S21 (debug build) the onboarding flow passed and the reading page renders Korean with no tofu. That run was before the name redesign, which only changes name detection in pasted text.
 
 #### Small review findings, part D (not fixed)
-- src/Dino/DinoReader.Core/AnimalSoundTables.cs:417 some doubled cries (야옹야옹) are not recognised, and 음매 (a cow) is also listed as a sheep variant (reviews/664d-high.md #7)
-- .maestro/dino/ko-language-onboarding-read.yaml:34 the flow passes even if the screens stay English; the page heading also hard-codes `DinoFonts.Ui` (reviews/664d-high.md #8)
-- src/Dino/DinoReader.App/DinoFonts.cs:164 missing space in `!ownBold &&!string.IsNullOrEmpty(family)` (reviews/664d-high.md #9)
-- src/Dino/DinoReader.Core/AnimalGuessWords.cs:162 a group list joined with 이와, 이랑 or 랑 is not recognised (reviews/664d-check.md #6)
-- src/Dino/DinoReader.Core/CharacterAliases.cs:31 an animal called with and without an honorific (곰 아저씨, 곰) gets two voices (reviews/664d-medium.md #4)
-- src/Dino/DinoReader.Core/KoreanRules.cs:33 아직 is no longer in `NonNameWords` and can become a character (reviews/664d-medium2.md #3)
-- src/Dino/DinoReader.Core/KoreanNames.cs:96 a name seen only as 춘향이 and 춘향이는 or 춘향이도 gets no voice (reviews/664d-medium3.md #1)
-- src/Dino/DinoReader.Core/KoreanNames.cs:21 other 이 adverbs whose adjective takes 은 (굳이 with 굳은) still pass both particle groups (reviews/664d-medium3.md #2)
-- content/dino/goldilocks/translations/ko.json:84 Baby Bear talks like an adult; line 82 mixes speech levels (reviews/664d-content.md #3)
-- content/dino/x-marks-the-treasure/audio/ko/manifest.json:1092 the spoken ending inserts a sentence-like title bare; also destination-seagull-island (reviews/664d-content.md #4)
-- content/dino/little-red-hen/translations/ko.json:53 "Dog washed" has no object, so it reads as washing himself (reviews/664d-content.md #5)
-- content/dino/red-riding-hood/translations/ko.json:64 the Wolf switches to polite speech mid-scene (reviews/664d-content.md #6)
-- content/dino/three-little-pigs/audio/ko/manifest.json:657 the sneeze clip is 9.9 s with about ten sound bursts, unconfirmed by ear (reviews/664d-content.md #7)
-- content/dino/good-enough/audio/ko/manifest.json:387 the "어어!" clip is 0.28 s and may be cut off, unconfirmed by ear (reviews/664d-content.md #8)
+- 14 lines, moved to docs/plan/small-findings.md
+
+## Review (part G)
+
+Findings files, all in `D:/ReadTheStupidText-worktrees/reviews/`: `664g-content.md`, `664g-content-pr.md` and `664g-content-check.md` (book text), `664g-high.md` (review 1), `664g-check.md` (check pass 1), `664g-check2.md` (check pass 2). Suite run: `D:/ReadTheStupidText-worktrees/reviews/664g-suite.md` (written by the coordinator).
+
+*From review (part G):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-content.md` findings 24/24 "so the shoes sound like someone else's."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-content-pr.md` findings 3/3 "the title is pasted before"
+- `664g-content-check.md` has no findings: "the 1 important and 2 small findings of 664g-content-pr.md are fixed".
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-high.md` findings 4/4 "takes the ने of an earlier action"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-check.md` findings 2/2 "Any unlisted word is taken for a new subject"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664g-check2.md` findings 3/3 "A new name with a word before it is read in the previous character's voice."
+- Fixed: the book text findings (the closing lines no longer put a title before "की कहानी"), the ने subject and the sound-word anusvara spelling (review 1), both speaker findings of check pass 1, and part of check pass 2's important finding (a new name after a describing word, से or फिर).
+- Skipped #1 (`reviews/664g-check2.md`): "A new book made the usual way (written in English, translated) does not hit them either." - speakers are read from the book's own English text (`src/Dino/DinoReader.App/StoryVoicing.cs:412`), all 23 books are written in English, and the app imports no own books, so `HindiNames` runs on no book; it matters only if a book is ever written in Hindi first. Another session relayed that the owner decided this on 2026-12-24, and `.claude/skills/add-dino-language/SKILL.md` calls such findings small. No new slice. The unfinished patch is in `D:/ReadTheStupidText-worktrees/reviews/664g-dropped-speaker-patch.diff`.
+
+Done on a device (2026-12-24, S21, dev build of c55f7e045; pictures in `D:/ReadTheStupidText-worktrees/reviews/664g-device/`): `hi-language-onboarding-read` passed; Hindi screens and flag, joined conjuncts, line breaks between words and the whole-sentence highlight are right, with no crash. The caption box half-cuts its edge lines, in English too. `hi-read-book` failed on its no-sound assertion: the Hindi packs are not published before the merge. With stand-in test clips a clip played.
+
+**Not yet verified (part G):**
+- [phone] Rerun `.maestro/dino/hi-read-book.yaml` after dino-store publishes the Hindi packs.
+- [session] Hindi on the iOS simulator and the Windows head with the bundled font; the Hindi app name on iOS.
+- [session] The Hindi Sonos subscribe clip is missing (read 2026-12-24: `wrangler r2 object get` says `dinoreader/sonos/subscribe-hi.m4a` does not exist, while `subscribe-en.m4a` does; no rendered file in this worktree or the primary checkout). Render, listen to a sample and upload it (`tools/dino/sonos-subscribe`); it belongs on the `plan.md` *Outstanding work* line for the other missing clips.
+- [session] `hi` as the App Store locale code comes from fastlane's list only: read it live in part H.
+
+Follow-up outside this part: the new-books notification has no Hindi text (`tools/dino/new-books-push/strings.mjs`, 15 languages). Slice 730 is planned, not built, so part G merges first and adding `hi` falls on Slice 730 (its items 3 and 4).
+
+#### Small review findings, part G (not fixed)
+- 7 lines, moved to docs/plan/small-findings.md
+
+## After the release with Hindi (part H)
+
+Why: read 2026-12-24, App Store 1.149.1 has 18 languages, no `dino-v*` tag has Hindi (newest `dino-v1.149.13`), and `/api/stories` has no `hi` audio.
+
+Condition: a public release with all 22, and `hi` audio in https://dinoreader.sirous.uk/api/stories. Then, by a session (no owner step):
+
+a. `site/dino/index.html`:
+   - "15 languages" becomes "22 languages" in the meta description.
+   - The card "Fifteen languages" becomes "22 languages", with "The app, the books and the audio come in 22 languages, including Arabic and Farsi."
+   - The heading `id="langs"` becomes "22 languages".
+   - The chips become English, Chinese, Hindi, Spanish, Arabic, French, Portuguese, Russian, German, Japanese, Turkish, Farsi, Korean, Italian, Polish, Ukrainian, Dutch, Romanian, Swedish, Danish, Finnish, Norwegian.
+   - The small line becomes "The app, the books and the audio are in all 22. Farsi and Arabic read right to left."
+
+b. Mark ready and merge sirous.uk PR #16 and elinsoft-site PR #17, then read both live pages.
+
+c. Only after the owner's go for Microsoft: in the 13 files move `## Description, 22 languages (waits for the owner's go)` into `## Description`, and add it, pl, uk, ko, tr, ro, hi to `LANGUAGES` in `.github/scripts/store-listings.mjs`.
+
+For `plan.md` (index pass): extend the Watch line of Slice 664 H with a and b and this condition.
+
+## Review (part H)
+
+Findings files: `D:\ReadTheStupidText-worktrees\reviews\664h-medium.md` (3 important) and `D:\ReadTheStupidText-worktrees\reviews\664h-check.md` (check pass, 1 important) and `D:\ReadTheStupidText-worktrees\reviews\664h-check-2.md` (second check on the privacy line, no findings).
+
+*From review (part H):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664h-medium.md` findings 5/5 "the store screenshot captions still say 15 languages in every language listed."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664h-check.md` findings 4/4 "the privacy page says the released app offers 22 languages; no release does yet."
+- First review #1 (the 22 claim on the site before the release): fixed, taken out of `index.html` until the release.
+- First review #3 ("The store has 15 books"): fixed, sentence removed.
+- Check pass #1 (privacy page count): fixed, now "one of the languages the app offers".
+- Skipped #2 (`reviews/664h-medium.md`): "the store screenshot captions still say 15 languages in every language listed." - done by Slice 718 in its open PR #2480
+
+#### Small review findings, part H (not fixed)
+- 8 lines, moved to docs/plan/small-findings.md
+
+#### For CLAUDE.md (part H) (lifted 2026-12-24)
+- `worker/CLAUDE.md`, Public books page bullet (line 68): "the app's 15 languages" is now "the app's 22 languages"; the `uiLang` note (line 19) "one of the 15 app languages" is now 22 too. (Slice 664: docs/plan/slices/664-dino-seven-new-languages.md)
+
+**Not yet verified (part H):**
+- [session] The new "For parents" row on elinsoft.co.uk/dino was not looked at in a browser (do it with the live read in step b).
+- [session] The live subscription listing texts on Play and App Store were not read.
+
+No device check ran: no app code changed.

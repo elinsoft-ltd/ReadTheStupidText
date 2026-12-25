@@ -77,6 +77,19 @@ public class CrashEligibilityTests
         Assert.Equal(UsageSkipReason.NonStoreInstall, UsageEligibility.Check(dev));
     }
 
+    // Slice 720b: on Windows only a Store-signed package has the Store channel; a sideload, the VM's test package and a CI build are Dev, so not even a file is made.
+    [Theory]
+    [InlineData(InstallChannel.Store, true)]
+    [InlineData(InstallChannel.Dev, false)]
+    public void On_windows_only_a_store_install_makes_an_unclean_exit_report(InstallChannel channel, bool made)
+    {
+        var context = new CrashContext(CrashApp.Dino, "windows", "1.83.0", channel, null);
+        CrashReport? report = CrashReportBuilder.FromDescription(context, CrashKind.UncleanExit, "unclean_exit", CrashReportBuilder.UncleanExitMessage(null, "ReaderPage"), "", "", DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(made, CrashEligibility.Check(Real(channel)) == UsageSkipReason.None);
+        Assert.Equal(made ? "windows: The run marker was left behind; last page ReaderPage" : null, report is null ? null : $"{report.Platform}: {report.Message}");
+    }
+
     [Fact]
     public void Android_dev_installs_still_count_as_before_but_do_not_report()
     {

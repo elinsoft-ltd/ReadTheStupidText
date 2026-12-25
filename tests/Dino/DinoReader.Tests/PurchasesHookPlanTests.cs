@@ -26,6 +26,8 @@ public sealed class PurchasesHookPlanTests
 	[InlineData("kept")]
 	[InlineData("price")]
 	[InlineData("buy")]
+	[InlineData("buycode")]
+	[InlineData("book")]
 	[InlineData("offline")]
 	public void Every_key_the_purchase_hooks_read_is_a_launch_key(string key)
 	{

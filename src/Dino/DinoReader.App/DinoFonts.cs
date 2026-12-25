@@ -5,7 +5,7 @@ using Sirous.Reading.Application.Reading;
 namespace DinoReader;
 
 /// <summary>Font aliases registered in <see cref="MauiProgram"/> (Dino Reader v2 mock: Fredoka for the
-/// UI, Andika for reading text, Vazirmatn for Farsi/Arabic, Noto Sans KR for Korean; other CJK uses the system font).</summary>
+/// UI, Andika for reading text, Vazirmatn for Farsi/Arabic, Noto Sans KR for Korean, Noto Sans Devanagari for Hindi; other CJK uses the system font).</summary>
 public static class DinoFonts
 {
 	public const string Ui = "Fredoka";
@@ -20,8 +20,14 @@ public static class DinoFonts
 	/// <summary>Noto Sans KR (Slice 664 D1): Fredoka and Andika have no Hangul, and the system font differs from phone to phone.</summary>
 	public const string Korean = "NotoSansKR";
 
-	/// <summary>The font for one piece of text by its own script: Vazirmatn when it starts right to left, Noto Sans KR when it holds Hangul, else <paramref name="latin"/>.</summary>
-	public static string ForText(string? text, string latin) => DinoReader.Core.TextDirection.StartsRightToLeft(text) ? Persian : Hangul.Contains(text) ? Korean : latin;
+	/// <summary>Noto Sans Devanagari (Slice 664 G1): Fredoka and Andika have no Devanagari, and the system font differs from phone to phone.</summary>
+	public const string Hindi = "NotoSansDevanagari";
+
+	/// <summary>The font for one piece of text by its own script: Vazirmatn when it starts right to left, Noto Sans KR when it holds Hangul, Noto Sans Devanagari when it holds Hindi, else <paramref name="latin"/>.</summary>
+	public static string ForText(string? text, string latin) => DinoReader.Core.TextDirection.StartsRightToLeft(text) ? Persian : Hangul.Contains(text) ? Korean : Devanagari.Contains(text) ? Hindi : latin;
+
+	/// <summary>Whether <paramref name="family"/> is a bundled Noto: one Regular file, so a bold text takes the Bold attribute (Andika and Fredoka have a file for it).</summary>
+	public static bool IsNoto(string? family) => family is Korean or Hindi;
 
 	/// <summary>The pill label's font for one piece of text: Fredoka Medium, or the script's own font (<see cref="ForText"/>).</summary>
 	public static string UiMediumForText(string? text) => ForText(text, UiMedium);
@@ -160,8 +166,8 @@ public static class DinoFonts
 	// The family and attributes a bold label takes for its text, or null when its family is not Fredoka's, Vazirmatn's or Noto's (left alone). A null family means "clear the local value": the app style's Fredoka returns.
 	private static (string? Family, FontAttributes Attributes)? BoldStyleOf(string? family, string? text)
 	{
-		bool ownBold = family is Persian or Korean; // these keep their family and take the Bold attribute
-		if (!ownBold &&!string.IsNullOrEmpty(family) && family != Ui && family != UiSemiBold)
+		bool ownBold = family == Persian || IsNoto(family); // these keep their family and take the Bold attribute
+		if (!ownBold && !string.IsNullOrEmpty(family) && family != Ui && family != UiSemiBold)
 		{
 			return null;
 		}
@@ -185,14 +191,20 @@ public static class DinoFonts
 		}
 	}
 
-	/// <summary>The font a story's text is set in: Vazirmatn for Farsi and Arabic, Noto Sans KR for Korean, Andika otherwise.</summary>
-	public static string ReadingFor(string language) => IsRightToLeft(language) ? Persian : IsKorean(language) ? Korean : Reading;
+	/// <summary>The font a story's text is set in: Vazirmatn for Farsi and Arabic, Noto Sans KR for Korean, Noto Sans Devanagari for Hindi, Andika otherwise.</summary>
+	public static string ReadingFor(string language) => ForLanguage(language) ?? Reading;
+
+	/// <summary>The bundled font of a language whose script Fredoka and Andika lack (Farsi, Arabic, Korean, Hindi), else null.</summary>
+	public static string? ForLanguage(string language) => IsRightToLeft(language) ? Persian : IsKorean(language) ? Korean : IsHindi(language) ? Hindi : null;
 
 	/// <summary>The font for one piece of text, from its own script (Slice 96, <see cref="ForText"/>), else Andika.</summary>
 	public static string ReadingForText(string? text) => ForText(text, Reading);
 
 	/// <summary>Whether a language code or culture name is Korean.</summary>
 	public static bool IsKorean(string language) => UiLanguage.Resolve(language) == AppLanguages.Code(AppLanguage.Korean);
+
+	/// <summary>Whether a language code or culture name is Hindi.</summary>
+	public static bool IsHindi(string language) => UiLanguage.Resolve(language) == AppLanguages.Code(AppLanguage.Hindi);
 
 	/// <summary>Whether a story language runs right to left (Farsi, Arabic): its page mirrors and its swipe direction flips.</summary>
 	public static bool IsRightToLeft(string language) => UiLanguage.IsRightToLeft(language);
@@ -202,7 +214,7 @@ public static class DinoFonts
 
 	/// <summary>
 	/// Sets the screens' labels and buttons in the app language's own font (Vazirmatn for Farsi and Arabic, as the mock's
-	/// Farsi frames do; Noto Sans KR for Korean); null puts the styles' own fonts back. Chinese and Japanese use the system font.
+	/// Farsi frames do; Noto Sans KR for Korean, Noto Sans Devanagari for Hindi); null puts the styles' own fonts back. Chinese and Japanese use the system font.
 	/// Called before the pages of that language are built.
 	/// </summary>
 	public static void UseForUi(ResourceDictionary resources, string? family)

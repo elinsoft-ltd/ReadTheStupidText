@@ -1,0 +1,48 @@
+# Slice 672: the iOS twin of pass-grown-up-gate.yaml (a helper, run only through `runFlow: file: helpers/pass-grown-up-gate-ios.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# The same steps; only the sum differs: the iOS accessibility tree has no "N + M =" label, it exposes the question "What is 8 plus 14?" (resource Gate_SumQuestion), so the numbers are read from that text.
+# Maestro matches a text regex against the WHOLE text of an element, so the pattern spans the whole question (the "What is" heading is a separate element and does not match).
+appId: uk.sirous.dinoreader.dbg
+name: Pass the grown-up gate on iOS (helper)
+---
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 3 seconds.*"
+    timeout: 15000
+# The ring is a GraphicsView with no text of its own: a swipe of equal start and end held 3600 ms presses it (centre of the sheet, about 74% down).
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+- extendedWaitUntil:
+    visible: 'What is [0-9]+ plus [0-9]+[?]'
+    timeout: 15000
+- copyTextFrom: 'What is [0-9]+ plus [0-9]+[?]'
+- evalScript: ${output.sum = String(maestro.copiedText.match(/[0-9]+/g).reduce((total, n) => total + Number(n), 0))}
+- evalScript: ${output.tens = output.sum.slice(0, -1)}
+- evalScript: ${output.ones = output.sum.slice(-1)}
+- runFlow:
+    when:
+      true: ${output.tens != ''}
+    commands:
+      - tapOn:
+          text: ${output.tens}
+          waitToSettleTimeoutMs: 200
+# AnswerLabel (GatePage.xaml:136) shows the first typed digit and sits above the KeyPad grid (:142), so when tens equals ones the second digit's text matches two elements: the label first, the pad key second (page layout order; not yet seen on a device). index: 1 picks the key. Otherwise one match: a plain tap.
+- runFlow:
+    when:
+      true: ${output.tens != output.ones}
+    commands:
+      - tapOn:
+          text: ${output.ones}
+          waitToSettleTimeoutMs: 200
+- runFlow:
+    when:
+      true: ${output.tens == output.ones}
+    commands:
+      - tapOn:
+          text: ${output.ones}
+          index: 1
+          waitToSettleTimeoutMs: 200
+- tapOn: OK

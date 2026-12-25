@@ -3,6 +3,8 @@
 
 *Built 2026-12-10, merged as PR #1803 (cd99d60f4); the libuv exit line is not yet checked on a live run (see Not yet verified).*
 
+*Plan-cleanup check 2026-12-23: the live check is settled; this replaces the line above and **Not yet verified** below. Session transcript 2d4fa58f: on 2026-12-11 14:49 UTC, after the merge, `apple-notifications.mjs test --apply` and `test --sandbox --apply` ran from the primary checkout (main at c4c669cdb, which holds `process.exitCode` and `connection: close`), output captured with `2>&1`: both ended "send attempts: SUCCESS" with no libuv assertion line. Item 2's tick stands (also Slice 595 item 23).*
+
 *Planned 2026-12-09 while running Slice 458's live steps.*
 
 **Touches:** `tools/dino/store-notifications/apple-notifications.mjs`, `tools/dino/store-notifications/*.test.mjs`

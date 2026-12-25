@@ -744,6 +744,7 @@ Decisions 1-99, moved verbatim from decisions.md on 2026-10-27. Decisions 100 on
     PR #163's `cleanup-old-artifacts` composite action and its jobs are
     **deleted**: with nothing uploaded there's nothing to clean, and dropping
     them also drops the `actions: write` permission they needed.
+    *The 1-day value on this repo is superseded by Slice 728 D2 (90 days since 2026-12-24).*
 59. **Batch 9 order: Android first, iOS in parallel, Windows last (Batch 9).**
     Two phone scope docs (2026-10-20, *mobile UX / OCR / translation* and *iOS
     + per-platform pipeline*) are folded into one batch. Android gets the new

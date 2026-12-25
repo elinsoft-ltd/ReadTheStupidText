@@ -328,18 +328,8 @@ public class AnimalSoundTests
     [Fact]
     public void The_switch_is_on_by_default_and_survives_a_save_when_off()
     {
-        Story story = Story.NewOwnBook(Guid.NewGuid().ToString("N"), "en", DateTimeOffset.UnixEpoch, 0);
+        Story story = TestStories.Empty(Guid.NewGuid().ToString("N"));
         Assert.True(StoryJson.Deserialize(StoryJson.Serialize(story)).AnimalSoundsOn);
         Assert.False(StoryJson.Deserialize(StoryJson.Serialize(story with { AnimalSoundsOn = false })).AnimalSoundsOn);
-    }
-
-    [Fact]
-    public void TheDraft_CarriesTheAnimalSoundsSwitch()
-    {
-        Story story = Story.NewOwnBook(Guid.NewGuid().ToString("N"), "en", DateTimeOffset.UnixEpoch, 0);
-        var draft = new StoryDraft(story) { AnimalSoundsOn = false };
-
-        Assert.False(draft.Current.AnimalSoundsOn);
-        Assert.True(new StoryDraft(story).Current.AnimalSoundsOn);
     }
 }

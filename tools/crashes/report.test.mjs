@@ -110,6 +110,15 @@ test("an iOS unclean-exit follow-up (its own kind) is not paired or listed as a 
   assert.deepEqual(pairUncleanExits([followUp], [apple("2026-11-01T10:05:00Z")]), []);
 });
 
+test("the summary shows the last screen, minutes and memory warning under an unclean exit that has them, and nothing under an older one (Slice 720)", () => {
+  const summary = (extra) => {
+    const reports = [exit("2026-12-24T10:00Z", "1.170.0", "android", extra)];
+    return formatSummary({ args: { app: "dino", since: "2026-12-24" }, reports, crashes: [], pairs: pairUncleanExits(reports, []), symbolized: new Map(), notRun: [] });
+  };
+  assert.match(summary({ lastScreen: "ReadingPage", minutesInUse: 12, memoryWarning: false }), /unclean_exit 1\.170\.0 .*\n\s+last screen ReadingPage, in use 12 min, memory warning no/);
+  assert.doesNotMatch(summary({}), /last screen|in use|memory warning/);
+});
+
 test("the summary shows an unclean-exit follow-up on its unclean_exit line, never as a crash group of its own (Slice 571)", () => {
   const reports = [exit("2026-11-01T10:00Z"), exit("2026-11-01T10:10Z", "1.88.0", "ios", { kind: "unclean_followup", exceptionType: "unclean_followup", message: "exit counts: 1 abnormal" })];
   const text = formatSummary({ args: { app: "dino", since: "2026-11-01" }, reports, crashes: [], pairs: pairUncleanExits(reports, []), symbolized: new Map(), notRun: [] });

@@ -64,7 +64,7 @@ public sealed class StoryTranslator
 		// A dialogue line a converted book has no entry for is shown with the join's own marks: counted once for the read, never silent.
 		bool missed = false;
 		var translated = await StoryTranslation.TranslateJoinedAsync(
-			pieces, table, target, story.Language, story.Text, sentences, cancellationToken, writtenLines: BundledTranslations.TableFor(story, target), writtenLineMissed: _ => missed = true);
+			pieces, table, target, story.Language, story.Text, sentences, cancellationToken, writtenLines: BundledTranslations.TableFor(story, target), writtenLineMissed: _ => missed = true, pageStarts: story.PageStarts());
 		if (missed)
 		{
 			Fell(story, FallbackReason.WrittenLineMissing, reading);
@@ -76,7 +76,7 @@ public sealed class StoryTranslator
 	/// <summary>The story's own pieces in the order a read spoken in <paramref name="spokenLanguage"/> plays them (the join of <see cref="TranslateAsync"/>, texts untouched), so the animal sounds count a joined line as one.
 	/// A read that is not a translation (the spoken language is the story's own) keeps the story's order.</summary>
 	public static IReadOnlyList<SplitSegment> JoinedSourceOrder(Story story, IReadOnlyList<SplitSegment> pieces, IReadOnlyList<SentenceSpan> sentences, string spokenLanguage) =>
-		SpeakerFirst.Regroups(spokenLanguage, story.Language, translated: true) ? SpeakerFirst.JoinedSourceOrder(pieces, spokenLanguage, story.Text, sentences) : pieces;
+		SpeakerFirst.Regroups(spokenLanguage, story.Language, translated: true) ? SpeakerFirst.JoinedSourceOrder(pieces, spokenLanguage, story.Text, sentences, story.PageStarts()) : pieces;
 
 	// Slice 273 part B: counts that a translated read was left as written, about this book and the language it was to be read in.
 	private void Fell(Story story, string reason, string reading) =>

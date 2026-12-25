@@ -24,6 +24,15 @@ on:
       - 'src/**/*.csproj'
       - 'src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs'
       - 'tools/dino/sound-words-test/requirements.txt'
+      # Slice 726d: the rest of what .claude/test-map.json sends to scripts-node, so GitHub's pass covers them.
+      - 'tools/dino/content/**'
+      - '.claude/store-writes.json'
+      - '.gitattributes'
+      - 'Directory.Build.props'
+      - 'GitVersion.yml'
+      - 'GitVersion.dino.yml'
+      - '.github/actions/dino-content/**'
+      - '.github/dependabot.yml'
       - '!**/*.md'
   workflow_dispatch:
 
@@ -35,7 +44,43 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Slice 734 part C: a pull request whose own files changed since this job last passed on nothing of its list skips it (changed-since-pass.mjs). Only an explicit `false` skips: no earlier pass,
+  # a failed newest run, a force-push, an API error, a failed `changed` job, or a change of the list itself (.claude/test-map.json, ship-targets.mjs, this workflow, .github/actions) runs the job.
+  # Hand runs and calls skip `changed` and always run the job. `changed` sets no `permissions:` of its own.
+  changed:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      test: ${{ steps.decide-test.outputs.test }}
+      actionlint: ${{ steps.decide-actionlint.outputs.actionlint }}
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Did anything on test's list change since it last passed?
+        id: decide-test
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/changed-since-pass.mjs .github/workflows/release-scripts.yml test --decide --guard-lists --output test
+
+      - name: Did anything on actionlint's list change since it last passed?
+        id: decide-actionlint
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/changed-since-pass.mjs .github/workflows/release-scripts.yml actionlint --decide --guard-lists --output actionlint --match '.github/workflows/**' --match '.github/actionlint.yaml'
+
   test:
+    needs: changed
+    if: ${{ !cancelled() && needs.changed.outputs.test != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -56,6 +101,16 @@ jobs:
       - name: Test the release scripts
         run: node --test .github/scripts/*.test.mjs
 
+      # Slice 734 A6: no test runs ios-signing.sh, find-release.sh or stage-android-package.sh, so a syntax error in one would show only at the next release.
+      # `bash -n` reads every script without running it; the first broken one fails the step (each is named).
+      - name: Check every shell script's syntax
+        run: |
+          failed=0
+          for script in .github/scripts/*.sh; do
+            bash -n "$script" || { echo "::error file=$script::syntax error"; failed=1; }
+          done
+          exit "$failed"
+
       # Slice 245: sherpa-onnx and onnxruntime are one version, written in src/Shared/SherpaOnnxVersion.props.
       - name: Check every sherpa-onnx / onnxruntime pin
         run: node .github/scripts/check-sherpa-pins.mjs
@@ -69,7 +124,10 @@ jobs:
       - name: Check called workflows' permissions against their callers
         run: node .github/scripts/check-called-workflow-permissions.mjs
 
+  # `actionlint` reads the workflows, its own config and (local actions' action.yml, which the guard of `changed` covers); a script or a props file cannot change its result.
   actionlint:
+    needs: changed
+    if: ${{ !cancelled() && needs.changed.outputs.actionlint != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

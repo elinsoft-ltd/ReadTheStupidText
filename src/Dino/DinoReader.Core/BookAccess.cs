@@ -466,6 +466,13 @@ public static class PurchaseProofs
 
     /// <summary>Windows' Store ID key covers every product, so its proof names none; the others name the product the token was issued for.</summary>
     public static string ProductPart(string store, string productId) => store == WindowsStore ? string.Empty : productId;
+
+    /// <summary>Slice 721: the header value for a bought <paramref name="productId"/>, or null when the store's proofs hold none for it. Play has one subscription for both plans and keeps the proof under it.</summary>
+    public static string? HeaderValue(string store, string productId, IReadOnlyDictionary<string, string> proofs)
+    {
+        string key = store == AndroidStore && SubscriptionProducts.Is(productId) ? SubscriptionProducts.Subscription : productId;
+        return proofs.TryGetValue(key, out string? token) ? $"{store}:{ProductPart(store, key)}:{token}" : null;
+    }
 }
 
 /// <summary>Joins two separately translated sentences (Slice 461): a space between them, except for the languages written without word spaces (Japanese, Chinese), where the full stop already ends the sentence.</summary>

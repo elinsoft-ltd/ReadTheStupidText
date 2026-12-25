@@ -725,7 +725,8 @@ def run_round(runner, units, args, command_runner):
     if args.out:
         print("--out is a scratch folder: the book steps (build-listen-all, check-audio, stamp, build, check) read content/dino and are skipped")
         return code or EXIT_OK
-    languages_of = (lambda book: []) if args.test_sentence else None  # a test run has one sentence per chosen language, so the chosen books are stepped whatever --langs left out
+    # a test run has one sentence per chosen language, and a --langs run (Slice 686) has only the chosen ones: the chosen books are stepped whatever the other languages hold (check-audio fails a real gap)
+    languages_of = (lambda book: []) if args.test_sentence or getattr(args, "langs", ALL) != ALL else None
     changed = changed_books(units, unit_complete, languages_of)  # a unit error (the round finished, runner.stopped is False) still lets the complete books through; a book with a gap is not in this list
     failed = book_steps(changed, command_runner, raise_version)
     if failed:

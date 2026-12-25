@@ -72,8 +72,6 @@ public class RomanianMatchingTests
         Assert.Contains("Şi", rules.NonNameWords);
         Assert.Equal(AnimalKind.Frog, AnimalSounds.KindOf("Broscuţa", "ro"));
         Assert.True(AnimalSounds.SaysIt("Chiţ!", AnimalKind.Mouse, "ro"));
-        Assert.Equal(VoiceFlavour.Small, FlavourGuess.Guess("Şoricel", rules));
-        Assert.Equal("ro", ScriptLanguageGuesser.Guess("Şi el şi ea să vină după foarte mult."));
     }
 
     [Theory]

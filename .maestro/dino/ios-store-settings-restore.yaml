@@ -106,7 +106,7 @@ name: iOS Store tab, Settings page with a back arrow, and the Restore link
 - assertVisible:
     id: GrownUpBack
 - assertNotVisible:
-    id: GrownUpDoneReadingSpeedPage
+    id: GrownUpDone
 - tapOn:
     id: GrownUpBack
 - extendedWaitUntil:

@@ -1,0 +1,88 @@
+# Slice 672: iOS main-thread spans in a RELEASE simulator build (dinoreader-ios-sim.yml with release_spans=true). A Release build has no dino-test:// hooks and ignores launch arguments, so this flow drives the app by taps only:
+# the first run (skipped when already done; since Slice 701 it is two pages on an empty shelf and ends in the unlocked Store), or, when it was done before, the REAL grown-up gate and the Store tab, then twice: Home, back to the app, and the Store tab again (the app locks the corner when it goes to the background, so the gate is passed again).
+# The numbers are not judged here: the job's "Layout trace lines" step prints the [Main] lines of layout-trace.log ([Main] activated, [Main] active-to-idle ms=, [Main] view=Store ..., [Main] stall ms= with its spans) and fails when there is no [Main] activated line.
+# FRESH SIMULATOR: run it alone (the default clean install). iOS only; no clearState; dinoreader-ios-sim.yml swaps the appId for the bundle id. No expect-log markers: they are read from logs that only a Debug build writes.
+appId: uk.sirous.dinoreader.dbg
+name: iOS Release spans, Store tab and two background returns
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Choose your language|Settings|Store"
+    timeout: 300000
+- runFlow:
+    when:
+      visible: "Choose your language"
+    commands:
+      - tapOn:
+          text: "English"
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: "Stories in"
+          timeout: 60000
+      # The shelf is empty, so Continue ends setup in the unlocked Store.
+      - tapOn:
+          id: OnboardingLanguagesContinue
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: LockChip
+          timeout: 60000
+# A first run done by an earlier launch: the shelf is locked, so the gate and the Store tab.
+- runFlow:
+    when:
+      notVisible:
+        id: LockChip
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: GalleryLock
+          timeout: 120000
+      - runFlow:
+          file: helpers/pass-grown-up-gate-ios.yaml
+      # A Release build shows the one-time menu tip over the shelf after the first unlock; its scrim would swallow the Store tap, so close it first.
+      - extendedWaitUntil:
+          visible:
+            id: ShelfMenuTipGotIt
+          timeout: 8000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: ShelfMenuTipGotIt
+          commands:
+            - tapOn:
+                id: ShelfMenuTipGotIt
+                waitToSettleTimeoutMs: 800
+      # The tab bar by position (Store 50% across, 95% down): on the CI simulator the tab ids report COMPLETED without switching (runs 49655704929, 49667454904).
+      - tapOn:
+          point: "50%,95%"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 60000
+- repeat:
+    times: 2
+    commands:
+      - pressKey: home
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: GalleryLock
+          timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - runFlow:
+          file: helpers/pass-grown-up-gate-ios.yaml
+      - tapOn:
+          point: "50%,95%"
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: StoreHome
+          timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 5000

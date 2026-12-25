@@ -109,10 +109,6 @@ public sealed record Story(
     public const string CoverFilePrefix = "cover";
     public const string CoverFileExtension = ".jpg";
 
-    /// <summary>A new own book (Slice 107): empty, in the grown-up's language, with the translate switch on so it reads and shows in "my language" wherever a translator exists.</summary>
-    public static Story NewOwnBook(string id, string language, DateTimeOffset created, int coverColourIndex) =>
-        new(id, string.Empty, language, created, [], [], CoverStyle.FirstPage, coverColourIndex, string.Empty, TranslateToMyLanguage: true);
-
     /// <summary>The cast of the story's own language (<see cref="Cast"/>) or of another language it has been read in (Slice 108, Decision 113):
     /// each language has its own voices and pins. Empty when that language has no cast yet.</summary>
     public IReadOnlyList<CastMember> CastIn(string language) =>
@@ -170,6 +166,9 @@ public sealed record Story(
     /// <summary>The mode the reading screen opens in (Slice 151, 196): a book without pictures has only text; a book with pictures opens in
     /// the child's saved choice, else picture only when the pictures carry the words (<see cref="TextInPictures"/>), else picture and text.</summary>
     public ReadingMode Mode => HasPictures ? PreferredMode ?? (TextInPictures ? ReadingMode.PictureOnly : ReadingMode.PictureAndText) : ReadingMode.Text;
+
+    /// <summary>The offset in <see cref="Text"/> where each page starts: the real page boundaries (a blank line inside a page is a paragraph break, not a page turn).</summary>
+    public IReadOnlyList<int> PageStarts() => ScanLayout.PageStarts(Pages);
 
     public static string JoinPages(IEnumerable<StoryPage> pages) =>
         string.Join(PageSeparator, pages.Select(p => p.Text));

@@ -43,11 +43,26 @@ test("screen, tap and setting counts are about no book: a shelf or own book is r
 });
 
 test("a setting change takes only the values of its own setting", () => {
-  const good = ["usage_counts:on", "usage_counts:off", "animal_sounds:off", "reading_speed:slow", "reading_speed:fast", "reading_mode:picture_text", "app_language:fa", "app_language:nb"];
+  const good = ["usage_counts:on", "usage_counts:off", "animal_sounds:off", "reading_speed:slow", "reading_speed:fast", "reading_mode:picture_text", "app_language:fa", "app_language:nb", "music_mode:play_next", "music_own:removed", "playlist_lock_screen:off"];
   for (const detail of good) assert.equal(parseEvent(ui("setting_changed", detail))?.detail, detail, detail);
-  const bad = ["usage_counts:maybe", "reading_speed:1.2", "reading_speed:on", "reading_mode:fast", "app_language:xx", "app_language:Persian", "volume:on", "usage_counts", "__proto__:on", "constructor:on", ""];
+  const bad = ["usage_counts:maybe", "reading_speed:1.2", "reading_speed:on", "reading_mode:fast", "app_language:xx", "app_language:Persian", "music_mode:on", "music_own:My song.mp3", "music_repeat_track:off", "volume:on", "usage_counts", "__proto__:on", "constructor:on", ""];
   for (const detail of bad) assert.equal(parseEvent(ui("setting_changed", detail)), null, detail);
-  assert.deepEqual([...SETTINGS], ["usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language"]);
+  assert.deepEqual(
+    [...SETTINGS],
+    [
+      "usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language",
+      "new_books_notification", "music_choice", "music_mode", "music_track", "music_repeat_track", "music_playlist", "music_own", "playlist_lock_screen",
+    ],
+  );
+});
+
+test("every event that carries a language takes Hindi (Slice 664 part G)", () => {
+  const opened = { ...shelf, name: "read_started", language: "hi", uiLang: "hi" };
+  assert.equal(parseEvent(opened)?.language, "hi");
+  assert.equal(parseEvent(opened)?.uiLang, "hi");
+  assert.equal(parseEvent(ui("setting_changed", "app_language:hi"))?.detail, "app_language:hi");
+  assert.equal(parseEvent({ ...base, name: "reading_language_changed", language: "hi", detail: "en" })?.language, "hi");
+  assert.equal(parseEvent({ ...base, name: "reading_language_changed", language: "en", detail: "hi" })?.detail, "hi");
 });
 
 test("app_backgrounded and app_resumed carry a screen or none, nothing else", () => {

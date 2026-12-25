@@ -135,9 +135,3 @@ test("404: a wrong or missing version, another language, a language without a tr
   assert.equal(unuploaded.headers.get("Cache-Control"), "no-cache", "a listed-but-missing track is not cached as immutable");
   assert.equal((await call(LISTEN, undefined, baseMeta)).status, 404, "a book without audio");
 });
-
-test("the zip route is unchanged by the track", async () => {
-  const response = await call(`/api/stories/${ID}/audio/en?v=3`);
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Content-Type"), "application/zip");
-});

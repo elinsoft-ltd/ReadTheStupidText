@@ -26,7 +26,7 @@ internal static partial class SpeechTextChunker
     // The second piece is only what is left of the cut sentence, bounded so it is synthesised while piece 1 plays, even at 2x.
     private const double SecondPieceMaxCost = 16;
     private const double CjkCharCost = 0.5;
-    private const string ClauseMarks = ".!?,;:–—،؛؟۔、。，！：；？";
+    private const string ClauseMarks = ".!?,;:–—،؛؟۔।॥、。，！：；？";
     private const string ClosingMarks = "\"'”’)]»」』）";
     private const char IdeographicSpace = '\u3000';
     private const char KanaStart = '\u3040';
@@ -630,7 +630,7 @@ internal static partial class SpeechTextChunker
 
     // CJK terminators split without a space, but closing quotes and brackets after one stay
     // with the sentence they end, and a run of terminators stays together.
-    [GeneratedRegex(@"(?<=[\u3002\uFF01\uFF1F][\u300D\u300F\uFF09\u3011\u3009\u300B\u201D\u2019""')\]]*)(?![\u3002\uFF01\uFF1F\u300D\u300F\uFF09\u3011\u3009\u300B\u201D\u2019""')\]])|(?<=[.!?\u061F\u06D4])\s+|\r?\n")]
+    [GeneratedRegex(@"(?<=[\u3002\uFF01\uFF1F][\u300D\u300F\uFF09\u3011\u3009\u300B\u201D\u2019""')\]]*)(?![\u3002\uFF01\uFF1F\u300D\u300F\uFF09\u3011\u3009\u300B\u201D\u2019""')\]])|(?<=[.!?\u061F\u06D4\u0964\u0965])\s+|\r?\n")]
     private static partial Regex SentenceBreak();
 }
 

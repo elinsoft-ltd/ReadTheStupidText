@@ -37,6 +37,7 @@ Assert-Equal 'a Duo raw name gives its shot key' '1-picture' (Get-ShotKey 'store
 Assert-Equal 'the Play phone band is at most 20%' $true ((Get-FrameSpec 'phone').Band -le 0.20)
 Assert-Equal 'the Play tablet has no caption band' 0 (Get-FrameSpec 'tablet').Band
 Assert-Equal 'band is 15% of 1920' 288 (Get-BandHeight 1920 0.15)
+Assert-Equal 'the Play phone band is 252 px (Slice 714)' 252 (Get-BandHeight (Get-FrameSpec 'phone').Height (Get-FrameSpec 'phone').Band)
 Assert-Throws 'an unknown form has no frame' { Get-FrameSpec 'watch' }
 Assert-Equal 'shot key from a file name' '1-picture' (Get-ShotKey 'store-dino-phone-1-picture.png' 'dino' 'phone')
 Assert-Equal 'another form is no shot' $null (Get-ShotKey 'store-dino-tablet-1-picture.png' 'dino' 'phone')
@@ -65,20 +66,27 @@ try {
     Assert-Equal 'no frame-info: the form default status bar' 63 (Get-FrameBars $work 'phone').StatusPx
     [IO.File]::WriteAllText((Join-Path $work 'frame-info.json'), '{ "statusBarPx": 80, "navBarPx": 48 }')
     $bars = Get-FrameBars $work 'phone'
-    Assert-Equal 'frame-info: status bar' 80 $bars.StatusPx
+    Assert-Equal 'frame-info: an 80 px status bar is cut to the end of its icons' 68 $bars.StatusPx
     Assert-Equal 'frame-info: navigation bar' 48 $bars.NavPx
+    foreach ($f in 'tablet', 'iphone-6.9', 'ipad-13') { Assert-Equal "frame-info: $f cuts the whole status bar" 80 (Get-FrameBars $work $f).StatusPx }
 } finally { Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue }
 
 # The committed frame-info.json files live in this repo (not the marketing repo, Slice 694 part B) and are read from there.
 $repoInfo = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'docs\store-listings\screenshots\dino\phone'
 Assert-Equal 'the repo keeps the phone frame-info.json' $true (Test-Path (Join-Path $repoInfo 'frame-info.json'))
 Assert-Equal 'the repo frame-info is read, not the form default' $true ((Get-FrameBars $repoInfo 'phone').StatusPx -gt 0)
+# Slice 714: the phone shot keeps 36 px of cream above the app (128 px status bar, 92 cut) and the band gives them back, so the bottom cut (the 63 px navigation bar) and the capture size (1080 x 1823) stay.
+$phoneBars = Get-FrameBars $repoInfo 'phone'
+Assert-Equal 'the phone cut and navigation bar from the repo frame-info' '92 63' "$($phoneBars.StatusPx) $($phoneBars.NavPx)"
+$phoneCrop = Get-ShotCrop 1080 1823 1080 1920 (Get-BandHeight 1920 (Get-FrameSpec 'phone').Band) $phoneBars.StatusPx $phoneBars.NavPx 0.01
+Assert-Equal 'the phone crop starts at 92 and is 1668 high' '92 1668' ($phoneCrop -join ' ')
+Assert-Equal 'the phone bottom cut is the navigation bar' 63 (1823 - $phoneCrop[0] - $phoneCrop[1])
 
 # The data file: every Dino shot has a caption in every listing language that passes the rules; English is the note's text.
 $captions = Get-Content (Join-Path $PSScriptRoot '..\..\docs\store-listings\screenshots\captions.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$expected = [ordered]@{ '1-picture' = 'Picture books, read aloud'; '2-voices' = 'A different voice for every character'; '3-record' = 'Record your voice. Be the wolf.'; '4-language' = 'Stories in 15 languages'; '5-shelf' = 'New books on the shelf'; '6-ages' = 'For ages 1 to 9. No ads.' }
+$expected = [ordered]@{ '1-picture' = 'Picture books, read aloud'; '2-voices' = 'A different voice for every character'; '3-record' = 'Record your voice. Be the wolf.'; '4-language' = 'Stories in 22 languages'; '5-shelf' = 'New books on the shelf'; '6-ages' = 'For ages 1 to 9. No ads.' }
 foreach ($k in $expected.Keys) { Assert-Equal "caption $k" $expected[$k] (Get-CaptionLine $captions 'dino' $k 'en') }
-$listingLangs = 'en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'
+$listingLangs = 'en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'hi', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'
 foreach ($lang in $listingLangs) { foreach ($k in $expected.Keys) { Assert-Equal "caption $k in $lang passes the rules" '' (Test-CaptionLine ([string]$captions.dino.$k.$lang)) } }
 Assert-Throws 'a missing language fails' { Get-CaptionLine $captions 'dino' '1-picture' 'xx' }
 foreach ($lang in $listingLangs) { $family = Get-CaptionFamily $lang; Assert-Equal "a caption font exists for $lang" $true ($null -ne $family) }
@@ -92,19 +100,53 @@ Assert-Equal 'Turkish uses Andika' 'Andika-Regular.ttf' (Get-CaptionFontFile 'tr
 Assert-Throws 'a missing glyph fails' { Assert-CaptionGlyphs 'en' ([string][char]0x044F) }
 Assert-Throws 'a missing glyph in a system font fails' { Assert-CaptionGlyphs 'zh' ([string][char]0xE000) }
 
-# Font fit: a caption too long for one line wraps to two lines at the same font size as a short one (never shrinks while two lines fit).
+# Font fit, with the phone frame's own band, start size and side margins (as New-FramedShot draws it): a caption too long for one line wraps to two lines at the same font size as a short one (never shrinks while two lines fit).
+$phone = Get-FrameSpec 'phone'
+$phoneBand = Get-BandHeight $phone.Height $phone.Band
+$phoneWidth = $phone.Width - 2 * [int]($phone.Width * 0.06)
+$oldBand = 288; $oldStart = 0.28   # the phone band and start before Slice 714
+# [int] rounds: 80.64 is 81 px, before and after.
+Assert-Equal 'the phone caption start size did not change with the shorter band (Slice 714)' ([int]($oldBand * $oldStart)) ([int]($phoneBand * $phone.Start))
+Assert-Equal 'the phone caption starts at 81 px' 81 ([int]($phoneBand * $phone.Start))
 $probe = New-Object System.Drawing.Bitmap(10, 10)
+$probe.SetResolution(72, 72)
 $pg = [System.Drawing.Graphics]::FromImage($probe)
+$pg.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 $pf = New-Object System.Drawing.StringFormat
+function Get-CaptionSize([string]$Lang, [string]$Text, [int]$Band, [double]$Start) {
+    $format = New-Object System.Drawing.StringFormat
+    $format.Alignment = [System.Drawing.StringAlignment]::Center
+    $format.LineAlignment = [System.Drawing.StringAlignment]::Center
+    if ($RightToLeftLangs -contains $Lang) { $format.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft }
+    try {
+        $font = Get-FittingFont $pg (Get-CaptionFamily $Lang) $Text $phoneWidth $Band $Start $format
+        try { return [int]$font.Size } finally { $font.Dispose() }
+    } finally { $format.Dispose() }
+}
 try {
     $family = Get-CaptionFamily 'en'
-    $shortFont = Get-FittingFont $pg $family 'Stories in 15 languages' 1016 288 0.28 $pf
-    $longFont = Get-FittingFont $pg $family 'A different voice for every character' 1016 288 0.28 $pf
+    $shortFont = Get-FittingFont $pg $family 'Stories in 22 languages' $phoneWidth $phoneBand $phone.Start $pf
+    $longFont = Get-FittingFont $pg $family 'A different voice for every character' $phoneWidth $phoneBand $phone.Start $pf
     Assert-Equal 'a long caption keeps the short caption font size' $shortFont.Size $longFont.Size
-    $oneLine = $pg.MeasureString('Stories in 15 languages', $shortFont, 1016, $pf).Height
-    $twoLines = $pg.MeasureString('A different voice for every character', $longFont, 1016, $pf).Height
+    $oneLine = $pg.MeasureString('Stories in 22 languages', $shortFont, $phoneWidth, $pf).Height
+    $twoLines = $pg.MeasureString('A different voice for every character', $longFont, $phoneWidth, $pf).Height
     Assert-Equal 'the long caption wraps to a second line' $true ($twoLines -gt $oneLine * 1.5)
     $shortFont.Dispose(); $longFont.Dispose()
+
+    # Every phone caption fits the band in at most two lines (Get-FittingFont throws when not); the sizes before and after Slice 714 are printed, a smaller one is marked.
+    Write-Host "Phone caption font px per shot ($($expected.Keys -join ' ')): band $oldBand start $oldStart -> band $phoneBand start $($phone.Start)"
+    foreach ($lang in $listingLangs) {
+        $before = @(); $after = @(); $smaller = @()
+        foreach ($k in $expected.Keys) {
+            $text = [string]$captions.dino.$k.$lang
+            $old = Get-CaptionSize $lang $text $oldBand $oldStart
+            $new = Get-CaptionSize $lang $text $phoneBand $phone.Start
+            $before += $old; $after += $new
+            if ($new -lt $old) { $smaller += $k }
+        }
+        $mark = if ($smaller) { "  SMALLER: $($smaller -join ' ')" } else { '' }
+        Write-Host "  $lang  $($before -join ' ') -> $($after -join ' ')$mark"
+    }
 } finally { $pf.Dispose(); $pg.Dispose(); $probe.Dispose() }
 
 # One real render per form from a synthetic raw shot: exact output size, 24-bit (no alpha), the raw file untouched.
@@ -122,12 +164,12 @@ function Test-PaletteBlend([System.Drawing.Color]$C) {
 }
 $red = [System.Drawing.Color]::FromArgb(255, 200, 30, 30)
 $cases = @(
-    @{ Form = 'phone'; W = 1080; H = 1695; Text = 'A different voice for every character'; Band = 288 },
+    @{ Form = 'phone'; W = 1080; H = 1731; Text = 'A different voice for every character'; Band = 252 },
     @{ Form = 'tablet'; W = 1440; H = 2623; Text = ''; Band = 0 },
-    @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 15 languages'; Band = 287 },
-    @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 15 languages'; Band = 103 },
-    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 15 languages'; Band = 203 },
-    @{ Form = 'iphone-duo-inner'; W = 2007; H = 2853; Text = 'Stories in 15 languages'; Band = 285 }
+    @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 22 languages'; Band = 287 },
+    @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 22 languages'; Band = 103 },
+    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 22 languages'; Band = 138 },
+    @{ Form = 'iphone-duo-inner'; W = 2007; H = 2853; Text = 'Stories in 22 languages'; Band = 285 }
 )
 $work = Join-Path ([IO.Path]::GetTempPath()) ("rtst-caps-" + [guid]::NewGuid().ToString('N'))
 try {
@@ -167,6 +209,69 @@ try {
     New-SolidPng $bad 1080 1500 $red
     Assert-Throws 'a too-short phone shot fails the render' { New-FramedShot $bad (Join-Path $work 'out\bad.png') 'phone' 'x' 'en' @{ StatusPx = 63; NavPx = 0 } }
     Assert-Equal 'a failed render leaves no file' $false (Test-Path (Join-Path $work 'out\bad.png'))
+
+    # StatusBox (Slice 444): the outer Duo's clock is painted over row by row; a box that cuts the clock or touches the app is refused; a form without a box keeps every pixel.
+    # $Marks: black rectangles (x, y, width, height). The page is $red, 4 levels darker from row 300 down, so a painted row must follow its own row.
+    function New-ClockPng([string]$Path, [int]$W, [int]$H, [object[]]$Marks) {
+        $bmp = New-Object System.Drawing.Bitmap($W, $H, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear($red)
+        $dark = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 196, 26, 26))
+        $g.FillRectangle($dark, 0, 300, $W, ($H - 300)); $dark.Dispose()
+        foreach ($m in $Marks) { $g.FillRectangle([System.Drawing.Brushes]::Black, $m[0], $m[1], $m[2], $m[3]) }
+        $g.Dispose(); $bmp.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+    }
+    function Get-PixelText([System.Drawing.Bitmap]$B, [int]$X, [int]$Y) { $c = $B.GetPixel($X, $Y); return "$($c.R),$($c.G),$($c.B)" }
+    # The outer Duo's cut, measured on the six shots of run 50968868672: the app uses rows 24 (the layout toggle) to 1919 (the tab labels), so both must be in the rendered picture.
+    $used = Join-Path $work 'duo-used.png'; $usedOut = Join-Path $work 'out\duo-used.png'
+    New-ClockPng $used 1398 2034 @(@(100, 24, 100, 1), @(100, 1919, 100, 1))
+    $outer = Get-FrameSpec 'iphone-duo-outer'
+    New-FramedShot $used $usedOut 'iphone-duo-outer' 'x' 'en' @{ StatusPx = $outer.StatusPx; NavPx = $outer.NavPx }
+    $img = [System.Drawing.Bitmap]::FromFile($usedOut)
+    try {
+        $kept = 0; for ($y = 0; $y -lt $img.Height; $y++) { $c = $img.GetPixel(150, $y); if ($c.R -lt 100 -and $c.B -lt 100) { $kept++ } }
+        Assert-Equal 'the outer Duo cut keeps the top-most and the lowest used row' 2 $kept
+    } finally { $img.Dispose() }
+    # Small Arabic captions: DrawString put the shadda of the record caption at the very top of the band and cut the damma of the picture caption; both must sit near their letters, inside the band.
+    foreach ($key in '1-picture', '3-record') {
+        $arOut = Join-Path $work "out\ar-$key.png"
+        New-FramedShot $used $arOut 'iphone-duo-outer' ([string]$captions.dino.$key.ar) 'ar' @{ StatusPx = $outer.StatusPx; NavPx = $outer.NavPx }
+        $img = [System.Drawing.Bitmap]::FromFile($arOut)
+        try {
+            $ink = 0; for ($y = 0; $y -lt 16; $y++) { for ($x = 0; $x -lt $img.Width; $x++) { if ($img.GetPixel($x, $y).R -gt 200) { $ink++ } } }
+            Assert-Equal "Arabic $key`: no mark at the top edge of the band" 0 $ink
+        } finally { $img.Dispose() }
+    }
+    $duoBars = @{ StatusPx = 0; NavPx = 0 }
+    $clock =Join-Path $work 'clock.png'; $clockOut = Join-Path $work 'out\clock.png'
+    New-ClockPng $clock 1398 2034 @(, @(1193, 260, 123, 193))
+    $before = Get-RawHash $clock
+    New-FramedShot $clock $clockOut 'iphone-duo-outer' 'x' 'en' $duoBars
+    $img = [System.Drawing.Bitmap]::FromFile($clockOut)
+    try {
+        $black = 0; for ($y = 142; $y -lt 700; $y += 2) { for ($x = 1100; $x -lt 1398; $x += 2) { if ($img.GetPixel($x, $y).R -lt 190) { $black++ } } }
+        Assert-Equal 'StatusBox: no pixel of the clock is left' 0 $black
+        Assert-Equal 'StatusBox: a row above the shade takes its own colour' (Get-PixelText $img 1100 (142 + 280)) (Get-PixelText $img 1250 (142 + 280))
+        Assert-Equal 'StatusBox: a row under the shade takes its own colour' (Get-PixelText $img 1100 (142 + 400)) (Get-PixelText $img 1250 (142 + 400))
+        Assert-Equal 'StatusBox: the two rows differ (the shade is kept)' $true ((Get-PixelText $img 1250 (142 + 280)) -ne (Get-PixelText $img 1250 (142 + 400)))
+    } finally { $img.Dispose() }
+    Assert-Equal 'StatusBox: the raw file is untouched' $before (Get-RawHash $clock)
+    $refused = [ordered]@{ 'app content over the left edge' = @(1100, 300, 100, 20); 'app content over the right edge' = @(1330, 300, 68, 20); 'a clock higher than the box' = @(1200, 200, 60, 100); 'a clock lower than the box' = @(1200, 440, 60, 60) }
+    foreach ($name in $refused.Keys) {
+        $bad = Join-Path $work 'refused.png'; New-ClockPng $bad 1398 2034 @(, $refused[$name])
+        $message = ''; try { New-FramedShot $bad (Join-Path $work 'out\refused.png') 'iphone-duo-outer' 'x' 'en' $duoBars } catch { $message = "$_" }
+        Assert-Equal "StatusBox: refused, $name" $true ($message -like '*not on a plain background*')
+        Assert-Equal "StatusBox: no file after a refusal, $name" $false (Test-Path (Join-Path $work 'out\refused.png'))
+    }
+    Assert-Equal 'only the outer Duo has a StatusBox' 'iphone-duo-outer' ((@($FrameSpecs.Keys) | Where-Object { $FrameSpecs[$_].StatusBox }) -join ',')
+    # Without a box nothing is painted: every pixel is the raw shot's, a clock included.
+    $plain = Join-Path $work 'nobox.png'; $plainOut = Join-Path $work 'out\nobox.png'
+    New-ClockPng $plain 1320 2868 @(, @(1100, 260, 123, 193))
+    New-FramedShot $plain $plainOut 'iphone-6.9' 'x' 'en' @{ StatusPx = 186; NavPx = 0 }
+    $img = [System.Drawing.Bitmap]::FromFile($plainOut); $rawImg = [System.Drawing.Bitmap]::FromFile($plain)
+    try {
+        $moved = 0; for ($y = 287; $y -lt 700; $y += 3) { for ($x = 1000; $x -lt 1320; $x += 3) { if ($img.GetPixel($x, $y).ToArgb() -ne $rawImg.GetPixel($x, ($y - 287 + 186)).ToArgb()) { $moved++ } } }
+        Assert-Equal 'a form without a StatusBox keeps every pixel of the shot' 0 $moved
+    } finally { $img.Dispose(); $rawImg.Dispose() }
 
     # store-size-check: size, ratio and alpha.
     $rgba = Join-Path $work 'rgba.png'

@@ -2,7 +2,7 @@ namespace DinoReader.Core;
 
 /// <summary>
 /// Ukrainian (Slice 664): « » and „ “ quotes, dash dialogue, він/вона, and past-tense verbs that show the speaker's gender.
-/// Its letters і, ї, є, ґ tell it from Russian (<see cref="ScriptLanguageGuesser"/>).
+/// Its letters і, ї, є, ґ tell it from Russian.
 /// </summary>
 internal static class UkrainianRules
 {

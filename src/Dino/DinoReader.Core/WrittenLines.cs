@@ -61,7 +61,7 @@ public static class WrittenLines
 
         bool converted = table.Keys.Any(IsLineKey);
         var result = joined.ToList();
-        foreach (SpeakerFirst.DialogueLine line in lines.Where(l => l.Regrouped))
+        foreach (SpeakerFirst.DialogueLine line in lines.Where(l => l.Regrouped && !l.TagsDropped)) // a line whose repeated speaker line is dropped (Slice 695) shows no whole entry: it would bring the tag back
         {
             string key = KeyOf(sourcePieces, line);
             if (table.TryGetValue(key, out string? whole) && !string.IsNullOrWhiteSpace(whole))

@@ -13,17 +13,17 @@ public class StoreCatalogAudioTests
     [Fact]
     public void Parse_ReadsAPackPerLanguage()
     {
-        StoreItem item = Assert.Single(StoreCatalog.Parse(Item(""","audio":{"fa":{"version":2,"bytes":1234,"url":"/api/stories/x/audio/fa?v=2"},"nb":{"version":1,"bytes":null,"url":"/a/nb?v=1"}}""")));
+        StoreItem item = Assert.Single(StoreCatalog.Parse(Item($$$""","audio":{"fa":{"version":2,"bytes":1234,"url":"/api/stories/x/audio/fa?v=2"{{{CurrentReader.Fields}}}},"nb":{"version":1,"bytes":null,"url":"/a/nb?v=1"{{{CurrentReader.Fields}}}}}""")));
 
-        Assert.Equal(new AudioPackInfo(2, 1234, "/api/stories/x/audio/fa?v=2"), item.AudioIn("fa"));
-        Assert.Equal(new AudioPackInfo(1, null, "/a/nb?v=1"), item.AudioIn("nb"));
+        Assert.Equal(CurrentReader.Pack(2, 1234, "/api/stories/x/audio/fa?v=2"), item.AudioIn("fa"));
+        Assert.Equal(CurrentReader.Pack(1, null, "/a/nb?v=1"), item.AudioIn("nb"));
         Assert.Null(item.AudioIn("de"));
     }
 
     [Fact]
     public void AudioIn_TakesTheLanguageCaseAndRegionLoosely()
     {
-        StoreItem item = Assert.Single(StoreCatalog.Parse(Item(""","audio":{"fa":{"version":1,"bytes":5,"url":"/u"}}""")));
+        StoreItem item = Assert.Single(StoreCatalog.Parse(Item($$$""","audio":{"fa":{"version":1,"bytes":5,"url":"/u"{{{CurrentReader.Fields}}}}}""")));
 
         Assert.NotNull(item.AudioIn("FA"));
         Assert.NotNull(item.AudioIn("fa-IR"));
@@ -51,9 +51,9 @@ public class StoreCatalogAudioTests
     [Fact]
     public void Parse_OneBadPackDoesNotSpoilTheOthers_AndANonPositiveSizeIsUnknown()
     {
-        StoreItem item = Assert.Single(StoreCatalog.Parse(Item(""","audio":{"fa":{"version":0,"url":"/u"},"nb":{"version":3,"bytes":-4,"url":"/u"}}""")));
+        StoreItem item = Assert.Single(StoreCatalog.Parse(Item($$$""","audio":{"fa":{"version":0,"url":"/u"{{{CurrentReader.Fields}}}},"nb":{"version":3,"bytes":-4,"url":"/u"{{{CurrentReader.Fields}}}}}""")));
 
         Assert.Null(item.AudioIn("fa"));
-        Assert.Equal(new AudioPackInfo(3, null, "/u"), item.AudioIn("nb"));
+        Assert.Equal(CurrentReader.Pack(3, null, "/u"), item.AudioIn("nb"));
     }
 }

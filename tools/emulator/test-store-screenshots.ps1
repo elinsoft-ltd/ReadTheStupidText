@@ -37,8 +37,9 @@ foreach ($form in 'phone', 'tablet') {
 foreach ($shot in $dinoShots) { Assert-Equal "shot $shot has an English caption line" $true ($null -ne $captionData.dino.(Get-CaptionKey $shot).en) }
 
 # Slice 433 item 1: the emulator is sized to the store frame; the bars come from the device, else the form default.
-Assert-Equal 'Play phone: 1080 wide, the area under the 288 px band plus the status bar' '1080 1695' ((Get-StoreShotWmSize 'phone' 63 0) -join ' ')
-Assert-Equal 'Play phone with a navigation bar' '1080 1759' ((Get-StoreShotWmSize 'phone' 63 64) -join ' ')
+Assert-Equal 'Play phone: 1080 wide, the area under the 252 px band plus the status bar' '1080 1731' ((Get-StoreShotWmSize 'phone' 63 0) -join ' ')
+Assert-Equal 'Play phone with a navigation bar' '1080 1795' ((Get-StoreShotWmSize 'phone' 63 64) -join ' ')
+Assert-Equal 'the store AVD (128 px status bar, 63 px navigation bar) keeps its capture size (Slice 714)' '1080 1823' ((Get-StoreShotWmSize 'phone' 128 63) -join ' ')
 Assert-Equal 'Play tablet: no band, 1440 wide' '1440 2623' ((Get-StoreShotWmSize 'tablet' 63 0) -join ' ')
 Assert-Equal 'wm size is set to WxH' 'shell wm size 1080x1695' ((Get-WmSizeEnterCommands @(1080, 1695))[0] -join ' ')
 Assert-Equal 'wm size is reset after the run' 'shell wm size reset' ((Get-WmSizeExitCommands)[0] -join ' ')

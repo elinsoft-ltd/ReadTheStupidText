@@ -7,7 +7,7 @@ namespace DinoReader.Testing;
 
 /// <summary>
 /// Slice 346 (Debug only, Android broadcast and iOS URL alike through the shared dispatcher): <c>fake-purchases mode=on|off [paid=&lt;stem|id&gt;,...] [owned=&lt;stem|id&gt;,...] [kept=&lt;stem|id&gt;,...] [price=&lt;text&gt;]
-/// [buy=ok|cancel|pending|fail] [offline=1] [unpriced=&lt;stem|id&gt;,...]</c> (Slice 647: <c>unpriced</c> = sold books the pretend store answers without any price, the others keep <c>price</c>) turns paid books on with a pretend store, so a flow can buy, restore and see the first-run picker with only free books without money or a real store account.
+/// [buy=ok|cancel|pending|fail|leave] [buycode=&lt;n&gt;] [offline=1] [unpriced=&lt;stem|id&gt;,...]</c> (Slice 647: <c>unpriced</c> = sold books the pretend store answers without any price, the others keep <c>price</c>) turns paid books on with a pretend store, so a flow can buy, restore and see the first-run picker with only free books without money or a real store account.
 /// <c>paid</c> marks those test-store books as sold (the test store must be on: <c>test-store mode=ok</c>), <c>owned</c> says which the account already owns, <c>buy</c> is what the next Buy does. <c>mode=off</c>
 /// puts the real store and the remote switch back. Outcome: <c>HOOK fake-purchases ok on|off</c> or <c>failed ...</c> (started: the outcome line comes when the test books are read). The purchase code logs
 /// <c>[Purchases] ...</c> markers (<c>snapshot</c>, <c>buy</c>, <c>redeem</c>).
@@ -26,6 +26,10 @@ internal static partial class DinoTestCommands
 	private const string FailPricesKey = PurchasesHookPlan.FailPricesKey; // Slice 647: fake-purchases failprices=<n> makes the next n price reads fail with a store error the schedule asks again (4 = the first read and all 3 retries)
 	private const string UnpricedKey = PurchasesHookPlan.UnpricedKey; // Slice 647: fake-purchases unpriced=<stem|id>,... makes the pretend store answer without a price for those sold books (the others keep price=)
 	private const string BuyKey = PurchasesHookPlan.BuyKey;
+	private const string BuyCodeKey = PurchasesHookPlan.BuyCodeKey; // Slice 721: fake-purchases buy=fail buycode=<n>: the store's number the failed buy ends with
+	private const string BuyBookKey = PurchasesHookPlan.BookKey;
+	private const string LeaveValue = "leave"; // Slice 721: fake-purchases buy=leave: the sheet opens and never answers; the buy ends once the app was sent away and is back
+	private const string PressBuyName = "press-buy";
 	private const string OfflineKey = PurchasesHookPlan.OfflineKey;
 	private const string TrialKey = PurchasesHookPlan.TrialKey; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); fake-subscription takes it too
 	private const string UsedValue = "used";
@@ -55,7 +59,7 @@ internal static partial class DinoTestCommands
 			}
 
 			// All state is set before the first await, so the next hook (skip-first-run) always sees the sold books.
-			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0 };
+			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0 };
 			string[] paid = command.Get(PaidKey, string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 			FakePurchases.SetPaid(paid);
 			switchable.Override = fake;
@@ -167,6 +171,39 @@ internal static partial class DinoTestCommands
 			"expired" => new SubscriptionStatus(SubscriptionState.Expired, ends, plan),
 			_ => null,
 		};
+	}
+
+	/// <summary>
+	/// Slice 721 (Debug only): <c>press-buy book=&lt;stem|id&gt;</c> does what the Buy button of that test-store book does, on the pretend store only (<c>fake-purchases mode=on</c>), so a flow can check how a purchase ends without finding the
+	/// button. Outcome: <c>HOOK press-buy ended outcome=&lt;BuyOutcome&gt;</c> once the buy is over, or <c>failed ...</c>; the purchase code logs <c>[Purchases] purchase started</c> and <c>purchase settled</c>.
+	/// </summary>
+	private static async Task PressBuyAsync(TestHookCommand command)
+	{
+		try
+		{
+			IServiceProvider services = IPlatformApplication.Current!.Services;
+			if (services.GetRequiredService<SwitchablePurchases>().Override is not FakePurchases)
+			{
+				Log($"{PressBuyName} failed the fake store is off");
+				return;
+			}
+
+			StoreListing listing = await services.GetRequiredService<StoreClient>().ListAsync(CancellationToken.None);
+			string? id = (await IdsAsync(command.Get(BuyBookKey, string.Empty))).FirstOrDefault();
+			if (listing.Items.FirstOrDefault(item => item.Id == id)?.ProductId is not { } product)
+			{
+				Log($"{PressBuyName} failed no such paid book in the test store");
+				return;
+			}
+
+			BuyOutcome outcome = await services.GetRequiredService<BookSales>().Purchases.BuyAsync(product, listing.Items, CancellationToken.None);
+			Log($"{PressBuyName} ended outcome={outcome}");
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: Debug-only test hook; the fault is written to the hook log
+			Log($"{PressBuyName} fault {TestHookLog.FaultSummary(ex)}");
+		}
 	}
 
 	private static BuyOutcome BuyOutcomeOf(string text) => text switch

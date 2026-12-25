@@ -37,6 +37,8 @@ Add a row when you publish a page and update it when its book merges (same PR as
 ## Steps
 
 1. **Worktree** from `origin/main`: `feat/dino-farsi-marks-<stem>` in `D:\ReadTheStupidText-worktrees\fa-marks-<stem>`.
+   First `npm ci --prefix tools/dino/content --ignore-scripts`, then `node tools/dino/content/content.mjs pull --own --dir content/dino`:
+   this review writes book files, and the plain pull only links to shared, read-only books (Slice 727).
    Book text: `content/dino/<stem>/translations/fa.json`. Order: starters first, then store books.
 2. **Page.** Copy the newest page above (read it with the Artifact tool), change only the title, publish it as a new artifact
    with `capabilities {"assets":{}, "db":{"rules":[{"path":"words","write":"admin"},{"path":"pages","write":"admin"}]}, "user":{}}`.
@@ -56,8 +58,14 @@ Add a row when you publish a page and update it when its book merges (same PR as
 6. **Done.** Pull answers and choices, run `build_marks_list.py` and `apply_marks.py` to write
    `content/dino/<stem>/translations/fa.marks.json` and `fa.speak.json` (`fa.json` never changes), then
    `dotnet run --project tools/dino/DinoReader.BookBuilder --disable-build-servers -- stamp <stem>`, `-- build <stem>`, `-- check`,
-   `dotnet test tests/Dino/DinoReader.Tests` (FarsiMarksTests) and the Android build (`-p:IncludeWindows=false`). **Before `content.mjs push`, run the orphan-clip test** (`dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests"`): a re-record through `tools/dino/premade-audio` deletes the clip of every entry `drop_stale` drops, and `push` drops the deleted files from `files.json`; a clip left in `audio/fa` fails this test, so delete it and push again. The same test runs on every pull request that changes `content.lock` (`dino-content` job of `tests.yml`). (Slice 697: 111 orphan Farsi clips reached `main` in one day because nothing ran it.) One line in the
-   Slice 154 file. Commit, PR (`--base main`, Summary + Test plan), merge when green with a merge commit (once `content/dino` is a pull of the private content store, the book files go with `node tools/dino/content/content.mjs push --dir content/dino` and the PR holds the new `content.lock`; Slice 675 part D). Store books then
+   `dotnet test tests/Dino/DinoReader.Tests` (FarsiMarksTests) and the Android build (`-p:IncludeWindows=false`).
+   - **Before `content.mjs push`, run the orphan-clip test:**
+     `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class "DinoReader.Tests.AudioClipManifestTests"`.
+     A re-record through `tools/dino/premade-audio` deletes the clip of every entry `drop_stale` drops, and `push` drops the
+     deleted files from `files.json`; a clip left in `audio/fa` fails this test, so delete it and push again. The same test runs on
+     every pull request that changes `content.lock` (`dino-content` job of `tests.yml`; Slice 697).
+
+   One line in the Slice 154 file. Commit, PR (`--base main`, Summary + Test plan), merge when green with a merge commit (once `content/dino` is a pull of the private content store, the book files go with `node tools/dino/content/content.mjs push --dir content/dino` and the PR holds the new `content.lock`; Slice 675 part D). Store books then
    upload themselves (`publish-store` job); check its result.
 
 ## Local paths (this machine)

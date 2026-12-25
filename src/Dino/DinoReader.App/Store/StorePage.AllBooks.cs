@@ -27,13 +27,23 @@ public partial class StorePage
 	private string _gridLanguage = string.Empty;
 	private string _chipsKey = string.Empty;
 
-	private void OnAllBooksButtonClicked(object? sender, EventArgs e) // no-tap-count: opening All books is navigation
+	private void OnAllBooksButtonClicked(object? sender, EventArgs e)
 	{
+		if (!_allBooksOpen)
+		{
+			UiUsage.Tap(UiControls.AllBooksOpen); // Slice 724 part C: not counted while All books is already open
+		}
+
 		OpenAllBooks(null);
 	}
 
-	private void OnAllBooksBackClicked(object? sender, EventArgs e) // no-tap-count: closing All books is navigation
+	private void OnAllBooksBackClicked(object? sender, EventArgs e)
 	{
+		if (_allBooksOpen)
+		{
+			UiUsage.Tap(UiControls.AllBooksClose);
+		}
+
 		CloseAllBooks();
 	}
 
@@ -49,7 +59,7 @@ public partial class StorePage
 			CloseBookPage(); // Slice 648 F3 review 4 (D5): All books opened from the home closes the right pane's book and its trail so the filters show; Back returns to the home with its first book
 		}
 
-		AllBooksPage.IsVisible = true;
+		ShowPage(AllBooksPage);
 		SyncCoveredPages();
 		_chipsKey = string.Empty;
 		RenderAllBooks();
@@ -184,7 +194,14 @@ public partial class StorePage
 		SemanticProperties.SetDescription(host, AppResources.StoreHome_AddFilter);
 		AutomationProperties.SetIsInAccessibleTree(host, true);
 		var tap = new TapGestureRecognizer();
-		tap.Tapped += (_, _) => OpenFilterSheet(); // no-tap-count: opening the filter sheet is navigation
+		tap.Tapped += (_, _) =>
+		{
+			if (FilterSheetOpenable)
+			{
+				UiUsage.Tap(UiControls.FilterOpen); // Slice 724 part C
+				OpenFilterSheet();
+			}
+		};
 		host.GestureRecognizers.Add(tap);
 		return host;
 	}

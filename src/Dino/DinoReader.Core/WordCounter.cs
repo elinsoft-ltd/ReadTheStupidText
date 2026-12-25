@@ -6,7 +6,8 @@ internal static partial class WordCounter
 {
     private const int IdeographsPerWord = 2;
 
-    [GeneratedRegex(@"[\p{L}\p{N}]+(?:['’]\p{L}+)?")]
+    // The Devanagari signs (vowel signs, nukta, virama; not the danda) are inside a Hindi word, not between two words.
+    [GeneratedRegex(@"[\p{L}\p{N}](?:[\p{L}\p{N}\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962\u0963]|(?<=\u094D)[\u200C\u200D])*(?:['’]\p{L}+)?")]
     private static partial Regex WordPattern();
 
     // Han and kana are written without spaces, so a run of them is not one word.

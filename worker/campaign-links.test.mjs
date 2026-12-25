@@ -1,7 +1,6 @@
 // Run: node --test worker/campaign-links.test.mjs (Slice 508: campaign short links on go.elinsoft.co.uk, counted in Ninjalog, never robots or test links in `campaigns`).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 
 import {
   APPLE_PROVIDER_TOKEN,
@@ -260,9 +259,4 @@ test("device is mobile, desktop or other, nothing finer", () => {
   assert.equal(deviceOf(DESKTOP), "desktop");
   assert.equal(deviceOf("curl/8"), "other");
   assert.equal(deviceOf(null), "other");
-});
-
-test("the wrangler configs carry the campaign custom domain", () => {
-  const main = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
-  assert.match(main, /"pattern": "go\.elinsoft\.co\.uk", "custom_domain": true/);
 });

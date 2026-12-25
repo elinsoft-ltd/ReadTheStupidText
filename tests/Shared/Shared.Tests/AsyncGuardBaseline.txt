@@ -6,15 +6,13 @@ src/Dino/DinoReader.App/BookSheet.cs 2
 src/Dino/DinoReader.App/CloseQuestionPage.cs 2
 src/Dino/DinoReader.App/DinoKeyTarget.cs 1
 src/Dino/DinoReader.App/FirstBookPrefetch.cs 2
-src/Dino/DinoReader.App/FirstBooksPage.cs 6
-src/Dino/DinoReader.App/FirstRunPage.xaml.cs 1
 src/Dino/DinoReader.App/GatePage.xaml.cs 4
 src/Dino/DinoReader.App/HighResUpgradeRunner.cs 4
 src/Dino/DinoReader.App/LanguagePage.xaml.cs 1
 src/Dino/DinoReader.App/LockBar.cs 2
 src/Dino/DinoReader.App/MauiProgram.cs 1
 src/Dino/DinoReader.App/OnboardingListenPage.cs 5
-src/Dino/DinoReader.App/OnboardingSteps.Languages.cs 3
+src/Dino/DinoReader.App/OnboardingSteps.Languages.cs 2
 src/Dino/DinoReader.App/OnboardingSteps.Route.cs 1
 src/Dino/DinoReader.App/OnboardingVoicePage.cs 6
 src/Dino/DinoReader.App/PageArt.cs 1
@@ -39,7 +37,7 @@ src/Dino/DinoReader.App/ReadingSurface.cs 4
 src/Dino/DinoReader.App/ShelfReorderView.cs 4
 src/Dino/DinoReader.App/SonosLinkPage.xaml.cs 1
 src/Dino/DinoReader.App/StoryLanguageButton.cs 1
-src/Dino/DinoReader.App/StoryLanguagesPage.cs 3
+src/Dino/DinoReader.App/StoryLanguagesPage.cs 1
 src/Dino/DinoReader.App/Testing/DinoTestCommands.Motion.cs 1
 src/Dino/DinoReader.App/Testing/DinoTestCommands.SoundPill.cs 1
 src/Dino/DinoReader.App/Testing/DinoTestCommands.UserReport.cs 2

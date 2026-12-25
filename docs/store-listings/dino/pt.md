@@ -18,7 +18,7 @@ Machine draft from the English `play.md` (live-payment version); Play only, the 
 
 No Dino cada personagem tem a sua própria voz. O narrador conta a história, o lobo e os porquinhos têm cada um a sua voz, e um pai, uma mãe ou um avô podem gravar a própria voz para qualquer personagem: a vovó pode ser o lobo.
 
-Cada história vem em 15 idiomas, para famílias que mantêm a língua de casa ao lado da língua da escola: persa, árabe, sueco, norueguês, dinamarquês, finlandês e mais. Um adulto escolhe dois ou três idiomas de história, e a criança pode alternar entre eles durante a leitura, ouvindo a mesma história e aprendendo as palavras nos dois idiomas.
+Cada história vem em 22 idiomas, para famílias que mantêm a língua de casa ao lado da língua da escola: persa, árabe, sueco, norueguês, dinamarquês, finlandês e mais. Um adulto escolhe dois ou três idiomas de história, e a criança pode alternar entre eles durante a leitura, ouvindo a mesma história e aprendendo as palavras nos dois idiomas.
 
 Sem anúncios. Sem conta. Uma história baixada funciona offline, e as suas gravações ficam no seu aparelho.
 
@@ -38,7 +38,7 @@ E MAIS
 - Grave qualquer personagem, em qualquer página e em qualquer idioma da história; faça backup e restaure as gravações.
 
 IDIOMAS
-Inglês, chinês, espanhol, árabe, francês, português, russo, alemão, japonês, persa, holandês, sueco, dinamarquês, finlandês e norueguês: o app, as histórias e as vozes.
+Inglês, chinês, híndi, espanhol, árabe, francês, português, russo, alemão, japonês, turco, persa, coreano, italiano, polonês, ucraniano, holandês, romeno, sueco, dinamarquês, finlandês e norueguês: o app, as histórias e as vozes.
 
 SEGURO E PRIVADO
 - Sem anúncios e sem conta para criar. Não guardamos nada sobre você nem sobre a sua compra; a prova da loja é verificada e esquecida.
@@ -75,6 +75,13 @@ FEITO PARA CRIANÇAS
 - Suas gravações ficam no seu aparelho. Faça backup e restaure na área dos adultos.
 - Contagens de uso anônimas opcionais, sem nomes nem identificadores, que podem ser desligadas nas Configurações (atrás do portão dos adultos).
 
+## Description, 22 languages (waits for the owner's go)
+
+Slice 664 H1: replaces the "QUINZE IDIOMAS" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
+
+VINTE E DOIS IDIOMAS
+O aplicativo, as histórias e as vozes estão em inglês, chinês, híndi, espanhol, árabe, francês, português, russo, alemão, japonês, turco, persa, coreano, italiano, polonês, ucraniano, holandês, romeno, sueco, dinamarquês, finlandês e norueguês.
+
 ## App Store description (live since 2026-11-15, locale pt-BR (pt-BR and pt-PT hold the same text); read from App Store Connect 2026-11-27, equal to what was sent)
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
@@ -96,8 +103,8 @@ LER JUNTOS
 HISTÓRIAS E PREÇOS
 Quatro histórias ilustradas são grátis: O Leão e o Ratinho, O Homem-Biscoito, Os Três Porquinhos e X Marca o Tesouro. Assine para ter todas as outras histórias, ou compre só as histórias que quiser e fique com elas. A assinatura é mensal ou anual, começa com um teste gratuito de 7 dias para novos assinantes (uma vez por Apple ID) e renova automaticamente pelo preço mostrado no aplicativo até você cancelar nos ajustes do seu Apple ID, pelo menos 24 horas antes do fim do período. Ela abre todas as histórias pagas enquanto estiver ativa; quando termina, as histórias que você só tinha por ela saem da estante da criança, e assinar de novo ou comprar uma a traz de volta na hora. As histórias que você compra são suas para sempre, com ou sem assinatura. Um adulto assina ou compra atrás do portão dos adultos e pode restaurar compras a qualquer momento. As histórias que você já tem ficam no seu aparelho.
 
-QUINZE IDIOMAS
-O aplicativo, as histórias e as vozes estão em inglês, árabe, chinês, dinamarquês, holandês, persa, finlandês, francês, alemão, japonês, norueguês, português, russo, espanhol e sueco.
+VINTE E DOIS IDIOMAS
+O aplicativo, as histórias e as vozes estão em inglês, chinês, híndi, espanhol, árabe, francês, português, russo, alemão, japonês, turco, persa, coreano, italiano, polonês, ucraniano, holandês, romeno, sueco, dinamarquês, finlandês e norueguês.
 
 FEITO PARA CRIANÇAS
 - Sem anúncios.
@@ -119,3 +126,13 @@ O Dino agora se chama Dino: Livros e Histórias.
 - Nova história: Love from Seagull Island.
 - Imagens mais nítidas em oito histórias.
 - Correções de travamentos e pequenas melhorias na loja de histórias.
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Machine draft, not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+O Dino agora fala 22 idiomas: chegaram italiano, polonês, ucraniano, coreano, turco, romeno e híndi.
+
+- O app, as histórias e as vozes nos sete novos idiomas.
+- Escolha os idiomas das histórias nos ajustes para adultos.
+- Pequenas melhorias.

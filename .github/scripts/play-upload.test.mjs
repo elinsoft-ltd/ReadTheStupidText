@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -156,9 +156,20 @@ test('findAab returns a plain path and resolves a glob to the .aab', () => {
     assert.throws(() => findAab(join(empty, '*.aab')), /no \.aab/);
 });
 
-test('Slice 521: only play-submit.yml runs play-upload.mjs, for both packages, and no workflow uses the r0adkll action', () => {
+const RUNS_PLAY_UPLOAD = /^\s*(- )?(run: )?node \.github\/scripts\/play-upload\.mjs /m;
+
+test('the search for workflows that run play-upload.mjs sees every way a step can be written (Slice 719)', () => {
+    const command = 'node .github/scripts/play-upload.mjs x';
+    for (const step of [`      - run: ${command}`, `        run: ${command}`, `        run: |\n          ${command}`]) assert.match(step, RUNS_PLAY_UPLOAD);
+    assert.doesNotMatch(`      # ${command}`, RUNS_PLAY_UPLOAD);
+});
+
+test('Slice 521: play-submit.yml (both packages) and release-dino.yml are the workflows that run play-upload.mjs, and none uses the r0adkll action', () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const yml = readFileSync(join(here, '..', 'workflows', 'play-submit.yml'), 'utf8');
+    const workflows = join(here, '..', 'workflows');
+    const callers = readdirSync(workflows).filter((file) => RUNS_PLAY_UPLOAD.test(readFileSync(join(workflows, file), 'utf8')));
+    assert.deepEqual(callers.sort(), ['play-submit.yml', 'release-dino.yml']);
+    const yml = readFileSync(join(workflows, 'play-submit.yml'), 'utf8');
     for (const pkg of ['uk.sirous.readthestupidtext', 'uk.sirous.dinoreader']) assert.ok(yml.includes(pkg), `play-submit.yml must name ${pkg}`);
     assert.ok(yml.includes('node .github/scripts/play-upload.mjs "$PACKAGE" '), 'play-submit.yml must call play-upload.mjs');
     for (const file of ['release-rtst.yml', 'release-dino.yml', 'play-submit.yml']) {

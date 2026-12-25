@@ -1,6 +1,8 @@
 # Slice 437 — Dino: Sonos opens in the parent's language with shelves (Bedtime, New, ages, Free, A–Z)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-23: the `IMAGES` binding is still absent (`git show origin/main:<file> | grep -c images` prints 0 for `wrangler.jsonc` and `wrangler.workers-dev.jsonc`; `worker/sonos-art.ts:68` serves the cover uncropped without it). Whether the Cloudflare account has Images was not checked. Not this slice's own work: it stays one *Outstanding work* line.*
+
 *Built 2026-11-27 (wave 2), merged as PR #1398 (d3dd9953); the Sonos sandbox run is not done (see Not yet verified).* Premise check at claim: `Track`/`trackOf` (`worker/sonos.ts:51-93`) drop tags, ages and access, so they are extended here; no `Accept-Language` read exists yet, the request reaches `answer(..., httpRequest)` (`sonos.ts:234, 262`); Slice 436's `worker/sonos-reporting.ts` is on main; line numbers below are approximate.
 
 *Plan-cleanup check 2026-12-05: built (PR #1398), nothing of this slice's own work is open. `git grep IMAGES origin/main -- worker/wrangler.jsonc worker/wrangler.workers-dev.jsonc` still finds no binding (covers serve uncropped; `worker/sonos-art.ts` handles the missing binding), so the config follow-up is one small *Outstanding work* line, not this slice. The Sonos sandbox run is Slice 438 B9's watch line.*
@@ -164,4 +166,5 @@ High pass: 7 findings, all fixed. Medium pass: 7 findings, 6 fixed, the other is
 - Follow-up: add the IMAGES binding to worker/wrangler.jsonc and wrangler.workers-dev.jsonc after checking the account has Cloudflare Images.
   - Note 2026-12-08 (plan-cleanup-check, G3): the wrangler files are at the repo root (`wrangler.jsonc`, `wrangler.workers-dev.jsonc`), not under `worker/`; `git grep -i images origin/main -- wrangler.jsonc wrangler.workers-dev.jsonc` is empty, so the binding is still absent.
   - Live check 2026-12-08: failed. Neither `wrangler.jsonc` nor `wrangler.workers-dev.jsonc` on origin/main fb5795278 has the `IMAGES` binding, so Sonos covers are still served uncropped.
+  - Live check 2026-12-23: failed. Still no `IMAGES` binding in `wrangler.jsonc` or `wrangler.workers-dev.jsonc` at 7ed67a633.
 - Follow-up: a native speaker reads the 13 machine-written label sets (`worker/sonos-labels.ts`).

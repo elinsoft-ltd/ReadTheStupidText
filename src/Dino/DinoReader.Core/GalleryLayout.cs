@@ -8,7 +8,4 @@ public static class GalleryLayout
 {
     public static IReadOnlyList<GalleryEntry> Build(IReadOnlyList<Story> stories) =>
         stories.Select(s => new GalleryEntry(s)).ToList();
-
-    /// <summary>The edit overlay shows on the tiles in grown-up mode only.</summary>
-    public static bool ShowsOverlay(bool grownUp) => grownUp;
 }

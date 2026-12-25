@@ -1,6 +1,8 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-23 (slice stays closed): the three small part A review items are still in the code on `origin/main`: `StoreValidation.cs` `BlurbProblems` counts raw blurb keys (`++kept`, `en` and `EN` count twice) and trims with .NET `Trim()`, which leaves U+FEFF that the Worker's `trim()` strips; `StoreCatalog.cs` uses `UiLanguage.Resolve` (lines 42, 86, 90, 320), so `pt` and `pt-br` share one key. They are small and listed, not slice work: they live in one Outstanding work line, and no open slice owns them (704 does not name them).*
+
 *Done 2026-12-21: parts A to F are all merged (E: #2274, #2275, fix #2277, 2026-12-20; part F piece 1 (tablets, F2) #2278; piece 2 (Windows, F1) #2280; piece 3 (fold-out phones, F3) #2289, merge 1d73b25dd). Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
@@ -963,4 +965,5 @@ Part F piece 3 findings files (outside the repo, in the worktrees' `reviews/` fo
 - review read: `reviews/s648f3-merge-medium.md` findings 3/3 "693b B3's preview language button is never visible in the two-pane previews" - 1 (important) fixed (`PlacePreviewTrailing`; `reviews/s648f3-medium9.md` found nothing); 2 and 3 skipped (below).
 - Skipped #2 (`reviews/s648f3-merge-medium.md`): "The end sheet's `Member` flag is fixed when the preview page is built" - small; not promoted.
 - Skipped #3 (`reviews/s648f3-merge-medium.md`): "moves `BookPreviewFailed` blindly beside it" - small, true today (all three stay in one stack); not promoted.
+- Follow-up (live check 2026-12-23): in the production store list, 2 paid books (Jack and the Beanstalk, Little Red Riding Hood) have no `previewUrl` and 5 (Happy Birthday Seagull, Love from Seagull Island, The Tortoise and the Hare, The Little Red Hen, The Town Mouse and the Country Mouse) have no `previewAudio`. Find why the daily preview job has not added them.
 - Suite run / clean check: `reviews/s648f3-medium9.md` (check pass on the fix of the merge finding): 0 important, no numbered findings, so no review-read quote.

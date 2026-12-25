@@ -1,9 +1,11 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*Planned 2026-12-21.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B in draft PR #2523; parts C, D, E and F left. No outside waits.*
 
-**Touches:** `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/OnboardingLayout.cs`, `src/Dino/DinoReader.Core/TourGeometry.cs`, `src/Dino/DinoReader.Core/TourSteps.cs` (new), `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/CornerLayout.cs`, `src/Dino/DinoReader.App/OnboardingShell.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingVoicePage.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/FirstRunPage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage*.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs`, `src/Dino/DinoReader.App/ViewPlace.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/LockTimer.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Home.cs`, `src/Dino/DinoReader.App/Store/StorePage.Shape.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `tools/dino/onboarding-sample/` (new), `tools/dino/new-books-push/**`, `worker/events.ts`, `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
+The design copy is on `main`. Slice 709 (planned 2026-12-22, not built) changes the same notifications page and controller: whichever of it and part C is built second keeps 709's rule, that after a yes the grown-up waits only for the phone's permission pop-up.
+
+**Touches:** `src/Dino/DinoReader.Core/OnboardingDemo.cs` (over 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/LockClock.cs` (under 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/FirstRunPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstBooksPage*.cs`, `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfMenuTip.cs` (over 20 lines), `src/Dino/DinoReader.App/ViewPlace.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/LockTimer.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (over 20 lines), `tools/dino/onboarding-sample/` (new), `tools/dino/new-books-push/**`, `worker/events.ts` (under 20 lines), `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
 
 **Replaces:**
 - *"Choose your first books" step* (`FirstBooksPage`, Three Little Pigs pre-ticked, at least 2 books, its wait screen, offline and failed states, `FirstBooksGate.Pending`): dropped on purpose. The shelf gets its first book in tour step T1. A saved step that pointed at it resumes at Listen.
@@ -65,7 +67,7 @@ The plan asked whether to rename "Pip" to "Pim" and the owner approved "Pim". Th
 
 ### Decided by this planning session, 2026-12-21 (where the canvas and the owner are silent)
 
-- The canvas draws 18 languages; the app has 20 today (21 when Korean merges). The list shows every app language and scrolls.
+- The canvas draws 18 languages; the app has 21 (`LanguageNames.All`, Korean included; checked 2026-12-23). The list shows every app language and scrolls.
 - The canvas wins on words where it differs from the request: T5 on phones and iPad adds "The timer at the top shows the time left."; Windows and Duo O3 add "Dino reads the story aloud while your child follows along in the pictures." above the three rows; Windows and Duo O5 show the timing text as rows ("When we tell you", "Your choice").
 - "Your voice stays only on this phone / iPad / computer" follows the device kind; a Duo counts as a phone.
 - O3 starts reading by itself and Continue works while it reads. Slice 596's "Skip, then Continue" label is superseded by rule 2 and the canvas.
@@ -91,19 +93,81 @@ Words (English; every other app language is translated):
 ## Work
 
 **A. Setup rules and steps 1-2**
-**Touches, part A:** `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/OnboardingLayout.cs`, `src/Dino/DinoReader.App/OnboardingShell.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/FirstRunPage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage*.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `worker/events.ts`, `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part A:** `src/Dino/DinoReader.Core/OnboardingDemo.cs` (over 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstRunPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstBooksPage*.cs`, `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `worker/events.ts` (under 20 lines), `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`, `src/Dino/DinoReader.App/FirstBooksLoadCopy.cs`, `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands*.cs` (under 20 lines), `src/Dino/DinoReader.App/Registration/*.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/FirstBooks.cs` (over 20 lines), `src/Dino/DinoReader.Core/DinoKeyMap.cs` (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/run-flows.ps1` (under 20 lines), `src/Dino/DinoReader.App/StoryLanguagesPage.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `tools/desktop-vm/CLAUDE.md` (under 20 lines), `tools/desktop-vm/README.md` (under 20 lines), `docs/analytics/dino-session-queries.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/RecordSwipeBack.ios.cs` (over 20 lines), `tools/dino/ios-queue/queue.test.mjs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** Smallest end-to-end piece: the step list becomes language, story languages, listen, voice, notifications (`OnboardingStep`, `Count`, `NumberOf`, `After`, `Saved`); the books step and `FirstBooksPage*.cs` go; a saved `books` step resumes at Listen. Until part B lands, Listen is skipped when no book is on the shelf, as today, so `main` keeps working.
-- [ ] **A2.** The bar: 5 thin segments, no label, the screen-reader text "Step n of 5" on the bar (4 where there is no push).
-- [ ] **A3.** No going back on any setup page: no back button, Android Back, the iOS edge swipe and Windows Esc do nothing (rule 1), on Android, iOS and Windows.
-- [ ] **A4.** O1 as `Main`: every app language with its flag in 2 columns, the phone's language pre-selected, a tap saves and moves on, no Continue.
-- [ ] **A5.** O2 as `i8_O2`: the app language ticked and fixed, up to 2 more, the line with the app language's name, Continue always live.
-- [ ] **A6.** Phone and iPad layouts as `i8_*`, `px_*`, `pad_*` (iPad: centred 600 px column); O1 and O2 fit 375×667 with the list scrolling inside the page.
-- [ ] **A7.** Strings in every app language, dead keys removed; `intro_step` names without `books` in `OnboardingDemo.cs` and `worker/events.ts`; the scripted flows and VM checks that wait on the books step updated; the onboarding lines of `src/Dino/DinoReader.App/CLAUDE.md` rewritten.
+*Settled at the start of the build, 2026-12-24 (what A1 and A7 leave open):*
+- With the books step gone, the shelf is empty when setup ends, until part D ends setup in the Store. So setup must not end on a locked empty shelf with no way to get a book: if the shelf holds no book, part A ends in the Store (unlocked, as a grown-up). With a book on the shelf it ends on the locked shelf, as today.
+- Nothing downloads a book the grown-up did not choose: the first-book prefetch that starts after the story languages step goes with the picker.
+- `books` leaves the app's step names. The Worker keeps accepting it as a retired name, as it does `corner`, because installed older versions still send it.
+
+**Analytics, part A:** `intro_step` (existing; `language`, `story_languages`, `listen`, `voice`, `notifications`) and `story_languages_set` (existing) keep firing; the `first_books` screen name and its taps stop on purpose with the page.
+
+- [x] **A1.** Smallest end-to-end piece: the step list becomes language, story languages, listen, voice, notifications (`OnboardingStep`, `Count`, `NumberOf`, `After`, `Saved`); the books step and `FirstBooksPage*.cs` go; a saved `books` step resumes at Listen. Until part B lands, Listen is skipped when no book is on the shelf, as today, so `main` keeps working.
+- [x] **A2.** The bar: 5 thin segments, no label, the screen-reader text "Step n of 5" on the bar (4 where there is no push).
+- [x] **A3.** No going back on any setup page: no back button, Android Back, the iOS edge swipe and Windows Esc do nothing (rule 1), on Android, iOS and Windows.
+- [x] **A4.** O1 as `Main`: every app language with its flag in 2 columns, the phone's language pre-selected, a tap saves and moves on, no Continue.
+- [x] **A5.** O2 as `i8_O2`: the app language ticked and fixed, up to 2 more, the line with the app language's name, Continue always live.
+- [x] **A6.** Phone and iPad layouts as `i8_*`, `px_*`, `pad_*` (iPad: centred 600 px column); O1 and O2 fit 375×667 with the list scrolling inside the page.
+- [x] **A7.** Strings in every app language, dead keys removed; `intro_step` names without `books` in `OnboardingDemo.cs` and `worker/events.ts`; the scripted flows and VM checks that wait on the books step updated; the onboarding lines of `src/Dino/DinoReader.App/CLAUDE.md` rewritten.
+
+*Built (part A, 2026-12-25, PR #2495):*
+- Setup steps are language, story languages, listen, voice, notifications. The first-books page is gone, with its 8 flows and strings.
+- The bar is 5 thin segments (4 where there is no push: Windows, test and debug installs), with "Step n of 5" as screen-reader text.
+- No setup page goes back on Android, iOS (both pop gestures off, and restored) or Windows.
+- With an empty shelf the end of setup opens the Store unlocked; nothing is downloaded unasked; the Worker keeps accepting `books` as a retired step name.
+- Language names shrink to fit. A tile that is off is disabled and dimmed to 0.45; a picked tile is spoken as "{0}, selected".
+
+*Changed from the plan (part A):*
+- Continue on the story-languages page has the 4 px edge of the mock; the other pages keep `CoralButton`'s default of 5.
+- "Stories in" is worded "story languages" in hi, ja, ko, pl, ru, tr, uk and zh.
+- The mock's spoken "English, always on" is "English: App language, selected" in the app.
+- `FirstRunPage.xaml.cs` and `OnboardingSteps.Route.cs` are longer than the "under 20 lines" note in Touches.
+- A7 names `worker/events.ts`; the list of step names is in `worker/events/lists.ts`.
+- The Windows VM checks read the lock state from the lock's spoken name, press off-screen buttons through UI Automation, and wait 90 s for the first window (cold starts of 21 to 36 s were measured; cause not found).
+- Left unused, to clean up later: the `allowQuick` path and `RemoveFromShelfAsync` in `StoreClient.cs`; `BookAccess.FirstRunOffer`; `FirstRunFailureOnce`, parts of `StoreRetry` and `StoreListingRules.ShouldRetry`, `FirstRunFailure`, `OutcomeWord` (tests only); `Answer-MicConsentPrompt` in `tools/desktop-vm/checks/_lib.ps1`.
+
+*Checked (part A):*
+- Emulator, all pass: onboarding phone, tablet (78.0 s, centred column), landscape, skip, one-language, two-languages, mic-refused, empty-shelf-store, notify-ask-onboarding.
+- iOS simulator, pass: `ios-onboarding-phone` (run 51698563819) and `ios-onboarding-skip` (run 51702127803).
+- Windows VM, pass: `dino-onboarding`, `dino-onboarding-keys`, `dino-onboarding-skip`, `dino-launch`.
+- two-languages ran on `6eaa21cfd` and tablet on `50bd97fa4`. The others ran on `8a61711e7`, or on its app with the later check scripts for Windows; after that came only the removal of two unused strings, those scripts and merges of `main`.
+
+*From review (part A):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-high.md` findings 5/5 "a screen reader is not told which tiles are picked"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check.md` findings 0/0 "Small findings 4 and 5 of the first review were not re-raised."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check2.md` findings 4/4 "The VM check no longer proves those two buttons are reachable."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check3-2.md` findings 0/0 "every line added by either parent is in the merge."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check4.md` findings 0/0 "every non-blank line added by either parent is in the merge."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check5.md` findings 2/2 "The catalogue table is broken by a stray `>` left from the hand resolution in 5130da260 (neither parent has it)."
+- Applied: #1 and #2 (small, both in `docs/analytics/events.md`) of `701a-check5.md`.
+- Applied: #1 and #2 (important) and #3 (small) of `701a-high.md`. The other small findings are listed below, not fixed.
+
+#### Not yet verified
+
+- [phone] The bar shows 5 segments on a push-capable build (a store-track install on the S21); test and debug installs have no push.
+- [session] iPad and Fold look of the two language pages: `dinoreader-ios-sim` with an iPad device, and a fold-shaped emulator.
+- [phone] The iOS 26 swipe on the setup's Record page on a real iPhone; an iOS 26 simulator could try the gesture first.
+- [phone] TalkBack speech on the setup pages (S21) and VoiceOver speech (a real iPhone).
+- [phone] Language names at 360 dp width (S21).
+- [phone] Tiles dimmed once 2 more languages are picked (S21 or emulator screenshot).
+- [session] Windows: a story language stays picked after Space (the VM check only presses it), read from the tile's state by a Windows VM check.
+- [session] Windows: keys on the listen and voice pages have no VM check until part B.
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/StoreClient.cs:871 code left dead by the picker removal (`RemoveFromShelfAsync`, `allowQuick`, `BookAccess.FirstRunOffer`); left for a later cleanup, small (reviews/701a-high.md #4)
+- src/Dino/DinoReader.App/OnboardingSteps.Route.cs:244 comments and docs still describe the old setup (also `Testing/CLAUDE.md`, `DinoTestCommands.FirstBooks.cs`, `StoreClient.cs`); wording only, small (reviews/701a-high.md #5)
+- tools/desktop-vm/checks/dino-onboarding.ps1:33 `Press-Present` presses a button with empty bounds, so the check no longer proves "All books" and "Get" can be reached; check script only, small (reviews/701a-check2.md #1)
+- tools/desktop-vm/checks/dino-keyboard.ps1:345 the Ctrl+L failure text and the comment at line 327 still name the `LockChip`; failure wording only, small (reviews/701a-check2.md #2)
+- .maestro/dino/ios-onboarding-phone.yaml:5 the LIMIT comment still speaks of the removed "always on" chip text; comment only, small (reviews/701a-check2.md #3)
+- tools/desktop-vm/checks/dino-onboarding-keys.ps1:1 the header says the check "returns at once" after a done first run, but it throws; comment only and older than this change, small (reviews/701a-check2.md #4)
+- tools/desktop-vm/checks/dino-keyboard.ps1:267 will likely fail on the Store tab because `main`'s Windows Store hides the lock chip (not caused by this part; `Test-UnlockedCornerShown` can replace the check; found on the way, not run)
+- tools/phone/check-flow-ids.mjs reports `FilterSheetKidsFavourite` as missing (`store-home.yaml`:104, `store-tablet.yaml`:148) because it cannot follow the id chosen by a condition at `src/Dino/DinoReader.App/Store/StorePage.Filter.cs`:226; the same on `main`, not caused by this part
+- tools/desktop-vm/checks/dino-store.ps1:166 would tap the lock and lock an already unlocked Store, same cause (`Test-UnlockedCornerShown` can replace the check; found on the way, not run)
 
 **B. Steps 3-4: the bundled page, listen and record**
-**Touches, part B:** `tools/dino/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingVoicePage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part B:** `tools/dino/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.Core/OnboardingDemo.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** A
 
 - [ ] **B1.** A tool in `tools/dino/onboarding-sample/` copies the straw-house page's picture, text and clips for every story language out of `content/dino/three-little-pigs/` into `Resources/Raw/onboarding-sample/` with flat names (as Slice 596 item 1 planned; installed size under 2.5 MB). `OnboardingDemo` describes this one page; the step is never skipped and needs no internet.
@@ -113,7 +177,7 @@ Words (English; every other app language is translated):
 - [ ] **B5.** Android, iOS and Windows tasks; strings in every app language; flows that expect `listen enter kind=Listen page=13` updated; the bundled-sample lines of `src/Dino/DinoReader.App/CLAUDE.md` (the one exception to "no book ships in the app", Slice 596 decision 1).
 
 **C. Step 5: notifications and the alert text**
-**Touches, part C:** `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/dino/new-books-push/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part C:** `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/dino/new-books-push/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** A
 
 - [ ] **C1.** O5 as `i8_O6`: heading, the example alert with a real book title, the timing line, "Yes, tell me" (asks the OS) and "Not now" (does not). The answer is saved in the existing push choice and the page never shows again. Android and iOS; Windows has no step.
@@ -121,7 +185,7 @@ Words (English; every other app language is translated):
 - [ ] **C3.** A comment in `send.mjs` and one beside the O5 string name each other, so a schedule change changes the text; a test fails when the string's day differs from `SATURDAY`.
 
 **D. The tour on phones and iPad**
-**Touches, part D:** `src/Dino/DinoReader.Core/TourGeometry.cs`, `src/Dino/DinoReader.Core/TourSteps.cs` (new), `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/ViewPlace.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/LockTimer.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Home.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `worker/events.ts`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part D:** `src/Dino/DinoReader.Core/TourGeometry.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/LockClock.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/ViewPlace.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfMenuTip.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/LockTimer.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `worker/events.ts` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** A
 
 - [ ] **D1.** Smallest end-to-end piece: one overlay that dims the screen, cuts a hole at a target and lets only a tap on the target through. The hole and arrow come from the target's measured bounds converted into the overlay's own coordinate space on Android, iOS and Windows (`ViewPlace` gains the overlay's screen origin on iOS and Windows; no fixed 48/8/34 sizes). Setup ends in the Store with T1 on the "Free books" row.
@@ -132,7 +196,7 @@ Words (English; every other app language is translated):
 - [ ] **D6.** Phone and iPad pop-ups as `i8_T*`, `px_T*`, `pad_T*` (iPad: bottom tab bar); pop-up never covers its target; strings in every app language; Farsi and Arabic keep the layout unmirrored where `src/Dino/DinoReader.App/CLAUDE.md` says so.
 
 **E. Windows and Duo**
-**Touches, part E:** `src/Dino/DinoReader.Core/OnboardingLayout.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/CornerLayout.cs`, `src/Dino/DinoReader.Core/TourGeometry.cs`, `src/Dino/DinoReader.App/OnboardingShell.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Store/StorePage.Shape.cs`, `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part E:** `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** B, C, D
 
 - [ ] **E1.** Windows setup as `win_O1` to `win_O6`: picture or logo on the left, the step on the right, the three rows on O3, 4 segments.
@@ -142,7 +206,7 @@ Words (English; every other app language is translated):
 - [ ] **E5.** The real Pixel 10 Pro and fold sizes read from the published specs, written into the slice, and the emulator profiles corrected.
 
 **F. Old-app users**
-**Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** C, D
 
 - [ ] **F1.** An install that never ran the new setup: at the first grown-up unlock, the notifications page (only if never answered, and not on Windows), then the tour from the Store. Both are recorded and never shown again, also when the app is closed half way (the tour resumes, the question does not repeat once answered).
@@ -163,3 +227,12 @@ Words (English; every other app language is translated):
 - Background downloads, the clock covers and the slow-internet pop-up: Slice 596.
 - Any music in setup (Slice 620, dropped).
 - A way to replay the tour from Settings.
+
+## Review
+
+- `D:/ReadTheStupidText-worktrees/reviews/701a-high.md` (part A, level high): 2 important, both fixed; 3 small, 1 fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701a-check.md` (level medium): 0 important, no findings.
+- `D:/ReadTheStupidText-worktrees/reviews/701a-check2.md` (level medium): 0 important, 4 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701a-check3-2.md` (level medium, a merge commit only): 0 important, no findings. A copy of `701a-check3.md` with its last two sections in the order the merge check reads.
+- `D:/ReadTheStupidText-worktrees/reviews/701a-check4.md` (level medium, the next merge commit only): 0 important, no findings.
+- `D:/ReadTheStupidText-worktrees/reviews/701a-check5.md` (level medium, the last two merge commits): 0 important, 2 small, both fixed.

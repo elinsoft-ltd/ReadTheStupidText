@@ -17,6 +17,7 @@ public class LanguageRulesTests
     [InlineData("tr", "“")]
     [InlineData("ja", "「")]
     [InlineData("ko", "“")]
+    [InlineData("hi", "“")]
     public void For_picks_the_rules_by_the_primary_language_subtag(string language, string opening)
     {
         Assert.Equal(opening[0], LanguageRules.For(language).CurlyOpenQuote);
@@ -139,6 +140,7 @@ public class LanguageRulesTests
     [InlineData("fa_IR", "fa")]
     [InlineData("el", "en")]
     [InlineData("ko-KR", "ko")]
+    [InlineData("hi-IN", "hi")]
     [InlineData("it", "it")]
     [InlineData("pl", "pl")]
     [InlineData("ro", "ro")]
@@ -161,35 +163,6 @@ public class LanguageRulesTests
         Assert.Equal(expected, UiLanguage.IsRightToLeft(language));
     }
 
-    [Theory]
-    [InlineData("The boy said that he was tired and they went home with his dog.", "en")]
-    [InlineData("Il est très fatigué et elle dit que le chat est dans la maison pour toujours.", "fr")]
-    [InlineData("El niño dijo que los perros estaban en el jardín con su madre.", "es")]
-    [InlineData("O menino disse que os cães estavam no jardim com a sua mãe, não é.", "pt")]    [InlineData("De man en de vrouw gingen naar de markt en het kind was niet thuis.", "nl")]
-    [InlineData("Mannen och kvinnan gick till marknaden och det var inte jag som var hemma.", "sv")]
-    [InlineData("Manden og kvinden gik til markedet og det var ikke mig som var hjemme.", "da")]
-    [InlineData("Mannen og kvinnen gikk til markedet og det var ikke meg som var hjemme.", "nb")]
-    [InlineData("Mies ja nainen menivät torille ja lapsi ei ollut kotona, mutta hän oli.", "fi")]
-
-    [InlineData("Мальчик пошёл в сад и увидел там большую собаку.", "ru")]
-    [InlineData("پسرک به باغ رفت و گربه‌ای چاق دید که می‌خندید.", "fa")]
-    [InlineData("ذهب الولد إلى الحديقة وشاهد قطة كبيرة هناك.", "ar")]
-    [InlineData("小明去了花园，看到一只大猫。", "zh")]
-    [InlineData("太郎は庭へ行って、大きな猫を見ました。", "ja")]
-    public void The_script_and_common_words_tell_the_language(string text, string expected)
-    {
-        Assert.Equal(expected, ScriptLanguageGuesser.Guess(text));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("1234 !!!")]
-    [InlineData("Zxqv plorb")]
-    public void An_unclear_text_has_no_guess(string text)
-    {
-        Assert.Null(ScriptLanguageGuesser.Guess(text));
-    }
-
     [Fact]
     public void A_translate_flag_and_language_survive_the_story_file()
     {
@@ -200,16 +173,6 @@ public class LanguageRulesTests
 
         Assert.True(back.TranslateToMyLanguage);
         Assert.Equal("fr", back.Language);
-    }
-
-    [Fact]
-    public void A_draft_carries_its_language_and_translate_choice_into_the_story()
-    {
-        var story = new Story(StoryIds.New(), "T", "en", DateTimeOffset.UnixEpoch, [new StoryPage("Hi")], [], CoverStyle.Colour, 0, "v");
-        var draft = new StoryDraft(story) { Language = "ru", TranslateToMyLanguage = true };
-
-        Assert.Equal("ru", draft.Current.Language);
-        Assert.True(draft.Current.TranslateToMyLanguage);
     }
 
     [Fact]

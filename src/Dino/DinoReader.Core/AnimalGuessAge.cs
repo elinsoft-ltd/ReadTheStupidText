@@ -5,7 +5,7 @@ namespace DinoReader.Core;
 
 /// <summary>
 /// The words in a character's name that say it is grown (Slice 125): "Mrs.", "Papa", "Mother", "Granny", "old", "big", written for each language. The young side needs no list
-/// of its own: a diminutive ("little", "baby") and the young animals' words already make <see cref="FlavourGuess"/> say Small. Lower-case, compared case-insensitively;
+/// of its own: a diminutive ("little", "baby") and the young animals' words are in <see cref="FlavourWords.Diminutives"/> and <see cref="FlavourWords.Small"/>. Lower-case, compared case-insensitively;
 /// in Chinese and Japanese (no spaces) a word matches the start or the end of a name, never a part in the middle.
 /// </summary>
 internal static class AnimalAgeWords
@@ -34,6 +34,7 @@ internal static class AnimalAgeWords
         AppLanguage.Romanian => "doamna, domnul, mama, mami, tata, tati, bunica, bunicul, moș, mare, bătrân, bătrână, regina, regele",
         AppLanguage.Turkish => "anne, baba, anneanne, babaanne, dede, nine, büyükanne, büyükbaba, amca, teyze, bay, bayan, kral, kraliçe, büyük, yaşlı, koca",
         AppLanguage.Korean => "엄마, 아빠, 어머니, 아버지, 할머니, 할아버지, 아주머니, 아저씨, 부인, 큰, 커다란, 늙은, 왕, 여왕",
+        AppLanguage.Hindi => "माँ, मम्मी, पापा, पिता, दादी, दादा, नानी, नाना, चाचा, चाची, बड़ा, बड़ी, बूढ़ा, बूढ़ी, राजा, रानी, श्रीमान, श्रीमती",
         _ => "mrs, mr, mister, mother, mama, mummy, mum, mom, father, papa, daddy, dad, grandma, grandpa, granny, grandmother, grandfather, old, big, great, lady, queen, king",
     };
 

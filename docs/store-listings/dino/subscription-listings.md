@@ -1,4 +1,4 @@
-# Dino: Kids Books & Stories: subscription listings in 15 more languages (Slice 384)
+# Dino: Kids Books & Stories: subscription listings in 22 more languages (Slice 384)
 
 Machine drafts (no native read yet), written 2026-11-15 from the app's own Sub_Title/Sub_Line strings (src/Dino/DinoReader.App/Resources/Strings/AppResources.*.resx). Google Play: pushed to subscription uk.sirous.dinoreader.sub (listings, regionsVersion 2026/01), read back identical. App Store Connect: NOT pushed yet, Apple refused while the subscriptions were Waiting for Review (409 UNMODIFIABLE); they are APPROVED now and `store-products.mjs` (Slice 454) adds the 15 Apple locales to the group and both subscriptions from this file (the script reads the `## <lang> (Apple <locale>, ...)` headings and the `Apple name` and `Description` lines, so keep that shape; a name over 30 or a description over 45 characters fails the run). Apple limits: subscription name <= 30, description <= 45, group display name = app name. Play limits: title <= 55, description <= 80, benefits <= 40 each.
 
@@ -101,4 +101,48 @@ Group localization for every Apple language: name and app name "Dino: Kids Books
 - Play title: همهٔ کتاب‌ها
 - Description: تا وقتی مشترک هستید همهٔ کتاب‌ها باز است.
 - Benefits: همهٔ کتاب‌ها باز است / کتاب‌های تازه هم شامل است
+
+The seven sections below (Slice 664 H1, 2026-12-24) are machine drafts and are not pushed to any store.
+
+## it (Apple it, Play it-IT)
+- Apple name: Tutti i libri
+- Play title: Tutti i libri
+- Description: Apre tutti i libri finché sei abbonato.
+- Benefits: Tutti i libri aperti / Nuovi libri inclusi
+
+## pl (Apple pl, Play pl-PL)
+- Apple name: Wszystkie książki
+- Play title: Wszystkie książki
+- Description: Wszystkie książki w czasie subskrypcji.
+- Benefits: Wszystkie książki otwarte / Nowe książki w cenie
+
+## uk (Apple uk, Play uk)
+- Apple name: Усі книги
+- Play title: Усі книги
+- Description: Відкриває всі книги, поки діє підписка.
+- Benefits: Відкрито всі книги / Нові книги включено
+
+## ko (Apple ko, Play ko-KR)
+- Apple name: 모든 책
+- Play title: 모든 책
+- Description: 구독하는 동안 모든 책이 열려요.
+- Benefits: 모든 책이 열려요 / 새 책도 포함돼요
+
+## tr (Apple tr, Play tr-TR)
+- Apple name: Tüm kitaplar
+- Play title: Tüm kitaplar
+- Description: Abonelik sürerken tüm kitapları açar.
+- Benefits: Tüm kitaplar açılır / Yeni kitaplar dahil
+
+## ro (Apple ro, Play ro)
+- Apple name: Toate cărțile
+- Play title: Toate cărțile
+- Description: Toate cărțile, cât timp ai abonament.
+- Benefits: Toate cărțile deschise / Cărți noi incluse
+
+## hi (Apple hi, Play hi-IN)
+- Apple name: सभी किताबें
+- Play title: सभी किताबें
+- Description: सदस्यता के दौरान हर किताब खुली रहती है।
+- Benefits: हर किताब खुलती है / नई किताबें शामिल
 

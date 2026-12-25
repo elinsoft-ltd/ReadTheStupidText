@@ -1,6 +1,6 @@
 namespace Sirous.Reading.Application.Reading;
 
-/// <summary>The twenty-one app languages (Decisions 68 and 107; German joined in Slice 168, Italian, Polish, Ukrainian, Korean, Romanian and Turkish in Slice 664).</summary>
+/// <summary>The twenty-two app languages, in the order the app shows them: a language added later goes last, because apps up to 1.149.8 show the first twenty in this order (Slice 717c) (Decisions 68 and 107; German joined in Slice 168, Italian, Polish, Ukrainian, Korean, Romanian, Turkish and Hindi in Slice 664).</summary>
 public enum AppLanguage
 {
     English,
@@ -21,9 +21,10 @@ public enum AppLanguage
     Italian,
     Polish,
     Ukrainian,
-    Korean,
     Romanian,
     Turkish,
+    Korean,
+    Hindi,
 }
 
 /// <summary>Maps <see cref="AppLanguage"/> to the language codes stored in settings and used by the catalog.</summary>
@@ -52,6 +53,7 @@ public static class AppLanguages
         [AppLanguage.Korean] = "ko",
         [AppLanguage.Romanian] = "ro",
         [AppLanguage.Turkish] = "tr",
+        [AppLanguage.Hindi] = "hi",
     };
 
     public static string Code(AppLanguage language) => Codes[language];

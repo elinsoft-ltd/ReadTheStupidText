@@ -7,7 +7,7 @@ using Sirous.Reading.Mobile.Shared.Usage;
 namespace Sirous.Reading.Mobile.Shared.Crashes;
 
 /// <summary>
-/// Crash and error reports from the phone apps (Slice 227), built once for Dino Reader and Read The Stupid Text, Android and iOS. <see cref="Start"/> runs first
+/// Crash and error reports (Slice 227), built once for Dino Reader and Read The Stupid Text: Android, iOS and, since Slice 720b, Dino's Windows app. <see cref="Start"/> runs first
 /// thing at start-up: the rolling log, the last-chance exception hook (it writes one small pending file and lets the crash continue), the run marker
 /// check and the system's own crash history. <see cref="BeginSending"/> then posts what is pending, after the first screen. Nothing here may throw into
 /// the app, and the hook does no network and takes no lock. Reports follow the person's anonymous-usage switch and the remote config's <c>crashReports.enabled</c>;
@@ -37,6 +37,14 @@ public static partial class CrashReporter
     private static volatile LaunchFacts? thisLaunch;
     private static volatile LaunchFacts? previousLaunch;
     private static bool factsBegun;
+
+    // Slice 720 E1: this launch's time in front and memory-warning answer (null until a warning or a shortage is seen, or the platform's warnings are heard), guarded by FactsGate like the facts
+    // they are written into.
+    private static readonly TimeSpan UseTick = TimeSpan.FromMinutes(1);
+    private static readonly ForegroundClock UseClock = new(() => Environment.TickCount64);
+    private static Timer? useTimer;
+    private static bool? memoryWarning;
+
     private static bool pageHooked;
     private static readonly object PageGate = new();
     private static Task pageWork = Task.CompletedTask;
@@ -60,19 +68,9 @@ public static partial class CrashReporter
     {
         try
         {
-            if (DeviceInfo.Platform != DevicePlatform.Android && DeviceInfo.Platform != DevicePlatform.iOS)
+            if (!HasCrashReporting() || !ClaimStart())
             {
-                return; // Slice 227 covers the phone apps; the Windows head reports nothing
-            }
-
-            lock (StartGate)
-            {
-                if (started)
-                {
-                    return;
-                }
-
-                started = true;
+                return;
             }
 
 #if DEBUG
@@ -80,12 +78,13 @@ public static partial class CrashReporter
 #endif
             userSwitchKey = usageSwitchKey;
             string root = Path.Combine(FileSystem.AppDataDirectory, RootFolder);
-            CrashLog.Use(new RollingLogFile(Path.Combine(root, LogFolder)), LogMayBeWritten);
-            store = new PendingCrashStore(Path.Combine(root, PendingFolder));
-            launchFacts = new LaunchFactsFile(Path.Combine(root, PendingFolder));
-            ledger = new ReportedCrashLedger(Path.Combine(root, LedgerName));
-            context = ReadContext(app);
-            thisLaunch = context is null ? null : new LaunchFacts(context.Version, context.Facts?.Build, null);
+            if (!CrashPlatform.IsOnlyInstance(root))
+            {
+                Note("another copy of the app is running, this one reports nothing"); // Slice 720b: the marker and the log belong to the first
+                return;
+            }
+
+            OpenStorage(app, root);
             StartReporting();
         }
         catch (Exception ex)
@@ -93,6 +92,35 @@ public static partial class CrashReporter
             // no-fallback: crash reporting must never report into itself; it logs and stays off
             Debug.WriteLine($"Crash reporting could not start: {ex.Message}");
         }
+    }
+
+    // The phone apps (Slice 227) and the Windows head (Slice 720b).
+    private static bool HasCrashReporting() =>
+        DeviceInfo.Platform == DevicePlatform.Android || DeviceInfo.Platform == DevicePlatform.iOS || DeviceInfo.Platform == DevicePlatform.WinUI;
+
+    // True only for the first caller.
+    private static bool ClaimStart()
+    {
+        lock (StartGate)
+        {
+            if (started)
+            {
+                return false;
+            }
+
+            started = true;
+            return true;
+        }
+    }
+
+    private static void OpenStorage(string app, string root)
+    {
+        CrashLog.Use(new RollingLogFile(Path.Combine(root, LogFolder)), LogMayBeWritten);
+        store = new PendingCrashStore(Path.Combine(root, PendingFolder));
+        launchFacts = new LaunchFactsFile(Path.Combine(root, PendingFolder));
+        ledger = new ReportedCrashLedger(Path.Combine(root, LedgerName));
+        context = ReadContext(app);
+        thisLaunch = context is null ? null : new LaunchFacts(context.Version, context.Facts?.Build, null);
     }
 
     private static void StartReporting()
@@ -167,8 +195,71 @@ public static partial class CrashReporter
             }
 
             // Slice 424 item 4: the state and the session id are rewritten on every activation; the Foreground flag is set once
-            thisLaunch = (current with { Foreground = true }).WithState(SessionProvider?.Invoke(), null, CrashAppState.Foreground);
+            thisLaunch = (current with { Foreground = true }).WithState(SessionProvider?.Invoke(), null, CrashAppState.Foreground).WithUse(UseClock.Seconds(), memoryWarning);
             launchFacts?.Write(thisLaunch);
+        }
+    }
+
+    // Slice 720 E1: counts the time in front, whatever the gate says (in memory only; the facts file is written only while reporting is on). While in front a timer looks once a minute on a
+    // pool thread, because a process the system ends writes nothing at its end; it is gone in the background.
+    private static void CountUse(bool inFront)
+    {
+        if (launchFacts is null)
+        {
+            return; // reporting never started on this platform
+        }
+
+        lock (FactsGate)
+        {
+            if (inFront)
+            {
+                UseClock.Enter();
+                useTimer ??= new Timer(_ => RecordUse(), null, TimeSpan.Zero, UseTick);
+                return;
+            }
+
+            UseClock.Leave();
+            useTimer?.Dispose();
+            useTimer = null;
+        }
+    }
+
+    // One look of the timer: looks at the memory, then writes the facts file. Never throws.
+    private static void RecordUse()
+    {
+        LookAtMemory();
+        RecordLaunchState(null, null);
+#if DEBUG
+        Note($"in use {thisLaunch?.UseSeconds?.ToString() ?? "unknown"} s, memory warning {thisLaunch?.MemoryWarning?.ToString() ?? "unknown"}");
+#endif
+    }
+
+    /// <summary>Slice 720 E1: the platform's own memory warning came; written to the facts file on a pool thread, because the system may end the app next. Never throws.</summary>
+    internal static void OnMemoryWarning()
+    {
+        SetMemoryWarning(true);
+        BackgroundWork.Run(FallbackArea.Config, () => Task.Run(() => RecordLaunchState(null, null)), FallbackReason.ConfigDefault);
+        Note("memory warning kept for this launch");
+    }
+
+    /// <summary>Slice 720 E1: the system notifies the app of short memory from now on (iOS, Android before 14), so "none came" can be told from "unknown".</summary>
+    internal static void MemoryWarningsAreHeard() => SetMemoryWarning(false);
+
+    private static void SetMemoryWarning(bool came)
+    {
+        lock (FactsGate)
+        {
+            memoryWarning = LaunchMemoryWarning.AfterNotice(memoryWarning, came);
+        }
+    }
+
+    // One sampled look whether memory is short right now (Android, Windows), off the UI thread; the caller writes the facts file.
+    private static void LookAtMemory()
+    {
+        bool? low = CrashPlatform.MemoryIsLow(); // asked outside the lock
+        lock (FactsGate)
+        {
+            memoryWarning = LaunchMemoryWarning.AfterLook(memoryWarning, low);
         }
     }
 
@@ -184,7 +275,7 @@ public static partial class CrashReporter
                     return;
                 }
 
-                LaunchFacts next = current.WithState(SessionProvider?.Invoke(), lastPage, state);
+                LaunchFacts next = current.WithState(SessionProvider?.Invoke(), lastPage, state).WithUse(UseClock.Seconds(), memoryWarning);
                 if (next != current)
                 {
                     thisLaunch = next;
@@ -199,7 +290,8 @@ public static partial class CrashReporter
         }
     }
 
-    // Slice 424 item 5: a page change reaches the log file at once (and the page into the facts file), so a death loses at most a few seconds of the log.
+    // Slice 424 item 5: a page change reaches the log file at once (and the page into the facts file), so a death loses at most a few seconds of the log. Slice 720 E1: it is also a look at the
+    // memory, so a shortage that comes with opening a book is seen before the next minute's look; the same one facts write keeps both.
     // The UI thread only queues the work: the flush and the facts write run one after another on a background task, and a page shown again with no change in between does nothing.
     // Going to the background still flushes at once on its own thread (SetRunning), so that guarantee does not wait for this queue.
     private static void OnPageShown(string pageName)
@@ -219,6 +311,7 @@ public static partial class CrashReporter
     private static void FlushAndRecordPage(string pageName)
     {
         CrashLog.Current?.Flush();
+        LookAtMemory();
         RecordLaunchState(pageName, null);
     }
 
@@ -279,13 +372,49 @@ public static partial class CrashReporter
     {
         window.Activated += (_, _) => SetRunning(true);
         window.Stopped += (_, _) => SetRunning(false);
+#if WINDOWS
+        // Slice 720b: an ordinary close or a sign-out of a window that is still visible raises no Stopped. Windows only: on Android a replaced window's late Destroying would clear the new one's marker.
+        window.Destroying += (_, _) => SetRunning(false);
+        CrashPlatform.HookSessionEnd(EndSession);
+#endif
         AppTrace.AttachTo(Microsoft.Maui.Controls.Application.Current); // Slice 243 item 5: page, lifecycle and Back lines for the rolling log
         AppTrace.AttachTo(window);
         if (Microsoft.Maui.Controls.Application.Current is { } application && TryMarkPageHooked())
         {
-            application.PageAppearing += (_, page) => OnPageShown(page.GetType().Name); // after AppTrace's own handler, so the line it writes is flushed too
+            application.PageAppearing += (_, page) => OnPageShown(ScreenName(page)); // after AppTrace's own handler, so the line it writes is flushed too
         }
     }
+
+    // Slice 720 E1: the navigation container appears too (at start, and when a page over it closes) and would then be the last screen; the page it shows is the one named.
+    private static string ScreenName(Page page) => (page is NavigationPage { CurrentPage: { } shown } ? shown : page).GetType().Name;
+
+#if WINDOWS
+    private static void EndSession()
+    {
+        Note("Windows is ending the session, run marker cleared");
+        SetRunning(false);
+    }
+
+    /// <summary>
+    /// Slice 720b: WinUI's <c>Application.UnhandledException</c>, where an exception from an event handler arrives. One that was marked <paramref name="handled"/> ends nothing and is not
+    /// reported; one WinUI has no exception object for (a native failure) leaves the run marker, so the next start reports an unclean exit. Never throws.
+    /// </summary>
+    public static void OnXamlUnhandled(Exception? error, bool handled)
+    {
+        if (!handled)
+        {
+            OnUnhandled(error);
+        }
+    }
+#endif
+
+    // One death, one report. On Windows WinUI's event and AppDomain's may bring two different objects for the same death, so the first one stands for the whole run (Slice 720b).
+    private static bool IsAlreadyReported(Exception error) =>
+#if WINDOWS
+        lastReported is not null;
+#else
+        ReferenceEquals(error, lastReported);
+#endif
 
     // True only for the first caller: the check and the set happen under PageGate, so PageAppearing is never subscribed twice.
     private static bool TryMarkPageHooked()
@@ -325,6 +454,7 @@ public static partial class CrashReporter
     {
         try
         {
+            CountUse(running);
             if (running && RefreshAllowed())
             {
                 store?.MarkRunning();
@@ -372,7 +502,7 @@ public static partial class CrashReporter
     {
         try
         {
-            RollingFileSystemLog.ToCurrent().Error("unobserved task exception", null, error);
+            RollingFileSystemLog.ToCurrentScrubbed().Error("unobserved task exception", null, error);
         }
         catch (Exception)
         {
@@ -390,7 +520,7 @@ public static partial class CrashReporter
 #if DEBUG
             Note($"unhandled hook entered (error {error is not null}, store {store is not null}, context {context is not null}, allowed {reportingAllowed})");
 #endif
-            if (error is null || ReferenceEquals(error, lastReported) || store is null || context is null || !reportingAllowed)
+            if (error is null || IsAlreadyReported(error) || store is null || context is null || !reportingAllowed)
             {
                 return;
             }
@@ -478,7 +608,7 @@ public static partial class CrashReporter
 
         LaunchFacts? launch = LaunchFactsChoice.ForUncleanExit(previousLaunch, thisLaunch); // the previous launch's facts, never this launch's
         string? exit = LastExitDescription(deadLaunchStart);
-        Note($"unclean exit: session {(launch?.Session is null ? "none" : "kept")}, last page {launch?.LastPage ?? "none"}, state {launch?.State ?? "none"}, system exit record {(exit is null ? "none" : "found")}");
+        Note($"unclean exit: session {(launch?.Session is null ? "none" : "kept")}, last page {launch?.LastPage ?? "none"}, state {launch?.State ?? "none"}, in use {launch?.UseSeconds?.ToString() ?? "unknown"} s, memory warning {launch?.MemoryWarning?.ToString() ?? "unknown"}, system exit record {(exit is null ? "none" : "found")}");
         string message = CrashReportBuilder.UncleanExitMessage(exit, launch?.LastPage);
         CrashReport? report = CrashReportBuilder.FromDescription(LaunchFacts.About(ContextNow(context), launch), CrashKind.UncleanExit, UncleanType, message, string.Empty, tail, DateTimeOffset.UtcNow);
         if (Save(report))

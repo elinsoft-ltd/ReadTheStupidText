@@ -22,7 +22,8 @@ public static partial class MobileSharedServices
 	{
 		services.AddSingleton<LogPaths>();
 		services.AddSingleton<ILogFolder>(sp => sp.GetRequiredService<LogPaths>());
-		services.AddSingleton<ISystemLog, SerilogSystemLog>();
+		services.AddSingleton<SerilogSystemLog>(); // its own registration, so the container still disposes (flushes) it
+		services.AddSingleton<ISystemLog, WindowsSystemLog>();
 		services.AddSingleton<AudioChunkPaths>();
 	}
 

@@ -32,8 +32,8 @@ reader-schema-ok: <why reading cannot differ>
 2. Raise `ReaderSchema.Version` by one.
 3. Add `{ "version": <the old number>, "commit": "<that sha>" }` to `tools/dino/reader-schema/versions.json`.
 4. Drop the rows older than two versions back.
-5. Rebuild the compatibility lists of the store books, on the PC with the clips pulled
-   (`node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/**"`): run
+5. Rebuild the compatibility lists of the store books, on the PC in the worktree's own copy of the books
+   (`node tools/dino/content/content.mjs pull --own --dir content/dino`; the plain pull links to read-only books): run
    `dotnet run --project tools/dino/DinoReader.BookBuilder -c Release -- build-audio <stem> --lang <language>` for
    every book language with a sound pack, then `... -- check-schema` (it must end `check-schema passed.`).
 6. Raise each changed book's version (`... -- stamp <stem>`; a changed sound pack gets its new version from
@@ -44,6 +44,13 @@ reader-schema-ok: <why reading cannot differ>
 An app on the new number refuses an update whose files have older or no fields, unless the old number is in their
 compatibility list. So every store book must be rebuilt and published with the new fields; until then an updated
 app keeps the copy it has.
+
+**A release that raises the number waits for the sound packs (Slice 718).** `release-dino.yml`'s `schema-packs-gate` job
+(`.github/scripts/check-schema-packs.mjs`) reads the live `https://dinoreader.sirous.uk/api/stories` and fails unless every pack
+under every story's `audio` is published for the new number (its `Schema-version`, or the number in its
+`Compatibility-Schema-Versions`; no fields mean 1). Play, TestFlight and the Store jobs need it, so no tester gets a build whose
+app finds no book sound (Dino 1.149.11 did, for about 6 hours). So publish the rebuilt books (`dino-store.yml`) first; if the
+gate already failed, publish them, then rerun the failed jobs of the same run.
 
 To see what one older reader finds of one book:
 

@@ -1,0 +1,52 @@
+# Slice 701 part A: a fresh install with no book. A tap on a language moves on, Continue on the story languages ends setup (the listen and voice steps need a book, so they are passed over) and the grown-up lands in the Store,
+# unlocked (the countdown chip LockChip shows), never on an empty locked shelf. A later launch opens the locked shelf and never setup again.
+# Against a build from before Slice 701 the language tap does not move on, so OnboardingLanguages never shows and this flow fails there.
+# layout-check
+# expect-log: HOOK test-store ok ok
+# expect-log: [Onboarding] route finish store
+appId: uk.sirous.dinoreader.dbg
+name: First run with an empty shelf ends in the unlocked Store
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step), on purpose: the flow is the fresh install's first run with an empty shelf.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- tapOn:
+    id: FirstRunLanguage-en
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- assertNotVisible:
+    id: OnboardingListen
+- launchApp:
+    # launchApp-restart: the saved onboarding step is read at start-up, so only a fresh start proves setup is over.
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- assertNotVisible:
+    id: LockChip
+- assertNotVisible:
+    id: FirstRunLanguage

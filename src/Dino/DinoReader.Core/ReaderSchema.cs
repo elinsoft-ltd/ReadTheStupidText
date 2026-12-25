@@ -9,7 +9,7 @@ namespace DinoReader.Core;
 /// </summary>
 public static class ReaderSchema
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>The field of a book or sound pack that says which reader it was built by. Written literally (the owner's name).</summary>
     public const string VersionField = "Schema-version";

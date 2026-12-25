@@ -1,5 +1,5 @@
 # Slice 403 items 3, 8: folding and unfolding on an onboarding page keeps it usable. First run (no skip-first-run) on the story-languages step: fold-state outer, inner, outer, and after each switch the step is still on screen and its Continue button taps through
-# (the last tap moves on to the books step). Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable).
+# (the last tap ends setup in the Store, since the shelf is empty: Slice 701). Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable).
 # Fails if a fold change rebuilds the step blank, drops its button, or restarts onboarding.
 # expect-log: HOOK fold-state ok fold8-outer
 # expect-log: HOOK fold-state ok fold8-inner
@@ -19,7 +19,7 @@ name: Folding and unfolding on an onboarding page keeps it usable
       id: FirstRunLanguage
     timeout: 60000
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
@@ -61,5 +61,5 @@ name: Folding and unfolding on an onboarding page keeps it usable
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      id: FirstBooksPicker
+      id: StoreHome
     timeout: 30000

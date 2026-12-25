@@ -79,12 +79,32 @@ public sealed class AudioPackUsageTests
     public void A_failed_pack_download_names_its_kind(PackFailureKind kind, string expected) =>
         Assert.Equal(expected, AudioPackUsage.PackFailed(kind));
 
+    [Theory]
+    [InlineData(PackWaitEnd.Installed, false, "installed")]
+    [InlineData(PackWaitEnd.Cancelled, false, "cancelled")]
+    [InlineData(PackWaitEnd.Left, false, "left")]
+    [InlineData(PackWaitEnd.Offline, false, "gave_up")]
+    [InlineData(PackWaitEnd.NotComing, false, "gave_up")]
+    [InlineData(PackWaitEnd.Installed, true, "left")] // another read took the page over: nothing is read after this wait
+    public void A_wait_for_a_pack_ends_as_one_of_four(PackWaitEnd end, bool overtaken, string expected) =>
+        Assert.Equal(expected, AudioPackUsage.WaitEnd(end, overtaken));
+
+    [Fact]
+    public void The_Worker_takes_exactly_how_a_wait_for_a_pack_ends()
+    {
+        string source = WorkerEventsSource.Read(RepoRoot());
+        string[] ends = [AudioPackUsage.WaitInstalled, AudioPackUsage.WaitCancelled, AudioPackUsage.WaitLeft, AudioPackUsage.WaitGaveUp];
+
+        Assert.Equal(ends.Order(), ListIn(source, "PACK_WAIT_ENDS").Order());
+        Assert.Contains(UsageEventName.PackWait + ": {", source);
+    }
+
     [Fact]
     public void The_Worker_takes_exactly_the_values_the_app_can_send()
     {
         string source = WorkerEventsSource.Read(RepoRoot());
         string[] voices = [AudioPackUsage.Premade, AudioPackUsage.PartialDetail, .. Enum.GetValues<DeviceVoiceReason>().Select(r => AudioPackUsage.ReadVoice(0, 1, r).Detail)];
-        string[] packs = [AudioPackUsage.PackStarted, AudioPackUsage.PackDone, AudioPackUsage.PackCancelled, .. Enum.GetValues<PackFailureKind>().Select(AudioPackUsage.PackFailed)];
+        string[] packs = [AudioPackUsage.PackQueued, AudioPackUsage.PackStarted, AudioPackUsage.PackDone, AudioPackUsage.PackCancelled, AudioPackUsage.PackNotFitting, .. Enum.GetValues<PackFailureKind>().Select(AudioPackUsage.PackFailed)];
 
         Assert.Equal(voices.Order(), ListIn(source, "READ_VOICES").Order());
         Assert.Equal(packs.Order(), ListIn(source, "AUDIO_PACK_OUTCOMES").Order());

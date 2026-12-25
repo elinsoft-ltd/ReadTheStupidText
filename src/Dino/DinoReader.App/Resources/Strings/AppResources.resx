@@ -14,7 +14,7 @@
   <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>Waiting for the internet…</value></data>
   <data name="ShelfAudio_Preparing" xml:space="preserve"><value>Getting ready…</value></data>
   <data name="ShelfAudio_Failed" xml:space="preserve"><value>Some {0} audio could not be fetched yet. Dino will try again later.</value></data>
-  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>undefined</value></data>
+  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>This book has no audio in this language yet.</value></data>
   <data name="Reading_NoSound" xml:space="preserve"><value>This part has no sound</value></data>
   <data name="Reading_GettingSound" xml:space="preserve"><value>Getting {0} sound for your books</value></data>
   <data name="StoryLanguages_Retry" xml:space="preserve"><value>Retry</value></data>
@@ -91,35 +91,10 @@
   <data name="Backup_Failed" xml:space="preserve"><value>The backup didn’t work. Please try again.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Too large to restore</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} could not be added to the backup.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Hello! Which language should Dino use?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>For the app’s buttons and words. You can change it later in Settings.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Continue</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Choose your first books</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Pick at least two. You can get more from the Store any time.</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Pick at least two. More in the Store any time.</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Pick 2 books to start</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Pick 1 more</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} picked · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} picked</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Getting your books…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Book {0} of {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Connect to the internet to choose your first books</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino needs two books before you start. Turn on Wi-Fi or mobile data, then try again.</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>The books did not finish loading</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>You stopped the list before it was ready. Tap Try again to choose your first books.</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>We could not load the books</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Something went wrong on our side, not with your connection. Wait a moment, then try again.</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Step {0} of {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Language</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Books</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Listen</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Which languages does your family read in?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} is always on. Add any others your child hears.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} is always on.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Why more than one?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Many children hear one language at home and another at school or with grandparents. Every book is read in each language you pick, and your child can switch on any page. Pick up to three.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>App language · always on</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Get these books</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Choose your language</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Step {0} of {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Stories in</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} is always on. Pick up to 2 more if you are bilingual and want to read the stories in different languages.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Listen to Dino read</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Every character has its own voice, and Dino reads with feeling.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Skip this step</value></data>
@@ -205,7 +180,7 @@
   <data name="Gate_Continue" xml:space="preserve"><value>Continue to the question</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>What is</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Delete</value></data>
-  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "Gate_..." hints below name the mouse or keyboard; the "Key_..." strings name the keys. -->
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>With the mouse, or hold the Space bar.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Type it, then Enter</value></data>
   <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Type it, then Enter, or click the answer</value></data>
@@ -263,7 +238,7 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Nothing yet</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Tap to try again</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:English,fa:Farsi,fr:French,es:Spanish,pt:Portuguese,zh:Chinese,ar:Arabic,ru:Russian,ja:Japanese,da:Danish,fi:Finnish,sv:Swedish,nb:Norwegian,nl:Dutch,de:German,it:Italian,pl:Polish,uk:Ukrainian,ko:Korean,ro:Romanian,tr:Turkish</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:English,fa:Farsi,fr:French,es:Spanish,pt:Portuguese,zh:Chinese,ar:Arabic,ru:Russian,ja:Japanese,da:Danish,fi:Finnish,sv:Swedish,nb:Norwegian,nl:Dutch,de:German,it:Italian,pl:Polish,uk:Ukrainian,ko:Korean,ro:Romanian,tr:Turkish,hi:Hindi</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: could not get the words.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Start recording</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Long pages come in parts, so the words always fit on the screen.</value></data>
@@ -328,12 +303,10 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Slower is easier for little ones</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · slow</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>Next</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Translating…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Waiting for the internet</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Saving…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Getting the book…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Backing up the books…</value></data>
@@ -369,7 +342,7 @@
   <data name="Reading_ReadIn" xml:space="preserve"><value>Read in {0}</value></data>
   <data name="Reading_SoundFailed" xml:space="preserve"><value>Couldn’t get the {0} sound. Dino will try again soon.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>No internet. The words still show, and the sound comes once you’re back online.</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
   <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Updating your books…</value></data>
   <!-- /Slice 181 -->

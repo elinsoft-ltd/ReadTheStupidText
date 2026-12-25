@@ -11,6 +11,8 @@ const DINO = PROJECTS.dino;
 const SHARED = PROJECTS.shared;
 const run = (project, ...names) => `dotnet test ${project}X.csproj ${names.map((n) => `--filter-class "${n}"`).join(' ')}`;
 const testFile = (name, body, namespace = 'DinoReader.Tests') => `namespace ${namespace};\n\npublic class ${name}\n{\n    [Fact]\n    public void Works() { ${body} }\n}\n`;
+/** A `dotnet test` of a project with no class filter, whatever other arguments follow. */
+const isWholeProject = (command) => /dotnet test\s+\S+\.csproj(?!.*--filter)/.test(command ?? '');
 const source = (type) => `namespace DinoReader.Core;\n\npublic static class ${type}\n{\n}\n`;
 
 /** A tiny repo: one store source file, one other source file, and the Dino test classes. */
@@ -98,6 +100,12 @@ test('the code in an interpolation hole stays, the text around it goes', () => {
     for (const name of ['Gone', 'Lost', 'Braced']) assert.ok(!code.includes(name), name);
 });
 
+test('a type after a nested string literal in an interpolation hole stays (Slice 719)', () => {
+    const code = stripProse('var a = $"Lost {string.Join(", ", Kept.One)} Gone {Kept.Two("}")}"; var b = $$"""Lost {{string.Join("; ", Kept.Three)}}"""; Kept.Four();');
+    for (const name of ['One', 'Two', 'Three', 'Four']) assert.ok(code.includes(`Kept.${name}`), `${name}: ${code}`);
+    for (const name of ['Lost', 'Gone', '"']) assert.ok(!code.includes(name), `${name}: ${code}`);
+});
+
 test('a shared class cannot compile a Dino file, so it is never missed there', () => {
     const shared = { [`${SHARED}ATests.cs`]: testFile('ATests', 'StoreThing.Go();', 'ReadTheStupidText.Tests') };
     const { files, read } = repo({ StoreTests: '' }, shared);
@@ -115,6 +123,20 @@ test('a quoted filter value glued to the next argument is named', () => {
     const command = run(DINO, 'DinoReader.Tests.Store*', 'DinoReader.Tests.Shelf*').replace('" --filter', '"--filter');
     const problems = areaProblems(list([storeLine], { all: `dotnet test ${DINO}X.csproj`, 'dino-store': command }), files, read);
     assert.deepEqual(problems, ['group dino-store: --filter-class "DinoReader.Tests.Store*" is glued to the next argument']);
+});
+
+test('a dotnet test group that chains a second command is named on the pull request that writes it (Slice 719)', () => {
+    const { files, read } = repo({ StoreTests: '' });
+    for (const chain of ['&& node x.mjs', '|| exit 0', '; node x.mjs']) {
+        const command = `${run(DINO, 'DinoReader.Tests.Store*')} ${chain}`;
+        const problems = areaProblems(list([storeLine], { all: `dotnet test ${DINO}X.csproj`, 'dino-store': command }), files, read);
+        assert.deepEqual(problems, ['group dino-store: the command must be one `dotnet test`, with nothing chained after it (CI adds the build configuration at its end)']);
+    }
+});
+
+test('a whole-project command is seen with other arguments after the project, a filtered one is not (Slice 719)', () => {
+    for (const rest of ['', ' ', ' --configuration Release', ' --no-build']) assert.ok(isWholeProject(`dotnet test ${DINO}X.csproj${rest}`), rest);
+    for (const command of [run(DINO, 'N.A'), `dotnet test ${DINO}X.csproj --no-build --filter-not-class "N.A"`, 'node --test "a/*.mjs"', undefined]) assert.ok(!isWholeProject(command), command);
 });
 
 test('filters are read from the command, and leaving classes out inverts them', () => {
@@ -162,7 +184,7 @@ test('the real list: every line that runs the Dino scanners runs the Shared sour
 
 test('the real list: a change in an area file makes a whole-project pass out of date', () => {
     const file = 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs';
-    const whole = ['dino-tests', 'shared-tests', 'shared-dino', 'shared-guards', 'dino-scanners'].map((group) => ({ group }));
+    const whole = ['dino-tests-1', 'dino-tests-2', 'dino-tests-3', 'shared-tests', 'shared-dino', 'shared-guards', 'dino-scanners'].map((group) => ({ group }));
     const hashes = (sha) => hashesFor(realList(), whole, new Map([[file, sha]]));
     for (const { group } of whole) assert.notEqual(hashes('1').get(group), hashes('2').get(group), group);
 });
@@ -175,4 +197,46 @@ test('the area check runs on every pull request', () => {
 
 test('the real list: no command is too long for the Windows shell', () => {
     for (const [group, { command }] of Object.entries(realList().groups)) assert.ok((command ?? '').length < 8000, group);
+});
+
+test('the real list: no line for a file under .github/ names a whole test project', () => {
+    const { rules, groups: named } = realList();
+    const whole = (group) => isWholeProject(named[group]?.command);
+    const bad = [];
+    for (const rule of rules.filter((r) => r.path.startsWith('.github/') && r.path !== '.github/**')) {
+        for (const group of [...(rule.run ?? []), ...(rule.only ?? []), ...(rule.add ?? [])]) if (whole(group)) bad.push(`${rule.path} -> ${group}`);
+    }
+    assert.deepEqual(bad, []);
+});
+
+test('the real list: dino-no-test-books holds only NoBundledBooksTests, and every workflow line that picks a Dino group runs it (Slice 707 C review)', () => {
+    const { rules, groups: named } = realList();
+    assert.match(named['dino-no-test-books']?.command ?? '', /^dotnet test \S+\.csproj --filter-class "DinoReader\.Tests\.NoBundledBooksTests"$/);
+    for (const rule of rules.filter((r) => r.path.startsWith('.github/workflows/'))) {
+        const runs = [...(rule.run ?? []), ...(rule.only ?? [])];
+        if (!['.github/workflows/tools-selftests.yml', '.github/workflows/packs.yml'].includes(rule.path) && runs.includes('scripts-node')) assert.ok(runs.includes('dino-no-test-books'), rule.path);
+    }
+});
+
+// Slice 718: `dino-tests` became three groups (each under the 600 s cap of one group); together they must run exactly what the one group ran.
+test('the real list: dino-tests-1, -2 and -3 run every Dino test class exactly once, a class added later included', () => {
+    const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
+    const classes = testClasses(trackedFiles(ROOT), read, DINO);
+    const added = new Map([...classes, ['DinoReader.Tests.AClassAddedLaterTests', { project: DINO }], ['DinoReader.Tests.ZetaTests', { project: DINO }], ['Other.Namespace.QTests', { project: DINO }]]);
+    const { groups } = realList();
+    const names = ['dino-tests-1', 'dino-tests-2', 'dino-tests-3'];
+    for (const name of names) assert.equal(filterOf(groups[name].command)?.project, DINO, name);
+    const runs = new Map([...added.keys()].map((cls) => [cls, names.filter((name) => classesIn(filterOf(groups[name].command), added).includes(cls))]));
+    const wrong = [...runs].filter(([, ran]) => ran.length !== 1).map(([cls, ran]) => `${cls}: ${ran.join(',') || 'no group'}`);
+    assert.deepEqual(wrong, []);
+    assert.deepEqual(runs.get('DinoReader.Tests.ZetaTests'), ['dino-tests-3']);
+    assert.deepEqual(runs.get('Other.Namespace.QTests'), ['dino-tests-3']);
+    assert.ok(classes.size > 100);
+});
+
+test('the real list: the three whole-project groups name the job that runs the whole Dino project, and no line still names dino-tests', () => {
+    const { groups, rules } = realList();
+    for (const name of ['dino-tests-1', 'dino-tests-2', 'dino-tests-3']) assert.deepEqual(groups[name].github, { workflow: '.github/workflows/dinoreader.yml', job: 'suite' });
+    assert.equal(groups['dino-tests'], undefined);
+    assert.deepEqual(rules.filter((rule) => [...(rule.run ?? []), ...(rule.only ?? []), ...(rule.add ?? [])].includes('dino-tests')), []);
 });

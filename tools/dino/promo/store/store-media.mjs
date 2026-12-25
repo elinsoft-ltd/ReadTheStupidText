@@ -12,6 +12,7 @@
 //       (Slice 444) copies the four Duo stills of the Duo preview (variants/duo.html) from store-dino-iphone-duo-<display>-<n>-<screen>.png into assets/footage/duo/<n>-<screen>.png; `cut duo-outer|duo-inner <folder>` cuts the one Duo
 //       footage clip (`duoClips` in footage-cuts.json, from store-dino-iphone-duo-<display>-video-1-reading.mp4 + its .mark made by `mark`) into assets/footage/duo/1-reading.mp4; `encode duo-outer|duo-inner` then writes the 886 x 1920 preview.
 //       One display per render: both displays share assets/footage/duo, and each step first deletes the files it writes, so a failed step leaves nothing of the other display.
+//       The outer display's clock and wifi ring stand beside the app, so `stills` and `cut` paint them out (hideBoxFilter; the box is the form's StatusBox in tools/emulator/store-frames.ps1); `cut` also paints out the camera disc only a recording shows (CameraBox). A form without a StatusBox is left as it is.
 //   node store-media.mjs rows <rows.json>
 //       (Slice 433 item 10) writes one HyperFrames variable row per App Store language from preview-captions.json (captions, font, direction), after checking
 //       every caption glyph against its font; render them with `hyperframes render --composition index.html --batch <rows.json> --output "renders/loc/iphone-{lang}.mp4"`
@@ -36,11 +37,70 @@ export function cutStart(mark, beforeMark) {
 // frames at 0, 27.6 and 29.4 s while its page was held to 66 s). So the recording is first made constant-rate (fps=30 repeats each frame until
 // the next change), its still tail is held for start + seconds more (tpad clone), and only then trimmed by timestamp: a seek (-ss) would drop
 // the frame that is on screen at `start` when it was written earlier.
-export function cutArgs(input, output, { start, seconds }) {
+// `paint` (hideBoxFilter) runs last, on the kept frames only; without it the arguments are the iPhone and iPad ones.
+export function cutArgs(input, output, { start, seconds }, paint = null) {
     if (!(start >= 0) || !(seconds > 0)) throw new Error(`a trim needs start >= 0 and seconds > 0 (got start ${start}, seconds ${seconds})`);
     const hold = Math.ceil(start + seconds) + 1;
-    const filter = `fps=30,tpad=stop_mode=clone:stop_duration=${hold},trim=start=${start}:duration=${seconds},setpts=PTS-STARTPTS`;
+    const filter = `fps=30,tpad=stop_mode=clone:stop_duration=${hold},trim=start=${start}:duration=${seconds},setpts=PTS-STARTPTS${paint ? `,${paint}` : ''}`;
     return ['-y', '-i', input, '-an', '-vf', filter, '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', output];
+}
+
+// Slice 444: the clock beside the app on the outer Duo. Its box has one home, the StatusBox of the form in tools/emulator/store-frames.ps1 (the captioned shots use it too).
+const FRAMES_FILE = join(HERE, '..', '..', '..', 'emulator', 'store-frames.ps1');
+const FRAME_RATIO_TOLERANCE = 0.01;
+// The largest radius ffmpeg's median filter takes.
+const MAX_MEDIAN_RADIUS = 127;
+
+// The boxes painted out of a still, and out of a recording: only a recording shows the camera as a black disc.
+export const STILL_BOXES = ['StatusBox'];
+export const CLIP_BOXES = ['StatusBox', 'CameraBox'];
+
+// Pure: a box (StatusBox or CameraBox) of a form (a device label such as iphone-duo-outer) in the text of store-frames.ps1, with the picture size it is measured in; null for a form without one.
+export function statusBoxOf(framesText, form, field = 'StatusBox') {
+    const line = framesText.split(/\r?\n/).find((text) => text.trim().startsWith(`'${form}'`));
+    if (!line) throw new Error(`no form '${form}' in store-frames.ps1`);
+    if (!line.includes(field)) return null;
+    const box = new RegExp(`\\b${field} = @\\((\\d+), (\\d+), (\\d+), (\\d+)\\)`).exec(line);
+    const width = /\bWidth = (\d+)/.exec(line);
+    const height = /\bHeight = (\d+)/.exec(line);
+    if (!box || !width || !height) throw new Error(`the ${field}, Width or Height of '${form}' in store-frames.ps1 cannot be read`);
+    const [x, y, w, h] = box.slice(1).map(Number);
+    return { x, y, w, h, width: Number(width[1]), height: Number(height[1]) };
+}
+
+// Pure: the ffmpeg filter that paints a status box out of a picture of `size`: the box runs from the colour just left of it to the colour just right of it, read from the same frame,
+// so it follows any background and a page that is changing. Each side is the median colour of its whole column: the page or card colour, not the words on it, which would leave streaks (row by row) or a grey block (averaged) while a page slides past. The box is scaled to the picture and widened to even pixels (4:2:0 video stores colour in 2 x 2 blocks). `format` is overlay's: yuv420 for a clip, gbrp for a still (lossless).
+// `tag` keeps the link names apart when several boxes are painted in one chain.
+export function hideBoxFilter(box, size, format, tag = '') {
+    const scale = size.width / box.width;
+    if (!(Math.abs(size.height / box.height / scale - 1) <= FRAME_RATIO_TOLERANCE)) throw new Error(`a ${size.width} x ${size.height} picture does not have the shape of the ${box.width} x ${box.height} screen the status box is measured on: not painted`);
+    const down = (value) => 2 * Math.floor(value * scale / 2);
+    const up = (value) => 2 * Math.ceil(value * scale / 2);
+    const x = down(box.x);
+    const y = down(box.y);
+    const right = up(box.x + box.w);
+    const h = up(box.y + box.h) - y;
+    const beside = (column) => `crop=2:${h}:${column}:${y},median=radius=1:radiusV=${Math.min(MAX_MEDIAN_RADIUS, h / 2)},crop=2:2:0:${2 * Math.floor(h / 4)}`;
+    const [main, a, b, left, rightSide, fill] = ['main', 'a', 'b', 'left', 'right', 'fill'].map((name) => `[${name}${tag}]`);
+    return `split=3${main}${a}${b};${a}${beside(x - 2)}${left};${b}${beside(right)}${rightSide};${left}${rightSide}hstack,scale=${right - x}:${h}:flags=bilinear${fill};${main}${fill}overlay=${x}:${y}:format=${format}`;
+}
+
+// Pure: the paint filter for every named box the form has, one after the other; null when it has none.
+export function paintFilter(framesText, form, fields, size, format) {
+    const boxes = fields.map((field) => statusBoxOf(framesText, form, field)).filter(Boolean);
+    return boxes.length === 0 ? null : boxes.map((box, i) => hideBoxFilter(box, size, format, i || '')).join(',');
+}
+
+// Pure: the ffmpeg arguments that write a still with its status box painted out.
+export function stillArgs(input, output, paint) {
+    return ['-y', '-v', 'error', '-i', input, '-vf', paint, '-frames:v', '1', '-pix_fmt', 'rgb24', output];
+}
+
+// The paint filter for a picture (STILL_BOXES) or recording (CLIP_BOXES) of a device label, or null when its form has none of the boxes.
+function paintFor(label, file, fields, format) {
+    const frames = readFileSync(FRAMES_FILE, 'utf8');
+    if (!fields.some((field) => statusBoxOf(frames, label, field))) return null;
+    return paintFilter(frames, label, fields, probeSize(file), format);
 }
 
 // The Maestro step results that let a recorded clip count (an optional wait that timed out is WARNED; a `when` that did not apply is SKIPPED).
@@ -183,6 +243,14 @@ export function duoFootageNames(config) {
     return [...DUO_STILLS.map((still) => `${still}.png`), ...Object.keys(config.duoClips ?? {}).map((clip) => `${clip}.mp4`)];
 }
 
+// Writes one still: with the status box painted out when its form has one, else a plain copy.
+function writeStill(label, input, output) {
+    const paint = paintFor(label, input, STILL_BOXES, 'gbrp');
+    if (paint) return run(stillArgs(input, output, paint));
+    copyFileSync(input, output);
+    return 0;
+}
+
 // Copies the Duo stills from a folder of raw Duo shots into assets/footage/duo/<still>.png (the composition's img sources); throws naming every missing shot.
 function copyDuoStills(display, folder) {
     const outDir = join(HERE, 'assets', 'footage', 'duo');
@@ -191,7 +259,10 @@ function copyDuoStills(display, folder) {
     mkdirSync(outDir, { recursive: true });
     claimDuoFolder(outDir, display, duoFootageNames(loadConfig()));
     clearFiles(outDir, DUO_STILLS.map((still) => `${still}.png`));
-    for (const still of DUO_STILLS) copyFileSync(join(resolve(folder), duoStillName(display, still)), join(outDir, `${still}.png`));
+    for (const still of DUO_STILLS) {
+        const status = writeStill(loadConfig().devices[`duo-${display}`].label, join(resolve(folder), duoStillName(display, still)), join(outDir, `${still}.png`));
+        if (status !== 0) { console.error(`ffmpeg exited ${status} for ${still}`); return status; }
+    }
     console.log(`${DUO_STILLS.length} Duo ${display} stills -> ${outDir}`);
     return 0;
 }
@@ -209,6 +280,13 @@ function probeSeconds(file) {
     const seconds = Number.parseFloat(ffprobe(['-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file]));
     if (!Number.isFinite(seconds)) throw new Error(`ffprobe could not read the duration of ${file}`);
     return seconds;
+}
+
+// The width and height in pixels of a picture or video, from ffprobe.
+function probeSize(file) {
+    const [width, height] = ffprobe(['-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file]).split(',').map(Number);
+    if (!(width > 0 && height > 0)) throw new Error(`ffprobe could not read the size of ${file}`);
+    return { width, height };
 }
 
 // How many video packets ffprobe can read to the end of the file (0 or a throw for a file whose moov atom was never written).
@@ -264,9 +342,9 @@ function writeMark(commandsFile, clip, markFile) {
     return 0;
 }
 
-function cutOne(clip, cut, input, output) {
+function cutOne(clip, cut, input, output, label) {
     assertCutFits(clip, cut.span, cut);
-    const status = run(cutArgs(input, output, cut));
+    const status = run(cutArgs(input, output, cut, paintFor(label, input, CLIP_BOXES, 'yuv420')));
     if (status !== 0) return status;
     assertCutFits(clip, Infinity, cut, probeSeconds(output));
     return 0;
@@ -286,7 +364,7 @@ function cutAll(deviceKey, folder) {
         const input = join(resolve(folder), recordingName(device.label, clip));
         if (!existsSync(input)) { console.error(`missing recording ${input}`); failed++; continue; }
         try {
-            const status = cutOne(clip, clipCut(config, clip, input), input, join(outDir, `${clip}.mp4`));
+            const status = cutOne(clip, clipCut(config, clip, input), input, join(outDir, `${clip}.mp4`), device.label);
             if (status !== 0) { console.error(`ffmpeg exited ${status} for ${clip}`); failed++; }
         } catch (error) { console.error(error.message); failed++; }
     }

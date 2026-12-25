@@ -13,6 +13,9 @@ public sealed class UiScreenTracker
     /// <summary>The screen now shown, or <see cref="UiScreens.None"/> before the first page.</summary>
     public string Current => _current;
 
+    /// <summary>The screen the grown-up's lock follows: the current one, except while the rate popup or the new-books pop-up is up (<see cref="UiScreens.LockReadsBeneath"/>): they are only names for the usage counts, so the lock sees the screen beneath them (as before they were counted).</summary>
+    public string LockScreen => UiScreens.LockReadsBeneath(_current) && _beneath.Count > 0 ? _beneath.Peek().Screen : _current;
+
     /// <summary>Makes <paramref name="screen"/> current, shown by <paramref name="owner"/> (the page; a modal one is matched against the page that closes in <see cref="Restore"/>); true when that is a change (the caller counts <c>screen:shown</c> then).</summary>
     public bool Show(string screen, object? owner = null)
     {
@@ -48,7 +51,7 @@ public sealed class UiScreenTracker
         return _current;
     }
 
-    private static bool IsModal(string screen) => screen is UiScreens.Gate or UiScreens.CloseQuestion or UiScreens.DropLanguage || IsIntro(screen);
+    private static bool IsModal(string screen) => screen is UiScreens.Gate or UiScreens.CloseQuestion or UiScreens.DropLanguage or UiScreens.RatePopup or UiScreens.NewBooks || IsIntro(screen);
 
     private static bool IsIntro(string screen) => screen is UiScreens.Intro1 or UiScreens.Intro2 or UiScreens.Intro3 or UiScreens.Intro4;
 }

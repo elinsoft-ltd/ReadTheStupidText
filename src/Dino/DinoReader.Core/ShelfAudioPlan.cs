@@ -56,8 +56,8 @@ public static class ShelfAudioBackoff
     }
 }
 
-/// <summary>A shelf book that needs a pack in a language, and the listed pack to fetch.</summary>
-public sealed record ShelfAudioPick(StoreItem Item, AudioPackInfo Pack);
+/// <summary>A shelf book that needs a pack in a language, and the listed pack to fetch. <see cref="MustFit"/>: the book's text is behind, so the pack is kept only when it fits the text on the phone (Slice 720 D3).</summary>
+public sealed record ShelfAudioPick(StoreItem Item, AudioPackInfo Pack, bool MustFit = false);
 
 /// <summary>The result of <see cref="ShelfAudioPlan.For"/>: the packs to fetch (shelf order) and the titles of shelf books the store has no pack for.</summary>
 public sealed record ShelfAudioWork(IReadOnlyList<ShelfAudioPick> Needed, IReadOnlyList<string> NoAudioTitles);
@@ -74,18 +74,28 @@ public static class ShelfAudioPlan
     /// </summary>
     /// <param name="installedVersion">The installed pack version of (book id, language), or null.</param>
     /// <param name="titleLanguage">The screen language the book titles are named in (the listing's title in it, else the story's own).</param>
-    /// <param name="textBehind">Slice 313: the shelf books whose text is older than the store's. Their pack is made for the newer text, so it is not fetched yet (the text comes first, then the pack); an installed pack is kept.</param>
+    /// <param name="textBehind">Slice 313: the shelf books whose text is older than the store's. An installed pack of theirs is kept and not replaced (the text comes first, then the pack); with none installed the
+    /// listed pack is fetched and must fit the text on the phone to be kept (Slice 720 D3, <see cref="PackFit"/>): often only one language's text changed.</param>
+    /// <param name="rejected">The packs (book id, version) already found not to fit the text on the phone; not fetched again.</param>
     public static ShelfAudioWork For(
-        IEnumerable<StoreItem> listing, ISet<string> shelfIds, string language, Func<string, string, int?> installedVersion, string titleLanguage, ISet<string>? textBehind = null)
+        IEnumerable<StoreItem> listing, ISet<string> shelfIds, string language, Func<string, string, int?> installedVersion, string titleLanguage, ISet<string>? textBehind = null,
+        Func<string, int, bool>? rejected = null)
     {
         string key = BundledTranslations.Key(language);
         var needed = new List<ShelfAudioPick>();
         var none = new List<string>();
-        foreach (StoreItem item in listing.Where(i => shelfIds.Contains(i.Id) && textBehind?.Contains(i.Id) != true))
+        foreach (StoreItem item in listing.Where(i => shelfIds.Contains(i.Id)))
         {
             int? have = installedVersion(item.Id, key);
             AudioPackInfo? pack = item.AudioIn(key);
-            if (pack is not null && (have is null || have < pack.Version))
+            if (textBehind?.Contains(item.Id) == true)
+            {
+                if (pack is not null && have is null && rejected?.Invoke(item.Id, pack.Version) != true)
+                {
+                    needed.Add(new ShelfAudioPick(item, pack, MustFit: true));
+                }
+            }
+            else if (pack is not null && (have is null || have < pack.Version))
             {
                 needed.Add(new ShelfAudioPick(item, pack));
             }

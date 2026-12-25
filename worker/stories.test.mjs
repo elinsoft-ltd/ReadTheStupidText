@@ -25,10 +25,16 @@ test("nothing valid, or not an object, is null", () => {
   assert.equal(parseTitles(undefined), null);
 });
 
+const languageKeys = (count) => Array.from({ length: count }, (_, i) => `${String.fromCharCode(97 + Math.floor(i / 26))}${String.fromCharCode(97 + (i % 26))}`);
+
 test("the count is capped", () => {
-  const letter = (n) => String.fromCharCode(97 + n);
-  const many = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`${letter(Math.floor(i / 26))}${letter(i % 26)}`, `t${i}`]));
-  assert.equal(Object.keys(parseTitles(many)).length, 40);
+  const many = Object.fromEntries(languageKeys(50).map((key, i) => [key, `t${i}`]));
+  assert.equal(Object.keys(parseTitles(many)).length, 50);
+});
+
+test("22 languages are all kept (Slice 686 item 1)", () => {
+  const twentyTwo = Object.fromEntries(languageKeys(22).map((key, i) => [key, `t${i}`]));
+  assert.equal(Object.keys(parseTitles(twentyTwo)).length, 22);
 });
 
 test("a meta without titles still parses and lists titles as null", () => {

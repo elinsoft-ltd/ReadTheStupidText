@@ -78,6 +78,8 @@ internal sealed class OnboardingShell : Grid
 		}
 
 		ResetHosts();
+		MaximumWidthRequest = double.PositiveInfinity;
+		VerticalOptions = LayoutOptions.Fill;
 		if (shape.Split)
 		{
 			PlaceSplit(shape);
@@ -114,6 +116,31 @@ internal sealed class OnboardingShell : Grid
 		_leftHost.VerticalOptions = LayoutOptions.Start;
 		_leftHost.HorizontalOptions = LayoutOptions.Fill;
 		_footHost.HorizontalOptions = LayoutOptions.Fill;
+	}
+
+	/// <summary>
+	/// Arranges a language step (Slice 701, boards i8, px and pad): a phone's one column with the boards' own paddings, a tablet's centred column of <see cref="OnboardingLayout.LanguagesColumn"/>, or the two panes.
+	/// <paramref name="fits"/> stands the tablet's column in the middle; else it fills the height and the list scrolls.
+	/// </summary>
+	public void PlaceLanguages(OnboardingShape shape, bool fits)
+	{
+		Place(shape);
+		if (shape.Split)
+		{
+			return;
+		}
+
+		_footHost.Padding = new Thickness(0, StepBarGap, 0, 0);
+		if (shape.Mode != OnboardingMode.Centred)
+		{
+			Padding = shape.Compact ? new Thickness(16, 14, 16, 18) : new Thickness(StackSide, 24, StackSide, StackBottom);
+			return;
+		}
+
+		Padding = new Thickness(StackSide, OnboardingLayout.LanguagesColumnTop, StackSide, OnboardingLayout.LanguagesColumnBottom);
+		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(fits ? GridLength.Auto : GridLength.Star), new RowDefinition(GridLength.Auto)];
+		MaximumWidthRequest = OnboardingLayout.LanguagesColumn + (2 * StackSide);
+		VerticalOptions = fits ? LayoutOptions.Center : LayoutOptions.Fill;
 	}
 
 	private void PlaceSplit(OnboardingShape shape)
