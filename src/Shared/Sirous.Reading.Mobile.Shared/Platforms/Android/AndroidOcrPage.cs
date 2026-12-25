@@ -6,6 +6,8 @@ using Sirous.Reading.Application.Usage;
 
 namespace Sirous.Reading.Mobile.Shared;
 
+// Slice 734 B4 probe: an Android-only edit, removed again before the merge.
+
 /// <summary>
 /// One scanned page (Slice 52): the downscaled detection image plus a region decoder on the
 /// original. A detected box is in the detection image's upright coordinates; it is scaled up to the
