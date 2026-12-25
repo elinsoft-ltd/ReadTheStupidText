@@ -35,7 +35,7 @@
 | `store_download` | detail (`none`, `age`, `author`, `age+author`: the store filters on), book, language (shelf) | a store book is downloaded to the shelf | which books are fetched and with which filter | unknown |
 | `own_book_added` | detail `<kind>:<page bucket>` (kind photo, pdf, scan, typed, docx, txt, mixed, restore; bucket 1, 2-5, 6-10, 11+; `restore` counts a book a backup put back), source own | an own book is saved (or put back by a backup restore, one per book) | how families add their own books and how long they are | 178, 191 |
 | `recording_made` | detail (page-count bucket 1, 2-5, 6-10, 11+), book, language | a family recording of a book is saved | how many books get a family voice | unknown |
-| `reading_language_changed` | detail (the new reading language), no book | the reading language is changed on the Language page | which reading languages are chosen | unknown |
+| `reading_language_changed` | language (the new reading language), detail (the reading language before the change), no book | the reading language is changed on the Language page | which reading languages are chosen | unknown |
 | `app_opened` | language, OS major version, no book | each cold start of the app | how many launches there are | unknown |
 | `wait_shown` | detail `<stage>:<seconds bucket>` (stages `preparing_voice`, `stalled`, `downloading_model`, `translating`, `reading_pictures`, `saving`, `getting_file`, `getting_quick_file`), language `und`, no book | a wait indicator has been on screen (sent when it ends) | which waits do people sit through and for how long | 148 |
 | `wait_cancelled` | same detail as `wait_shown`, language `und`, no book | the grown-up cancels a wait | which waits make people give up | 148 |
