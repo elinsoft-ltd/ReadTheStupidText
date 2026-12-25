@@ -49,6 +49,13 @@ export const INTRO_ENDS = ["finished", "skipped_all"] as const;
 // Slice 692: `notify_ask`, "<where>:<answer>": where the new-book news page was answered and what the grown-up chose (the app's UsageDetail Notify* constants; a test keeps the lists the same).
 export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
 export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
+// Slice 712: `new_books_shown` detail, where the pop-up came from (the app's UsageDetail NewBooksFrom* constants; a test keeps the lists the same).
+export const NEW_BOOKS_SOURCES = ["start", "notification"] as const;
+// Slice 486: `record_line`, "<line>:<action>": the book's name and ending steps of the Record screen; and `spoken_line`, "<line>:<voice>": whose voice said each in a read (the app's UsageDetail Line* and Voice* constants; a test keeps the lists the same).
+export const RECORD_LINES = ["title", "ending"] as const;
+export const RECORD_LINE_ACTIONS = ["shown", "record", "stop", "record_again", "play", "play_old", "keep_old", "next", "skip", "done", "back", "use_dino", "undo", "recorded"] as const;
+export const SPOKEN_LINES = ["title", "ending", "now_story"] as const;
+export const SPOKEN_LINE_VOICES = ["family", "narrator"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
 export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
 export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;
@@ -151,11 +158,13 @@ export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "languag
 export const SCREENS = [
   "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "corner_playlists", "gate", "story_languages", "language", "reading_speed", "animal_sounds", "music",
   "record_intro", "record", "backup", "usage_counts", "about", "report_problem", "update", "close_question", "drop_language",
+  "rate_popup",
 ] as const;
 export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
   "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "tab_playlists", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",
+  "rate", "not_now", "never",
 ] as const;
 export const SETTINGS = ["usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language"] as const;
 export const SETTING_SWITCH = ["on", "off"] as const;

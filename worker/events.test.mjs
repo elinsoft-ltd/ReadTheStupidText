@@ -355,6 +355,40 @@ test("Dino takes the notify_ask count about no book, with a closed where:answer 
   assert.equal(parseEvent({ ...noBook, detail: "unlock:not_now", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the new-books pop-up and notification-tap counts about no book (Slice 712)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "en" };
+  for (const detail of ["start", "notification"]) {
+    const parsed = parseEvent({ ...noBook, name: "new_books_shown", detail, count: 7, deviceCount: 3 });
+    assert.notEqual(parsed, null, detail);
+    assert.equal(parsed.count, 7, detail);
+    assert.equal(parsed.deviceCount, -1, detail);
+  }
+  for (const detail of ["", "tap", "start:x", "Start"]) {
+    assert.equal(parseEvent({ ...noBook, name: "new_books_shown", detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...noBook, name: "new_books_shown", detail: "start", book: BOOK, source: "shelf" }), null);
+  assert.notEqual(parseEvent({ ...noBook, name: "new_books_notification_opened" }), null);
+  assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", detail: "notification" }), null);
+  assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", book: BOOK, source: "shelf" }), null);
+});
+
+test("Dino takes the title and ending counts about a book, with closed two-part details (Slice 486)", () => {
+  for (const detail of ["title:shown", "title:record", "title:stop", "title:record_again", "title:play", "title:play_old", "ending:keep_old", "title:next", "title:skip", "title:done", "title:back", "ending:use_dino", "ending:undo", "ending:recorded"]) {
+    assert.notEqual(parseEvent({ ...shelfEvent, name: "record_line", detail }), null, detail);
+  }
+  for (const detail of ["", "title", "title:tap", "now_story:shown", "page:skip", "title:skip:x", "skip:title"]) {
+    assert.equal(parseEvent({ ...shelfEvent, name: "record_line", detail }), null, detail);
+  }
+  for (const detail of ["title:family", "title:narrator", "ending:family", "ending:narrator", "now_story:narrator"]) {
+    assert.notEqual(parseEvent({ ...shelfEvent, name: "spoken_line", detail }), null, detail);
+  }
+  for (const detail of ["", "title", "title:device", "family:title", "title:family:x"]) {
+    assert.equal(parseEvent({ ...shelfEvent, name: "spoken_line", detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...shelfEvent, name: "record_line", detail: "title:skip", book: "none", source: "none" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "spoken_line", detail: "title:family", book: "none", source: "none" }), null);
+});
+
 test("Dino takes the story-language counts with closed details (Slice 173)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "fa" };
   assert.notEqual(parseEvent({ ...noBook, name: "story_languages_set", detail: "2:settings" }), null);
@@ -1367,4 +1401,17 @@ test("Slice 643: the rollup files each play count under its own metric from the 
   const playQuery = bodies.filter((sql) => sql.includes("book_first_finish"));
   assert.equal(playQuery.length, 1, "the play counts cost no query of their own");
   for (const name of PLAY_COUNTS) assert.ok(playQuery[0].includes(`'${name}'`), name);
+});
+
+// ---- Slice 724 part B: the rate popup's screen and its three choices ----
+test("Slice 724 B: the rate popup screen and each of its choices are accepted as screen and tap details", async () => {
+  const noBookEvent = { ...shelfEvent, book: "none", source: "none" };
+  const events = [
+    { ...noBookEvent, name: "screen", detail: "rate_popup:shown" },
+    ...["rate", "not_now", "never"].map((control) => ({ ...noBookEvent, name: "tap", detail: `rate_popup:${control}` })),
+  ];
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events }), env, on)).status, 204);
+  assert.equal(env.points.length, events.length);
+  assert.equal(parseEvent({ ...noBookEvent, name: "tap", detail: "rate_popup:dismissed" }), null);
 });

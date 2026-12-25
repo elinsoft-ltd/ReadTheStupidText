@@ -18,6 +18,7 @@ internal static class NewBooksPushRouter
 	private static DateTimeOffset? _pending;
 	private static DateTimeOffset _pendingAt;
 	private static bool _running;
+	private static readonly NewBooksTapCount Taps = new(); // Slice 712: one count per tap, a tap that started the app waits for the counter
 	private static readonly object Gate = new(); // Receive runs on the UI thread, the handler loop on a pool thread: every read and write of the fields above goes through this lock (review 1 #5)
 
 	/// <summary>True from a tap until its takeover was shown or given up, and for at most <see cref="NewBooksPushRules.TapPendingWindow"/> (review 2 #4: a tap nobody handles cannot hold the cold-start takeover back for the process).</summary>
@@ -38,15 +39,21 @@ internal static class NewBooksPushRouter
 	/// <summary>A tap from the platform: <paramref name="read"/> reads a value of the notification's data by key. A message with no release time is not a new-books tap and does nothing.</summary>
 	public static void Receive(Func<string, string?> read)
 	{
-		if (!NewBooksPushRules.TryReadSince(read, out DateTimeOffset since))
+		if (!Taps.TryReceive(read, out DateTimeOffset since))
 		{
 			return;
 		}
 
-		Receive(since);
+		Queue(since);
 	}
 
 	public static void Receive(DateTimeOffset since)
+	{
+		Taps.Receive();
+		Queue(since);
+	}
+
+	private static void Queue(DateTimeOffset since)
 	{
 		Log($"tap since={since:O}");
 		lock (Gate)
@@ -57,6 +64,14 @@ internal static class NewBooksPushRouter
 
 		Deliver();
 	}
+
+	/// <summary>Slice 712: the app's counter exists; taps that started the app are counted now, once each.</summary>
+	public static void AttachUsage(UsageCounter usage) =>
+		Taps.Attach(() =>
+		{
+			usage.RecordGeneral(DinoReader.Core.UsageEventName.NewBooksNotificationOpened, LanguageChoice.Current());
+			Log("count new_books_notification_opened");
+		});
 
 	public static void Attach(Func<DateTimeOffset, Task> handler)
 	{

@@ -53,6 +53,7 @@ public sealed partial class ReadingSession
 	{
 		string? path = PremadeClipMarker.PathOf(segment);
 		int index = read.Index;
+		SpokenTitleAndEnding.LineTag? line = SpokenTitleAndEnding.TagOf(segment); // Slice 486: set for the title and the ending, whose clip may be the family's own
 		if (path is null || !File.Exists(path))
 		{
 			AudioPackLog.Write("premade clip has no file, the piece is shown for a beat");
@@ -61,7 +62,7 @@ public sealed partial class ReadingSession
 
 		try
 		{
-			double rate = ReadingSpeedPreference.LoadForPlayback().Value;
+			double rate = line?.Family is null ? ReadingSpeedPreference.LoadForPlayback().Value : FamilyRate;
 			// The clip counts as playing before Play, so an ended or failed callback that reaches the main thread at once finds it playing and is handled, not dropped.
 			// Slice 288: but it is not audible until Play has returned, so loading time is never heard time (and a Play that throws raises no audible flip).
 			_playStarting = true;
@@ -76,7 +77,7 @@ public sealed partial class ReadingSession
 			_playStarting = false;
 			_recorded = RecordedPlay.None;
 			AudioPackLog.Write($"premade clip could not play ({ex.GetType().Name}), the piece is shown for a beat");
-			if (read.Reported.Add(index))
+			if (line?.Family is null && read.Reported.Add(index)) // Slice 486: a family clip reports itself (ReplaceWithNarrator)
 			{
 				ReportFallback(Sirous.Reading.Application.Usage.FallbackArea.PremadeAudio, Sirous.Reading.Application.Usage.FallbackReason.ClipUnplayable, read); // Slice 273 part D
 			}
@@ -87,9 +88,13 @@ public sealed partial class ReadingSession
 		AudioPackLog.Write($"premade clip plays (sentence {StorySentences.IndexAt(_sentences, segment.SourceStart)}) clip {Path.GetFileName(path)}");
 		NoteFirstSound("premade clip", read.ReadId);
 		CountVoiceOnFirstClip(read.ReadId);
-		if (!SpokenTitleAndEnding.IsSpokenLine(segment))
+		if (line is null)
 		{
 			RunOnMain(() => MarkPiece(read, segment)); // Slice 485: the title is said over the cover page and the ending over the last page, so neither moves the highlight
+		}
+		else
+		{
+			NoteLineSpoken(read, line);
 		}
 
 		RunOnMain(() => PieceAudio?.Invoke(true));
@@ -123,6 +128,12 @@ public sealed partial class ReadingSession
 
 		if (read.Steps[index].Premade is { } spoken && SpokenTitleAndEnding.IsSpokenLine(spoken))
 		{
+			if (ReplaceWithNarrator(read))
+			{
+				RestartStep(read); // Slice 486: the family's clip broke off: the narrator says the line instead
+				return;
+			}
+
 			SkipSpokenLine(read); // Slice 485: a title or ending that fails while playing is left out, never shown for a beat, never a story-piece fallback
 			return;
 		}
@@ -130,6 +141,12 @@ public sealed partial class ReadingSession
 		AudioPackLog.Write("premade clip failed while playing, the piece is shown for a beat");
 		ReportPieceFallback(read, index, Sirous.Reading.Application.Usage.FallbackReason.ClipUnplayable);
 		read.Steps[index] = PlaybackSteps.AsSilentPiece(read.Steps[index]);
+		RestartStep(read);
+	}
+
+	// The step's clip failed while it played and the step now holds something else: it starts at once, or when the user resumes when they had paused.
+	private void RestartStep(StepRead read)
+	{
 		bool wasPaused = _recorded == RecordedPlay.Paused;
 		_player.Stop();
 		_recorded = RecordedPlay.None;
