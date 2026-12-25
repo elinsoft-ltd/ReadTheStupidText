@@ -14,7 +14,7 @@
 *2026-12-21: items 17 to 20 added; open now: 4 and 8 to 20.*
 **Touches:** `.github/workflows/rerun-no-runner.yml` (over 20 lines), `.github/scripts/rerun-no-runner.mjs` (new), `.github/scripts/rerun-no-runner.test.mjs` (new), `tools/dino/content/push.mjs` (over 20 lines), `tools/dino/content/pull-push.test.mjs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `tools/phone/test-phone-leftovers.ps1` (under 20 lines), `docs/plan/small-findings.md` (1 line), `.maestro/dino/tr-language-onboarding-read.yaml` (2 lines), `src/Dino/DinoReader.App/HeadingText.cs` (under 20 lines), `src/Shared/Sirous.Reading.Mobile.Shared/Sirous.Reading.Mobile.Shared.csproj` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.maestro/dino/ios-store-prices-retry.yaml` (under 20 lines), `.maestro/dino/ios-store-payment-required.yaml` (under 20 lines), `.maestro/dino/ios-subscription-flip.yaml` (under 20 lines), `tests/Dino/DinoReader.Tests/PurchasesHookPlanTests.cs` (under 20 lines), `tools/desktop-vm/checks/_lib.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-launch.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-keyboard.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-open-book.ps1` (1 line), `tools/phone/lease.ps1` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/workflows/dinoreader-android.yml` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/doc-budget.yml` (under 20 lines), `.github/scripts/store-products.mjs` (under 20 lines), `.github/scripts/store-products.test.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)
 
-*In progress: items 1, 2, 3, 5, 6 built 2026-12-13, merged as PR #1982 (557ff0521); item 18 built 2026-12-24, merged as PR #2468 (b38926abc); items 4, 9, 16, 19, 21 built 2026-12-25, not merged (PR #2541); open after this PR: 8, 10-15, 17, 20; item 7 an owner/outside item. No desktop VM or emulator run.*
+*In progress: items 1, 2, 3, 5, 6 built 2026-12-13, merged as PR #1982 (557ff0521); item 18 built 2026-12-24, merged as PR #2468 (b38926abc); items 4, 9, 16, 19, 21 built 2026-12-25, merged as PR #2541 (5c2e3f42b); open: 8, 10-15, 17, 20; item 7 an owner/outside item. No desktop VM or emulator run.*
 
 **Analytics:** none: scripts and tests only.
 
@@ -88,10 +88,7 @@ Fixed finding #1 (no-runner-rerun-check.md): .github/scripts/rerun-no-runner.mjs
 Fixed finding #1 (s633-2-check.md): tools/run-selftests-ci-form.ps1 - tools/test-run-selftests-ci-form.ps1
 
 #### Small review findings (not fixed)
-- .github/workflows/tools-selftests.yml:144 The `tooling` flag still turns true for any `tools-selftests-*` group, including the three groups that now belong to `selftests-slow`, so a change that picks only a slow group also starts the whole `selftests` job (reviews/s633-2-high.md #2)
-- tools/desktop-vm/checks/dino-keyboard.ps1:267 The Store page scroll only saves a second screenshot and asserts nothing, so the check still cannot fail on a missing paid row (reviews/s633-2-high.md #3)
-- .github/workflows/tools-selftests.yml:566 The comment says the two scans took 2-4 min each, but in run 51792545785 they took 3 s and 8 s (powershell); the `tool-tests` comment on line 300 also lost an "and" (reviews/s633-2-check.md #2)
-- .github/workflows/tools-selftests.yml:566 The comment's "neither job's Windows PowerShell leg passes 8 min" is not true of run 51792545785: selftests-slow (powershell) took 8m51s (reviews/s633-2-check.md #3)
+- 4 lines, moved to docs/plan/small-findings.md.
 
 ## Checks
 Node tests 645/645 (after the check-pass fixes); `Shared.Tests` Sherpa and FallbackGuard 53/53; actionlint clean on the changed workflows.

@@ -1,7 +1,7 @@
 ### Slice 737 — Dino: the privacy page the stores link matches the app's, and stays matched
 **Product:** Dino
 
-*In progress (planned 2026-12-25): items 2, 3, 4 and 6 are built (item 6 merged as PR #2521, 7a42a7753). Item 1 is waiting on its PR being merged; item 5 is open (after that deploy).*
+*In progress (planned 2026-12-25): items 2, 3 and 4 merged as PR #2540 (a62379960) and item 6 as PR #2521 (7a42a7753). Item 1 waits on elinsoft-site PR 18 being merged; item 5 is open (after that deploy).*
 
 **Untried:** none
 
@@ -57,6 +57,4 @@ Item 1 is not done: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/
 
 #### Small review findings (not fixed)
 
-- `check-elinsoft-privacy.test.mjs:30`: the test name says equal, but it first asserts a difference.
-- `check-elinsoft-privacy.mjs:75`: the live fetch has no timeout (the job limit is 5 minutes).
-- elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.
+- 3 lines, moved to docs/plan/small-findings.md.
