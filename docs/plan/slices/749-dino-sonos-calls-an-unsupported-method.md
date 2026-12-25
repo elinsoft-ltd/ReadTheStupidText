@@ -24,7 +24,7 @@ So the linked home likely calls a method we lack. Not proven: a too-large or non
 
 ## Work
 
-- [ ] 1. Find the action name. Workers observability is on (`wrangler.jsonc`); read the invocation logs' `SOAPAction` header for a fault time if a tool can reach them. Otherwise ship item 2 and read the next row.
+- [ ] 1. (probe) Find the action name. Workers observability is on (`wrangler.jsonc`); read the invocation logs' `SOAPAction` header for a fault time if a tool can reach them. Otherwise ship item 2 and read the next row.
 - [ ] 2. Count the action name in the fault row from a closed list of Sonos SMAPI action names (current Sonos docs); never free text from the request body.
 - [ ] 3. For the action Sonos really calls, answer it as the Sonos docs require, with a worker test.
 

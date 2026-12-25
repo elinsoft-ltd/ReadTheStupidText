@@ -13,7 +13,7 @@ The Windows package does not honour a `MauiAsset` `LogicalName` that renames a f
 
 ## Work
 
-- [ ] 1. Confirm on a built Windows package which names it holds.
+- [ ] 1. (probe) Build the Windows package and list its contents: does it hold `pig.m4a` or `animal-pig.m4a`?
 - [ ] 2. Name the files on disk `animal-<kind>.m4a` and stop renaming them in the csproj (`LogicalName="%(Filename)%(Extension)"`), as the onboarding sample does.
 - [ ] 3. Update `AnimalSoundClipTests` (folder names are the asset names; the csproj line) and the credits in `STORE.md` if they name the files.
 

@@ -13,6 +13,6 @@
 
 **Work items**
 
-- [ ] 1. Check whether wrangler retries an R2 upload itself (context7 and the failed run's log). Write the answer here.
+- [ ] 1. (probe) Check whether wrangler retries an R2 upload itself (context7 and the failed run's log). Write the answer here.
 - [ ] 2. Unless it already does, retry each upload and free-bucket copy a few times with a wait between tries, then fail as today. Keep the order (`meta.json` last).
 - [ ] 3. Tests: a put that fails once then succeeds publishes the book; a put that always fails still fails that book only.
