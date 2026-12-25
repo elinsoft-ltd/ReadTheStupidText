@@ -97,25 +97,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Povești în</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} este mereu activă. Alege încă cel mult 2 limbi dacă sunteți bilingvi și vreți să citiți poveștile în limbi diferite.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Ascultă-l pe Dino citind</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Fiecare personaj are vocea lui, iar Dino citește cu suflet.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Sari peste acest pas</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Fii vocea unui personaj</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Înregistrează replicile lui {0} de pe această pagină, apoi ascultă pagina cu **tine** în rolul lui {0}. Poți sări peste.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Vocea ta rămâne pe acest telefon</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Vocea ta rămâne pe această tabletă</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Vocea ta rămâne pe acest computer</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Nu este încărcată niciodată, nici la noi, nici în cloud. Această probă este ștearsă când se termină configurarea.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino va cere acces la microfon.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Înregistrează replicile lui {0}</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino are nevoie de microfon ca să înregistreze. Îl poți permite în Setări.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Deschide setările</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Continuă fără înregistrare</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Replicile lui {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Ești tu!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Acesta e {0} cu vocea ta. A fost doar o probă, așa că se șterge când se termină configurarea. Poți înregistra orice personaj mai târziu din meniul ••• al unei cărți.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · vocea ta</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Redă din nou</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Începe să citești</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Sari</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Citește replica lui {0}</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Vocea ta rămâne doar pe acest telefon.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Vocea ta rămâne doar pe această tabletă.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Vocea ta rămâne doar pe acest iPad.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Vocea ta rămâne doar pe acest computer.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} din {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Mod adult</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Limbă</value></data>

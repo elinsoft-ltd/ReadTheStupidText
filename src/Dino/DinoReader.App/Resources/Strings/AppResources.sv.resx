@@ -96,25 +96,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Berättelser på</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} är alltid på. Välj upp till 2 till om ni är tvåspråkiga och vill läsa berättelserna på olika språk.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Lyssna när Dino läser</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Varje figur har sin egen röst, och Dino läser med känsla.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Hoppa över det här steget</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Var rösten till en figur</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Spela in {0}s repliker på den här sidan och hör sedan sidan med **dig** som {0}. Du kan hoppa över det här.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Din röst stannar på den här telefonen</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Din röst stannar på den här surfplattan</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Din röst stannar på den här datorn</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Den laddas aldrig upp, varken till oss eller till molnet. Det här försöket raderas när inställningen är klar.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino ber om mikrofonen.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Spela in {0}s repliker</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino behöver mikrofonen för att spela in. Du kan tillåta den i Inställningar.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Öppna inställningar</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Fortsätt utan inspelning</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}s repliker</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Det är du!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Det är {0} med din röst. Det här var bara ett försök, så det raderas när inställningen är klar. Du kan spela in en figur senare från bokens •••-meny.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · din röst</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Spela igen</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Börja läsa</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Hoppa över</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Läs {0}s replik</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Din röst stannar bara på den här telefonen.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Din röst stannar bara på den här surfplattan.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Din röst stannar bara på den här iPaden.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Din röst stannar bara på den här datorn.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} av {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Vuxenläge</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Språk</value></data>

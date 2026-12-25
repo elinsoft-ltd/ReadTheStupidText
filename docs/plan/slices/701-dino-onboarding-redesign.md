@@ -167,14 +167,40 @@ Words (English; every other app language is translated):
 - tools/desktop-vm/checks/dino-store.ps1:166 would tap the lock and lock an already unlocked Store, same cause (`Test-UnlockedCornerShown` can replace the check; found on the way, not run)
 
 **B. Steps 3-4: the bundled page, listen and record**
-**Touches, part B:** `tools/dino/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.Core/OnboardingDemo.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part B:** `tools/dino/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.Core/OnboardingDemo.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (under 20 lines)
 **Waits for:** A
 
-- [ ] **B1.** A tool in `tools/dino/onboarding-sample/` copies the straw-house page's picture, text and clips for every story language out of `content/dino/three-little-pigs/` into `Resources/Raw/onboarding-sample/` with flat names (as Slice 596 item 1 planned; installed size under 2.5 MB). `OnboardingDemo` describes this one page; the step is never skipped and needs no internet.
-- [ ] **B2.** O3 as `i8_O3`: the page reads by itself, the sentence being read is highlighted, the tag shows the speaker, Continue is live from the start.
-- [ ] **B3.** With 2 or more story languages, the flag switch on the picture replays the page in the tapped language; with one, no switch.
-- [ ] **B4.** O4 as `i8_O5`: the same picture, Pip's line from the bundled text, the heading's name from the page's speaker tag, a 72 px record button with Skip beside it, the "stays only on this …" line by device kind. Stop after recording moves on; Skip moves on; a refused microphone moves on. The try is deleted when setup ends.
-- [ ] **B5.** Android, iOS and Windows tasks; strings in every app language; flows that expect `listen enter kind=Listen page=13` updated; the bundled-sample lines of `src/Dino/DinoReader.App/CLAUDE.md` (the one exception to "no book ships in the app", Slice 596 decision 1).
+**Analytics, part B:** no new event name. The listen step counts the existing taps `language` (a flag), `stop` and `play` (Space on a keyboard) and `continue`; the voice step `record`, `stop` and `skip`; `intro_step` says how each step ended (`listen:tried`, `voice:tried` or `voice:skipped`). A refused microphone reads as `record` followed by `voice:skipped` with no `skip` tap. The page is never counted as a read or a book.
+
+- [x] **B1.** A tool in `tools/dino/onboarding-sample/` copies the straw-house page's picture, text and clips for every story language out of `content/dino/three-little-pigs/` into `Resources/Raw/onboarding-sample/` with flat names (as Slice 596 item 1 planned; installed size under 2.5 MB). `OnboardingDemo` describes this one page; the step is never skipped and needs no internet.
+- [x] **B2.** O3 as `i8_O3`: the page reads by itself, the sentence being read is highlighted, the tag shows the speaker, Continue is live from the start.
+- [x] **B3.** With 2 or more story languages, the flag switch on the picture replays the page in the tapped language; with one, no switch.
+- [x] **B4.** O4 as `i8_O5`: the same picture, Pip's line from the bundled text, the heading's name from the page's speaker tag, a 72 px record button with Skip beside it, the "stays only on this …" line by device kind. Stop after recording moves on; Skip moves on; a refused microphone moves on. The try is deleted when setup ends.
+- [x] **B5.** Android, iOS and Windows tasks; strings in every app language; flows that expect `listen enter kind=Listen page=13` updated; the bundled-sample lines of `src/Dino/DinoReader.App/CLAUDE.md` (the one exception to "no book ships in the app", Slice 596 decision 1).
+
+*Built (part B, 2026-12-25, PR #2523):*
+- The bundled page is page 5 of The Three Little Pigs: 134 files, 2,490,158 bytes, 22 languages. `build-sample.mjs` writes it; `OnboardingSampleTests` hold the 2.5 MB limit and that every language is complete.
+- Listen and voice are two own pages on one shared layout; neither uses the reading or the record page, and their onboarding modes are gone from both.
+- The try is one file in the cache. It is deleted when the step ends, and again at the next setup step or gallery if that failed. Leaving the app while recording drops the take.
+- The Windows keys check now covers the listen and voice pages, which part A left open.
+
+*Settled while building (part B; the mock does not show these):*
+- While recording, the button is a white square on red.
+- The storyteller's lines show no speaker tag.
+- With 3 story languages the flags stack in a column at the picture's right edge.
+- A page text that is too long scrolls inside its panel.
+- The speaker keeps the book's own name ("Pip") in every language.
+- The iPad has its own wording for "stays only on this iPad".
+- The new texts were translated in the build; Farsi is not read by a person yet.
+
+*Known and left (part B):*
+- `tools/emulator/screenshot-frames.json` still names shots of the old listen and voice screens (outside Touches).
+- Unused now, outside Touches: `FirstBooksDemo.PageFor` in `FirstBooks.cs`, the onboarding case of `RecordStepRules.ShownFor`, `ReadOrigins.Wizard`; `ReadingPage` keeps two small stubs that `OpenBookLayout.cs`, `ReadAloudService.cs` and `StoryLanguageChoice.cs` still call.
+
+*Not yet verified (part B):*
+- Emulator: `onboarding-phone`, `onboarding-one-language`, `onboarding-two-languages`, `onboarding-skip`, `onboarding-mic-refused`, `onboarding-empty-shelf-store`.
+- iOS simulator: `ios-onboarding-phone`, `ios-onboarding-skip`.
+- Windows VM: `dino-onboarding`, `dino-onboarding-keys`, `dino-onboarding-skip`, `dino-record`. The VM has no sound, so the read itself is proven on Android and iOS only.
 
 **C. Step 5: notifications and the alert text**
 **Touches, part C:** `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/dino/new-books-push/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`

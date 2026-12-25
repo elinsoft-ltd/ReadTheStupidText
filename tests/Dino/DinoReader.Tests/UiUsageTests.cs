@@ -120,7 +120,7 @@ public sealed class UiUsageTests
     }
 
     [Fact]
-    public void A_read_says_where_it_started_from_the_shelf_the_corner_or_the_wizard()
+    public void A_read_says_where_it_started_from_the_shelf_or_the_corner()
     {
         string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
         string reading = ReadingSources.Page();
@@ -129,7 +129,36 @@ public sealed class UiUsageTests
         Assert.Contains("RecordBookCount(UsageEventName.BookOpened, story, ReadOrigin)", reading);
         Assert.Contains("string origin = ReadOrigins.Shelf", File.ReadAllText(Path.Combine(app, "StoryActions.cs")));
         Assert.Contains("ReadFromShelfAsync(story, ReadOrigins.Corner)", File.ReadAllText(Path.Combine(app, "GalleryPage.xaml.cs")));
-        Assert.Contains("ReadOrigin = ReadOrigins.Wizard", File.ReadAllText(Path.Combine(app, "OnboardingListenPage.cs"))); // Slice 362: the onboarding's reads carry the wizard origin, never the shelf's
+    }
+
+    [Fact]
+    public void The_listen_step_counts_the_language_the_stop_and_continue_and_never_a_read()
+    {
+        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+        string listen = File.ReadAllText(Path.Combine(app, "OnboardingListenPage.cs"));
+
+        Assert.Contains("UiScreen.Show(UiScreens.Reading, this)", listen);
+        Assert.Contains("UiUsage.Press(hit, UiControls.Language,", listen);
+        Assert.Contains("UiUsage.CountThenRun(hit, UiControls.Language,", listen);
+        Assert.Contains("UiUsage.Tap(reading ? UiControls.Stop : UiControls.Play)", listen);
+        Assert.Contains("UiUsage.Press(_continue, UiControls.Continue,", listen);
+        Assert.DoesNotContain("UsageEventName.ReadStarted", listen); // Slice 701 part B: the bundled page is no book, so its read is never a read of one
+        Assert.DoesNotContain("UsageEventName.BookOpened", listen);
+        Assert.Contains("StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Listen)", File.ReadAllText(Path.Combine(app, "OnboardingSteps.Route.cs")));
+    }
+
+    [Fact]
+    public void The_voice_step_counts_record_stop_skip_and_how_it_ended()
+    {
+        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+        string voice = File.ReadAllText(Path.Combine(app, "OnboardingVoicePage.cs"));
+
+        Assert.Contains("UiScreen.Show(UiScreens.RecordIntro, this)", voice);
+        Assert.Contains("_state == RecorderState.Recording ? UiControls.Stop : UiControls.Record", voice);
+        Assert.Contains("UiUsage.Press(skip, UiControls.Skip, skipped)", File.ReadAllText(Path.Combine(app, "OnboardingSteps.cs")));
+        Assert.Contains("LeaveAsync(tried: false)", voice); // Skip and a refused microphone: intro_step voice, skipped
+        Assert.Contains("LeaveAsync(saved)", voice);
+        Assert.Contains("OnboardingStep.Voice, tried)", File.ReadAllText(Path.Combine(app, "OnboardingSteps.Route.cs")));
     }
 
     [Fact]

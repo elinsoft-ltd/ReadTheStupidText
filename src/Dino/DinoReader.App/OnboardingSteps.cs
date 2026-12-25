@@ -6,18 +6,13 @@ using Sirous.Reading.Mobile.Shared.Waiting;
 
 namespace DinoReader;
 
-/// <summary>What the Record page is told when the onboarding's voice step opens it (Slice 362): the name of the character whose lines are recorded, shown in its header ("Pim's lines").</summary>
-internal sealed record OnboardingRecordMode(string CharacterName);
-
 /// <summary>
-/// The saved flags of the first run's language steps. Slice 701 took the book picker out: <see cref="Pending"/> (set until the shelf held two books) and <see cref="FirstPick"/> are only read now, for an install
-/// that updated in the middle of the old path.
+/// The saved flags of the first run's language steps. Slice 701 took the book picker out: <see cref="Pending"/> (set until the shelf held two books) is only read now, for an install that updated in the middle of the old path.
 /// </summary>
 public static class FirstBooksGate
 {
 	private const string PendingKey = "dino.firstbooks.pending";
 	private const string StoryLanguagesPendingKey = "dino.firstbooks.storylanguages.pending";
-	private const string FirstPickKey = "dino.firstbooks.first";
 
 	/// <summary>True on an install that was on the removed book picker (or before it) when it updated.</summary>
 	public static bool Pending
@@ -32,9 +27,6 @@ public static class FirstBooksGate
 		get => Preferences.Default.Get(StoryLanguagesPendingKey, false);
 		set => Preferences.Default.Set(StoryLanguagesPendingKey, value);
 	}
-
-	/// <summary>The store id of the book the old picker's grown-up ticked first, or null: the listen and voice steps play it when none of the four free books is on the shelf (Slice 617).</summary>
-	public static string? FirstPick => Preferences.Default.ContainsKey(FirstPickKey) ? Preferences.Default.Get(FirstPickKey, string.Empty) : null;
 
 	/// <summary>An install killed or updated on the old book picker (Slice 701) goes on at the step after it, the listen step. The step is saved before the flag goes, so a kill in between loses nothing.</summary>
 	public static void LeaveOldPicker()
@@ -74,8 +66,8 @@ internal static class OnboardingState
 }
 
 /// <summary>
-/// The one owned record of the voice step's try (Slice 362, Decision 1; <see cref="OnboardingTryRecord"/>): the book and the exact clips recorded in the step, saved the moment a clip is recorded and kept in a preference.
-/// Adding and deleting run under one async lock, so the gallery and the steps never delete at the same time. The record is cleared only after every listed clip is gone; a failure keeps it, reports the fallback and the next start retries.
+/// The clips an older version's voice step recorded into a book (Slice 362, Decision 1; <see cref="OnboardingTryRecord"/>). Slice 701 records into no book any more (<see cref="OnboardingVoicePage.DeleteTry"/>), so this only deletes what such an install left behind.
+/// Deleting runs under one async lock, so the gallery and the steps never delete at the same time. The record is cleared only after every listed clip is gone; a failure keeps it, reports the fallback and the next start retries.
 /// </summary>
 internal static class OnboardingTryStore
 {
@@ -83,21 +75,6 @@ internal static class OnboardingTryStore
 	private static readonly SemaphoreSlim Lock = new(1, 1);
 
 	public static OnboardingTryRecord? Current => OnboardingTryRecord.FromJson(Preferences.Default.Get(RecordKey, string.Empty));
-
-	/// <summary>A clip was recorded in the voice step: it joins the record at once (before anything else can lose track of it).</summary>
-	public static async Task AddAsync(IStoryLibrary library, string bookId, StoryClipKey key, string file)
-	{
-		await Lock.WaitAsync();
-		try
-		{
-			// The clip joins whatever record exists (also one of another book, left by a failed deletion): ids are never dropped, the next deletion settles every book.
-			Preferences.Default.Set(RecordKey, (Current ?? new OnboardingTryRecord(bookId, [])).With(key, file, bookId).ToJson());
-		}
-		finally
-		{
-			Lock.Release();
-		}
-	}
 
 	/// <summary>Deletes exactly the recorded clips and clears the record; nothing happens without one.</summary>
 	public static async Task DeleteAsync(IStoryLibrary library)
@@ -135,35 +112,46 @@ internal static class OnboardingTryStore
 	}
 }
 
-/// <summary>The words of the onboarding steps that are not a plain string: the privacy card's title for this device, and the copy with <c>**bold**</c> words.</summary>
+/// <summary>The words of the voice step that depend on the device, and its Skip button.</summary>
 internal static class OnboardingText
 {
-	/// <summary>"Your voice stays on this phone / tablet / computer" (N5).</summary>
-	public static string StaysTitle() => DeviceInfo.Idiom == DeviceIdiom.Tablet ? AppResources.Onboarding_StaysTitle_Tablet
+	private const double SkipHeight = 52;
+	private const double SkipTextSize = 17;
+	private const double SkipSidePadding = 24;
+	private const double SkipWideHeight = 60;
+	private const double SkipWideTextSize = 21;
+	private const double SkipWideSidePadding = 28;
+	private const double SkipLongTextSize = 14;
+	private const double SkipLongSidePadding = 10;
+	private const int LongWord = 8;
+
+	/// <summary>"Your voice stays only on this phone / iPad / tablet / computer" (boards i8_O5 and pad_O5). An unfolding phone is a phone.</summary>
+	public static string StaysTitle() => DeviceInfo.Idiom == DeviceIdiom.Tablet
+			? OperatingSystem.IsIOS() ? AppResources.Onboarding_StaysTitle_Ipad : AppResources.Onboarding_StaysTitle_Tablet
 		: DeviceInfo.Idiom == DeviceIdiom.Phone ? AppResources.Onboarding_StaysTitle_Phone
 		: AppResources.Onboarding_StaysTitle_Device;
 
-	/// <summary>"Skip this step" (mock NO5, NO6; Slice 418 decision 2): the brand-coloured text button at the bottom of both voice screens, 44 high. <paramref name="skipped"/> runs after the press is counted.</summary>
-	public static Button SkipStepLink(Action skipped)
+	/// <summary>"Skip" beside the record button (board i8_O5): a filled brand pill. <paramref name="skipped"/> runs after the press is counted.</summary>
+	public static Button SkipStepButton(Action skipped)
 	{
-		var link = new Button
+		var skip = new Button
 		{
-			AutomationId = "OnboardingSkipStep", Text = AppResources.Onboarding_SkipStep, FontSize = 15.5, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#4a46d6"),
-			BackgroundColor = Colors.Transparent, BorderWidth = 0, HeightRequest = 44, Padding = new Thickness(0),
+			AutomationId = "OnboardingSkipStep", Text = AppResources.Onboarding_SkipStep, FontAttributes = FontAttributes.Bold, TextColor = Colors.White,
+			BackgroundColor = DinoTokens.Get(DinoTokens.Brand), BorderWidth = 0, LineBreakMode = LineBreakMode.NoWrap,
 		};
-		return UiUsage.Press(link, UiControls.Skip, skipped);
+		SizeSkip(skip, wide: false);
+		return UiUsage.Press(skip, UiControls.Skip, skipped);
 	}
 
-	/// <summary>Puts <paramref name="text"/> in <paramref name="label"/>, its <c>**bold**</c> words as bold spans (the label's colour, size and font apply to every span).</summary>
-	public static void ShowMarkup(Label label, string text)
+	/// <summary>The pill's phone size, or the tablet's (board pad_O5) when <paramref name="wide"/>. On a phone a long word is set smaller, so it still fits beside the record button on a 375 wide screen.</summary>
+	public static void SizeSkip(Button skip, bool wide)
 	{
-		var formatted = new FormattedString();
-		foreach (MarkupRun run in OnboardingMarkup.Split(text))
-		{
-			formatted.Spans.Add(new Span { Text = run.Text, FontAttributes = run.Bold ? FontAttributes.Bold : FontAttributes.None });
-		}
-
-		label.FormattedText = formatted;
+		bool longWord = !wide && skip.Text.Length > LongWord;
+		double height = wide ? SkipWideHeight : SkipHeight;
+		skip.HeightRequest = height;
+		skip.CornerRadius = (int)(height / 2);
+		skip.FontSize = wide ? SkipWideTextSize : longWord ? SkipLongTextSize : SkipTextSize;
+		skip.Padding = new Thickness(wide ? SkipWideSidePadding : longWord ? SkipLongSidePadding : SkipSidePadding, 0);
 	}
 }
 

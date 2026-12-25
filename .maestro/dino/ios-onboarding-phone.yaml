@@ -1,15 +1,15 @@
-# Slice 561 item 4 (batch 9): iOS the first-run steps on an iPhone held upright (Slice 381 L528, Slice 297 L1131, Slice 300 L1134, Slice 320 L1110; the lines stay open, see LIMIT). Mirror: onboarding-phone.yaml, up to the voice intro.
-# Language page, story languages, the listen step, then the voice intro with its "Skip this step" link (Slice 701 took the books step out and a tap on a language moves on). NO recording: the simulator has no microphone, so the flow stops on the voice intro; ios-onboarding-skip.yaml takes it from there.
+# Slice 561 item 4 (batch 9): iOS the first-run steps on an iPhone held upright (Slice 381 L528, Slice 297 L1131, Slice 300 L1134, Slice 320 L1110; the lines stay open, see LIMIT). Mirror: onboarding-phone.yaml, up to the voice step.
+# Language page, story languages, the listen step, then the voice step with its Skip button (Slice 701: the listen and voice steps use the page inside the app). NO recording: the simulator has no microphone, so the flow stops on the voice step; ios-onboarding-skip.yaml takes it from there.
 # The pages are told by their headings: the thin step bar has no label, only a screen-reader text, and whether the iOS tree exposes that has not been seen on a run.
-# FRESH INSTALL: the mirror starts with clearState, which iOS flows never use. This flow is the app's first run only when it runs FIRST in a batch on a fresh simulator. Every page sits behind a `when` on its own heading, so when an earlier flow already moved the first run on, the pages already passed are skipped and the flow resumes at the saved step; it then still ends on the voice intro.
+# FRESH INSTALL: the mirror starts with clearState, which iOS flows never use. This flow is the app's first run only when it runs FIRST in a batch on a fresh simulator. Every page sits behind a `when` on its own heading, so when an earlier flow already moved the first run on, the pages already passed are skipped and the flow resumes at the saved step; it then still ends on the voice step.
 # LIMIT: a green run does NOT prove the language page or the story-languages page were shown (they are skipped, not failed, when the first run was already past them); it does not prove the Android shot frames or the copies sitting on their targets (lines 528, 1131, 1134 and 1110 stay open); the log lines `[Redesign] onboarding page=...` and `[Onboarding] listen ...` are only warnings in the iOS job, so the order of the steps is proven only by the ids and headings below; the "App language · always on" text on step 2 is NOT asserted on iOS (run 49034780115: not visible there, a chip text the iOS tree does not expose). launchNo and the saved step also depend on the flows that ran before.
 # Slice 561 batch 11 (triage rows 666/669, unverified L848): the shots ios-insets-first-run-* are for a person to read the home bar and island insets; they are taken only for the pages this run really shows, and need device_patterns "iPhone .* Pro Max" to mean anything. Built, not yet run with the shots.
-# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id. No clearState; the launch puts The Three Little Pigs on the shelf (hook import-test-book), because the listen and voice steps need a book.
+# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id. No clearState; the launch puts The Three Little Pigs on the shelf (hook import-test-book), so that setup ends on the shelf in ios-onboarding-skip.yaml.
 # expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: [Redesign] onboarding page=language shape=stack
-# expect-log: [Onboarding] listen enter kind=Listen page=13
+# expect-log: [Onboarding] listen enter page=5
 appId: uk.sirous.dinoreader.dbg
-name: iOS first run steps, language to the voice intro (no recording)
+name: iOS first run steps, language to the voice step (no recording)
 ---
 - launchApp:
     arguments:
@@ -17,7 +17,7 @@ name: iOS first run steps, language to the voice intro (no recording)
       id: three-little-pigs
 # Any first-run page, or the shelf when the first run is already over (then this wait fails after its full timeout, on purpose: this flow needs an unfinished first run; the cold start is the only long part).
 - extendedWaitUntil:
-    visible: "Choose your language|Stories in|Listen to Dino read|Be the voice of a character"
+    visible: "Choose your language|Stories in|Hear Dino read|Read Pip’s line"
     timeout: 300000
 # The language page: a tap on a language saves it and moves on.
 - runFlow:
@@ -29,7 +29,7 @@ name: iOS first run steps, language to the voice intro (no recording)
           text: "English"
           waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Stories in|Listen to Dino read|Be the voice of a character"
+    visible: "Stories in|Hear Dino read|Read Pip’s line"
     timeout: 60000
 # The story languages: the app language is always on, Continue is live with nothing else ticked.
 - runFlow:
@@ -39,23 +39,23 @@ name: iOS first run steps, language to the voice intro (no recording)
       - tapOn:
           id: OnboardingLanguagesContinue
           waitToSettleTimeoutMs: 300
-# Dino reads the demo page once; Continue wakes when the page ends (tapped until the voice intro shows).
+# Dino reads the page; Continue is live from the start.
 - extendedWaitUntil:
-    visible: "Listen to Dino read|Be the voice of a character"
+    visible: "Hear Dino read|Read Pip’s line"
     timeout: 120000
-- repeat:
-    times: 45
-    while:
-      notVisible: "Be the voice of a character"
+- runFlow:
+    when:
+      visible: "Hear Dino read"
     commands:
       - tapOn:
           id: OnboardingContinue
-          optional: true
-          waitToSettleTimeoutMs: 1500
-# The voice intro. No Record tap: the simulator has no microphone.
+          waitToSettleTimeoutMs: 500
+# The voice step. No Record tap: the simulator has no microphone.
 - extendedWaitUntil:
-    visible: "Be the voice of a character"
+    visible: "Read Pip’s line"
     timeout: 15000
+- assertVisible:
+    id: OnboardingRecord
 - assertVisible:
     id: OnboardingSkipStep
 - takeScreenshot: ios-insets-first-run-voice-intro

@@ -1,0 +1,113 @@
+using System.Text.Json;
+using DinoReader.BookBuilder;
+using DinoReader.Core;
+
+namespace DinoReader.Tests;
+
+/// <summary>
+/// Slice 701 part B: the one book page that ships in the app (<c>Resources/Raw/onboarding-sample</c>). It holds every story language, stays small, and is the published page: when the page's words or clips change,
+/// these tests fail until <c>tools/dino/onboarding-sample/build-sample.mjs</c> is run again. The comparisons with the book are skipped where the private book files are not pulled.
+/// </summary>
+public class OnboardingSampleTests
+{
+    // The owner's limit for the installed size of the sample (Slice 701, B1).
+    private const long MaxBytes = 2_500_000;
+    private const string Stem = "three-little-pigs";
+
+    private static readonly string SampleFolder = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Raw", "onboarding-sample");
+    private static readonly OnboardingSample Sample = OnboardingSample.Parse(File.ReadAllText(Path.Combine(SampleFolder, "sample.json")));
+
+    public static TheoryData<string> Languages => [.. LanguageNames.All.Select(l => l.Code)];
+
+    [Fact]
+    public void The_sample_stays_under_its_size_limit()
+    {
+        long size = new DirectoryInfo(SampleFolder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+
+        Assert.True(size < MaxBytes, $"The onboarding sample is {size} bytes, the limit is {MaxBytes}.");
+    }
+
+    [Fact]
+    public void The_sample_holds_every_story_language_and_no_other() =>
+        Assert.Equal(LanguageNames.All.Select(l => l.Code).Order(StringComparer.Ordinal), Sample.Languages.Order(StringComparer.Ordinal));
+
+    [Fact]
+    public void The_sample_is_the_page_and_the_character_the_steps_name()
+    {
+        Assert.Equal(OnboardingDemo.Page.Page, Sample.Page);
+        Assert.Equal(OnboardingDemo.Page.Character, Sample.Character);
+    }
+
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void Each_language_has_the_same_four_lines_said_by_the_same_speakers_with_its_clips_in_the_app(string language)
+    {
+        IReadOnlyList<OnboardingSampleLine> lines = Sample.LinesOf(language);
+
+        Assert.Equal([null, null, "Wolf", "Pip"], lines.Select(l => l.Speaker));
+        Assert.All(lines, l => Assert.False(string.IsNullOrWhiteSpace(l.Text)));
+        Assert.All(Sample.ClipsOf(language), c => Assert.True(new FileInfo(Path.Combine(SampleFolder, c.File)).Length > 0, c.File));
+    }
+
+    [Fact]
+    public void The_folder_holds_only_the_files_the_sample_names()
+    {
+        IEnumerable<string> named = Sample.Languages.SelectMany(l => Sample.ClipsOf(l)).Select(c => c.File).Append("sample.json").Append("page.jpg");
+
+        Assert.Equal(named.Order(StringComparer.Ordinal), Directory.EnumerateFiles(SampleFolder).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void The_english_words_are_on_the_published_page()
+    {
+        string story = Path.Combine(BookFolderOrSkip(), "story.md");
+        string page = Words(File.ReadAllText(story).ReplaceLineEndings("\n").Split("\n---\n")[OnboardingDemo.Page.PageIndex]);
+
+        Assert.EndsWith(Words(string.Concat(Sample.LinesOf("en").Select(l => l.Text))), page);
+    }
+
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void Each_language_reads_the_words_and_clips_the_published_book_reads(string language)
+    {
+        string book = BookFolderOrSkip();
+        int first = FirstSentence(ManifestOf(book, "en"));
+        IReadOnlyList<Entry> entries = ManifestOf(book, language);
+        IReadOnlyList<OnboardingSampleLine> lines = Sample.LinesOf(language);
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            Entry[] published = [.. entries.Where(e => e.Sentence == first + i).OrderBy(e => e.Index)];
+            Assert.Equal(Words(string.Concat(published.Select(e => e.Text))), Words(lines[i].Text));
+            Assert.Equal(published.Length, lines[i].Clips.Count);
+            Assert.All(published.Zip(lines[i].Clips), pair =>
+                Assert.True(File.ReadAllBytes(Path.Combine(book, "audio", language, pair.First.Clip)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(SampleFolder, pair.Second))), $"{pair.Second} is not the published clip"));
+        }
+    }
+
+    private static string BookFolderOrSkip()
+    {
+        string folder = Path.Combine(Books.ContentRoot(), Stem);
+        Assert.SkipUnless(Directory.Exists(folder), "content/dino is not pulled");
+        return folder;
+    }
+
+    // Where the sample starts in the book: the one run of English sentences that says the sample's lines, so a sentence added on an earlier page moves nothing here.
+    private static int FirstSentence(IReadOnlyList<Entry> english)
+    {
+        string[] sentences = [.. english.GroupBy(e => e.Sentence).OrderBy(g => g.Key).Select(g => Words(string.Concat(g.OrderBy(e => e.Index).Select(e => e.Text))))];
+        string[] wanted = [.. Sample.LinesOf("en").Select(l => Words(l.Text))];
+        int[] starts = [.. Enumerable.Range(0, sentences.Length - wanted.Length + 1).Where(at => sentences.AsSpan(at, wanted.Length).SequenceEqual(wanted))];
+        return english.GroupBy(e => e.Sentence).Select(g => g.Key).Order().ElementAt(Assert.Single(starts));
+    }
+
+    // The manifests carry no quote marks, so only the letters and digits are compared.
+    private static string Words(string text) => string.Concat(text.Where(char.IsLetterOrDigit));
+
+    private static IReadOnlyList<Entry> ManifestOf(string book, string language) =>
+        JsonSerializer.Deserialize<Manifest>(File.ReadAllText(Path.Combine(book, "audio", language, "manifest.json")), JsonSerializerOptions.Web)!.Entries;
+
+    private sealed record Manifest(IReadOnlyList<Entry> Entries);
+
+    private sealed record Entry(int Index, int Sentence, string Clip, string Text);
+}

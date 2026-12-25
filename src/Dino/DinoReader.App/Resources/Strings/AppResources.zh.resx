@@ -95,25 +95,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>故事语言</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}始终开启。如果你们会说多种语言，想用不同的语言读故事，可以再选最多 2 种。</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>听 Dino 朗读</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>每个角色都有自己的声音，Dino 读得很有感情。</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>跳过此步骤</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>来当角色的声音</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>录下这一页上{0}的台词，然后听听由**你**来演{0}的这一页。你也可以跳过这一步。</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>你的声音只留在这部手机上</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>你的声音只留在这台平板上</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>你的声音只留在这台电脑上</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>它绝不会上传，不会传给我们，也不会传到云端。这次试录会在设置结束时删除。</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino 会请求使用麦克风。</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>录{0}的台词</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino 需要麦克风才能录音。你可以在“设置”中允许。</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>打开设置</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>不录音，继续</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}的台词</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>这就是你！</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>这是用你的声音演的{0}。这只是一次试录，所以会在设置结束时删除。以后你可以在书的“•••”菜单中为任何角色录音。</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · 你的声音</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>再播一次</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>开始阅读</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>跳过</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>读一读{0}的台词</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>你的声音只留在这部手机上。</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>你的声音只留在这台平板上。</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>你的声音只留在这台 iPad 上。</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>你的声音只留在这台电脑上。</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>第 {0} 步，共 {1} 步</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>家长模式</value></data>
   <data name="Language_Title" xml:space="preserve"><value>语言</value></data>

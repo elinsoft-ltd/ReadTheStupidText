@@ -8,7 +8,7 @@ using Sirous.Reading.Mobile.Shared.Waiting;
 namespace DinoReader;
 
 /// <summary>
-/// A blank cream page that stands in as the root while a restart resumes the onboarding at its listen or voice step (Slice 362): the step needs the demo book from the library, which is read asynchronously, so the page appears
+/// A blank cream page that stands in as the root while the listen or voice step is made ready, also after a restart (Slice 362): the step's page and picture are copied out of the app first (Slice 701), so this page appears
 /// first and the route replaces it as soon as it is on screen.
 /// </summary>
 internal sealed class OnboardingResumePage : ContentPage
@@ -33,7 +33,7 @@ internal sealed class OnboardingResumePage : ContentPage
 	/// <summary>Slice 701: no setup page goes back.</summary>
 	protected override bool OnBackButtonPressed() => true;
 
-	// The book is read from the library first; behind the shared wait overlay (shown only after 500 ms) so a slow disk never leaves a bare page.
+	// The step is made ready first; behind the shared wait overlay (shown only after 500 ms) so a slow disk never leaves a bare page.
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
@@ -74,8 +74,8 @@ internal static class OnboardingShelfHighlight
 }
 
 /// <summary>
-/// The path from the languages to the shelf (Slice 362, Slice 701): which screen follows which, each one a root of its own so nothing can return to an earlier step. Listen and voice need a book on the shelf; with none they are
-/// passed over and setup ends in the Store, so the grown-up can choose the first book. With a book it ends on the locked shelf (Slice 418: there is no tour any more). A step that throws is reported and passed over too: onboarding never traps a person on a broken screen.
+/// The path from the languages to the shelf (Slice 362, Slice 701): which screen follows which, each one a root of its own so nothing can return to an earlier step. Listen and voice always show: they play the one page that ships in the app.
+/// With no book on the shelf setup ends in the Store, so the grown-up can choose the first one; with a book it ends on the locked shelf (Slice 418: there is no tour any more). A step that throws is reported and passed over too: onboarding never traps a person on a broken screen.
 /// </summary>
 internal static class OnboardingRoute
 {
@@ -83,8 +83,7 @@ internal static class OnboardingRoute
 	public static void AfterLanguages(IServiceProvider services)
 	{
 		StartShelfAudio(services);
-		_otherBookChoice = null; // a fresh run picks its book anew; listen and voice then share that one choice
-		// Slice 617: the listen step may fetch or build a translation to pick its page, so it is built behind the resume page's wait overlay (shown only after 500 ms).
+		// The bundled page is copied out of the app behind the resume page's wait overlay (shown only after 500 ms).
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(new OnboardingResumePage(services, OnboardingStep.Listen));
 	}
 
@@ -119,17 +118,17 @@ internal static class OnboardingRoute
 	{
 		switch (step)
 		{
-			case OnboardingStep.Listen when await DemoAsync(services) is { } found:
-				ShowListen(services, found.Demo, found.Story, OnboardingListenKind.Listen);
+			case OnboardingStep.Listen:
+				ShowListen(services, await OnboardingSampleFiles.LoadAsync(), await OnboardingSampleFiles.PictureAsync());
 				return;
-			case OnboardingStep.Voice when await DemoAsync(services) is { } found:
-				ShowVoice(services, found.Demo, found.Story);
+			case OnboardingStep.Voice:
+				ShowVoice(services, await OnboardingSampleFiles.LoadAsync(), await OnboardingSampleFiles.PictureAsync());
 				return;
 			case OnboardingStep.Notifications when NewBooksPushController.AskDue:
 				ShowNotifications(services);
 				return;
 			default:
-				await MoveOnAsync(services, step); // no demo book on the shelf: this step and its pair have nothing to play
+				await MoveOnAsync(services, step);
 				return;
 		}
 	}
@@ -203,35 +202,17 @@ internal static class OnboardingRoute
 		Debug.WriteLine($"Dino Reader onboarding route {line}");
 	}
 
-	private static void ShowListen(IServiceProvider services, OnboardingDemoPage demo, Story story, OnboardingListenKind kind)
+	private static void ShowListen(IServiceProvider services, OnboardingSample sample, string picturePath)
 	{
-		OnboardingState.Begin(kind == OnboardingListenKind.Listen ? OnboardingStep.Listen : OnboardingStep.Voice); // a restart during "That's you" resumes the voice step from its start
-		var page = services.GetRequiredService<ReadingPage>();
-		Func<Task> continued = kind == OnboardingListenKind.Listen ? () => ListenDoneAsync(services) : () => VoiceDoneAsync(services, tried: true);
-		page.EnterOnboarding(new OnboardingListenPlan(demo, story, kind), continued);
+		var page = new OnboardingListenPage(sample, picturePath, services.GetRequiredService<IRecordingPlayer>(), [.. StoryLanguages.Current().All], () => ListenDoneAsync(services));
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(page);
 	}
 
-	private static void ShowVoice(IServiceProvider services, OnboardingDemoPage demo, Story story)
+	private static void ShowVoice(IServiceProvider services, OnboardingSample sample, string picturePath)
 	{
-		OnboardingState.Begin(OnboardingStep.Voice);
-		var page = new OnboardingVoicePage(services, services.GetRequiredService<IStoryLibrary>(), services.GetRequiredService<UsageCounter>());
-		page.Load(demo, story);
+		OnboardingVoicePage.DeleteTry(); // a try a killed app left here
+		var page = new OnboardingVoicePage(sample, picturePath, services.GetRequiredService<IMicRecorder>(), StoryLanguages.Current().Main, tried => VoiceDoneAsync(services, tried));
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(page);
-	}
-
-	/// <summary>The recording is in: "That's you" (mock N7) plays the demo page with the grown-up's clips, in the same step.</summary>
-	public static async Task ShowHearYourselfAsync(IServiceProvider services, OnboardingDemoPage demo)
-	{
-		IStoryLibrary library = services.GetRequiredService<IStoryLibrary>();
-		Story? fresh = (await library.ListAsync()).FirstOrDefault(s => string.Equals(s.SourceId, demo.StoreId, StringComparison.OrdinalIgnoreCase));
-		if (fresh is null)
-		{
-			await VoiceDoneAsync(services, tried: true);
-			return;
-		}
-
-		ShowListen(services, demo, fresh, OnboardingListenKind.HearYourself);
 	}
 
 	private static Task ListenDoneAsync(IServiceProvider services)
@@ -241,87 +222,34 @@ internal static class OnboardingRoute
 	}
 
 	/// <summary>
-	/// The voice step is over (Start reading on NO7, Skip this step on NO5 or NO6, or Continue without recording when the microphone is off): the try is deleted, the notification step follows where it is due, and setup ends on the locked shelf (NO8). <paramref name="tried"/>
-	/// is false for a skip, so the step counts as passed over.
+	/// The voice step is over (Stop after a recording, Skip, or a refused microphone): the try is deleted, the notification step follows where it is due, and setup ends. <paramref name="tried"/>
+	/// is false when nothing was recorded, so the step counts as passed over.
 	/// </summary>
 	public static async Task VoiceDoneAsync(IServiceProvider services, bool tried)
 	{
 		OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Voice, tried);
 		OnboardingState.Clear(); // saved as finished before the try is deleted: a kill in between opens the shelf, and the gallery deletes the leftover try
-		// The grown-up leaves the voice step: exactly the clips recorded in it go now (a failure keeps the record, reports the fallback, and the gallery retries). One book's delete, well under 500 ms, so no wait overlay.
+		OnboardingVoicePage.DeleteTry(); // the recording goes now; a failure is reported and the gallery tries again
 		await OnboardingTryStore.DeleteAsync(services.GetRequiredService<IStoryLibrary>());
 		OnboardingLog($"voice done tried={tried}");
 		await NotificationsOrShelfAsync(services);
 	}
 
-	/// <summary>An abandoned try (the setup was left on the voice step or killed, or an earlier delete failed) is deleted at every onboarding step and every gallery appearing, unless onboarding is on the voice step. Nothing happens without a record.</summary>
-	public static Task DeleteAbandonedTryAsync(IServiceProvider services) =>
-		OnboardingTryStore.DeleteAbandonedAsync(services.GetRequiredService<IStoryLibrary>());
+	/// <summary>An abandoned try (the setup was left on the voice step or killed, or an earlier delete failed) is deleted at every onboarding step and every gallery appearing, unless onboarding is on the voice step. Nothing happens without a try.</summary>
+	public static Task DeleteAbandonedTryAsync(IServiceProvider services)
+	{
+		if (OnboardingState.Step != OnboardingStep.Voice)
+		{
+			OnboardingVoicePage.DeleteTry();
+		}
+
+		return OnboardingTryStore.DeleteAbandonedAsync(services.GetRequiredService<IStoryLibrary>());
+	}
 
 	/// <summary>Setup is over (Slice 418): onboarding is finished, later launches open on the shelf.</summary>
 	public static void Finish(IServiceProvider services)
 	{
 		OnboardingState.Clear();
-		_otherBookChoice = null;
 		OnboardingUsage.Finished(services.GetRequiredService<UsageCounter>());
-	}
-
-	private static async Task<(OnboardingDemoPage Demo, Story Story)?> DemoAsync(IServiceProvider services)
-	{
-		IReadOnlyList<Story> shelf = await services.GetRequiredService<IStoryLibrary>().ListAsync();
-		// Slice 617: a choice the listen step kept stays the choice, so a free book that lands on the shelf later never switches the voice step to another book.
-		OnboardingDemoPage? demo = _otherBookChoice is null ? OnboardingDemo.Pick(shelf.Select(s => s.SourceId)) : null;
-		Story? story = demo is null ? null : shelf.FirstOrDefault(s => string.Equals(s.SourceId, demo.StoreId, StringComparison.OrdinalIgnoreCase));
-		if (demo is null)
-		{
-			(demo, story) = await OtherBookDemoAsync(services, shelf); // Slice 617: none of the four free books is on the shelf, so another shelf book supplies the page
-			OnboardingLog(demo is null ? "demo none" : $"demo other book page {demo.Page} speaker {demo.Character}");
-		}
-
-		return demo is null || story is null || story.Pages.Count <= demo.PageIndex ? null : (demo, story);
-	}
-
-	// The choice made by the listen step, kept so the voice step records the same book, page and character (the shelf or the first pick may change in between). Cleared when onboarding ends.
-	private static OnboardingDemoPage? _otherBookChoice;
-
-	// The grown-up's first ticked book (else the first book on the shelf with a store id) when it is not a demo book: its first page with speaking characters is the demo page.
-	// The page is chosen on the book as the voice step records it (the main language's words), and only when that step finds a line to record there; the work runs off the UI thread.
-	private static async Task<(OnboardingDemoPage? Demo, Story? Story)> OtherBookDemoAsync(IServiceProvider services, IReadOnlyList<Story> shelf)
-	{
-		OnboardingDemoPage? kept = _otherBookChoice;
-		Story? story = kept is not null
-			? shelf.FirstOrDefault(s => string.Equals(s.SourceId, kept.StoreId, StringComparison.OrdinalIgnoreCase))
-			: PickOtherBook(shelf);
-		if (story is null)
-		{
-			return (null, null);
-		}
-
-		OnboardingDemoPage? demo = kept ?? await Task.Run(() => RecordableDemoAsync(services, story));
-		_otherBookChoice = demo;
-		return (demo, story);
-	}
-
-	private static Story? PickOtherBook(IReadOnlyList<Story> shelf)
-	{
-		string? firstPick = FirstBooksGate.FirstPick;
-		return shelf.FirstOrDefault(s => s.SourceId is not null && string.Equals(s.SourceId, firstPick, StringComparison.OrdinalIgnoreCase))
-			?? shelf.FirstOrDefault(s => s.SourceId is not null);
-	}
-
-	private static async Task<OnboardingDemoPage?> RecordableDemoAsync(IServiceProvider services, Story story)
-	{
-		string language = StoryLanguages.Current().Main;
-		RecordBook source = RecordSplitBook.Of(story);
-		RecordBook book = await RecordBooks.InAsync(services, story, source, language, CancellationToken.None) ?? source;
-		OnboardingDemoPage? demo = FirstBooksDemo.PageFor(story.SourceId!, book);
-		if (demo is null)
-		{
-			return null;
-		}
-
-		RecordBook page = book with { Sentences = [.. book.Sentences.Where(s => s.Page == demo.PageIndex).Select(s => s with { Parts = null })] };
-		var choice = new RecordChoice(RecordMode.PerCharacter, new HashSet<string> { demo.Character });
-		return OnboardingDemo.LinesOf(RecordCard.Pieces(story, page, choice, language), demo).Count == 0 ? null : demo;
 	}
 }
