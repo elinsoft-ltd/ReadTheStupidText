@@ -203,7 +203,7 @@ public sealed class StoreCardView : ContentView
 		_coverBox.StrokeThickness = row.EdgeThickness;
 		ReserveWords();
 		_progressLabel = row.IsDownloading ? NewProgress(row) : null;
-		_pillHost.Content = _progressLabel ?? NewPill(row);
+		_pillHost.Content = (View?)_progressLabel ?? NewPill(row);
 		SemanticProperties.SetDescription(this, row.CardDescription);
 	}
 
