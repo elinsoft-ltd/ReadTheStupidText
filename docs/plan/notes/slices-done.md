@@ -499,6 +499,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 672 | Dino: name the 700 to 1600 ms main-thread stalls on the Store page and after a background return, in a Release build | built, merged #2372, #2504 (f7507c29d, 2026-12-25); checks in unverified.md | #2372, #2504 | | [672](../slices/672-dino-name-store-page-and-background-return-stalls.md) |
 | 712 | Dino: count the new-books pop-up, how many books it held, and taps on the notification | built, merged #2497 (81d5966b5, 2026-12-25); Worker live 2026-12-25; iOS and live-count checks in unverified.md | #2497 | | [712](../slices/712-dino-count-new-books-popup-and-notification-taps.md) |
 | 724 | Dino: count the screens and presses that send nothing today | built, merged #2503, #2505, #2510, #2511, #2517 (ec06dace5, 2026-12-25); checks in unverified.md | #2503, #2505, #2510, #2511, #2517 | | [724](../slices/724-dino-count-uncounted-screens-and-presses.md) |
+| 709 | Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes | built, merged #2518 (b8c0275a8, 2026-12-25); users get it with the next batched release; checks in unverified.md | #2518 | | [709](../slices/709-dino-notify-yes-does-not-wait.md) |
 
 ## Shared
 
