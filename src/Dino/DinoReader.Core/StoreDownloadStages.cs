@@ -45,6 +45,14 @@ public static class StoreDownloadStages
     public static void Report(StoreDownloadStage stage, long startedAt, Action<StoreDownloadStage, TimeSpan> sink) =>
         sink(stage, Stopwatch.GetElapsedTime(startedAt));
 
+    /// <summary>
+    /// Slice 739 A5: the sink one download run reports its stages to. The log line is written for every run; the analytics count only when the run was started by a user's tap
+    /// on the store page (<paramref name="userStarted"/>). "Started" is the rule: a page tap that joins a run the background queue started is not counted, and a background
+    /// caller that joins a page run adds nothing, so the count follows who began the run.
+    /// </summary>
+    public static Action<StoreDownloadStage, TimeSpan> SinkFor(bool userStarted, Action<StoreDownloadStage, TimeSpan> log, Action<StoreDownloadStage, TimeSpan> count) =>
+        userStarted ? (stage, elapsed) => { log(stage, elapsed); count(stage, elapsed); } : log;
+
     public static async Task<T> TimeAsync<T>(StoreDownloadStage stage, Func<Task<T>> work, Action<StoreDownloadStage, TimeSpan> sink)
     {
         long started = Start();

@@ -1643,7 +1643,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		try
 		{
 			await SettlePurchasesBehindWaitAsync();
-			outcome = await _client.DownloadAsync(row.Item, new Progress<double>(row.SetProgress), cancel, new Progress<bool>(waiting => row.SetWaitingForStore(waiting, run)));
+			outcome = await _client.DownloadAsync(row.Item, new Progress<double>(row.SetProgress), cancel, new Progress<bool>(waiting => row.SetWaitingForStore(waiting, run)), userStarted: true);
 		}
 		catch (Exception ex)
 		{

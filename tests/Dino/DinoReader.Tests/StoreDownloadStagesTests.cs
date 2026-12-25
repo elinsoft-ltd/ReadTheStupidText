@@ -67,4 +67,17 @@ public class StoreDownloadStagesTests
         StoreDownloadStages.Report(StoreDownloadStage.AudioUnpack, started, (_, t) => seen = t);
         Assert.True(seen >= TimeSpan.Zero);
     }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void SinkFor_logs_every_run_but_counts_only_a_run_the_user_started(bool userStarted, int counts)
+    {
+        int logs = 0, counted = 0;
+        Action<StoreDownloadStage, TimeSpan> sink = StoreDownloadStages.SinkFor(userStarted, (_, _) => logs++, (_, _) => counted++);
+
+        sink(StoreDownloadStage.BookFetch, TimeSpan.FromSeconds(1));
+
+        Assert.Equal((1, counts), (logs, counted));
+    }
 }
