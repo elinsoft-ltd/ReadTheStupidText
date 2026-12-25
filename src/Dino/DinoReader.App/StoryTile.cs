@@ -94,7 +94,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string ShownKey => string.Join('|',
 		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont, CoverFont, CoverWeight,
-		MoreHint, HasYourVoice, YourVoiceLabel);
+		MoreHint, HasYourVoice, YourVoiceLabel, TitleAlignment);
 
 	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).
 	/// The shelf compares this key apart and, when only it differs, calls <see cref="NotifyCornerChanged"/> on the tile on show: <see cref="ShowMore"/> reads the live <see cref="Mode"/>, so one property change redraws the "..." dot.</summary>

@@ -51,11 +51,20 @@ public class ShopStoryLanguageTests
     {
         var counted = new ShopStoryLanguage.Counted();
 
-        Assert.False(counted.ShouldCount(English, English));
-        Assert.True(counted.ShouldCount(Farsi, English));
-        Assert.False(counted.ShouldCount(Farsi, English));
-        Assert.True(counted.ShouldCount("de", English));
-        Assert.False(counted.ShouldCount("", English));
+        Assert.False(counted.ShouldCount(English, English, true));
+        Assert.True(counted.ShouldCount(Farsi, English, true));
+        Assert.False(counted.ShouldCount(Farsi, English, true));
+        Assert.True(counted.ShouldCount("de", English, true));
+        Assert.False(counted.ShouldCount("", English, true));
+    }
+
+    [Fact]
+    public void A_hidden_shop_never_counts_and_does_not_mark_the_language()
+    {
+        var counted = new ShopStoryLanguage.Counted();
+
+        Assert.False(counted.ShouldCount(Farsi, English, false));
+        Assert.True(counted.ShouldCount(Farsi, English, true));
     }
 
     [Fact]

@@ -533,9 +533,9 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private void RedrawForStoryLanguage()
 	{
-		if (Handler is null)
+		if (Handler is null || !_onScreen)
 		{
-			return;
+			return; // Slice 698 A5: a hidden shop neither redraws nor counts; the next AppearingAsync does both
 		}
 
 		CountShopStoryLanguage();
@@ -552,9 +552,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void CountShopStoryLanguage()
 	{
 		string shown = ShopStoryLanguage.ContentLanguage(StoryLanguages.Pick(), LanguageChoice.Current());
-		if (ShopLanguageCounted.ShouldCount(shown, LanguageChoice.Current()))
+		if (ShopLanguageCounted.ShouldCount(shown, LanguageChoice.Current(), _onScreen))
 		{
-			_usage.RecordGeneral(UsageEventName.StoreStoryLanguage, shown);
+			_usage.RecordGeneral(DinoReader.Core.UsageEventName.StoreStoryLanguage, shown);
 		}
 	}
 

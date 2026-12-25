@@ -24,10 +24,10 @@ public static class ShopStoryLanguage
     {
         private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
 
-        /// <summary>True when <paramref name="shown"/> differs from <paramref name="appLanguage"/> and was not yet counted in this run; the language is then remembered.</summary>
-        public bool ShouldCount(string shown, string appLanguage)
+        /// <summary>True when the shop is on screen, <paramref name="shown"/> differs from <paramref name="appLanguage"/> and was not yet counted in this run; the language is then remembered. A hidden shop never counts and never marks the language.</summary>
+        public bool ShouldCount(string shown, string appLanguage, bool shopOnScreen)
         {
-            if (string.IsNullOrWhiteSpace(shown) || string.Equals(shown, appLanguage, StringComparison.Ordinal))
+            if (!shopOnScreen || string.IsNullOrWhiteSpace(shown) || string.Equals(shown, appLanguage, StringComparison.Ordinal))
             {
                 return false;
             }
