@@ -147,7 +147,7 @@ test('pr-gate and dinoreader-ios run again on ready_for_review, and the iOS job 
   assert.match(workflow('pr-gate.yml'), types);
   assert.match(workflow('dinoreader-ios.yml'), types);
   assert.match(workflow('dinoreader-ios.yml'),
-    /^ {2}build:\r?\n(?: {4}#.*\r?\n)* {4}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\r?$/m);
+    /^ {2}build:\r?\n(?: {4}(?:#.*|needs: changed)\r?\n)* {4}if: \$\{\{ !cancelled\(\) && needs\.changed\.outputs\.build != 'false' && \(github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\) \}\}\r?$/m);
 });
 
 test('fails on a failed or errored commit status', () => {

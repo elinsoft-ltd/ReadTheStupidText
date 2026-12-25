@@ -206,6 +206,7 @@
     { "path": ".github/scripts/ios-no-runner.test.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "a runner, workflow or CI script: only the node tests that read it, not the app suites (owner, 2026-12-22; Slice 707 C1)" },
     { "path": ".github/scripts/ship-targets.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "a runner, workflow or CI script: only the node tests that read it, not the app suites (owner, 2026-12-22; Slice 707 C1)" },
     { "path": ".github/scripts/retry.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "retry.test.mjs runs it with fake commands; every Mac workflow calls it (Slice 733 B2)" },
+    { "path": ".github/scripts/changed-since-pass*.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "changed-since-pass.test.mjs runs it; the three Dino app builds call it (Slice 734 B)" },
     { "path": ".github/scripts/check-reader-schema*.mjs", "run": ["scripts-node", "scripts-node-owner"] },
     { "path": ".github/actions/dino-content/**", "run": ["scripts-node", "scripts-node-owner"] },
 
