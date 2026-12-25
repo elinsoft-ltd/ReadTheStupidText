@@ -144,7 +144,7 @@ jobs:
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
           # Slice 633 item 17: the slow self-tests run in their own job, decided from the files changed since THAT job last passed (a pass of `selftests` says nothing about them).
           pick_to selftests-slow
-          if grep -qE '"group": "tools-selftests-(emulator-lintselftest|emulator-nobuild|scan)-' "$RUNNER_TEMP/picked-selftests-slow.json"; then echo "toolingslow=true" >> "$GITHUB_OUTPUT"; else echo "toolingslow=false" >> "$GITHUB_OUTPUT"; fi
+          if grep -qE '"group": "tools-selftests-(emulator-lintselftest|scan)-' "$RUNNER_TEMP/picked-selftests-slow.json"; then echo "toolingslow=true" >> "$GITHUB_OUTPUT"; else echo "toolingslow=false" >> "$GITHUB_OUTPUT"; fi
           pick_to tool-tests
           # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node, skill-size or tools-python without any self-test group (a skill, a dashboard template).
           flag tooltests '"group": "(tools-selftests-|tools-node"|skill-size"|tools-python")' picked-tool-tests.json
@@ -297,7 +297,7 @@ jobs:
       - name: Lint the Maestro flows against the app source
         run: ./tools/emulator/lint-flows.ps1
 
-  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) and the self-tests that `selftests` below has no time left for (both shells).
+  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) the self-tests that `selftests` below has no time left for (both shells) and, last, the PowerShell lint (Slice 633 item 17: it moved here from `selftests`, whose pwsh leg was over 8 min; every change that picks a tools-selftests-* group, as PSScriptAnalyzerSettings.psd1 and this workflow do, also starts this job).
   # The node and Python commands are read from .claude/test-map.json, so this job runs what the PC runs. Keep it above `selftests`: test-map-selftests.test.mjs reads from that job to the end of the file.
   tool-tests:
     needs: scope
@@ -366,6 +366,37 @@ jobs:
 
       - name: Download hold self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-download-hold.ps1
+
+      # Slice 225 item 17: PowerShell lint. PSScriptAnalyzer is installed on demand; PSScriptAnalyzerSettings.psd1 holds the baseline (rules that fire by design are off).
+      # Any Error-level finding and any parse error (checked with the shell's own parser, so PowerShell 7-only syntax fails the Windows PowerShell 5.1 leg) fails the job, except the one baseline
+      # entry: that rule in that one file (the VM password helper reads a local secret). Warnings are annotated, not failing.
+      - name: PowerShell lint (${{ matrix.shell }})
+        run: |
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
+            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+          $baseline = @(@{ Rule = 'PSAvoidUsingConvertToSecureStringWithPlainText'; Script = 'tools/desktop-vm/_common.ps1' })
+          $newErrors = 0
+          foreach ($file in Get-ChildItem tools -Recurse -Filter *.ps1) {
+            $relative = ((Resolve-Path -Relative $file.FullName) -replace '^\.[\\/]', '') -replace '\\', '/'
+            $parseErrors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$parseErrors)
+            foreach ($parseError in $parseErrors) {
+              Write-Host "::error file=$relative,line=$($parseError.Extent.StartLineNumber)::ParseError: $($parseError.Message)"
+              $newErrors++
+            }
+            foreach ($finding in Invoke-ScriptAnalyzer -Path $file.FullName -Settings ./PSScriptAnalyzerSettings.psd1) {
+              if ($finding.Severity -eq 'ParseError') { continue }   # counted above
+              if ($finding.Severity -ne 'Error') { Write-Host "::warning file=$relative,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"; continue }
+              $known = @($baseline | Where-Object { $_.Rule -eq $finding.RuleName -and $_.Script -eq $relative }).Count -gt 0
+              if ($known) { Write-Host "baseline error kept: $($finding.RuleName) in $relative line $($finding.Line)"; continue }
+              Write-Host "::error file=$relative,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"
+              $newErrors++
+            }
+          }
+          if ($newErrors -gt 0) { Write-Host "$newErrors new PSScriptAnalyzer error(s)."; exit 1 }
+          Write-Host 'PSScriptAnalyzer: no new error-level finding.'
 
   # Slice 215: one job, two shells (pwsh = PowerShell 7, powershell = Windows PowerShell 5.1), instead of two copies of the same steps.
   selftests:
@@ -497,6 +528,9 @@ jobs:
       - name: Maestro temp APK cleanup self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-maestro-temp-apks.ps1
 
+      - name: Emulator -NoBuild and tablet instance self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-no-build.ps1
+
       # Slice 393 items 14 and 15: the store-shot status bar demo mode and the Dino in-app language reset.
       - name: Store screenshots self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-store-screenshots.ps1
@@ -529,39 +563,8 @@ jobs:
           npm ci
           node --test "*.test.mjs"
 
-      # Slice 225 item 17: PowerShell lint. PSScriptAnalyzer is installed on demand; PSScriptAnalyzerSettings.psd1 holds the baseline (rules that fire by design are off).
-      # Any Error-level finding and any parse error (checked with the shell's own parser, so PowerShell 7-only syntax fails the Windows PowerShell 5.1 leg) fails the job, except the one baseline
-      # entry: that rule in that one file (the VM password helper reads a local secret). Warnings are annotated, not failing.
-      - name: PowerShell lint (${{ matrix.shell }})
-        run: |
-          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
-            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-            Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -SkipPublisherCheck
-          }
-          $baseline = @(@{ Rule = 'PSAvoidUsingConvertToSecureStringWithPlainText'; Script = 'tools/desktop-vm/_common.ps1' })
-          $newErrors = 0
-          foreach ($file in Get-ChildItem tools -Recurse -Filter *.ps1) {
-            $relative = ((Resolve-Path -Relative $file.FullName) -replace '^\.[\\/]', '') -replace '\\', '/'
-            $parseErrors = $null
-            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$parseErrors)
-            foreach ($parseError in $parseErrors) {
-              Write-Host "::error file=$relative,line=$($parseError.Extent.StartLineNumber)::ParseError: $($parseError.Message)"
-              $newErrors++
-            }
-            foreach ($finding in Invoke-ScriptAnalyzer -Path $file.FullName -Settings ./PSScriptAnalyzerSettings.psd1) {
-              if ($finding.Severity -eq 'ParseError') { continue }   # counted above
-              if ($finding.Severity -ne 'Error') { Write-Host "::warning file=$relative,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"; continue }
-              $known = @($baseline | Where-Object { $_.Rule -eq $finding.RuleName -and $_.Script -eq $relative }).Count -gt 0
-              if ($known) { Write-Host "baseline error kept: $($finding.RuleName) in $relative line $($finding.Line)"; continue }
-              Write-Host "::error file=$relative,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"
-              $newErrors++
-            }
-          }
-          if ($newErrors -gt 0) { Write-Host "$newErrors new PSScriptAnalyzer error(s)."; exit 1 }
-          Write-Host 'PSScriptAnalyzer: no new error-level finding.'
-
-  # Slice 633 item 17: the self-test steps that took 2-4 min each (flow lint self-test, -NoBuild, build-key, and the two scans of every script) in a job of their own, so neither job's Windows PowerShell leg passes 8 min.
-  # Their groups in .claude/test-map.json (emulator-lintselftest, emulator-nobuild, scan) name this job, and the `scope` job decides it from its own list (`toolingslow`).
+  # Slice 633 item 17: the self-test steps that took 2-4 min each (flow lint self-test, build-key, and the two scans of every script) in a job of their own, so neither job's Windows PowerShell leg passes 8 min.
+  # Their groups in .claude/test-map.json (emulator-lintselftest, scan) name this job, and the `scope` job decides it from its own list (`toolingslow`).
   selftests-slow:
     needs: scope
     if: needs.scope.outputs.toolingslow == 'true'
@@ -587,9 +590,6 @@ jobs:
 
       - name: Flow lint self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-lint-flows.ps1
-
-      - name: Emulator -NoBuild and tablet instance self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-no-build.ps1
 
       - name: Emulator build-key self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-build-key.ps1
