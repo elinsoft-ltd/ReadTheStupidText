@@ -1402,3 +1402,16 @@ test("Slice 643: the rollup files each play count under its own metric from the 
   assert.equal(playQuery.length, 1, "the play counts cost no query of their own");
   for (const name of PLAY_COUNTS) assert.ok(playQuery[0].includes(`'${name}'`), name);
 });
+
+// ---- Slice 724 part B: the rate popup's screen and its three choices ----
+test("Slice 724 B: the rate popup screen and each of its choices are accepted as screen and tap details", async () => {
+  const noBookEvent = { ...shelfEvent, book: "none", source: "none" };
+  const events = [
+    { ...noBookEvent, name: "screen", detail: "rate_popup:shown" },
+    ...["rate", "not_now", "never"].map((control) => ({ ...noBookEvent, name: "tap", detail: `rate_popup:${control}` })),
+  ];
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events }), env, on)).status, 204);
+  assert.equal(env.points.length, events.length);
+  assert.equal(parseEvent({ ...noBookEvent, name: "tap", detail: "rate_popup:dismissed" }), null);
+});
