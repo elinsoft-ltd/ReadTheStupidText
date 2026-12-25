@@ -43,10 +43,11 @@ So the merge rule alone would leave this test case broken; all three rows are in
 
 ## Work
 
-1. [ ] A probe first: run `git merge-tree --write-tree --name-only --no-messages -z` on the parents of 9e2fe78df in a pull request job on `ubuntu-latest`, and write the git version and the result here.
-2. [ ] With `--guard-lists`, a run in which the job was cancelled, or listed as skipped while the run itself did not end well, is no pass and ends the search: print `*`. `dinoreader.yml` asks about `test,test-windows,suite`.
-3. [ ] With `--guard-lists`, add to the changed files every file resolved by hand in a merge of `main` between `origin/main` and the head (merges before the pass too). A merge with three parents, or of a commit not on `main`, prints `*`.
-4. [ ] Tests: the real runs and jobs of PR #2523 give `*` for the Dino jobs at bc5d37a78; a conflict resolved to the branch's own version is listed, before and after the pass; a clean merge adds nothing; a cancelled run gives `*`; a call without `--guard-lists` answers as before in each case.
+1. [x] A probe first: run `git merge-tree --write-tree --name-only --no-messages -z` on the parents of 9e2fe78df in a pull request job on `ubuntu-latest`, and write the git version and the result here.
+   Result (run 51835797863, job `select`, read from its annotations; the probe step is removed again): `git version 2.56.1`; exit code `1` (a conflict); result `2395c4444b2cd31a034b4f3a506fea8b54588e57 .claude/test-map.json ` (tree id, then the one conflicted file, NULs turned into spaces).
+2. [x] With `--guard-lists`, a run in which the job was cancelled, or listed as skipped while the run itself did not end well, is no pass and ends the search: print `*`. `dinoreader.yml` asks about `test,test-windows,suite`.
+3. [x] With `--guard-lists`, add to the changed files every file resolved by hand in a merge of `main` between `origin/main` and the head (merges before the pass too). A merge with three parents, or of a commit not on `main`, prints `*`.
+4. [x] Tests: the real runs and jobs of PR #2523 give `*` for the Dino jobs at bc5d37a78; a conflict resolved to the branch's own version is listed, before and after the pass; a clean merge adds nothing; a cancelled run gives `*`; a call without `--guard-lists` answers as before in each case.
 
 **Rule to lift (index pass):** `.github/CLAUDE.md`, the Slice 734 C line: a cancelled run is no pass, and files resolved by hand in a merge of `main` count as changed, for the calls with `--guard-lists`.
 
