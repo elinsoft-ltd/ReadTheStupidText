@@ -95,25 +95,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Histórias em</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} está sempre ativado. Escolha até mais 2 idiomas se vocês são bilíngues e querem ler as histórias em idiomas diferentes.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Ouça o Dino ler</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Cada personagem tem a sua própria voz, e o Dino lê com emoção.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Pular esta etapa</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Seja a voz de um personagem</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Grave as falas de {0} nesta página e depois ouça a página com **você** como {0}. Você pode pular esta etapa.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Sua voz fica neste celular</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Sua voz fica neste tablet</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Sua voz fica neste computador</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Ela nunca é enviada, nem para nós nem para a nuvem. Este teste é apagado quando a configuração termina.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>O Dino vai pedir o microfone.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Gravar as falas de {0}</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>O Dino precisa do microfone para gravar. Você pode permitir nos Ajustes.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Abrir Ajustes</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Continuar sem gravar</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Falas de {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>É você!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Este é {0} com a sua voz. Foi só um teste, por isso é apagado quando a configuração termina. Depois você pode gravar qualquer personagem pelo menu ••• de um livro.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · sua voz</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Ouvir de novo</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Começar a ler</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Pular</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Leia a fala de {0}</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Sua voz fica só neste celular.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Sua voz fica só neste tablet.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Sua voz fica só neste iPad.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Sua voz fica só neste computador.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} de {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Modo adulto</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Idioma</value></data>

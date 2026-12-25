@@ -95,25 +95,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>おはなしの言語</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}は常にオンです。ふたつ以上の言語を使うご家族で、いろいろな言語でおはなしを読みたいときは、あと2つまでえらべます。</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>ダイノの読み聞かせを聞こう</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>どのキャラクターにも自分の声があり、ダイノは気持ちを込めて読みます。</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>このステップをスキップ</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>キャラクターの声になろう</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>このページの{0}のせりふを録音して、**あなた**が{0}を演じるページを聞いてみましょう。スキップもできます。</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>あなたの声はこのスマートフォンの中だけに残ります</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>あなたの声はこのタブレットの中だけに残ります</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>あなたの声はこのコンピューターの中だけに残ります</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>声が送信されることはありません。私たちにも、クラウドにも。この試し録りは、セットアップが終わると削除されます。</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>ダイノがマイクの許可を求めます。</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>{0}のせりふを録音</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>録音にはマイクが必要です。設定で許可できます。</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>設定を開く</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>録音せずに続ける</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}のせりふ</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>あなたの声です！</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>あなたの声の{0}です。これは試し録りなので、セットアップが終わると削除されます。キャラクターの録音は、あとで本の「•••」メニューからいつでもできます。</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · あなたの声</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>もう一度再生</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>読み始める</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>とばす</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>{0}のせりふを読もう</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>あなたの声はこのスマートフォンの中だけに残ります。</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>あなたの声はこのタブレットの中だけに残ります。</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>あなたの声はこのiPadの中だけに残ります。</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>あなたの声はこのコンピューターの中だけに残ります。</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>保護者モード</value></data>
   <data name="Language_Title" xml:space="preserve"><value>言語</value></data>

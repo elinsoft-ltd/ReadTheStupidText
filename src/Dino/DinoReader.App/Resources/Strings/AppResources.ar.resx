@@ -95,25 +95,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>لغات القصص</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} مفعّلة دائمًا. اختر حتى لغتين إضافيتين إذا كنت تتحدث أكثر من لغة وتريد قراءة القصص بلغات مختلفة.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>استمع إلى قراءة داينو</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>لكل شخصية صوتها الخاص، ويقرأ داينو بإحساس.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>تخطَّ هذه الخطوة</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>كن صوت إحدى الشخصيات</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>سجّل جمل {0} في هذه الصفحة، ثم استمع إلى الصفحة وقد صار **صوتك** هو صوت {0}. يمكنك تخطي هذه الخطوة.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>يبقى صوتك على هذا الهاتف</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>يبقى صوتك على هذا الجهاز اللوحي</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>يبقى صوتك على هذا الحاسوب</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>لا يُرفع أبدًا، لا إلينا ولا إلى السحابة. تُحذف هذه التجربة عند انتهاء الإعداد.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>سيطلب داينو إذن الميكروفون.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>سجّل جمل {0}</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>يحتاج داينو إلى الميكروفون ليسجّل. يمكنك السماح به من الإعدادات.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>افتح الإعدادات</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>المتابعة بدون تسجيل</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>جمل {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>هذا أنت!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>هذا صوتك في دور {0}. كانت مجرد تجربة، لذلك تُحذف عند انتهاء الإعداد. يمكنك تسجيل أي شخصية لاحقًا من قائمة ••• في الكتاب.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · بصوتك</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>شغّل مرة أخرى</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>ابدأ القراءة</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>تخطَّ</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>اقرأ جملة {0}</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>يبقى صوتك على هذا الهاتف فقط.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>يبقى صوتك على هذا الجهاز اللوحي فقط.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>يبقى صوتك على هذا الـ iPad فقط.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>يبقى صوتك على هذا الحاسوب فقط.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} من {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>وضع البالغين</value></data>
   <data name="Language_Title" xml:space="preserve"><value>اللغة</value></data>

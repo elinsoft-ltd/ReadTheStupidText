@@ -1,9 +1,9 @@
 # order: first in the Dino list (Invoke-DesktopTest.ps1 $Apps), so it has no `# after:` header; dino-onboarding declares `# after: dino-onboarding-keys`. On a guest whose first run is already done it returns at once ("first run already done").
-# The Windows keys of the first run (Slice 701 part A, boards win_O1 and win_O2). It runs FIRST in the Dino list (before dino-launch) because it needs the fresh app.
-# Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the shelf is empty, so the listen and
-# voice steps are passed over and setup ends in the Store, unlocked (the rail's lock row reads unlocked). Slice 701 took the books step out; the listen and voice keys have no VM check until setup can hand over a book (Slice 701 part B).
-# Keys are real key events (keybd_event) sent to the focused window; each is proved by what the page shows.
-# Screenshots go to <results>\onboarding-wn1.png (the language page), onboarding-wn2.png (the story languages) and onboarding-store.png (the Store setup ends in). The check leaves the app in the unlocked Store: dino-onboarding.ps1 goes on from there.
+# The Windows keys of the first run (Slice 701 parts A and B). It runs FIRST in the Dino list (before dino-launch) because it needs the fresh app.
+# Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the listen step, from the page inside the
+# app: Space presses the focused flag, Enter is Continue -> the voice step: Enter is Record; a refused microphone, Stop or Skip ends it -> the shelf is empty, so setup ends in the Store, unlocked (the rail's lock row reads unlocked).
+# Keys are real key events (keybd_event) sent to the focused window; each is proved by what the page shows, or by the app's "Dino keyboard: ... used" line in window-trace.log.
+# Screenshots go to <results>\onboarding-wn1.png (the language page), -wn2.png (the story languages), -wn3.png (listen), -wn4.png (voice) and onboarding-store.png (the Store setup ends in). The check leaves the app in the unlocked Store: dino-onboarding.ps1 goes on from there.
 # The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
@@ -84,9 +84,75 @@ function Test-StoryLanguagesKeys {
     Press-Key $VkEnter
 }
 
+function Assert-KeyUsed {
+    # Presses a key and waits for the app's own trace line that says it acted on it.
+    param($Package, [byte] $Vk, [string] $KeyName)
+    $pattern = "Dino keyboard: $KeyName used"
+    $before = @(Get-TraceLines $Package | Where-Object { $_ -match $pattern }).Count
+    Focus-DinoWindow
+    Press-Key $Vk
+    Wait-Until { @(Get-TraceLines $Package | Where-Object { $_ -match $pattern }).Count -gt $before } 10 "FAIL window-trace.log has no new line '$pattern'" | Out-Null
+}
+
+function Test-ListenKeys {
+    # Slice 701 part B: the page inside the app shows on an empty shelf. Space on the focused Swedish flag reads the page in Swedish (the flag then reads "..., selected"), Esc does nothing, Enter is Continue, live from the start.
+    # The VM has no sound device, so the read itself is not proved here (the phone flows prove it).
+    param($Package)
+    Wait-Until { Find-UiaById (Get-DinoWindow) 'OnboardingContinue' } 60 'FAIL Enter on the story languages did not open the listen step (no OnboardingContinue)' | Out-Null
+    Assert-StepBar 3
+    Wait-Until { Find-UiaExact (Get-DinoWindow) 'Hear Dino read' } 20 'FAIL the listen step has no heading "Hear Dino read"' | Out-Null
+    $flag = Wait-Until { Find-UiaById (Get-DinoWindow) 'OnboardingLanguage-sv' } 20 'FAIL the listen step has no Swedish flag (two story languages are on)'
+    if ($flag.Current.Name -match ', selected$') { throw "FAIL the Swedish flag is selected before it was pressed ('$($flag.Current.Name)')" }
+    Start-Sleep -Seconds 1   # fixed-wait: the picture loads in after the page shows
+    Save-Shot 'onboarding-wn3.png'
+    Focus-DinoWindow
+    $flag.SetFocus()
+    Start-Sleep -Milliseconds 300
+    Press-Key $VkSpace
+    Wait-Until { (Find-UiaById (Get-DinoWindow) 'OnboardingLanguage-sv').Current.Name -match ', selected$' } 10 'FAIL Space on the focused Swedish flag did not switch the page to Swedish' | Out-Null
+    Focus-DinoWindow
+    Press-Key $VkEscape
+    Start-Sleep -Milliseconds $NoEffectWaitMs
+    if (-not (Find-UiaById (Get-DinoWindow) 'OnboardingContinue')) { throw 'FAIL Esc left the listen step (setup never goes back)' }
+    Focus-DinoWindow
+    Press-Key $VkEnter
+    Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord' } 30 'FAIL Enter on the listen step did not open the voice step' | Out-Null
+    $script:Notes.Add('Space on the Swedish flag switched the page')
+}
+
+function Test-VoiceKeys {
+    # Slice 701 part B: Esc does nothing and Enter is Record. Windows may ask for the microphone: the prompt is denied, and a refused microphone goes on by itself. With consent already given Enter is Stop, which goes on too.
+    # A recorder that cannot start (no microphone in the VM) shows its message and stays; Skip then ends the step. The pass message names the route taken.
+    param($Package)
+    Assert-StepBar 4
+    $heading = 'Read Pip' + [char]0x2019 + 's line'
+    Wait-Until { Find-UiaExact (Get-DinoWindow) $heading } 20 'FAIL the voice step has no heading that names Pip' | Out-Null
+    Start-Sleep -Seconds 1   # fixed-wait: the picture loads in after the page shows
+    Save-Shot 'onboarding-wn4.png'
+    Focus-DinoWindow
+    Press-Key $VkEscape
+    Start-Sleep -Milliseconds $NoEffectWaitMs
+    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord')) { throw 'FAIL Esc left the voice step (setup never goes back)' }
+    Assert-KeyUsed $Package $VkEnter 'Enter'
+    $recording = { $r = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord'; $r -and $r.Current.Name -eq 'Stop' }
+    $script:Notes.Add((Answer-MicConsentPrompt -AppProcessId (Get-DinoWindow).Current.ProcessId -Choice Deny -NoPromptNeeded $recording))
+    if (& $recording) {
+        Assert-KeyUsed $Package $VkEnter 'Enter'
+        $script:Notes.Add('Enter recorded and Enter stopped')
+    }
+    try { Wait-Until { -not (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord') } 10 'the voice step to end by itself' | Out-Null } catch { $null = $_ }
+    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord')) { $script:Notes.Add('the voice step ended by itself'); return }
+    $ok = Find-UiaByName -Root (Get-DinoWindow) -Name 'OK'
+    if (-not $ok) { throw 'FAIL after Enter on Record the voice step neither ended nor said that the recording did not work' }
+    Invoke-Uia $ok
+    Start-Sleep -Milliseconds 800   # fixed-wait: the message closes
+    Invoke-Uia (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'OnboardingSkipStep' } 10 'FAIL the voice step has no Skip')
+    $script:Notes.Add('the recorder could not start here: its message, then Skip')
+}
+
 function Test-SetupEndsInStore {
     # The Store's "All books" button may lie below the fold: it only has to be there. The rail's lock row says the corner is unlocked (the Windows Store tab hides the countdown chip).
-    Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 60 'FAIL Enter on the story languages did not end setup in the Store (no All books button)' | Out-Null
+    Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 60 'FAIL the voice step did not end setup in the Store (no All books button)' | Out-Null
     Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL the Store after setup is locked (the lock does not read unlocked)' | Out-Null
     Save-Shot 'onboarding-store.png'
 }
@@ -106,8 +172,10 @@ Invoke-Check -ResultFile $ResultFile -Body {
     try {
         Test-LanguagePage
         Test-StoryLanguagesKeys
+        Test-ListenKeys $pkg
+        Test-VoiceKeys $pkg
         Test-SetupEndsInStore
-        'language: a press on English moved on; story languages: Space, Esc did nothing, Enter continued; the empty shelf ended setup in the unlocked Store; screenshots onboarding-wn1/wn2/store.png; ' + ($script:Notes -join '; ')
+        'language: a press on English moved on; story languages: Space, Esc did nothing, Enter continued; listen: Space on the Swedish flag, Esc did nothing, Enter continued; voice: Esc did nothing, Enter is Record; the empty shelf ended setup in the unlocked Store; screenshots onboarding-wn1/wn2/wn3/wn4/store.png; ' + ($script:Notes -join '; ')
     } catch {
         $tail = (Get-TraceLines $pkg | Select-Object -Last 25) -join ' | '
         throw "$($_.Exception.Message) -- window-trace.log tail: $tail"

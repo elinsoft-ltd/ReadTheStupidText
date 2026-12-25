@@ -95,26 +95,13 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>Stap {0} van {1}</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Verhalen in</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} staat altijd aan. Kies er nog maximaal 2 als jullie tweetalig zijn en de verhalen in verschillende talen willen lezen.</value></data>
-  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Luister naar Dino</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Elk personage heeft een eigen stem, en Dino leest met gevoel voor.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Sla deze stap over</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Wees de stem van een personage</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Neem de regels van {0} op deze pagina op en hoor dan de pagina met **jou** als {0}. Je kunt dit overslaan.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Je stem blijft op deze telefoon</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Je stem blijft op deze tablet</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Je stem blijft op deze computer</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Hij wordt nooit geüpload, niet naar ons en niet naar de cloud. Deze proef wordt gewist als de installatie klaar is.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino vraagt om de microfoon.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Neem de regels van {0} op</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino heeft de microfoon nodig om op te nemen. Je kunt hem toestaan in Instellingen.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Instellingen openen</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Doorgaan zonder opnemen</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Regels van {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Dat ben jij!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Dat is {0} met jouw stem. Dit was maar een proef, dus hij wordt gewist als de installatie klaar is. Later kun je elk personage opnemen via het •••-menu van een boek.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · jouw stem</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Nog een keer afspelen</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Begin met lezen</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hoor Dino voorlezen</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Overslaan</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Lees de zin van {0}</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Je stem blijft alleen op deze telefoon.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Je stem blijft alleen op deze tablet.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Je stem blijft alleen op deze iPad.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Je stem blijft alleen op deze computer.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} van {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Volwassenenmodus</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Taal</value></data>

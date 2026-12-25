@@ -195,6 +195,52 @@ public class PictureTextBookTests
         Assert.Equal(10 + 3 * 41, PictureTextBook.UprightCardHeight(490, 8, lines, 31.5, 10), 3);
     }
 
+    // Slice 740: the sideways and stacked cards take the rest of the page and show whole lines only.
+    [Theory]
+    [InlineData(300, 9)]
+    [InlineData(333, 10)]
+    [InlineData(1000, 12)]
+    public void WholeLinesHeight_IsPaddingPlusWholeLinesThatFit(double available, int expectedLines)
+    {
+        TextLines lines = Uniform(12);
+
+        double height = PictureTextBook.WholeLinesHeight(available, lines, 31.5, 14);
+
+        Assert.Equal(14 + Math.Min(expectedLines, 12) * 31.5, height, 3);
+        Assert.True(height <= available + 0.01);
+    }
+
+    // Finding 7: the card's padding stays on the Border, so the scrolling area has no padding of its own and is a whole number of lines; a text that fits is not taller than itself.
+    [Fact]
+    public void WholeLinesHeight_WithoutPaddingIsWholeLinesOnly()
+    {
+        Assert.Equal(9 * 31.5, PictureTextBook.WholeLinesHeight(300, Uniform(12), 31.5, 0), 3);
+    }
+
+    [Fact]
+    public void WholeLinesHeight_ShortTextIsAsTallAsItsLines()
+    {
+        Assert.Equal(3 * 31.5, PictureTextBook.WholeLinesHeight(300, Uniform(3), 31.5, 0), 3);
+    }
+
+    [Fact]
+    public void WholeLinesHeight_AtLeastOneLine()
+    {
+        Assert.Equal(14 + 31.5, PictureTextBook.WholeLinesHeight(20, Uniform(5), 31.5, 14), 3);
+    }
+
+    [Fact]
+    public void WholeLinesHeight_UnmeasuredUsesTheEstimatedPitch()
+    {
+        Assert.Equal(14 + 9 * 31.5, PictureTextBook.WholeLinesHeight(300, null, 31.5, 14), 3);
+    }
+
+    [Fact]
+    public void WholeLinesHeight_TallLinesHoldFewer()
+    {
+        Assert.Equal(14 + 6 * 41, PictureTextBook.WholeLinesHeight(300, Uniform(12, 41), 31.5, 14), 3);
+    }
+
     // Lines as a platform lays them out: a 21 pt font at 1.5 gives 31.5 dp lines; a line with a fallback-font glyph (CJK, Farsi) is taller.
     private static TextLines Uniform(int count, double pitch = 31.5, int width = 20) =>
         new(Enumerable.Range(0, count).Select(i => i * pitch).ToList(), Enumerable.Range(1, count).Select(i => i * pitch).ToList(),

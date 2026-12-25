@@ -1,19 +1,19 @@
-# Slice 561 item 4 (batch 9): iOS "Skip this step" on the voice intro ends the first run on the locked shelf (Slice 418 decision 2; lines 1131/1134/1110 stay open, see LIMIT). Mirror: onboarding-skip.yaml, without the recording page (the simulator has no microphone, so the "record one line, then skip" half is not ported).
-# NEEDS AN UNFINISHED FIRST RUN: it runs on a fresh simulator or AFTER ios-onboarding-phone.yaml in the same batch (that one leaves the first run mid-way and the app resumes at the saved step); it never clears the app itself (no clearState on iOS). Started on a finished first run it fails at the first wait for a setup heading, after its full 300 s timeout (the cold start is the only long part), on purpose. Walks on until the voice intro is up, taps Skip this step and expects the locked shelf.
-# Slice 701: the pages are told by their headings; the launch puts The Three Little Pigs on the shelf (hook import-test-book), since the books step is gone and the listen and voice steps need a book.
-# LIMIT: a green run proves only that the voice intro shows the Skip link, that tapping it lands on a shelf with the grown-up lock (GalleryLock) and no unlock chip or cover menu, and no "That's you" card. It does NOT prove the recording try is deleted (the `[Onboarding] route voice done tried=False` marker is dropped by the iOS job), nor the recording-page link, nor that the saved step is cleared: ios-skip-first-run-persists.yaml covers a later launch.
+# Slice 561 item 4 (batch 9): iOS Skip on the voice step ends the first run on the locked shelf (Slice 418 decision 2, Slice 701 part B; lines 1131/1134/1110 stay open, see LIMIT). Mirror: onboarding-skip.yaml, without the recording (the simulator has no microphone, so the "record, then skip" half is not ported).
+# NEEDS AN UNFINISHED FIRST RUN: it runs on a fresh simulator or AFTER ios-onboarding-phone.yaml in the same batch (that one leaves the first run mid-way and the app resumes at the saved step); it never clears the app itself (no clearState on iOS). Started on a finished first run it fails at the first wait for a setup heading, after its full 300 s timeout (the cold start is the only long part), on purpose. Walks on until the voice step is up, taps Skip and expects the locked shelf.
+# Slice 701: the pages are told by their headings; the listen and voice steps use the page inside the app. The launch puts The Three Little Pigs on the shelf (hook import-test-book), since setup ends in the Store on an empty shelf.
+# LIMIT: a green run proves only that the voice step shows Skip, and that tapping it lands on a shelf with the grown-up lock (GalleryLock) and no unlock chip or cover menu. It does NOT prove a recording is deleted (the `[Onboarding] route voice done tried=False` marker is dropped by the iOS job), nor that the saved step is cleared: ios-skip-first-run-persists.yaml covers a later launch.
 # iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id.
 # expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: [Onboarding] route voice done tried=False
 appId: uk.sirous.dinoreader.dbg
-name: iOS first run, Skip this step on the voice intro ends on the locked shelf
+name: iOS first run, Skip on the voice step ends on the locked shelf
 ---
 - launchApp:
     arguments:
       cmd: import-test-book
       id: three-little-pigs
 - extendedWaitUntil:
-    visible: "Choose your language|Stories in|Listen to Dino read|Be the voice of a character"
+    visible: "Choose your language|Stories in|Hear Dino read|Read Pip’s line"
     timeout: 300000
 # Walk the pages still ahead (a resumed first run can sit on any of them).
 - runFlow:
@@ -24,7 +24,7 @@ name: iOS first run, Skip this step on the voice intro ends on the locked shelf
           text: "English"
           waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Stories in|Listen to Dino read|Be the voice of a character"
+    visible: "Stories in|Hear Dino read|Read Pip’s line"
     timeout: 60000
 - runFlow:
     when:
@@ -34,33 +34,28 @@ name: iOS first run, Skip this step on the voice intro ends on the locked shelf
           id: OnboardingLanguagesContinue
           waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Listen to Dino read|Be the voice of a character"
+    visible: "Hear Dino read|Read Pip’s line"
     timeout: 120000
-- repeat:
-    times: 45
-    while:
-      notVisible: "Be the voice of a character"
+- runFlow:
+    when:
+      visible: "Hear Dino read"
     commands:
       - tapOn:
           id: OnboardingContinue
-          optional: true
-          waitToSettleTimeoutMs: 1500
+          waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: "Be the voice of a character"
+    visible: "Read Pip’s line"
     timeout: 15000
-- assertVisible: ".*You can skip this."
 - assertVisible:
     id: OnboardingSkipStep
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
-# Straight on the locked shelf, no card, no "That's you". GalleryTitle first (the iOS flows wait on it, not StoryTile).
+# Straight on the locked shelf, no card. GalleryTitle first (the iOS flows wait on it, not StoryTile).
 - extendedWaitUntil:
     visible:
       id: GalleryTitle
     timeout: 60000
-- assertNotVisible:
-    id: OnboardingHearYourself
 - assertVisible:
     id: GalleryLock
 - assertNotVisible:

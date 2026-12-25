@@ -96,25 +96,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Tarinoiden kielet</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} on aina käytössä. Valitse enintään 2 lisää, jos olette kaksikielisiä ja haluatte lukea tarinoita eri kielillä.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Kuuntele, kun Dino lukee</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Jokaisella hahmolla on oma äänensä, ja Dino lukee tunteella.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Ohita tämä vaihe</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Ole hahmon ääni</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Nauhoita hahmon {0} repliikit tältä sivulta ja kuuntele sitten sivu **omalla äänelläsi** hahmona {0}. Voit ohittaa tämän.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Äänesi pysyy tässä puhelimessa</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Äänesi pysyy tässä tabletissa</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Äänesi pysyy tässä tietokoneessa</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Sitä ei koskaan lähetetä minnekään, ei meille eikä pilveen. Tämä kokeilu poistetaan, kun käyttöönotto päättyy.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino pyytää lupaa mikrofoniin.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Nauhoita hahmon {0} repliikit</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino tarvitsee mikrofonia nauhoittamiseen. Voit sallia sen asetuksissa.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Avaa asetukset</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Jatka ilman nauhoitusta</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Hahmon {0} repliikit</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Se olet sinä!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Tämä on {0} sinun äänelläsi. Tämä oli vain kokeilu, joten se poistetaan, kun käyttöönotto päättyy. Voit nauhoittaa minkä tahansa hahmon myöhemmin kirjan •••-valikosta.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · sinun äänesi</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Toista uudelleen</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Aloita lukeminen</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Ohita</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Lue hahmon {0} repliikki</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Äänesi pysyy vain tässä puhelimessa.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Äänesi pysyy vain tässä tabletissa.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Äänesi pysyy vain tässä iPadissa.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Äänesi pysyy vain tässä tietokoneessa.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0}/{1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Aikuisten tila</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Kieli</value></data>

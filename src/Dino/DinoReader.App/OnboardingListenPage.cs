@@ -2,325 +2,160 @@ using System.Diagnostics;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
-using Sirous.Reading.Application.Reading;
-using Sirous.Reading.Mobile.Shared.Crashes;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Usage;
 using Sirous.Reading.Mobile.Shared.Waiting;
-using Path = Microsoft.Maui.Controls.Shapes.Path;
+using UsageEventName = DinoReader.Core.UsageEventName;
 
 namespace DinoReader;
 
-/// <summary>Which of the two pages the onboarding plays on the reading page (Slice 362): step 4, Dino reads in every voice; step 5's last screen, the same page with the grown-up's own clips.</summary>
-internal enum OnboardingListenKind
-{
-	Listen,
-	HearYourself,
-}
-
-/// <summary>What the reading page is told to play in onboarding: the demo page of a free book, the book as it is on the shelf now (with the try's clips for <see cref="OnboardingListenKind.HearYourself"/>), and which screen it is.</summary>
-internal sealed record OnboardingListenPlan(OnboardingDemoPage Demo, Story Story, OnboardingListenKind Kind);
-
-/// <summary>A small stroked glyph on the 24-unit grid of the mock's icons: the sound wave of the speaker chip and the replay arrow, which <see cref="IconKind"/> has no glyph for (Slice 362).</summary>
-internal sealed class OnboardingGlyph : ContentView
-{
-	private const double GridUnits = 24;
-	private const string SoundWave = "M4 10v4 M8 7v10 M12 4v16 M16 7v10 M20 10v4";
-	private const string Replay = "M3 12a9 9 0 1 0 3-6.7 M3 4v4.5h4.5";
-	private static readonly PathGeometryConverter Converter = new();
-
-	public enum Kind
-	{
-		SoundWave,
-		Replay,
-	}
-
-	public OnboardingGlyph(Kind kind, Color colour, double size, double stroke = 2.4)
-	{
-		InputTransparent = true;
-		WidthRequest = size;
-		HeightRequest = size;
-		VerticalOptions = LayoutOptions.Center;
-		HorizontalOptions = LayoutOptions.Center;
-		Content = new Grid
-		{
-			WidthRequest = GridUnits, HeightRequest = GridUnits, Scale = size / GridUnits, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
-			Children =
-			{
-				new Path
-				{
-					Data = (Geometry)Converter.ConvertFromInvariantString(kind == Kind.SoundWave ? SoundWave : Replay)!,
-					Stroke = new SolidColorBrush(colour), StrokeThickness = stroke, StrokeLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Aspect = Stretch.None,
-				},
-			},
-		};
-	}
-}
-
 /// <summary>
-/// The language chip of the listen step (mock NO4, NO7; Slice 418): the reading page's round flag pill of the one language the page plays in (46 high, the flag 34 in a white ring). The second-language bar, its bubble and its pulse are gone.
+/// The first run's own page of The Three Little Pigs (Slice 701 part B): the one book page that ships in the app (<c>Resources/Raw/onboarding-sample</c>), so the listen and voice steps need no internet and no book on the shelf.
+/// The files are copied to the cache once per process, as the reading page's clip cache does, since the player and the picture want a real path.
 /// </summary>
-internal sealed class OnboardingLanguageBar : Border
+internal static class OnboardingSampleFiles
 {
-	private const string PillFill = "#F0E8D8";
-	private const double LoneFlagSize = 34;
-	private const double LoneHeight = 46;
+	private static readonly SemaphoreSlim Gate = new(1, 1);
+	private static readonly HashSet<string> Copied = new(StringComparer.Ordinal);
+	private static OnboardingSample? _sample;
 
-	public OnboardingLanguageBar(string code)
+	private static string Folder => System.IO.Path.Combine(FileSystem.CacheDirectory, "onboarding-sample-" + AppInfo.VersionString);
+
+	public static async Task<OnboardingSample> LoadAsync()
 	{
-		StrokeThickness = 0;
-		BackgroundColor = Color.FromArgb(PillFill);
-		StrokeShape = new RoundRectangle { CornerRadius = 16 };
-		VerticalOptions = LayoutOptions.Center;
-		FlowDirection = FlowDirection.LeftToRight;
-		Padding = new Thickness(6, 0, 10, 0);
-		HeightRequest = LoneHeight;
-		Content = new FlagRing(code, LoneFlagSize, 2, Colors.White);
-		SemanticProperties.SetDescription(this, LanguageNames.NativeName(code));
-	}
-}
-
-/// <summary>
-/// The chrome the reading page wears in onboarding (Slice 362, mock N4a-N4d, N7, WN4): the step bar, the heading and line, the language bar, the book's title, the page itself in the middle, and the foot (replay, Continue; on "That's you" also
-/// Play again). Stacked under 600 wide; from 600 two panes, the words left on the washed pane and the page and every button right. It only draws and reports taps: <see cref="ReadingPage"/> decides what each one does.
-/// </summary>
-internal sealed class OnboardingListenChrome : Grid
-{
-	private const string WashFill = "#FFE9C7";
-	private const string OutlineStroke = "#d9d2c4";
-	private const string PlayAgainInk = "#3a3450";
-	private const double ReplaySize = 60;
-	private const double WideReplaySize = 56;
-	private const double LiveOpacity = 1;
-	private const double DimOpacity = 0.45;
-
-	private readonly OnboardingListenKind _kind;
-	private readonly Border _wash = new() { StrokeThickness = 0, BackgroundColor = Color.FromArgb(WashFill), IsVisible = false };
-	private readonly VerticalStackLayout _head = new() { Spacing = 8 };
-	private readonly Label _title = new() { FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.Ui, LineHeight = 1.2 };
-	private readonly Label _body = new() { TextColor = DinoTokens.Get(DinoTokens.Body), FontFamily = DinoFonts.Ui, LineHeight = 1.4 };
-	private readonly Label _bookTitle = new() { FontAttributes = FontAttributes.Bold, LineHeight = 1.4, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
-	private readonly Grid _topBar = new() { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)], RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)] };
-	private readonly OnboardingLanguageBar _bar;
-	private readonly Grid _foot = new() { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 14 };
-	private readonly Border _replay;
-	private readonly Border? _playAgain;
-	private readonly VerticalStackLayout _footRight = new() { Spacing = 8, VerticalOptions = LayoutOptions.Center };
-	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingContinue" };
-	private readonly Border _stageHost = new() { StrokeThickness = 0, BackgroundColor = Colors.Transparent };
-	private bool _live;
-	private bool _wide;
-
-	public OnboardingListenChrome(OnboardingListenPlan plan, string language, View stage)
-	{
-		_kind = plan.Kind;
-		BackgroundColor = DinoTokens.Get(DinoTokens.Cream);
-		AutomationId = plan.Kind == OnboardingListenKind.Listen ? "OnboardingListen" : "OnboardingHearYourself";
-		_bar = new OnboardingLanguageBar(language);
-		_replay = BuildReplay();
-		_playAgain = plan.Kind == OnboardingListenKind.HearYourself ? BuildPlayAgain() : null;
-		SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
-		_head.Children.Add(new OnboardingStepBar(plan.Kind == OnboardingListenKind.Listen ? OnboardingStep.Listen : OnboardingStep.Voice));
-		_head.Children.Add(_title);
-		_head.Children.Add(_body);
-		_topBar.Add(_bookTitle);
-		_topBar.Add(_bar);
-		BuildFoot();
-		_stageHost.Content = stage;
-		UiUsage.Press(_continue, UiControls.Continue, () =>
+		if (_sample is null)
 		{
-			if (_live)
+			using var reader = new StreamReader(await FileSystem.OpenAppPackageFileAsync(OnboardingDemo.SampleAsset));
+			_sample = OnboardingSample.Parse(await reader.ReadToEndAsync());
+		}
+
+		return _sample;
+	}
+
+	public static Task<string> PictureAsync() => PathAsync(OnboardingDemo.PictureAsset);
+
+	public static Task<string> ClipAsync(string clip) => PathAsync(OnboardingDemo.AssetPrefix + clip);
+
+	private static async Task<string> PathAsync(string asset)
+	{
+		string path = System.IO.Path.Combine(Folder, asset);
+		await Gate.WaitAsync();
+		try
+		{
+			if (!Copied.Contains(asset) || !File.Exists(path))
 			{
-				ContinueTapped?.Invoke();
+				await CopyAsync(asset, path);
+				Copied.Add(asset);
 			}
-		});
-		Children.Add(_wash);
-		Children.Add(_head);
-		Children.Add(_topBar);
-		Children.Add(_stageHost);
-		Children.Add(_foot);
-		SetContinueLive(false);
-		HandlerChanged += (_, _) => WatchFold();
+
+			return path;
+		}
+		finally
+		{
+			Gate.Release();
+		}
 	}
 
-	public event Action? ContinueTapped;
-
-	public event Action? ReplayTapped;
-
-	/// <summary>The sizes and places for the window: stacked under 600 wide, two panes from 600.</summary>
-	public void Place(OnboardingShape shape)
+	private static async Task CopyAsync(string asset, string path)
 	{
-		_wide = shape.Split;
-		ColumnDefinitions = [];
-		RowDefinitions = [];
-		if (_wide)
+		string partial = path + ".part";
+		Directory.CreateDirectory(Folder);
+		await using (Stream from = await FileSystem.OpenAppPackageFileAsync(asset))
+		await using (FileStream to = File.Create(partial))
 		{
-			PlaceWide(shape);
-		}
-		else
-		{
-			PlaceStacked();
+			await from.CopyToAsync(to);
 		}
 
-		_title.FontSize = _wide ? 30 : 21;
-		_body.FontSize = _wide ? 15.5 : 14;
-		_body.TextColor = _wide ? Color.FromArgb("#4a4460") : DinoTokens.Get(DinoTokens.Body);
-		_bookTitle.FontSize = 20;
-		_wash.IsVisible = _wide;
-		_continue.SetSize(_wide ? 260 : double.NaN, 56);
-		_continue.HorizontalOptions = _wide ? LayoutOptions.End : LayoutOptions.Fill;
-		double replay = _wide ? WideReplaySize : ReplaySize;
-		_replay.WidthRequest = replay;
-		_replay.HeightRequest = replay;
-		_replay.StrokeShape = new RoundRectangle { CornerRadius = replay / 2 };
-		_foot.Padding = _wide ? new Thickness(32, 12, 32, 24) : new Thickness(20, 12, 20, 40);
-		PlaceTopBar();
+		File.Move(partial, path, overwrite: true);
+	}
+}
+
+/// <summary>What the listen and voice pages share: the onboarding shell with its step bar and heading, laid out as the two language steps are, no way back, and the app going to the background and coming back.</summary>
+internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
+{
+	private const double HeadGap = 12;
+
+	private readonly Label _heading;
+	private readonly string _name;
+	private OnboardingShell _shell = null!;
+	private Size _windowSize;
+	private OnboardingShape? _shape;
+
+	protected OnboardingSamplePage(string automationId, string name, string heading)
+	{
+		_name = name;
+		NavigationPage.SetHasNavigationBar(this, false);
+		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
+		BackgroundColor = DinoTokens.Get(DinoTokens.Cream);
+		AutomationId = automationId;
+		_heading = LanguageButtonGrid.Heading(heading);
+		_heading.Margin = new Thickness(0, 0, 0, HeadGap);
 	}
 
-	private void PlaceStacked()
+	/// <summary>True while the page is on screen and the app is in front.</summary>
+	protected bool InFront { get; private set; }
+
+	/// <summary>Builds the shell around the page's own picture and foot; called once, at the end of the page's constructor.</summary>
+	protected OnboardingShell Build(View picture, View foot, OnboardingStep step) => _shell = new OnboardingShell(_heading, picture, foot, stepBar: new OnboardingStepBar(step));
+
+	/// <summary>The page's own sizes for <paramref name="shape"/>.</summary>
+	protected abstract void Place(OnboardingShape shape);
+
+	/// <summary>The app went to the background, or the page is going.</summary>
+	protected abstract void OnHidden();
+
+	/// <summary>The app is in front again.</summary>
+	protected virtual void OnBackInFront()
 	{
-		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
-		_head.Padding = new Thickness(20, 6, 20, 6);
-		_head.VerticalOptions = LayoutOptions.Start;
-		Put(_head, 0, 0, 1, 1);
-		Put(_topBar, 1, 0, 1, 1);
-		Put(_stageHost, 2, 0, 1, 1);
-		Put(_foot, 3, 0, 1, 1);
-		Put(_wash, 0, 0, 1, 1);
-		_topBar.Padding = new Thickness(8, 4, 12, 0);
-		_stageHost.Margin = new Thickness(14, 6, 14, 0);
 	}
 
-	private void PlaceWide(OnboardingShape shape)
+	protected override void OnAppearing()
 	{
-		ColumnDefinitions = [new ColumnDefinition(new GridLength(shape.LeftPane)), new ColumnDefinition(GridLength.Star)];
-		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
-		_head.Padding = new Thickness(32, 28);
-		_head.VerticalOptions = LayoutOptions.Center;
-		Put(_wash, 0, 0, 3, 1);
-		Put(_head, 0, 0, 3, 1);
-		Put(_topBar, 0, 1, 1, 1);
-		Put(_stageHost, 1, 1, 1, 1);
-		Put(_foot, 2, 1, 1, 1);
-		_topBar.Padding = new Thickness(32, 20, 32, 0);
-		_stageHost.Margin = new Thickness(32, 12, 32, 0);
-	}
-
-	// Stacked, the bar is on its own row with the book title under it; two panes, one row: the title at the start, the bar at the end.
-	private void PlaceTopBar()
-	{
-		Grid.SetRow(_bar, 0);
-		Grid.SetColumn(_bar, 1);
-		Grid.SetRow(_bookTitle, _wide ? 0 : 1);
-		Grid.SetColumn(_bookTitle, 0);
-		Grid.SetColumnSpan(_bookTitle, _wide ? 1 : 2);
-		_bookTitle.Padding = _wide ? new Thickness(0) : new Thickness(8, 4, 0, 0);
-	}
-
-	private static void Put(BindableObject view, int row, int column, int rowSpan, int columnSpan)
-	{
-		SetRow(view, row);
-		SetColumn(view, column);
-		SetRowSpan(view, rowSpan);
-		SetColumnSpan(view, columnSpan);
-	}
-
-	private Border BuildReplay()
-	{
-		var replay = new Border
+		base.OnAppearing();
+		InFront = true;
+		FoldState.Changed -= OnFoldChanged; // -= first: a second OnAppearing never leaves a duplicate
+		FoldState.Changed += OnFoldChanged;
+		if (Window is { } window)
 		{
-			AutomationId = "OnboardingReplay", StrokeThickness = 0, BackgroundColor = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center,
-			Content = new OnboardingGlyph(OnboardingGlyph.Kind.Replay, Colors.White, 26, 2.4),
-		};
-		SemanticProperties.SetDescription(replay, AppResources.Onboarding_PlayAgain);
-		Taps.AddTap(replay, () =>
-		{
-			ReplayTapped?.Invoke();
-			return Task.CompletedTask;
-		}, UiControls.Play);
-		return replay;
-	}
-
-	private Border BuildPlayAgain()
-	{
-		var content = new HorizontalStackLayout
-		{
-			Spacing = 8, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
-			Children =
-			{
-				new OnboardingGlyph(OnboardingGlyph.Kind.Replay, Color.FromArgb(PlayAgainInk), 18, 2.2),
-				new Label { Text = AppResources.Onboarding_PlayAgain, FontSize = 14.5, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb(PlayAgainInk), VerticalOptions = LayoutOptions.Center, FontFamily = DinoFonts.Ui },
-			},
-		};
-		var button = new Border
-		{
-			AutomationId = "OnboardingPlayAgain", HeightRequest = 40, StrokeThickness = 2, Stroke = Color.FromArgb(OutlineStroke), BackgroundColor = Colors.Transparent, Padding = new Thickness(18, 0),
-			StrokeShape = new RoundRectangle { CornerRadius = 20 }, Content = content,
-		};
-		SemanticProperties.SetDescription(button, AppResources.Onboarding_PlayAgain);
-		Taps.AddTap(button, () =>
-		{
-			ReplayTapped?.Invoke();
-			return Task.CompletedTask;
-		}, UiControls.Play);
-		return button;
-	}
-
-	private void BuildFoot()
-	{
-		_footRight.Children.Add(_continue);
-		if (_playAgain is not null)
-		{
-			_footRight.Children.Insert(0, _playAgain);
+			window.Stopped -= OnWindowStopped;
+			window.Stopped += OnWindowStopped;
+			window.Resumed -= OnWindowResumed;
+			window.Resumed += OnWindowResumed;
 		}
-
-		_foot.Add(_replay, 0);
-		_foot.Add(_footRight, 1);
 	}
 
-	/// <summary>The heading and the line under it.</summary>
-	public void SetTexts(string title, string body)
+	protected override void OnDisappearing()
 	{
-		_title.Text = title;
-		_body.Text = body;
-		OwnScript.InOwnScriptAligned(_body);
-	}
-
-	/// <summary>The book's title line (translated when the book is shown in another language); it follows the language's direction.</summary>
-	public void SetBookTitle(string title, string language)
-	{
-		_bookTitle.Text = title;
-		_bookTitle.FontFamily = DinoFonts.ForText(title, DinoFonts.Ui);
-		_bookTitle.FlowDirection = DinoFonts.IsRightToLeft(language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-	}
-
-	/// <summary>Continue is dim and does nothing until the step lets it (mock: opacity .45), then live.</summary>
-	public void SetContinueLive(bool live)
-	{
-		_live = live;
-		_continue.Opacity = live ? LiveOpacity : DimOpacity;
-		_continue.InputTransparent = !live;
-		SemanticProperties.SetHint(_continue, string.Empty);
-	}
-
-	public bool ContinueLive => _live;
-
-	/// <summary>The button's words: "Continue" on the listen step, "Start reading" on "That's you" (mock NO7).</summary>
-	public void SetContinueText(string text) => _continue.Text = text;
-
-	public bool IsWide => _wide;
-
-	public OnboardingListenKind Kind => _kind;
-
-	// Review 2 #2: a fold state that arrives after the window size lays the chrome out again; watched only while the view has a handler (on screen).
-	private void WatchFold()
-	{
+		base.OnDisappearing();
 		FoldState.Changed -= OnFoldChanged;
-		if (Handler is not null)
+		if (Window is { } window)
 		{
-			FoldState.Changed += OnFoldChanged;
+			window.Stopped -= OnWindowStopped;
+			window.Resumed -= OnWindowResumed;
 		}
+
+		InFront = false;
+		OnHidden();
 	}
 
-	private void OnFoldChanged() => Dispatcher.Dispatch(() => LayOut(Width, Height));
+	private void OnWindowStopped(object? sender, EventArgs e)
+	{
+		InFront = false;
+		OnHidden();
+	}
+
+	private void OnWindowResumed(object? sender, EventArgs e)
+	{
+		InFront = true;
+		OnBackInFront();
+	}
+
+	// A fold state that arrives after the window size (or the Debug hook, at an unchanged size) lays the page out again.
+	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
+	{
+		_windowSize = default;
+		LayOut(Width, Height);
+	});
 
 	protected override void OnSizeAllocated(double width, double height)
 	{
@@ -330,233 +165,526 @@ internal sealed class OnboardingListenChrome : Grid
 
 	private void LayOut(double width, double height)
 	{
+		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0);
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
-		if (width > 0 && height > 0)
+		if (width <= 0 || height <= 0 || (width == _windowSize.Width && height == _windowSize.Height))
 		{
-			Place(OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false, FoldState.Screen, FoldState.Gutter));
+			return;
 		}
+
+		_windowSize = new Size(width, height);
+		OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
+		if (shape == _shape)
+		{
+			return;
+		}
+
+		_shape = shape;
+		_shell.PlaceLanguages(shape, fits: false);
+		_heading.FontSize = OnboardingLayout.LanguagesHeading(shape);
+		Place(shape);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] onboarding page={_name} shape={LanguageButtonGrid.NameOf(shape)}");
+#endif
 	}
+
+	protected void Log(string line)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Onboarding] {_name} {line}"); // the onboarding flows' expect-log markers (RTST-TEST tag)
+#endif
+		Debug.WriteLine($"Dino Reader onboarding {_name} {line}");
+	}
+
+	/// <summary>Slice 701: no setup page goes back (Android Back and Esc do nothing; the page is a root, so iOS has no edge swipe).</summary>
+	protected override bool OnBackButtonPressed() => true;
+
+	DinoScreen IDinoKeyTarget.Screen => DinoScreen.FirstBooks;
+
+	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key) => action == DinoKeyAction.Back || OnKey(action);
+
+	/// <summary>Windows: Enter (<see cref="DinoKeyAction.PickContinue"/>) and Space (<see cref="DinoKeyAction.PickToggle"/>); false leaves the key to the control that has the focus.</summary>
+	protected abstract bool OnKey(DinoKeyAction action);
 }
 
-/// <summary>The speaker chip on the picture (mock N4, N7): a pill with the sound-wave glyph and the speaker's name, ink for Dino's voices and coral for the grown-up's own ("Pim · your voice").</summary>
-internal sealed class SpeakerChip : Border
+/// <summary>The bundled page's picture (boards i8_O3 and i8_O5): rounded, always filled, its middle 38% down as in the boards. What the page lays over it goes in <see cref="Over"/>.</summary>
+internal sealed class OnboardingPicture : Border
 {
-	public SpeakerChip()
+	private const double Corner = 18;
+	private const string EmptyFill = "#F0E8D8";
+
+	private readonly AbsoluteLayout _frame = new() { IsClippedToBounds = true, InputTransparent = true };
+	private readonly Image _image = new() { Aspect = Aspect.Fill };
+
+	public OnboardingPicture(string path)
 	{
-		HeightRequest = 34;
 		StrokeThickness = 0;
-		Padding = new Thickness(10, 0, 12, 0);
-		StrokeShape = new RoundRectangle { CornerRadius = 17 };
-		HorizontalOptions = LayoutOptions.Start;
-		VerticalOptions = LayoutOptions.Start;
-		Margin = new Thickness(10, 10, 0, 0);
-		InputTransparent = true;
-		IsVisible = false;
-		AutomationId = "OnboardingSpeaker";
-		Shadow = new Shadow { Brush = new SolidColorBrush(DinoTokens.Get(DinoTokens.Ink)), Offset = new Point(0, 4), Radius = 12, Opacity = 0.3f };
+		StrokeShape = new RoundRectangle { CornerRadius = Corner };
+		BackgroundColor = Color.FromArgb(EmptyFill);
+		_image.Source = ImageSource.FromFile(path);
+		_frame.Children.Add(_image);
+		Over = new Grid { IsClippedToBounds = true, FlowDirection = FlowDirection.LeftToRight, Children = { _frame } };
+		Content = Over;
+		SizeChanged += (_, _) => Dispatcher.Dispatch(CoverFrame); // after the layout pass that gave the picture its size
 	}
 
-	/// <summary>Shows <paramref name="text"/> (null hides the chip); <paramref name="yourVoice"/> makes it coral.</summary>
-	public void Show(string? text, bool yourVoice)
-	{
-		IsVisible = text is not null;
-		if (text is null)
-		{
-			return;
-		}
+	public Grid Over { get; }
 
-		BackgroundColor = DinoTokens.Get(yourVoice ? DinoTokens.Coral : DinoTokens.Ink);
-		var label = new Label { Text = text, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center, FontFamily = DinoFonts.UiMediumForText(text) };
-		Content = new HorizontalStackLayout { Spacing = 8, Children = { new OnboardingGlyph(OnboardingGlyph.Kind.SoundWave, Colors.White, 16, 2.2), label } };
-		SemanticProperties.SetDescription(this, text);
+	private void CoverFrame()
+	{
+		if (Width > 0 && Height > 0)
+		{
+			(double x, double y, double width, double height) = OnboardingDemo.Cover(Width, Height);
+			AbsoluteLayout.SetLayoutBounds(_image, new Rect(x, y, width, height));
+		}
 	}
 }
 
-public partial class ReadingPage
+/// <summary>
+/// The language switch on the listen step's picture (Slice 701 B3, board i8_O3): one flag button per story language, the one being read filled brand blue. Two languages stand side by side as in the board; three stand under each other, so they never cover the speaker's name.
+/// </summary>
+internal sealed class OnboardingLanguageSwitch : StackLayout
 {
-	private OnboardingListenChrome? _onboarding;
-	private OnboardingListenPlan? _plan;
-	private bool _demoEnded; // Slice 418: the page was read to its end (or had nothing to play): Continue wakes
-	private (int First, int Last)? _demoRange;
-	private RecordBook? _demoBook;
-	private Func<Task>? _demoContinued;
-	private readonly SpeakerChip _chip = new();
-	private string _demoLanguage = UiLanguage.English;
-	private readonly BusyGuard _demoBusy = new();
+	private const double ButtonHeight = 44;
+	private const double ButtonGap = 6;
+	private const double Corner = 14;
+	private const double SidePadding = 12;
+	private const double InnerGap = 8;
+	private const double FlagSize = 24;
+	private const double FlagRingThickness = 1.5;
+	private const double NameSize = 15;
+	private const double Line = 2;
+	private const double EdgeDepth = 3;
+	private const int MostInARow = 2;
+	private const string LineColour = "#e6dcc8";
+	private static readonly Color FlagRingColour = Color.FromRgba(43 / 255.0, 37 / 255.0, 64 / 255.0, 0.12);
 
-	/// <summary>
-	/// Slice 362 (mock WN4, Slice 418 mock NO4 and NO7): the page plays one set page of its book in onboarding. It is shown in the picture view, plays by itself once in the family's first story language, wears the onboarding chrome (step bar, language chip, replay,
-	/// Continue) instead of its own back button, view switch and player row, and stops at the end of the demo page. Swipes, taps on a sentence and the back button do nothing. <paramref name="continued"/> runs when the grown-up taps Continue.
-	/// </summary>
-	internal void EnterOnboarding(OnboardingListenPlan plan, Func<Task> continued)
+	private readonly Action<string> _pressed;
+	private readonly List<(string Code, Border Face, Label Name, Button Hit)> _buttons = [];
+
+	public OnboardingLanguageSwitch(IReadOnlyList<string> languages, Action<string> pressed)
 	{
-		_plan = plan;
-		_demoContinued = continued;
-		ReadOrigin = ReadOrigins.Wizard; // the onboarding's reads say so, never "shelf" (the listen and "That's you" steps are the old wizard's successor; no separate onboarding value exists)
-		MarkDemoRead(); // counts no book open or finish
-		Load(plan.Story with { PreferredMode = ReadingMode.PictureAndText });
-		_demoBook = RecordSplitBook.Of(plan.Story);
-		_demoRange = OnboardingDemo.SentenceRange(_demoBook.Sentences, plan.Demo);
-		if (_demoRange is { } range && range.First < _sentences.Count)
+		_pressed = pressed;
+		Orientation = languages.Count > MostInARow ? StackOrientation.Vertical : StackOrientation.Horizontal;
+		Spacing = ButtonGap;
+		HorizontalOptions = LayoutOptions.End;
+		VerticalOptions = LayoutOptions.Start;
+		AutomationId = "OnboardingLanguageSwitch";
+		SemanticProperties.SetDescription(this, AppResources.Story_Language);
+		foreach ((string code, string name) in LanguageNames.All.Where(l => languages.Contains(l.Code)).OrderBy(l => languages.ToList().IndexOf(l.Code)))
 		{
-			_session.MoveTo(range.First);
+			Children.Add(BuildButton(code, name));
 		}
 
-		_demoLanguage = StoryLanguages.Current().All.FirstOrDefault() ?? UiLanguage.English;
-		_demoEnded = false;
-		Header.IsVisible = false;
-		Transport.IsVisible = false;
-		Dots.IsVisible = false;
-		SurfaceHost.Children.Add(_chip);
-		Content = null;
-		_onboarding = new OnboardingListenChrome(plan, _demoLanguage, Root);
-		_onboarding.ContinueTapped += () => _ = RunDemoAsync(ContinueDemoAsync);
-		_onboarding.ReplayTapped += () => _ = RunDemoAsync(ReplayDemoAsync);
-		Content = _onboarding;
-		_onboarding.SetBookTitle(plan.Story.Title, _session.ReadingLanguage);
-		SyncDemoChrome();
-		DemoLog($"enter kind={plan.Kind} page={plan.Demo.Page} language={_demoLanguage}");
-		_ = StartDemoAsync();
+		TallestHeight = Orientation == StackOrientation.Horizontal ? ButtonHeight : (_buttons.Count * (ButtonHeight + ButtonGap)) - ButtonGap;
 	}
 
-	// The first play must never throw unobserved: when it fails, Continue is opened (the page counts as heard) so the grown-up is never stuck on a step that has no Skip.
-	private async Task StartDemoAsync()
+	/// <summary>The switch's height, which the words under it leave free.</summary>
+	public double TallestHeight { get; }
+
+	private Grid BuildButton(string code, string name)
 	{
-		try
-		{
-			await PlayDemoAsync();
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: the demo could not start; the step goes on without it and the failure is logged
-			Debug.WriteLine($"Dino Reader onboarding demo could not start: {ex}");
-			_demoEnded = true;
-			SyncDemoChrome();
-		}
+		var label = new Label { Text = name, FontSize = NameSize, FontAttributes = FontAttributes.Bold, FontFamily = DinoFonts.ForText(name, DinoFonts.Ui), VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap };
+		var row = new HorizontalStackLayout { Spacing = InnerGap, Children = { new FlagRing(code, FlagSize, FlagRingThickness, FlagRingColour) { VerticalOptions = LayoutOptions.Center }, label } };
+		var face = new Border { StrokeThickness = Line, StrokeShape = new RoundRectangle { CornerRadius = Corner }, Padding = new Thickness(SidePadding - Line, 0), Content = row };
+		var hit = new Button { AutomationId = "OnboardingLanguage-" + code, Text = name, BackgroundColor = Colors.Transparent, TextColor = Colors.Transparent, BorderWidth = 0, Padding = 0, CornerRadius = (int)Corner };
+		UiUsage.Press(hit, UiControls.Language, () => _pressed(code)); // the transparent button gives the keyboard focus and one element for a screen reader, as on the language steps
+		_buttons.Add((code, face, label, hit));
+		return new Grid { HeightRequest = ButtonHeight, Children = { face, hit } };
 	}
 
-	// An async tap must never throw: a failure is logged and the page carries on.
-	private static async Task RunDemoAsync(Func<Task> action)
+	/// <summary>Fills the button of the language being read.</summary>
+	public void Show(string language)
 	{
-		try
+		foreach ((string code, Border face, Label name, Button hit) in _buttons)
 		{
-			await action();
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: a tap on the onboarding page that fails changes nothing the grown-up has done; Continue stays available
-			Debug.WriteLine($"Dino Reader onboarding page action failed: {ex}");
+			bool on = code == language;
+			face.BackgroundColor = on ? DinoTokens.Get(DinoTokens.Brand) : Colors.White;
+			face.Stroke = on ? DinoTokens.Get(DinoTokens.Brand) : Color.FromArgb(LineColour);
+			face.Shadow = on ? new Shadow { Brush = DinoTokens.Get(DinoTokens.BrandEdge), Offset = new Point(0, EdgeDepth), Radius = 0, Opacity = 1 } : null!;
+			name.TextColor = on ? Colors.White : DinoTokens.Get(DinoTokens.Ink);
+			SemanticProperties.SetDescription(hit, on ? AppResources.Format(AppResources.Store_ChipSelected, name.Text) : name.Text);
 		}
 	}
 
-	private async Task PlayDemoAsync()
+	/// <summary>Windows, Space: presses the button that has the focus; false when none has.</summary>
+	public bool PressFocused()
 	{
-		await _appeared.Task;
-		await _languageReady;
-		if (_demoRange is not { } range)
-		{
-			_demoEnded = true; // a page with no sentences has nothing to play: Continue must not wait for it
-			SyncDemoChrome();
-			return;
-		}
-
-		_follower.ResumeAt(Math.Max(0, Surface.PageOfSentence(range.First)));
-		await StartReadAtAsync(range.First);
-		DemoLog("playing");
-	}
-
-	// Runs inside OnSentenceChanged: true when the read has gone past the demo page, which it stops (the surface stays on the page).
-	private bool DemoSentenceChanged(int sentence)
-	{
-		if (_onboarding is null || _demoRange is not { } range || _demoBook is null)
+		if (_buttons.FirstOrDefault(b => b.Hit.IsFocused) is not { Hit: { } hit } focused)
 		{
 			return false;
 		}
 
-		if (sentence > range.Last || sentence < range.First)
+		UiUsage.CountThenRun(hit, UiControls.Language, () => _pressed(focused.Code));
+		return true;
+	}
+}
+
+/// <summary>
+/// Step 3 of the first run, "Hear Dino read" (Slice 701 part B, board i8_O3): the bundled page reads by itself, the sentence being read is highlighted, the tag shows who speaks and the switch reads the page again in another of the family's languages.
+/// Continue is live from the start. It is not the reading page and counts no book open or finish.
+/// </summary>
+internal sealed class OnboardingListenPage : OnboardingSamplePage
+{
+	private const double Inset = 10;
+	private const double PanelInset = 8;
+	private const double PanelCorner = 14;
+	private const double PanelHeightStep = 0.5;
+	private const double TagHeight = 30;
+	private const double TagSize = 13;
+	private const double TextSize = 17;
+	private const double TextWideSize = 21;
+	private const double ContinueTextSize = 18;
+	private const double ContinueEdge = 4;
+	private const string TagInk = "#3f3bc4";
+	private const string OtherInk = "#6f6884";
+	private const string Highlight = "#FFE27A";
+
+	private readonly OnboardingSample _sample;
+	private readonly IRecordingPlayer _player;
+	private readonly Func<Task> _continued;
+	private readonly OnboardingReadAlong _read = new();
+	private readonly BusyGuard _busy = new();
+	private readonly OnboardingPicture _picture;
+	private readonly OnboardingLanguageSwitch? _switch;
+	private readonly Label _speaker = new() { FontSize = TagSize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb(TagInk), VerticalOptions = LayoutOptions.Center };
+	private readonly Border _tag;
+	private readonly Label _text = new() { LineHeight = 1.5, FontSize = TextSize, AutomationId = "OnboardingPageText", Margin = new Thickness(SentenceMarker.Halo), VerticalOptions = LayoutOptions.Start };
+	private readonly SentenceMarkerView _marker;
+	private readonly UsageCounter _usage;
+	private readonly ScrollView _textScroll;
+	private readonly Border _panel;
+	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingContinue", TextSize = ContinueTextSize, EdgeDepth = ContinueEdge };
+	private string _language;
+	private bool _started;
+	private bool _left;
+
+	/// <summary><paramref name="languages"/> are the family's story languages, the first one read first; <paramref name="continued"/> runs once, when the grown-up presses Continue.</summary>
+	public OnboardingListenPage(OnboardingSample sample, string picturePath, IRecordingPlayer player, UsageCounter usage, IReadOnlyList<string> languages, Func<Task> continued)
+		: base("OnboardingListen", "listen", AppResources.Onboarding_ListenTitle)
+	{
+		_sample = sample;
+		_player = player;
+		_usage = usage;
+		_continued = continued;
+		_language = sample.Held(languages[0]);
+		_picture = new OnboardingPicture(picturePath);
+		_tag = BuildTag(_speaker);
+		_marker = new SentenceMarkerView(_text, Color.FromArgb(Highlight));
+		_textScroll = new ScrollView { Content = new Grid { Children = { _marker, _text } } }; // the marker lies under the words
+		_panel = BuildPanel(_textScroll);
+		_picture.Over.Children.Add(_tag);
+		_picture.Over.Children.Add(_panel);
+		if (languages.Count > 1)
 		{
-			_session.Stop(ReadStopReason.Cancelled);
-			DemoPageEnded();
-			return true;
+			_switch = new OnboardingLanguageSwitch(languages, ReadIn) { Margin = new Thickness(Inset) };
+			_picture.Over.Children.Add(_switch);
 		}
 
-		ShowSpeaker(sentence);
-		return false;
+		_picture.SizeChanged += (_, _) => Dispatcher.Dispatch(FitPanel);
+		UiUsage.Press(_continue, UiControls.Continue, () => BackgroundWork.Run(FallbackArea.Ui, ContinueAsync, FallbackReason.TapFailed));
+		Content = Build(_picture, _continue, OnboardingStep.Listen);
+		ShowLanguage();
+		ShowLine();
 	}
 
-	private void ShowSpeaker(int sentence)
+	private static Border BuildTag(Label speaker) => new()
 	{
-		if (_demoBook is null || _plan is null || sentence >= _demoBook.Sentences.Count)
+		HeightRequest = TagHeight,
+		StrokeThickness = 0,
+		StrokeShape = new RoundRectangle { CornerRadius = TagHeight / 2 },
+		Padding = new Thickness(12, 0),
+		Margin = new Thickness(Inset),
+		BackgroundColor = Colors.White.WithAlpha(0.94f),
+		HorizontalOptions = LayoutOptions.Start,
+		VerticalOptions = LayoutOptions.Start,
+		AutomationId = "OnboardingSpeaker",
+		IsVisible = false,
+		Content = speaker,
+	};
+
+	private static Border BuildPanel(View text) => new()
+	{
+		StrokeThickness = 0,
+		StrokeShape = new RoundRectangle { CornerRadius = PanelCorner },
+		Padding = new Thickness(12 - SentenceMarker.Halo, 10 - SentenceMarker.Halo), // the words keep the marker's halo of room inside
+		Margin = new Thickness(PanelInset),
+		BackgroundColor = Colors.White.WithAlpha(0.95f),
+		VerticalOptions = LayoutOptions.End,
+		Content = text,
+	};
+
+	protected override void Place(OnboardingShape shape)
+	{
+		(double width, double height) = OnboardingLayout.ContinueSize(shape);
+		_continue.SetSize(width, height);
+		_continue.HorizontalOptions = shape.Split ? LayoutOptions.End : LayoutOptions.Fill;
+		_text.FontSize = shape.Mode == OnboardingMode.Centred ? TextWideSize : TextSize;
+		Dispatcher.Dispatch(FitPanel); // after this layout pass, at the new text size
+	}
+
+	// The panel's height comes from measuring its words, never from layout (Android filled the picture up to the cap). Long words on a low picture scroll in it
+	// instead of covering the speaker's name and the switch. Nothing is set before the page is on screen, nor when the height is unchanged.
+	private void FitPanel()
+	{
+		double inner = _picture.Width - (2 * PanelInset) - _panel.Padding.HorizontalThickness;
+		if (inner <= 0 || _picture.Height <= 0)
 		{
-			_chip.Show(null, false);
 			return;
 		}
 
-		string speaker = _demoBook.Sentences[sentence].Speaker;
-		RecordSpeaker? who = _demoBook.Speakers.FirstOrDefault(s => s.Id == speaker);
-		if (speaker == RecordSplit.Storyteller || who is null)
-		{
-			_chip.Show(null, false); // the narration has no chip
-			return;
-		}
-
-		bool yours = _plan.Kind == OnboardingListenKind.HearYourself && speaker == _plan.Demo.Character;
-		_chip.Show(yours ? AppResources.Format(AppResources.Onboarding_YourVoiceChip, who.Name) : who.Name, yours);
-	}
-
-	private void DemoPageEnded()
-	{
-		_chip.Show(null, false);
-		_demoEnded = true;
-		SyncDemoChrome();
-		DemoLog($"page-ended continue={_demoEnded}");
-	}
-
-	private void DemoStateChanged()
-	{
-		if (_onboarding is not null && _session.Finished)
-		{
-			DemoPageEnded(); // a demo page that is the book's last one ends with the book
-		}
-	}
-
-	private bool DemoHoldsThePage() => _onboarding is not null;
-
-	private int? DemoFirstSentence() => _onboarding is not null ? _demoRange?.First : null;
-
-	// The heading, line and Continue follow the page: Continue is dim while it plays and wakes when it ends (NO4), or the plain "That's you" screen (NO7).
-	private void SyncDemoChrome()
-	{
-		if (_onboarding is not { } chrome || _plan is null)
+		double words = _text.Measure(inner, double.PositiveInfinity).Height; // the label's margin, the marker's halo, is in it
+		if (words <= 0)
 		{
 			return;
 		}
 
-		if (_plan.Kind == OnboardingListenKind.HearYourself)
+		double taken = Inset + Math.Max(TagHeight, _switch?.TallestHeight ?? 0) + (2 * PanelInset);
+		double height = OnboardingLayout.ListenPanelHeight(words, _panel.Padding.VerticalThickness, _picture.Height, taken);
+		if (Math.Abs(height - _panel.HeightRequest) > PanelHeightStep)
 		{
-			string who = _demoBook?.Speakers.FirstOrDefault(s => s.Id == _plan.Demo.Character)?.Name ?? _plan.Demo.Character;
-			chrome.SetTexts(AppResources.Onboarding_ThatsYou, AppResources.Format(AppResources.Onboarding_ThatsYouBody, who));
-			chrome.SetContinueLive(true);
-			chrome.SetContinueText(AppResources.Tour_StartReading);
-			return;
+			_panel.HeightRequest = height;
 		}
-
-		chrome.SetTexts(AppResources.Onboarding_ListenTitle, AppResources.Onboarding_ListenBody);
-		chrome.SetContinueLive(_demoEnded);
 	}
 
-	private async Task ReplayDemoAsync()
+	protected override void OnAppearing()
 	{
-		if (_demoRange is not { } range)
+		base.OnAppearing();
+		UiScreen.Show(UiScreens.Reading, this);
+		if (!_started)
+		{
+			_started = true;
+			Log($"enter page={_sample.Page} language={_language}");
+			StartRead();
+		}
+	}
+
+	// ---- the read ----
+
+	private void StartRead()
+	{
+		int run = _read.Start(_sample.ClipsOf(_language));
+		Log("playing");
+		ShowLine();
+		PlayCurrent(run);
+	}
+
+	private void StopRead()
+	{
+		_read.Stop();
+		_player.Stop();
+		ShowLine();
+	}
+
+	private void PlayCurrent(int run) => BackgroundWork.Run(FallbackArea.Speech, () => PlayCurrentAsync(run));
+
+	private async Task PlayCurrentAsync(int run)
+	{
+		if (_read.Current is not { } clip)
 		{
 			return;
 		}
 
-		_session.Stop(ReadStopReason.Restarted);
-		_follower.ResumeAt(Math.Max(0, Surface.PageOfSentence(range.First)));
-		await StartReadAtAsync(range.First);
-		DemoLog("replay");
+		string? path = await ClipPathAsync(clip.File);
+		if (_read.Run != run || !InFront)
+		{
+			return; // another language, Continue, or the app went to the background while the file was fetched
+		}
+
+		if (path is null)
+		{
+			Next(run);
+			return;
+		}
+
+		_player.Play(path, () => Next(run), () =>
+		{
+			Log($"clip failed {clip.File}");
+			Next(run);
+		});
 	}
+
+	private async Task<string?> ClipPathAsync(string file)
+	{
+		try
+		{
+			return await OnboardingSampleFiles.ClipAsync(file);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: a clip that could not be copied from the app is passed over; the words stay on the page and Continue is live
+			Log($"clip not copied {file}: {ex.Message}");
+			return null;
+		}
+	}
+
+	// The clip is over: the next one plays, or the page is done. A finished player that belongs to an older read changes nothing.
+	private void Next(int run)
+	{
+		if (_read.Run != run)
+		{
+			return;
+		}
+
+		int? before = _read.Line;
+		bool more = _read.Next();
+		if (_read.Line != before)
+		{
+			ShowLine();
+		}
+
+		if (more)
+		{
+			PlayCurrent(run);
+			return;
+		}
+
+		Log("page-ended");
+	}
+
+	// In the background the read waits; back in front the clip it was on plays again.
+	protected override void OnHidden() => _player.Stop();
+
+	protected override void OnBackInFront() => PlayCurrent(_read.Run);
+
+	private void ReadIn(string code)
+	{
+		string before = _language;
+		_language = _sample.Held(code);
+		if (_language != before)
+		{
+			_usage.RecordGeneral(UsageEventName.StoryLanguageSwitched, _language); // a tap or a Space press on another flag
+		}
+
+		Log($"language={_language}");
+		_player.Stop();
+		ShowLanguage();
+		StartRead();
+	}
+
+	// ---- what shows ----
+
+	private void ShowLanguage()
+	{
+		_switch?.Show(_language);
+		_text.FontFamily = DinoFonts.ReadingFor(_language);
+		_text.FlowDirection = DinoFonts.IsRightToLeft(_language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+	}
+
+	private void ShowLine()
+	{
+		IReadOnlyList<OnboardingSampleLine> lines = _sample.LinesOf(_language);
+		int? now = _read.Line;
+		var words = new FormattedString();
+		(int markStart, int markLength, int length) = (0, 0, 0);
+		for (int i = 0; i < lines.Count; i++)
+		{
+			if (i > 0)
+			{
+				words.Spans.Add(new Span { Text = " " });
+				length++;
+			}
+
+			if (i == now)
+			{
+				(markStart, markLength) = (length, lines[i].Text.Length);
+			}
+
+			words.Spans.Add(LineSpan(lines[i].Text, i == now));
+			length += lines[i].Text.Length;
+		}
+
+		_text.FormattedText = words;
+		FitPanel();
+		_marker.Mark(markStart, markLength);
+		string? speaker = now is { } line ? lines[line].Speaker : null;
+		_speaker.Text = speaker ?? string.Empty;
+		_tag.IsVisible = speaker is not null; // the storyteller has no tag
+		if (now is { } current)
+		{
+			Log($"line {current + 1} speaker={speaker ?? "storyteller"}");
+			BackgroundWork.Run(FallbackArea.Ui, () => ShowInPanelAsync(lines, current), FallbackReason.LayoutFailed);
+		}
+	}
+
+	private Span LineSpan(string text, bool now) =>
+		new() { Text = text, FontFamily = DinoFonts.ReadingFor(_language), TextColor = now ? DinoTokens.Get(DinoTokens.Ink) : Color.FromArgb(OtherInk) };
+
+	// Only when the words are taller than the panel: the line being read is brought up by its share of the text.
+	private Task ShowInPanelAsync(IReadOnlyList<OnboardingSampleLine> lines, int line)
+	{
+		double spare = _text.Height + (2 * SentenceMarker.Halo) - _textScroll.Height; // the words and the marker's room round them
+		if (spare <= 0 || _textScroll.Height <= 0)
+		{
+			return Task.CompletedTask;
+		}
+
+		double before = lines.Take(line).Sum(l => l.Text.Length);
+		double all = lines.Sum(l => l.Text.Length);
+		return _textScroll.ScrollToAsync(0, Math.Min(spare, _text.Height * before / all), animated: !ReduceMotion.IsOn);
+	}
+
+	// ---- Continue and the keys ----
+
+	private Task ContinueAsync() => _busy.RunAsync(async () =>
+	{
+		if (_left)
+		{
+			return; // a second press while the next page comes in
+		}
+
+		_left = true;
+		StopRead();
+		Log("continue");
+		await _continued();
+	});
+
+	// Windows: Enter is Continue; Space presses the language button that has the focus, else stops the read or starts it again.
+	protected override bool OnKey(DinoKeyAction action)
+	{
+		switch (action)
+		{
+			case DinoKeyAction.PickContinue when !_continue.IsFocused:
+				BackgroundWork.Run(FallbackArea.Ui, ContinueAsync, FallbackReason.TapFailed);
+				return true;
+			case DinoKeyAction.PickToggle when !_continue.IsFocused:
+				if (_switch?.PressFocused() != true)
+				{
+					StopOrStart();
+				}
+
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	private void StopOrStart()
+	{
+		if (_left)
+		{
+			return;
+		}
+
+		bool reading = _read.Current is not null;
+		UiUsage.Tap(reading ? UiControls.Stop : UiControls.Play);
+		if (reading)
+		{
+			StopRead();
+			Log("stopped");
+			return;
+		}
+
+		StartRead();
+	}
+}
+
+/// <summary>What is left of the reading page's part in the first run (Slice 701 took the demo read out of it).</summary>
+public partial class ReadingPage
+{
+	private static readonly object? _onboarding = null; // Slice 701: the page is never part of the first run; the layout and the lock-screen card still ask
+
+	private static int? DemoFirstSentence() => null; // Slice 701: no demo page any more; a language change goes on at the sentence being read
 
 	/// <summary>Slice 362: the page is replaced as the window's root (never popped): the read stops and its handlers go, the same clean-up as leaving the stack. A page that never appeared has nothing to release.</summary>
 	internal void ReleaseWhenReplaced()
@@ -565,61 +693,5 @@ public partial class ReadingPage
 		{
 			LeavePage();
 		}
-	}
-
-	// One Continue at a time: a double tap or a repeated Enter would show the next step twice (two roots, double counts, two deletions of the try).
-	private async Task ContinueDemoAsync() => await _demoBusy.RunAsync(ContinueOnceAsync);
-
-	private async Task ContinueOnceAsync()
-	{
-		if (_onboarding is not { ContinueLive: true } || _demoContinued is not { } continued)
-		{
-			return;
-		}
-
-		_session.Stop(ReadStopReason.LeftBook);
-		DemoLog("continue");
-		await continued();
-	}
-
-	// Windows (mock WN4): Enter is Continue, Space plays or pauses (a finished page plays again), Esc does nothing. The screen reports DinoScreen.FirstBooks while onboarding, so Enter is PickContinue and Space PickToggle.
-	private bool OnboardingKey(DinoKeyAction action)
-	{
-		switch (action)
-		{
-			case DinoKeyAction.PickContinue:
-				_ = RunDemoAsync(ContinueDemoAsync);
-				return true;
-			case DinoKeyAction.PickToggle:
-				_ = RunDemoAsync(PlayOrPauseDemoAsync);
-				return true;
-			case DinoKeyAction.Back:
-				return true; // the onboarding has no way back; the key is ours so the page below never pops
-			default:
-				return false;
-		}
-	}
-
-	private Task PlayOrPauseDemoAsync()
-	{
-		switch (_session.State)
-		{
-			case SessionState.Playing:
-				_session.Pause(TraceLines.ReadingReason.User);
-				return Task.CompletedTask;
-			case SessionState.Paused:
-				_session.Resume();
-				return Task.CompletedTask;
-			default:
-				return ReplayDemoAsync();
-		}
-	}
-
-	private static void DemoLog(string line)
-	{
-#if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Onboarding] listen {line}");
-#endif
-		Debug.WriteLine($"Dino Reader onboarding listen {line}");
 	}
 }

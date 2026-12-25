@@ -95,25 +95,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>قصه‌ها به زبان</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} همیشه روشن است. اگر دوزبانه هستید و می‌خواهید قصه‌ها را به زبان‌های مختلف بخوانید، تا ۲ زبان دیگر انتخاب کنید.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>به خواندن داینو گوش دهید</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>هر شخصیت صدای خودش را دارد و داینو با احساس می‌خواند.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>این مرحله را رد کنید</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>صدای یک شخصیت باشید</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>جمله‌های {0} را در این صفحه ضبط کنید، بعد صفحه را با **صدای خودتان** در نقش {0} بشنوید. می‌توانید این مرحله را رد کنید.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>صدای شما روی این گوشی می‌ماند</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>صدای شما روی این تبلت می‌ماند</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>صدای شما روی این رایانه می‌ماند</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>هرگز بارگذاری نمی‌شود، نه برای ما و نه در فضای ابری. این آزمایش وقتی راه‌اندازی تمام شود پاک می‌شود.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>داینو اجازهٔ میکروفون را می‌خواهد.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>ضبط جمله‌های {0}</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>داینو برای ضبط به میکروفون نیاز دارد. می‌توانید در تنظیمات اجازه بدهید.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>باز کردن تنظیمات</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>ادامه بدون ضبط</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>جمله‌های {0}</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>این خودِ شمایید!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>این {0} با صدای شماست. این فقط یک آزمایش بود، پس وقتی راه‌اندازی تمام شود پاک می‌شود. بعداً می‌توانید هر شخصیتی را از منوی ••• یک کتاب ضبط کنید.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · صدای شما</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>دوباره پخش کن</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>شروع خواندن</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>رد کردن</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>جملهٔ {0} را بخوانید</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>صدای شما فقط روی این گوشی می‌ماند.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>صدای شما فقط روی این تبلت می‌ماند.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>صدای شما فقط روی این آیپد می‌ماند.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>صدای شما فقط روی این رایانه می‌ماند.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} از {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>حالت بزرگسال</value></data>
   <data name="Language_Title" xml:space="preserve"><value>زبان</value></data>

@@ -96,25 +96,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Hikâye dilleri</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} her zaman açık. İki dilliyseniz ve hikâyeleri farklı dillerde okumak istiyorsanız en fazla 2 dil daha seçin.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino’nun okuyuşunu dinle</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Her karakterin kendi sesi var ve Dino duygu katarak okuyor.</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Bu adımı atla</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Bir karakterin sesi ol</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Bu sayfada {0} karakterinin repliklerini kaydedin, sonra sayfayı **siz** {0} olarak dinleyin. Bunu atlayabilirsiniz.</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Sesiniz bu telefonda kalır</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Sesiniz bu tablette kalır</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Sesiniz bu bilgisayarda kalır</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Hiçbir yere yüklenmez; ne bize ne de buluta. Bu deneme, kurulum bitince silinir.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino mikrofon izni isteyecek.</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>{0} repliklerini kaydet</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino’nun kayıt yapmak için mikrofona ihtiyacı var. Ayarlar’dan izin verebilirsiniz.</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Ayarları aç</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Kaydetmeden devam et</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0}: replikler</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Bu sensin!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Bu, sizin sesinizle {0}. Yalnızca bir denemeydi, kurulum bitince silinir. Daha sonra bir kitabın ••• menüsünden istediğiniz karakteri kaydedebilirsiniz.</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · sizin sesiniz</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Yeniden oynat</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>Okumaya başla</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Atla</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>{0} karakterinin repliğini okuyun</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Sesiniz yalnızca bu telefonda kalır.</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Sesiniz yalnızca bu tablette kalır.</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>Sesiniz yalnızca bu iPad’de kalır.</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Sesiniz yalnızca bu bilgisayarda kalır.</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Büyükler modu</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Dil</value></data>

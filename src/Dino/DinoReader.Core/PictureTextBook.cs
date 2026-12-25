@@ -80,6 +80,18 @@ public static partial class PictureTextBook
         return verticalPadding + Math.Max(1, VisibleLines(cap, estimatedPitch, verticalPadding)) * estimatedPitch;
     }
 
+    /// <summary>The height of the scrolling area of a card that takes <paramref name="availableHeight"/> of the page and is not capped by the picture (the sideways and stacked cards, Slice 740): <paramref name="verticalPadding"/> above the
+    /// first line plus the whole lines that fit (the tallest run when the lines are measured, else <paramref name="estimatedPitch"/> each), at least one. A text shorter than that is as tall as its lines.</summary>
+    public static double WholeLinesHeight(double availableHeight, TextLines? lines, double estimatedPitch, double verticalPadding)
+    {
+        if (lines is { Count: > 0 })
+        {
+            return verticalPadding + lines.TallestRun(FitLines(lines, availableHeight, verticalPadding));
+        }
+
+        return verticalPadding + Math.Max(1, VisibleLines(availableHeight, estimatedPitch, verticalPadding)) * estimatedPitch;
+    }
+
     /// <summary>The first line the card shows so that the sentence starting on <paramref name="startLine"/> is in view (Slice 171): that line at the top, but never so far down that the card is left
     /// part empty at the end of the text. A sentence longer than the card keeps its start in view.</summary>
     public static int TopLineFor(int startLine, int totalLines, int visibleLines)
