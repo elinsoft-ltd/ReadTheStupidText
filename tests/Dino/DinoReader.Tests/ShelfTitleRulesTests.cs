@@ -94,21 +94,21 @@ public class ShelfTitleRulesTests
     }
 
     [Theory] // Slice 714: covers three abreast on a phone-width screen
-    [InlineData(FoldDevice.Fold8, false, 411, 658)] // the closed Fold8
-    [InlineData(FoldDevice.Fold8, true, 428, 643)] // half an inner screen
-    [InlineData(FoldDevice.Duo, false, 433.5, 613)] // a Split View half of the inner Duo: iOS reports it as the outer screen
-    public void Narrow_covers_have_three_title_lines_and_a_small_menu_circle(FoldDevice device, bool inner, double w, double h)
+    [InlineData(FoldDevice.Fold8, false, 411, 658, true)] // the closed Fold8
+    [InlineData(FoldDevice.Fold8, true, 428, 643, true)] // half an inner screen
+    [InlineData(FoldDevice.Duo, false, 475, 669, false)] // a Split View half of the inner Duo: iOS reports it as the outer screen
+    public void Narrow_covers_have_three_title_lines_and_a_small_menu_circle(FoldDevice device, bool inner, double w, double h, bool fillsDisplay)
     {
         FoldScreen screen = new(device, inner);
         ChromeShape shape = CornerLayout.ChromeOf(w, h, false, screen);
         int columns = FoldLayout.GalleryColumns(FoldLayout.EffectiveScreen(screen, w), grownUp: false)!.Value;
 
-        ShelfTileSizes sizes = ShelfTitleRules.TileSizesOf(shape, columns, screen, w);
+        ShelfTileSizes sizes = ShelfTitleRules.TileSizesOf(shape, columns, screen, fillsDisplay);
 
         Assert.Equal(3, columns);
         Assert.Equal((3, 13d), (sizes.TitleLines, sizes.TitleSize));
         Assert.Equal((26d, 4d, 14d), (sizes.MenuCircle, sizes.MenuInset, sizes.MenuGlyph));
-        Assert.Equal(sizes, ShelfTitleRules.TileSizesOf(shape, 4, screen, w));
+        Assert.Equal(sizes, ShelfTitleRules.TileSizesOf(shape, 4, screen, fillsDisplay));
     }
 
     private static readonly FoldScreen OuterDuo = new(FoldDevice.Duo, false);
@@ -121,8 +121,8 @@ public class ShelfTitleRulesTests
         ChromeShape shape = grownUp ? CornerLayout.CornerChromeOf(466, 678, false, OuterDuo) : CornerLayout.ChromeOf(466, 678, false, OuterDuo);
         int columns = FoldLayout.GalleryColumns(OuterDuo, grownUp)!.Value;
 
-        WindowShapeSeam.ShelfGeometry grid = ShelfTitleRules.Geometry(shape, columns, OuterDuo, 466);
-        ShelfTileSizes tile = ShelfTitleRules.TileSizesOf(shape, columns, OuterDuo, 466);
+        WindowShapeSeam.ShelfGeometry grid = ShelfTitleRules.Geometry(shape, columns, OuterDuo, fillsDisplay: true);
+        ShelfTileSizes tile = ShelfTitleRules.TileSizesOf(shape, columns, OuterDuo, fillsDisplay: true);
 
         Assert.Equal(new WindowShapeSeam.ShelfGeometry(16, 0, 16, 3, 14, 16), grid);
         Assert.InRange((466 - grid.Left - grid.Right - (2 * grid.GapX)) / columns, 134, 136); // the board draws 134 and leaves 4 over at the right; the app's columns share it (135.3)
@@ -137,7 +137,7 @@ public class ShelfTitleRulesTests
     {
         ChromeShape shape = grownUp ? CornerLayout.CornerChromeOf(466, 678, false, OuterDuo) : CornerLayout.ChromeOf(466, 678, false, OuterDuo);
 
-        ShelfSizes header = ShelfTitleRules.HeaderSizesOf(shape, OuterDuo, 466, CornerTab.Books);
+        ShelfSizes header = ShelfTitleRules.HeaderSizesOf(shape, OuterDuo, fillsDisplay: true, CornerTab.Books);
 
         Assert.Equal(new Edges(16, 14, 0, 10), header.Header);
         Assert.Equal((10d, 36d, 10d, 21d), (header.HeaderGap, header.Icon, header.IconRadius, header.Title));
@@ -152,7 +152,7 @@ public class ShelfTitleRulesTests
     {
         ChromeShape shape = CornerLayout.ChromeOf(466, 678, false, OuterDuo);
 
-        ShelfSizes header = ShelfTitleRules.HeaderSizesOf(shape, OuterDuo, 466, tab);
+        ShelfSizes header = ShelfTitleRules.HeaderSizesOf(shape, OuterDuo, fillsDisplay: true, tab);
 
         Assert.Equal(ShelfTitleRules.SizesOf(shape), header);
         Assert.Equal(header.FlagButton, header.FlagWidth); // a round button
@@ -160,7 +160,7 @@ public class ShelfTitleRulesTests
 
     [Theory]
     [InlineData(FoldDevice.Duo, true, 951, 674, false)]
-    [InlineData(FoldDevice.Duo, false, 433.5, 613, false)] // a Split View half of the inner Duo
+    [InlineData(FoldDevice.Duo, false, 475, 669, false, false)] // a Split View half of the inner Duo: its window does not fill the display
     [InlineData(FoldDevice.Fold8, false, 411, 658, false)]
     [InlineData(FoldDevice.Fold8, true, 857, 643, false)]
     [InlineData(FoldDevice.Fold8Ultra, false, 411, 960, false)]
@@ -169,15 +169,15 @@ public class ShelfTitleRulesTests
     [InlineData(FoldDevice.None, false, 440, 956, false)]
     [InlineData(FoldDevice.None, false, 820, 1180, false)]
     [InlineData(FoldDevice.None, false, 1100, 760, true)]
-    public void Every_other_screen_keeps_its_shelf_sizes(FoldDevice device, bool inner, double w, double h, bool windows)
+    public void Every_other_screen_keeps_its_shelf_sizes(FoldDevice device, bool inner, double w, double h, bool windows, bool fillsDisplay = true)
     {
         FoldScreen screen = new(device, inner);
         ChromeShape shape = CornerLayout.ChromeOf(w, h, windows, screen);
 
-        Assert.Equal(ShelfTitleRules.SizesOf(shape), ShelfTitleRules.SizesOf(shape, screen, w));
-        Assert.Equal(ShelfTitleRules.SizesOf(shape), ShelfTitleRules.HeaderSizesOf(shape, screen, w, CornerTab.Books));
-        Assert.Equal(ShelfTitleRules.Geometry(shape, 3), ShelfTitleRules.Geometry(shape, 3, screen, w));
-        Assert.Equal(ShelfTitleRules.TileSizesOf(shape, 3), ShelfTitleRules.TileSizesOf(shape, 3, screen, w));
+        Assert.Equal(ShelfTitleRules.SizesOf(shape), ShelfTitleRules.SizesOf(shape, screen, fillsDisplay));
+        Assert.Equal(ShelfTitleRules.SizesOf(shape), ShelfTitleRules.HeaderSizesOf(shape, screen, fillsDisplay, CornerTab.Books));
+        Assert.Equal(ShelfTitleRules.Geometry(shape, 3), ShelfTitleRules.Geometry(shape, 3, screen, fillsDisplay));
+        Assert.Equal(ShelfTitleRules.TileSizesOf(shape, 3), ShelfTitleRules.TileSizesOf(shape, 3, screen, fillsDisplay));
     }
 
     [Theory] // Slice 618's tile everywhere else, with the shelf's own title size

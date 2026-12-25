@@ -64,9 +64,9 @@ public static class ShelfTitleRules
     }
 
     /// <summary>The shelf list's margins, columns and gaps inside its own column (the rail is not part of it): the sides and top of the content padding, no top under a bar.</summary>
-    public static WindowShapeSeam.ShelfGeometry Geometry(ChromeShape shape, int columns, FoldScreen screen = default, double windowWidth = 0)
+    public static WindowShapeSeam.ShelfGeometry Geometry(ChromeShape shape, int columns, FoldScreen screen = default, bool fillsDisplay = true)
     {
-        ShelfSizes sizes = SizesOf(shape, screen, windowWidth);
+        ShelfSizes sizes = SizesOf(shape, screen, fillsDisplay);
         return new WindowShapeSeam.ShelfGeometry(sizes.Content.Left, sizes.Content.Top, sizes.Content.Right, columns, sizes.GapX, sizes.GapY);
     }
 
@@ -77,20 +77,20 @@ public static class ShelfTitleRules
     /// smaller with a third line and its menu circle is smaller and nearer the corner; every other shelf keeps two lines at its own title size and Slice 618's circle. Narrow are the closed Galaxy Z Fold8 and
     /// a half-width split on an inner screen; the closed Duo's covers use the full width, so they are not (decision 5).
     /// </summary>
-    public static ShelfTileSizes TileSizesOf(ChromeShape shape, int columns, FoldScreen screen = default, double windowWidth = 0) =>
-        shape.Family == ChromeFamily.Phone && columns >= NarrowCoverColumns && !FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, windowWidth)
+    public static ShelfTileSizes TileSizesOf(ChromeShape shape, int columns, FoldScreen screen = default, bool fillsDisplay = true) =>
+        shape.Family == ChromeFamily.Phone && columns >= NarrowCoverColumns && !FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay)
             ? new ShelfTileSizes { TitleLines = 3, TitleSize = 13, MenuCircle = 26, MenuInset = 4, MenuGlyph = 14 }
-            : new ShelfTileSizes { TitleSize = SizesOf(shape, screen, windowWidth).TileTitle };
+            : new ShelfTileSizes { TitleSize = SizesOf(shape, screen, fillsDisplay).TileTitle };
 
     /// <summary>The grid sizes of <paramref name="shape"/> on a foldable's screen: the closed Duo's are mock F's (Slice 714), every other screen's <see cref="SizesOf(ChromeShape)"/>. The header's sizes are <see cref="HeaderSizesOf"/>.</summary>
-    public static ShelfSizes SizesOf(ChromeShape shape, FoldScreen screen, double windowWidth) =>
-        FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, windowWidth) ? OuterDuoGrid(SizesOf(shape)) : SizesOf(shape);
+    public static ShelfSizes SizesOf(ChromeShape shape, FoldScreen screen, bool fillsDisplay) =>
+        FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay) ? OuterDuoGrid(SizesOf(shape)) : SizesOf(shape);
 
     /// <summary>
     /// The sizes the header is drawn with while <paramref name="shownTab"/> is open: mock F's header over the closed Duo's covers (Slice 714); the other tabs there, and every other screen, keep <see cref="SizesOf(ChromeShape)"/>.
     /// </summary>
-    public static ShelfSizes HeaderSizesOf(ChromeShape shape, FoldScreen screen, double windowWidth, CornerTab shownTab) =>
-        FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, windowWidth) && shownTab == CornerTab.Books ? OuterDuoHeader(SizesOf(shape)) : SizesOf(shape);
+    public static ShelfSizes HeaderSizesOf(ChromeShape shape, FoldScreen screen, bool fillsDisplay, CornerTab shownTab) =>
+        FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay) && shownTab == CornerTab.Books ? OuterDuoHeader(SizesOf(shape)) : SizesOf(shape);
 
     // Slice 714, mock F: 16 at the left and nothing beyond the system's 84 pt at the right, 14 above, 10 below, gap 10, the icon 36 (radius 10), the title 21, a flag pill 44 tall (6 + 30 flag + 6 + 14 chevron + 10 wide).
     private static ShelfSizes OuterDuoHeader(ShelfSizes phone) => phone with
