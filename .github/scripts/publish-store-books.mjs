@@ -276,7 +276,7 @@ export function bucketVersionMatches(liveText, builtVersion) {
  * bucket's. `liveMeta(upload)` returns the bucket's meta.json text, or null when there is none. A failing book is skipped, the
  * run then throws listing them (the error carries `done`). Returns the ids refreshed.
  */
-export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists, insideExists = packageExists }) {
+export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists, insideExists = () => true }) {
     const done = [];
     const failures = [];
     for (const book of plan.filter((item) => item.outcome === Outcome.UpToDate)) {
@@ -331,23 +331,44 @@ export async function insidePictureLive(base, id, name, { fetchFn = fetch, warn 
     }
 }
 
-/** Slice 693 A3: before the uploads, asks the live store (all at once) which inside pictures exist for the up-to-date books whose built folder has them. Returns a synchronous `insideExists(upload)`; a picture it never asked about counts as present. */
+/**
+ * Slice 693 A3: before the uploads, asks the live store (all at once) which inside pictures exist for the up-to-date books whose
+ * built folder has them. Returns a synchronous `insideExists(upload)`; a picture it never asked about counts as present. Its
+ * `error` is set when no request at all got a 200 or 404, so a store that refuses every ask fails the run instead of passing as complete.
+ */
 export async function liveInsideChecker(plan, root, base, options = {}) {
     const asked = plan.filter((item) => item.outcome === Outcome.UpToDate)
         .flatMap((item) => insideUploads(item, join(root, item.id), insideFilesIn(join(root, item.id))).map((upload) => ({ upload, id: item.id })));
-    const answers = await Promise.all(asked.map(({ upload, id }) => insidePictureLive(base, id, upload.name, options)));
+    const { fetchFn = fetch } = options;
+    let answered = 0;
+    const counting = async (url, init) => {
+        const response = await fetchFn(url, init);
+        if (response.status === 200 || response.status === 404) answered += 1;
+        return response;
+    };
+    const answers = await Promise.all(asked.map(({ upload, id }) => insidePictureLive(base, id, upload.name, { ...options, fetchFn: counting })));
     const known = new Map(asked.map(({ upload }, index) => [upload.key, answers[index]]));
-    return (upload) => known.get(upload.key) ?? true;
+    const exists = (upload) => known.get(upload.key) ?? true;
+    exists.error = asked.length > 0 && answered === 0
+        ? new Error(`the live store answered none of the ${asked.length} inside picture requests with 200 or 404, so missing pictures could not be found`)
+        : null;
+    return exists;
 }
 
-/** Slice 693 A3: sends the inside pictures of one built book that are not in the bucket yet (one that is there is never sent again). Returns the names sent. */
+/** Slice 693 A3: sends the inside pictures of one built book that are not in the bucket yet (one that is there is never sent again). Every picture is tried; a failure throws naming each one. Returns the names sent. */
 export function putMissingInside(book, folder, { put, insideExists }) {
     const sent = [];
+    const failed = [];
     for (const upload of insideUploads(book, folder, insideFilesIn(folder))) {
         if (insideExists(upload)) continue;
-        put(upload);
-        sent.push(upload.name);
+        try {
+            put(upload);
+            sent.push(upload.name);
+        } catch (error) {
+            failed.push(`${upload.name}: ${error instanceof Error ? error.message : String(error)}`);
+        }
     }
+    if (failed.length > 0) throw new Error(failed.join(', '));
     return sent;
 }
 
@@ -1666,6 +1687,7 @@ export async function uploadGated(root, built, gated, { live, bucketAudio, clean
     warnUnsentAudio(plan, root);
     const audioExists = (upload) => audioUploadExists(live, upload, bucketAudio); // Slice 265: the live list says which zips are in the bucket (none is downloaded to ask); Slice 281: a track is live only when the bucket's meta.json lists it (no request)
     const insideExists = await io.insideChecker(plan);
+    if (insideExists.error) errors.push(insideExists.error);
     const { put, packageExists, packageSize, liveMeta } = io;
     const uploaded = runStep(() => runUploads(plan, root, { put, packageExists, audioExists, packageSize }), errors);
     const refreshed = runStep(() => runMetaRefresh(plan, root, { put, liveMeta, packageExists, audioExists, insideExists }), errors);
