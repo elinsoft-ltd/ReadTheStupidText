@@ -96,7 +96,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	/// <summary>The screen changed (<see cref="UiScreen.Show"/>) or a free preview opened or left (Slice 691): the clock moves to the area of the screen now shown.</summary>
 	public void ScreenChanged()
 	{
-		Clock.SetArea(LockTapRules.AreaOf(UiScreen.Current, _previewOnTop));
+		Clock.SetArea(LockTapRules.AreaOf(UiScreen.ForLock, _previewOnTop));
 		RaiseCountdown();
 	}
 

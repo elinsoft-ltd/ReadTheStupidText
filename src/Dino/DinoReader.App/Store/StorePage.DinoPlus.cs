@@ -111,7 +111,7 @@ public partial class StorePage
 		_plusLoadingShown = false;
 		_plusLoadingTimer = false; // a timer of the earlier open sees the new visit number and does nothing
 		int visit = ++_plusVisit;
-		PlusPage.IsVisible = true;
+		ShowPage(PlusPage);
 		SyncCoveredPages();
 		SyncRightPane(); // Slice 648 F3: the Plus page covers both panes, the right pane's first book gives way
 		RefreshPlusPage();
@@ -326,7 +326,7 @@ public partial class StorePage
 		}
 
 		ShapeMemberSheet();
-		MemberSheetView.IsVisible = true;
+		ShowPage(MemberSheetView);
 		SyncCoveredPages();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] member sheet opened kind={_cardPlan.Kind} plan={MemberPlanValue.Text} renews={MemberRenewsRow.IsVisible} fix={MemberFixPayment.IsVisible} manage={MemberManageLabel.Text} popup={_sizes.PopupSheets}");

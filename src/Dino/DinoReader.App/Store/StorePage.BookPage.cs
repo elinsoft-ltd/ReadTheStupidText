@@ -91,7 +91,7 @@ public partial class StorePage
 		}
 
 		BookBackHost.IsVisible = !_peek;
-		BookPage.IsVisible = true;
+		ShowPage(BookPage);
 		SyncCoveredPages();
 		BackgroundWork.Run(FallbackArea.Store, () => BookScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
 		FillBookHeader(row);
