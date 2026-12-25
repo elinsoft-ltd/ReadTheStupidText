@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Built 2026-12-25 (new that day, passed on by the ClaudeSkills Slice 588 session); not yet verified on what GitHub runs for pull requests that push after the merge.*
+*Built 2026-12-25 (new that day, passed on by the ClaudeSkills Slice 588 session), merged as PR #2567 (30dd48f3b); not yet verified on what GitHub runs for pull requests that push after the merge.*
 
 **Untried:** `git merge-tree --write-tree` in a pull request job on GitHub's Ubuntu runner (it needs git 2.38 or newer)
 
@@ -69,7 +69,7 @@ So the merge rule alone would leave this test case broken; all three rows are in
 - Skipped #3 (`reviews/742-high.md`): "does not map a skipped matrix leg back to its plain job name" - small, so listed and not fixed under the implementation gate; no caller asks for a leg.
 - #4 is not a fault: the reviewer's note that four guard cases were found sound.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 
 For `.github/CLAUDE.md`, added to the Slice 734 C rule on `changed-since-pass.mjs`:
 
@@ -77,9 +77,7 @@ For `.github/CLAUDE.md`, added to the Slice 734 C rule on `changed-since-pass.mj
 
 #### Small review findings (not fixed)
 
-- .github/scripts/changed-since-pass.mjs:151 `handResolvedSince` does not read `merge-gate.json` `"checksGate": false` as `verify` does (no such key today) (reviews/742-high.md #1)
-- .github/scripts/changed-since-pass.mjs:80 `speaksAgainst` sees only the latest attempt of a run; `verify` walks every attempt (reviews/742-high.md #2)
-- .github/scripts/changed-since-pass.mjs:82 a skipped matrix leg is not mapped to its plain job name (no caller asks for a leg) (reviews/742-high.md #3)
+- 3 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
