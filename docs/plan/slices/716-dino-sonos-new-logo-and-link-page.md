@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-24, merged as PR #2494 (12e374ea6); the portal upload (item 2b) waits for the owner's sign-in.*
+*Built 2026-12-24, merged as PR #2494 (12e374ea6); the portal upload (item 2b) was done 2026-12-25; item 4 and the look on the S21 are left.*
 
 **Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `tools/dino/icon/{make-sonos-logos.mjs,sonos-logos.test.mjs,package.json,package-lock.json,README.md}`
 
@@ -23,10 +23,11 @@ A link completed on 2026-12-22 (`sonos_link` `app_link`, `confirm_ok` from Dino 
    - [x] **2a.** Make the Sonos logo files from the Slice 498 app icon (`docs/design/dino-reader/sonos/`).
      - 2026-12-24: the 12 files are made from the new icon by `tools/dino/icon/make-sonos-logos.mjs`: the dinosaur with night hat, glasses and book on flat violet `#7872DE` (Sonos wants a solid ground with no gradient, [add logos](https://docs.sonos.com/docs/add-logos)). The 20 and 40 px files show the head only, the badge and full logo are a one-colour white drawing, the banner is on white. Name paths are unchanged. The SVGs are plain traced shapes (imagetracerjs 1.2.6, Unlicense, dev only).
      - Weakest: the character in the full logo at its real 20 px height is small.
-   - [ ] **2b.** Upload `service-logo-400.svg`, `full-logo.svg`, `support-banner.svg` and `badge-40.svg` in the portal and Send to the sandbox ([portal editor](https://developer.sonos.com/s/new-sandbox-content-integration?applicationId=a6BPs000000qWNBMA2&page=brandAssets); a session does it in the owner's signed-in Chrome), then look at the logo in the S21's Sonos app.
-     - Not done: the owner's Chrome is signed out (developer.sonos.com redirected to login.sonos.com "Sign in to Sonos", read 2026-12-24 about 20:28 and again about 20:57 UTC).
+   - [x] **2b.** Upload `service-logo-400.svg`, `full-logo.svg`, `support-banner.svg` and `badge-40.svg` in the portal and Send to the sandbox ([portal editor](https://developer.sonos.com/s/new-sandbox-content-integration?applicationId=a6BPs000000qWNBMA2&page=brandAssets); a session does it in the owner's signed-in Chrome), then look at the logo in the S21's Sonos app.
+     - 2026-12-25: all four files replaced and saved, then Send (distribution type DEVELOPMENT, the owner's Sonos account only): "ICS has successfully received your integration". The look in the Sonos app is under *Not yet verified*. The old files are in git before `e43552409`.
 3. [x] Only if nothing opens in item 1: Slice 479 item C2 as written there (custom scheme as `appUrl`, else no `appUrl`), with Worker tests, then repeat item 1.
    - Not needed: item 1 opened the Link screen. No Worker change.
+4. [ ] `[chrome]` Found 2026-12-25 in the server response to Send: the en-US `service-promo` and `service-description` still say "Dino Book Reader", and the description says "No sign-up, no account". Correct the name and check each sentence against today's app (paid books, the link to the app) in the portal's Localization Resources, every language there, then Send again.
 
 *Changed while building:*
 - No Worker file changed, so `worker/sonos-link.ts` and `worker/sonos*.test.mjs` left the Touches line.
@@ -55,8 +56,7 @@ A link completed on 2026-12-22 (`sonos_link` `app_link`, `confirm_ok` from Dino 
 
 #### Not yet verified
 
-- [owner] **You:** sign in to the Sonos developer portal in Chrome (read 2026-12-24: signed out) | open https://developer.sonos.com/s/detail/a6BPs000000qWNBMA2 and sign in; a session then uploads the four files at https://developer.sonos.com/s/new-sandbox-content-integration?applicationId=a6BPs000000qWNBMA2&page=brandAssets and presses Send on Service Configuration (Slice 716 item 2b).
-- [chrome] Item 2b's upload and Send, once signed in.
+- [owner] ~~Sign in to the Sonos developer portal in Chrome~~ Done 2026-12-25: owner, "sonos is logged i".
 - [phone] After the Send: the Sonos app on the S21 shows the new logo.
 
 #### For plan.md (index pass)
