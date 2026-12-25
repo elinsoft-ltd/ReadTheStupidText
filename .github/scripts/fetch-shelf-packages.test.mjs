@@ -20,22 +20,22 @@ function download(...results) {
 }
 
 for (const [name, failure, why] of [['times out', timedOut, 'ETIMEDOUT'], ['exits non-zero', exitedNonZero, 'wrangler exited 1']]) {
-    test(`a book is tried once more when wrangler ${name}, and the log names the book and the try`, () => {
+    test(`a book is tried again when wrangler ${name}, and the log names the book and the try`, () => {
         const { calls, lines, start } = download(failure, worked);
         start();
         assert.equal(calls.length, 2);
         assert.deepEqual(calls[1], calls[0]);
         assert.equal(lines.length, 1);
-        assert.match(lines[0], /^try 1 of 2 for "Paid" \(dinoreader\/stories\/paid1\/story-v16\.dino\) failed/);
+        assert.match(lines[0], /^try 1 of 3 for "Paid" \(dinoreader\/stories\/paid1\/story-v16\.dino\) failed/);
         assert.ok(lines[0].includes(why));
         assert.equal(lines[0].includes('\n'), false);
     });
 }
 
-test('the second failure of a book ends with the error that names it, and there is no third try', () => {
-    const { calls, start } = download(timedOut, exitedNonZero, worked);
+test('the third failure of a book ends with the error that names it, and there is no fourth try', () => {
+    const { calls, start } = download(timedOut, timedOut, exitedNonZero, worked);
     assert.throws(start, { message: 'the stored package of "Paid" (dinoreader/stories/paid1/story-v16.dino) could not be read (wrangler exited 1): fetch failed' });
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
 });
 
 test('a book read at the first try is read once and logs nothing', () => {

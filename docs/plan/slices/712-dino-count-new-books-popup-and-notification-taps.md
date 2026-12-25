@@ -3,11 +3,11 @@
 
 *Plan cleanup 2026-12-23: not started (no PR, no branch), keep open. The code facts were re-read on `origin/main` f79253957 and hold; the dashboard `new-book-notifications` was read live (6 widgets, its first tile counts `notify_ask`). Item 8 no longer waits on the release, and the after-release data check moved out to a plan* Watch *line.*
 
-*Planned (new 2026-12-23, owner ask; no outside waits).*
+*In progress (claimed).*
 
 **Untried:** none
 
-**Touches:** `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushRouter.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/**`, `worker/events/lists.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events.test.mjs` (over 20 lines), `tests/Dino/DinoReader.Tests/**`, `site/dino/privacy.html` (under 20 lines), `PRIVACY.md` (under 20 lines), `STORE.md` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.Core/NewBooksUsage.cs` (new, under 120 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushRouter.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/**`, `worker/events/lists.ts` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events.test.mjs` (over 20 lines), `tests/Dino/DinoReader.Tests/**`, `.claude/test-map.json`, `site/dino/privacy.html` (under 20 lines), `PRIVACY.md` (under 20 lines), `STORE.md` (under 20 lines)
 
 **Migrations:** none
 
@@ -31,17 +31,52 @@
 
 **Work items**
 
-- [ ] **1.** New event `new_books_shown`, about no book. Detail is where it came from: `start` or `notification`. `count` is `slots.Total`. Counted once, in `NewBooksFlow.ShowAsync`, right after `RecordShown`; a pop-up that was skipped or failed to open counts nothing. The cold-start fallback after a tap that gave up counts as `start`.
-- [ ] **2.** New event `new_books_notification_opened`, about no book, no detail. Counted once per tap that carries a valid release time, when the tap is received, not on each try to show the pop-up. A tap that started the app is counted too, once the counter exists. It is counted even when the pop-up cannot open (no network, no books), so the gap between the two is visible.
-- [ ] **3.** Worker: rules for both names, with a closed list for `start` and `notification`, and `counts: true, deviceCount: false` on `new_books_shown`. Tests hold the app's and the Worker's lists equal, as for `notify_ask`.
-- [ ] **4.** Both go through `UsageCounter`, so the grown-up's usage-counts switch, the remote switch and the production-only gate apply. A failed count never stops the pop-up or the tap.
-- [ ] **5.** Add both counts to `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`.
-- [ ] **6.** Tests: one count per pop-up with the real number of books (1, 5 and 7, where 7 shows four covers and "+3"); none when it is skipped or the push fails; the right detail for each way in; one count per tap when showing takes several tries; one for a tap that started the app; none for a message without a release time.
-- [ ] **7.** Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
-- [ ] **8.** At merge, without waiting for store approval or for data (an empty tile is expected), add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from.
+- [x] **1.** New event `new_books_shown`, about no book. Detail is where it came from: `start` or `notification`. `count` is `slots.Total`. Counted once, in `NewBooksFlow.ShowAsync`, right after `RecordShown`; a pop-up that was skipped or failed to open counts nothing. The cold-start fallback after a tap that gave up counts as `start`.
+- [x] **2.** New event `new_books_notification_opened`, about no book, no detail. Counted once per tap that carries a valid release time, when the tap is received, not on each try to show the pop-up. A tap that started the app is counted too, once the counter exists. It is counted even when the pop-up cannot open (no network, no books), so the gap between the two is visible.
+- [x] **3.** Worker: rules for both names, with a closed list for `start` and `notification`, and `counts: true, deviceCount: false` on `new_books_shown`. Tests hold the app's and the Worker's lists equal, as for `notify_ask`.
+- [x] **4.** Both go through `UsageCounter`, so the grown-up's usage-counts switch, the remote switch and the production-only gate apply. A failed count never stops the pop-up or the tap.
+- [x] **5.** Add both counts to `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`.
+- [x] **6.** Tests: one count per pop-up with the real number of books (1, 5 and 7, where 7 shows four covers and "+3"); none when it is skipped or the push fails; the right detail for each way in; one count per tap when showing takes several tries; one for a tap that started the app; none for a message without a release time.
+- [ ] **7.** *(Not ticked: a batched `[skip ci]` merge does not deploy the Worker; the night's batch release calls the Workers Builds deploy hook, and no live read shows the rules are live yet.)* Release order: the Worker with the new rules is live before the app version that sends them, or the first counts are lost.
+- [x] **8.** At merge, without waiting for store approval or for data (an empty tile is expected), add to the Ninjalog dashboard `new-book-notifications`: notifications opened, pop-ups shown (split by `start` and `notification`), and books per pop-up (pop-ups by `count`, and the average). Leave out `version=99.0.0`, as the other tiles do. The new tiles say which date and version they count from. *Done 2026-12-24: dashboard saved and read back with 10 widgets; the 4 new ones are `Notifications opened` (`name=new_books_notification_opened`), `Books per pop-up, average` (`stats avg(count)`), `New-books pop-ups shown, per day` (`timechart count by detail`) and `Pop-ups by how many books they held` (`stats count by count`), all with `version!=99.0.0` and the note "Counted from 24 Dec 2026 (Slice 712), in Dino versions released after 1.149.14". Dashboard: https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/d/new-book-notifications*
 
 **Verification**
 
 - `node .github/scripts/test-map.mjs run` is green; `node --test worker/events.test.mjs`.
-- Android and iOS, Debug build: `new-books-banner` and `new-books-push-tap` still pass, and the hook log shows one count per pop-up and one per tap.
+- [x] Android, Debug build: `new-books-banner` and `new-books-push-tap` still pass, and the hook log shows one count per pop-up and one per tap. *(S21, Debug build of c9afcfc, 2026-12-24: `new-books-banner` passed with 3 pop-ups and exactly 3 `count new_books_shown from=start` (counts 3, 3, 7); `new-books-push-tap` passed with 2 taps, exactly 2 `count new_books_notification_opened` and 2 `shown from=notification count=3`; no batch sent, `not sent: DebugBuild`.)*
+- [ ] iOS, Debug build: the same two flows. Not run, no iOS device or harness on the PC.
 - *(Moved 2026-12-23 to a plan* Watch *line; it does not keep this slice open.)* Ninjalog after release: `index=dino_usage name=new_books_shown` has rows whose `count` is 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows. If no one taps that week, say so; do not tick it as seen.
+
+#### Built
+
+All six code items shipped. `new_books_shown` is counted in `NewBooksFlow.ShowAsync` right after `RecordShown`, with `count` = `slots.Total` and detail `start` or `notification`. `new_books_notification_opened` is counted once per valid tap in `NewBooksPushRouter.Receive`, through `NewBooksTapCount` in `NewBooksUsage.cs`. The Worker has rules for both names, with `new_books_shown` as `counts: true, deviceCount: false`. Both go through `UsageCounter`. Privacy text updated in `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md`. Both events are in `docs/analytics/events.md`.
+
+#### Reviews
+
+Cloud review `high` on 632870bb: 0 important. Its small findings 1 and 2 (Work item 6 not tested by behaviour) were fixed anyway. Cloud check pass `medium` on c9afcfc: 0 important. A second cloud check pass on the head with `main` merged in (daf9886) found 1 important (the public privacy text still denied the new counts), fixed in c8121d1; it also noted a visible "Slice 712:" label in the privacy page, removed in the same commit.
+
+Fixed finding #1 (s712-medium-2.md): PRIVACY.md site/dino/privacy.html - tests/Dino/DinoReader.Tests/NewBooksUsageTests.cs
+
+third review: code conflict with main (Slice 486) in worker/events.test.mjs and worker/events/lists.ts
+
+*From review:* no findings skipped. The check pass on the merged head (68a7a6f) found 0 important and one small one: `NewBooksUsageTests` runs twice (listed in `dino-store`, also matched by `dino-shelf`).
+
+#### Small review findings (not fixed)
+
+- `NewBooksPushRouter.cs:42`: the tests cover `NewBooksTapCount` alone, so the wiring (`Receive`, `AttachUsage` in `App.xaml.cs`) has only the device check.
+- `NewBooksFlow.cs:127`: if `RecordShown` throws after a successful push, the pop-up is on screen and uncounted (as before this change).
+
+#### For CLAUDE.md
+
+None.
+
+#### For README.md
+
+None.
+
+**Not yet verified:**
+
+- [phone] The same two flows (`new-books-banner`, `new-books-push-tap`) on iOS: no iOS device or harness on the PC.
+- [phone] A real notification tap, on Android and iOS, including a tap that starts the app before the counter exists (the debug hook calls `Receive` after the app started).
+- [cloud] Item 7: that the Worker with the new rules is live before the app version that sends the events; no live read yet.
+- [session] After release, `index=dino_usage name=new_books_shown` has rows with `count` 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows (tracked as a plan Watch line).

@@ -85,6 +85,11 @@ create_simulator() {
   return 1
 }
 
+# Slice 733 B3: retry.mjs sets RETRY_ATTEMPT on every try; only a retry (2 or later) removes the half-made simulator of the same name that the failed try left.
+# A first start, or a call that does not come through retry.mjs (a pre-boot's `shots-<label>` simulator), never deletes a simulator, so one in use is never touched.
+if [ "${RETRY_ATTEMPT:-1}" -gt 1 ]; then
+  xcrun simctl list devices | { grep -F "    $NAME (" || true; } | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' | while IFS= read -r old; do xcrun simctl delete "$old" >&2 || true; done
+fi
 RUNTIMES="$(runtimes_to_try)"
 echo "runtimes the image has:" >&2
 xcrun simctl list runtimes available >&2 || true
