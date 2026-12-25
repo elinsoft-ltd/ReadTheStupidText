@@ -175,7 +175,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.100'
+          dotnet-version: '11.0.999'  # Slice 733 C2 probe: forced first-try failure, reverted before merge
 
       - name: Wait before setup-dotnet try 2
         if: ${{ steps.dn1.outcome == 'failure' }}
