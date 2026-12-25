@@ -31,4 +31,4 @@ In the code (`PictureTextPages.cs`, read on origin/main `4d5f34150`, not run): t
 
 - [ ] `node .github/scripts/test-map.mjs run`.
 - [ ] `[phone]` S21, dev app only: on the sideways reading page the card ends on a whole line, at first draw and after a hand drag; keep a picture.
-- [ ] `[cloud]` iPhone simulator: the sideways card ends on a whole line at first draw. A drag cannot be scripted there (Maestro's swipe moves nothing on iOS 27.2, Slice 731).
+- [ ] `[cloud]` iPhone simulator: the sideways card ends on a whole line at first draw. A scripted drag there is untried: Maestro's swipe did turn pages on iOS 27.2 in Slice 731's run of 2026-12-25, but no card scroll was seen.
