@@ -141,6 +141,7 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
   **Done.** A bullet after the part B one.
 
 Found by part C's first CI run (2026-12-25): `tools/test-test-targets.ps1` fails on origin/main since part A (#2519): it still expects the Dino Windows build for an Android-only purchases file, and `tools-selftests` did not start on part A because `ship-targets.mjs` is on no list that runs it.
+**Fixed:** the stale expectation is gone, and a `ship-targets.mjs` change now picks `tools-selftests-root-pwsh` (GitHub then runs both shells) and starts `tools-selftests.yml`.
 
 *From review (part C):*
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s734c-high.md` findings 2/2 "GitHub runs the check; the PC run picks nothing for it"

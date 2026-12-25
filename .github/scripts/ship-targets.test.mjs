@@ -484,6 +484,16 @@ for (const [file, startsWorkflow] of Object.entries(LIST_WORKFLOWS)) {
     });
 }
 
+test('a ship-targets.mjs change picks the self-test group that runs test-test-targets.ps1, and tools-selftests starts for it (Slice 734 part C)', () => {
+    const file = '.github/scripts/ship-targets.mjs';
+    const list = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude/test-map.json', import.meta.url)), 'utf8')).groups;
+    const picked = pickGroups([file]).groups.map((entry) => entry.group).filter((group) => group.startsWith('tools-selftests-'));
+    // pwsh only on the PC (Slice 726 A2); on GitHub a picked self-test group starts both shells.
+    assert.deepEqual(picked, ['tools-selftests-root-pwsh']);
+    assert.match(list[picked[0]].command, /-Only test-test-targets\b/);
+    assert.ok(pushRuns(readPullRequestPaths('tools-selftests.yml'), file));
+});
+
 // Slice 507: the RTST workflows that no push or pull request starts any more. The parity tests below skip them; this one pins it.
 const RTST_HAND_RUN_ONLY = ['windows.yml', 'android.yml', 'ios.yml', 'release-rtst.yml'];
 
@@ -1393,7 +1403,7 @@ const DECIDED = {
 
 test('part C: a small `changed` job on pull requests only decides each job; a job skips only on an explicit `false`; hand runs and calls always run it', () => {
     for (const [file, { outputs }] of Object.entries(DECIDED)) {
-        const text = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8');
+        const text = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8').replaceAll('\r\n', '\n'); // CRLF in a Windows checkout
         const changed = text.slice(text.indexOf('\n  changed:'), text.indexOf('\n  ', text.indexOf('\n  changed:') + 12 + text.slice(text.indexOf('\n  changed:') + 12).search(/\n  [a-z]/)));
         assert.match(changed, /\n    if: github\.event_name == 'pull_request'\n/, `${file}: changed runs on pull requests only`);
         assert.doesNotMatch(changed, /permissions:/, `${file}: changed asks for no permission of its own`);
