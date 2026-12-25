@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (new 2026-12-24, found by Slice 717 part C's device runs; no outside waits).*
+*In progress (claimed).*
 
 **Untried:** none
 
