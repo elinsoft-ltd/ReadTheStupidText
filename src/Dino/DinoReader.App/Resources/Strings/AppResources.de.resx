@@ -206,6 +206,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Das Mikrofon ist aus</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Erlaube in den Einstellungen deines Geräts das Mikrofon für Dino: Kids Books &amp; Stories und versuche es dann noch einmal.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>Die Aufnahme hat nicht geklappt. Bitte versuche es noch einmal.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Diese Aufnahme wurde nicht gespeichert.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Diese Aufnahme wurde nicht gespeichert. Noch einmal versuchen oder ohne sie verlassen?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Noch einmal versuchen</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Nicht jetzt</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Ohne Speichern verlassen</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Deine Stimme aufnehmen</value></data>

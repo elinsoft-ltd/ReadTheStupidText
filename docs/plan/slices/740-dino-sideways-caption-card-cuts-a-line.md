@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-25; checked sideways on the S21, the Android emulator and the iPhone and iPad simulators.*
+*Built 2026-12-25, merged as PR #2555 (a7c8568f8); checked sideways on the S21, the Android emulator and the iPhone and iPad simulators.*
 
 **Untried:** none
 
@@ -63,13 +63,7 @@ In the code (`PictureTextPages.cs`, read on origin/main `4d5f34150`, not run): t
 
 #### Small review findings (not fixed)
 
-- .maestro/dino/text-card-cut-lines.yaml:461 the flow never swipes sideways on the card, or on the blank area below the last whole line (reviews/s740-high.md #2)
-- src/Dino/DinoReader.App/PictureTextPages.cs:977 Windows sizes these cards from the estimated line height only, so a blank strip or a cut line is possible (reviews/s740-high.md #3)
-- src/Dino/DinoReader.Core/PictureTextBook.cs:85 `WholeLinesHeight` repeats the rule of `UprightCardHeight`, and the wiring is untested (reviews/s740-high.md #5)
-- src/Dino/DinoReader.App/PictureTextPages.cs:1006 the free card and `PanelContent` now set `_scrollPad` differently with no comment there (reviews/s740-medium.md #1)
-- src/Dino/DinoReader.App/PictureTextPages.cs:976 with lines of different heights (fallback glyphs) the top line can show cut on the sideways and stacked cards (reviews/s740-check.md #1)
-- src/Dino/DinoReader.Core/PictureTextBook.cs:85 no test covers the padding wiring: the padding back on the label margin would keep every test green (reviews/s740-check.md #2)
-- src/Dino/DinoReader.App/PictureTextPages.cs:976 seen on the S21 after a slow drag: a 1 dp sliver of the highlight of the line above can show at the card's top edge, with no letters cut (`s21-2-after-drag.png`)
+- 8 lines, moved to docs/plan/small-findings.md.
 - src/Dino/DinoReader.App/ReadingPage.xaml:41 a "Reading page 5" pill lies over the sideways card's first line (`card-26`, `card-27`, emulator). It shows only while the child looks at another page than the one being read, and sits at the top centre of the screen. It predates this slice: the pill dates from Slice 62, and the card's first line was at the same height before the fix (S21 picture of Slice 731's run). No older picture shows the two together. The simulator pictures of 2026-12-25 show no pill (nothing was being read)
 - .maestro/dino/ios-text-card-sideways.yaml:39 no `onFlowComplete` portrait reset, so a failed run leaves the simulator sideways (reviews/s740-ios-medium.md #1)
 - .maestro/dino/ios-text-card-sideways.yaml:59 the fling picture proves nothing if the slow drag already reached the end; in the runs of 2026-12-25 the card did move (reviews/s740-ios-medium.md #2)

@@ -9,9 +9,9 @@ import {
   NEW_BOOKS_SOURCES, NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_WAIT_ENDS, PAGE_BUCKETS,
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_FAILED, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
-  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
+  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
-  RECORD_LINES, RECORD_LINE_ACTIONS, SPOKEN_LINES, SPOKEN_LINE_VOICES,
+  RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 
@@ -50,6 +50,12 @@ const storeDownloadTimeDetail = (value: unknown): boolean => {
   return parts.length === 2 && oneOf(STORE_DOWNLOAD_STAGES, parts[0]) && oneOf(RTST_DURATION_BUCKETS, parts[1]);
 };
 
+// Slice 739 B6: a store_download_resume count's detail is "<file>:<outcome>", like "book:resumed": both halves come from closed lists.
+const storeDownloadResumeDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(STORE_DOWNLOAD_RESUME_FILES, parts[0]) && oneOf(STORE_DOWNLOAD_RESUME_OUTCOMES, parts[1]);
+};
+
 // An own-book count's detail is a kind alone (older apps) or "<kind>:<page bucket>", like "pdf:6-10" (Slice 178): both halves come from closed lists.
 const ownBookDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
@@ -73,6 +79,11 @@ const notifyAskDetail = (value: unknown): boolean => {
 const recordLineDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 2 && oneOf(RECORD_LINES, parts[0]) && oneOf(RECORD_LINE_ACTIONS, parts[1]);
+};
+// Slice 735: a record_save_failed count's detail is "<where>:<outcome>", like "next:retry_saved": both halves come from closed lists.
+const recordSaveFailedDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(RECORD_SAVE_WHERE, parts[0]) && oneOf(RECORD_SAVE_OUTCOMES, parts[1]);
 };
 const spokenLineDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
@@ -174,6 +185,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   wait_shown: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
   wait_cancelled: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
   store_download_time: { sources: [NO_BOOK], detail: storeDownloadTimeDetail, language: NO_LANGUAGE },
+  store_download_resume: { sources: [NO_BOOK], detail: storeDownloadResumeDetail, language: NO_LANGUAGE },
   intro_started: { sources: [NO_BOOK], detail: detailIn(INTRO_STARTS) },
   intro_step: { sources: [NO_BOOK], detail: introStepDetail },
   intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
@@ -198,6 +210,8 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   // Slice 486: the book's name and its ending line: the two steps on the Record screen, and whose voice said each in a read.
   record_line: { sources: BOOK_SOURCES, detail: recordLineDetail },
   spoken_line: { sources: BOOK_SOURCES, detail: spokenLineDetail },
+  // Slice 735: a take of the Record screen did not save, and whether it was saved in the end.
+  record_save_failed: { sources: BOOK_SOURCES, detail: recordSaveFailedDetail },
   // Slice 376 item 5: `count` is the pack version the download asked for (double3), so a `failed:missing` says which version the store did not have; no `deviceCount`.
   audio_pack_download: { sources: [SHELF_SOURCE], detail: detailIn(AUDIO_PACK_OUTCOMES), counts: true, deviceCount: false },
   // Slice 720: a read stopped waiting for its sound pack; `count` is the whole seconds it waited (double3); no `deviceCount`.

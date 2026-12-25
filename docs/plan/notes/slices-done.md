@@ -502,6 +502,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 709 | Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes | built, merged #2518 (b8c0275a8, 2026-12-25); users get it with the next batched release; checks in unverified.md | #2518 | | [709](../slices/709-dino-notify-yes-does-not-wait.md) |
 | 731 | Dino: a sideways swipe on the caption card does not turn the page | built, merged #2528 (4d5f34150, 2026-12-25); S21 checked; iOS, Windows, the stacked card and a right-to-left book not run; checks in unverified.md | #2528 | | [731](../slices/731-dino-swipe-on-caption-card-turns-page.md) |
 | 723 | Dino: the test sound packs carry the app's reader version | built, merged #2530 (c7b401a27, 2026-12-25); five flows passed on the emulator, not run on the S21; checks in unverified.md | #2530 | | [723](../slices/723-dino-test-sound-packs-carry-the-reader-version.md) |
+| 740 | Dino: the caption card on the sideways reading page shows half a line | built, merged #2555 (a7c8568f8, 2026-12-25); iPhone simulator check, the stacked card and Windows not run; checks in unverified.md | #2555 | | [740](../slices/740-dino-sideways-caption-card-cuts-a-line.md) |
 
 ## Shared
 
@@ -703,6 +704,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 726 | A changed tools or flow file runs only the test groups that read it | built, merged #2462, #2464, #2466, #2474, #2467 (184423538, 2026-12-24); test tooling only, no device check | #2462, #2464, #2466, #2474, #2467 | | [726](../slices/726-changed-tools-file-runs-only-tests-that-read-it.md) |
 | 715 | Helper board reports under `agent-<id>` are refused on a slice card | built and verified 2026-12-24: agent-progress-board #321 (a11cbf4), record #2478 (062c69b); non-orchestrator text and `--key` rule covered by unit tests only | [#321](https://github.com/ashkansirous/agent-progress-board/pull/321), #2478 | | [715](../slices/715-helper-board-reports-refused-on-a-slice-card.md) |
 | 734 | GitHub checks run only when the change can affect what they check | built, merged #2519 (462e48073), #2507 (70cac686f), #2522 (457549f3d) (2026-12-25); checks in unverified.md | #2507, #2515, #2519, #2522 | | [734](../slices/734-checks-run-only-when-affected.md) |
+| 742 | GitHub's job picker counts an earlier pass by the same rule as the merge check | built, merged #2567 (30dd48f3b, 2026-12-25); what GitHub runs on later pushes is in unverified.md | #2567 | | [742](../slices/742-github-job-picker-same-rule-as-the-merge-check.md) |
 
 ## Batch ordering notes
 

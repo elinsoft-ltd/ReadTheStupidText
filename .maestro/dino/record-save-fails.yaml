@@ -1,0 +1,105 @@
+# Slice 735: a take that did not save is never dropped. The first take's save is made to fail once (record-state clips=fail-next-save, Debug only); the page says it was not saved and offers Try again; Try again saves it, and Next then moves on with one clip held.
+# Runs on Android and the iOS simulator (the text is the app's English words; no coordinates).
+# To see it fail against the old behaviour: before this slice there was no "was not saved" message and no Try again, and the failed take was lost on Next.
+# expect-log: HOOK test-store ok offline
+# expect-log: HOOK record-state save-will-fail
+# expect-log: HOOK record-state ok clips=1
+appId: uk.sirous.dinoreader.dbg
+name: A recording that fails to save asks to try again and is saved by Try again
+---
+- launchApp:
+    # clearState: wipes the app's data; skip-first-run puts the test books back.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: TileMore
+    text: ".*Three Little Pigs.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: BookSheetRemove
+    timeout: 10000
+- tapOn:
+    text: "Record your voice"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordIntroStart
+    timeout: 20000
+- tapOn:
+    id: RecordIntroStart
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordButton
+    timeout: 20000
+# The book's name is asked first; it is skipped here.
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: RecordButton
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordStopButton
+    timeout: 15000
+# The next save fails once.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: record-state
+      clips: fail-next-save
+- tapOn:
+    id: RecordStopButton
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "This recording was not saved."
+    timeout: 20000
+- tapOn:
+    text: "Try again"
+    waitToSettleTimeoutMs: 300
+# Saved by Try again: the page is on the same line with its take, and Next moves on.
+- extendedWaitUntil:
+    visible:
+      id: RecordChip
+    timeout: 20000
+- assertNotVisible: "This recording was not saved."
+- tapOn:
+    id: RecordNext
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordButton
+    timeout: 15000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: record-state
+      id: three-little-pigs
+      clips: "1"

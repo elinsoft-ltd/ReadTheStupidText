@@ -130,9 +130,15 @@ A count is a name plus a few values from fixed lists:
 - `store_story_language` (Dino): that the store showed its books in a story language other than the app's, and which
   language (from the fixed list of languages), once per language each time the app runs; no book and no text.
 
+- `record_save_failed` (Dino): that saving a recording failed, where in the Record screen (the first take, Next, the swipe back or leaving), and whether it was saved in the end (never the recording itself).
+
 - `store_download_time` (Dino): which step of getting a book from the store just finished (checking the
   purchase, fetching the book, adding it to the shelf, fetching its audio, unpacking its audio; from a fixed list)
   and how long it took as a coarse bucket (under 0.5 s up to over 20 s); no book and no text.
+
+- `store_download_resume` (Dino): that a book or audio download from the store that was cut off carried on from
+  where it stopped, had to start again, or was given up (file `book` or `audio`, outcome from a fixed list); no
+  book and no text.
 
 Every count also carries the app version, the platform and the UTC date (no time of day).
 Counts never contain the text you read, file names, scanned images, names, or any install,

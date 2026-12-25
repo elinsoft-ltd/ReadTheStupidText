@@ -89,8 +89,8 @@ jobs:
     name: ${{ matrix.media }}-${{ matrix.app }}-${{ matrix.device }}
     # Slice 433 (device-test-pipeline section 5): job = setup + ffmpeg (clips only, at most 8) + step + hand-over = 6 + 8 + 66 + 2 = 82 min, rounded up to 90. The step (66 min) holds the script budget of 3600 s = 60 min, which no attempt may pass: an attempt starts only when its whole worst case fits, and that case now counts the Open-in pre-flow (20 s, run 45491086879 finding 1; skipped once the URL scheme is pre-approved)
     # and, on a retry, a simulator restart (300 s): shot 20 + 420 + 60 = 500 s (shot 1, the full-shelf fill, 980 s), a clip round (all missing clips in one Maestro run) 20 + 330 + n x 150 + 2 x 60 + 10 s, the per-device simulator restart that writes the URL scheme approval is charged to the script budget, retry + 300 s. Shots job: 7 flows; clips job: shelf set-up + 7 clips; each is a job of its own with this same budget (media is a matrix dimension).
-    # Slice 733 B3: the old 90 + the retry sums at the very worst (workload 8 + restore 17 + Maestro 12 + ffmpeg 14 + npm 8 + book fetch 41 + release downloads and uploads 17 = 117) = 207, so 210. A normal run is still about 82 min.
-    timeout-minutes: 210
+    # Slice 733 B3: the old 90 + the retry sums at the very worst (workload 8 + restore 17 + Maestro 12 + ffmpeg 14 + npm 8 + book fetch 41 + release downloads and uploads 17 = 117) = 207, plus Slice 733 C1 setup tries (checkout 7, .NET 7, Java 7, Node 22 = 43) = 250. A normal run is still about 82 min.
+    timeout-minutes: 250
     runs-on: xcode-27
     permissions:
       contents: write   # gh release create --draft (the shots' home)
@@ -108,7 +108,49 @@ jobs:
       RESUME_RUN: ${{ inputs.resume_run }}
     steps:
       - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/checkout@v7
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: checkout fallback or fail
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
 
       - name: Per-app settings
         run: |
@@ -144,9 +186,55 @@ jobs:
           echo "STORE_SHOTS_PREFIX=store-$KIND-$APP-$DEVICE" >> "$GITHUB_ENV"
 
       - name: Set up .NET 11
+        id: dn1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.100'
+
+      - name: Wait before setup-dotnet try 2
+        if: ${{ steps.dn1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-dotnet try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: setup-dotnet try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Set up .NET 11 (try 2)
+        if: ${{ steps.dn1.outcome == 'failure' }}
+        id: dn2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: Wait before setup-dotnet try 3
+        if: ${{ steps.dn2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-dotnet try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: setup-dotnet try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Set up .NET 11 (try 3)
+        if: ${{ steps.dn2.outcome == 'failure' }}
+        id: dn3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: setup-dotnet fallback or fail
+        if: ${{ steps.dn3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: setup-dotnet failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::setup-dotnet failed after 3 tries"
+          exit 1
 
       # Same toolchain pin as dinoreader-ios.yml and ios.yml (workload set 11.0.100 needs Xcode 27.2). Bump them together.
       - name: Select Xcode 27.2
@@ -184,10 +272,66 @@ jobs:
 
       # Maestro needs Java 17 or newer. Microsoft's build, not temurin: temurin needs the Adoptium API, which answered 403 (offline) in dinoreader-ios-sim run 51641338718.
       - name: Set up Java 21
+        id: jv1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/setup-java@v6
         with:
           distribution: microsoft
           java-version: '21'
+
+      - name: Wait before setup-java try 2
+        if: ${{ steps.jv1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-java try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: setup-java try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Set up Java 21 (try 2)
+        if: ${{ steps.jv1.outcome == 'failure' }}
+        id: jv2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Wait before setup-java try 3
+        if: ${{ steps.jv2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-java try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: setup-java try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Set up Java 21 (try 3)
+        if: ${{ steps.jv2.outcome == 'failure' }}
+        id: jv3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: setup-java fallback or fail
+        if: ${{ steps.jv3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          j="${JAVA_HOME_21_arm64:-}"
+          if [ -n "$j" ] && [ -x "$j/bin/java" ]; then
+            echo "JAVA_HOME=$j" >> "$GITHUB_ENV"
+            echo "$j/bin" >> "$GITHUB_PATH"
+            echo "- retry: setup-java failed after 3 tries, using the image's own Java 21" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::retry: setup-java failed after 3 tries, using the image's own Java 21"
+            exit 0
+          fi
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: setup-java failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::setup-java failed after 3 tries"
+          exit 1
 
       # Debug, because the test hooks (skip-first-run, open-book, ...) exist in Debug builds only. A test-only build must clear the live
       # remote config minVersion gate, so the version is stamped high (same property form as dinoreader-ios-sim.yml).
@@ -228,10 +372,61 @@ jobs:
       # Slice 404, Decision 5: the full-shelf hook's paid books come from the packages the store upload already stored (never built); fetch-shelf-packages.mjs reads them with wrangler
       # (the same pin and secrets dino-store.yml uses to publish them). Dino only: the RTST flow has no shelf.
       - name: Set up Node
-        if: matrix.app == 'dino'
+        if: ${{ matrix.app == 'dino' }}
+        id: nd1
+        continue-on-error: true
+        timeout-minutes: 7
         uses: actions/setup-node@v7
         with:
           node-version: 26
+
+      - name: Wait before setup-node try 2
+        if: ${{ matrix.app == 'dino' && steps.nd1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-node try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: setup-node try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Set up Node (try 2)
+        if: ${{ matrix.app == 'dino' && steps.nd1.outcome == 'failure' }}
+        id: nd2
+        continue-on-error: true
+        timeout-minutes: 7
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Wait before setup-node try 3
+        if: ${{ matrix.app == 'dino' && steps.nd2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-node try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: setup-node try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Set up Node (try 3)
+        if: ${{ matrix.app == 'dino' && steps.nd2.outcome == 'failure' }}
+        id: nd3
+        continue-on-error: true
+        timeout-minutes: 7
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: setup-node fallback or fail
+        if: ${{ matrix.app == 'dino' && steps.nd3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          if command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" = "26" ]; then
+            echo "- retry: setup-node failed after 3 tries, using the image's own Node 26" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::retry: setup-node failed after 3 tries, using the image's own Node 26"
+            exit 0
+          fi
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: setup-node failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::setup-node failed after 3 tries"
+          exit 1
 
       - name: Install wrangler
         if: matrix.app == 'dino'

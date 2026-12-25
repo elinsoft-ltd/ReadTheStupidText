@@ -354,6 +354,20 @@ test("Dino takes the store_download_time count about no book, with a closed stag
   assert.equal(parseEvent({ ...noBook, detail: "book_fetch:2-5", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the store_download_resume count about no book, with a closed file:outcome detail and no language (Slice 739)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "und", name: "store_download_resume" };
+  for (const file of ["book", "audio"]) {
+    for (const outcome of ["resumed", "restarted", "gave_up"]) {
+      assert.notEqual(parseEvent({ ...noBook, detail: `${file}:${outcome}` }), null, `${file}:${outcome}`);
+    }
+  }
+  for (const detail of ["", "book", "book:done", "pack:resumed", "book:resumed:x", ":resumed", "resumed:book"]) {
+    assert.equal(parseEvent({ ...noBook, detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...noBook, detail: "book:resumed", language: "en" }), null);
+  assert.equal(parseEvent({ ...noBook, detail: "book:resumed", book: BOOK, source: "shelf" }), null);
+});
+
 test("Dino takes the notify_ask count about no book, with a closed where:answer detail (Slice 692)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "en", name: "notify_ask" };
   for (const detail of ["onboarding:yes_allowed", "onboarding:yes_blocked", "onboarding:not_now", "unlock:yes_allowed", "unlock:yes_blocked", "unlock:not_now"]) {
@@ -380,6 +394,18 @@ test("Dino takes the new-books pop-up and notification-tap counts about no book 
   assert.notEqual(parseEvent({ ...noBook, name: "new_books_notification_opened" }), null);
   assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", detail: "notification" }), null);
   assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", book: BOOK, source: "shelf" }), null);
+});
+
+test("Dino takes the failed-save count about a book, with a closed two-part detail (Slice 735)", () => {
+  for (const where of ["first", "next", "back_swipe", "leave"]) {
+    for (const outcome of ["shown", "retry_saved", "retry_failed", "left_unsaved"]) {
+      assert.notEqual(parseEvent({ ...shelfEvent, name: "record_save_failed", detail: `${where}:${outcome}` }), null, `${where}:${outcome}`);
+    }
+  }
+  for (const detail of ["", "next", "next:saved", "swipe:shown", "next:shown:x", "shown:next", "My take.m4a:shown"]) {
+    assert.equal(parseEvent({ ...shelfEvent, name: "record_save_failed", detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...shelfEvent, name: "record_save_failed", detail: "next:shown", book: "none", source: "none" }), null);
 });
 
 test("Dino takes the title and ending counts about a book, with closed two-part details (Slice 486)", () => {
