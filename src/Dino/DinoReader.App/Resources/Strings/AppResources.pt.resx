@@ -94,7 +94,6 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>Passo {0} de {1}</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Histórias em</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} está sempre ativado. Escolha até mais 2 idiomas se vocês são bilíngues e querem ler as histórias em idiomas diferentes.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Idioma do app · sempre ativado</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Ouça o Dino ler</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Cada personagem tem a sua própria voz, e o Dino lê com emoção.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Pular esta etapa</value></data>
@@ -301,7 +300,6 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Mais devagar é mais fácil para os pequenos</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0,8x · lento</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <data name="Add_FileSub" xml:space="preserve"><value>.pdf · .docx · .txt</value></data>
   <!-- Slice 78: the page-review wizard -->

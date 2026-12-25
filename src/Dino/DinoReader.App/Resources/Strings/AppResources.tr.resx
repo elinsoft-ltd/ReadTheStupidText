@@ -95,7 +95,6 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>Adım {0} / {1}</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Hikâye dilleri</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} her zaman açık. İki dilliyseniz ve hikâyeleri farklı dillerde okumak istiyorsanız en fazla 2 dil daha seçin.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Uygulama dili · her zaman açık</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino’nun okuyuşunu dinle</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Her karakterin kendi sesi var ve Dino duygu katarak okuyor.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Bu adımı atla</value></data>
@@ -284,7 +283,6 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Yavaş okuma küçükler için daha kolay</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · yavaş</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <data name="Wizard_Next" xml:space="preserve"><value>İleri</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Çevriliyor…</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Kaydediliyor…</value></data>

@@ -95,7 +95,6 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>Steg {0} av {1}</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Berättelser på</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} är alltid på. Välj upp till 2 till om ni är tvåspråkiga och vill läsa berättelserna på olika språk.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Appens språk · alltid på</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Lyssna när Dino läser</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Varje figur har sin egen röst, och Dino läser med känsla.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Hoppa över det här steget</value></data>
@@ -302,7 +301,6 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Långsammare är lättare för de små</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0,8x · långsamt</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <data name="Wizard_Next" xml:space="preserve"><value>Nästa</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Översätter…</value></data>

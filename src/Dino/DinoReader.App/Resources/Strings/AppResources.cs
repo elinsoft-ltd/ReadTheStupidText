@@ -89,7 +89,6 @@ public static partial class AppResources
 	public static string Speed_Sub => Get();
 	public static string Speed_EndSlow => Get();
 	public static string Speed_Value => Get();
-	public static string Storyteller_Size => Get();
 	public static string Book_Title => Get();
 	public static string Book_Back => Get();
 	public static string Rec_Title => Get();
@@ -252,10 +251,9 @@ public static partial class AppResources
 	public static string Backup_TooLarge => Get();
 	public static string Backup_SaveSkipped => Get();
 	public static string FirstRun_Hello => Get();
-	public static string Onboarding_StepOf => Get(); // Slice 362 onboarding block: Onboarding_*, Tour_*, StoryLanguages_AppLanguageAlwaysOn
+	public static string Onboarding_StepOf => Get(); // Slice 362 onboarding block: Onboarding_*, Tour_*
 	public static string Onboarding_LanguagesTitle => Get();
 	public static string Onboarding_LanguagesBody => Get();
-	public static string StoryLanguages_AppLanguageAlwaysOn => Get();
 	public static string Onboarding_ListenTitle => Get();
 	public static string Onboarding_ListenBody => Get();
 	public static string Onboarding_SkipStep => Get();

@@ -95,7 +95,6 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>Step {0} of {1}</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Stories in</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} is always on. Pick up to 2 more if you are bilingual and want to read the stories in different languages.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>App language · always on</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Listen to Dino read</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Every character has its own voice, and Dino reads with feeling.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Skip this step</value></data>
@@ -304,7 +303,6 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Slower is easier for little ones</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · slow</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>Next</value></data>

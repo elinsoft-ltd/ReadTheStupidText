@@ -96,7 +96,6 @@
   <data name="Onboarding_StepOf" xml:space="preserve"><value>{1}단계 중 {0}단계</value></data>
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>이야기 언어</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0}: 항상 켜져 있어요. 두 언어 이상을 쓰고 이야기를 여러 언어로 읽고 싶다면 2개까지 더 고르세요.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>앱 언어 · 항상 켜짐</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino가 읽어 주는 걸 들어 보세요</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>등장인물마다 목소리가 다르고, Dino는 실감 나게 읽어 줘요.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>이 단계 건너뛰기</value></data>
@@ -305,7 +304,6 @@
   <data name="Speed_Sub" xml:space="preserve"><value>어린아이에게는 느린 편이 좋아요</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · 느리게</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>다음</value></data>
