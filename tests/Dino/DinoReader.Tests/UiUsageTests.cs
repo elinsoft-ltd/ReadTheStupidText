@@ -301,6 +301,55 @@ public sealed class RatePopupUsageTests
         Assert.Contains("ControlOf(choice))", page);
         Assert.DoesNotContain("no-tap-count: the reminder has no usage event", page);
     }
+
+    // ---- Slice 724 part C: the store's presses ----
+    [Theory]
+    [InlineData("Store/StorePage.DinoPlus.cs", "OnPlusYearlyClicked", UiControls.PlusYearly)]
+    [InlineData("Store/StorePage.DinoPlus.cs", "OnPlusMonthlyClicked", UiControls.PlusMonthly)]
+    [InlineData("Store/StorePage.DinoPlus.cs", "OnPlusContinueClicked", UiControls.PlusContinue)]
+    [InlineData("StorePage.xaml.cs", "OnSubscriptionTermsTapped", UiControls.Terms)]
+    [InlineData("StorePage.xaml.cs", "OnSubscriptionPrivacyTapped", UiControls.Privacy)]
+    [InlineData("StorePage.xaml.cs", "OnSubscriptionManageTapped", UiControls.ManageSubscription)]
+    [InlineData("Store/StorePage.AllBooks.cs", "OnAllBooksButtonClicked", UiControls.AllBooksOpen)]
+    [InlineData("Store/StorePage.AllBooks.cs", "OnAllBooksBackClicked", UiControls.AllBooksClose)]
+    [InlineData("Store/StorePage.Filter.cs", "OnFilterPanelClearClicked", UiControls.FilterClear)]
+    [InlineData("Store/StorePage.Filter.cs", "OnFilterClearAllTapped", UiControls.FilterClear)]
+    public void A_store_press_is_counted_in_its_handler_behind_a_guard_and_has_no_marker(string file, string handler, string control)
+    {
+        string[] lines = File.ReadAllLines(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", file));
+        int start = Array.FindIndex(lines, line => line.Contains(" " + handler + "("));
+        Assert.True(start >= 0, handler);
+        string body = string.Join('\n', lines.Skip(start).Take(14));
+
+        Assert.Contains($"UiUsage.Tap(UiControls.{ControlName(control)})", body);
+        Assert.Contains("if (", body.Split("UiUsage.Tap")[0]); // counted only when the press does something
+        Assert.DoesNotContain("no-tap-count", lines[start]);
+    }
+
+    [Fact]
+    public void The_open_filter_sheet_press_is_counted_and_the_store_controls_are_in_the_closed_list()
+    {
+        string all = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.AllBooks.cs"));
+
+        Assert.Contains("UiUsage.Tap(UiControls.FilterOpen)", all);
+        Assert.DoesNotContain("opening the filter sheet is navigation", all);
+        Assert.All(new[] { UiControls.PlusYearly, UiControls.PlusMonthly, UiControls.PlusContinue, UiControls.Terms, UiControls.Privacy, UiControls.ManageSubscription, UiControls.AllBooksOpen, UiControls.AllBooksClose, UiControls.FilterOpen, UiControls.FilterClear },
+            control => Assert.Contains(control, UiControls.All));
+    }
+
+    private static string ControlName(string control) => control switch
+    {
+        UiControls.PlusYearly => nameof(UiControls.PlusYearly),
+        UiControls.PlusMonthly => nameof(UiControls.PlusMonthly),
+        UiControls.PlusContinue => nameof(UiControls.PlusContinue),
+        UiControls.Terms => nameof(UiControls.Terms),
+        UiControls.Privacy => nameof(UiControls.Privacy),
+        UiControls.ManageSubscription => nameof(UiControls.ManageSubscription),
+        UiControls.AllBooksOpen => nameof(UiControls.AllBooksOpen),
+        UiControls.AllBooksClose => nameof(UiControls.AllBooksClose),
+        UiControls.FilterClear => nameof(UiControls.FilterClear),
+        _ => throw new ArgumentOutOfRangeException(nameof(control)),
+    };
 }
 
 // Slice 724 part A: the new-books pop-up is a name-only modal screen with four counted presses, no "shown" row, and an origin on the book page that follows.

@@ -1,7 +1,7 @@
 ### Slice 724 — Dino: count the screens and presses that send nothing today
 **Product:** Dino
 
-*In progress: part B merged as PR #2503 (b2e262daf, 2026-12-25); parts A, C, D and E left.*
+*In progress: part B merged as PR #2503 (b2e262daf, 2026-12-25), part D merged as PR #2505 (b5f632865, 2026-12-25), part C built 2026-12-25; parts A and E left.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). The owner was asleep and said to plan and merge without waiting for approval, so every decision below is this session's, and each can be changed by editing this file before it is built.*
 
@@ -11,7 +11,7 @@
 - `screen new_books`: the new-books pop-up is on screen. Answers: how many people see it (the book count is Slice 712's `new_books_shown`).
 - `tap new_books:book`, `new_books:more`, `new_books:main`, `new_books:back`: a cover, the "+N" tile, the main button, Back. Answers: do people tap a book or leave. Counts that follow carry the origin `new_books`, so a store visit, a download or a purchase can be traced to the pop-up.
 - `screen rate_popup` and one `tap rate_popup:<choice>` per choice it offers. Answers: how often it is shown and what people choose.
-- `tap store:plus_yearly`, `store:plus_monthly`, `store:plus_continue`, `store:terms`, `store:privacy`, `store:manage_subscription`, `store:all_books_open`, `store:all_books_close`, `store:filter_open`, `store:filter_clear`. Answers: which plan people pick before the store's own sheet, and whether All books and the filter are used.
+- `tap corner_store:plus_yearly`, `corner_store:plus_monthly`, `corner_store:plus_continue`, `corner_store:terms`, `corner_store:privacy`, `corner_store:manage_subscription`, `corner_store:all_books_open`, `corner_store:all_books_close`, `corner_store:filter_open`, `corner_store:filter_clear`. Answers: which plan people pick before the store's own sheet, and whether All books and the filter are used.
 - `screen sonos_link` and `tap sonos_link:connect`. Answers: how many people open the Sonos link screen and start connecting.
 - `setting_changed` for the new-books notification switch, each music setting (the value from its closed list; for an own music file only that one was chosen) and the playlist lock-screen switch; `tap playlists:reorder` once per finished drag. Answers: which settings people change.
 
@@ -70,8 +70,17 @@
 - Part A no longer needs the `screen new_books` row (A1 and the Analytics line): Slice 712's `new_books_shown` already counts the pop-up being shown, so no `screen new_books:shown` is sent, neither on opening nor when a gate closes over it. Part E's "times shown" must read `name=new_books_shown`.
 - The grown-up lock reads the screen beneath the pop-up (`UiScreens.LockReadsBeneath`, `UiScreenTracker.LockScreen`), as for `rate_popup`; the other reader of `UiScreen.Current`, `GrownUpMode.cs:107` (`SetPreviewOnTop`), only compares with `reading` and is unchanged.
 - A3: only `book_page_opened` can carry the origin (its detail was empty); it is on the first book page opened after a press that passed the lock, for a book of the pop-up's group, and is spent by that page or cleared when the lock ends (`StoreOriginHold`). `store_download` (detail is the filter) and `purchase` (detail is `<what>.<outcome>[.<offer>]`) cannot carry it without breaking their meaning; they are traced by the book id of the `book_page_opened`.
+- The *Analytics* line's `screen new_books` is covered by `new_books_shown`.
+- Android Back now runs through `BackgroundWork` and the pop-up pops once.
 
-*Part A, Not yet verified:* [phone] the `tap new_books:*` lines on Android and iOS, and the origin on a book page after a cover press. The app project was not compiled in the cloud (MAUI). Privacy docs: no change (fixed lists only).
+*From review (part A):* high review of 3db49bd6b (`reviews/s724a-high.md`) and medium check of cff3d501f, no important findings; finding 1 (the double pop on Android Back) was fixed with the CI fix, the other small findings are left unfixed.
+- Skipped #2 (`reviews/s724a-high.md`): "tests/Dino/DinoReader.Tests/UiUsageTests.cs:376 the press and origin tests (Every_press_is_counted..., The_store_page_takes_the_origin...) only grep source text" - small; only important findings are fixed before the merge.
+- Skipped #3 (`reviews/s724a-high.md`): "src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 ClearJustArrived returns early when _justArrivedIds is empty" - small; only important findings are fixed before the merge.
+- Skipped #4 (`reviews/s724a-high.md`): "docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md:12 the Analytics line and A1/A3 still list `screen new_books`" - small; only important findings are fixed before the merge.
+- review read: `reviews/s724a-high.md` findings 4/4 "two quick Backs call PopModalAsync twice and the second can throw unobserved or pop another modal"
+
+*Part A, checked on the Android emulator (Debug build of 3db49bd6b, 2026-12-25; flows `new-books-banner` and `new-books-push-tap` both passed):* exactly one `tap new_books:back`, `new_books:book` and `new_books:main` in the banner log, one `new_books:back` per press in push-tap; no `screen new_books:shown` line; one `new_books_shown` per pop-up.
+*Part A, Not yet verified:* [phone] on-screen Back and Android Back again after the later `BackgroundWork` change (the check ran before it), the "+N" tap, `book_page_opened` detail `new_books` after a cover press (the flow opens no book page), and all of it on iOS. Privacy docs: no change (fixed lists only).
 
 **B. The rate popup**
 
@@ -96,6 +105,10 @@
 - Skipped #1 (`reviews/s724b-check.md`): "SetPreviewOnTop still reads UiScreen.Current, not UiScreen.ForLock" - small, and only important findings are fixed before the merge.
 - review read: `reviews/s724b-medium.md` findings 3/3 "or on Windows while the Store dialog holds the card"
 - review read: `reviews/s724b-check.md` findings 1/1 "If the rate popup is up over a preview's reading page when the preview closes"
+- Skipped #2 (`reviews/s724b-high.md`): "Closing the popup counts `screen <beneath>:shown` a second time for the page under it" - small, and only important findings are fixed before the merge.
+- Skipped #4 (`reviews/s724b-high.md`): "No test shows that the taps fire" - small, and only important findings are fixed before the merge; what is left is that nothing guards the `ForLock` reads by a test.
+- #5 of `reviews/s724b-high.md` (the query doc's screen list lacked `rate_popup`) is fixed in part C's branch (`docs/analytics/dino-session-queries.md`).
+- review read: `reviews/s724b-high.md` findings 5/5 "Presses the card ignores or that only cancel are still counted, so choice counts can be too high"
 
 *Part B, checked on the Android emulator (Debug build, flow `rate-reminder-card`, 2026-12-25):* one `screen rate_popup` line when the card opens, one `tap rate_popup:not_now` for Not now, and the screen beneath is restored.
 *Part B, Not yet verified:* [phone] the `tap` lines for Rate, Don't ask again, Android Back and a tap outside (the flow presses only Not now), and all of it on iOS. Privacy docs: `site/dino/privacy.html:107` lists screens and buttons only as "for example" from fixed lists, `PRIVACY.md` and `STORE.md` name none of them: no change needed.
@@ -106,10 +119,26 @@
 
 **Waits for:** none
 
-- [ ] **C1.** Controls `plus_yearly`, `plus_monthly`, `plus_continue` in both lists; the three Dino Plus presses are counted before the store's own sheet opens.
-- [ ] **C2.** Controls `terms`, `privacy`, `manage_subscription` in both lists; the three links are counted.
-- [ ] **C3.** Controls `all_books_open`, `all_books_close`, `filter_open`, `filter_clear` in both lists; those presses are counted. `filter_applied` stays as it is.
-- [ ] **C4.** Tests: each press sends its tap on the store screen; the list tests pass; no `no-tap-count` marker is left on these presses.
+- [x] **C1.** Controls `plus_yearly`, `plus_monthly`, `plus_continue` in both lists; the three Dino Plus presses are counted before the store's own sheet opens. Done: `UiControls` and `lists.ts`; plan presses count only when they change the plan, Continue only with a plan chosen.
+- [x] **C2.** Controls `terms`, `privacy`, `manage_subscription` in both lists; the three links are counted. Done: not counted while another link or store sheet is open (`_external.IsActive`).
+- [x] **C3.** Controls `all_books_open`, `all_books_close`, `filter_open`, `filter_clear` in both lists; those presses are counted. `filter_applied` stays as it is. Done: counted only when the press does something (All books closed/open, sheet openable, a filter on).
+- [x] **C4.** Tests: each press sends its tap on the store screen; the list tests pass; no `no-tap-count` marker is left on these presses. Done: source-reading tests in `UiUsageTests` (counted in its handler behind a guard), `worker/events.test.mjs` block; UiUsage/SilentButtonGuard/FallbackGuard/LockClock 134 pass, `node --test worker/events.test.mjs` 127 pass. The seven markers left in `StorePage.xaml` only say the handler (in another file, which the guard cannot read) counts; no marker is left in the handlers.
+
+*Part C, Built 2026-12-25:* ten store controls in `UiControls`/`lists.ts`, counted in `StorePage.xaml.cs` and `Store/StorePage.{DinoPlus,AllBooks,Filter}.cs`; rows in `docs/analytics/events.md`; `rate_popup` added to `docs/analytics/dino-session-queries.md`. The press on a tile that opens All books (`StorePage.Home.cs`) is not the All books button and stays marked.
+
+*Changed while building (part C):*
+- The taps are sent as `corner_store:<control>` (the store screen's name), not `store:<control>` as the *Analytics* line first said; that line is corrected.
+- `all_books_close` counts only the on-screen Back arrow: the system Back path closes All books without a tap (`src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:380`, `HandleBack`).
+
+*From review (part C):* `reviews/s724c-high.md`, no important findings; finding 4 (the *Analytics* line's `store:<control>`) is fixed in this file, the other small findings are left unfixed.
+- Skipped #1 (`reviews/s724c-high.md`): "A first press on the already-selected yearly plan counts as a plan change" - small, and only important findings are fixed before the merge; repeat presses on the chosen plan do not count.
+- Skipped #2 (`reviews/s724c-high.md`): "The new tests read the handler source" - small, and only important findings are fixed before the merge.
+- Skipped #3 (`reviews/s724c-high.md`): "A stray extra blank line was added in ManageSubscriptionAsync" - small, and only important findings are fixed before the merge.
+- Skipped #5 (`reviews/s724c-high.md`): "C1-C3 are ticked while the on-phone `[Usage] tap` check is still open" - small; the items stay ticked and the open check is recorded under *Part C, Not yet verified*.
+- review read: `reviews/s724c-high.md` findings 5/5 "The Analytics line names `store:<control>`, but the code and events.md send `corner_store:<control>`"
+
+*Part C, checked on the Android emulator (Debug build, 2026-12-25; `dino-plus-page` and `store-home` passed, `subscription` cut at the 10-minute cap):* `tap corner_store:` lines seen for `plus_monthly`, `plus_continue`, `all_books_open`, `all_books_close`, `filter_open`.
+*Part C, Not yet verified:* [phone] the lines for `plus_yearly`, `terms`, `privacy`, `manage_subscription` and `filter_clear` (no flow pressed them), and all of it on iOS. Privacy docs: `site/dino/privacy.html:107` lists screens and buttons only as "for example" from fixed lists, `PRIVACY.md` and `STORE.md` name none: no change needed.
 
 **D. Settings, Sonos and playlists**
 
@@ -183,3 +212,12 @@
 #### Small review findings (not fixed)
 
 - 4 lines (part B), moved to docs/plan/small-findings.md.
+- src/Dino/DinoReader.App/UiUsage.cs:75 closing the rate popup counts `screen <beneath>:shown` once more (reviews/s724b-high.md #2)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:285 nothing guards the app's `ForLock` reads by a test (reviews/s724b-high.md #4)
+- src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:41 a first press on the preselected yearly plan counts, repeat presses on the chosen plan do not (reviews/s724c-high.md #1)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:318 the new tests read the handler source instead of pressing (reviews/s724c-high.md #2)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:758 a stray blank line (reviews/s724c-high.md #3)
+- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md C1-C3 are ticked while the device check is open (reviews/s724c-high.md #5)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:376 the part A press and origin tests only grep source text (reviews/s724a-high.md #2)
+- src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 `ClearJustArrived` returns early when `_justArrivedIds` is empty, so a hold can stay set (reviews/s724a-high.md #3)
+- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md:12 the Analytics line and A1/A3 still list `screen new_books` (reviews/s724a-high.md #4)

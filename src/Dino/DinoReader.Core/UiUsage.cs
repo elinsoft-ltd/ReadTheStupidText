@@ -142,6 +142,18 @@ public static class UiControls
     public const string NotNow = "not_now";
     public const string Never = "never";
 
+    /// <summary>Slice 724 part C: the store's Dino Plus plan and Continue presses, its three subscription links, and the All books and filter presses.</summary>
+    public const string PlusYearly = "plus_yearly";
+    public const string PlusMonthly = "plus_monthly";
+    public const string PlusContinue = "plus_continue";
+    public const string Terms = "terms";
+    public const string Privacy = "privacy";
+    public const string ManageSubscription = "manage_subscription";
+    public const string AllBooksOpen = "all_books_open";
+    public const string AllBooksClose = "all_books_close";
+    public const string FilterOpen = "filter_open";
+    public const string FilterClear = "filter_clear";
+
     // Slice 724 part D
     public const string Connect = "connect";
 
@@ -149,6 +161,7 @@ public static class UiControls
     [
         Play, Pause, Stop, NextPage, PreviousPage, Sentence, Back, Close, Done, Cancel, Confirm, Next, Skip, SkipAll, TryIt, Continue, Retry, Save, Restore, Send, CopyCode, Update, Download, Delete,
         Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, NotNow, Never,
+        PlusYearly, PlusMonthly, PlusContinue, Terms, Privacy, ManageSubscription, AllBooksOpen, AllBooksClose, FilterOpen, FilterClear,
         Connect, More, Main,
     ];
 }
