@@ -46,6 +46,10 @@ name: iOS first unlock asks once, Not now sticks, a story starts with no system 
     visible:
       id: NotifyAskPage
     timeout: 30000
+# Slice 701: the page's words, with the day the alert comes.
+- assertVisible: "Tell you about new books\\?"
+- assertVisible: "At most one alert a week, on Saturday evening.*"
+- takeScreenshot: shot-ios-notify-ask-unlock
 # (b) Not now closes it.
 - tapOn:
     id: NotifyAskNotNow

@@ -4,8 +4,9 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Want to know when a new book is in?</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>We'll show a notification on your phone when a new book arrives. You can turn it off any time in Settings.</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Tell you about new books?</value></data>
+  <!-- Slice 701: the day named here, in every language file, is the day the alert is sent on: SATURDAY in tools/dino/new-books-push/send.mjs. NewBooksPushTextTests fails when they differ. -->
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>At most one alert a week, on Saturday evening, and only when there are new books. Turn it off any time in Settings.</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Yes, tell me</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Not now</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>New book notifications</value></data>
@@ -13,9 +14,10 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Notifications are off</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Notifications for Dino are off in your phone's settings. Turn them on there to hear about new books.</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>Open phone settings</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>Example</value></data>
+  <!-- AskApp and AskCard are the title and the text of the alert itself: the same words as tools/dino/new-books-push/strings.mjs (NewBooksPushTextTests). -->
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>Dino</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>now</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>New book: {0} is in the Store.</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>New this week: {0}</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>The Little Red Hen</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>New books</value></data>
 </root>
