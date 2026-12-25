@@ -1,13 +1,13 @@
 ### Slice 737 — Dino: the privacy page the stores link matches the app's, and stays matched
 **Product:** Dino
 
-*In progress (planned 2026-12-25): item 6 merged as PR #2521 (7a42a7753, 2026-12-25); items 1 to 5 left. No outside waits.*
+*In progress (planned 2026-12-25): items 2, 3, 4 and 6 are built (item 6 merged as PR #2521, 7a42a7753). Item 1 is waiting on its PR being merged; item 5 is open (after that deploy).*
 
 **Untried:** none
 
 **Analytics:** none: a legal text page and a repo check; no screen, button or choice changes.
 
-**Touches:** `.github/scripts/check-elinsoft-privacy.mjs` (new) (over 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (new) (over 20 lines), `.github/workflows/privacy-in-step.yml` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `PRIVACY.md` (under 20 lines)
+**Touches:** `.github/scripts/check-elinsoft-privacy.mjs` (new) (over 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (new) (over 20 lines), `.github/workflows/privacy-in-step.yml` (new) (over 20 lines), `.claude/test-map.json` (not needed: the scripts-node glob already runs the new test), `worker/CLAUDE.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `PRIVACY.md` (under 20 lines)
 
 ## What is wrong (both read 2026-12-25)
 
@@ -28,3 +28,35 @@
 ## Verification
 
 `curl -sL https://elinsoft.co.uk/dino/privacy` shows this file's effective date and the Windows crash-report wording; the new check exits 0.
+
+## Built
+
+Items 2, 3 and 4: the check `.github/scripts/check-elinsoft-privacy.mjs` with its test, the workflow `privacy-in-step.yml` (after a merge to `main` that changes `site/dino/privacy.html`, and weekly), and the rule in `worker/CLAUDE.md`.
+
+Item 1 is not done: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/18 is open and NOT merged (merging that repo deploys; the owner's main session holds it). Its text is from main at e04fd0543 and needs refreshing once ReadTheStupidText PR #2529 (which edits `site/dino/privacy.html`) has merged. It also names Windows for crash reports in the /dino parents row (`src/data/links.ts`). The note for elinsoft-site PR 17 is posted there; the source page now has no number of languages in that sentence.
+
+## Changed from the plan
+
+`.claude/test-map.json` turned out not to be needed: the scripts-node glob already runs the new test.
+
+## Verified
+
+- 7 new tests pass.
+- The check against the live page on 2026-12-25 exits 1 (repo "25 December 2026", live "10 December 2026"), as expected before the deploy.
+- Against the built page of PR 18 it exits 0 (49 paragraphs).
+
+## Not yet verified
+
+- [cloud] The live page after the deploy (item 5).
+- [cloud] A run of `privacy-in-step.yml` on GitHub.
+
+## Review
+
+- `D:/ReadTheStupidText-worktrees/reviews/737-high.md` (0 important).
+- Item 1, elinsoft-site: `D:/elinsoft-site-worktrees/reviews/737-medium.md` (1 important, fixed) and `D:/elinsoft-site-worktrees/reviews/737-check.md` (0 important).
+
+#### Small review findings (not fixed)
+
+- `check-elinsoft-privacy.test.mjs:30`: the test name says equal, but it first asserts a difference.
+- `check-elinsoft-privacy.mjs:75`: the live fetch has no timeout (the job limit is 5 minutes).
+- elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.
