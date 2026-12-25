@@ -711,9 +711,11 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		var name = new Label { Text = RecordCard.NameOf(speaker), FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(ticked ? DinoTokens.Ink : DinoTokens.Body), VerticalOptions = LayoutOptions.Center };
 		OwnScript.InOwnScript(name);
 		row.Add(name, 1);
-		row.Add(CountLabel(story, book, speaker, lines, has), 2);
+		Label count = CountLabel(story, book, speaker, lines, has);
+		row.Add(count, 2);
 		row.AutomationId = SpeakerIdPrefix + (speaker.Id.Length == 0 ? "storyteller" : speaker.Id);
-		SemanticProperties.SetDescription(row, RecordCard.NameOf(speaker));
+		// iOS reaches nothing inside a row that has a Description, so the count is part of the row's own name, as on the language cards (Slice 444)
+		SemanticProperties.SetDescription(row, count.Text.Length == 0 ? RecordCard.NameOf(speaker) : $"{RecordCard.NameOf(speaker)}, {count.Text}");
 		Taps.AddTap(row, () => ToggleAsync(speaker.Id), UiControls.Pick);
 		return row;
 	}
@@ -735,7 +737,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 	}
 
 	// "24 lines" for a book with nothing recorded; with recordings the speaker's own progress ("0 of 24", green "9 of 9" when done).
-	private View CountLabel(Story story, RecordBook book, RecordSpeaker speaker, int? lines, bool has)
+	private Label CountLabel(Story story, RecordBook book, RecordSpeaker speaker, int? lines, bool has)
 	{
 		RecordSpeakerCount shown = RecordIntroRules.SpeakerCount(lines, has, () => RecordBooks.LinesProgress(story, _lines[_language], speaker.Id), CutPending(_language)); // Slice 557: the content is worked out in Core
 		return shown.Kind switch

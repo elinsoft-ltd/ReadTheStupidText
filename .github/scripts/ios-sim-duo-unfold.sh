@@ -3,7 +3,11 @@
 # (run 51595518591), so this presses the "fully open" pose button in Device Hub's window with a mouse click at its place on the Mac's screen.
 #   route 1: a CGEvent click from a small Swift program (compiled by --build-mouse before the boot, else here);  route 2: System Events `click at`.
 # The proof is a screenshot of LCD-1 that is no longer blank, never a click's exit code. No screenshot at all is not "blank": right after the boot (load average 492, run 51652600806) simctl
-# most likely needs more than 15 s for one, so nobody can say then whether a click worked. Device Hub is left running. No permission setting of the Mac is changed; a refused click is only reported.
+# most likely needs more than 15 s for one, so nobody can say then whether a click worked. No permission setting of the Mac is changed; a refused click is only reported.
+# Device Hub stays open afterwards: closing it shut the simulator down, and left open the phone ran for 18 minutes (run 51678396453).
+# The simulator's screen service can also hang during the unfold (run 51724125836: no screenshot of either display after the first click until the step gave up). When the screenshots after a click
+# hit their time limit twice in a row, the phone is shut down and booted again (installed app and files stay) and the unfold starts over, at most 2 times. A phone that does not shut down gets its
+# simulator service stopped (it starts again by itself); one that is still not shut down then ends the run with 1.
 # macOS bash 3.2: no associative arrays, no mapfile, no `timeout` command.
 #
 # Usage: ios-sim-duo-unfold.sh <udid>                 (a booted iPhone Duo simulator; Xcode already selected)
@@ -27,16 +31,24 @@ if [ -z "$UDID" ] && [ -z "$MOUSE_OUT" ]; then
   echo "::error::usage: ios-sim-duo-unfold.sh <udid> | --build-mouse <file>"
   exit 2
 fi
-# The longest run: the last try may start just before the budget ends and then takes about 9 minutes at the very worst (every limit below hit), so the workflow step allows 20 minutes.
+# The longest run, every limit below hit: the last try of the budget ends after 863 s, each of the 2 restarts takes 841 s (135 s of them to see the phone shut down) and the clicks after it 413 s,
+# the evidence 165 s: 3536 s (58.9 min), so the workflow step allows 60 min.
 BUDGET="${UNFOLD_BUDGET_SECONDS:-600}"
 SHOT_SECONDS="${UNFOLD_SHOT_SECONDS:-60}"
 CALM_SECONDS="${UNFOLD_CALM_SECONDS:-180}"
 LIGHT_UP_SECONDS="${UNFOLD_LIGHT_SECONDS:-120}"
 WINDOW_WAIT_SECONDS=60
+# So many screenshots in a row that hit their limit after a click mean a hung screen service. A restart of the phone waits this long for the boot and then leaves at least so long for the clicks.
+HUNG_SHOTS=2
+MAX_RESTARTS=2
+BOOT_SECONDS=240
+AFTER_RESTART_SECONDS=150
+HUNG=0
+RESTARTS=0
+END="$BUDGET"
 # A blank LCD-1 is an all black PNG of 106123 bytes (run 51595518591); a home screen is about 3 MB.
 MIN_LIT_BYTES=300000
 OUTER_DISPLAY="LCD"
-INNER_DISPLAY="LCD-1"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 PICTURES="${UNFOLD_PICTURES:-$WORK}"
@@ -47,21 +59,10 @@ TARGET_X=""
 TARGET_Y=""
 CLICKS=0
 
-# Runs a command in its own process group with a time limit; exit code 124 on the limit (the same perl form as the workflow's duo_limited).
-limited() {
-  perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid, $pid; sleep 2; kill "KILL", -$pid, $pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
-}
-
-# Prints a command's output behind "| ", so no output line can be read as a workflow command.
-quoted() {
-  LC_ALL=C sed 's/^/| /' "$1" | head -n 40
-}
+# INNER_DISPLAY, limited, quoted, file_bytes, pixel_size.
+. "$(cd "$(dirname "$0")" && pwd)/ios-sim-duo-common.sh"
 
 # --- the inner display ------------------------------------------------------------------------------------------------------
-
-file_bytes() {
-  if [ -s "$1" ]; then wc -c < "$1" | tr -d ' '; else echo 0; fi
-}
 
 # display_bytes <display>: the bytes of its screenshot, 0 when there is none (the reason goes to the log); the file stays as $WORK/<display>.png.
 display_bytes() {
@@ -81,11 +82,20 @@ display_bytes() {
   # A stopped simctl can leave half a file: never measured.
   rm -f "$WORK/$1.png"
   echo 0
+  # 124 tells the caller that simctl hung.
+  if [ "$rc" = "124" ]; then return 124; fi
 }
 
+# HUNG counts the looks in a row at the inner display that hit their time limit: no answer at all, which is not "blank".
 inner_is_lit() {
-  INNER_BYTES="$(display_bytes "$INNER_DISPLAY")"
+  local rc=0
+  INNER_BYTES="$(display_bytes "$INNER_DISPLAY")" || rc=$?
+  if [ "$rc" = "124" ]; then HUNG=$((HUNG + 1)); else HUNG=0; fi
   [ "$INNER_BYTES" -ge "$MIN_LIT_BYTES" ]
+}
+
+screen_hung() {
+  [ "$HUNG" -ge "$HUNG_SHOTS" ]
 }
 
 # The last look at the inner display in words: no screenshot is never called blank.
@@ -101,7 +111,7 @@ wait_until_lit() {
   local until=$((SECONDS + LIGHT_UP_SECONDS))
   while :; do
     if inner_is_lit; then return 0; fi
-    if [ "$SECONDS" -ge "$until" ]; then return 1; fi
+    if screen_hung || [ "$SECONDS" -ge "$until" ]; then return 1; fi
     sleep 2
   done
 }
@@ -118,10 +128,6 @@ wait_for_first_screenshot() {
   else
     echo "first screenshot of $INNER_DISPLAY: $INNER_BYTES bytes, after $SECONDS s"
   fi
-}
-
-pixel_size() {
-  limited 10 sips -g pixelWidth -g pixelHeight "$1" 2>/dev/null < /dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print (w ? w : "?") " x " (h ? h : "?") }'
 }
 
 report_success() {
@@ -286,6 +292,8 @@ click_with_system_events() {
 try_route() {
   CLICKS=$((CLICKS + 1))
   echo "click $CLICKS, $1 at ($TARGET_X, $TARGET_Y), after $SECONDS s"
+  # Only looks after this click count as hung.
+  HUNG=0
   "$2" || return 1
   if wait_until_lit && report_success "$1"; then
     mac_picture "unfold-$CLICKS-$1"
@@ -303,6 +311,85 @@ report_failure() {
   inner="$(display_bytes "$INNER_DISPLAY")"
   mac_picture "unfold-failed"
   echo "EVIDENCE (0 bytes = no screenshot): $OUTER_DISPLAY $outer bytes, $(pixel_size "$WORK/$OUTER_DISPLAY.png"); $INNER_DISPLAY $inner bytes, $(pixel_size "$WORK/$INNER_DISPLAY.png"); the Mac's screen $(file_bytes "$PICTURES/unfold-failed.png") bytes, $(pixel_size "$PICTURES/unfold-failed.png")"
+}
+
+# wait_for_screen <picture name>: waits for Device Hub's window and then for a first screenshot.
+wait_for_screen() {
+  if ! wait_for_window; then
+    echo "::warning::no window of Device Hub found within $WINDOW_WAIT_SECONDS s"
+  fi
+  if [ -s "$WORK/where.txt" ]; then quoted "$WORK/where.txt"; fi
+  # The device's picture and the buttons under it come a little after the window.
+  sleep 4
+  mac_picture "$1"
+  echo "the Mac's screen capture: $(pixel_size "$PICTURES/$1.png") pixels (compare the main screen's points above; clicks are in points)"
+  wait_for_first_screenshot
+}
+
+# A boot of a phone that is still Booted changes nothing and `bootstatus` answers at once, so a restart counts only after the phone was seen as Shutdown. A shutdown that fails or hangs is followed by
+# stopping the simulator service of this runner's own user (the Mac is thrown away after the run).
+shut_down_phone() {
+  local look state
+  limited 30 xcrun simctl shutdown "$UDID" > /dev/null 2>&1 < /dev/null || true
+  state="$(device_state "$UDID")"
+  if [ "$state" = "Shutdown" ]; then return 0; fi
+  echo "::warning::simctl shutdown left the phone $state: stopping CoreSimulatorService, which starts again by itself"
+  pkill -9 -U "$(id -u)" -f com.apple.CoreSimulator.CoreSimulatorService || true
+  for look in 1 2 3; do
+    sleep 5
+    state="$(device_state "$UDID")"
+    if [ "$state" = "Shutdown" ]; then return 0; fi
+  done
+  echo "the phone is still $state: not booted again"
+  return 1
+}
+
+# More clicks cannot help a hung screen service, so the phone is shut down and booted again (boot_again keeps the installed app and the files). Not through ios-sim-steady.sh: that one runs this script.
+restart_phone() {
+  if [ "$RESTARTS" -ge "$MAX_RESTARTS" ]; then
+    echo "no screenshot again after $MAX_RESTARTS restarts of the phone: no more clicks"
+    return 1
+  fi
+  RESTARTS=$((RESTARTS + 1))
+  echo "::warning::$HUNG_SHOTS screenshots in a row hung after click $CLICKS: restart $RESTARTS of $MAX_RESTARTS of the phone, after $SECONDS s"
+  # A simctl that outlived its time limit would hold the screen service.
+  pkill -9 -f "simctl io $UDID" || true
+  shut_down_phone || return 1
+  boot_again "$UDID" "$BOOT_SECONDS" || { echo "the phone did not boot again"; return 1; }
+  open_device_hub
+  INNER_BYTES=0
+  wait_for_screen "unfold-restart-$RESTARTS"
+}
+
+# Clicks until the inner display is lit; no new try starts after <seconds>, but a restart of the phone leaves time for one more.
+unfold_until() {
+  END="$1"
+  while [ "$SECONDS" -lt "$END" ]; do
+    # Brings the window to the front again, and finds it again: it may have moved or come late.
+    open_device_hub
+    sleep 1
+    if find_target || guess_target; then
+      if try_route cgevent click_with_cgevent; then return 0; fi
+      if ! screen_hung; then
+        if [ "$SECONDS" -ge "$END" ]; then break; fi
+        if try_route system-events click_with_system_events; then return 0; fi
+      fi
+      if screen_hung; then
+        restart_phone || return 1
+        # The click before the restart may have worked: no blind second click.
+        if [ "$INNER_BYTES" -ge "$MIN_LIT_BYTES" ] && report_success "open after the restart"; then return 0; fi
+        if [ $((SECONDS + AFTER_RESTART_SECONDS)) -gt "$END" ]; then END=$((SECONDS + AFTER_RESTART_SECONDS)); fi
+      fi
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+give_up() {
+  echo "::error::the iPhone Duo simulator was not seen unfolded after $CLICKS click(s) and $SECONDS s: $(inner_state)"
+  report_failure
+  exit 1
 }
 
 # --- only the mouse program, before the boot ----------------------------------------------------------------------------------
@@ -327,27 +414,6 @@ else
   echo "mouse program: none from before the boot, compiling it now"
   build_mouse "only System Events can click"
 fi
-if ! wait_for_window; then
-  echo "::warning::no window of Device Hub found within $WINDOW_WAIT_SECONDS s"
-fi
-if [ -s "$WORK/where.txt" ]; then quoted "$WORK/where.txt"; fi
-# The device's picture and the buttons under it come a little after the window.
-sleep 4
-mac_picture "unfold-0-window"
-echo "the Mac's screen capture: $(pixel_size "$PICTURES/unfold-0-window.png") pixels (compare the main screen's points above; clicks are in points)"
-wait_for_first_screenshot
+wait_for_screen "unfold-0-window"
 
-while [ "$SECONDS" -lt "$BUDGET" ]; do
-  # Brings the window to the front again, and finds it again: it may have moved or come late.
-  open_device_hub
-  sleep 1
-  if find_target || guess_target; then
-    if try_route cgevent click_with_cgevent; then exit 0; fi
-    if [ "$SECONDS" -ge "$BUDGET" ]; then break; fi
-    if try_route system-events click_with_system_events; then exit 0; fi
-  fi
-  sleep 2
-done
-echo "::error::the iPhone Duo simulator was not seen unfolded after $CLICKS click(s) and $SECONDS s: $(inner_state)"
-report_failure
-exit 1
+unfold_until "$BUDGET" || give_up
