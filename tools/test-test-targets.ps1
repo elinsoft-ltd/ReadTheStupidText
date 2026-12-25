@@ -82,7 +82,7 @@ Assert-NoRtst 'an unreadable change' @('*')
 Assert-NoRtst 'an unknown file (every group runs)' @('weird/never-listed.bin')
 Assert-Lines 'Dino.Core reaches the Dino and shared tests (the repo-wide guards scan it) and the Dino builds only' @('src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $dinoTests1, $dinoTests2, $dinoTests3, $sharedDino, $sharedWinTests)
 $purchases = 'src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs'
-Assert-Lines 'Slice 699 E3: a store file runs the store, scanner and Shared source guard classes, not a whole test project' @($purchases) @($dinoAndroid, $dinoWindows, $dinoScanners, $dinoStore, $sharedGuards)
+Assert-Lines 'Slice 699 E3: a store file runs the store, scanner and Shared source guard classes, not a whole test project' @($purchases) @($dinoAndroid, $dinoScanners, $dinoStore, $sharedGuards)
 foreach ($startup in 'src/Dino/DinoReader.App/Registration/PurchasesRegistration.cs', 'src/Dino/DinoReader.App/MauiProgram.cs') {
     Assert-Lines "Slice 699 E4: $startup runs only the scanner and source guard classes and the classes naming it" @($startup) @($dinoAndroid, $dinoWindows, $dinoScanners, $dinoWiring, $sharedGuards)
 }

@@ -1,7 +1,7 @@
 ### Slice 737 — Dino: the privacy page the stores link matches the app's, and stays matched
 **Product:** Dino
 
-*Planned (new 2026-12-25). No outside waits.*
+*In progress (planned 2026-12-25): item 6 merged as PR #2521 (7a42a7753, 2026-12-25); items 1 to 5 left. No outside waits.*
 
 **Untried:** none
 
