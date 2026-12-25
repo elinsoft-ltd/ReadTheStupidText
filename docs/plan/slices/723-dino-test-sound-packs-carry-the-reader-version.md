@@ -57,3 +57,4 @@ Device run (2026-12-25, emulator) found two scripted-flow faults, fixed here: `u
 - `[phone]` The five flows under Verification were not run on the S21 (emulator only).
 - `[phone]` The other flows that use `install-audio-pack` were not run.
 - `[cloud]` `update-blocked-by-sound-reader` had no iOS run.
+- Live check 2026-12-25 (S21, Debug build of 4614b38, source-equal): `premade-audio-plays` passed; `reading-sound-getting` failed (missing `pack repair ... v1: Ok`, capture ended about 8 s after the 30 s stall was turned off: likely flow timing, not proven); `retry-on-open`, `failed-404` and `update-blocked-by-sound-reader` not reached. Follow-up: rerun the failed flow and lengthen its last wait if it is timing.
