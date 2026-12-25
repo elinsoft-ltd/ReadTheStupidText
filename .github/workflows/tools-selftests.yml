@@ -118,7 +118,8 @@ jobs:
           done
           : > "$RUNNER_TEMP/moved.txt"
           if [ -s "$RUNNER_TEMP/content-lock-paths.txt" ]; then
-            { grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" | grep -vE '^content/dino/[^/]+/(picture-log\.jsonl|original\.md|[^/]*-notes\.md|[^/]*review\.md)$' || true; } > "$RUNNER_TEMP/moved.txt"
+            # Slice 704 B2: the second grep drops the inside/ preview pictures too.
+            { grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" | grep -vE '^content/dino/[^/]+/(inside/[^/]*|picture-log\.jsonl|original\.md|[^/]*-notes\.md|[^/]*review\.md)$' || true; } > "$RUNNER_TEMP/moved.txt"
           fi
           # A job's list with the pin replaced by the paths it moved.
           expand() {

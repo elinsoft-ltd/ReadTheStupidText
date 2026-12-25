@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
 import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
@@ -431,7 +431,7 @@ test('Slice 648 A3: insideFilesIn lists only the inside pictures the folder hold
         INSIDE_FILES.forEach((name) => writeFileSync(join(folder, name), 'jpg'));
         assert.deepEqual(insideFilesIn(folder), INSIDE_FILES);
         const puts = [];
-        runMetaRefresh([{ id: A, version: 3, outcome: Outcome.UpToDate }], root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}' });
+        runMetaRefresh([{ id: A, version: 3, outcome: Outcome.UpToDate }], root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}', insideExists: () => false });
         assert.deepEqual(puts, ['inside-1.jpg', 'inside-2.jpg', 'inside-3.jpg', 'meta.json']);
     } finally {
         rmSync(root, { recursive: true, force: true });
@@ -474,14 +474,95 @@ test('Slice 693 A3: a failing picture put does not skip the changed meta.json, a
         const puts = [];
         const put = (upload) => { if (upload.name === 'inside-2.jpg') throw new Error('wrangler broke'); puts.push(upload.name); };
         assert.throws(() => runMetaRefresh(plan, root, { put, liveMeta: () => '{"version":3,"x":1}', insideExists: () => false }), (error) => {
-            assert.match(error.message, new RegExp(`${A}: inside pictures: wrangler broke`));
+            assert.match(error.message, new RegExp(`${A}: inside pictures: inside-2.jpg: wrangler broke`));
             assert.deepEqual(error.done, [A]);
             return true;
         });
-        assert.deepEqual(puts, ['inside-1.jpg', 'meta.json']); // the failed picture stops that book's pictures (the next run retries the rest); meta.json still goes
+        assert.deepEqual(puts, ['inside-1.jpg', 'inside-3.jpg', 'meta.json']); // the other pictures are still tried; meta.json still goes
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
+});
+
+test('Slice 704 B2: two failing picture puts are both tried and both named', () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const put = (upload) => { throw new Error(`no ${upload.name}`); };
+        assert.throws(() => runMetaRefresh(plan, root, { put, liveMeta: () => '{"version":3}', insideExists: () => false }), /inside-1\.jpg: no inside-1\.jpg, inside-2\.jpg: no inside-2\.jpg, inside-3\.jpg: no inside-3\.jpg/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 704 B2: without an inside check no picture is sent, even for a book whose package is not there', () => {
+    const { root, plan } = insideBook('{"version":3}');
+    try {
+        const puts = [];
+        runMetaRefresh(plan, root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}', packageExists: () => false });
+        assert.deepEqual(puts, []);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 704 B2: a store that answers no inside request with 200 or 404 is reported as an error', async () => {
+    const { root, plan } = insideBook('{"version":3}');
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        for (const status of [401, 403, 429, 500]) {
+            const refused = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => ({ status }), warn: () => {} });
+            assert.match(refused.error.message, /none of the 3 inside picture requests/, `status ${status}`);
+        }
+        const offline = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => { throw new Error('offline'); }, warn: () => {} });
+        assert.match(offline.error.message, /none of the 3/);
+        for (const status of [200, 404]) {
+            const answered = await liveInsideChecker(plan, root, 'https://x.example/stories', { fetchFn: async () => ({ status }), warn: () => {} });
+            assert.equal(answered.error, null, `status ${status}`);
+        }
+        const nothingAsked = await liveInsideChecker([], root, 'https://x.example/stories');
+        assert.equal(nothingAsked.error, null);
+    } finally {
+        console.warn = warn;
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 704 B2: a dry run makes no request to the store (no HEAD, no put)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dry-run-'));
+    try {
+        const folder = join(root, 'store', A);
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, 'meta.json'), '{"version":3}');
+        INSIDE_FILES.forEach((name) => writeFileSync(join(folder, name), 'jpg'));
+        mkdirSync(join(root, 'content', 'dino', 'a-book'), { recursive: true });
+        writeFileSync(join(root, 'content', 'dino', 'a-book', 'book.json'), JSON.stringify({ id: A, access: 'free' }));
+        writeFileSync(join(root, 'live.json'), JSON.stringify({ stories: [{ id: A, version: 3, title: 'A' }] }));
+        writeFileSync(join(root, 'preload.mjs'), "globalThis.fetch = async (url) => { console.log(`FETCH ${url}`); return { status: 404, ok: false }; };\n");
+        const script = fileURLToPath(new URL('./publish-store-books.mjs', import.meta.url));
+        const run = spawnSync(process.execPath, ['--import', pathToFileURL(join(root, 'preload.mjs')).href, script, '--dry-run', '--root', join(root, 'store'), '--live-file', join(root, 'live.json'), '--force-paid-switch-on'],
+            { cwd: root, encoding: 'utf8', env: { ...process.env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '' } });
+        assert.equal(run.status, 0, run.stderr);
+        assert.match(run.stdout, new RegExp(`${Outcome.UpToDate}: ${A}`));
+        assert.doesNotMatch(run.stdout, /FETCH /);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('Slice 704 B2: a change under a book\'s inside/ folder is picture-only for tools-selftests', () => {
+    const yml = readFileSync(new URL('../workflows/tools-selftests.yml', import.meta.url), 'utf8');
+    const line = yml.split('\n').find((text) => text.includes("{ grep -vE '^content/dino/"));
+    const exempt = [...line.matchAll(/grep -vE '([^']+)'/g)].map((match) => new RegExp(match[1]));
+    const moved = (path) => !exempt.some((pattern) => pattern.test(path));
+    assert.equal(moved('content/dino/a-book/inside/inside-1.jpg'), false);
+    assert.equal(moved('content/dino/a-book/inside/prompt.md'), false);
+    assert.equal(moved('content/dino/a-book/story.md'), true);
+});
+
+test('Slice 704 B3: the privacy page says which notification count depends on the answer', () => {
+    const page = readFileSync(new URL('../../site/dino/privacy.html', import.meta.url), 'utf8');
+    assert.match(page, /this step count is the same whatever the answer; the answer itself is the separate count described next/);
 });
 
 test('Slice 693 A3: a changed-meta book that also lacks pictures sends the pictures first, then meta.json', () => {
@@ -1564,7 +1645,7 @@ async function withBuiltBook(audio, body) {
         const live = [{ id: A, version: 1, audio: { sv: { version: 1 } } }, { id: B, version: 1, audio: { en: { version: 1 } } }];
         const contentById = new Map([[A, { stem: 'lion', info: { id: A, kind: 'store', access: 'free' } }], [B, { stem: 'bear', info: { id: B, kind: 'store', access: 'free' } }]]);
         const ctx = { args: [], live, bucketAudio: () => null, contentById, storeSafe: false, state: {}, complete: new Set([A, B]) };
-        await body({ publish: () => publishBuiltBook(A, root, ctx, io), writes });
+        await body({ publish: () => publishBuiltBook(A, root, ctx, io), writes, io });
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
@@ -1577,6 +1658,15 @@ test('Slice 711 B2: a built book is written with its packs first and meta.json l
         assert.equal(writes[0], `dinoreader/stories/${A}/audio-en-v2.zip`);
         assert.equal(writes.at(-1), `dinoreader/stories/${A}/meta.json`);
         assert.ok(writes.every((key) => key.includes(A)), writes.join(' '));
+    });
+});
+
+test('Slice 704 B2: an inside check the store never answered is reported as the book\'s error, and the book still goes up', async () => {
+    await withBuiltBook({ en: { version: 2 } }, async ({ publish, writes, io }) => {
+        io.insideChecker = async () => Object.assign(() => true, { error: new Error('the live store answered none') });
+        const outcome = await publish();
+        assert.deepEqual(outcome.errors.map((error) => error.message), ['the live store answered none']);
+        assert.equal(writes.at(-1), `dinoreader/stories/${A}/meta.json`);
     });
 });
 
