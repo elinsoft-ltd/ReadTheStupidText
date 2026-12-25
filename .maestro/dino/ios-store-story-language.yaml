@@ -17,9 +17,17 @@ name: iOS store shows books in the story language
       cmd: test-store
       mode: offline
 - openLink: "dino-test://skip-first-run?lang=en"
-- tapOn:
-    text: Open
+# The first 'Open in "Dino"?' dialog can take longer than an optional tap waits (runs 51772381537 and 51776817379 left it on screen), so wait for it, as ios-corner-tabs.yaml does.
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
     optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
 - extendedWaitUntil:
     visible:
       id: StoryTile
