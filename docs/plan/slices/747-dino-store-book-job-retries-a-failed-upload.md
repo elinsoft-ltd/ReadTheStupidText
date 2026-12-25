@@ -3,6 +3,8 @@
 
 *Planned (2026-12-25, moved out of Outstanding work by the plan cleanup; from Slice 711). No outside waits.*
 
+**Untried:** whether wrangler already retries an R2 upload itself (item 1)
+
 **Touches:** `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines)
 
 **Analytics:** none: a CI publish script, nothing a user sees changes.

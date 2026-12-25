@@ -6,6 +6,8 @@
 
 **Starts after:** Slice 704
 
+**Untried:** none
+
 **Analytics:** none: comments, test flows, tests and CI checks; nothing a user sees changes.
 
 **Touches:** `.maestro/dino/**` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)

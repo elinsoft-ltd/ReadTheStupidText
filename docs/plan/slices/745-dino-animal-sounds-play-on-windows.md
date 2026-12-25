@@ -3,6 +3,8 @@
 
 *Planned (2026-12-25, found by Slice 701 part B, moved out by the plan cleanup). No outside waits.*
 
+**Untried:** that the Windows package holds the animal clips under their old names (nobody has listed the built package for them)
+
 **Touches:** `src/Dino/DinoReader.App/Resources/Raw/animal-sounds/**` (renames), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `tests/Dino/DinoReader.Tests/AnimalSoundClipTests.cs` (under 20 lines), `STORE.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` (under 20 lines)
 
 ## Why

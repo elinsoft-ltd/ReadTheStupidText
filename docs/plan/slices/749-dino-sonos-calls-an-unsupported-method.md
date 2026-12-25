@@ -4,6 +4,8 @@
 
 *Planned (2026-12-25, moved out of the Slice 438 and 479 Watch lines by the plan cleanup). No outside waits.*
 
+**Untried:** that the faults come from the linked home calling a method we lack (the action name has not been seen)
+
 **Touches:** `worker/sonos.ts` (under 20 lines), `worker/sonos/smapi.ts` (under 20 lines), `worker/sonos-fault-usage.ts` (under 20 lines), `worker/sonos-soap.ts` (under 20 lines), `worker/sonos-fault-usage.test.mjs` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines)
 
 **Analytics:** the `sonos_fault` detail names the unsupported SOAP action from a closed list (any other name stays `unparsed`); no new event.

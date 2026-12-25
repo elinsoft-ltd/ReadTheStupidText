@@ -3,6 +3,8 @@
 
 *Planned (2026-12-25, moved out by the plan cleanup from the Slice 660 item 10 Watch line, which fired). No outside waits.*
 
+**Untried:** that a freshly created simulator works on the same runner after the first one is lost
+
 **Touches:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines)
 **Analytics:** none: CI only, nothing a user sees changes
 
