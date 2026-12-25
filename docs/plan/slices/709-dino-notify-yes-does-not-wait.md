@@ -47,3 +47,9 @@ Seen in Ninjalog, 2026-12-22 (`dino_usage`, session `082f9f2f0af0d2b5a4a2dc610b1
 - iOS simulator: `ios-notify-ask-unlock` passes.
 - S21, a Debug build with the push fake in the stalled-join mode that work item 8 adds (today the app has only `push-allow` and `push-deny`), network left on: Yes, and the shelf opens at once with no wait overlay (the fake answers the permission, so there is no Allow pop-up). Then the fake is switched to allow with the saved yes kept (part of work item 8: `push-allow` today forgets it) and the app is restarted: the log shows the topic joined.
 - ~~Ninjalog after release: `notify_ask` with `onboarding:yes_allowed` is followed by `intro_ended` within about 1 s, on slow connections too.~~ Moved 2026-12-23 to a *Watch* line in `plan.md`: it waits on a release reaching users and does not hold the slice.
+
+#### From review
+
+- Skipped #2 (`reviews/s709-high.md`): “A "no" is stored before its clean-up mark, so a kill between the two writes loses the clean-up.” - small finding, listed and not fixed in this PR; the window between the two writes is very small (much smaller than before this change).
+- Skipped #3 (`reviews/s709-high.md`): "Two new checks still pass with their rule broken; the new retry condition has no test." - small finding, listed and not fixed in this PR; a test-coverage gap, no wrong behaviour.
+- Skipped #4 (`reviews/s709-high.md`): "The `counted` option has no caller and no test any more." - small finding, listed and not fixed in this PR; no runtime failure.

@@ -15,7 +15,7 @@ public interface INewBooksPushPrefs
 {
     PushChoice Choice { get; set; }
 
-    /// <summary>The topic this phone is subscribed to now, or null when it is subscribed to none.</summary>
+    /// <summary>The topic this phone may be subscribed to, or null when it is subscribed to none. Cleared only after a leave that worked, replaced only after a join that worked.</summary>
     string? Topic { get; set; }
 
     /// <summary>True from a "no" until the topic was left and the token deleted at the push service (Slice 470 review 1 #4). Together with a yes: that clean-up may have run in part, so the topic must really be joined again (Slice 709).</summary>
@@ -201,17 +201,12 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
         }
     }
 
-    // Slice 709: a yes with a clean-up still pending. That clean-up may have deleted the token (the subscription goes with it) while leaving the topic failed, so the saved topic proves nothing: forget it and really join.
-    private void ForgetDoubtfulTopic(string wanted)
-    {
-        lock (_state)
-        {
-            if (prefs.CleanupPending && prefs.Topic == wanted)
-            {
-                prefs.Topic = null;
-            }
-        }
-    }
+    // Slice 709: a yes with a clean-up still pending. That clean-up may have deleted the token (the subscription goes with it) while leaving the topic failed, so a saved topic that is the wanted one proves nothing: join it again.
+    // It stays saved until a leave worked or another join replaced it: the phone may still hold it, and only the saved value gets it left later.
+    private TopicChange PlanJoin(string wanted) =>
+        prefs.CleanupPending && prefs.Topic == wanted
+            ? new TopicChange(null, wanted)
+            : NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true);
 
     private void ConfirmJoined()
     {
@@ -307,8 +302,7 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
 
     private async Task JoinAsync(string wanted, string why)
     {
-        ForgetDoubtfulTopic(wanted);
-        if (await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), why))
+        if (await ApplyAsync(PlanJoin(wanted), why))
         {
             ConfirmJoined();
         }

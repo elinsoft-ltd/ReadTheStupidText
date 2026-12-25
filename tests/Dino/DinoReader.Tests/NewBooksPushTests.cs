@@ -481,13 +481,16 @@ public class NewBooksPushTests
 
         public void Disable() => Calls.Add("disable");
 
-        public Task SubscribeAsync(string topic) => RunAsync("subscribe", $"subscribe {topic}");
+        /// <summary>The topics the push service holds for this phone: only a call that worked changes it.</summary>
+        public HashSet<string> Held { get; } = [];
 
-        public Task UnsubscribeAsync(string topic) => RunAsync("unsubscribe", $"unsubscribe {topic}");
+        public Task SubscribeAsync(string topic) => RunAsync("subscribe", $"subscribe {topic}", () => Held.Add(topic));
 
-        public Task DeleteTokenAsync() => RunAsync("delete-token", "delete-token");
+        public Task UnsubscribeAsync(string topic) => RunAsync("unsubscribe", $"unsubscribe {topic}", () => Held.Remove(topic));
 
-        private async Task RunAsync(string name, string call)
+        public Task DeleteTokenAsync() => RunAsync("delete-token", "delete-token", Held.Clear); // the subscriptions go with the token
+
+        private async Task RunAsync(string name, string call, Action? worked = null)
         {
             Calls.Add(call);
             if (name == StallOn)
@@ -500,6 +503,8 @@ public class NewBooksPushTests
             {
                 throw new InvalidOperationException("offline");
             }
+
+            worked?.Invoke();
         }
     }
 
@@ -654,6 +659,94 @@ public class NewBooksPushTests
         Assert.Equal(["enable", $"subscribe {Wanted}"], service.Calls); // before: "topic unchanged", a yes that gets no notification
         Assert.Equal(Wanted, prefs.Topic);
         Assert.False(prefs.CleanupPending);
+    }
+
+    private const string Other = "dino-new-books-fa-p0100";
+
+    [Fact]
+    public async Task A_failed_join_after_a_failed_clean_up_still_leaves_the_old_topic_when_the_wanted_one_changes()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs();
+        var service = new SlowService();
+        var sync = new NewBooksPushSync(prefs, service);
+        await sync.TurnOnAsync(Wanted);
+        service.FailOn.UnionWith(["unsubscribe", "delete-token"]); // offline
+        await sync.TurnOffAsync();
+        service.FailOn.Add("subscribe");
+        await sync.TurnOnAsync(Wanted);
+        string? keptAfterTheFailedJoin = prefs.Topic;
+
+        service.FailOn.Clear(); // online, with another language or clock offset
+        await new NewBooksPushSync(prefs, service).StartAsync(Other, phoneAllows: true);
+
+        Assert.Equal([Other], service.Held); // before: the old topic too, so every new book was announced twice
+        Assert.Equal(Wanted, keptAfterTheFailedJoin); // the phone may still hold it
+        Assert.Equal(Other, prefs.Topic);
+        Assert.False(prefs.CleanupPending);
+    }
+
+    private sealed record FailureMix(bool OffLeave, bool OffDelete, bool OnLeave, bool OnJoin, string OnTopic, string LaterTopic, bool OnAtNextStart);
+
+    private static IEnumerable<FailureMix> FailureMixes()
+    {
+        bool[] either = [false, true];
+        string[] topics = [Wanted, Other];
+        return from offLeave in either
+               from offDelete in either
+               from onLeave in either
+               from onJoin in either
+               from onTopic in topics
+               from laterTopic in topics
+               from onAtNextStart in either
+               select new FailureMix(offLeave, offDelete, onLeave, onJoin, onTopic, laterTopic, onAtNextStart);
+    }
+
+    private static void Fail(SlowService service, params (bool Fails, string Call)[] calls)
+    {
+        service.FailOn.Clear();
+        service.FailOn.UnionWith(calls.Where(call => call.Fails).Select(call => call.Call));
+    }
+
+    /// <summary>Joined, then a no and a yes with the mix's calls failing, then a start online: true when the phone holds the wanted topic and no other.</summary>
+    private static async Task<bool> EndsOnTheWantedTopicOnlyAsync(FailureMix mix)
+    {
+        var prefs = new InMemoryNewBooksPushPrefs();
+        var service = new SlowService();
+        var sync = new NewBooksPushSync(prefs, service);
+        await sync.TurnOnAsync(Wanted);
+        Fail(service, (mix.OffLeave, "unsubscribe"), (mix.OffDelete, "delete-token"));
+        await sync.TurnOffAsync();
+
+        Fail(service, (mix.OnLeave, "unsubscribe"), (mix.OnJoin, "subscribe"));
+        if (mix.OnAtNextStart)
+        {
+            sync.SaveBlockedYes();
+            await new NewBooksPushSync(prefs, service).StartAsync(mix.OnTopic, phoneAllows: true);
+        }
+        else
+        {
+            await sync.TurnOnAsync(mix.OnTopic);
+        }
+
+        service.FailOn.Clear();
+        await new NewBooksPushSync(prefs, service).StartAsync(mix.LaterTopic, phoneAllows: true);
+
+        return service.Held.SetEquals([mix.LaterTopic]) && prefs.Topic == mix.LaterTopic && !prefs.CleanupPending;
+    }
+
+    [Fact]
+    public async Task Every_mix_of_a_failed_leave_delete_and_join_ends_on_the_wanted_topic_only()
+    {
+        var wrong = new List<FailureMix>();
+        foreach (FailureMix mix in FailureMixes())
+        {
+            if (!await EndsOnTheWantedTopicOnlyAsync(mix))
+            {
+                wrong.Add(mix);
+            }
+        }
+
+        Assert.Empty(wrong);
     }
 
     [Fact]
