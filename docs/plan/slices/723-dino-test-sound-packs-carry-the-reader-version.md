@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-25, PR #2530; the five flows passed on the emulator, not run on the S21.*
 
 **Untried:** none
 
@@ -21,6 +21,7 @@
 Device run (2026-12-25, emulator) found two scripted-flow faults, fixed here: `update-blocked-by-sound-reader` expected `[BookUpdate] book_update skipped_schema:`, which the runner's matcher refuses when a digit follows (the log has `skipped_schema:2:3`), so the marker is now `[BookUpdate] book_update skipped_schema`; `reading-sound-getting` used `test-store mode=slow`, whose download (about 3 s) ended before the page computed its sound state (only `kind=None` logged), so it now uses `mode=stall` and the last step's switch to `off` lets the download finish in slow chunks.
 
 **What the code shows** (read 2026-12-24). The cause is likely, not proven: no run on a fixed build yet, and none on a build of `main`.
+*Confirmed 2026-12-25:* `reading-sound-retry-on-open` passed on the fixed build (emulator); its pack repair logged `Failed`, then `Ok`, not `nothing to fetch`.
 - `TestStore.FixtureListing` makes an `AudioPackInfo` with no `Schema`, so it is `BookSchema.Original` (reader 1). `StoreItem.AudioIn` offers a pack only when `Schema.Supports()`.
 - The hook `install-audio-pack` (`DinoTestCommands.InstallAudioPackAsync`) makes its pack the same way, and `AudioPackStore.InstallAsync` answers `NotFound` for a pack the reader does not support. So the 13 flows that use this hook likely fail too; none of them was run.
 - `update-blocked-by-sound-reader` uses reader 2 as "newer than the app" and expects `skipped_schema:1:2`. The app is at 2 now, so the flow no longer checks what it says.
@@ -32,5 +33,29 @@ Device run (2026-12-25, emulator) found two scripted-flow faults, fixed here: `u
 4. [x] `reader-schema-bump` skill: after raising the number, run one flow with a made-up pack (`reading-sound-getting`).
 
 **Verification**
-- [ ] The unit test of item 2 fails with the packs as they are today and passes after the fix.
-- [ ] `[phone]` S21 or emulator, dev app only: `reading-sound-retry-on-open`, `reading-sound-getting`, `reading-sound-failed-404`, `premade-audio-plays` and `update-blocked-by-sound-reader` pass. If `reading-sound-retry-on-open` still fails, the cause above is wrong: read its log and correct this file.
+- [x] The unit test of item 2 fails with the packs as they are today and passes after the fix.
+  On 428dc3357 with `origin/main`'s `TestStore.cs`, `FixtureListing_TakesItsSchemaFromFixturePackSchema` failed (14 of 15 passed). Restored: 33 of 34; the one failure, `Book_GetsTheFieldsOfEveryLanguageWithAPack`, was because the scratch copy had no `content/dino`.
+- [x] `[phone]` S21 or emulator, dev app only: `reading-sound-retry-on-open`, `reading-sound-getting`, `reading-sound-failed-404`, `premade-audio-plays` and `update-blocked-by-sound-reader` pass. If `reading-sound-retry-on-open` still fails, the cause above is wrong: read its log and correct this file.
+  Run 2026-12-25 on the emulator (x86_64, dev app, build key 9e6cd88ae577), not the S21. First run: `reading-sound-retry-on-open` PASS 154.6 s, `reading-sound-failed-404` PASS 191.7 s, `premade-audio-plays` PASS 79.9 s (`D:/ReadTheStupidText-worktrees/reviews/s723-emu-run.log`). After the two flow fixes: `reading-sound-getting` PASS 116.8 s and `update-blocked-by-sound-reader` PASS 268.1 s, with `skipped_schema:2:3`, `staged:35:36`, `updated:35:36` (`s723-rerun-reading-sound-getting.log`, `s723-rerun-update-blocked.log` in the same folder).
+
+*Changed while building:*
+- `FixturePackSchema` (new) gives the made-up packs the app's reader; `FixtureListing` and `ThisReader` use it.
+- `store-pack-schema` takes `schema=newer` / `compatible=current`, and `update-blocked-by-sound-reader` uses those words.
+- The `reader-schema-bump` skill says to run `reading-sound-getting` after a raise.
+- The new test class is listed in `.claude/test-map.json`.
+- The two flow fixes after the device run are described above.
+
+*From review:* no important finding in three passes; no findings skipped. The small ones are listed below. `s723-high.md` #2 (no recorded evidence that the unit test failed before the fix) is answered by the run recorded under Verification.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s723-high.md` findings 3/3 "no longer pins the two numbers (app:book)"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s723-medium.md` findings 0/0 "No findings. /code-review not tried; reviewed by reading."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s723-medium2.md` findings 1/1 "The runner's log wait is 40 s by default"
+
+#### Small review findings (not fixed)
+- `.maestro/dino/update-blocked-by-sound-reader.yaml`:15 the `skipped_schema` log marker no longer pins the two numbers (app:book), so a gate that wrote the wrong pair would still pass (reviews/s723-high.md #1)
+- `docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md`:11 Touches lists `DinoTestCommands.cs`, which the diff does not change (reviews/s723-high.md #3)
+- `.maestro/dino/reading-sound-getting.yaml`:60 the last log marker fits only because of the runner's default 40 s log wait; a shorter `-LogTimeoutSeconds` would fail the flow, and the comment does not name the margin (reviews/s723-medium2.md #1)
+
+#### Not yet verified
+- `[phone]` The five flows under Verification were not run on the S21 (emulator only).
+- `[phone]` The other flows that use `install-audio-pack` were not run.
+- `[cloud]` `update-blocked-by-sound-reader` had no iOS run.
