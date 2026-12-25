@@ -191,8 +191,9 @@ internal static class TourSession
 		}
 
 		PrepareOnce(host, now);
+		TourOverlay layer = Overlay(host); // on the page before the target is asked for: it needs a layout pass of its own before anything can be measured into it
 		View? target = host.TargetOf(now);
-		bool placed = target is not null && Overlay(host).Place(now, target, host.ChipOf());
+		bool placed = target is not null && layer.Place(now, target, host.ChipOf());
 		_misses = placed ? 0 : _misses + 1;
 		if (placed)
 		{
@@ -206,7 +207,7 @@ internal static class TourSession
 		}
 		else
 		{
-			Remove(); // no measured target: no dimming layer, the normal lock clock, and the tour looks again at the next pass
+			TakeDown(); // no measured target: no dimming layer, the normal lock clock, and the tour looks again at the next pass
 		}
 
 		LeaveSetup();
@@ -264,19 +265,21 @@ internal static class TourSession
 		return overlay;
 	}
 
-	// The one place the layer leaves the page; its hold is let go of with it.
+	// The ring goes and its hold with it; the layer stays on the page, laid out, for the next pass.
+	private static void TakeDown()
+	{
+		TourOverlay? overlay = _overlay;
+		TourLock.Leave(TourSurface.Overlay);
+		overlay?.Hide();
+	}
+
+	// The one place the layer leaves the page.
 	private static void Remove()
 	{
 		TourOverlay? overlay = _overlay;
+		TakeDown();
 		_overlay = null;
-		TourLock.Leave(TourSurface.Overlay);
-		if (overlay is null)
-		{
-			return;
-		}
-
-		overlay.Hide();
-		(overlay.Parent as Grid)?.Children.Remove(overlay);
+		(overlay?.Parent as Grid)?.Children.Remove(overlay);
 	}
 
 	// One look every 400 ms while a page carries the tour: the target appears (the Store finished loading), moves (a turn, a fold, a text size) or goes (a scroll, a tab).

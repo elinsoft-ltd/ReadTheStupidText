@@ -109,10 +109,35 @@ public class TourUsageAndRemovalTests
         string overlay = App("Tour", "TourOverlay.cs");
         string session = App("Tour", "TourSession.cs");
 
-        Assert.Contains("IsVisible = false;", overlay[..overlay.IndexOf("public bool IsReady", StringComparison.Ordinal)]); // built hidden
+        Assert.Contains("SetShown(false);", overlay[..overlay.IndexOf("public bool IsReady", StringComparison.Ordinal)]); // built with every part hidden
         Assert.Contains("return Hide();", overlay); // nothing measured: hidden
-        Assert.Contains("overlay.Hide();", session); // taken down with the hold
-        Assert.Contains("Remove(); // no measured target", session);
+        Assert.Contains("overlay?.Hide();", session); // taken down with the hold
+        Assert.Contains("TakeDown(); // no measured target", session);
+    }
+
+    [Fact]
+    public void TheLayerIsLaidOutWhileItIsDownSoATargetCanBeMeasuredIntoIt()
+    {
+        string overlay = App("Tour", "TourOverlay.cs");
+        string session = App("Tour", "TourSession.cs");
+
+        // A hidden MAUI view is never laid out, so the layer itself is never hidden, only its parts, and it takes no input of its own (the parts keep theirs).
+        Assert.DoesNotMatch(@"(?m)^\s*(this\.)?IsVisible\s*=", overlay);
+        Assert.Contains("CascadeInputTransparent = false;", overlay);
+        Assert.Contains("InputTransparent = true;\r\n\t\tSafeAreaEdges", overlay.ReplaceLineEndings("\r\n"));
+        Assert.DoesNotContain("AutomationId = \"TourLayer\"", overlay); // nothing to find while down
+        Assert.Contains("public bool IsUp => _ring.IsVisible;", overlay); // "up" still means a ring is on screen
+
+        // A hidden view measures 0: the pop-up is shown before it is measured.
+        int show = overlay.IndexOf("_card.IsVisible = true;", StringComparison.Ordinal);
+        Assert.True(show >= 0 && show < overlay.IndexOf("_card.Measure(", StringComparison.Ordinal), "the card is visible before it is measured");
+
+        // The layer joins the page before the target is looked for, and a pass that measures nothing leaves it there.
+        int attach = session.IndexOf("TourOverlay layer = Overlay(host);", StringComparison.Ordinal);
+        Assert.True(attach >= 0 && attach < session.IndexOf("host.TargetOf(now)", StringComparison.Ordinal), "the layer is attached before the target is asked for");
+        int takeDown = session.IndexOf("private static void TakeDown()", StringComparison.Ordinal);
+        Assert.True(takeDown >= 0, "there is a way to take the ring down without leaving the page");
+        Assert.DoesNotContain("Children.Remove", session[takeDown..session.IndexOf("private static void Remove()", StringComparison.Ordinal)]);
     }
 
     [Fact]

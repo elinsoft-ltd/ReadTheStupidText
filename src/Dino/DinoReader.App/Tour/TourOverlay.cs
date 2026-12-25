@@ -9,7 +9,8 @@ namespace DinoReader;
 /// The tour's layer (Slice 701 part D1, boards i8_T1 to i8_T5, px_T*, pad_T*): the screen dimmed in four rectangles round a hole, an amber ring on the hole's edge, a white pop-up with a pointer and, at T5, the 0:30 chip.
 /// The hole is empty on purpose: a tap there reaches the real control under the layer; every other tap is swallowed by the four dim rectangles and the pop-up. Nothing here is sized by a constant of its own: the hole is
 /// the target's measured bounds converted into this layer's own coordinates (<see cref="ViewPlace.Of"/>, both views read from their native screen positions), the pop-up's place is <see cref="TourGeometry.Layout"/>.
-/// The layer is built hidden and shows only after <see cref="Place"/> measured a target, so it can never stand over the screen with no tappable target.
+/// The layer is built down (every part hidden, no input of its own) and shows only after <see cref="Place"/> measured a target, so it can never stand over the screen with no tappable target. It is never hidden
+/// as a whole: a hidden view is not laid out, so it would have no size to measure a target into.
 /// </summary>
 internal sealed class TourOverlay : AbsoluteLayout
 {
@@ -39,18 +40,20 @@ internal sealed class TourOverlay : AbsoluteLayout
 	private readonly BoxView _pointer;
 	private readonly Border _chip;
 	private readonly Label _chipLabel;
+	private readonly View[] _parts; // what shows while the layer is up; the chip is T5's own
 	private TourStep? _words;
 
 	public TourOverlay()
 	{
 		ZIndex = OverlayZ;
-		IsVisible = false;
+		// The layer takes no input of its own, so a tap in the hole or on an empty area reaches the page under it (on iOS an input-taking layout swallows it); its parts keep their own (no cascade).
+		CascadeInputTransparent = false;
+		InputTransparent = true;
 		SafeAreaEdges = SafeAreaEdges.None; // the layer spans the whole window, status bar and home bar included
 		FlowDirection = UiFlow.Screen; // never mirrored for Farsi and Arabic (Slice 96)
 		HorizontalOptions = LayoutOptions.Fill;
 		VerticalOptions = LayoutOptions.Fill;
 		_cornerView = new GraphicsView { Drawable = _corners, InputTransparent = true };
-		AutomationId = "TourLayer";
 		_ring = new Border { AutomationId = "TourRing", Stroke = DinoTokens.Get(DinoTokens.Amber), StrokeThickness = RingThickness, BackgroundColor = Colors.Transparent, InputTransparent = true };
 		_title = new Label { AutomationId = "TourTitle", FontSize = TitleSize, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Ink) };
 		_body = new Label { FontSize = BodySize, LineHeight = BodyLineHeight, TextColor = Color.FromArgb("#5a5470") };
@@ -60,23 +63,21 @@ internal sealed class TourOverlay : AbsoluteLayout
 		_pointer = new BoxView { Color = Colors.White, CornerRadius = PointerCorner, Rotation = 45, InputTransparent = true, WidthRequest = TourGeometry.PointerSize, HeightRequest = TourGeometry.PointerSize };
 		_chipLabel = new Label { FontSize = BodySize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5B57E8"), VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap };
 		_chip = new Border { AutomationId = "TourChip", Stroke = DinoTokens.Get(DinoTokens.Amber), StrokeThickness = RingThickness, BackgroundColor = Colors.White, InputTransparent = true, IsVisible = false, Padding = new Thickness(ChipPadding, 0), Content = _chipLabel };
-		foreach (BoxView dim in _dim)
+		_parts = [.. _dim, _cornerView, _ring, _card, _pointer];
+		foreach (View part in _parts)
 		{
-			Add(dim);
+			Add(part);
 		}
 
-		Add(_cornerView);
-		Add(_ring);
-		Add(_card);
-		Add(_pointer);
 		Add(_chip);
+		SetShown(false);
 	}
 
 	/// <summary>True when the layer is in a page and has a native side, so a measure of it means something.</summary>
 	public bool IsReady => Parent is not null && Handler is not null && Width > 0 && Height > 0;
 
 	/// <summary>True while the layer is on screen with a ring (placed once and not hidden since).</summary>
-	public bool IsUp => IsVisible;
+	public bool IsUp => _ring.IsVisible;
 
 	private static BoxView NewDim()
 	{
@@ -123,6 +124,7 @@ internal sealed class TourOverlay : AbsoluteLayout
 		double cardWidth = Math.Max(0, Math.Min(Width - (2 * TourGeometry.CardMargin), TourGeometry.CardMaxWidth));
 		_card.MaximumHeightRequest = double.PositiveInfinity;
 		_card.WidthRequest = cardWidth;
+		_card.IsVisible = true; // a hidden view measures 0; with no layout found below it is hidden again in this same pass
 		double cardHeight = _card.Measure(cardWidth, double.PositiveInfinity).Height; // the words at this width and text size; re-measured at every placement, so a text size change follows
 		TourLayout? layout = TourGeometry.Layout(rect, Width, Height, cardHeight, circular: step == TourStep.BookMenu);
 		if (layout is null)
@@ -130,39 +132,57 @@ internal sealed class TourOverlay : AbsoluteLayout
 			return Hide();
 		}
 
+		SetShown(true);
 		Apply(layout, cardWidth);
 		PlaceChip(step, chip);
-		IsVisible = true;
 		return true;
 	}
 
-	/// <summary>Takes the layer off the screen; always false, so a caller can <c>return Hide()</c>.</summary>
+	/// <summary>Takes the layer's parts off the screen (the layer stays laid out); always false, so a caller can <c>return Hide()</c>.</summary>
 	public bool Hide()
 	{
-		IsVisible = false;
+		if (IsUp)
+		{
+			_words = null; // the pop-up is read out again the next time it comes up
+		}
+
+		SetShown(false);
 		return false;
+	}
+
+	private void SetShown(bool shown)
+	{
+		foreach (View part in _parts)
+		{
+			part.IsVisible = shown;
+		}
+
+		if (!shown)
+		{
+			_chip.IsVisible = false;
+		}
 	}
 
 	private void Apply(TourLayout layout, double cardWidth)
 	{
 		TourRect hole = layout.Hole;
-		Bounds(_dim[0], 0, 0, Width, hole.Y);
-		Bounds(_dim[1], 0, hole.Bottom, Width, Height - hole.Bottom);
-		Bounds(_dim[2], 0, hole.Y, hole.X, hole.Height);
-		Bounds(_dim[3], hole.Right, hole.Y, Width - hole.Right, hole.Height);
-		Bounds(_cornerView, hole.X, hole.Y, hole.Width, hole.Height);
+		SetBounds(_dim[0], 0, 0, Width, hole.Y);
+		SetBounds(_dim[1], 0, hole.Bottom, Width, Height - hole.Bottom);
+		SetBounds(_dim[2], 0, hole.Y, hole.X, hole.Height);
+		SetBounds(_dim[3], hole.Right, hole.Y, Width - hole.Right, hole.Height);
+		SetBounds(_cornerView, hole.X, hole.Y, hole.Width, hole.Height);
 		_corners.Radius = (float)layout.HoleRadius;
 		_cornerView.Invalidate();
 		_ring.StrokeShape = new RoundRectangle { CornerRadius = layout.HoleRadius };
-		Bounds(_ring, hole.X, hole.Y, hole.Width, hole.Height);
+		SetBounds(_ring, hole.X, hole.Y, hole.Width, hole.Height);
 		_card.MaximumHeightRequest = layout.CardMaxHeight;
 		_card.WidthRequest = cardWidth;
-		Bounds(_card, layout.Card.X, layout.Card.Y, cardWidth, layout.Card.Height);
+		SetBounds(_card, layout.Card.X, layout.Card.Y, cardWidth, layout.Card.Height);
 		double edgeY = layout.Side == TourSide.Below ? layout.Card.Y : layout.Card.Bottom;
-		Bounds(_pointer, layout.PointerX - (TourGeometry.PointerSize / 2), edgeY - (TourGeometry.PointerSize / 2), TourGeometry.PointerSize, TourGeometry.PointerSize);
+		SetBounds(_pointer, layout.PointerX - (TourGeometry.PointerSize / 2), edgeY - (TourGeometry.PointerSize / 2), TourGeometry.PointerSize, TourGeometry.PointerSize);
 	}
 
-	private static void Bounds(View view, double x, double y, double width, double height) =>
+	private static void SetBounds(View view, double x, double y, double width, double height) =>
 		SetLayoutBounds(view, new Rect(x, y, Math.Max(0, width), Math.Max(0, height)));
 
 	// T5 shows the 0:30 over the real chip, from the chip's own measured bounds; no chip on screen, none drawn.
@@ -175,7 +195,7 @@ internal sealed class TourOverlay : AbsoluteLayout
 		}
 
 		_chipLabel.Text = TextOfSeconds(LockClock.DefaultSeconds);
-		Bounds(_chip, at.X - ChipPadding - ChipGap, at.Y - ChipGap, chip.Width + (2 * ChipPadding) + ChipGap, chip.Height + (2 * ChipGap));
+		SetBounds(_chip, at.X - ChipPadding - ChipGap, at.Y - ChipGap, chip.Width + (2 * ChipPadding) + ChipGap, chip.Height + (2 * ChipGap));
 		_chip.StrokeShape = new RoundRectangle { CornerRadius = (chip.Height + (2 * ChipGap)) / 2 };
 		SemanticProperties.SetDescription(_chip, AppResources.Format(AppResources.Tour_ChipLocksIn, LockClock.DefaultSeconds));
 		_chip.IsVisible = true;
