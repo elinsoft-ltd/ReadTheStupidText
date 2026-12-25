@@ -76,7 +76,7 @@ review read: reviews/728a-check2.md findings 2/2 "A jobless view that already sa
 - 12 lines, moved to docs/plan/small-findings.md
 
 **B. Shorter setup**
-**Touches, part B:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-bg-boot.test.mjs` (new) (over 20 lines)
+**Touches, part B:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-setup-order.test.mjs` (new) (under 20 lines)
 **Waits for:** none
 
 - [x] **B1.** Time every setup step of at least 5 runs and write the table here.
@@ -111,14 +111,19 @@ Job start to the first flow: median 766 s (12.8 min), min 604, max 1122. Step me
 - [ ] **B2.** Shorten the largest ones (on today's two runs: simulator boot, Maestro warm-up and install, the device type step). Do steps side by side where they do not depend on each other. Report minutes to the first flow before and after.
 - [x] **B3.** Reusing the built app saves at most the build's 2 minutes, and the Actions cache is nearly full (9.7 of 10 GB, mostly Windows NuGet): build nothing for it unless B1 shows a build far longer than that. No Actions artifacts either way (zero-artifacts rule). Settled by B1: the build's median is 90 s (max 323 s, in one run), not far longer than 2 minutes, so no cache and no artifacts.
 
-*Built (part B, 2026-12-25), B2 not yet ticked (its after number needs real runs):* in normal runs (not `duo_store_shots`, not `release_spans`; job env `BG_BOOT`) the new step "Start the simulator boot (background)" runs right after "Select Xcode 27.2": `retry.mjs --label "simulator boot" --tries 2 --limit 600` around `ios-sim-boot.sh` with `SIM_SETTLE_SECONDS=20`, in the background, all output and its own `GITHUB_ENV` and `GITHUB_STEP_SUMMARY` files and the exit code (`rc`) under `$RUNNER_TEMP/simboot`. "Install Maestro" moved to right after the Java setup. "Boot an iPhone simulator" (same name, for `queue.mjs`) is now the wait where the boot used to be: it notices a background process that died without an exit code, prints the whole log, appends the env and summary files (`SIM_UDID`, `OUTSIDE_CAUSE`, retry lines) to the real ones, fails when the boot failed, keeps `timeout-minutes: 22` and the "load average after boot" line. Duo and `release_spans` runs keep the old boot step and order. "Show the booted device type and runtime" is removed (`ios-sim-boot.sh` logs both). Cold start and the driver warm-up are unchanged. `ios-sim-bg-boot.test.mjs` runs both new steps in bash against stub scripts and checks the order. `ios-sim-boot.sh` is unchanged.
+*Tried and dropped (2026-12-25):* the first design booted the simulator in the background beside the build (a "Start the simulator boot (background)" step, a wait step, `BG_BOOT`). Real run 51835698343 (branch head f158ad3b, one flow, FLOW PASS) made setup slower: 1133 s from job start to the first flow, against a median of 766 s (min 604, max 1122) over 21 runs before. The boot competed with everything beside it: .NET MAUI workload install 370 s (before: median 27 s; its retry hit the 120 s limit twice, one try from failing the job), StoreKit XCFramework 285 s (34), Java 28 s (8), Maestro install 79 s (55), restore 29 s (12), build 177 s (90); the boot itself took 226 s. It is removed completely, with its test.
 
-For CLAUDE.md: a normal `dinoreader-ios-sim` run boots the simulator in the background (`BG_BOOT`); a step that needs the simulator comes after "Boot an iPhone simulator", which is the wait.
+*Built (part B, 2026-12-25), B2 not yet ticked (its after number needs real runs):* two changes against `main` in `dinoreader-ios-sim.yml`, for every run:
+- "Install Maestro" (same body and limit) runs right after the Java setup, before the restore and the build, so before the boot, while the Mac is quiet.
+- "Show the booted device type and runtime" is removed (log only; `ios-sim-boot.sh` already logs runtime and device type).
+
+"Boot an iPhone simulator" is the single foreground step it is on `main`, after the build. `ios-sim-setup-order.test.mjs` fails when Maestro's install comes after the boot, or the boot is no longer one foreground step after the build.
+
+For CLAUDE.md: nothing heavy runs beside a simulator's first boot on the `xcode-27` runner.
 
 #### Not yet verified (part B)
 
 - [session] B2's after number: minutes from job start to the first flow on real runs, against the before median of 766 s (the PC runs them).
-- [session] A real run on a Mac: the background process survives the end of its starting step, and the wait step reads it. Tested only in bash on Linux with stubs; actionlint was not available.
 
 **C. Draft pull requests stop building on the Mac**
 **Touches, part C:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)
