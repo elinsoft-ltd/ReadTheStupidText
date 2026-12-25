@@ -1,7 +1,7 @@
 ### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
 **Product:** Shared
 
-*In progress (planned 2026-12-24, owner ask): parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; part C built (PR #2554), part F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.*
+*In progress (planned 2026-12-24, owner ask): parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; part C merged as PR #2554 (0c060444a) and part G (the iOS queue) as PR #2559 (6a7434abf), both 2026-12-25; part F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.*
 
 **Owner (2026-12-24):** "we should add the retry for all the steps. not just these 2. mac resource is not availble and is hard to get. we need to be resilience".
 
@@ -144,10 +144,7 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 review read: D:/ReadTheStupidText-worktrees/reviews/s733c-high.md findings 4/4 "a run whose every step fails every try ends at the job limit"
 
 *Small review findings (not fixed), part C:*
-- Finding 1: left (small): `.github/scripts/setup-retry.test.mjs:55` the test never checks the fallback step's body (the Java `JAVA_HOME_21_arm64` branch, the Node major match) or that the original `if` is kept on tries 2 and 3 and on the wait steps (reviews/s733c-high.md #1).
-- Finding 2: left (small): `.github/workflows/store-screenshots.yml:114` (also `dinoreader-ios.yml:129` and `:173`, `dinoreader-ios-sim.yml:96` and `:189`) the 2-minute limit on checkout and `setup-dotnet` is a guess; a slow Mac runner could pass it three times and fail a job that used to pass (reviews/s733c-high.md #2).
-- Finding 3: left (small): `.github/scripts/ship-targets.test.mjs:1431` the relaxed `continue-on-error` guard accepts any checkout or setup action within its line window, so an unrelated `continue-on-error` near a setup step passes; it should match the step's own `id` (reviews/s733c-high.md #3).
-- Finding 4: left (small): `.github/workflows/dinoreader-ios-sim.yml:77` the recorded worst case is 456 min against a 360/330 job limit, so a run whose every try fails ends at the job limit and the `Outside cause` step does not run (reviews/s733c-high.md #4).
+- 4 lines, moved to docs/plan/small-findings.md.
 
 *For CLAUDE.md:* nothing; `.github/CLAUDE.md` already has the new line.
 
@@ -235,7 +232,7 @@ Also waits for PR #2460 to merge.
 
 *From review (part G):*
 review read: D:/ReadTheStupidText-worktrees/reviews/s733g-medium.md findings 1/1 "Important findings: 0"
-- Finding 1: left (small): a finished run whose log stays unreadable and that has a job which failed in another way (not a no-runner one) still keeps its batch; no real run of that kind with an unreadable log was found.
+- Finding 1: small, not fixed; 1 line, moved to docs/plan/small-findings.md.
 
 **Verification**
 - `node --test ".github/scripts/*.test.mjs"` passes, with the new tests (the iPhone marker, the no-runner publish cases, each retry, limit, marker and rerun rule).

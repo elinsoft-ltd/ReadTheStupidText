@@ -4,6 +4,30 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 740: Dino: the caption card on the sideways reading page shows half a line
+
+- .maestro/dino/text-card-cut-lines.yaml:461 the flow never swipes sideways on the card, or on the blank area below the last whole line (reviews/s740-high.md #2)
+- src/Dino/DinoReader.App/PictureTextPages.cs:977 Windows sizes these cards from the estimated line height only, so a blank strip or a cut line is possible (reviews/s740-high.md #3)
+- src/Dino/DinoReader.Core/PictureTextBook.cs:85 `WholeLinesHeight` repeats the rule of `UprightCardHeight`, and the wiring is untested (reviews/s740-high.md #5)
+- src/Dino/DinoReader.App/PictureTextPages.cs:1006 the free card and `PanelContent` now set `_scrollPad` differently with no comment there (reviews/s740-medium.md #1)
+- src/Dino/DinoReader.App/PictureTextPages.cs:976 with lines of different heights (fallback glyphs) the top line can show cut on the sideways and stacked cards (reviews/s740-check.md #1)
+- src/Dino/DinoReader.Core/PictureTextBook.cs:85 no test covers the padding wiring: the padding back on the label margin would keep every test green (reviews/s740-check.md #2)
+- src/Dino/DinoReader.App/PictureTextPages.cs:976 seen on the S21 after a slow drag: a 1 dp sliver of the highlight of the line above can show at the card's top edge, with no letters cut (`s21-2-after-drag.png`)
+- src/Dino/DinoReader.App/PictureTextPages.cs:976 seen on the emulator: a "Reading page 5" pill lies over the card's first line (`card-26`, `card-27`); not checked whether it predates this slice
+
+### Slice 737: Dino: the privacy page the stores link matches the app's, and stays matched
+
+- `check-elinsoft-privacy.test.mjs:30`: the test name says equal, but it first asserts a difference.
+- `check-elinsoft-privacy.mjs:75`: the live fetch has no timeout (the job limit is 5 minutes).
+- elinsoft-site `src/data/links.ts:72`: offers a problem report with no platform limit, though the policy gives it to Android and iPhone only.
+
+### Slice 633: Small tooling and cleanup follow-ups
+
+- .github/workflows/tools-selftests.yml:144 The `tooling` flag still turns true for any `tools-selftests-*` group, including the three groups that now belong to `selftests-slow`, so a change that picks only a slow group also starts the whole `selftests` job (reviews/s633-2-high.md #2)
+- tools/desktop-vm/checks/dino-keyboard.ps1:267 The Store page scroll only saves a second screenshot and asserts nothing, so the check still cannot fail on a missing paid row (reviews/s633-2-high.md #3)
+- .github/workflows/tools-selftests.yml:566 The comment says the two scans took 2-4 min each, but in run 51792545785 they took 3 s and 8 s (powershell); the `tool-tests` comment on line 300 also lost an "and" (reviews/s633-2-check.md #2)
+- .github/workflows/tools-selftests.yml:566 The comment's "neither job's Windows PowerShell leg passes 8 min" is not true of run 51792545785: selftests-slow (powershell) took 8m51s (reviews/s633-2-check.md #3)
+
 ### Slice 739: Dino: book downloads are not held back by the store page (part A)
 
 - src/Dino/DinoReader.App/AudioPackStore.cs:936 The `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3)
@@ -283,7 +307,7 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - tools/phone/check-flow-ids.mjs:72 `isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id passes (reviews/s719-high.md #6)
 - tools/phone/check-flow-ids.mjs:122 missing space in `) :textExists(` (reviews/s719-high.md #7)
 
-### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step (parts A, B, D, E)
+### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step (parts A, B, C, D, E, G)
 
 - (part A) `reviews/s733a-high.md` finding 2: `mark_ios` can log "Marked ..." when the tag lookup failed, because `|| echo` turns off `set -e` inside it.
 - (part A) `reviews/s733a-high.md` finding 3: `name-cancelled-builds-dino` still fails attempt 2 when the iPhone build was cancelled, so a release that published fine ends with a red run; the slice and `.github/CLAUDE.md` do not say so.
@@ -304,6 +328,11 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - (part E) `reviews/s733e-high.md` finding 2: `.github/scripts/pr-gate.mjs:127` `readFailedJobs` makes one jobs API call per failed run on every poll while the gate is failing with nothing running (up to 45 minutes); it could cache by run id.
 - (part E) `reviews/s733e-high.md` finding 3: `.github/scripts/rerun-no-runner.mjs:100` `readEarlierJobs` has no test with a partial-rerun job list (only the rerun jobs, or carried-over jobs); the real rerun is on the not-yet-verified list.
 - (part E) `reviews/s733e-high.md` finding 4: `.github/scripts/pr-gate.test.mjs:1` the tests cover the pure functions only; nothing runs `main()`, so the wiring of `standMinutesFor` into `failureHasStood` (45 against 10) is untested.
+- (part C) `reviews/s733c-high.md` finding 1: `.github/scripts/setup-retry.test.mjs:55` the test never checks the fallback step's body (the Java `JAVA_HOME_21_arm64` branch, the Node major match) or that the original `if` is kept on tries 2 and 3 and on the wait steps.
+- (part C) `reviews/s733c-high.md` finding 2: `.github/workflows/store-screenshots.yml:114` (also `dinoreader-ios.yml:129` and `:173`, `dinoreader-ios-sim.yml:96` and `:189`) the 2-minute limit on checkout and `setup-dotnet` is a guess; a slow Mac runner could pass it three times and fail a job that used to pass.
+- (part C) `reviews/s733c-high.md` finding 3: `.github/scripts/ship-targets.test.mjs:1431` the relaxed `continue-on-error` guard accepts any checkout or setup action within its line window, so an unrelated `continue-on-error` near a setup step passes; it should match the step's own `id`.
+- (part C) `reviews/s733c-high.md` finding 4: `.github/workflows/dinoreader-ios-sim.yml:77` the recorded worst case is 456 min against a 360/330 job limit, so a run whose every try fails ends at the job limit and the `Outside cause` step does not run.
+- (part G) `reviews/s733g-medium.md` finding 1: a finished run whose log stays unreadable and that has a job which failed in another way (not a no-runner one) still keeps its batch; no real run of that kind with an unreadable log was found.
 
 ### Slice 731: Dino: a sideways swipe on the caption card does not turn the page
 
@@ -316,7 +345,7 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/AndroidCardScroll.cs:101 With a thumb resting elsewhere, a one-finger card swipe is ignored on Android but turns on iOS. (reviews/s731-check.md #3)
 - src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 No space between the statement and its trailing comment. (reviews/s731-check.md #4)
 
-### Slice 701: Dino: onboarding redesign (parts A, C)
+### Slice 701: Dino: onboarding redesign (parts A, B, C)
 
 - src/Dino/DinoReader.App/StoreClient.cs:871 code left dead by the picker removal (`RemoveFromShelfAsync`, `allowQuick`, `BookAccess.FirstRunOffer`); left for a later cleanup, small (reviews/701a-high.md #4)
 - src/Dino/DinoReader.App/OnboardingSteps.Route.cs:244 comments and docs still describe the old setup (also `Testing/CLAUDE.md`, `DinoTestCommands.FirstBooks.cs`, `StoreClient.cs`); wording only, small (reviews/701a-high.md #5)
@@ -329,6 +358,13 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - tools/desktop-vm/checks/dino-store.ps1:166 would tap the lock and lock an already unlocked Store, same cause (`Test-UnlockedCornerShown` can replace the check; found on the way, not run)
 - tools/dino/new-books-push/send.mjs:88 an old-shape week state can be recounted to include books already announced; a one-time transition, avoided by a merge before 26 December 2026 03:00 UTC or after 27 December 05:45 UTC (#2527 merged 2026-12-25), small (reviews/701c-high.md #2)
 - src/Dino/DinoReader.App/OnboardingNotifyPage.cs:203 the blocked state can leave an empty tinted panel with very large text or a short window, small (reviews/701c-high.md #3)
+- src/Dino/DinoReader.App/OnboardingListenPage.cs:620 Enter as Continue is not counted on Windows (reviews/701b-high.md #5)
+- src/Dino/DinoReader.App/OnboardingListenPage.cs:530 `ReadIn` lacks the `_left` check that Continue and Space have, so a flag tapped just after Continue restarts the audio (reviews/701b-high.md #6)
+- tests/Dino/DinoReader.Tests/OnboardingSampleTests.cs:55 `page.jpg` is only checked to exist, not to be the published picture (reviews/701b-high.md #7)
+- src/Dino/DinoReader.App/SentenceBoxes.cs:18 the Android `Read` and `ShowLine` exceed the 30-line method rule (reviews/701b-check.md #2)
+- src/Dino/DinoReader.App/OnboardingListenPage.cs:444 the panel is not refitted on a text size change in place; not reproduced (reviews/701b-device-check.md #1)
+- src/Dino/DinoReader.App/OnboardingListenPage.cs:436 pixel rounding could make the panel's text scroll by a pixel or a line; inferred, not reproduced (reviews/701b-device-check.md #2)
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:279 Windows: a held Enter that left the listen step can press Record on the voice page; not reproduced (reviews/701b-device-check2.md #1)
 
 ### Slice 723: Dino: the test sound packs carry the app's reader version
 

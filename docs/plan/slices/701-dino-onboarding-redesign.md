@@ -1,7 +1,7 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B in draft PR #2523; part C built in PR #2527 (2026-12-25); parts D, E and F left. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); parts D, E and F left. No outside waits.*
 
 The design copy is on `main`. Slice 709 (planned 2026-12-22, merged first, PR #2518) changes the same notifications page and controller: whichever of it and part C is built second keeps 709's rule, that after a yes the grown-up waits only for the phone's permission pop-up.
 
@@ -234,15 +234,9 @@ The four-segment progress bar in these runs is by design (no push there), not a 
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/OnboardingListenPage.cs:620 Enter as Continue is not counted on Windows (reviews/701b-high.md #5)
-- src/Dino/DinoReader.App/OnboardingListenPage.cs:530 `ReadIn` lacks the `_left` check that Continue and Space have, so a flag tapped just after Continue restarts the audio (reviews/701b-high.md #6)
-- tests/Dino/DinoReader.Tests/OnboardingSampleTests.cs:55 `page.jpg` is only checked to exist, not to be the published picture (reviews/701b-high.md #7)
-- src/Dino/DinoReader.App/SentenceBoxes.cs:18 the Android `Read` and `ShowLine` exceed the 30-line method rule (reviews/701b-check.md #2)
-- src/Dino/DinoReader.App/OnboardingListenPage.cs:444 the panel is not refitted on a text size change in place; not reproduced (reviews/701b-device-check.md #1)
-- src/Dino/DinoReader.App/OnboardingListenPage.cs:436 pixel rounding could make the panel's text scroll by a pixel or a line; inferred, not reproduced (reviews/701b-device-check.md #2)
-- src/Dino/DinoReader.App/OnboardingVoicePage.cs:279 Windows: a held Enter that left the listen step can press Record on the voice page; not reproduced (reviews/701b-device-check2.md #1)
+- 7 lines, moved to docs/plan/small-findings.md.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: The Windows package does not honour a `MauiAsset` `LogicalName` that renames a file: name the file on disk what the app opens (`DinoReader.App.csproj`, `OnboardingDemo.AssetPrefix`). (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 - `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md`: The first button added to a page gets the first focus: add the one Enter should press first and place it with the grid's columns (`OnboardingVoicePage.BuildButtons`). (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
@@ -250,6 +244,8 @@ The four-segment progress bar in these runs is by design (no push there), not a 
 #### Outside this slice: animal sounds on Windows (for the index pass to plan as its own slice)
 
 The csproj item for the animal sounds (`LogicalName="animal-%(Filename)%(Extension)"`) has the same Windows naming fault: Windows packages hold `pig.m4a` while the app opens `animal-<kind>.m4a` (`AnimalSoundClips.AssetNameOf`, `ReadingClips.cs:67`), so animal sounds are likely silent on Windows. Read from the package and the code, not heard on a device.
+
+Recorded in `plan.md` *Outstanding work* (index pass, 2026-12-25); no slice yet.
 
 **C. Step 5: notifications and the alert text**
 **Touches, part C:** `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/dino/new-books-push/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
@@ -305,7 +301,7 @@ The csproj item for the animal sounds (`LogicalName="animal-%(Filename)%(Extensi
 - tools/dino/new-books-push/send.mjs:88 an old-shape week state can be recounted to include books already announced; a one-time transition, see the merge timing above, small (reviews/701c-high.md #2)
 - src/Dino/DinoReader.App/OnboardingNotifyPage.cs:203 the blocked state can leave an empty tinted panel with very large text or a short window, small (reviews/701c-high.md #3)
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 
 - (`src/Dino/DinoReader.App/CLAUDE.md`) The notifications page's example card is the real alert: `NewBooksPush_AskApp` and `NewBooksPush_AskCard` in each `NewBooksPush*.resx` equal `title` and `one` of that language in `tools/dino/new-books-push/strings.mjs`, and `NewBooksPush_OfferBody` names the day of `SATURDAY` in `send.mjs`. Change them together (`NewBooksPushTextTests`). (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 - (`.claude/skills/add-dino-language/SKILL.md`, step 2, the new-books notification lines) A new language's `strings.mjs` entry is `title`, `one`, `several`; `title` and `one` are word for word the app's `AskApp` and `AskCard`, and `OfferBody` names Saturday as `NewBooksPushTextTests` can find it (the culture's day name, or add the code to `InflectedLastLetter`). The "language counts" and "no test fails" wording there is out of date: `send.test.mjs` reads the codes from `AppLanguage.cs` and fails without the entry. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)

@@ -44,6 +44,8 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		services.GetRequiredService<PictureSizeSource>().StartWatching(); // Slice 375 review #5: starts the iOS connection watcher now, so the first download already knows Wi-Fi from limited
 		BackgroundWork.UseSink(new DinoFallbackSink(services.GetRequiredService<UsageCounter>())); // Slice 554: a failed background task is counted as a fallback with its area
 		_ = services.GetRequiredService<ShelfAudioPacks>(); // Slice 313: its constructor subscribes to StagedBookUpdates.Swapped, so it must exist before the cold-start apply (GalleryPage) can swap a text
+		StoreClient downloads = services.GetRequiredService<StoreClient>();
+		_ = BackgroundWork.Run(FallbackArea.Store, () => Task.Run(downloads.SweepDownloadParts), FallbackReason.StoreFailed); // Slice 739b review 2: old book download parts go at app start, as the audio folder's do
 		services.StartMusicDownloads(); // Slice 656c: the music tracks download from the first launch, below the books, never waiting for the music page
 		services.GetRequiredService<StagedBookUpdates>().DiscardPartialFiles(); // Slice 375 D: once, here, before anything can stage: a later call would delete a staging in flight
 		if (services.GetService<IStoryLibrary>() is FileStoryLibrary shelf)

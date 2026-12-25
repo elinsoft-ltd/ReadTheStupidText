@@ -354,6 +354,20 @@ test("Dino takes the store_download_time count about no book, with a closed stag
   assert.equal(parseEvent({ ...noBook, detail: "book_fetch:2-5", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the store_download_resume count about no book, with a closed file:outcome detail and no language (Slice 739)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "und", name: "store_download_resume" };
+  for (const file of ["book", "audio"]) {
+    for (const outcome of ["resumed", "restarted", "gave_up"]) {
+      assert.notEqual(parseEvent({ ...noBook, detail: `${file}:${outcome}` }), null, `${file}:${outcome}`);
+    }
+  }
+  for (const detail of ["", "book", "book:done", "pack:resumed", "book:resumed:x", ":resumed", "resumed:book"]) {
+    assert.equal(parseEvent({ ...noBook, detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...noBook, detail: "book:resumed", language: "en" }), null);
+  assert.equal(parseEvent({ ...noBook, detail: "book:resumed", book: BOOK, source: "shelf" }), null);
+});
+
 test("Dino takes the notify_ask count about no book, with a closed where:answer detail (Slice 692)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "en", name: "notify_ask" };
   for (const detail of ["onboarding:yes_allowed", "onboarding:yes_blocked", "onboarding:not_now", "unlock:yes_allowed", "unlock:yes_blocked", "unlock:not_now"]) {
