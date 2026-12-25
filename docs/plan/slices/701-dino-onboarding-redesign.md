@@ -111,7 +111,7 @@ Words (English; every other app language is translated):
 - [x] **A6.** Phone and iPad layouts as `i8_*`, `px_*`, `pad_*` (iPad: centred 600 px column); O1 and O2 fit 375×667 with the list scrolling inside the page.
 - [x] **A7.** Strings in every app language, dead keys removed; `intro_step` names without `books` in `OnboardingDemo.cs` and `worker/events.ts`; the scripted flows and VM checks that wait on the books step updated; the onboarding lines of `src/Dino/DinoReader.App/CLAUDE.md` rewritten.
 
-*Built (part A, 2026-12-25, PR #2495, not merged):*
+*Built (part A, 2026-12-25, PR #2495):*
 - Setup steps are language, story languages, listen, voice, notifications. The first-books page is gone, with its 8 flows and strings.
 - The bar is 5 thin segments (4 where there is no push: Windows, test and debug installs), with "Step n of 5" as screen-reader text.
 - No setup page goes back on Android, iOS (both pop gestures off, and restored) or Windows.
@@ -137,7 +137,8 @@ Words (English; every other app language is translated):
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701a-high.md` findings 5/5 "a screen reader is not told which tiles are picked"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check.md` findings 0/0 "Small findings 4 and 5 of the first review were not re-raised."
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check2.md` findings 4/4 "The VM check no longer proves those two buttons are reachable."
-- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check3.md` findings 0/0 "every line added by either parent is in the merge."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check3-2.md` findings 0/0 "every line added by either parent is in the merge."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701a-check4.md` findings 0/0 "every non-blank line added by either parent is in the merge."
 - Applied: #1 and #2 (important) and #3 (small) of `701a-high.md`. The other small findings are listed below, not fixed.
 
 #### Not yet verified
@@ -229,4 +230,5 @@ Words (English; every other app language is translated):
 - `D:/ReadTheStupidText-worktrees/reviews/701a-high.md` (part A, level high): 2 important, both fixed; 3 small, 1 fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701a-check.md` (level medium): 0 important, no findings.
 - `D:/ReadTheStupidText-worktrees/reviews/701a-check2.md` (level medium): 0 important, 4 small, none fixed.
-- `D:/ReadTheStupidText-worktrees/reviews/701a-check3.md` (level medium, the merge commit only): 0 important, no findings.
+- `D:/ReadTheStupidText-worktrees/reviews/701a-check3-2.md` (level medium, a merge commit only): 0 important, no findings. A copy of `701a-check3.md` with its last two sections in the order the merge check reads.
+- `D:/ReadTheStupidText-worktrees/reviews/701a-check4.md` (level medium, the next merge commit only): 0 important, no findings.
