@@ -1957,7 +1957,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private static BookSheet.LanguageProgress PagesOnly(Story story, RecordBook source, string language) =>
 		RecordChoices.ModeOf(story, language) == RecordMode.WholePage
 			? new(language, RecordSplitWalk.Progress(story, source, RecordMode.WholePage, language))
-			: new(language, new RecordProgress(StoryRecordings.Count(story, language), 0, RecordUnit.Lines), TotalKnown: false);
+			: new(language, new RecordProgress(StoryRecordings.CountOfPages(story, language), 0, RecordUnit.Lines), TotalKnown: false);
 
 	private Task SaveUseVoiceAsync(bool useVoice) => SaveSheetStoryAsync(story => story with { UseRecordings = useVoice });
 

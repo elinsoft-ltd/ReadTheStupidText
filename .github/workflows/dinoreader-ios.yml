@@ -43,6 +43,7 @@ on:
       - '.github/scripts/check-ios-bundle.sh'
       - '.github/scripts/check-ios-icon.mjs'
       - '.github/scripts/check-ios-firebase-plist.mjs'
+      - '.github/scripts/retry.mjs'
       - 'tools/dino/icon/old-icon-hashes.txt'
       - 'tools/dino/icon/old-ipa-icon-digests.txt'
       - '.github/workflows/dinoreader-ios.yml'
@@ -72,7 +73,8 @@ jobs:
   build:
     # A release call carries the caller's event (never pull_request), so it always runs.
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    timeout-minutes: 90   # a stuck release build ends after 90 min (user, 2026-11-02); normal is 50-60
+    # Slice 733 B3: raised from 90 to hold every try: normal build 60 + workload 8 + restore 17 + dSYM upload 16 + .ipa upload 26 = 127 (the extra tries never all happen), so 150. A stuck build still ends at 150 min.
+    timeout-minutes: 150
     runs-on: xcode-27   # macOS 27 image with Xcode 27.x (public preview; the .NET 11 iOS SDK 27.x needs it)
     permissions:
       contents: write   # gh release upload (release runs only)
@@ -112,10 +114,12 @@ jobs:
           xcodebuild -version
 
       - name: Install the .NET MAUI iOS workload (pinned)
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           dotnet --version
-          dotnet workload install maui-ios --version 11.0.100
+          # Slice 733 B3: 3 tries of at most 120 s (slowest seen 44 s) plus waits 20+40 s = 7 min worst case; the step limit is 8.
+          node .github/scripts/retry.mjs --label "workload install" --limit 120 --cause download -- dotnet workload install maui-ios --version 11.0.100
           dotnet workload --version
 
       # Slice 390: StoreKit 2 is Swift-only, so Dino's iOS purchases call our own wrapper, built here into an XCFramework (device + simulator)
@@ -128,10 +132,17 @@ jobs:
       # purpose: a Release simulator build runs the full trim/AOT pipeline (~59
       # min per PR); Debug proves the code compiles in a few minutes, and every
       # main build still does the full signed Release compile.
+      # Slice 733 B1/B3: the restore is its own step through the retry helper (NuGet is the download; slowest not yet seen, so 300 s a try: 3 x 300 + 60 = 16 min, limit 17), then the build uses --no-restore (shown on xcode-27, run 51671453624).
+      - name: Restore NuGet packages (unsigned, simulator)
+        if: ${{ env.SIGN_RELEASE != 'true' }}
+        timeout-minutes: 17
+        run: node .github/scripts/retry.mjs --label "NuGet restore" --limit 300 --cause service:https://api.nuget.org/v3/index.json -- dotnet restore "$PROJECT" -p:IncludeAndroid=false -p:Configuration=Debug -p:RuntimeIdentifier=iossimulator-arm64
+
       - name: Compile check (unsigned, simulator)
         if: ${{ env.SIGN_RELEASE != 'true' }}
         run: >
           dotnet build "$PROJECT"
+          --no-restore
           -f net11.0-ios
           -p:IncludeAndroid=false
           -c Debug
@@ -156,6 +167,12 @@ jobs:
       # only ever go up per version: a UTC timestamp (yyyymmdd.hhmmss, no leading
       # zeros), as Lets Call Mom does. Key and profile go in via env so their
       # spaces and parentheses need no quoting inside the command.
+      # Slice 733 B1/B3: the restore of the signed build is its own step too, but the publish below is NOT given --no-restore (a signed Release publish with it was not shown).
+      - name: Restore NuGet packages (signed Release)
+        if: ${{ env.SIGN_RELEASE == 'true' }}
+        timeout-minutes: 17
+        run: node .github/scripts/retry.mjs --label "NuGet restore" --limit 300 --cause service:https://api.nuget.org/v3/index.json -- dotnet restore "$PROJECT" -p:IncludeAndroid=false -p:Configuration=Release -p:RuntimeIdentifier=ios-arm64
+
       - name: Release build (signed .ipa)
         if: ${{ env.SIGN_RELEASE == 'true' }}
         env:
@@ -237,33 +254,31 @@ jobs:
       # The dSYMs go up before the .ipa: a failed dSYM upload fails the job with no .ipa on the release, so an .ipa never exists without its symbols.
       - name: Upload the dSYMs to the draft release
         if: ${{ env.SIGN_RELEASE == 'true' }}
+        timeout-minutes: 16   # Slice 733 B4: 5 tries x 120 s (slowest seen 15 s) + waits 30+60+90+120 s = 15 min
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for attempt in 1 2 3 4 5; do
-            if gh release upload "dino-v${VERSION}" dist/symbols/*.dSYM.zip --repo "${{ github.repository }}" --clobber; then
-              echo "dSYM upload succeeded on attempt ${attempt}"; exit 0
-            fi
-            echo "::warning::dSYM upload attempt ${attempt} failed"
-            [ "$attempt" -lt 5 ] && sleep $((attempt * 30))
-          done
-          echo "::error::dSYM upload failed after 5 attempts"; exit 1
+          # Slice 733 A4: a later run never adds files to a release that is already published.
+          [ "$(gh release view "dino-v${VERSION}" --repo "${{ github.repository }}" --json isDraft --jq .isDraft)" = "true" ] || { echo "::error::dino-v${VERSION} is already published, not a draft; nothing uploaded."; exit 1; }
+          node .github/scripts/retry.mjs --label "dSYM upload" --tries 5 --wait 30 --limit 120 -- gh release upload "dino-v${VERSION}" dist/symbols/*.dSYM.zip --repo "${{ github.repository }}" --clobber
 
       - name: Upload .ipa to the draft release
         if: ${{ env.SIGN_RELEASE == 'true' }}
+        timeout-minutes: 26   # Slice 733 B4: 5 tries x 240 s (slowest seen 22 s) + waits 30+60+90+120 s = 25 min
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Slice 252 item 4: a network blip must not throw away a 50-minute build; retry with back-off.
-          for attempt in 1 2 3 4 5; do
-            if gh release upload "dino-v${VERSION}" "dist/DinoReader-${VERSION}.ipa" --repo "${{ github.repository }}" --clobber; then
-              echo "Upload succeeded on attempt ${attempt}"; exit 0
-            fi
-            echo "::warning::Upload attempt ${attempt} failed"
-            [ "$attempt" -lt 5 ] && sleep $((attempt * 30))
-          done
-          echo "::error::Upload failed after 5 attempts"; exit 1
+          # Slice 252 item 4: a network blip must not throw away a 50-minute build; retry with back-off (Slice 733: the helper keeps 5 tries and waits of try number x 30 s).
+          # Slice 733 A4: a later run never adds files to a release that is already published.
+          [ "$(gh release view "dino-v${VERSION}" --repo "${{ github.repository }}" --json isDraft --jq .isDraft)" = "true" ] || { echo "::error::dino-v${VERSION} is already published, not a draft; nothing uploaded."; exit 1; }
+          node .github/scripts/retry.mjs --label ".ipa upload" --tries 5 --wait 30 --limit 240 -- gh release upload "dino-v${VERSION}" "dist/DinoReader-${VERSION}.ipa" --repo "${{ github.repository }}" --clobber
 
       - name: Remove signing material
         if: ${{ always() && env.SIGN_RELEASE == 'true' }}
         run: bash .github/scripts/ios-signing.sh cleanup || true
+
+      # Slice 733 B2: the helper marks an outside cause (OUTSIDE_CAUSE=1 in the job env) after its last failed try that fails its step (never a best-effort call: `--cause none`).
+      # This is the last step of the job, after every step that can call the helper, so the jobs API lists it whenever the marker was written; part E reads it.
+      - name: Outside cause
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a download or setup step failed for a cause outside our code (see the retry lines in the job summary)"

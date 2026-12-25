@@ -122,7 +122,7 @@ public partial class StorePage
 		FillFilterGroups(FilterGroups, panel: false);
 		ShapeFilterSheet();
 		_filterOpen = true;
-		FilterSheetView.IsVisible = true;
+		ShowPage(FilterSheetView);
 		SyncCoveredPages();
 		RefreshFilterSheet();
 #if DEBUG
