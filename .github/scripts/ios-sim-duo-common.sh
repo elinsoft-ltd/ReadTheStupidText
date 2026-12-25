@@ -1,4 +1,4 @@
-# Slice 444 (B2): what the iPhone Duo simulator scripts share (sourced by ios-sim-duo-unfold.sh, ios-sim-duo-orientation.sh, ios-sim-duo-shot.sh and ios-sim-steady.sh; not run on its own).
+# Slice 444 (B2): what the iPhone Duo simulator scripts share (sourced by ios-sim-duo-unfold.sh, ios-sim-duo-orientation.sh, ios-sim-duo-shot.sh, ios-sim-duo-inner-shots.sh and ios-sim-steady.sh; not run on its own).
 # macOS bash 3.2: no associative arrays, no mapfile, no `timeout` command.
 
 # limited <seconds> <command...>: runs a program (never a shell function) in its own process group with a time limit; exit code 124 on the limit, else the program's own.

@@ -6,31 +6,61 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Slice 444 (B2): ios-sim-duo-unfold.sh, ios-sim-steady.sh, ios-sim-duo-orientation.sh and ios-sim-duo-shot.sh against pretend Mac programs, no Mac needed. They are real files first on PATH, because the
-// scripts start them through perl.
-// The pretend phone is a folder of small files: state (Booted, Shutdown), lit (yes, no), size (a picture's pixels), hub (Device Hub's process id), service (CoreSimulatorService's process id), calls (every call).
+// Slice 444 (B2): ios-sim-duo-unfold.sh, ios-sim-steady.sh, ios-sim-duo-orientation.sh, ios-sim-duo-shot.sh and ios-sim-duo-inner-shots.sh against pretend Mac programs, no Mac needed. They are real files
+// first on PATH, because the scripts start them through perl.
+// The pretend phone is a folder of small files: state (Booted, Shutdown), lit (yes, no), size (a picture's pixels), hub (Device Hub's process id), service (CoreSimulatorService's process id), calls (every call),
+// turn (the orientation Maestro set last), data (the app's data folder, with the hook log).
 const scripts = dirname(fileURLToPath(import.meta.url)).replace(/\\/g, '/');
 const udid = 'AAAA-1111';
 
 const programs = {
     // $PHONE/list and $PHONE/spawn hold one line per look at the device: "quiet" lists nothing, "slow" ends like a time limit (124), "error" is a definite failure.
     // $PHONE/shots: one line per picture, "slow" or "blank" (the size of a black LCD-1); without a line the picture is as big as the phone is lit.
+    // $PHONE/broken, silent, dropped: a pattern of "<turn> <launch arguments>". The hook says it failed; it says nothing; the simulator service drops (once). moving=yes: no two pictures are the same.
     xcrun: `echo "xcrun $*" >> "$PHONE/calls"
 take() { head -n 1 "$PHONE/$1"; tail -n +2 "$PHONE/$1" > "$PHONE/$1.next"; mv "$PHONE/$1.next" "$PHONE/$1"; }
+hits() { [ -s "$PHONE/$1" ] && grep -qE -f "$PHONE/$1" <<<"$(cat "$PHONE/turn") $2"; }
 case "$*" in
+  "simctl get_app_container "*) echo "$PHONE/data" ;;
+  "simctl privacy "*) ;;
+  "simctl launch "*)
+    [ "$(cat "$PHONE/state")" = "Booted" ] || exit 149
+    last="\${!#}"
+    shift 5
+    if hits dropped "$*"; then : > "$PHONE/dropped"; echo Shutdown > "$PHONE/state"; echo no > "$PHONE/lit"; exit 149; fi
+    if hits silent "$*"; then exit 0; fi
+    if hits broken "$*"; then echo "HOOK $2 failed (pretend)" >> "$PHONE/data/Library/test-hook.log"; exit 0; fi
+    case "$2" in
+      set-language) said="ok $last" ;;
+      import-test-book) said="ok $last" ;;
+      open-book)
+        said="opened page=$last of 14"
+        # $PHONE/sound: how the Spanish sound run ends ("never": it says nothing).
+        [ "$(cat "$PHONE/sound")" = "never" ] || echo "RTST-TEST: [AudioPack] shelf audio es: finished, 1 book(s) handled" >> "$PHONE/data/Library/test-hook.log" ;;
+      open-record) said="opened $last" ;;
+      enter-grown-up) said="entered" ;;
+      *) said="ok" ;;
+    esac
+    echo "HOOK $2 $said" >> "$PHONE/data/Library/test-hook.log" ;;
   "simctl list devices") [ "$(take list)" = "quiet" ] || echo "    iPhone Duo (${udid}) ($(cat "$PHONE/state")) " ;;
   "simctl list devices"*) echo "    iPhone Duo (${udid}) ($(cat "$PHONE/state")) " ;;
   "simctl io "*)
     [ "$(cat "$PHONE/state")" = "Booted" ] || exit 149
     file="\${!#}"
     case "$(take shots)" in slow) echo half > "$file"; exit 124 ;; blank) head -c 106123 /dev/zero > "$file"; exit 0 ;; esac
-    if [ "$(cat "$PHONE/lit")" = "yes" ]; then head -c 400000 /dev/zero > "$file"; else head -c 1000 /dev/zero > "$file"; fi ;;
+    if [ "$(cat "$PHONE/moving")" = "yes" ]; then head -c $((400000 + $(wc -l < "$PHONE/calls"))) /dev/zero > "$file"; elif [ "$(cat "$PHONE/lit")" = "yes" ]; then head -c 400000 /dev/zero > "$file"; else head -c 1000 /dev/zero > "$file"; fi ;;
   "simctl spawn "*)
     case "$(take spawn)" in slow) exit 124 ;; error) exit 149 ;; esac
     [ "$(cat "$PHONE/state")" = "Booted" ] ;;
   "simctl shutdown "*) echo Shutdown > "$PHONE/state"; echo no > "$PHONE/lit" ;;
   "simctl boot "*) echo Booted > "$PHONE/state"; echo no > "$PHONE/lit" ;;
 esac`,
+    // $PHONE/uploads: one line per upload, "fail"; without a line it works.
+    gh: `echo "gh $*" >> "$PHONE/calls"
+now="$(head -n 1 "$PHONE/uploads")"
+tail -n +2 "$PHONE/uploads" > "$PHONE/uploads.next"
+mv "$PHONE/uploads.next" "$PHONE/uploads"
+[ "$now" != "fail" ]`,
     open: `echo "open" >> "$PHONE/calls"
 echo 4242 > "$PHONE/hub"`,
     // Closing Device Hub shuts the simulator down (run 51678396453).
@@ -43,15 +73,16 @@ echo Shutdown > "$PHONE/state"; echo no > "$PHONE/lit"`,
   *) cat "$PHONE/service" ;;
 esac`,
     pkill: 'echo "pkill $*" >> "$PHONE/calls"; exit 1',
-    // $PHONE/trials: one line per flow, "lost" (Maestro's words in run 51678396453) or "fail"; $PHONE/frames: one line per hierarchy, its corner frame or "lost".
+    // $PHONE/trials: one line per flow, "lost" (Maestro's words in run 51678396453) or "fail"; without a line the phone gets the orientation of the flow's last line.
     maestro: `echo "maestro $3" >> "$PHONE/calls"
-take() { head -n 1 "$PHONE/$1"; tail -n +2 "$PHONE/$1" > "$PHONE/$1.next"; mv "$PHONE/$1.next" "$PHONE/$1"; }
-if [ "$3" = "test" ]; then now="$(take trials)"; else now="$(take frames)"; fi
+now="$(head -n 1 "$PHONE/trials")"
+tail -n +2 "$PHONE/trials" > "$PHONE/trials.next"
+mv "$PHONE/trials.next" "$PHONE/trials"
 case "$now" in
   lost) echo "Caused by: maestro.utils.network.XCUITestServerError\\$Unreachable: Transport unreachable"; exit 124 ;;
   fail) echo "Unable to launch app"; exit 1 ;;
 esac
-if [ "$3" = "hierarchy" ]; then echo "  \\"bounds\\" : \\"$now\\","; fi`,
+tail -n 1 "\${!#}" | sed 's/^- setOrientation: //' > "$PHONE/turn"`,
     mouse: `echo "mouse $1" >> "$PHONE/calls"
 if [ "$1" = "where" ]; then echo "TARGET 743 679"; else echo yes > "$PHONE/lit"; fi`,
     // The step's program: takes the next line of $PHONE/plan. "drop" is what run 51661529978 showed: code 53, the device gone, a new service process.
@@ -80,24 +111,24 @@ case "$*" in "-g orientation "*) echo "  orientation: 6" ;; *) printf "  pixelWi
     sleep: 'exit 0',
 };
 
-// Runs one of the scripts on a pretend phone and returns its exit code, its log, the calls and the phone's end state. It runs in a folder of its own: `given` files are put there first, and `file` reads one afterwards.
-function onPhone({ script, args = [], phone = {}, env = {}, reports = {}, given = {}, keep = [] }) {
+// Runs one of the scripts on a pretend phone and returns its exit code, its log, the calls and the phone's end state. It runs in a folder of its own: `keep` names the files read afterwards, `list` a folder whose .png names are given back.
+function onPhone({ script, args = [], phone = {}, env = {}, reports = {}, keep = [], list = null }) {
     const root = mkdtempSync(join(tmpdir(), 'steady-'));
     try {
-        for (const folder of ['bin', 'phone', 'runner', 'reports']) mkdirSync(join(root, folder));
+        for (const folder of ['bin', 'phone/data/Library', 'runner', 'reports']) mkdirSync(join(root, folder), { recursive: true });
         for (const [name, body] of Object.entries(programs)) writeFileSync(join(root, 'bin', name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
         writeFileSync(join(root, 'runner', 'duo-mouse'), `#!/usr/bin/env bash\n${programs.mouse}\n`, { mode: 0o755 });
-        for (const [name, text] of Object.entries({ state: 'Booted', lit: 'no', hub: '', service: '100', size: '2853 2007', plan: '', list: '', spawn: '', shots: '', trials: '', frames: '', calls: '', ...phone })) {
+        for (const [name, text] of Object.entries({ state: 'Booted', lit: 'no', hub: '', service: '100', size: '2853 2007', plan: '', list: '', spawn: '', shots: '', trials: '', turn: '', broken: '', silent: '', dropped: '', moving: '', sound: '', uploads: '', calls: '', ...phone })) {
             writeFileSync(join(root, 'phone', name), text ? `${text}\n` : '');
         }
         for (const [name, text] of Object.entries(reports)) writeFileSync(join(root, 'reports', name), text);
-        for (const [name, text] of Object.entries(given)) writeFileSync(join(root, name), text);
         const start = 'cd "$1"; export PATH="$PWD/bin:$PATH" PHONE="$PWD/phone" RUNNER_TEMP="$PWD/runner" STEADY_REPORTS="$PWD/reports" UNFOLD_MOUSE="$PWD/runner/duo-mouse"; shift; exec bash "$@"';
-        const run = spawnSync('bash', ['-c', start, 'start', root.replace(/\\/g, '/'), `${scripts}/${script}`, ...args], { encoding: 'utf8', env: { ...process.env, ...env }, timeout: 120000 });
+        const run = spawnSync('bash', ['-c', start, 'start', root.replace(/\\/g, '/'), `${scripts}/${script}`, ...args], { encoding: 'utf8', env: { ...process.env, ...env }, timeout: 300000 });
         const read = (name) => readFileSync(join(root, 'phone', name), 'utf8').trim();
         const calls = read('calls').split('\n');
         const files = Object.fromEntries(keep.map((name) => [name, existsSync(join(root, name)) ? readFileSync(join(root, name), 'utf8') : null]));
-        return { status: run.status, log: run.stdout + run.stderr, out: run.stdout, files, calls, state: read('state'), lit: read('lit'), hub: read('hub'), count: (call) => calls.filter((c) => c.startsWith(call)).length };
+        const pictures = list ? readdirSync(join(root, list)).filter((name) => name.endsWith('.png')).sort() : [];
+        return { status: run.status, log: run.stdout + run.stderr, files, pictures, calls, state: read('state'), lit: read('lit'), hub: read('hub'), count: (call) => calls.filter((c) => c.startsWith(call)).length };
     } finally {
         rmSync(root, { recursive: true, force: true, maxRetries: 5 });
     }
@@ -124,69 +155,188 @@ test('unfold: a phone that is open already gets no click and no Device Hub', () 
     assert.equal(run.count('mouse click') + run.count('open'), 0);
 });
 
-const upright = '[0,0][669,951]';
-const sideways = '[0,0][466,678]';
-const orient = (phone) =>
+const orient = (name, phone = {}) =>
     onPhone({
         script: 'ios-sim-duo-orientation.sh',
-        args: [udid, 'app.dino', '2007', '2853', 'runner/turn'],
+        args: [udid, 'app.dino', name, 'runner/turn'],
         phone: { lit: 'yes', ...phone },
-        keep: ['runner/turn/orientation.yaml', 'runner/turn/LANDSCAPE_LEFT/trial.yaml', 'runner/turn/LANDSCAPE_LEFT/duo-orientation-LANDSCAPE_LEFT.png'],
+        keep: [`runner/turn/${name}/turn.yaml`, 'phone/turn'],
     });
-const chosen = (run) => run.files['runner/turn/orientation.yaml'];
 
-test('orientation: the name whose hierarchy has the portrait frame wins, and no trial asks Maestro for a picture', () => {
-    const run = orient({ frames: `${sideways}\n${upright}` });
+test('orientation: the flow only turns the phone, from the other orientation to the wanted one', () => {
+    for (const [name, other] of [['PORTRAIT', 'LANDSCAPE_LEFT'], ['LANDSCAPE_LEFT', 'PORTRAIT']]) {
+        const run = orient(name);
 
-    assert.equal(run.status, 0, run.log);
-    assert.equal(chosen(run), '- setOrientation: PORTRAIT\n- setOrientation: LANDSCAPE_RIGHT\n');
-    assert.match(run.log, /ORIENTATION LANDSCAPE_LEFT: picture 2853 x 2007, usable: yes; frames at the corner: \[0,0\]\[466,678\]/);
-    assert.equal(run.count('maestro test'), 2);
-    assert.doesNotMatch(run.files['runner/turn/LANDSCAPE_LEFT/trial.yaml'], /takeScreenshot/);
-    assert.ok(run.files['runner/turn/LANDSCAPE_LEFT/duo-orientation-LANDSCAPE_LEFT.png']);
+        assert.equal(run.status, 0, run.log);
+        assert.equal(run.files[`runner/turn/${name}/turn.yaml`].split('---\n')[1], `- setOrientation: ${other}\n- setOrientation: ${name}\n`);
+        assert.equal(run.files['phone/turn'], `${name}\n`);
+        assert.deepEqual(run.calls, ['maestro test']);
+    }
 });
 
-test('orientation: no portrait frame goes on with the first name that gave a picture, with a warning', () => {
-    const run = orient({ trials: 'fail', frames: `${sideways}\n${sideways}` });
-
-    assert.equal(run.status, 0, run.log);
-    assert.match(run.log, /::warning::in no orientation does the app have the frame/);
-    assert.equal(chosen(run), '- setOrientation: PORTRAIT\n- setOrientation: LANDSCAPE_RIGHT\n');
-});
-
-test('orientation: three failed trials fail', () => {
-    const run = orient({ trials: 'fail\nfail\nfail' });
-
-    assert.equal(run.status, 1, run.log);
-    assert.match(run.log, /::error::no orientation trial gave a picture/);
-    assert.equal(run.count('maestro test'), 3);
-    assert.equal(chosen(run), null);
-});
-
-test('orientation: only blank pictures fail', () => {
-    const run = orient({ shots: Array(9).fill('blank').join('\n') });
-
-    assert.equal(run.status, 1, run.log);
-    assert.equal(chosen(run), null);
-});
-
-test('orientation: a lost driver is stopped and the trial runs once more, without a boot', () => {
-    const run = orient({ trials: 'lost', frames: upright });
+test('orientation: a lost driver is stopped and the flow runs once more, without a boot', () => {
+    const run = orient('PORTRAIT', { trials: 'lost' });
 
     assert.equal(run.status, 0, run.log);
     assert.match(run.log, /Maestro lost its driver/);
     assert.equal(run.count('maestro test'), 2);
     assert.ok(run.count(`pkill -f xcodebuild.*${udid}`) > 0, run.calls.join('\n'));
     assert.equal(run.count('xcrun simctl boot '), 0);
-    assert.match(chosen(run), /LANDSCAPE_LEFT/);
 });
 
-test('orientation: a driver that is lost twice ends that trial, and the next name is tried', () => {
-    const run = orient({ trials: 'lost\nlost', frames: upright });
+test('orientation: a driver that is lost twice, or a flow that fails, ends with 1', () => {
+    for (const [trials, tries] of [['lost\nlost', 2], ['fail', 1]]) {
+        const run = orient('LANDSCAPE_LEFT', { trials });
+
+        assert.equal(run.status, 1, run.log);
+        assert.equal(run.count('maestro test'), tries);
+    }
+});
+
+test('orientation: another name is a wrong call', () => {
+    const run = orient('UPSIDE_DOWN');
+
+    assert.equal(run.status, 2, run.log);
+    assert.equal(run.count('maestro'), 0);
+});
+
+const innerShots = (phone = {}, env = {}) =>
+    onPhone({ script: 'ios-sim-duo-inner-shots.sh', args: [udid, 'app.dino', '2007', '2853', 'runner/shots'], phone: { lit: 'yes', ...phone }, env: { INNER_HOOK_SECONDS: '6', INNER_SHELF_SECONDS: '6', INNER_SOUND_SECONDS: '6', ...env }, list: 'runner/shots' });
+const screens = ['1-picture', '2-voices', '3-record', '4-language', '5-shelf', '6-ages'];
+const shot = (screen, turn) => `store-dino-iphone-duo-inner-${screen}-${turn}.png`;
+const shotsOf = (names) => names.flatMap((screen) => [shot(screen, 'landscape-left'), shot(screen, 'portrait')]);
+// Two screens are enough for what goes wrong, and keep these tests short.
+const few = (...names) => ({ INNER_SCREENS: names.join(' '), INNER_SETTLE_LOOKS: '2' });
+const launches = (run) => run.calls.filter((call) => call.startsWith('xcrun simctl launch ')).map((call) => call.replace(`xcrun simctl launch --terminate-running-process ${udid} app.dino `, ''));
+
+test('inner shots: the shelf once, then every screen with its own launch arguments in both orientations', () => {
+    const run = innerShots();
+    const book = '-cmd open-book -id three-little-pigs -page';
+    const set = [`${book} 1`, `${book} 6`, '-cmd open-record -id three-little-pigs', '-cmd set-language -lang es', `${book} 6`, '-cmd set-language -lang en', '-cmd enter-grown-up -tab books -mode hide'];
 
     assert.equal(run.status, 0, run.log);
+    assert.deepEqual(run.pictures, shotsOf(screens));
+    assert.deepEqual(launches(run), ['-cmd skip-first-run -lang en', '-cmd import-test-book -id all', '-cmd full-shelf', '-cmd set-language -lang en', ...set, ...set]);
+    assert.equal(run.count(`xcrun simctl privacy ${udid} grant microphone app.dino`), 1);
+    assert.deepEqual([run.count('maestro test'), run.count('maestro')], [2, 2]);
+    assert.ok(run.calls.filter((call) => call.startsWith('xcrun simctl io ')).every((call) => call.includes('--display=LCD-1')));
+});
+
+test('inner shots: a screen that fails in one orientation is evidence there, and the run passes with the other', () => {
+    const run = innerShots({ broken: '^PORTRAIT .*open-record' }, few('3-record', '6-ages'));
+
+    assert.equal(run.status, 0, run.log);
+    assert.deepEqual(run.pictures, [`failed-${shot('3-record', 'portrait')}`, shot('3-record', 'landscape-left'), ...shotsOf(['6-ages'])]);
+});
+
+test('inner shots: a screen that is never ready is evidence in both orientations, and the run fails after the others are taken', () => {
+    const run = innerShots({ silent: 'open-record' }, few('3-record', '6-ages'));
+
+    assert.equal(run.status, 1, run.log);
+    assert.match(run.log, /no 'HOOK open-record opened three-little-pigs' after/);
+    assert.match(run.log, /::error::3-record has no shot in any orientation/);
+    assert.deepEqual(run.pictures, [...shotsOf(['3-record']).map((name) => `failed-${name}`), ...shotsOf(['6-ages'])]);
+});
+
+test('inner shots: an orientation the phone does not turn to is left out, and the other one is taken', () => {
+    const run = innerShots({ trials: 'fail' }, few('1-picture'));
+
+    assert.equal(run.status, 0, run.log);
+    assert.match(run.log, /::warning::the phone was not turned to PORTRAIT/);
+    assert.deepEqual(run.pictures, [shot('1-picture', 'landscape-left')]);
+});
+
+test('inner shots: without the full shelf nothing is taken', () => {
+    const run = innerShots({ broken: 'full-shelf' });
+
+    assert.equal(run.status, 1, run.log);
+    assert.match(run.log, /::error::the full shelf was not installed/);
+    assert.deepEqual(run.pictures, ['failed-full-shelf.png']);
+    assert.equal(run.count('maestro'), 0);
+});
+
+test('inner shots: the full shelf waits for the test books, and without them nothing is taken', () => {
+    const run = innerShots({ broken: 'import-test-book' });
+
+    assert.equal(run.status, 1, run.log);
+    assert.deepEqual(launches(run), ['-cmd skip-first-run -lang en', '-cmd import-test-book -id all']);
+});
+
+// Uploads to a pretend release: the gh calls, with the orientation turns between them.
+const uploading = (phone, ...names) => innerShots(phone, { ...few(...names), INNER_RELEASE_TAG: 'tag', GITHUB_REPOSITORY: 'o/r' });
+const upload = (name) => `gh release upload tag runner/shots/${name} --clobber --repo o/r`;
+const uploadsAndTurns = (run) => run.calls.filter((call) => call.startsWith('gh ') || call === 'maestro test');
+
+test('inner shots: each picture, evidence too, is uploaded as soon as it is taken', () => {
+    const run = uploading({ broken: '^LANDSCAPE_LEFT .*-page 1' }, '1-picture');
+
+    assert.equal(run.status, 0, run.log);
+    assert.deepEqual(uploadsAndTurns(run), ['maestro test', upload(shot('1-picture', 'portrait')), 'maestro test', upload(`failed-${shot('1-picture', 'landscape-left')}`)]);
+    const workflow = readFileSync(join(scripts, '../workflows/dinoreader-ios-sim.yml'), 'utf8');
+    assert.match(workflow, /INNER_RELEASE_TAG="\$TAG" bash \.github\/scripts\/ios-sim-duo-inner-shots\.sh/);
+});
+
+test('inner shots: a failed upload is tried again at the end, and a shot that stays missing fails the run', () => {
+    const portrait = upload(shot('1-picture', 'portrait'));
+    const once = uploading({ uploads: 'fail' }, '1-picture');
+    const twice = uploading({ uploads: 'fail\n\nfail' }, '1-picture');
+
+    assert.equal(once.status, 0, once.log);
+    assert.match(once.log, /::warning::could not upload .*tried again at the end/);
+    assert.deepEqual([once.count(portrait), uploadsAndTurns(once).at(-1)], [2, portrait]);
+    assert.equal(twice.status, 1, twice.log);
+    assert.match(twice.log, /::error::could not upload store-dino-iphone-duo-inner-1-picture-portrait\.png/);
+});
+
+test('inner shots: the Spanish page is shot only after its sound run ended, and never with it running', () => {
+    const done = innerShots({}, few('4-language'));
+    const never = innerShots({ sound: 'never' }, few('4-language'));
+
+    assert.equal(done.status, 0, done.log);
+    assert.match(done.log, /sound es: ready after/);
+    assert.equal(never.status, 1, never.log);
+    assert.match(never.log, /sound es: the download did not end/);
+    assert.deepEqual(never.pictures, shotsOf(['4-language']).map((name) => `failed-${name}`));
+});
+
+test('inner shots: an unknown screen name fails', () => {
+    const run = innerShots({}, few('9-nothing'));
+
+    assert.equal(run.status, 1, run.log);
+    assert.match(run.log, /unknown screen 9-nothing/);
+    assert.match(run.log, /::error::9-nothing has no shot in any orientation/);
+});
+
+test('inner shots: the output says that a person checks the ages picture for a price', () => {
+    const run = innerShots({}, few('6-ages'));
+
+    assert.equal(run.status, 0, run.log);
+    assert.match(run.log, /6-ages: a person must check this picture for a price/);
+});
+
+test('inner shots: after a simulator drop the phone is booted and turned again, and the screen is taken once more', () => {
+    const run = innerShots({ dropped: '^LANDSCAPE_LEFT .*-page 1' }, few('1-picture'));
+
+    assert.equal(run.status, 0, run.log);
+    assert.equal(run.count('xcrun simctl boot '), 1);
     assert.equal(run.count('maestro test'), 3);
-    assert.match(chosen(run), /LANDSCAPE_RIGHT/);
+    assert.deepEqual(run.pictures, shotsOf(['1-picture']));
+});
+
+test('inner shots: a screen that keeps moving is taken with a warning', () => {
+    const run = innerShots({ moving: 'yes' }, few('1-picture'));
+
+    assert.equal(run.status, 0, run.log);
+    assert.match(run.log, /::warning::the screen still changes/);
+    assert.deepEqual(run.pictures, shotsOf(['1-picture']));
+});
+
+test('inner shots: with no time left no screen is started, and the run fails', () => {
+    const run = innerShots({}, { INNER_BUDGET_SECONDS: '200' });
+
+    assert.equal(run.status, 1, run.log);
+    assert.match(run.log, /1-picture in PORTRAIT and the screens after it are not taken/);
+    assert.deepEqual(run.pictures, []);
 });
 
 const takeShot = (phone) => onPhone({ script: 'ios-sim-duo-shot.sh', args: ['take', udid, '2007', '2853', 'runner/shot.png'], phone: { lit: 'yes', ...phone }, keep: ['runner/shot.png'] });
@@ -224,45 +374,6 @@ test('shot: a slow simctl is asked again, and its half file is never used', () =
     assert.equal(saved.count('xcrun simctl io '), 2);
     assert.equal(never.status, 1, never.log);
     assert.equal(never.files['runner/shot.png'], null);
-});
-
-const cut = (flow) => onPhone({ script: 'ios-sim-duo-shot.sh', args: ['cut', 'runner/flow.yaml'], given: { 'runner/flow.yaml': flow }, keep: ['runner/flow.yaml'] });
-
-test('shot: every store picture flow is cut just before its takeScreenshot line', () => {
-    const folder = join(scripts, '../../.maestro/dino');
-    const flows = readdirSync(folder).filter((name) => /^store-shot-ios-duo-[1-6]-.*\.yaml$/.test(name));
-    assert.equal(flows.length, 6);
-    for (const name of flows) {
-        const flow = readFileSync(join(folder, name), 'utf8').replace(/\r\n/g, '\n');
-        const run = cut(flow);
-
-        assert.equal(run.status, 0, run.log);
-        assert.equal(run.out.trim(), name.replace('store-shot-ios-duo-', 'store-dino-ios-duo-').replace('.yaml', ''));
-        assert.equal(run.files['runner/flow.yaml'], flow.slice(0, flow.indexOf('- takeScreenshot:')));
-    }
-});
-
-test('shot: a flow without exactly one takeScreenshot line of its own is refused, unchanged', () => {
-    const nested = '- runFlow:\n    commands:\n      - takeScreenshot: a\n';
-    for (const steps of ['- launchApp\n', '- takeScreenshot: a\n- back\n- takeScreenshot: b\n', nested]) {
-        const flow = `appId: x\n---\n${steps}`;
-        const run = cut(flow);
-
-        assert.equal(run.status, 1, run.log);
-        assert.match(run.log, /::error::flow\.yaml must have exactly one line/);
-        assert.equal(run.files['runner/flow.yaml'], flow);
-    }
-});
-
-test('shot driver-lost: only Maestro\'s own words for it count, and then its driver is stopped', () => {
-    const asked = (output) => onPhone({ script: 'ios-sim-duo-shot.sh', args: ['driver-lost', udid, 'runner/out.txt'], given: { 'runner/out.txt': output } });
-    const lost = asked('java.net.ConnectException: Connection refused (connect failed)\n');
-    const other = asked('Assertion is false: id: StoryTile is visible\n');
-
-    assert.equal(lost.status, 0, lost.log);
-    assert.equal(lost.count(`pkill -f xcodebuild.*${udid}`), 1);
-    assert.equal(other.status, 1, other.log);
-    assert.equal(other.count('pkill'), 0);
 });
 
 test('steady: no drop runs the program once, with its own words', () => {
