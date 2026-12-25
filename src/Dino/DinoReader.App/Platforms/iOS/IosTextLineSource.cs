@@ -65,12 +65,13 @@ public sealed class IosTextLineSource : ITextLineSource
 		return Collect(manager, container, insets.Top);
 	}
 
-	// The label's paragraph style (line spacing, alignment) kept, with its line-break mode and writing direction as the label has them.
-	private static NSAttributedString WithLabelParagraph(NSAttributedString text, UILabel view)
+	// The label's paragraph style (line spacing) kept, with its alignment, line-break mode and writing direction as the label has them.
+	internal static NSAttributedString WithLabelParagraph(NSAttributedString text, UILabel view)
 	{
 		var mutable = new NSMutableAttributedString(text);
 		NSParagraphStyle? existing = mutable.GetAttribute(UIStringAttributeKey.ParagraphStyle, 0, out _) as NSParagraphStyle;
 		NSMutableParagraphStyle style = existing?.MutableCopy() as NSMutableParagraphStyle ?? new NSMutableParagraphStyle();
+		style.Alignment = view.TextAlignment;
 		style.LineBreakMode = ContainerBreakMode(view);
 		style.BaseWritingDirection = view.SemanticContentAttribute == UISemanticContentAttribute.ForceRightToLeft
 			? NSWritingDirection.RightToLeft
@@ -80,7 +81,7 @@ public sealed class IosTextLineSource : ITextLineSource
 	}
 
 	// A label that may use any number of lines wraps by words (or characters); the truncating modes only apply with a line limit.
-	private static UILineBreakMode ContainerBreakMode(UILabel view) =>
+	internal static UILineBreakMode ContainerBreakMode(UILabel view) =>
 		view.Lines == 0 && view.LineBreakMode is UILineBreakMode.TailTruncation or UILineBreakMode.HeadTruncation or UILineBreakMode.MiddleTruncation
 			? UILineBreakMode.WordWrap
 			: view.LineBreakMode;

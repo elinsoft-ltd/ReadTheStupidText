@@ -1,7 +1,7 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B in draft PR #2523; part C built in PR #2527 (2026-12-25); parts D, E and F left. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); parts D, E and F left. No outside waits.*
 
 The design copy is on `main`. Slice 709 (planned 2026-12-22, merged first, PR #2518) changes the same notifications page and controller: whichever of it and part C is built second keeps 709's rule, that after a yes the grown-up waits only for the phone's permission pop-up.
 
@@ -152,7 +152,6 @@ Words (English; every other app language is translated):
 - [phone] Language names at 360 dp width (S21).
 - [phone] Tiles dimmed once 2 more languages are picked (S21 or emulator screenshot).
 - [session] Windows: a story language stays picked after Space (the VM check only presses it), read from the tile's state by a Windows VM check.
-- [session] Windows: keys on the listen and voice pages have no VM check until part B.
 
 #### Small review findings (not fixed)
 
@@ -167,14 +166,86 @@ Words (English; every other app language is translated):
 - tools/desktop-vm/checks/dino-store.ps1:166 would tap the lock and lock an already unlocked Store, same cause (`Test-UnlockedCornerShown` can replace the check; found on the way, not run)
 
 **B. Steps 3-4: the bundled page, listen and record**
-**Touches, part B:** `tools/dino/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.Core/OnboardingDemo.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part B:** `tools/dino/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.Core/OnboardingDemo.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.maestro/dino/**`, `tools/desktop-vm/checks/**`, `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (under 20 lines), `src/Dino/DinoReader.Core/SentenceMarker.cs` (over 20 lines), `src/Dino/DinoReader.App/SentenceMarkerView.cs` (over 20 lines), `src/Dino/DinoReader.App/SentenceBoxes.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/IosTextLineSource.cs` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 **Waits for:** A
 
-- [ ] **B1.** A tool in `tools/dino/onboarding-sample/` copies the straw-house page's picture, text and clips for every story language out of `content/dino/three-little-pigs/` into `Resources/Raw/onboarding-sample/` with flat names (as Slice 596 item 1 planned; installed size under 2.5 MB). `OnboardingDemo` describes this one page; the step is never skipped and needs no internet.
-- [ ] **B2.** O3 as `i8_O3`: the page reads by itself, the sentence being read is highlighted, the tag shows the speaker, Continue is live from the start.
-- [ ] **B3.** With 2 or more story languages, the flag switch on the picture replays the page in the tapped language; with one, no switch.
-- [ ] **B4.** O4 as `i8_O5`: the same picture, Pip's line from the bundled text, the heading's name from the page's speaker tag, a 72 px record button with Skip beside it, the "stays only on this …" line by device kind. Stop after recording moves on; Skip moves on; a refused microphone moves on. The try is deleted when setup ends.
-- [ ] **B5.** Android, iOS and Windows tasks; strings in every app language; flows that expect `listen enter kind=Listen page=13` updated; the bundled-sample lines of `src/Dino/DinoReader.App/CLAUDE.md` (the one exception to "no book ships in the app", Slice 596 decision 1).
+**Analytics, part B:** no new event name. A flag on the listen step also records `story_language_switched` with the picked language (tap or keyboard, no book, only when the language changes), so the counts show which language was chosen. The listen step counts the existing taps `language` (a flag), `stop` and `play` (Space on a keyboard) and `continue`; the voice step `record`, `stop` and `skip`; `intro_step` says how each step ended (`listen:tried`, `voice:tried` or `voice:skipped`). A refused microphone reads as `record` followed by `voice:skipped` with no `skip` tap. The page is never counted as a read or a book.
+
+- [x] **B1.** A tool in `tools/dino/onboarding-sample/` copies the straw-house page's picture, text and clips for every story language out of `content/dino/three-little-pigs/` into `Resources/Raw/onboarding-sample/` with flat names (as Slice 596 item 1 planned; installed size under 2.5 MB). `OnboardingDemo` describes this one page; the step is never skipped and needs no internet.
+- [x] **B2.** O3 as `i8_O3`: the page reads by itself, the sentence being read is highlighted, the tag shows the speaker, Continue is live from the start.
+- [x] **B3.** With 2 or more story languages, the flag switch on the picture replays the page in the tapped language; with one, no switch.
+- [x] **B4.** O4 as `i8_O5`: the same picture, Pip's line from the bundled text, the heading's name from the page's speaker tag, a 72 px record button with Skip beside it, the "stays only on this …" line by device kind. Stop after recording moves on; Skip moves on; a refused microphone moves on. The try is deleted when setup ends.
+- [x] **B5.** Android, iOS and Windows tasks; strings in every app language; flows that expect `listen enter kind=Listen page=13` updated; the bundled-sample lines of `src/Dino/DinoReader.App/CLAUDE.md` (the one exception to "no book ships in the app", Slice 596 decision 1).
+
+*Built (part B, 2026-12-25, PR #2523):*
+- The bundled page is page 5 of The Three Little Pigs: 134 files, 2,490,158 bytes, 22 languages. `build-sample.mjs` writes it; `OnboardingSampleTests` hold the 2.5 MB limit and that every language is complete.
+- Listen and voice are two own pages on one shared layout; neither uses the reading or the record page, and their onboarding modes are gone from both.
+- The try is one file in the cache. It is deleted when the step ends, and again at the next setup step or gallery if that failed. Leaving the app while recording drops the take.
+- The Windows keys check now covers the listen and voice pages, which part A left open.
+- `OnboardingListenPage` reads the bundled page by itself; `SentenceMarkerView` draws a rounded marker behind the sentence being read, from the line boxes `SentenceBoxes` reads on each platform.
+- The listen page's text panel is sized from a measure of its words (`FitPanel`, `OnboardingLayout.ListenPanelHeight`), not from layout.
+- `OnboardingVoicePage` is one screen: Record, then Stop, with Skip as a plain text link beside it.
+
+*Changed from the plan (part B):*
+- The sample's files are named `onboarding-<name>` on disk, because the Windows package did not honour the csproj `LogicalName` rename; `sample.json` names its clips without the prefix.
+- The Record button is added before Skip (the columns place them), so that Enter records on Windows.
+- The voice line sets no `LineHeight`: the font's own spacing already matches the mock.
+
+*Settled while building (part B; the mock does not show these):*
+- While recording, the button is a white square on red.
+- The storyteller's lines show no speaker tag.
+- With 3 story languages the flags stack in a column at the picture's right edge.
+- A page text that is too long scrolls inside its panel.
+- The speaker keeps the book's own name ("Pip") in every language.
+- The iPad has its own wording for "stays only on this iPad".
+- The new texts were translated in the build; Farsi is not read by a person yet.
+
+*Known and left (part B):*
+- Unused now, outside Touches: `FirstBooksDemo.PageFor` in `FirstBooks.cs`, the onboarding case of `RecordStepRules.ShownFor`, `ReadOrigins.Wizard`; `ReadingPage` keeps two small stubs that `OpenBookLayout.cs`, `ReadAloudService.cs` and `StoryLanguageChoice.cs` still call.
+
+*Checked (part B):*
+- Android emulator: `onboarding-two-languages` PASS (121.5 s) and `onboarding-phone` PASS (262.3 s) on 0c64998d7; `onboarding-skip` PASS (137.0 s), `onboarding-mic-refused` PASS (121.4 s), `onboarding-one-language` PASS (78.9 s) and `onboarding-empty-shelf-store` PASS (199.9 s) on fededd136 (evidence: `D:/ReadTheStupidText-worktrees/reviews/s701b-device/run4`).
+- iOS simulator, run 51795126523 on fededd136: `ios-onboarding-phone` PASS (328 s) and `ios-onboarding-skip` PASS (102 s); the voice step screenshot was looked at and matches the mock. The run before it (51783543577, on 0c64998d7) failed `ios-onboarding-skip` with a lost Maestro driver; the cause is not proven.
+- Windows VM on 0c64998d7: `dino-onboarding` PASS and `dino-launch` PASS; `dino-onboarding-keys` FAIL (Enter on the voice step went to Skip; fixed in fededd136) and `dino-record` FAIL at key R.
+- Windows VM rerun on fededd136, all pass: `dino-onboarding-keys`, `dino-onboarding-skip`, `dino-onboarding`, `dino-launch` and `dino-record` (evidence: `D:/ReadTheStupidText-worktrees/reviews/701b-vm/run6`). Record has the focus ring on the voice page. An earlier rerun (run5) failed while the PC was at 100% CPU; Windows' microphone prompt was not on screen 118 s after Enter and was there at 240 s, and the check script waits 6 s for it.
+- `dino-record` passed key R by the "Microphone is off" alert: the VM has no microphone.
+- Analytics: each event on part B's Analytics line has its row in `docs/analytics/events.md`.
+
+*From review (part B):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701b-high.md` findings 8/8 "A flag tap does not record which language was chosen."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701b-check.md` findings 2/2 "exceed the 30-line method rule."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701b-device-check.md` findings 2/2 "The panel keeps a fixed height"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701b-device-check2.md` findings 1/1 "a held Enter that left the listen step can press Record on the voice page."
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701b-merge-check.md` findings 0/0 "comparing each group's filters and other values as sets gives 0 mismatches"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701b-merge-check-2.md` findings 0/0 "all 403 filtered class names exist"
+- Applied: #1 to #4 (important) of `701b-high.md`, in 82cf741bb; #8 of it (small, the old note in `tools/desktop-vm/CLAUDE.md`), with these docs.
+- Applied: #1 (important) of `701b-check.md`, in e41fa63f0. The other small findings are listed below, not fixed.
+
+#### Not yet verified
+
+- [session] iOS: the look of the listen page and its language flags. Run 51795126523 took no screenshot of it: the flow's two listen shots run only when `OnboardingLanguage-zh` is visible, and that block was skipped; why is not checked.
+- [session] iOS and Windows: the sentence marker's timing against the voice, by eye.
+- [phone] The listen page in Farsi or Arabic and in Chinese, Japanese or Korean (S21 or emulator screenshots).
+- [phone] Rotation and a text size change in place on the listen page.
+- [session] Windows: a real recording on the voice step and the Record screen (the VM has no microphone).
+- [session] Windows: the listen page's read is not heard (the VM has no sound).
+
+The four-segment progress bar in these runs is by design (no push there), not a check.
+
+#### Small review findings (not fixed)
+
+- 7 lines, moved to docs/plan/small-findings.md.
+
+#### For CLAUDE.md (lifted 2026-12-25)
+
+- `src/Dino/DinoReader.App/CLAUDE.md`: The Windows package does not honour a `MauiAsset` `LogicalName` that renames a file: name the file on disk what the app opens (`DinoReader.App.csproj`, `OnboardingDemo.AssetPrefix`). (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
+- `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md`: The first button added to a page gets the first focus: add the one Enter should press first and place it with the grid's columns (`OnboardingVoicePage.BuildButtons`). (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
+
+#### Outside this slice: animal sounds on Windows (for the index pass to plan as its own slice)
+
+The csproj item for the animal sounds (`LogicalName="animal-%(Filename)%(Extension)"`) has the same Windows naming fault: Windows packages hold `pig.m4a` while the app opens `animal-<kind>.m4a` (`AnimalSoundClips.AssetNameOf`, `ReadingClips.cs:67`), so animal sounds are likely silent on Windows. Read from the package and the code, not heard on a device.
+
+Recorded in `plan.md` *Outstanding work* (index pass, 2026-12-25); no slice yet.
 
 **C. Step 5: notifications and the alert text**
 **Touches, part C:** `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/dino/new-books-push/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
@@ -230,7 +301,7 @@ Words (English; every other app language is translated):
 - tools/dino/new-books-push/send.mjs:88 an old-shape week state can be recounted to include books already announced; a one-time transition, see the merge timing above, small (reviews/701c-high.md #2)
 - src/Dino/DinoReader.App/OnboardingNotifyPage.cs:203 the blocked state can leave an empty tinted panel with very large text or a short window, small (reviews/701c-high.md #3)
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 
 - (`src/Dino/DinoReader.App/CLAUDE.md`) The notifications page's example card is the real alert: `NewBooksPush_AskApp` and `NewBooksPush_AskCard` in each `NewBooksPush*.resx` equal `title` and `one` of that language in `tools/dino/new-books-push/strings.mjs`, and `NewBooksPush_OfferBody` names the day of `SATURDAY` in `send.mjs`. Change them together (`NewBooksPushTextTests`). (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 - (`.claude/skills/add-dino-language/SKILL.md`, step 2, the new-books notification lines) A new language's `strings.mjs` entry is `title`, `one`, `several`; `title` and `one` are word for word the app's `AskApp` and `AskCard`, and `OfferBody` names Saturday as `NewBooksPushTextTests` can find it (the culture's day name, or add the code to `InflectedLastLetter`). The "language counts" and "no test fails" wording there is out of date: `send.test.mjs` reads the codes from `AppLanguage.cs` and fails without the entry. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
@@ -287,3 +358,7 @@ Words (English; every other app language is translated):
 - `D:/ReadTheStupidText-worktrees/reviews/701a-check3-2.md` (level medium, a merge commit only): 0 important, no findings. A copy of `701a-check3.md` with its last two sections in the order the merge check reads.
 - `D:/ReadTheStupidText-worktrees/reviews/701a-check4.md` (level medium, the next merge commit only): 0 important, no findings.
 - `D:/ReadTheStupidText-worktrees/reviews/701a-check5.md` (level medium, the last two merge commits): 0 important, 2 small, both fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701b-high.md` (part B, level high): 4 important, all fixed in 82cf741bb; 4 small, 1 fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701b-check.md` (level medium): 1 important, fixed in e41fa63f0; 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701b-device-check.md` (level medium, for 0c64998d7): pass, 0 important, 2 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701b-device-check2.md` (level medium, for fededd136): pass, 0 important, 1 small, not fixed.

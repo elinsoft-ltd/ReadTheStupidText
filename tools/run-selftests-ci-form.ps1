@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Runs every single-line `run:` of tools-selftests.yml's `selftests` and `tool-tests` jobs the way CI does (Slice 315 item 7), in each declared shell, and reports the exit codes.
+  Runs every single-line `run:` of tools-selftests.yml's `selftests`, `selftests-slow` and `tool-tests` jobs the way CI does (Slice 315 item 7), in each declared shell, and reports the exit codes.
   Slice 284's builder ran a self-test in a form CI does not use (`-File`, which hides a stale $LASTEXITCODE) and CI went red.
   CI's `pwsh` / `powershell` shells run a temp script with `pwsh -command ". '{0}'"` / `powershell -command ". '{0}'"`, with `$ErrorActionPreference = 'stop'` put in front and
   `if ((Test-Path -LiteralPath variable:\LASTEXITCODE)) { exit $LASTEXITCODE }` added at the end (GitHub Actions workflow syntax, "Exit codes and error action preference").
@@ -38,8 +38,8 @@ function Get-StepSkipReason($Keys, [string]$Command) {
     return ''
 }
 
-# The `run:` steps of the jobs `selftests` and `tool-tests`: Name, Command and SkipReason ('' = runnable). A step with `uses:` has no run and is not listed.
-function Get-CiRunLines([string]$YamlText, [string[]]$Jobs = @('selftests', 'tool-tests')) {
+# The `run:` steps of the jobs `selftests`, `selftests-slow` and `tool-tests`: Name, Command and SkipReason ('' = runnable). A step with `uses:` has no run and is not listed.
+function Get-CiRunLines([string]$YamlText, [string[]]$Jobs = @('selftests', 'selftests-slow', 'tool-tests')) {
     $steps = New-Object Collections.Generic.List[object]
     $inJob = $false
     $cur = @{ Name = ''; Command = $null; Keys = (New-Object Collections.Generic.List[string]) }   # a hashtable: the block below changes its members, not a copy of a variable

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { additions, areaProblems, classesIn, declaredTypes, filterOf, matchesClass, stripProse, testClasses, PROJECTS } from './test-map-areas.mjs';
-import { hashesFor, LIST_PATH, readList, resolveFile, trackedFiles } from './test-map.mjs';
+import { additions, areaProblems, classesIn, declaredTypes, filterOf, main, matchesClass, stripProse, testClasses, workingFiles, PROJECTS } from './test-map-areas.mjs';
+import { hashesFor, LIST_PATH, readList, resolveFile } from './test-map.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const DINO = PROJECTS.dino;
@@ -156,11 +158,39 @@ test('only top-level types count, and only classes with tests', () => {
     assert.deepEqual([...testClasses(files, read, DINO).keys()], ['DinoReader.Tests.StoreTests']);
 });
 
+/** Runs the script on a real git folder and returns its exit code and what it printed. */
+function runMain(t, root) {
+    const printed = [];
+    const log = t.mock.method(console, 'log', (line) => printed.push(line));
+    const code = main([], root);
+    log.mock.restore();
+    return { code, text: printed.join('\n') };
+}
+
+test('a new test class is seen before it is added to git, an ignored file is not, and a deleted one does not stop the check (ClaudeSkills Slice 590)', (t) => {
+    const root = mkdtempSync(join(tmpdir(), 'test-map-areas-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const put = (file, text) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), text); };
+    put(LIST_PATH, JSON.stringify(list([storeLine], groups(['DinoReader.Tests.Store*']))));
+    put('.gitignore', 'obj/\n');
+    put(`${DINO}StoreTests.cs`, testFile('StoreTests', ''));
+    put(`${DINO}StoreOldTests.cs`, testFile('StoreOldTests', ''));
+    execFileSync('git', ['init', '-q', root]);
+    execFileSync('git', ['-C', root, 'add', '.'], { stdio: 'ignore' });
+    put(`${DINO}obj/IgnoredTests.cs`, testFile('IgnoredTests', ''));
+    assert.equal(runMain(t, root).code, 0);
+    put(`${DINO}LonelyTests.cs`, testFile('LonelyTests', ''));
+    rmSync(join(root, `${DINO}StoreOldTests.cs`));
+    const { code, text } = runMain(t, root);
+    assert.equal(code, 1);
+    assert.match(text, /DinoReader\.Tests\.LonelyTests is in no area group\n1 problem\(s\)/);
+});
+
 const realList = () => readList(resolve(ROOT, LIST_PATH));
 
 test('the real list: every Dino test class is in a group and no line skips a class that names its file', () => {
     const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
-    assert.deepEqual(areaProblems(realList(), trackedFiles(ROOT), read), []);
+    assert.deepEqual(areaProblems(realList(), workingFiles(ROOT), read), []);
 });
 
 test('the real list: a registration or startup file runs the scanners and its own tests only', () => {
@@ -221,7 +251,7 @@ test('the real list: dino-no-test-books holds only NoBundledBooksTests, and ever
 // Slice 718: `dino-tests` became three groups (each under the 600 s cap of one group); together they must run exactly what the one group ran.
 test('the real list: dino-tests-1, -2 and -3 run every Dino test class exactly once, a class added later included', () => {
     const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
-    const classes = testClasses(trackedFiles(ROOT), read, DINO);
+    const classes = testClasses(workingFiles(ROOT), read, DINO);
     const added = new Map([...classes, ['DinoReader.Tests.AClassAddedLaterTests', { project: DINO }], ['DinoReader.Tests.ZetaTests', { project: DINO }], ['Other.Namespace.QTests', { project: DINO }]]);
     const { groups } = realList();
     const names = ['dino-tests-1', 'dino-tests-2', 'dino-tests-3'];

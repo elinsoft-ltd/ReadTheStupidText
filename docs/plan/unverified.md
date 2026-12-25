@@ -47,6 +47,25 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 740: Dino: the caption card on the sideways reading page shows half a line ([slice](slices/740-dino-sideways-caption-card-cuts-a-line.md))
+- [cloud] iPhone simulator: the sideways card ends on a whole line at first draw, and after a drag or fling (a scripted drag there is untried).
+- [phone] The stacked card (800x1280 dp) after the fix: it has not been looked at.
+- [session] Windows: it gives no line positions, so these cards are sized from the estimated line height only and stay where the hand leaves them; look at the sideways, stacked and split-preview cards there.
+
+### Slice 737: Dino: the privacy page the stores link matches the app's, and stays matched ([slice](slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md))
+- [cloud] The live page after the deploy (item 5).
+- [cloud] A run of `privacy-in-step.yml` on GitHub.
+
+### Slice 723: Dino: the test sound packs carry the app's reader version ([slice](slices/723-dino-test-sound-packs-carry-the-reader-version.md))
+- [phone] The five flows under Verification were not run on the S21 (emulator only).
+- [phone] The other flows that use `install-audio-pack` were not run.
+- [cloud] `update-blocked-by-sound-reader` had no iOS run.
+
+### Slice 739: Dino: book downloads are not held back by the store page (part A) ([slice](slices/739-dino-faster-book-downloads-that-resume.md))
+- [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch.
+- [session] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped before any store download ("no book in All books has both a free preview and cards in its 'If you like this one' row"), so the book page's download, ring and Buy are not verified on Windows; not run on origin/main. Evidence: `reviews/s739a-dino-store`.
+- [session] Part A on iPad: not run (the iPhone simulator passed, run 51823557888).
+
 ### Slice 731: Dino: a sideways swipe on the caption card does not turn the page ([slice](slices/731-dino-swipe-on-caption-card-turns-page.md))
 - [owner] iPhone (physical): a level swipe and a slanted swipe on the caption card each turn one page (one turn per swipe), an up or down drag scrolls a card that has more text, a sentence tap reads; try 60-90 pt drags on the picture and on the card (the simulator run of 2026-12-25 covered the swipes, not the tap, a scrolling card or the drag length).
 - [session] iOS simulator: the `[Reading] text-card swipe` log lines, `text-card swipe holds the scroll` among them, were not obtained in run 51804350929.
@@ -60,16 +79,29 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] On iOS, Yes with the real pop-up allowed and denied, and the Settings switch.
 - [session] That the Settings switch reads off after Not now: the flow only checks that it is visible (screenshot `shot-notify-switch-off`).
 
-### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A) ([slice](slices/698-dino-shop-story-language.md))
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A and follow-up 698a2) ([slice](slices/698-dino-shop-story-language.md))
 - [session] Windows head of the right-to-left alignment (a one-line description beside the cover may sit at the left of its column): not looked at.
 - [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
-- [session] iOS simulator run of the story language flow on the final code: see PR #2529 (still running on 2026-12-25).
+- [session] The author line (698a2) on an iPhone: seen on the Android emulator only.
 
-### Slice 704: Dino: the small review findings left open since Slice 664 (part B) ([slice](slices/704-dino-small-review-findings.md))
+### Slice 704: Dino: the small review findings left open since Slice 664 (parts B, E) ([slice](slices/704-dino-small-review-findings.md))
 - [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
 - [chrome] The privacy page wording is live only after the next site deploy.
+- [session] The label fit on iOS.
+- [session] The label fit on the side rail.
+- [session] The label fit in other languages.
+- [session] The label fit at a large font scale.
+- [session] The locked "Kilitli" label at 411 dp after the fix.
+- [session] The offline subscription banner date on a device after a language change.
 
-### Slice 701: Dino: onboarding redesign (part A) ([slice](slices/701-dino-onboarding-redesign.md))
+### Slice 701: Dino: onboarding redesign (parts A, B, C) ([slice](slices/701-dino-onboarding-redesign.md))
+- [phone] `notify-ask-blocked-unlock` on Android: never started (three runs had no time left, the fourth could not install on a freshly booted emulator). `notify-ask-blocked-onboarding` and `notify-ask-unlock` passed separately.
+- [session] The notifications page on a 375x667 phone in the longest language.
+- [phone] The notifications page with large text.
+- [session] The notifications page's column on an iPad.
+- [phone] The notifications page in a right-to-left language.
+- [phone] How the notifications page's blocked state looks: the flow checks it, no picture was taken.
+- [phone] A real weekly alert arriving with the new text (the first Saturday send after the merge).
 - [phone] The bar shows 5 segments on a push-capable build (a store-track install on the S21); test and debug installs have no push.
 - [session] iPad and Fold look of the two language pages: `dinoreader-ios-sim` with an iPad device, and a fold-shaped emulator.
 - [phone] The iOS 26 swipe on the setup's Record page on a real iPhone; an iOS 26 simulator could try the gesture first.
@@ -77,7 +109,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Language names at 360 dp width (S21).
 - [phone] Tiles dimmed once 2 more languages are picked (S21 or emulator screenshot).
 - [session] Windows: a story language stays picked after Space (the VM check only presses it), read from the tile's state by a Windows VM check.
-- [session] Windows: keys on the listen and voice pages have no VM check until part B.
+- [session] Part B, iOS: the look of the listen page and its language flags. Run 51795126523 took no screenshot of it: the flow's two listen shots run only when `OnboardingLanguage-zh` is visible, and that block was skipped; why is not checked.
+- [session] Part B, iOS and Windows: the sentence marker's timing against the voice, by eye.
+- [phone] Part B: the listen page in Farsi or Arabic and in Chinese, Japanese or Korean (S21 or emulator screenshots).
+- [phone] Part B: rotation and a text size change in place on the listen page.
+- [session] Part B, Windows: a real recording on the voice step and the Record screen (the VM has no microphone).
+- [session] Part B, Windows: the listen page's read is not heard (the VM has no sound).
 
 ### Slice 719: Dino: the small review findings left open since Slice 704 ([slice](slices/719-dino-small-review-findings-since-704.md))
 - [session] iOS: the `build` job passed on 422c57054 (run 51724506256, 2026-12-25); it was still not run on a device.
@@ -1433,9 +1470,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] Part D: the probe URLs (the Java `aka.ms` redirect, Homebrew's formula JSON) answer HEAD from a GitHub Linux runner (they answered 200 from the owner's PC on 2026-12-25, not yet from a runner).
 - [cloud] Part E: a rerun of a failed `preflight` job bringing the Mac job with it, on a real run.
 - [cloud] Part E: `pr-gate` reading the job of a failed check run (`actions/jobs/<check run id>`) on a real pull request.
+- [cloud] Part C: a setup step hitting its time limit on a real Mac.
+- [cloud] Part C: the outside-cause failure after 3 failed tries of checkout or .NET.
+- [cloud] Part C: the Node fallback (the image has Node 24, the job asks 26, so it cannot succeed today).
+- [cloud] Part C: `store-screenshots` has not run with these steps.
 
 ### Slice 633: Small tooling and cleanup follow-ups ([slice](slices/633-small-tooling-and-cleanup-followups.md))
 - [session] Item 18: a fourth attempt started by `rerun-no-runner.yml`, and a release run under the new condition; not seen on GitHub.
+- [session] Items 10, 11, 12: the desktop VM runs (`Invoke-DesktopTest.ps1 -Check dino-launch`, `dino-keyboard`, `dino-open-book`) were not done; item 12 has no self-test.
+- [session] Item 17: not yet three runs with every job under 8 minutes (run 51792545785 selftests-slow (powershell) took 8m51s; run 51795193579 was all under 8 min).
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 ([slice](slices/707-test-picker-copy-after-claudeskills-564.md))
 - [cloud] Part C: a pull request that edits a workflow file starts the `dinotests` job and runs `dino-no-test-books` there; not seen on GitHub.

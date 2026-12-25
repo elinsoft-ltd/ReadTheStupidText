@@ -351,12 +351,6 @@ public static class FoldLayout
     /// </summary>
     public static (PageRect Cover, PageRect Words) BackCoverPages(BookPages pages) => (pages.Right, pages.Left);
 
-    /// <summary>
-    /// Safe areas (item 10): the left strip a camera cutout or the Duo's island takes. Content starts after it; backgrounds still run under it. The Duo's island strip is 40 pt on the left of the inner screen, until a
-    /// real inner shot shows its safe area; the outer screen has none (Slice 714 decision 2: the system's safe area does the work). The Folds have no strip (their camera hole is handled by the system insets the page already reads).
-    /// </summary>
-    public static double ContentLeftInset(FoldScreen screen) => screen is { Device: FoldDevice.Duo, Inner: true } ? DuoIslandStrip : 0;
-
     /// <summary>How far apart, in points, a window's side and its display's side may be while the window still fills it.</summary>
     public const double FillsDisplayTolerance = 1;
 
@@ -385,7 +379,6 @@ public static class FoldLayout
     public static double ShelfHeaderReach(FoldScreen screen, bool rail, bool fillsDisplay, CornerTab shownTab) =>
         ShelfIsFullWidth(screen, rail, fillsDisplay) && shownTab == CornerTab.Books ? OuterDuoHeaderReach : 0;
 
-    public const double DuoIslandStrip = 40;
     public const double DuoHomeBarInset = 20;
     public const double AndroidGestureInset = 24;
 

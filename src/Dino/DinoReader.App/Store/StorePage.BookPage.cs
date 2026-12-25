@@ -25,6 +25,7 @@ public partial class StorePage
 	private bool _bookOpen;
 	private int _bookVisit; // bumped per open: a picture or timer from an earlier open is ignored
 	private bool _bookRefreshQueued;
+	private bool _bookProgressQueued;
 	private CancellationTokenSource? _bookCancel;
 
 	// no-tap-count (the book page's navigation): opening a card and going back are not counted controls; the actions on the page (Get, Buy) count as the card's pill did
@@ -136,6 +137,12 @@ public partial class StorePage
 	// A row's state changed (a download step, a replan): redraw once on the main thread, however many names the row raised.
 	private void OnBookRowChanged(object? sender, PropertyChangedEventArgs e)
 	{
+		if (StoreRowChange.IsProgressOnly(e.PropertyName))
+		{
+			QueueBookProgress(); // Slice 739 A3: a download step moves only the ring, the percentage and its spoken description
+			return;
+		}
+
 		if (_bookRefreshQueued)
 		{
 			return;
@@ -147,6 +154,32 @@ public partial class StorePage
 			_bookRefreshQueued = false;
 			RefreshBookPage();
 		});
+	}
+
+	// Slice 739 A3: one small update per main-thread turn, however many steps arrived; a full redraw queued after it covers the same fields.
+	private void QueueBookProgress()
+	{
+		if (_bookProgressQueued || _bookRefreshQueued)
+		{
+			return;
+		}
+
+		_bookProgressQueued = true;
+		Dispatcher.Dispatch(() =>
+		{
+			_bookProgressQueued = false;
+			if (_bookOpen && _bookRow is { } row)
+			{
+				DrawBookProgress(row);
+			}
+		});
+	}
+
+	private void DrawBookProgress(StoreRow row)
+	{
+		BookRing.Progress = row.Progress;
+		BookProgressText.Text = row.ProgressText;
+		SemanticProperties.SetDescription(BookDownloading, row.ProgressHint);
 	}
 
 	private void FillBookHeader(StoreRow row)
@@ -261,10 +294,8 @@ public partial class StorePage
 		BookTryAgainButton.IsVisible = plan.Main == BookMain.TryAgain;
 		SemanticProperties.SetDescription(BookTryAgainPress, StoreText.GetHint(row.Title)); // the card's old Try again pill said "Get <title>" to VoiceOver too (Slice 630)
 		BookDownloading.IsVisible = plan.Main == BookMain.Downloading;
-		BookRing.Progress = row.Progress;
-		BookProgressText.Text = row.ProgressText;
+		DrawBookProgress(row);
 		BookCancelWait.IsVisible = row.IsWaitingForStore;
-		SemanticProperties.SetDescription(BookDownloading, row.ProgressHint);
 		BookOnShelf.IsVisible = plan.Main == BookMain.OnShelf;
 		BookWaiting.IsVisible = plan.Main == BookMain.Waiting;
 		BookPricesFailed.IsVisible = plan.Main == BookMain.PricesFailed; // PricesLoading, ConnectToBuy and NotForSaleNow show the row's own strips (BookStrips)

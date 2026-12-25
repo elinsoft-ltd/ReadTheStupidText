@@ -168,6 +168,10 @@
 		<MauiAsset Condition="'$(Configuration)' == 'Debug' Or '$(DinoTestBooks)' == 'true'" Include="Resources\Raw\testbooks\*.dino" LogicalName="%(Filename)%(Extension)" />
 		<!-- Slice 255: the animals' real recordings (CC0, credits in STORE.md), flat names for the same reason: animal-pig.m4a, opened by ReadingClips.cs. -->
 		<MauiAsset Include="Resources\Raw\animal-sounds\*.m4a" LogicalName="animal-%(Filename)%(Extension)" />
+		<!-- Slice 701 part B: page 5 of The Three Little Pigs for the first run's listen and voice steps (picture, words, clips in every story language), so they need no book and no internet. Made by
+		     tools/dino/onboarding-sample/build-sample.mjs, never by hand; flat names for the same reason. -->
+		<!-- The files already carry their asset names (onboarding-sample.json, onboarding-page.jpg, onboarding-en-1.m4a): the Windows package does not honour a LogicalName that renames a file. -->
+		<MauiAsset Include="Resources\Raw\onboarding-sample\*" LogicalName="%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -1427,8 +1427,8 @@ test('part C: a step that can decide "run nothing" is never itself a way for a j
         lines.forEach((line, i) => {
             if (!/continue-on-error:/.test(line)) return;
             const following = lines.slice(Math.max(0, i - 3), i + 8).join('\n');
-            // the one other use: saving a build cache (a failed save loses a cache, never a test)
-            assert.match(following, /changed-since-pass\.mjs|uses: actions\/cache\/save/, `${file}:${i + 1}: continue-on-error outside a decide step`);
+            // the other uses: saving a build cache (a failed save loses a cache, never a test), and a Mac job's setup retry tries (Slice 733 C1; the last step of each group fails the job)
+            assert.match(following, /changed-since-pass\.mjs|uses: actions\/cache\/save|uses: actions\/(?:checkout|setup-dotnet|setup-java|setup-node)@/, `${file}:${i + 1}: continue-on-error outside a decide step`);
         });
     }
 });
@@ -1450,7 +1450,7 @@ test('part C: the lists of the other checks are what they read (the entries take
     }
 });
 
-// test-map.mjs (a copy of the one on the PC) reads the jobs of the head commit: a skipped job is `skipped`, never `success`, so the PC runs the group whole.
+// test-map.mjs (a copy of the one on the PC) reads the jobs of the head commit: `jobState` reads a skipped job as `skipped`, never `success`. Only `githubStates` may count it, after an earlier pass on the same pull request (ClaudeSkills Slice 588).
 test('part C: a GitHub job that was skipped on the head commit is not read as a pass by test-map.mjs', () => {
     const line = { workflow: '.github/workflows/tests.yml', job: 'shared' };
     const run = (conclusion) => [{ id: 7, path: line.workflow, event: 'pull_request', status: 'completed', run_attempt: 1, jobs: [{ name: 'shared', conclusion, status: 'completed', run_attempt: 1, html_url: 'u' }] }];

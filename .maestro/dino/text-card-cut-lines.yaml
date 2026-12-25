@@ -437,3 +437,44 @@ name: The caption card's lines on the upright reading page
     timeout: 2500
     optional: true
 - takeScreenshot: card-25-first-layout
+# 14. Slice 740: held sideways, page 5 (the longest) at first draw, a hand drag and a fling on the card (the right part of the screen). The card's scrolling area is a whole number of lines like the upright one, so the verdict
+#     "hand drag cuts letters" covers it too. Then back to portrait.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: text-card
+      mode: forget
+- setOrientation: LANDSCAPE_LEFT
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "5"
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 3000
+    optional: true
+- takeScreenshot: card-26-sideways-first-draw
+- swipe:
+    start: 85%, 75%
+    end: 85%, 55%
+    duration: 2000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-27-sideways-hand-drag
+- swipe:
+    start: 85%, 75%
+    end: 85%, 45%
+    duration: 150
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 3500
+    optional: true
+- takeScreenshot: card-28-sideways-fling
+- setOrientation: PORTRAIT

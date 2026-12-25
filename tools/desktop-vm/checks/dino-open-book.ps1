@@ -1,3 +1,4 @@
+# after: dino-launch
 # Locks the shelf if it is unlocked and opens the first visible book on it (one of the two picked in dino-launch) by a cover tap into the reading page.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"

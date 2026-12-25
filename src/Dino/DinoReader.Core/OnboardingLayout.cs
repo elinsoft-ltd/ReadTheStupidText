@@ -116,7 +116,7 @@ public static class OnboardingLayout
     /// </summary>
     public static OnboardingShape Shape(double width, double height, bool windows, bool intro, FoldScreen screen, FoldGutter? fold) =>
         FoldLayout.OpenBookOf(screen, width, height, fold) is { } pages
-            ? new OnboardingShape(OnboardingMode.Split, OnboardingFamily.TabletLandscape, pages.Left.Width - FoldLayout.ContentLeftInset(screen), false) // the page's left padding (the Duo's island strip) is already inside the left page
+            ? new OnboardingShape(OnboardingMode.Split, OnboardingFamily.TabletLandscape, pages.Left.Width, false)
             : Shape(width, height, windows, intro);
 
     private static OnboardingFamily FamilyOf(double width, double height, bool windows)
@@ -243,6 +243,16 @@ public static class OnboardingLayout
         { Family: OnboardingFamily.Windows } => 30,
         _ => 36,
     };
+
+    /// <summary>The room for the words that the listen step's panel never goes under, however low the picture is.</summary>
+    public const double ListenPanelMinRoom = 72;
+
+    /// <summary>
+    /// The listen step's white panel (Slice 701 part B, board i8_O3): as tall as its words and padding, never more than the picture has left once <paramref name="taken"/> (the speaker's tag, the language
+    /// switch and the insets) is off it, so longer words scroll. On a very low picture that room is still <see cref="ListenPanelMinRoom"/>.
+    /// </summary>
+    public static double ListenPanelHeight(double words, double padding, double pictureHeight, double taken) =>
+        Math.Min(words + padding, Math.Max(ListenPanelMinRoom, pictureHeight - taken));
 
     /// <summary>The main coral button's size: 56 high, full width stacked; 50 high and 220 wide beside the panes, 52 high and 260 wide on Windows.</summary>
     public static (double Width, double Height) ContinueSize(OnboardingShape shape) => shape switch

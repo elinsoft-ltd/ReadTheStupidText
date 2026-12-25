@@ -31,8 +31,8 @@ Assert-Equal 'tablet is the Play tablet size (true 9:16)' '1440x2560' "$((Get-Fr
 Assert-Equal 'iphone-6.9 size' '1320x2868' "$((Get-FrameSpec 'iphone-6.9').Width)x$((Get-FrameSpec 'iphone-6.9').Height)"
 Assert-Equal 'ipad-13 is landscape' '2752x2064' "$((Get-FrameSpec 'ipad-13').Width)x$((Get-FrameSpec 'ipad-13').Height)"
 Assert-Equal 'iphone-duo-outer size and target' '1398x2034 appstore-duo-outer' "$((Get-FrameSpec 'iphone-duo-outer').Width)x$((Get-FrameSpec 'iphone-duo-outer').Height) $((Get-FrameSpec 'iphone-duo-outer').Target)"
-Assert-Equal 'iphone-duo-inner size and target' '2007x2853 appstore-duo-inner' "$((Get-FrameSpec 'iphone-duo-inner').Width)x$((Get-FrameSpec 'iphone-duo-inner').Height) $((Get-FrameSpec 'iphone-duo-inner').Target)"
-Assert-Equal 'the Duo frame sizes are the size-check targets' $true (((Get-SizeRule (Get-FrameSpec 'iphone-duo-outer').Target).Width -eq 1398) -and ((Get-SizeRule (Get-FrameSpec 'iphone-duo-inner').Target).Height -eq 2853))
+Assert-Equal 'iphone-duo-inner is landscape, size and target' '2853x2007 appstore-duo-inner' "$((Get-FrameSpec 'iphone-duo-inner').Width)x$((Get-FrameSpec 'iphone-duo-inner').Height) $((Get-FrameSpec 'iphone-duo-inner').Target)"
+Assert-Equal 'the Duo frame sizes are the size-check targets' $true (((Get-SizeRule (Get-FrameSpec 'iphone-duo-outer').Target).Width -eq 1398) -and ((Get-SizeRule (Get-FrameSpec 'iphone-duo-inner').Target).Height -eq 2007))
 Assert-Equal 'a Duo raw name gives its shot key' '1-picture' (Get-ShotKey 'store-dino-iphone-duo-outer-1-picture.png' 'dino' 'iphone-duo-outer')
 Assert-Equal 'the Play phone band is at most 20%' $true ((Get-FrameSpec 'phone').Band -le 0.20)
 Assert-Equal 'the Play tablet has no caption band' 0 (Get-FrameSpec 'tablet').Band
@@ -169,7 +169,7 @@ $cases = @(
     @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 22 languages'; Band = 287 },
     @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 22 languages'; Band = 103 },
     @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 22 languages'; Band = 138 },
-    @{ Form = 'iphone-duo-inner'; W = 2007; H = 2853; Text = 'Stories in 22 languages'; Band = 285 }
+    @{ Form = 'iphone-duo-inner'; W = 2853; H = 2007; Text = 'Stories in 22 languages'; Band = 120 }
 )
 $work = Join-Path ([IO.Path]::GetTempPath()) ("rtst-caps-" + [guid]::NewGuid().ToString('N'))
 try {
@@ -262,7 +262,23 @@ try {
         Assert-Equal "StatusBox: refused, $name" $true ($message -like '*not on a plain background*')
         Assert-Equal "StatusBox: no file after a refusal, $name" $false (Test-Path (Join-Path $work 'out\refused.png'))
     }
-    Assert-Equal 'only the outer Duo has a StatusBox' 'iphone-duo-outer' ((@($FrameSpecs.Keys) | Where-Object { $FrameSpecs[$_].StatusBox }) -join ',')
+    # The inner Duo, measured on the six shots of run 51730228893 (2853 x 2007): the app uses rows 24 to 1904, the clock and its ring stand at x 2646-2772, y 99-299, and a few black pixels sit in the top right corner. The used rows stay, the clock and the corner go.
+    $inner = Get-FrameSpec 'iphone-duo-inner'
+    $innerRaw = Join-Path $work 'inner.png'; $innerOut = Join-Path $work 'out\inner.png'
+    New-ClockPng $innerRaw 2853 2007 @(@(100, 24, 100, 1), @(100, 1904, 100, 1), @(2646, 99, 127, 201), @(2850, 0, 3, 3))
+    New-FramedShot $innerRaw $innerOut 'iphone-duo-inner' 'x' 'en' @{ StatusPx = $inner.StatusPx; NavPx = $inner.NavPx }
+    $img = [System.Drawing.Bitmap]::FromFile($innerOut)
+    try {
+        $kept = 0; $black = 0
+        for ($y = 120; $y -lt $img.Height; $y++) {
+            $c = $img.GetPixel(150, $y); if ($c.R -lt 100 -and $c.B -lt 100) { $kept++ }
+            if ($y -lt 450) { for ($x = 2600; $x -lt 2853; $x += 2) { if ($img.GetPixel($x, $y).R -lt 190) { $black++ } } }
+        }
+        Assert-Equal 'the inner Duo cut keeps the top-most and the lowest used row' 2 $kept
+        Assert-Equal 'the inner Duo clock and the black corner are gone' 0 $black
+    } finally { $img.Dispose() }
+    Assert-Equal 'a portrait inner shot is refused by the size check (one orientation for the whole set)' 2 @(Get-ImageProblems ([pscustomobject]@{ Width = 2007; Height = 2853; Alpha = $false }) (Get-SizeRule 'appstore-duo-inner')).Count
+    Assert-Equal 'only the two Duo displays have a StatusBox' 'iphone-duo-inner,iphone-duo-outer' ((@($FrameSpecs.Keys) | Where-Object { $FrameSpecs[$_].StatusBox } | Sort-Object) -join ',')
     # Without a box nothing is painted: every pixel is the raw shot's, a clock included.
     $plain = Join-Path $work 'nobox.png'; $plainOut = Join-Path $work 'out\nobox.png'
     New-ClockPng $plain 1320 2868 @(, @(1100, 260, 123, 193))
@@ -286,7 +302,7 @@ try {
     Assert-Equal 'a 1600x2560 tablet shot (the old live size) fails' 2 @(Get-ImageProblems ([pscustomobject]@{ Width = 1600; Height = 2560; Alpha = $false }) (Get-SizeRule 'play-tablet')).Count
     Assert-Equal 'a non-image fails' 1 @(Get-ImageProblems $null (Get-SizeRule 'play-phone')).Count
     Assert-Equal 'the feature graphic size' '1024x500' "$((Get-SizeRule 'play-feature').Width)x$((Get-SizeRule 'play-feature').Height)"
-    Assert-Equal 'the Duo sizes' '1398x2034,2007x2853' ((@((Get-SizeRule 'appstore-duo-outer'), (Get-SizeRule 'appstore-duo-inner')) | ForEach-Object { "$($_.Width)x$($_.Height)" }) -join ',')
+    Assert-Equal 'the Duo sizes' '1398x2034,2853x2007' ((@((Get-SizeRule 'appstore-duo-outer'), (Get-SizeRule 'appstore-duo-inner')) | ForEach-Object { "$($_.Width)x$($_.Height)" }) -join ',')
     Assert-Throws 'an unknown target is an error' { Get-SizeRule 'play-watch' }
     # A JPEG header is read too (feature graphic).
     $jpg = Join-Path $work 'feature.jpg'
