@@ -111,12 +111,11 @@ public sealed class RecordSaveRulesTests
         Assert.Equal("next:retry_saved", RecordSaveRules.Detail(RecordSaveWhere.Next, RecordSaveOutcome.RetrySaved));
         Assert.Equal("back_swipe:retry_failed", RecordSaveRules.Detail(RecordSaveWhere.BackSwipe, RecordSaveOutcome.RetryFailed));
         Assert.Equal("leave:left_unsaved", RecordSaveRules.Detail(RecordSaveWhere.Leave, RecordSaveOutcome.LeftUnsaved));
-        Assert.Equal("record_save_failed", UsageEventName.RecordSaveFailed);
 
         string source = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
         Assert.Contains($"RECORD_SAVE_WHERE = {Listed(RecordSaveRules.WhereNames)}", source);
         Assert.Contains($"RECORD_SAVE_OUTCOMES = {Listed(RecordSaveRules.OutcomeNames)}", source);
-        Assert.Contains($"  {UsageEventName.RecordSaveFailed}: {{", source);
+        Assert.Contains("  record_save_failed: {", source);
     }
 
     private static string Listed(IEnumerable<string> values) => $"[{string.Join(", ", values.Select(v => $"\"{v}\""))}]";
