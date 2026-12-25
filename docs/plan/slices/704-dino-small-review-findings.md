@@ -3,7 +3,7 @@
 
 *Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
 
-*In progress: part D built 2026-12-25 (commit 9f5b7f904, draft PR #2533), not merged. Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
+*In progress: parts B (PR #2375, 494f8f38d), D (PR #2533, 0aaad530b) and E (PR #2547, 8754a1cb3) merged 2026-12-25; parts A and C open. Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
 
 **Unparked 2026-12-25, every part.** Owner: "unpark 704". Part B resumes from `feat/s704b` (merge `main` in first), part E from `feat/s704e` (draft PR #2380). The Slice 719 lines marked "Waits for Slice 704" follow once the part that holds their files has merged.
 
