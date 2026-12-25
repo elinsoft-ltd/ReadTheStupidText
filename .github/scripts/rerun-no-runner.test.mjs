@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isNoRunner, planRerun, rerunNoRunner, splitJobs } from './rerun-no-runner.mjs';
+import { hasOutsideCause, isNoRunner, OUTSIDE_WAIT_SECONDS, planOutsideRerun, planRerun, rerunNoRunner, splitJobs } from './rerun-no-runner.mjs';
 
 const WORKFLOWS = fileURLToPath(new URL('../workflows/', import.meta.url));
 const readWorkflow = (file) => readFileSync(join(WORKFLOWS, file), 'utf8').replaceAll('\r\n', '\n');
@@ -186,4 +186,117 @@ test('every workflow with a macOS runner is watched or a named exception', () =>
         .filter((text) => /^\s+runs-on:.*\b(?:xcode|macos)-/m.test(text))
         .map((text) => text.match(/^name: (.+)$/m)[1].trim());
     assert.deepEqual(macOs.sort(), [...watchedNames(), ...NOT_WATCHED].sort());
+});
+
+// Slice 733 part E: the one later run for an outside cause.
+const step = (name, conclusion) => ({ name, conclusion });
+const markedJob = (id, name = 'build', marker = 'success') => ({ id, name, conclusion: 'failure', steps: [step('Build', 'failure'), step('Outside cause', marker)] });
+const OUTSIDE_DISPATCH = (name) => workflowRun(5, { name, event: DISPATCH });
+
+/** Runs `rerunNoRunner` for run 5 attempt `attempt`; `byAttempt[n]` are the jobs of attempt n. */
+function outsideRun(byAttempt, { name = 'dinoreader-ios-sim', attempt = 2, run = OUTSIDE_DISPATCH(name), listed = [], current } = {}) {
+    const calls = [];
+    const summaries = [];
+    const waits = [];
+    const gh = (args) => {
+        calls.push(args);
+        if (args[0] !== 'api') return '';
+        const url = args.at(-1);
+        const jobs = url.match(/attempts\/(\d+)\/jobs$/);
+        if (jobs) return JSON.stringify([{ jobs: byAttempt[Number(jobs[1])] ?? [] }]);
+        return JSON.stringify(url.includes('/workflows/') ? { workflow_runs: listed } : (current ?? run));
+    };
+    rerunNoRunner({ repo: 'o/r', runId: '5', attempt: String(attempt), name }, {
+        gh, log: () => {}, summary: (l) => summaries.push(l), sleep: (seconds) => waits.push(seconds),
+    });
+    return { calls, summaries, waits, reruns: calls.filter((args) => args[0] === 'run') };
+}
+
+test('the marker counts only when the Outside cause step ran: a skipped step and a job that did not fail do not', () => {
+    assert.equal(hasOutsideCause(markedJob(1)), true);
+    assert.equal(hasOutsideCause(markedJob(1, 'build', 'skipped')), false);
+    assert.equal(hasOutsideCause({ ...markedJob(1), conclusion: 'success' }), false);
+    assert.equal(hasOutsideCause(job(1, 'x', 'failure', 3)), false);
+});
+
+test('a failed job with the marker is rerun once, after the 30-minute wait, with --job', () => {
+    const { reruns, waits } = outsideRun({ 1: [markedJob(11)], 2: [markedJob(11)] }, { attempt: 1 });
+    assert.deepEqual(reruns, [['run', 'rerun', '5', '--job', '11']]);
+    assert.deepEqual(waits, [OUTSIDE_WAIT_SECONDS]);
+    assert.equal(OUTSIDE_WAIT_SECONDS, 1800);
+});
+
+test('a failed preflight job with the marker is the job that is rerun, so the Mac job it blocked comes with it', () => {
+    const preflight = markedJob(21, 'preflight');
+    const mac = job(22, 'simulator', 'skipped', 0);
+    assert.deepEqual(outsideRun({ 1: [preflight, mac] }, { attempt: 1 }).reruns, [['run', 'rerun', '5', '--job', '21']]);
+});
+
+test('other failed jobs of the run are not repeated: only the first marked job is named', () => {
+    const { reruns } = outsideRun({ 1: [REAL_FAILURE, markedJob(31), markedJob(32)] }, { attempt: 1 });
+    assert.deepEqual(reruns, [['run', 'rerun', '5', '--job', '31']]);
+});
+
+test('once per run: an earlier attempt with the marker means no more, and no wait', () => {
+    const { reruns, waits, summaries } = outsideRun({ 1: [markedJob(11)], 2: [markedJob(12)] }, { attempt: 2 });
+    assert.deepEqual(reruns, []);
+    assert.deepEqual(waits, []);
+    assert.match(summaries.at(-1), /earlier attempt/);
+});
+
+test('an earlier attempt that only had no runner does not use up the one outside-cause rerun', () => {
+    const { reruns } = outsideRun({ 1: SIMULATOR_JOBS, 2: [markedJob(12)] }, { attempt: 2 });
+    assert.deepEqual(reruns, [['run', 'rerun', '5', '--job', '12']]);
+});
+
+test('a failed job that ran a skipped Outside cause step (a real failure) is not rerun and nothing waits', () => {
+    const { reruns, waits } = outsideRun({ 1: [markedJob(11, 'build', 'skipped')] }, { attempt: 1 });
+    assert.deepEqual([reruns, waits], [[], []]);
+});
+
+test('every release run and any unwatched workflow gets no outside-cause rerun', () => {
+    for (const name of ['release-dino', 'release-rtst', 'windows']) {
+        const { reruns, waits } = outsideRun({ 1: [markedJob(11)] }, { name, attempt: 1 });
+        assert.deepEqual([reruns, waits], [[], []], name);
+    }
+    assert.equal(planOutsideRerun(5, 'release-dino', [markedJob(11)], () => []).args, null);
+});
+
+test('the newer-run check is made after the wait, not before', () => {
+    const run = workflowRun(5, { name: 'dinoreader-ios', event: 'pull_request' });
+    const calls = [];
+    let waited = false;
+    const gh = (args) => {
+        calls.push(waited ? 'after' : 'before');
+        if (args[0] !== 'api') return '';
+        const url = args.at(-1);
+        if (url.endsWith('/jobs')) return JSON.stringify([{ jobs: [markedJob(11)] }]);
+        return JSON.stringify(url.includes('/workflows/') ? { workflow_runs: [{ ...run, run_number: 6, id: 600 }, run] } : run);
+    };
+    const reruns = [];
+    rerunNoRunner({ repo: 'o/r', runId: '5', attempt: '1', name: 'dinoreader-ios' }, {
+        gh: (args) => { if (args[0] === 'run') reruns.push(args); return gh(args); }, log: () => {}, summary: () => {}, sleep: () => { waited = true; },
+    });
+    assert.deepEqual(reruns, []);
+    const searched = calls.findIndex((c) => c === 'after');
+    assert.ok(searched > 0 && calls.slice(searched).length >= 2, calls.join());
+});
+
+test('a run a person already reran during the wait is not rerun again', () => {
+    const { reruns, summaries } = outsideRun({ 1: [markedJob(11)] }, { attempt: 1, current: { ...OUTSIDE_DISPATCH('dinoreader-ios-sim'), run_attempt: 2 } });
+    assert.deepEqual(reruns, []);
+    assert.match(summaries.at(-1), /already on attempt 2/);
+});
+
+test('the no-runner rerun is unchanged and does not wait or read earlier attempts', () => {
+    const { reruns, waits, calls } = outsideRun({ 2: SIMULATOR_JOBS }, { attempt: 2 });
+    assert.deepEqual(reruns, RERUN_FAILED);
+    assert.deepEqual(waits, []);
+    assert.equal(calls.filter((args) => args.at(-1).endsWith('/attempts/1/jobs')).length, 0);
+});
+
+test('the workflow gives the job time for the 30-minute wait and passes the workflow name', () => {
+    const minutes = Number(RERUN_WORKFLOW.match(/timeout-minutes: (\d+)/)[1]);
+    assert.ok(minutes >= OUTSIDE_WAIT_SECONDS / 60 + 10, String(minutes));
+    assert.match(RERUN_WORKFLOW, /RUN_NAME: \$\{\{ github\.event\.workflow_run\.name \}\}/);
 });
