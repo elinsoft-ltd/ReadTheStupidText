@@ -930,10 +930,10 @@ jobs:
           else
             echo "(no Library/test-hook.log: no '[Record] intro' lines to print)"
           fi
-          # Slice 646 items 5 and 6: print every `[Shelf]` and `[FirstBooks] cover` line too; their values say why a header, the tabs or a picker cover is missing.
+          # Slice 646 item 5: print every `[Shelf]` line too; its values say why a header or the tabs are missing.
           if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
-            echo "--- [Shelf] and [FirstBooks] cover lines in Library/test-hook.log ---"
-            grep -F -e '[Shelf]' -e '[FirstBooks] cover' "$DATA/Library/test-hook.log" || echo "(no '[Shelf]' or '[FirstBooks] cover' line in Library/test-hook.log)"
+            echo "--- [Shelf] lines in Library/test-hook.log ---"
+            grep -F -e '[Shelf]' "$DATA/Library/test-hook.log" || echo "(no '[Shelf]' line in Library/test-hook.log)"
           fi
 
       - name: Fail when the flow failed or the app crashed

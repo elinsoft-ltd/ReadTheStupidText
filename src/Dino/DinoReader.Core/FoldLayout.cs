@@ -436,9 +436,6 @@ public static class FoldLayout
     /// <summary>Which pane of the wide onboarding a step puts on which page (items 8): the cream pane with the heading left, everything the child taps right. Null with no open book.</summary>
     public static (PageRect Heading, PageRect Choices)? OnboardingPages(BookPages? pages) =>
         pages is { } book ? (book.Left, book.Right) : null;
-
-    /// <summary>The wide onboarding's languages text (item 8): "{0} is always on." and the why-more explanation, without the phone line "Add any others your child hears.".</summary>
-    public static string OnboardingLanguagesBody(string alwaysOn, string whyMore) => string.Concat(alwaysOn, " ", whyMore);
 }
 
 /// <summary>The reading views on an open book (item 2).</summary>

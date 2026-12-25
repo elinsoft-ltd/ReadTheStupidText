@@ -307,7 +307,7 @@ public sealed class RecordTitleEndingTests : IDisposable
     [Fact]
     public void The_Record_screen_tells_the_button_rule_about_a_take_not_saved_yet()
     {
-        string shown = AppSource("RecordPage.cs").Split('\n').Single(line => line.Contains("return RecordStepRules.ShownFor("));
+        string shown = AppSource("RecordPage.cs").Split('\n').Single(line => line.Contains("RecordStepRules.ShownFor(")); // Slice 701: the answer is changed for setup before it is returned
 
         Assert.Contains("newTake: _take is not null", shown);
     }

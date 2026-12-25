@@ -30,7 +30,7 @@ onFlowComplete:
       cmd: test-store
       mode: rich
 - extendedWaitUntil:
-    visible: "Continue"
+    visible: "Choose your language"
     timeout: 180000
 - openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
 - tapOn:

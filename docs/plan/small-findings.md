@@ -134,14 +134,7 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/TileOverlay.xaml:38 The four menu-circle resources have no default in XAML (reviews/s714-high.md #2)
 - src/Dino/DinoReader.App/GalleryPage.xaml.cs:1128 Comment still says "Duo's 40 pt island strip" (reviews/s714-high.md #3)
 - src/Dino/DinoReader.Core/ShelfTitleRules.cs:167 A space was lost in the `ShelfSizes` doc comment (reviews/s714-high.md #4)
-- tools/emulator/test-store-captions.ps1:145 A caption that shrinks is printed but does not fail the test (reviews/s714-check.md #1)
-- tools/emulator/store-captions.ps1:8 The help text still says the Play phone band is 15% and the status bar is cut off; the comment at line 58 is out of date too (reviews/s714-check2.md #1)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/ko/store-dino-phone-2-voices.png:1 Korean captions wrap inside a word; Chinese shot 3 leaves one character alone (reviews/s714-dm-medium.md #1)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/uk/store-dino-phone-1-picture.png:1 Small one-line captions in pl, ro, uk, ru, ar, fa (reviews/s714-dm-medium.md #2)
 - dino-marketing store-listings/screenshots/dino/phone/store-dino-phone-6-ages.png:1 Menu dots cover part of two book titles on the two column phone shelf (reviews/s714-dm-medium.md #3)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/ko/store-dino-phone-1-picture.png:1 Korean captions break inside a word; Chinese shot 3 leaves one character alone (reviews/s714-dm-high.md #1)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/uk/store-dino-phone-1-picture.png:1 Captions in uk, ro, ru, pl, ar, fa are forced onto one small line; the cause is `$MaxLineHeights = 3.0` (`tools/emulator/store-captions.ps1:39`), two lines measure 3.35 x the font size in Andika and 3.25 x in Vazirmatn (reviews/s714-dm-high.md #2)
-- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-4-language.png:1 Shot 4 says "15 languages" in all 21 languages (reviews/s714-dm-high.md #3)
 - dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 White menu circles cover the ends of printed titles on the covers (reviews/s714-dm-high.md #4)
 - dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 Beside "My stories" is a pill holding only a lock icon (reviews/s714-dm-high.md #5)
 
@@ -201,12 +194,43 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - `NewBooksPushRouter.cs:42`: the tests cover `NewBooksTapCount` alone, so the wiring (`Receive`, `AttachUsage` in `App.xaml.cs`) has only the device check.
 - `NewBooksFlow.cs:127`: if `RecordShown` throws after a successful push, the pop-up is on screen and uncounted (as before this change).
 
-### Slice 724: Dino: count the screens and presses that send nothing today (part B)
+### Slice 724: Dino: count the screens and presses that send nothing today (parts A-E)
 
 - src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs:72 Android Back (and Esc at :93) count `tap rate_popup:not_now` even when the press is ignored (card closing, or held by the Store dialog) (reviews/s724b-medium.md #1)
 - tests/Dino/DinoReader.Tests/UiUsageTests.cs:293 one test greps the source of `RatePopupPage.cs` instead of pressing (reviews/s724b-medium.md #2)
 - docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md B1-B3 are ticked while the device check is open (reviews/s724b-medium.md #3)
 - src/Dino/DinoReader.App/GrownUpMode.cs:107 `SetPreviewOnTop` still reads `UiScreen.Current`, not `UiScreen.ForLock` (reviews/s724b-check.md #1)
+- src/Dino/DinoReader.App/UiUsage.cs:75 closing the rate popup counts `screen <beneath>:shown` once more (reviews/s724b-high.md #2)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:285 nothing guards the app's `ForLock` reads by a test (reviews/s724b-high.md #4)
+- src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:41 a first press on the preselected yearly plan counts, repeat presses on the chosen plan do not (reviews/s724c-high.md #1)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:318 the new tests read the handler source instead of pressing (reviews/s724c-high.md #2)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:758 a stray blank line (reviews/s724c-high.md #3)
+- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md C1-C3 are ticked while the device check is open (reviews/s724c-high.md #5)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:376 the part A press and origin tests only grep source text (reviews/s724a-high.md #2)
+- src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 `ClearJustArrived` returns early when `_justArrivedIds` is empty, so a hold can stay set (reviews/s724a-high.md #3)
+- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md:12 the Analytics line and A1/A3 still list `screen new_books` (reviews/s724a-high.md #4)
+- tools/dino/dino-usage-report.ps1:92,137 still query the removed `voice_changed` and `voice_pack_download`, so they return only old rows (part D's D5 finding, left by part E: outside its Touches)
+- (part D) `SonosLinkPage.xaml.cs:72`: the Connect tap is counted before the already-linked / no-code guard, so a press that does nothing still counts.
+- (part D) `PlaylistsTab.cs:312`: the reorder tap is sent before the drop decides whether the card moves, and `_dragging` can stay set after a drag that ended outside any card.
+- (part D) `MusicSettingsPage.cs:803`: a tick already in the asked state can still send `music_track`.
+- (part D) `SettingsSonosPlaylistCountsTests.cs` checks the source text, not that a press sends an event.
+
+### Slice 734: GitHub checks run only when the change can affect what they check (part B)
+
+- `.github/scripts/changed-since-pass.test.mjs:134` no end-to-end test of the skip decision (the success path of `filesSincePass` and the `build=` output) (reviews/s734b-high.md #2)
+- `.github/scripts/changed-since-pass.mjs:174` a merge of `main` alone never re-checks the merged result (accepted, Decision 2) (reviews/s734b-high.md #3)
+- `.github/scripts/pr-gate.mjs:39` a draft iPhone run now ends `success`, so it can supersede an older cancelled run on the same commit (reviews/s734b-check3.md #1)
+- `.github/scripts/changed-since-pass.mjs:118` `readPullRequestPaths` takes the first 4-space `paths:` line under any trigger (reviews/s734b-check4.md #1)
+- `.github/scripts/changed-since-pass.test.mjs:170` the real-workflow test counts items by the reader's own rule, so a badly indented line would still pass (reviews/s734b-check4.md #2)
+
+### Slice 719: Dino: the small review findings left open since Slice 704
+
+- .github/scripts/check-reader-schema.mjs:22 `AnimalSoundTables.cs` and `AnimalSoundWords.cs` are not in `READER_SET`, although `KoreanNames.cs` reads animal names from them (reviews/s719-high.md #2)
+- .claude/test-map.json:42 the local `dino-content` group runs only `AudioClipManifestTests`, while the CI job also runs `FarsiGlossaryTests` (reviews/s719-high.md #3)
+- .claude/skills/create-dino-story/fa-forbidden.json:40 the `forms` list of one forbidden phrase leaves out five verb forms (reviews/s719-high.md #4)
+- tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 with `wholeWord`, compounds and stretched spellings are no longer caught (reviews/s719-high.md #5)
+- tools/phone/check-flow-ids.mjs:72 `isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id passes (reviews/s719-high.md #6)
+- tools/phone/check-flow-ids.mjs:122 missing space in `) :textExists(` (reviews/s719-high.md #7)
 
 ### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step (parts A, B, D, E)
 

@@ -90,35 +90,10 @@
   <data name="Backup_Failed" xml:space="preserve"><value>बैकअप नहीं हो पाया। कृपया फिर कोशिश करें।</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>वापस लाने के लिए बहुत बड़ी है</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} को बैकअप में नहीं रखा जा सका।</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>नमस्ते! Dino कौन-सी भाषा में चले?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>ऐप के बटन और शब्द इसी भाषा में होंगे। इसे बाद में सेटिंग्स में बदला जा सकता है।</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>आगे बढ़ें</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>अपनी पहली किताबें चुनें</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>कम से कम दो चुनें। और किताबें स्टोर से कभी भी ली जा सकती हैं।</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>कम से कम दो चुनें। और किताबें स्टोर में हैं।</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>शुरू करने के लिए 2 किताबें चुनें</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>1 और चुनें</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} चुनीं · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} चुनीं</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>आपकी किताबें आ रही हैं…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>किताब {0} / {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>पहली किताबें चुनने के लिए इंटरनेट से जुड़ें</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>शुरू करने से पहले Dino को दो किताबें चाहिए। Wi-Fi या मोबाइल डेटा चालू करके फिर कोशिश करें।</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>किताबें पूरी नहीं आईं</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>सूची तैयार होने से पहले ही आपने उसे रोक दिया। पहली किताबें चुनने के लिए “फिर कोशिश करें” दबाएँ।</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>किताबें नहीं आ सकीं</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>गड़बड़ी हमारी तरफ़ से है, आपके इंटरनेट में नहीं। थोड़ा रुककर फिर कोशिश करें।</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>चरण {0} / {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>भाषा</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>किताबें</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>सुनें</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>आपका परिवार किन भाषाओं में पढ़ता है?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} हमेशा चालू रहती है। आपका बच्चा जो दूसरी भाषाएँ सुनता है, उन्हें भी जोड़ें।</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} हमेशा चालू रहती है।</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>एक से ज़्यादा क्यों?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>कई बच्चे घर पर एक भाषा सुनते हैं और स्कूल में या दादा-दादी, नाना-नानी से दूसरी। आप जो भाषाएँ चुनेंगे, हर किताब उन सब में पढ़ी जाएगी, और बच्चा किसी भी पन्ने पर भाषा बदल सकेगा। तीन तक चुनें।</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>ऐप की भाषा · हमेशा चालू</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>ये किताबें लें</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>अपनी भाषा चुनें</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>चरण {0} / {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>कहानियों की भाषाएँ</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} हमेशा चालू रहती है। अगर आप एक से ज़्यादा भाषाएँ बोलते हैं और कहानियाँ अलग-अलग भाषाओं में पढ़ना चाहते हैं, तो 2 तक और चुनें।</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino को पढ़ते हुए सुनें</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>हर किरदार की अपनी आवाज़ है, और Dino भाव के साथ पढ़ता है।</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>यह चरण छोड़ें</value></data>
@@ -307,10 +282,8 @@
   <data name="Speed_Sub" xml:space="preserve"><value>धीमी रफ़्तार छोटे बच्चों के लिए आसान है</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · धीमी</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <data name="Wizard_Next" xml:space="preserve"><value>आगे</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>अनुवाद हो रहा है…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>इंटरनेट का इंतज़ार है</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>सहेजा जा रहा है…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>किताब आ रही है…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>किताबों का बैकअप हो रहा है…</value></data>

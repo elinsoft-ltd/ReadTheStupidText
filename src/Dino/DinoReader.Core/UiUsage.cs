@@ -11,7 +11,6 @@ public static class UiScreens
     public const string Intro3 = "intro_3";
     public const string Intro4 = "intro_4";
     public const string FirstRun = "first_run";
-    public const string FirstBooks = "first_books";
     public const string Shelf = "shelf";
     public const string Reading = "reading";
     public const string CornerBooks = "corner_books";
@@ -38,16 +37,25 @@ public static class UiScreens
     // Slice 724 part D
     public const string SonosLink = "sonos_link";
 
+    /// <summary>Slice 724 part A: the new-books pop-up. Only a name for the presses on it and the lock's "beneath" rule: no <c>screen new_books:shown</c> is sent (Slice 712's <c>new_books_shown</c> counts the pop-up being shown).</summary>
+    public const string NewBooks = "new_books";
+
     /// <summary>The value a count carries when no screen is known (also the worker's "none").</summary>
     public const string None = "none";
 
     /// <summary>Every screen, in the order the Worker lists them.</summary>
     public static readonly IReadOnlyList<string> All =
     [
-        Intro1, Intro2, Intro3, Intro4, FirstRun, FirstBooks, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, CornerPlaylists, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
+        Intro1, Intro2, Intro3, Intro4, FirstRun, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, CornerPlaylists, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
         RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage, RatePopup,
-        SonosLink,
+        SonosLink, NewBooks,
     ];
+
+    /// <summary>Slice 724 part A: a screen that is only a name for the counts (the rate popup, the new-books pop-up); the grown-up lock reads the screen beneath it.</summary>
+    public static bool LockReadsBeneath(string screen) => screen is RatePopup or NewBooks;
+
+    /// <summary>Slice 724 part A: false for the new-books pop-up, whose showing is Slice 712's count, so it sends no <c>screen:shown</c> row.</summary>
+    public static bool CountsShown(string screen) => screen != NewBooks;
 
     /// <summary>The wizard screen for the 0-based step <paramref name="step"/> (<see cref="IntroSteps"/>), or null outside the four.</summary>
     public static string? IntroOf(int step) => step switch
@@ -124,10 +132,26 @@ public static class UiControls
     public const string GateKey = "gate_key";
     public const string SeeStories = "see_stories";
 
+    /// <summary>Slice 724 part A: the "+N" tile and the main button of the new-books pop-up (a cover is <see cref="Book"/>, the Back button <see cref="Back"/>).</summary>
+    public const string More = "more";
+    public const string Main = "main";
+
     /// <summary>Slice 724 part B: the three choices of the rate popup (a tap outside, Back and Esc count as <see cref="NotNow"/>).</summary>
     public const string Rate = "rate";
     public const string NotNow = "not_now";
     public const string Never = "never";
+
+    /// <summary>Slice 724 part C: the store's Dino Plus plan and Continue presses, its three subscription links, and the All books and filter presses.</summary>
+    public const string PlusYearly = "plus_yearly";
+    public const string PlusMonthly = "plus_monthly";
+    public const string PlusContinue = "plus_continue";
+    public const string Terms = "terms";
+    public const string Privacy = "privacy";
+    public const string ManageSubscription = "manage_subscription";
+    public const string AllBooksOpen = "all_books_open";
+    public const string AllBooksClose = "all_books_close";
+    public const string FilterOpen = "filter_open";
+    public const string FilterClear = "filter_clear";
 
     // Slice 724 part D
     public const string Connect = "connect";
@@ -136,7 +160,8 @@ public static class UiControls
     [
         Play, Pause, Stop, NextPage, PreviousPage, Sentence, Back, Close, Done, Cancel, Confirm, Next, Skip, SkipAll, TryIt, Continue, Retry, Save, Restore, Send, CopyCode, Update, Download, Delete,
         Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, NotNow, Never,
-        Connect,
+        PlusYearly, PlusMonthly, PlusContinue, Terms, Privacy, ManageSubscription, AllBooksOpen, AllBooksClose, FilterOpen, FilterClear,
+        Connect, More, Main,
     ];
 }
 
@@ -243,6 +268,50 @@ public static class ReadOrigins
     public const string NextBook = "next_book";
 
     public static readonly IReadOnlyList<string> All = [Wizard, Shelf, Corner, Resume, NextBook];
+}
+
+/// <summary>Slice 724 part A: where a store visit came from (closed list, equal to the Worker's <c>BOOK_PAGE_ORIGINS</c>). It is the detail of <c>book_page_opened</c>, which has no other detail.</summary>
+public static class StoreOrigins
+{
+    public const string NewBooks = "new_books";
+
+    public static readonly IReadOnlyList<string> All = [NewBooks];
+}
+
+/// <summary>Slice 724 part A: the origin a press on the new-books pop-up leaves for the Store's next book page. Taken once by the first book page opened after the press (a book of the pop-up's group), and cleared when the grown-up lock ends, so it never sticks to a later visit. Pure.</summary>
+public sealed class StoreOriginHold
+{
+    private readonly object _gate = new();
+    private string _origin = string.Empty;
+
+    /// <summary>A press on the pop-up passed the lock: the next book page of the group carries <paramref name="origin"/>.</summary>
+    public void Set(string origin)
+    {
+        lock (_gate)
+        {
+            _origin = origin;
+        }
+    }
+
+    /// <summary>The origin for a book page now opened (empty when none): given only to a book of the group, and the hold is spent by the first book page either way.</summary>
+    public string TakeForBookPage(bool inGroup)
+    {
+        lock (_gate)
+        {
+            string origin = inGroup ? _origin : string.Empty;
+            _origin = string.Empty;
+            return origin;
+        }
+    }
+
+    /// <summary>The group went (the lock ended) or the Store left: nothing is waiting.</summary>
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _origin = string.Empty;
+        }
+    }
 }
 
 /// <summary>Slice 352: the detail strings of the new counts (each half from a closed list; the Worker checks both).</summary>

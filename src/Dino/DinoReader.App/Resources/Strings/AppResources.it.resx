@@ -92,35 +92,10 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Il backup non è riuscito. Riprova.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Troppo grande per essere ripristinato</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>Non è stato possibile aggiungere {0} al backup.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Ciao! Quale lingua deve usare Dino?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Per i pulsanti e le parole dell’app. Potrai cambiarla più tardi in Impostazioni.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Continua</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Scegli i tuoi primi libri</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Scegline almeno due. Puoi prenderne altri dal Negozio quando vuoi.</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Scegline almeno due. Altri nel Negozio quando vuoi.</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Scegli 2 libri per cominciare</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Scegline ancora 1</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} scelti · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} scelti</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Scarico i tuoi libri…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Libro {0} di {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Collegati a internet per scegliere i tuoi primi libri</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino ha bisogno di due libri prima di cominciare. Attiva il Wi-Fi o i dati mobili, poi riprova.</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>I libri non sono stati caricati del tutto</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Hai interrotto l’elenco prima che fosse pronto. Tocca Riprova per scegliere i tuoi primi libri.</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Non siamo riusciti a caricare i libri</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Qualcosa è andato storto da parte nostra, non nella tua connessione. Aspetta un momento, poi riprova.</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Passo {0} di {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Lingua</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Libri</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Ascolta</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>In quali lingue legge la tua famiglia?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} è sempre attiva. Aggiungi le altre lingue che il tuo bambino sente.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} è sempre attiva.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Perché più di una?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Molti bambini sentono una lingua a casa e un’altra a scuola o con i nonni. Ogni libro viene letto in ciascuna lingua che scegli, e il tuo bambino può cambiare a ogni pagina. Scegline fino a tre.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Lingua dell’app · sempre attiva</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Ottieni questi libri</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Scegli la tua lingua</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Passo {0} di {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Storie in</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} è sempre attiva. Scegli fino ad altre 2 lingue se siete bilingui e volete leggere le storie in lingue diverse.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Ascolta Dino che legge</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Ogni personaggio ha la sua voce, e Dino legge con sentimento.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Salta questo passo</value></data>
@@ -206,7 +181,7 @@
   <data name="Gate_Continue" xml:space="preserve"><value>Vai alla domanda</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>Quanto fa</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Cancella</value></data>
-  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "Gate_..." hints below name the mouse or keyboard; the "Key_..." strings name the keys. -->
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Con il mouse, oppure tieni premuta la barra spaziatrice.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Scrivila, poi premi Invio</value></data>
   <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Scrivila, poi premi Invio, oppure fai clic sulla risposta</value></data>
@@ -330,12 +305,10 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Più lento è più facile per i piccoli</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · lento</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>Avanti</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Traduzione in corso…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>In attesa di internet</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Salvataggio…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Scarico il libro…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Backup dei libri in corso…</value></data>

@@ -13,7 +13,7 @@ public sealed class UiUsageTests
     {
         string source = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
 
-        Assert.Equal(UiScreens.All.Order(), ListIn(source, "SCREENS").Order());
+        Assert.Equal(UiScreens.All.Append("first_books").Order(), ListIn(source, "SCREENS").Order()); // the book picker went with Slice 701; apps released before it still send its name
         Assert.Equal(UiScreenActions.All.Order(), ListIn(source, "SCREEN_ACTIONS").Order());
         Assert.Equal(UiControls.All.Order(), ListIn(source, "CONTROLS").Order());
         Assert.Equal(UiSettings.Values.Keys.Order(), ListIn(source, "SETTINGS").Order());
@@ -300,5 +300,146 @@ public sealed class RatePopupUsageTests
         Assert.Contains("PressAsync(RateChoice.NotNow), UiControls.NotNow)", page); // a tap outside
         Assert.Contains("ControlOf(choice))", page);
         Assert.DoesNotContain("no-tap-count: the reminder has no usage event", page);
+    }
+
+    // ---- Slice 724 part C: the store's presses ----
+    [Theory]
+    [InlineData("Store/StorePage.DinoPlus.cs", "OnPlusYearlyClicked", UiControls.PlusYearly)]
+    [InlineData("Store/StorePage.DinoPlus.cs", "OnPlusMonthlyClicked", UiControls.PlusMonthly)]
+    [InlineData("Store/StorePage.DinoPlus.cs", "OnPlusContinueClicked", UiControls.PlusContinue)]
+    [InlineData("StorePage.xaml.cs", "OnSubscriptionTermsTapped", UiControls.Terms)]
+    [InlineData("StorePage.xaml.cs", "OnSubscriptionPrivacyTapped", UiControls.Privacy)]
+    [InlineData("StorePage.xaml.cs", "OnSubscriptionManageTapped", UiControls.ManageSubscription)]
+    [InlineData("Store/StorePage.AllBooks.cs", "OnAllBooksButtonClicked", UiControls.AllBooksOpen)]
+    [InlineData("Store/StorePage.AllBooks.cs", "OnAllBooksBackClicked", UiControls.AllBooksClose)]
+    [InlineData("Store/StorePage.Filter.cs", "OnFilterPanelClearClicked", UiControls.FilterClear)]
+    [InlineData("Store/StorePage.Filter.cs", "OnFilterClearAllTapped", UiControls.FilterClear)]
+    public void A_store_press_is_counted_in_its_handler_behind_a_guard_and_has_no_marker(string file, string handler, string control)
+    {
+        string[] lines = File.ReadAllLines(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", file));
+        int start = Array.FindIndex(lines, line => line.Contains(" " + handler + "("));
+        Assert.True(start >= 0, handler);
+        string body = string.Join('\n', lines.Skip(start).Take(14));
+
+        Assert.Contains($"UiUsage.Tap(UiControls.{ControlName(control)})", body);
+        Assert.Contains("if (", body.Split("UiUsage.Tap")[0]); // counted only when the press does something
+        Assert.DoesNotContain("no-tap-count", lines[start]);
+    }
+
+    [Fact]
+    public void The_open_filter_sheet_press_is_counted_and_the_store_controls_are_in_the_closed_list()
+    {
+        string all = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.AllBooks.cs"));
+
+        Assert.Contains("UiUsage.Tap(UiControls.FilterOpen)", all);
+        Assert.DoesNotContain("opening the filter sheet is navigation", all);
+        Assert.All(new[] { UiControls.PlusYearly, UiControls.PlusMonthly, UiControls.PlusContinue, UiControls.Terms, UiControls.Privacy, UiControls.ManageSubscription, UiControls.AllBooksOpen, UiControls.AllBooksClose, UiControls.FilterOpen, UiControls.FilterClear },
+            control => Assert.Contains(control, UiControls.All));
+    }
+
+    private static string ControlName(string control) => control switch
+    {
+        UiControls.PlusYearly => nameof(UiControls.PlusYearly),
+        UiControls.PlusMonthly => nameof(UiControls.PlusMonthly),
+        UiControls.PlusContinue => nameof(UiControls.PlusContinue),
+        UiControls.Terms => nameof(UiControls.Terms),
+        UiControls.Privacy => nameof(UiControls.Privacy),
+        UiControls.ManageSubscription => nameof(UiControls.ManageSubscription),
+        UiControls.AllBooksOpen => nameof(UiControls.AllBooksOpen),
+        UiControls.AllBooksClose => nameof(UiControls.AllBooksClose),
+        UiControls.FilterClear => nameof(UiControls.FilterClear),
+        _ => throw new ArgumentOutOfRangeException(nameof(control)),
+    };
+}
+
+// Slice 724 part A: the new-books pop-up is a name-only modal screen with four counted presses, no "shown" row, and an origin on the book page that follows.
+public sealed class NewBooksPopupUsageTests
+{
+    [Fact]
+    public void The_popup_screen_its_controls_and_origin_are_in_the_closed_lists()
+    {
+        Assert.Contains(UiScreens.NewBooks, UiScreens.All);
+        Assert.All(new[] { UiControls.Book, UiControls.More, UiControls.Main, UiControls.Back }, control => Assert.Contains(control, UiControls.All));
+        Assert.Equal(["new_books"], StoreOrigins.All);
+        Assert.False(UiScreens.CountsShown(UiScreens.NewBooks)); // Slice 712's new_books_shown is the one count of the showing
+        Assert.True(UiScreens.CountsShown(UiScreens.RatePopup));
+    }
+
+    [Theory]
+    [InlineData(UiScreens.Shelf, LockArea.None)]
+    [InlineData(UiScreens.CornerBooks, LockArea.GrownUp)]
+    public void The_lock_follows_the_screen_beneath_the_popup_and_a_gate_over_it_puts_it_back(string beneath, LockArea expected)
+    {
+        var tracker = new UiScreenTracker();
+        var popup = new object();
+        var gate = new object();
+        tracker.Show(beneath);
+        tracker.Show(UiScreens.NewBooks, popup);
+
+        Assert.Equal(UiScreens.NewBooks, tracker.Current); // the presses carry the popup's name
+        Assert.Equal(beneath, tracker.LockScreen);
+        Assert.Equal(expected, LockTapRules.AreaOf(tracker.LockScreen, previewOnTop: false));
+        Assert.False(LockTapRules.IsGrownUpScreen(UiScreens.NewBooks));
+
+        tracker.Show(UiScreens.Gate, gate);
+        Assert.Equal(UiScreens.Gate, tracker.LockScreen);
+        Assert.Equal(UiScreens.NewBooks, tracker.Restore(gate)); // a failed gate puts the popup back
+        Assert.Equal(beneath, tracker.LockScreen);
+        Assert.Equal(beneath, tracker.Restore(popup));
+    }
+
+    [Fact]
+    public void Every_press_is_counted_with_its_control_and_no_marker_is_left_but_the_shared_back()
+    {
+        string page = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPage.cs"));
+
+        Assert.Contains("UiControls.Book);", page);
+        Assert.Contains("UiControls.More);", page);
+        Assert.Contains("UiControls.Main);", page);
+        Assert.Contains("UiUsage.Tap(UiControls.Back)", page);
+        Assert.Contains("OnBackButtonPressed", page);
+        Assert.DoesNotContain("the takeover is not in the usage screen list", page);
+        Assert.DoesNotContain("no-tap-count: as the covers", page);
+    }
+
+    [Fact]
+    public void Back_pops_the_pop_up_once_however_it_is_pressed()
+    {
+        string page = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPage.cs"));
+
+        // The page is not built here (MAUI), so this reads the source: both Backs go through the one guard, and only a pop that worked ends it.
+        Assert.Contains("BackAsync() => _backing.RunAsync(PopOnceAsync);", page);
+        Assert.Matches(@"await _back\(\);\s+_popped = true;", page);
+        Assert.Contains("FallbackArea.Ui, BackAsync,", page);
+    }
+
+    [Fact]
+    public void The_origin_goes_only_on_the_first_book_page_of_the_group_and_never_sticks()
+    {
+        var hold = new StoreOriginHold();
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true)); // no press, no origin
+
+        hold.Set(StoreOrigins.NewBooks);
+        Assert.Equal(StoreOrigins.NewBooks, hold.TakeForBookPage(inGroup: true));
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true)); // spent
+
+        hold.Set(StoreOrigins.NewBooks);
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: false)); // another book first: spent, no origin
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true));
+
+        hold.Set(StoreOrigins.NewBooks);
+        hold.Clear(); // the lock ended
+        Assert.Equal(string.Empty, hold.TakeForBookPage(inGroup: true));
+    }
+
+    [Fact]
+    public void The_store_page_takes_the_origin_for_book_page_opened()
+    {
+        string root = StarterBuilder.RepoRoot();
+        string store = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Store", "StorePage.Preview.cs"));
+        string flow = File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksFlow.cs"));
+
+        Assert.Contains("BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBookPage(", store);
+        Assert.Contains("StoreOrigin.Hold.Set(StoreOrigins.NewBooks)", flow);
     }
 }

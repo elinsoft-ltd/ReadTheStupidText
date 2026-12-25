@@ -233,21 +233,41 @@ function Find-FirstTileMore {
     return @($dots | Sort-Object { [int]($_.Current.BoundingRectangle.Y / 20) }, { $_.Current.BoundingRectangle.X })[0]
 }
 
+# Slice 418: there is one shelf, and the lock (AutomationId GalleryLock: the rail's lock row, or the bar's lock) is on it always. Its screen-reader name says the state (AppResources Lock_LockedA11y / Lock_UnlockedA11y).
+# The countdown chip (LockChip) cannot say it: the Windows Store tab hides the chip while the corner is unlocked (GalleryPage ShowChip).
+$script:LockedLockName = 'Locked. Tap to unlock.'
+$script:UnlockedLockName = 'Unlocked. Tap to lock.'
+
+function Find-ShelfLock {
+    # The lock when it shows and reads $Name, else nothing.
+    param([Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $Name)
+    $lock = Find-UiaVisibleById $Root 'GalleryLock'
+    if ($lock -and $lock.Current.Name -ceq $Name) { return $lock }
+    return $null
+}
+
 function Test-LockedShelfShown {
-    # Slice 418: there is one shelf. The lock (AutomationId GalleryLock) is on it always; the countdown chip (LockChip) shows only while it is unlocked. Locked means the lock without the chip.
     param([Parameter(Mandatory)] $Root)
-    return [bool]((Find-UiaVisibleById $Root 'GalleryLock') -and -not (Find-UiaVisibleById $Root 'LockChip'))
+    return [bool](Find-ShelfLock $Root $script:LockedLockName)
+}
+
+function Test-UnlockedCornerShown {
+    param([Parameter(Mandatory)] $Root)
+    return [bool](Find-ShelfLock $Root $script:UnlockedLockName)
 }
 
 function Enter-KidsShelf {
-    # Slice 418: a check that starts from the locked shelf taps the lock when the shelf is unlocked (the chip shows): a tap on the lock locks at once. Does nothing when it is locked already.
-    $find = { $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1; if ($w) { Find-UiaVisibleById $w 'LockChip' } }
+    # Slice 418: a check that starts from the locked shelf taps the lock when the corner is unlocked: a tap on the lock locks at once. Does nothing when it is locked already.
     if (-not (Get-AppWindows 'DinoReader.App')) { throw 'FAIL Enter-KidsShelf: Dino Reader has no window (not running, or closed)' }
-    if (-not (& $find)) { return }
-    $lock = Find-UiaVisibleById (Get-AppWindows 'DinoReader.App' | Select-Object -First 1) 'GalleryLock'
-    if (-not $lock) { throw 'FAIL Enter-KidsShelf: the shelf is unlocked but no lock (GalleryLock) is showing' }
+    $window = { Get-AppWindows 'DinoReader.App' | Select-Object -First 1 }
+    $w = & $window
+    $lock = Find-ShelfLock $w $script:UnlockedLockName
+    if (-not $lock) {
+        if ((Find-UiaVisibleById $w 'LockChip') -and -not (Test-LockedShelfShown $w)) { throw 'FAIL Enter-KidsShelf: the countdown chip shows but no lock (GalleryLock) reads unlocked' }
+        return
+    }
     Invoke-Uia $lock
-    $null = Wait-Until { -not (& $find) } 15 'FAIL a tap on the lock did not lock the shelf'   # Wait-Until throws when the time runs out, so a stuck unlocked shelf fails the check here
+    $null = Wait-Until { $now = & $window; $now -and (Test-LockedShelfShown $now) } 15 'FAIL a tap on the lock did not lock the shelf'   # Wait-Until throws when the time runs out, so a stuck unlocked shelf fails the check here
 }
 
 function Get-ConsentDialogAbove {

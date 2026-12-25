@@ -5,12 +5,14 @@
 // Fails when (a) a test class of DinoReader.Tests is in no area group, (b) a test class names a type declared in a source file under
 // src/, or the file itself, and the file's line does not run that class, or (c) a test class that reads source files is not in
 // dino-scanners. One step only: what a type uses in turn is not followed. It also fails when a filter value matches no test class
-// (the runner would report zero tests), or when a quoted filter value is glued to the next argument.
+// (the runner would report zero tests), when a quoted filter value is glued to the next argument, or (d) when a `dotnet test` group
+// chains a second command.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
+import { CHAINS_COMMANDS } from './ship-targets.mjs';
 import { LIST_PATH, lineKind, readList, resolveFile, trackedFiles } from './test-map.mjs';
 
 export const PROJECTS = { dino: 'tests/Dino/DinoReader.Tests/', shared: 'tests/Shared/Shared.Tests/' };
@@ -21,23 +23,28 @@ const SKIPPED_SOURCE = 'src/Rtst/';
 const FILTER = /--filter(-not)?-class "([^"]+)"/g;
 /** A quoted filter value with no space after it: the shell joins it and the next argument into one value. */
 const GLUED_FILTER = /--filter[\w-]* "[^"]*"(?=\S)/g;
-const TYPE_DECLARATION =/\b(?:class|interface|enum|struct|record(?:\s+(?:class|struct))?)\s+([A-Z]\w*)/;
+const TYPE_DECLARATION = /\b(?:class|interface|enum|struct|record(?:\s+(?:class|struct))?)\s+([A-Z]\w*)/;
 const TEST_ATTRIBUTE = /^\s*\[(?:\w+)?(?:Fact|Theory)\b/m;
 
-/** A comment, a raw string, a verbatim string, a plain string or a char; groups 1, 3 and 4 hold the `$` signs of a string. */
-const PROSE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(\$*)("{3,})[\s\S]*?\2|(\$*@\$*)"(?:""|[^"])*"|(\$*)"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'/g;
+/**
+ * A comment, a raw string, a verbatim string, an interpolated string whose holes may hold strings (`{string.Join(", ", Foo.Names)}`),
+ * any other plain string or a char; groups 1, 3, 4 and 5 hold the `$` signs of a string.
+ */
+const PROSE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(\$*)("{3,})[\s\S]*?\2|(\$*@\$*)"(?:""|[^"])*"|(\$)"(?:\\.|\{\{|\{(?:[^{}"\n]|"(?:\\.|[^"\\\n])*")*\}|[^"\\\n{])*"|(\$*)"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'/g;
+/** One character of a hole's code, or a whole string literal in it. */
+const HOLE_CODE = '[^{}"]|"(?:\\\\.|[^"\\\\\\n])*"';
 
 /** The expressions of an interpolated string, which are code: what follows as many `{` as the string has `$`, up to the next brace. */
 function holes(literal, dollars) {
     const text = dollars === 1 ? literal.replaceAll('{{', ' ') : literal;
-    const hole = new RegExp(`\\{{${dollars}}([^{}]*)`, 'g');
+    const hole = new RegExp(`\\{{${dollars}}((?:${HOLE_CODE})*)`, 'g');
     return [...text.matchAll(hole)].map((m) => stripProse(m[1])).join(' ');
 }
 
 /** C# without comments and string or char literals, so a name in prose or in a path is not a use of a type. Interpolation holes stay. */
 export function stripProse(text) {
-    return text.replace(PROSE, (literal, raw, _quotes, verbatim, plain) => {
-        const dollars = (raw ?? verbatim ?? plain ?? '').split('$').length - 1;
+    return text.replace(PROSE, (literal, raw, _quotes, verbatim, interpolated, plain) => {
+        const dollars = (raw ?? verbatim ?? interpolated ?? plain ?? '').split('$').length - 1;
         return dollars ? ` ${holes(literal, dollars)} ` : ' ';
     });
 }
@@ -129,7 +136,7 @@ function sourceLines(list, files) {
 /** Shared.Tests references no Dino project and links no Dino file, so a shared class naming a Dino type means its own type of that name. */
 const canCompile = (project, file) => !(project === PROJECTS.shared && file.startsWith('src/Dino/'));
 
-const identifiers = (code) =>new Set(code.match(/\b[A-Za-z_]\w*\b/g) ?? []);
+const identifiers = (code) => new Set(code.match(/\b[A-Za-z_]\w*\b/g) ?? []);
 
 /**
  * Every (b) violation: a class that names a file's type, or the file itself, and is not run by the file's groups.
@@ -163,6 +170,11 @@ function unscanned(list, classes) {
         .map(([name]) => name);
 }
 
+/** Every (d) violation: ship-targets.mjs refuses such a group in CI, so it must fail the pull request that writes it, not a later one that picks it. */
+const chainedGroups = (list) => Object.entries(list.groups)
+    .filter(([, g]) => g.command?.startsWith('dotnet test ') && CHAINS_COMMANDS.test(g.command))
+    .map(([group]) => `group ${group}: the command must be one \`dotnet test\`, with nothing chained after it (CI adds the build configuration at its end)`);
+
 export function areaProblems(list, files, read) {
     const classes = new Map(Object.values(PROJECTS).flatMap((p) => [...testClasses(files, read, p)]));
     const filters = Object.entries(list.groups).map(([group, g]) => [group, filterOf(g.command)]).filter(([, f]) => f);
@@ -176,7 +188,7 @@ export function areaProblems(list, files, read) {
     const missed = missedClasses(list, files, read, classes)
         .map((m) => `${m.name} names ${m.named} of ${m.file}, but its line (${m.groups.join(', ') || 'no tests'}) does not run that class`);
     const readers = unscanned(list, classes).map((name) => `${name} reads source files, but is not in ${SCANNER_GROUP}`);
-    return [...glued, ...stale, ...ungrouped, ...missed, ...readers];
+    return [...chainedGroups(list), ...glued, ...stale, ...ungrouped, ...missed, ...readers];
 }
 
 /** The class lists --write adds: each missed class goes to the first area group of the file's line that filters its project. */

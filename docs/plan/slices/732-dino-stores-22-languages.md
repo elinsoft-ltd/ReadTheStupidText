@@ -35,6 +35,8 @@ Hindi is on `main` (PR #2459) and in no `dino-v*` tag at planning (newest `dino-
 
 ## Work items
 
+Screenshots: the pictures that say 22 languages, the Hindi set among them, come from [Slice 736](736-dino-store-phone-captions-fit-in-every-language.md); they go to a store only on the owner's ask.
+
 - [ ] 1. Read all three stores live, read-only: public version, what is in review, the current listings (with the subscription listings). Play's pending review has no API: read the Publishing overview in the owner's Chrome.
 - [ ] 2. Check that the batched release with PR #2459 has run (`git tag --contains 8271df747`) and pick the newest tested build that contains Hindi. Check the texts of Slice 664 part H are on `main`.
 - [ ] 3. Google Play: prepare a new public version with that build, the listing texts in all 22 languages (7 new listings: it, pl, uk, ko, tr, ro, hi) and what's new. A commit sends every pending change to review: list them first. [Production](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)
