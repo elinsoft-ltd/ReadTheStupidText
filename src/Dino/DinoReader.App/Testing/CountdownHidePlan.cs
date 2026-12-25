@@ -29,6 +29,16 @@ internal static class CountdownHidePlan
 		return false;
 	}
 
+	/// <summary>
+	/// The <c>mode</c> word of <c>enter-grown-up</c> (Slice 444 B2): as <see cref="TryApply"/>, but nothing given changes nothing. A run that starts the app with one hook per launch needs the corner and the
+	/// hidden countdown from the same launch, because the flag ends with the process.
+	/// </summary>
+	internal static bool TryApplyOptional(string mode, out string error)
+	{
+		error = string.Empty;
+		return mode.Length == 0 || TryApply(mode, out error);
+	}
+
 	/// <summary>The chip's words: the empty string while hidden, else <paramref name="text"/> unchanged.</summary>
 	internal static string TextFor(string text) => Hidden ? string.Empty : text;
 }

@@ -1,107 +1,69 @@
 #!/usr/bin/env bash
-# Slice 444 (B2): finds the setOrientation name with which Maestro's takeScreenshot has exactly the wanted size on the unfolded iPhone Duo simulator. Opened, it stands in landscape
-# (LCD-1 is 2853 x 2007, run 51599403497) and the store wants 2007 x 2853; no picture is ever turned, cropped or resized, so the device has to be held the right way.
-# One short generated flow per name: the two setOrientation lines, launchApp, takeScreenshot. The first name with the wanted size wins; its two lines are what every store flow starts with.
-# The app is started as the cold-start step starts it (no clearState, no launch arguments, no test hook), and is stopped after a match, so the first store flow finds it as before.
+# Slice 444 (B2): turns the unfolded iPhone Duo simulator to PORTRAIT or LANDSCAPE_LEFT with one short Maestro flow, which only has setOrientation lines: simctl has no known command for a turn.
+# Nothing asks Maestro where the app is: on the unfolded phone its answer is wrong (run 51689865535). The simulator keeps the turn until it is booted again.
+# A Maestro that lost its driver gets one more try; the phone is not booted again for it.
 # macOS bash 3.2: no associative arrays, no mapfile, no `timeout` command.
 #
-# Usage: ios-sim-duo-orientation.sh <udid> <bundle id> <width> <height> <out folder>
-#   `xcrun` on PATH must be ios-sim-duo-xcrun.sh with DUO_DISPLAY set (simctl's screenshot needs the display's name).
-#   Writes <out folder>/orientation.yaml (the lines for the flows) on a match, and each trial's picture as duo-orientation-<name>.png somewhere under the out folder.
-# Exit code: 0 on a match, 1 when no name matches, 2 on a missing argument.
+# Usage: ios-sim-duo-orientation.sh <udid> <bundle id> <PORTRAIT|LANDSCAPE_LEFT> <out folder>
+#   ORIENTATION_BUDGET_SECONDS  the time of both tries together (default 1200): none starts with under 60 s left, and none runs longer than what is left
+#   Writes the flow and Maestro's output to <out folder>/<name>/.
+# Exit code: 0 when the flow passed, 1 when it did not, 2 on a wrong call.
 set -uo pipefail
 
-if [ "$#" -ne 5 ]; then
-  echo "::error::usage: ios-sim-duo-orientation.sh <udid> <bundle id> <width> <height> <out folder>"
+NAME="${3:-}"
+if [ "$#" -ne 4 ] || { [ "$NAME" != "PORTRAIT" ] && [ "$NAME" != "LANDSCAPE_LEFT" ]; }; then
+  echo "::error::usage: ios-sim-duo-orientation.sh <udid> <bundle id> <PORTRAIT|LANDSCAPE_LEFT> <out folder>"
   exit 2
 fi
 UDID="$1"
 BUNDLE_ID="$2"
-WANT="$3 x $4"
-OUT="$5"
-# The first trial may have to start Maestro's driver (up to 600 s when the warm-up failed).
-FIRST_LIMIT_SECONDS=720
-NEXT_LIMIT_SECONDS=300
-mkdir -p "$OUT"
-rm -f "$OUT/orientation.yaml"
+FOLDER="$4/$NAME"
+BUDGET="${ORIENTATION_BUDGET_SECONDS:-1200}"
+# Maestro's driver start alone may take 600 s (when the warm-up failed, or after a lost driver).
+DRIVER_LIMIT_SECONDS=720
 
-# Runs a command in its own process group with a time limit; exit code 124 on the limit (the same perl form as the workflow's duo_limited).
-limited() {
-  perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid, $pid; sleep 5; kill "KILL", -$pid, $pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
-}
+# limited (exit code 124 on the limit); Maestro gets 5 s to stop its driver.
+export LIMITED_GRACE_SECONDS=5
+. "$(cd "$(dirname "$0")" && pwd)/ios-sim-duo-common.sh"
 
-pixel_size() {
-  limited 10 sips -g pixelWidth -g pixelHeight "$1" 2>/dev/null < /dev/null | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print (w ? w : "?") " x " (h ? h : "?") }'
-}
-
-# The simulator keeps its rotation between flows, and the transition known to work is upright to sideways before the launch (ios-sim-store-shots.sh, run 45466463555):
-# another orientation comes first, so every flow makes the same turn as the trial did.
-orientation_lines() {
-  if [ "$1" = "PORTRAIT" ]; then echo "- setOrientation: LANDSCAPE_LEFT"; else echo "- setOrientation: PORTRAIT"; fi
-  echo "- setOrientation: $1"
-}
-
-write_trial() {
+# The turn known to work starts from another orientation (ios-sim-store-shots.sh, run 45466463555), so that one comes first.
+write_flow() {
   echo "appId: $BUNDLE_ID"
-  echo "name: iPhone Duo orientation trial $1"
+  echo "name: iPhone Duo orientation $NAME"
   echo "---"
-  orientation_lines "$1"
-  echo "- launchApp"
-  echo "- waitForAnimationToEnd:"
-  echo "    timeout: 5000"
-  echo "- takeScreenshot: duo-orientation-$1"
+  if [ "$NAME" = "PORTRAIT" ]; then echo "- setOrientation: LANDSCAPE_LEFT"; else echo "- setOrientation: PORTRAIT"; fi
+  echo "- setOrientation: $NAME"
 }
 
-# try_orientation <name> <seconds>: sets SIZE to the picture's size, or to why there is none.
-try_orientation() {
-  local folder="$OUT/$1" rc=0 png
-  rm -rf "$folder"
-  mkdir -p "$folder"
-  write_trial "$1" > "$folder/trial.yaml"
-  (cd "$folder" && limited "$2" maestro --device "$UDID" test --test-output-dir "$folder/maestro" "$folder/trial.yaml" < /dev/null) || rc=$?
+# One Maestro call; its output goes to maestro.txt and to the log.
+turn_once() {
+  local limit="$DRIVER_LIMIT_SECONDS" left=$((BUDGET - SECONDS)) rc=0
+  if [ "$left" -lt 60 ]; then
+    echo "no Maestro call: only $left s left of $BUDGET s" | tee "$FOLDER/maestro.txt"
+    return 124
+  fi
+  if [ "$left" -lt "$limit" ]; then limit="$left"; fi
+  # Not a pipe: a driver Maestro leaves behind would hold it open for ever.
+  limited "$limit" maestro --device "$UDID" test --test-output-dir "$FOLDER/maestro" "$FOLDER/turn.yaml" > "$FOLDER/maestro.txt" 2>&1 < /dev/null || rc=$?
+  quoted "$FOLDER/maestro.txt"
   # A run stopped at the limit leaves its driver behind.
-  if [ "$rc" = "124" ]; then pkill -f "xcodebuild.*$UDID" || true; fi
-  if [ "$rc" != "0" ]; then
-    SIZE="no picture (Maestro exit code $rc)"
-    return
-  fi
-  png="$(find "$folder" -name "duo-orientation-$1.png" | head -n 1)"
-  if [ -z "$png" ]; then SIZE="no picture (Maestro exit code 0)"; else SIZE="$(pixel_size "$png")"; fi
+  if [ "$rc" = "124" ]; then stop_driver "$UDID"; fi
+  return "$rc"
 }
 
-# The recording is simctl's, not Maestro's: its picture of the inner display says what size and way up the footage will be.
-report_recording_size() {
-  local size
-  if ! limited 15 xcrun simctl io "$UDID" screenshot "$OUT/recording-size.png" < /dev/null; then
-    echo "::warning::simctl took no picture of the display in $1; the recording's size is not known"
-    return
-  fi
-  size="$(pixel_size "$OUT/recording-size.png")"
-  echo "ORIENTATION $1: simctl's picture of the $DUO_DISPLAY display is $size, so the recording will be too"
-  if [ "$size" != "$WANT" ]; then
-    echo "::warning::in $1 Maestro's picture is $WANT but simctl's is $size: the recording will have that size, and the shots may be lying on their side; look at them"
-  fi
-}
-
-found=""
-sizes=""
-limit="$FIRST_LIMIT_SECONDS"
-for name in PORTRAIT LANDSCAPE_LEFT LANDSCAPE_RIGHT; do
-  try_orientation "$name" "$limit"
-  limit="$NEXT_LIMIT_SECONDS"
-  echo "ORIENTATION $name: $SIZE (want $WANT), after $SECONDS s"
-  sizes="$sizes${sizes:+; }$name $SIZE"
-  if [ "$SIZE" = "$WANT" ]; then
-    found="$name"
-    report_recording_size "$name"
-    break
-  fi
-done
-if [ -z "$found" ]; then
-  # The app stays as it is for the caller's diagnostics.
-  echo "::error::no orientation gives a Maestro screenshot of $WANT: $sizes"
+rm -rf "$FOLDER"
+mkdir -p "$FOLDER"
+write_flow > "$FOLDER/turn.yaml"
+rc=0
+turn_once || rc=$?
+if [ "$rc" != "0" ] && driver_was_lost "$FOLDER/maestro.txt"; then
+  echo "::warning::Maestro lost its driver (exit code $rc, after $SECONDS s): stopping what is left of it and trying once more"
+  stop_driver "$UDID"
+  rc=0
+  turn_once || rc=$?
+fi
+if [ "$rc" != "0" ]; then
+  echo "ORIENTATION $NAME: the flow failed (Maestro exit code $rc), after $SECONDS s"
   exit 1
 fi
-limited 15 xcrun simctl terminate "$UDID" "$BUNDLE_ID" > /dev/null 2>&1 < /dev/null || true
-orientation_lines "$found" > "$OUT/orientation.yaml"
-echo "ORIENTATION FOUND: $found"
+echo "ORIENTATION $NAME: turned, after $SECONDS s"

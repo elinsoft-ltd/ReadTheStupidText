@@ -120,3 +120,49 @@ public static class StoreDownloadRun
         return DownloadOutcome.Done;
     }
 }
+
+/// <summary>
+/// Slice 739 A2: lets a download's 0..1 progress through only when the whole percentage changes (the same integer arithmetic as <c>StoreRow.ProgressText</c>), so at most 101 reports leave one download
+/// however many small reads it makes. One gate per download, put in front of the reporter that posts to the main thread: the post itself is part of the cost.
+/// </summary>
+public sealed class PercentGate(IProgress<double> inner) : IProgress<double>
+{
+    private const int PercentScale = 100;
+
+    private readonly object _lock = new();
+    private int _lastPercent = -1;
+
+    /// <summary>The whole percent a 0..1 fraction shows as (clamped, truncated, as the row's text does).</summary>
+    public static int PercentOf(double fraction) => (int)(Math.Clamp(fraction, 0, 1) * PercentScale);
+
+    public void Report(double value)
+    {
+        int percent = PercentOf(value);
+        lock (_lock)
+        {
+            if (percent == _lastPercent)
+            {
+                return;
+            }
+
+            _lastPercent = percent;
+        }
+
+        inner.Report(value);
+    }
+}
+
+/// <summary>Slice 739 A3: which of a store row's property changes are only a progress step (ring, percentage, its spoken description) and so need no full redraw of the book page or the card.</summary>
+public static class StoreRowChange
+{
+    public const string Progress = "Progress";
+    public const string ProgressText = "ProgressText";
+    public const string ProgressHint = "ProgressHint";
+    public const string CardDescription = "CardDescription";
+
+    /// <summary>True for the four names a progress step raises; any other name (state, cover, error, waiting, cancelling, edge) is a full redraw.</summary>
+    public static bool IsProgressOnly(string? propertyName) => propertyName is Progress or ProgressText or ProgressHint or CardDescription;
+
+    /// <summary>The card redraws fully unless it is already showing the progress label of a row that is still downloading, in which case only the label's text changes.</summary>
+    public static bool CardNeedsFullRedraw(bool rowDownloading, bool progressLabelShown) => !(rowDownloading && progressLabelShown);
+}

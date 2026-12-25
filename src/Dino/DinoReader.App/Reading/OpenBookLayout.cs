@@ -251,8 +251,8 @@ public partial class ReadingPage
 			next = Surface.FirstSentenceOnPage(page);
 		}
 
-		int marked = _session.CurrentSentence;
-		int lastMarked = _session.RecordedRangeOf(marked) is { } range ? range.Last : marked;
+		int current = _session.CurrentSentence;
+		(int marked, int lastMarked) = SentenceMarks.BeingRead(current, _session.RecordedRangeOf(current));
 		BookWords.SetPage(FoldLayout.SentencesOfPage(first, next, content.Sentences.Count), marked, lastMarked);
 	}
 }

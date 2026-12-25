@@ -52,6 +52,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The other flows that use `install-audio-pack` were not run.
 - [cloud] `update-blocked-by-sound-reader` had no iOS run.
 
+### Slice 739: Dino: book downloads are not held back by the store page (part A) ([slice](slices/739-dino-faster-book-downloads-that-resume.md))
+- [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch.
+- [session] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped before any store download ("no book in All books has both a free preview and cards in its 'If you like this one' row"), so the book page's download, ring and Buy are not verified on Windows; not run on origin/main. Evidence: `reviews/s739a-dino-store`.
+- [session] Part A on iPhone and iPad: not verified. `ios-store-server-errors` (run 51806514614) FAILED before any download: the first-run page did not show to the test tool within its 5-minute wait (the simulator was slow; the screen dump later shows that page); cause not known.
+
 ### Slice 731: Dino: a sideways swipe on the caption card does not turn the page ([slice](slices/731-dino-swipe-on-caption-card-turns-page.md))
 - [owner] iPhone (physical): a level swipe and a slanted swipe on the caption card each turn one page (one turn per swipe), an up or down drag scrolls a card that has more text, a sentence tap reads; try 60-90 pt drags on the picture and on the card (the simulator run of 2026-12-25 covered the swipes, not the tap, a scrolling card or the drag length).
 - [session] iOS simulator: the `[Reading] text-card swipe` log lines, `text-card swipe holds the scroll` among them, were not obtained in run 51804350929.
