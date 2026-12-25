@@ -189,7 +189,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.999'  # Slice 733 C2 probe: forced first-try failure, reverted before merge
+          dotnet-version: '11.0.100'
 
       - name: Wait before setup-dotnet try 2
         if: ${{ steps.dn1.outcome == 'failure' }}
@@ -261,7 +261,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-java@v6
         with:
-          distribution: forced-failure  # Slice 733 C2 probe, all three tries: shows the image's own Java 21 fallback
+          distribution: microsoft
           java-version: '21'
 
       - name: Wait before setup-java try 2
@@ -279,7 +279,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-java@v6
         with:
-          distribution: forced-failure
+          distribution: microsoft
           java-version: '21'
 
       - name: Wait before setup-java try 3
@@ -297,7 +297,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/setup-java@v6
         with:
-          distribution: forced-failure
+          distribution: microsoft
           java-version: '21'
 
       - name: setup-java fallback or fail
