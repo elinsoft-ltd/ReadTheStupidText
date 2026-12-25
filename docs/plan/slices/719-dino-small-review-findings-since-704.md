@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned: unparked 2026-12-25 (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49): 77 of 130 lines ticked; of the 53 open, 47 follow Slice 704 and the 6 Korean book lines can be rendered now (their "Waits for Gemini credits" notes below are out of date). The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.*
+*In progress: unparked 2026-12-25 (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49) with 77 of 130 lines ticked; the 6 Korean book lines are done too (2026-12-25, PR #2532), so the other 47 follow Slice 704. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.*
 
 **Untried:** none
 
@@ -92,18 +92,18 @@
   - Closed: that pair has the same shape as an adverb, so accepting it would make adverbs into characters; `An_adverb_whose_other_form_is_in_the_story_is_no_character` pins today's rule.
 - [x] src/Dino/DinoReader.Core/KoreanNames.cs:21 other 이 adverbs whose adjective takes 은 (굳이 with 굳은) still pass both particle groups (reviews/664d-medium3.md #2)
   - Closed: stays until the next change that raises `ReaderSchema.Version` (see *Next ReaderSchema bump*).
-- [ ] content/dino/goldilocks/translations/ko.json:84 Baby Bear talks like an adult; line 82 mixes speech levels (reviews/664d-content.md #3)
-  - Waits for Gemini credits: text edit saved, clips not rendered (see *Korean clips*).
-- [ ] content/dino/x-marks-the-treasure/audio/ko/manifest.json:1092 the spoken ending inserts a sentence-like title bare; also destination-seagull-island (reviews/664d-content.md #4)
-  - Waits for Gemini credits: cast edit saved for both books, clips not rendered.
-- [ ] content/dino/little-red-hen/translations/ko.json:53 "Dog washed" has no object, so it reads as washing himself (reviews/664d-content.md #5)
-  - Waits for Gemini credits: text edit saved, clip not rendered.
-- [ ] content/dino/red-riding-hood/translations/ko.json:64 the Wolf switches to polite speech mid-scene (reviews/664d-content.md #6)
-  - Waits for Gemini credits: text edit saved, clips not rendered.
-- [ ] content/dino/three-little-pigs/audio/ko/manifest.json:657 the sneeze clip is 9.9 s with about ten sound bursts, unconfirmed by ear (reviews/664d-content.md #7)
-  - Waits for Gemini credits: needs a new render; the old clip is in place.
-- [ ] content/dino/good-enough/audio/ko/manifest.json:387 the "어어!" clip is 0.28 s and may be cut off, unconfirmed by ear (reviews/664d-content.md #8)
-  - Waits for Gemini credits: needs a new render; the old clip is in place.
+- [x] content/dino/goldilocks/translations/ko.json:84 Baby Bear talks like an adult; line 82 mixes speech levels (reviews/664d-content.md #3)
+  - Fixed: lines 82 and 84 of `translations/ko.json` changed and 2 clips rendered (2.65 s, 1.90 s). Line 82 differs from the review's proposal: the verb stays polite and the address to the bears is now polite, because Goldilocks is polite to them in every other line.
+- [x] content/dino/x-marks-the-treasure/audio/ko/manifest.json:1092 the spoken ending inserts a sentence-like title bare; also destination-seagull-island (reviews/664d-content.md #4)
+  - Fixed: `spoken` forms for the Korean ending and nowStory lines in `audio-cast.json` of both books; 4 clips rendered (6.22 s, 4.84 s; 4.78 s, 4.50 s).
+- [x] content/dino/little-red-hen/translations/ko.json:53 "Dog washed" has no object, so it reads as washing himself (reviews/664d-content.md #5)
+  - Fixed: line 53 now says the dog washes the dishes; 1 clip rendered (9.38 s).
+- [x] content/dino/red-riding-hood/translations/ko.json:64 the Wolf switches to polite speech mid-scene (reviews/664d-content.md #6)
+  - Fixed: lines 64-65 are now casual; 2 clips rendered (2.62 s, 2.09 s).
+- [x] content/dino/three-little-pigs/audio/ko/manifest.json:657 the sneeze clip is 9.9 s with about ten sound bursts, unconfirmed by ear (reviews/664d-content.md #7)
+  - Fixed: new sneeze clip, 3.23 s (accept was 3 to 6 s), made with a Korean-only `say` "에취에취에취!" in `audio-cast.json` after three plain or comma renders came out 7.5-7.9 s. A Gemini transcription of the new clip hears three sneezes and no extra words (a trailing groan on the last one). Not listened to by a person.
+- [x] content/dino/good-enough/audio/ko/manifest.json:387 the "어어!" clip is 0.28 s and may be cut off, unconfirmed by ear (reviews/664d-content.md #8)
+  - Fixed: new cry clip, 0.85 s (accept 0.4 to 1.5 s); a transcription hears two short exclamations "어? 어?". Its first 10 ms is within the normal range of the book's other Korean clips. Not listened to by a person.
 
 ### Slice 686: Night 2026-12-18-0330 follow-ups
 - [ ] .maestro/dino/subscription-renew.yaml:1 split flow unrun at review time; ran on the S21 afterwards, iOS simulator not run (reviews/686-medium.md #1)
@@ -303,8 +303,10 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs`. Its 9 lines were fixed there in ClaudeSkills Slice 586 (PR #963, merged), and the copy here was refreshed from ClaudeSkills `origin/main` on 2026-12-25.
 
 #### Korean clips
-- The text and cast edits for five books are saved, not published: `D:\ReadTheStupidText-worktrees\korean-clips-719\` (`text-and-cast.patch`, against `content.lock` commit a4d5588, and `README.md` with the finish steps). Keep that folder.
-- 0 of 11 clips are rendered: the Gemini API answered HTTP 402 "Your prepayment credits are depleted".
+- All 11 clips were rendered and pushed to the private store on 2026-12-25; `content.lock` names private commit 8132c96bf05503e5a740fd762aa66baebdcd7ae7 (dino-content PR #19).
+- Book versions: goldilocks 18, little-red-hen 17, red-riding-hood 17, x-marks-the-treasure 15, destination-seagull-island 7, three-little-pigs 37, good-enough 27.
+- `check-audio` passes on all 154 manifests, and the BookBuilder check passes on the seven books.
+- The folder `D:\ReadTheStupidText-worktrees\korean-clips-719\` is no longer needed once this is merged.
 
 #### Next ReaderSchema bump
 - `KoreanRules.cs`: add 아직 to `NonNameWords` (its last string becomes `"같, 많, 깊, 높, 아직"`).
@@ -326,12 +328,16 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
 - [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
 - [owner] ~~Top up Gemini credits~~ Done 2026-12-25: owner, "gemini credits is fixed"; AI Studio, read the same day, no longer shows "No credits".
-- [session] The finish steps in korean-clips-719/README.md (11 Korean clips).
+- [session] ~~The finish steps in korean-clips-719/README.md (11 Korean clips).~~ Done 2026-12-25: all 11 clips rendered and pushed to the private store.
 
 #### For CLAUDE.md (lifted 2026-12-25)
 - (`src/Dino/DinoReader.Core/CLAUDE.md`) The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests. (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
 
+#### Left small by the Korean clips review
+- Skipped #1 (`reviews/s719k-content-high.md`): happy-birthday-seagull and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare (no quoting); they need the same `spoken` forms and 4 new clips. Small, older than this change, listed here and not fixed.
+
 ## Review
+- `D:\ReadTheStupidText-worktrees\reviews\s719k-content-high.md` (Korean clips, content diff and public side): 0 important, 2 small (#2 is the index pass line in `unverified.md`).
 - `D:\ReadTheStupidText-worktrees\reviews\s719-high.md` (review 1): 1 important, fixed; 6 small, not fixed.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-medium.md` (review 2, of the fix): 0 important, 1 small, fixed by giving Slice 719's own findings their own heading.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check.md` (check pass over the two merges of main): 0 important, 0 small; both hand-resolved files kept both sides.
