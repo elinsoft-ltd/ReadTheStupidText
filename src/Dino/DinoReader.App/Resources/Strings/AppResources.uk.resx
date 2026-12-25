@@ -206,7 +206,7 @@
   <data name="Gate_Continue" xml:space="preserve"><value>До запитання</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>Скільки буде</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Стерти</value></data>
-  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "Gate_..." hints below name the mouse or keyboard; the "Key_..." strings name the keys. -->
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Мишею або тримай натиснутим пробіл.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Введи її, а потім натисни Enter</value></data>
   <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Введи її, а потім натисни Enter, або клацни на відповіді</value></data>

@@ -6,7 +6,7 @@ namespace DinoReader.Core;
 /// (<see cref="Sleepy"/>), the words that make any character small ("little", "baby": <see cref="Diminutives"/>) and the size
 /// adjectives that make any character big and outrank the age words ("big", "giant": <see cref="BigSize"/>, a subset of the Big words).
 /// A multi-word entry ("پدر بزرگ") matches the words in a row. In Chinese and Japanese (no spaces) an entry matches the whole name, or ends it
-/// when it is written in Han characters, never a part in the middle (see <see cref="FlavourGuess"/>).
+/// when it is written in Han characters, never a part in the middle.
 /// Lower-case, compared case-insensitively. Every language's rules carry their own list (<see cref="LanguageRules.Flavours"/>).
 /// </summary>
 public sealed record FlavourWords(

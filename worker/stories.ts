@@ -95,7 +95,7 @@ const MAX_LANGUAGE_LENGTH = 12;
 const MAX_CREDITS_LENGTH = 200;
 const MAX_AUTHOR_LENGTH = 100;
 const MAX_AGE = 18;
-/** Slice 717 A3: the one limit on languages per map (titles, credits, blurbs and audio). The app's own limit (StoreCatalog.MaxTitleLanguages) is still 40 until Slice 717 part B raises it to 50. */
+/** Slice 717 A3: the one limit on languages per map (titles, credits, blurbs and audio). The app keeps as many (StoreCatalog.MaxTitleLanguages and MaxAudioLanguages); SmallFindings719RulesTests fails when one of the three changes alone. */
 export const MAX_LANGUAGES_PER_MAP = 50;
 /** Slice 717 A1: the languages every app up to 1.149.8 supports; they are listed first, because those apps read only the first 20 entries of a map. */
 export const OLDER_APP_LANGUAGES = ["en", "ar", "da", "de", "es", "fa", "fi", "fr", "it", "ja", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"] as const;
