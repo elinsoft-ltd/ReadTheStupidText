@@ -1,7 +1,7 @@
 ### Slice 734 — GitHub checks run only when the change can affect what they check
 **Product:** Shared
 
-*In progress (planned 2026-12-24, owner ask): part B merged as PR #2507 (70cac686f, 2026-12-25), with its small review findings recorded in PR #2515; parts A and C left (C's wait for B is met). No outside waits.*
+*In progress (planned 2026-12-24, owner ask): part B merged as PR #2507 (70cac686f, 2026-12-25), with its small review findings recorded in PR #2515; part A merged as PR #2519 (462e48073); part C built 2026-12-25, not merged, its live runs not yet verified. No outside waits.*
 
 **The rule (owner, 2026-12-24):** "it should be relevant to the fact that their change can affect 1 or another and the concequences of that break. for example the script has nothing to do with the platforms we run on, so it shouldn have been there."
 
@@ -140,12 +140,22 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 - [x] **C4.** The rule goes into `.github/CLAUDE.md`: a new check, or a new entry on a list, says what in that file can change the result.
   **Done.** A bullet after the part B one.
 
+Found by part C's first CI run (2026-12-25): `tools/test-test-targets.ps1` fails on origin/main since part A (#2519): it still expects the Dino Windows build for an Android-only purchases file, and `tools-selftests` did not start on part A because `ship-targets.mjs` is on no list that runs it.
+
+*From review (part C):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s734c-high.md` findings 2/2 "GitHub runs the check; the PC run picks nothing for it"
+- 0 important; "none found that can change a result" (the entries taken off the lists).
+- Skipped #1 (`reviews/s734c-high.md`): "GitHub runs the check; the PC run picks nothing for it" - small, listed and not fixed; only important findings are fixed.
+- Skipped #2 (`reviews/s734c-high.md`): "Honest, but the tick means unit-tested only" - small, listed and not fixed; only important findings are fixed.
+
 **Verification.** The script tests; the runs of B4 and the same three pushes for part C, with run ids here; the first release after part A builds only the apps that changed. A *Watch* line in `plan.md` after the last merge: count again after two weeks with the two rows of the table above.
 
 #### Small review findings (not fixed)
 
 - 5 lines, moved to docs/plan/small-findings.md.
 - `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
+- `.claude/test-map.json:161` `site-checks.yml` lists `alexa/skill-package/**` and `tests/contracts/store/**`, which Worker tests read, but the test list never sends them to `worker-node`, so the PC run picks nothing for them (GitHub does run it) (reviews/s734c-high.md #1)
+- `docs/plan/slices/734-checks-run-only-when-affected.md:139` C3 is ticked on unit tests only; the live pushes are under *Not yet verified* (reviews/s734c-high.md #2)
 
 #### Not yet verified
 
