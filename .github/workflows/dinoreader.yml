@@ -83,6 +83,15 @@ jobs:
         with:
           fetch-depth: 0 # test-map.mjs runs `git merge-base HEAD origin/main`, which needs the full history
 
+      - name: Probe merge-tree (temporary, Slice 742 item 1)
+        shell: bash
+        run: |
+          echo "::notice::git-version=$(git --version)"
+          set +e
+          out=$(git merge-tree --write-tree --name-only --no-messages -z 9e2fe78df^1 9e2fe78df^2 | tr '\0' ' ')
+          echo "::notice::merge-tree-exit=${PIPESTATUS[0]}"
+          echo "::notice::merge-tree-result=$out"
+
       # Slice 734 part C: the files changed since `test` and `test-windows` last passed on this pull request (changed-since-pass.mjs), not the whole pull request, are what the list is asked about.
       # Everything (`*`: no earlier pass, a failed newest run, a force-push, any doubt, or the list / this workflow / the picker changed since) asks about the whole pull request as before.
       # A `pick` that fails (a file the list does not know) leaves this job red and the jobs below run everything. `test` and `test-windows` are decided together, so `suite` is never half skipped.
