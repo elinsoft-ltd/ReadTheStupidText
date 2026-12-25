@@ -17,7 +17,7 @@
 
 **Plan-cleanup check 2026-12-21 (verdict: keep open):** read live: ClaudeSkills PRs #768, #833, #836, #837, #844 are all MERGED (`gh pr view`); `git grep stale-processes origin/main` in `run-all-waves.ps1` and `run-wave/SKILL.md` finds nothing, so item 43's wiring is still undone; `git tag -l` newest Dino tag is `dino-v1.149.2` and `release-dino` ran on b41d3e09d at 2026-12-21 13:04Z, but no tool read the deployed Worker's commit, so item 14's two `[cloud]` lines in `unverified.md` (lines 156, 160) stay; stray scratch files `s654-t1.txt`, `s654-t2.txt`, `s654-before.txt`, `s654-4-before.txt`, `s654-4-t.txt`, `s654-2-tmp.txt`, `lt-node.log`, `mpart-t.txt`, `pr-body-ff.md`, `s32-o.txt` still exist in `D:\ClaudeSkills-worktrees`. Item 10 is an outside wait (a usage-limit hit) and moved out as a Watch line (index block); it no longer holds this slice. Real own work left: items 5, 8 (wave-gate default, needs owner decision), 15, 20 (not reproduced), 25, 27, 28, 34, 36, 39, 43 (wiring), 45-47, 49, 50, 53.
 
-**Touches:** `D:\ClaudeSkills` (`skills/run-wave/side-request-guard.mjs`, `brief-templates.md`, `merge-gate.mjs`, `agents/security-review.md`, `agents/fix-review-findings.md`, `agents/ship-branch.md`, `skills/feedback-loop/store-publish-guard.mjs`, `skills/run-wave/batch-release.mjs`, `board.mjs`), `docs/plan/slices/*.md`, `docs/plan/unverified.md`, `tests/Dino/DinoReader.Tests/`.
+**Touches:** `D:\ClaudeSkills` (`skills/run-wave/side-request-guard.mjs`, `brief-templates.md`, `merge-gate.mjs`, `agents/security-review.md`, `agents/fix-review-findings.md`, `agents/ship-branch.md`, `skills/feedback-loop/store-publish-guard.mjs`, `skills/run-wave/batch-release.mjs`, `board.mjs`, `skills/store-guard/store-publish-guard.mjs`, `skills/store-guard/store-publish-guard-654.test.mjs`, `skills/run-all-waves/session-watchers.ps1`, `skills/run-all-waves/session-watchers.test.mjs`, `skills/run-all-waves/run-all-waves.ps1`, `skills/run-wave/folder-holders.ps1`, `skills/run-wave/wave-step.mjs`, `skills/run-wave/merge-close.md`), `docs/plan/slices/*.md`, `docs/plan/unverified.md`, `tests/Dino/DinoReader.Tests/`.
 
 Found by the feedback loop of night 2026-12-15-0131 (note: `docs/plan/notes/2026-12-15-0131-feedback-loop.md`), read from the digest of 36 sessions. Phase: not implementation, so every item is planned. Tooling items are ClaudeSkills work (branch, PR, merge, then `install.ps1`); entry numbers are the auditors' digest entries, kept in the note.
 
@@ -92,6 +92,19 @@ Found by the feedback loop of night 2026-12-15-0131 (note: `docs/plan/notes/2026
 resume: 2026-12-24 still open: 5 (add the two regression tests with the real scripts; the guard is merged and installed since 2026-12-25, ClaudeSkills #965, so this can be built now), 43 (cleanup at the end of an interactive run-wave, for an unnamed process holding a worktree, and for sessions whose driver was killed first), 50 (the Read-tool block for denied logs, a `home/settings.json` hook change that only the owner can ask for).
 
 Verify: each item names its check; a tooling item is done when the test or live read it names passes.
+
+## Part 9 (items 5 and 43)
+
+**Item 5.** `--explain` on the real files (2026-12-25): `store-products-local.mjs` is read by name (every top-level part is safe). `store-products.mjs` is read in full because of seven harmless top-level constants: `MS_KIND_BY_STATUS = new Map([...])` (line 132), `approvedPurchaseAnswers = new WeakMap()` (667), `SUBSCRIPTION_PRODUCT_ID` (a template literal of a constant, 1197), `SUBSCRIPTION_PLANS = [...]` (1206), `LISTING_HEADER` (a regex literal, 1741), `SUBSCRIPTION_KIND = {...}` (1807) and `GROUP_KIND = {...}` (1821).
+
+- The guard reads such a constant as safe on import only when it does nothing but build a literal, a `Map`, a `Set` or a `WeakMap`. A call, a function run at import, a tagged template or a getter keeps today's strict answer.
+- Regression tests use the two real scripts, unchanged. A GET-only script importing `store-products.mjs` passes, and so does `store-products-local.mjs --check-prices`. With no owner ask, `--apply` or `--submit`, and a script calling an imported write function, are still denied. The 647a `tmp/a1-read.mjs` is in no session transcript, so its test is a recreation and says so.
+
+**Item 43.** One proof of ownership everywhere: `CLAUDE_CODE_SESSION_ID` in the process environment, with the pid's creation time read again before the stop. Anything unproved is named or left alone, never stopped.
+
+- *End of an interactive run-wave:* one command stops the `tail -f` and `gh ... watch` processes that carry the calling session's own id. It takes the id from its own environment only, and may run while that session is alive. `merge-close.md` section 7 names it.
+- *Sessions whose driver was killed:* when a driver starts, it does the same for the sessions recorded in the `status.json` of the same repo's earlier night folders, only when no claude process carries that id. An id no driver recorded is never swept: an interactive session's id is not on its command line, so it would look dead. A failed sweep is logged and never stops the driver.
+- *Unnamed process holding a worktree:* `after-merge` names each holder by pid, name and reason, and says whether its environment proves it the caller's own. It stops only a proved one, never the caller's own process or one above it.
 
 ## Review
 
