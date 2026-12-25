@@ -164,10 +164,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 				return;
 			}
 
-			StoryLanguages.SetPick(picked);
+			StoryLanguages.SetPick(picked); // raises PickChanged: OnStoryPickChanged redraws the button and asks for the shelf check once
 			_services.GetRequiredService<UsageCounter>().RecordGeneral(UsageEventName.StoryLanguageSwitched, picked);
-			ApplyLanguageButton();
-			_ = BackgroundWork.Run(FallbackArea.Library, RequestShelfCheckAsync, FallbackReason.ShelfRebuildOther);
 		});
 	}
 
