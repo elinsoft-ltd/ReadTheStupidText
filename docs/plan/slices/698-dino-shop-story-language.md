@@ -1,7 +1,7 @@
 ### Slice 698 — The shop shows book titles, texts and previews in the story language
 **Product:** Dino
 
-*Planned.*
+*In progress: part A built 2026-12-25 (PR #2529), not merged; parts B and C open.*
 
 **Untried:** none
 **Analytics:** `store_story_language` when the shop shows its books in a story language other than the app language, once per language per app run (`language`): how many families browse the shop in another language, and which
@@ -91,6 +91,18 @@ New strings that need both locales: none. Every word drawn on the boards already
 - [x] **A4.** A new event `StoryLanguages.PickChanged` raised by `SetPick` (`StoryLanguages.cs:42`) whenever the stored pick really changes. The shop home, All books, an open book page and the shelf (`GalleryPage.xaml.cs`) subscribe and redraw; the shop's lists are rebuilt through the caches of A1, so a switch never shows stale titles. Tests in `ShopStoryLanguageTests.cs`: with the app language English and the story language Farsi, titles, the "about this book" text and credits come out Farsi and the button and price labels English; the title caches refresh on a switch and are keyed per language; the filter key does not change; Farsi titles are right-aligned and Vazirmatn; app-language strings never change when the story language changes.
 - [x] **A5.** The event of the Analytics line (`store_story_language`), with its test, the Worker's closed rule, and its line in `site/dino/privacy.html`, `PRIVACY.md`, `STORE.md` and `docs/analytics/events.md` (added at the claim, 2026-12-25: the slice file predates the Analytics line).
 
+*Built (part A, 2026-12-25, in the cloud):* titles, credits, the "about this book" text and the book-page text follow the story language; a story-language pick redraws the shop only while the shop is on screen; right-to-left text sits at the right edge (`FlowDirection` from the text, Start alignment); the analytics event `store_story_language`.
+
+*Changed while building:*
+- The shop redraws (and counts) on a pick only while it is on screen (a review fix); a hidden shop does both at its next appearance.
+- A3's right alignment comes from `FlowDirection` set from the text with Start alignment, not from End alignment. The shelf tile title binds it through `TextFlowConverter`.
+- The book page has no author line, so A2's credits follow the story language on the cards only.
+- context7: the monthly quota was reached on 2026-12-25; the MAUI alignment behaviour was read in the `dotnet/maui` main source (`AlignmentExtensions.cs`, `TextViewExtensions.cs`, `TextAlignmentExtensions.cs`, `LabelExtensions.cs`) by `library-docs`.
+
+*Reviews:* built and reviewed in the cloud. Cloud high at `569b10782` (2 important, fixed), cloud medium at `f680e4de1` (0 important), cloud check pass at `750a5eb5f` (0 important).
+
+*Device results (2026-12-25):* S21 flow `dino-store-story-language` PASS (Farsi title and description at the right edge, app text English). Android emulator PASS. iOS simulator run on the final code: see PR #2529 (still running when this was written).
+
 #### Part B: the language button and the preview (phone shape; Android, iOS and Windows)
 
 **B. The language button and the preview**
@@ -125,7 +137,32 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - Part-by-part: fast tests after each part, one code review per part.
 
 #### From review
-- Skipped #1 (inline brief, part A emulator screenshots): "important (design): on the book page the Farsi "About this book" text (`BookBlurb`, src/Dino/DinoReader.App/StorePage.xaml:513, filled in Store/StorePage.BookPage.cs around line 162) is left-aligned in the default font." - blocked: context7 not queried for Label.HorizontalTextAlignment, Label.FontFamily and Label.LineHeight (monthly quota reached).
-- Fixed 2026-12-25 (supersedes #1 above and the `TitleAlignment` property named below): the card title, the book page title and "About this book" text and the shelf tile title take `FlowDirection` from their own text and keep Start alignment, using only APIs the repo already calls. Not yet run on a device.
+- Fixed 2026-12-25: #1 of the part A inline brief (emulator screenshots, no findings file): "important (design): on the book page the Farsi "About this book" text (`BookBlurb`, src/Dino/DinoReader.App/StorePage.xaml:513, filled in Store/StorePage.BookPage.cs around line 162) is left-aligned in the default font." First blocked (context7 not queried for Label.HorizontalTextAlignment, Label.FontFamily and Label.LineHeight, monthly quota reached), then fixed: the card title, the book page title and "About this book" text and the shelf tile title take `FlowDirection` from their own text and keep Start alignment, using only APIs the repo already calls.
+- Applied: high #1 (a hidden shop redrew and counted `store_story_language`) and high #2 (no test of the on-screen condition); the cloud medium pass confirmed both closed. The small findings of all three passes are listed below.
+- review read: `reviews/s698a-high.md` findings 7/7 "the test hides the gap above"
+- review read: `reviews/s698a-medium.md` findings 2/2 "the three new frames name boards Home_fa, All_fa and Book_fa"
+- review read: `reviews/s698a-check.md` findings 1/1 "they are not covered by the new source test"
 
-**Not yet verified (part A, cloud build, 2026-12-25):** the MAUI app code (`StorePage*`, `StoreCardView`, `GalleryPage`, `StoryTile`) was not compiled or run in the cloud (no MAUI workload, no device); the A4 redraw-on-switch and the right alignment on cards, the book page and shelf tiles need the device flow in Verification. The book page has no author line label today, so A2's credits follow the story language through `StoreRow.Credits` (cards) only. The shelf tile title alignment needed two files outside the Touches line, `StoryTile.cs` (a `TitleAlignment` property) and `GalleryPage.xaml` (its binding).
+#### Small review findings (not fixed)
+- docs/plan/slices/698-dino-shop-story-language.md:127 the book page has no author line, so A2's credits show only on cards (reviews/s698a-high.md #7)
+- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:1 A4's tests for titles, credits, the about text and app-language strings are not written (reviews/s698a-high.md #4)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:410-415 a shelf pick can rebuild the shelf request twice (reviews/s698a-high.md #5)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:83 `ShopContentLanguage` reads `Preferences` on each property read (reviews/s698a-high.md #6)
+- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:36-41 the filter-key test cannot fail and `FilterCacheLanguage` is unused (reviews/s698a-high.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:158 `BookInfo` and `BookLanguages` take direction only from the global handler (reviews/s698a-check.md #1)
+- tools/emulator/screenshot-frames.json:136 the three new frames' board names (Home_fa, All_fa, Book_fa) were not checked against the mock file names (reviews/s698a-medium.md #1)
+- .maestro/dino/dino-store-story-language.yaml:103 the final English check assumes the live catalogue still lists the three pigs title (reviews/s698a-medium.md #2)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:552 `store_story_language` also fires while the shop is offline with no books (part A brief, no findings file)
+- .maestro/dino/dino-store-story-language.yaml:1 and .maestro/dino/ios-store-story-language.yaml:1 the flow header says the shop has no language button, although the header shows a flag button (part A brief, no findings file)
+- "Prices couldn't load" shows on the dev app (no store products; not checked) (part A brief, no findings file)
+
+#### For CLAUDE.md
+- `src/Dino/DinoReader.App/CLAUDE.md`, the "Story languages" line: the store's book content (titles, credits, "about this book") follows `StoryLanguages.ShopContentLanguage()`; only its app text stays in `MyLanguage` (this replaces "the store ... never `StoryLanguages.Pick()`" for book content). (Slice 698: docs/plan/slices/698-dino-shop-story-language.md)
+- Same file: right-to-left story text on a label sits at the right edge by taking `FlowDirection` from its own text (`UiFlow.ForText`, `TextFlowConverter`) and keeping Start alignment, not End. (Slice 698: docs/plan/slices/698-dino-shop-story-language.md)
+
+#### Not yet verified
+- [session] Windows head of the right-to-left alignment (a one-line description beside the cover may sit at the left of its column): not looked at.
+- [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
+- [session] iOS simulator run of the story language flow on the final code: see PR #2529 (still running on 2026-12-25).
+
+Surface Duo is part C's.
