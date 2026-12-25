@@ -102,7 +102,7 @@ New strings that need both locales: none. Every word drawn on the boards already
 
 *Reviews:* built and reviewed in the cloud. Cloud high at `569b10782` (2 important, fixed), cloud medium at `f680e4de1` (0 important), cloud check pass at `750a5eb5f` (0 important).
 
-*Device results (2026-12-25):* S21 flow `dino-store-story-language` PASS (Farsi title and description at the right edge, app text English). Android emulator PASS. iOS simulator run on the final code: see PR #2529 (still running when this was written).
+*Device results (2026-12-25):* S21 flow `dino-store-story-language` PASS (Farsi title and description at the right edge, app text English). Android emulator PASS. iOS simulator run on the final code: PASS (run 51782335957). 698a2: Android emulator `dino-store-story-language` PASS, the Farsi author line under the title on the book page; cloud medium review at `55781002b` (0 important).
 
 #### Part B: the language button and the preview (phone shape; Android, iOS and Windows)
 
@@ -143,13 +143,16 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - review read: `reviews/s698a-high.md` findings 7/7 "the test hides the gap above"
 - review read: `reviews/s698a-medium.md` findings 2/2 "the three new frames name boards Home_fa, All_fa and Book_fa"
 - review read: `reviews/s698a-check.md` findings 1/1 "they are not covered by the new source test"
+- review read: `reviews/s698a2-medium.md` findings 3/3 "card and page can disagree"
 
 #### Small review findings (not fixed)
 - src/Dino/DinoReader.App/StorePage.xaml.cs:83 `ShopContentLanguage` reads `Preferences` on each property read (reviews/s698a-high.md #6)
 - src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:158 `BookInfo` and `BookLanguages` take direction only from the global handler (reviews/s698a-check.md #1)
 - tools/emulator/screenshot-frames.json:136 the three new frames' board names (Home_fa, All_fa, Book_fa) were not checked against the mock file names (reviews/s698a-medium.md #1)
 - .maestro/dino/dino-store-story-language.yaml:103 the final English check assumes the live catalogue still lists the three pigs title (reviews/s698a-medium.md #2)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:552 `store_story_language` also fires while the shop is offline with no books (part A brief, no findings file)
+- src/Dino/DinoReader.App/Store/StorePage.Shape.cs:144 the author line keeps 13.5 on every size class, while the lines under it are resized (reviews/s698a2-medium.md #1)
+- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:34 `ShopStoryLanguage.TextOf` is used by tests only, so the Farsi title, credits and about tests do not run the code the app reads them with, and "button and price labels stay English" is checked by source lines only (reviews/s698a2-medium.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:170 the book page author line hides when the story language has no credits, while the card falls back to the book's own language (reviews/s698a2-medium.md #3)
 - .maestro/dino/dino-store-story-language.yaml:1 and .maestro/dino/ios-store-story-language.yaml:1 the flow header says the shop has no language button, although the header shows a flag button (part A brief, no findings file)
 - "Prices couldn't load" shows on the dev app (no store products; not checked) (part A brief, no findings file)
 
@@ -160,6 +163,6 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 #### Not yet verified
 - [session] Windows head of the right-to-left alignment (a one-line description beside the cover may sit at the left of its column): not looked at.
 - [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
-- [session] iOS simulator run of the story language flow on the final code: see PR #2529 (still running on 2026-12-25).
+- [session] The author line (698a2) on an iPhone: seen on the Android emulator only.
 
 Surface Duo is part C's.
