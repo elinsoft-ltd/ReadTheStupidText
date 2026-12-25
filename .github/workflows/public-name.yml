@@ -61,7 +61,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Slice 734 part C: a pull request whose own files changed since this job last passed on nothing of its list skips it (changed-since-pass.mjs). Only an explicit `false` skips: no earlier pass,
+  # a failed newest run, a force-push, an API error, a failed `changed` job, or a change of the list itself (.claude/test-map.json, ship-targets.mjs, this workflow, .github/actions) runs the job.
+  # Hand runs and calls skip `changed` and always run the job. `changed` sets no `permissions:` of its own.
+  changed:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Did anything on this job's list change since it last passed?
+        id: decide
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/changed-since-pass.mjs .github/workflows/public-name.yml public-name --decide --guard-lists
+
   public-name:
+    needs: changed
+    if: ${{ !cancelled() && needs.changed.outputs.build != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

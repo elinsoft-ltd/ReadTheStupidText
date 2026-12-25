@@ -1,7 +1,7 @@
 ### Slice 734 — GitHub checks run only when the change can affect what they check
 **Product:** Shared
 
-*In progress (planned 2026-12-24, owner ask): part B merged as PR #2507 (70cac686f, 2026-12-25), with its small review findings recorded in PR #2515; parts A and C left (C's wait for B is met). No outside waits.*
+*Built 2026-12-25 (planned 2026-12-24, owner ask): part A merged as PR #2519 (462e48073); part B merged as PR #2507 (70cac686f), with its small review findings recorded in PR #2515; part C merged as PR #2522 (457549f3d); some live runs not yet verified. No outside waits.*
 
 **The rule (owner, 2026-12-24):** "it should be relevant to the fact that their change can affect 1 or another and the concequences of that break. for example the script has nothing to do with the platforms we run on, so it shouldn have been there."
 
@@ -115,20 +115,58 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 **Touches, part C:** `.github/workflows/dinoreader.yml` (over 20 lines), `.github/workflows/tests.yml` (over 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.github/workflows/shared-debug-hooks.yml` (over 20 lines), `.github/workflows/release-scripts.yml` (over 20 lines), `.github/workflows/site-checks.yml` (over 20 lines), `.github/workflows/public-name.yml` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 **Waits for:** B (uses its script)
 
-- [ ] **C1.** A table here: every job a pull request can start, what it reads, what a break in it would mean, and each entry on its list that cannot change its result. Known candidate: `site-checks` starts on almost any change, while it checks the website and the Worker. A guard that really scans the whole of `src/` or every tracked file keeps its wide list.
-- [ ] **C2.** Take those entries out. `test-map.json` stays the one list for tests; the `paths:` of `tests.yml`, `dinoreader.yml` and `tools-selftests.yml` stay wide enough to start for every file it sends them (the existing test holds that).
-- [ ] **C3.** The jobs with a `select` or `scope` step decide on the files changed since that job last passed instead of the whole pull request; the others get the small job of B3. Job by job, so one job's pass never skips another. The four `pr-gate` jobs stay as they are: they look at the whole pull request by design.
-- [ ] **C4.** The rule goes into `.github/CLAUDE.md`: a new check, or a new entry on a list, says what in that file can change the result.
+- [x] **C1.** A table here: every job a pull request can start, what it reads, what a break in it would mean, and each entry on its list that cannot change its result. Known candidate: `site-checks` starts on almost any change, while it checks the website and the Worker. A guard that really scans the whole of `src/` or every tracked file keeps its wide list.
+  **Table (2026-12-25; "list" = the workflow's `pull_request.paths`; when unsure an entry stays):**
+
+  | Workflow / job | Reads | A break means | Taken out (why it cannot change the result) | Kept on purpose |
+  | --- | --- | --- | --- | --- |
+  | `dinoreader-ios` / `-android` / `-windows`: `changed`, `build` (+ `preflight` on iPhone) | the app, shared code, its build files (part A's lists) | that app no longer builds | done in A (release files, other platforms' own files) | all of A's lists |
+  | `dinoreader.yml`: `select`, `test`, `test-windows`, `suite` | `DinoReader.Tests` (reads Core, App, Application, Domain, Documents, Infrastructure, Mobile.Shared, the BookBuilder, every workflow file through `NoBundledBooksTests`, icon files), the book manifests (`content.lock` is read through the shared step but the suite is not started by a pin) | a Dino test fails: the app misbehaves | `find-release.sh`, `ship-targets.mjs`, `stage-android-package.sh`, `check-android-natives.sh`, `ios-signing.sh`, `testflight-upload.sh`, `check-ios-bundle.sh`, `check-ios-icon.mjs`, `check-ios-firebase-plist.mjs`, `old-ipa-icon-digests.txt`: the list sends none of them to a Dino group (only to `scripts-node`, which `release-scripts` runs) | `release-shared.yml`, `release-dino.yml`, `tests.yml` (the list sends every workflow file to `dino-no-test-books`; `ship-targets.test.mjs` fails without them), the app and shared folders, `global.json`, `Directory.Build.props`, the three icon sources |
+  | `tests.yml`: `select`, `dino-content`, `shared`, `shared-windows` | `Shared.Tests` (its repo-wide guards scan all of `src/`), `Shared.Windows.Tests`, the sherpa pins, the book manifests by pin | a shared engine test or guard fails; a clip no manifest names | the three release workflows, `find-release.sh`, `ship-targets.mjs`, `store-submit.yml`, the four release scripts, `check-android-natives.sh`, `check-ios-*`, both icon hash files, the three `dinoreader-*.yml`: the list sends none of them to a shared group | all of `src/` that the guards scan, `Directory.Build.props`, `global.json`, `content.lock` (starts `dino-content` only), `packs.yml`, `check-sherpa-pins.mjs`, `.gitattributes`, `GitVersion*.yml` (guard tests read them) |
+  | `tools-selftests.yml`: `scope`, `reader-schema-selftest`, `audio-alignment`, `content-from-bucket`, `flow-lint`, `selftests`, `tool-tests` | `tools/**`, skills, the Maestro flows, `src/**` (flow lint reads every `# expect-log:` against the app source, the audio check reads Core/Application/BookBuilder), the content route files | a device-tool script, a flow, a skill size or an audio manifest breaks | none: every entry is read by a job named beside it (`scope` already keeps each job off the paths it does not read) | all |
+  | `shared-debug-hooks.yml`: `debug-hooks` | `Shared.Tests` in Debug (two classes, but the project compiles Domain, Application, Infrastructure and the linked Mobile.Shared files), `.claude/test-map.json` (its command) | a Debug-only hook test fails | `*.slnx` (`dotnet test <csproj>` never reads it), `GitVersion.yml`, `GitVersion.dino.yml`, the two icon hash files, `requirements.txt` (no file of the project reads them); the same three lines of `.claude/test-map.json` no longer name `shared-debug-hooks` | `src/**` (Domain, Application, Infrastructure, Mobile.Shared are compiled in; unsure about the rest), `global.json`, `Directory.Build.props`, `.gitattributes` |
+  | `release-scripts.yml`: `test` | every `.github/scripts/*.test.mjs` (they read the workflows, `GROUPS`, props, csproj, `PackConstants.cs`, `.claude/store-writes.json`, `tools/dino/content`), `bash -n`, the pin and packs checks | a release script or workflow would break the next release | none: its list is already what `scripts-node` of the test list sends | all |
+  | `release-scripts.yml`: `actionlint` | the workflows, `.github/actionlint.yaml`, local actions' `action.yml` | a workflow with a bad expression or shell | for this job only the workflows and the config are on its list (`--match`), so a script or a props file no longer starts it (`.github/actions/` is covered by the list guard) | |
+  | `site-checks.yml`: `test-downloads` | `worker/**` (code, tests, `check-site-eol.mjs`, `check-configs.mjs`), `site/**`, `alexa/skill-package/**` and `tests/contracts/store/**` (its tests read them), `tools/crashes/pull-crashes.mjs` and its `symbolicate.mjs`, `.maestro/dino/report-problem-stub.mjs`, the Wrangler configs, `package*.json`, `tsconfig.json`, `worker-configuration.d.ts`, `.gitattributes` | the website or the Worker would deploy broken | **everything else**: it used to start on any file but `content.lock` and `.claude/**` (app code, tests, docs, tools, workflows of other checks), none of which it reads | the list above |
+  | `public-name.yml`: `public-name` | what `check-public-name.mjs` scans (site, Alexa skill, Worker strings, slices, the three app files, store listing text) and the tool tests | the old app name reaches a file a person reads | none | all |
+  | `doc-budget.yml`: `budget` | `plan.md`, `CLAUDE.md` | a doc over its size budget | none (two files and itself) | all |
+  | `pr-gate.yml` (`all-checks`, `test-map-check`, the four `pr-gate` jobs), `dependabot-auto-merge.yml` | the whole pull request, by design | the gate misreads a check | not touched (Decision of part C) | all |
+
+  **Ways to end `success` without testing (audited, 2026-12-25):** `select` / `scope` outputs only choose whether a job starts or which narrow groups a `test` step runs: `test` and `shared` each have two mutually exclusive steps (whole project or the picked groups) so one always runs; `--run-groups` runs every picked group and fails if one fails or cannot be named. `continue-on-error` appears only on the `decide` steps (a failing decision means "run") and one cache save (`ship-targets.test.mjs` fails on any other). A missing secret or a fork fails the content step (it does not skip it); `content-from-bucket` is skipped on a fork, and a skipped job is never a pass. Matrix jobs (`selftests`, `tool-tests`) pass only when every leg passed (`jobVerdict`). A job counts as having passed only when its own `conclusion` is `success`; a skipped one never does, and another job's pass is never read. `tests.yml`'s `select` also runs `check-reader-schema.mjs` on the whole pull request every time (it is not narrowed).
+- [x] **C2.** Take those entries out. `test-map.json` stays the one list for tests; the `paths:` of `tests.yml`, `dinoreader.yml` and `tools-selftests.yml` stay wide enough to start for every file it sends them (the existing test holds that).
+  **Done.** Entries out as in the table; `site-checks.yml` now has a `paths:` list in place of `paths-ignore`; `.claude/test-map.json` lost `shared-debug-hooks` from its `*.slnx`, `GitVersion.yml` and `GitVersion.dino.yml` lines (3 lines). `ship-targets.test.mjs` now also holds `site-checks.yml` (group `worker-node`) and `shared-debug-hooks.yml` (group `shared-debug-hooks`) to the rule that every file the list sends to their group starts them.
+- [x] **C3.** The jobs with a `select` or `scope` step decide on the files changed since that job last passed instead of the whole pull request; the others get the small job of B3. Job by job, so one job's pass never skips another. The four `pr-gate` jobs stay as they are: they look at the whole pull request by design.
+  **Done (unit-tested; the live runs are under *Not yet verified*).** `changed-since-pass.mjs` now takes several jobs (union; `*` as soon as one has no pass), `--guard-lists` (everything when `.claude/test-map.json`, `ship-targets.mjs`, `changed-since-pass.mjs`, `test-map.mjs`, the workflow file or anything under `.github/actions/` differs between the pass and now: whole tree, merged-in work included), `--match` and `--output`. `tests.yml` `select`: one pick per job (`shared` with its groups, `shared-windows`, `dino-content`), each from its own pass. `dinoreader.yml` `select`: one pick for `test` and `test-windows` together (so `suite` is never half skipped). `tools-selftests.yml` `scope`: a list per job (`reader-schema-selftest`, `audio-alignment`, `content-from-bucket`, `flow-lint`, `selftests`, `tool-tests`); the output `node` became `tooltests`, and `flow-lint` no longer waits for `tooling` to be false (it runs on its own list, a few seconds). The small `changed` job (`--decide --guard-lists`) is in `shared-debug-hooks.yml`, `site-checks.yml`, `public-name.yml` and `release-scripts.yml` (`test` and `actionlint` each decided from their own pass). The test-map side: a job `skipped` on the head commit reads `skipped`, not `success` (`jobState`; test added in `ship-targets.test.mjs`), so the PC runs that group whole, as before. Also changed besides the Touches line: `.github/scripts/changed-since-pass.mjs` and its test (the mechanism), `docs/analytics/events.md` (one line: `reading_language_changed` has the new language in `language` and the language before in `detail`, from `LanguagePage.xaml.cs:247`).
+- [x] **C4.** The rule goes into `.github/CLAUDE.md`: a new check, or a new entry on a list, says what in that file can change the result.
+  **Done.** A bullet after the part B one.
+
+Found by part C's first CI run (2026-12-25): `tools/test-test-targets.ps1` fails on origin/main since part A (#2519): it still expects the Dino Windows build for an Android-only purchases file, and `tools-selftests` did not start on part A because `ship-targets.mjs` is on no list that runs it.
+**Fixed:** the stale expectation is gone, and a `ship-targets.mjs` change now picks `tools-selftests-root-pwsh` (GitHub then runs both shells) and starts `tools-selftests.yml`.
+
+*From review (part C):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s734c-high.md` findings 2/2 "GitHub runs the check; the PC run picks nothing for it"
+- 0 important; "none found that can change a result" (the entries taken off the lists).
+- Skipped #1 (`reviews/s734c-high.md`): "GitHub runs the check; the PC run picks nothing for it" - small, listed and not fixed; only important findings are fixed.
+- Skipped #2 (`reviews/s734c-high.md`): "Honest, but the tick means unit-tested only" - small, listed and not fixed; only important findings are fixed.
 
 **Verification.** The script tests; the runs of B4 and the same three pushes for part C, with run ids here; the first release after part A builds only the apps that changed. A *Watch* line in `plan.md` after the last merge: count again after two weeks with the two rows of the table above.
+
+**Part C, live on PR #2522 (2026-12-25, GitHub run ids):**
+- Head 656da75d5 (the code): every check ran; only the two `selftests` legs failed (the stale expectation above).
+- Notes-only push d95d253a2: the jobs that had passed were skipped (`debug-hooks` 51743665009, `test-downloads` 51743665025, `shared`, `shared-windows` and `dino-content` 51743665106, `release-scripts` `test` and `actionlint` 51743665109, `dinoreader` 51743665132; `tool-tests`, `audio-alignment`, `content-from-bucket`, `flow-lint` 51743665093); the failed `selftests` ran again (51743665093); `public-name` ran, because the changed Markdown file is on its list (51743665096).
+- Push ce943003d (listed files changed, `test-map.json` among them): the jobs ran and all passed (51744804013, 51744804019, 51744804024, 51744804065, 51744804107).
 
 #### Small review findings (not fixed)
 
 - 5 lines, moved to docs/plan/small-findings.md.
 - `.github/scripts/ship-targets.mjs:532` `releaseWorkflows` counts a release file by its own rule, apart from `shipTargets` (harmless: ignored files are filtered first) (reviews/s734a-high.md #1)
+- `.claude/test-map.json:161` `site-checks.yml` lists `alexa/skill-package/**` and `tests/contracts/store/**`, which Worker tests read, but the test list never sends them to `worker-node`, so the PC run picks nothing for them (GitHub does run it) (reviews/s734c-high.md #1)
+- `docs/plan/slices/734-checks-run-only-when-affected.md:139` C3 is ticked on unit tests only; the live pushes are under *Not yet verified* (reviews/s734c-high.md #2)
 
 #### Not yet verified
 
+- [session] Part C: a push that changes one job's own file and runs only that job, and a shared code edit, are not shown live.
+- [session] Part C: the first real pull request after the merge shows `site-checks` skipped on a push that touches no Worker, site or Alexa file.
 - [session] Part A: the first release after the merge builds only the apps with a change since their last release.
 - [session] Part A: no live push of only release files yet; "nothing due, no draft" is shown by unit tests and by past run 51623264214.
 - [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.
@@ -136,6 +174,12 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 Read on 2026-12-25 with the built code: the range from `dino-v1.149.15` to the branch head (108 files) still makes Android, iPhone, Windows and the Store due, and a change of only release files makes no app due.
 
 ## Review
+
+Part C.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s734c-high.md` (level high): 0 important, 2 small not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s734c-check.md` (level medium, the fix of the red `selftests` job): 0 important; its 2 small notes confirm the change and report no defect.
+- `D:/ReadTheStupidText-worktrees/reviews/s734c-check2.md` (level medium, the same fix, on the PC): 0 important, 1 small not fixed (older than the fix): a change to only `.claude/test-map.json` or `test-map.mjs` can still break `tools/test-test-targets.ps1` without starting it.
 
 Part B.
 

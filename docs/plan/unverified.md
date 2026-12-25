@@ -47,6 +47,16 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 701: Dino: onboarding redesign (part A) ([slice](slices/701-dino-onboarding-redesign.md))
+- [phone] The bar shows 5 segments on a push-capable build (a store-track install on the S21); test and debug installs have no push.
+- [session] iPad and Fold look of the two language pages: `dinoreader-ios-sim` with an iPad device, and a fold-shaped emulator.
+- [phone] The iOS 26 swipe on the setup's Record page on a real iPhone; an iOS 26 simulator could try the gesture first.
+- [phone] TalkBack speech on the setup pages (S21) and VoiceOver speech (a real iPhone).
+- [phone] Language names at 360 dp width (S21).
+- [phone] Tiles dimmed once 2 more languages are picked (S21 or emulator screenshot).
+- [session] Windows: a story language stays picked after Space (the VM check only presses it), read from the tile's state by a Windows VM check.
+- [session] Windows: keys on the listen and voice pages have no VM check until part B.
+
 ### Slice 719: Dino: the small review findings left open since Slice 704 ([slice](slices/719-dino-small-review-findings-since-704.md))
 - [session] iOS: the `build` job passed on 422c57054 (run 51724506256, 2026-12-25); it was still not run on a device.
 - [session] The Linux/macOS time-out kill path of `.github/scripts/test-map.mjs` (`killTree`, line 583) has not been run anywhere.
@@ -1386,6 +1396,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 734: GitHub checks run only when the change can affect what they check ([slice](slices/734-checks-run-only-when-affected.md))
+- [session] Part C: a push that changes one job's own file and runs only that job, and a shared code edit, are not shown live.
+- [session] Part C: the first real pull request after the merge shows `site-checks` skipped on a push that touches no Worker, site or Alexa file.
+- [session] Part A: the first release after the merge builds only the apps with a change since their last release.
+- [session] Part A: no live push of only release files yet; "nothing due, no draft" is shown by unit tests and by past run 51623264214.
 - [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.
 
 ### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step ([slice](slices/733-mac-jobs-retry-every-step.md))
