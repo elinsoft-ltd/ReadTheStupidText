@@ -180,6 +180,19 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 
 **Built (part E):** `rerun-no-runner.mjs` has a second plan, `planOutsideRerun`: a failed job whose `Outside cause` step ran with conclusion `success` (a `skipped` step does not count) is rerun with `--job` (a failed `preflight` job is that job, so the Mac job it blocked comes with it; other failed jobs are not repeated). Only for `dinoreader-ios`, `dinoreader-ios-sim` and `store-screenshots`, never a `release-*` run; once per run (any earlier attempt with a marked job means no more); the no-runner rerun still goes first and does not wait. The script waits 30 minutes (`rerun-no-runner.yml` job limit 5 to 45 minutes, `RUN_NAME` passed in), then makes the newer-run check and also skips when a person already reran the run (the run is no longer on the attempt it read). `pr-gate.mjs` reads the job of each failed Actions check run (not a release's) and lets the failure stand 45 minutes when one has the marker, else 10. `.github/CLAUDE.md` rule reworded (E3). Tests in `rerun-no-runner.test.mjs` and `pr-gate.test.mjs`; `node --test ".github/scripts/*.test.mjs"` passes (944, 0 failed).
 
+*From review:*
+review read: D:/ReadTheStupidText-worktrees/reviews/s733e-high.md findings 4/4 "Important findings: 0"
+- Finding 1: left (small): `.github/scripts/pr-gate.mjs:158` `standMinutesFor` lets any failed Actions job with the marker stand 45 minutes, even in workflows `rerun-no-runner` never reruns, or after the one rerun failed again, so the gate waits for a rerun that will not come.
+- Finding 2: left (small): `.github/scripts/pr-gate.mjs:127` `readFailedJobs` makes one jobs API call per failed run on every poll while the gate is failing with nothing running (up to 45 minutes); it could cache by run id.
+- Finding 3: left (small): `.github/scripts/rerun-no-runner.mjs:100` `readEarlierJobs` has no test with a partial-rerun job list (only the rerun jobs, or carried-over jobs); the real rerun is on the not-yet-verified list.
+- Finding 4: left (small): `.github/scripts/pr-gate.test.mjs:1` the tests cover the pure functions only; nothing runs `main()`, so the wiring of `standMinutesFor` into `failureHasStood` (45 against 10) is untested.
+
+*For CLAUDE.md:* nothing; `.github/CLAUDE.md` already has the reworded rule.
+
+*For README.md:* nothing; no user-facing change.
+
+*Analytics:* none, build pipeline only.
+
 *Not yet verified (part E):*
 - `[cloud]` the real rerun on GitHub: `workflow_run` uses the workflow file on `main`, so it can only be shown after the merge (a throwaway-branch run with a forced outside failure shows exactly one rerun about 30 minutes later, one with a forced build failure shows none).
 - `[cloud]` `pr-gate` reading the job of a failed check run (`actions/jobs/<check run id>`) on a real pull request.
