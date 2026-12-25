@@ -11,10 +11,8 @@ src/Dino/DinoReader.App/HighResUpgradeRunner.cs 4
 src/Dino/DinoReader.App/LanguagePage.xaml.cs 1
 src/Dino/DinoReader.App/LockBar.cs 2
 src/Dino/DinoReader.App/MauiProgram.cs 1
-src/Dino/DinoReader.App/OnboardingListenPage.cs 5
 src/Dino/DinoReader.App/OnboardingSteps.Languages.cs 2
 src/Dino/DinoReader.App/OnboardingSteps.Route.cs 1
-src/Dino/DinoReader.App/OnboardingVoicePage.cs 6
 src/Dino/DinoReader.App/PageArt.cs 1
 src/Dino/DinoReader.App/PictureTextPages.cs 1
 src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs 1

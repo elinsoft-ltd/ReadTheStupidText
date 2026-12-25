@@ -95,25 +95,12 @@
   <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>कहानियों की भाषाएँ</value></data>
   <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} हमेशा चालू रहती है। अगर आप एक से ज़्यादा भाषाएँ बोलते हैं और कहानियाँ अलग-अलग भाषाओं में पढ़ना चाहते हैं, तो 2 तक और चुनें।</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino को पढ़ते हुए सुनें</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>हर किरदार की अपनी आवाज़ है, और Dino भाव के साथ पढ़ता है।</value></data>
-  <data name="Onboarding_SkipStep" xml:space="preserve"><value>यह चरण छोड़ें</value></data>
-  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>किसी किरदार की आवाज़ बनें</value></data>
-  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>इस पन्ने पर {0} की बातें रिकॉर्ड करें, फिर {0} की जगह **अपनी** आवाज़ में पन्ना सुनें। चाहें तो इसे छोड़ सकते हैं।</value></data>
-  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>आपकी आवाज़ इसी फ़ोन में रहती है</value></data>
-  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>आपकी आवाज़ इसी टैबलेट में रहती है</value></data>
-  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>आपकी आवाज़ इसी कंप्यूटर में रहती है</value></data>
-  <data name="Onboarding_StaysBody" xml:space="preserve"><value>यह कभी अपलोड नहीं होती, न हमारे पास, न क्लाउड पर। यह रिकॉर्डिंग बस आज़माने के लिए है और सेटअप पूरा होते ही मिट जाती है।</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino माइक्रोफ़ोन की अनुमति माँगेगा।</value></data>
-  <data name="Onboarding_RecordLines" xml:space="preserve"><value>{0} की बातें रिकॉर्ड करें</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>रिकॉर्ड करने के लिए Dino को माइक्रोफ़ोन चाहिए। इसकी अनुमति सेटिंग्स में दी जा सकती है।</value></data>
-  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>सेटिंग्स खोलें</value></data>
-  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>बिना रिकॉर्ड किए आगे बढ़ें</value></data>
-  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>{0} की बातें</value></data>
-  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>यह आप हैं!</value></data>
-  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>यहाँ {0} आपकी आवाज़ में है। यह बस आज़माने के लिए था, इसलिए सेटअप पूरा होते ही मिट जाएगा। बाद में किसी भी किताब के ••• मेन्यू से कोई भी किरदार रिकॉर्ड किया जा सकता है।</value></data>
-  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · आपकी आवाज़</value></data>
-  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>फिर सुनें</value></data>
-  <data name="Tour_StartReading" xml:space="preserve"><value>पढ़ना शुरू करें</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>छोड़ें</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>{0} की पंक्ति पढ़ें</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>आपकी आवाज़ सिर्फ़ इसी फ़ोन में रहती है।</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>आपकी आवाज़ सिर्फ़ इसी टैबलेट में रहती है।</value></data>
+  <data name="Onboarding_StaysTitle_Ipad" xml:space="preserve"><value>आपकी आवाज़ सिर्फ़ इसी iPad में रहती है।</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>आपकी आवाज़ सिर्फ़ इसी कंप्यूटर में रहती है।</value></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>बड़ों वाला मोड</value></data>
   <data name="Language_Title" xml:space="preserve"><value>भाषा</value></data>

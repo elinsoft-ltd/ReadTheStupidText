@@ -1,91 +1,88 @@
-using System.Xml.Linq;
+using System.Text.Json;
 using DinoReader.Core;
 
 namespace DinoReader.Tests;
 
-/// <summary>Slice 362: which page the listen and voice steps use (Decision 2), the try's cleanup (Decision 1), and the small pure machines of the listen step and the corner tour.</summary>
+/// <summary>Slice 362 and Slice 701: the one bundled page the listen and voice steps use, its read, the try's cleanup (Slice 362, Decision 1) and the path of the steps.</summary>
 public class OnboardingDemoTests
 {
-    private static readonly string[] Pigs = [OnboardingDemo.ThreeLittlePigsId];
+    [Fact]
+    public void The_steps_use_one_page_the_straw_house_of_the_three_little_pigs()
+    {
+        Assert.Equal(new OnboardingDemoPage(OnboardingDemo.ThreeLittlePigsId, 5, "Pip"), OnboardingDemo.Page);
+        Assert.Equal(4, OnboardingDemo.Page.PageIndex);
+    }
 
     [Fact]
-    public void The_three_little_pigs_win_whenever_they_are_on_the_shelf()
+    public void The_sample_gives_the_lines_of_a_language_and_the_english_ones_for_a_language_it_does_not_hold()
     {
-        OnboardingDemoPage? pick = OnboardingDemo.Pick([OnboardingDemo.XMarksTheTreasureId, OnboardingDemo.ThreeLittlePigsId, OnboardingDemo.LionAndMouseId]);
+        OnboardingSample sample = Sample();
 
-        Assert.Equal(OnboardingDemo.ThreeLittlePigsId, pick!.StoreId);
-        Assert.Equal(13, pick.Page);
-        Assert.Equal("Pim", pick.Character);
+        Assert.Equal(["en", "fr"], sample.Languages.Order());
+        Assert.Equal("Toc !", sample.LinesOf("fr")[0].Text);
+        Assert.Equal("fr", sample.Held("fr"));
+        Assert.Equal(sample.LinesOf("en"), sample.LinesOf("xx"));
+        Assert.Equal("en", sample.Held("xx"));
+    }
+
+    [Fact]
+    public void The_character_is_the_last_speaker_of_the_page_and_its_line_is_the_one_in_the_asked_language()
+    {
+        OnboardingSample sample = Sample();
+
+        Assert.Equal("Pip", sample.Character);
+        Assert.Equal("Non, a dit Pip.", sample.CharacterLine("fr"));
+        Assert.Equal("No, said Pip.", sample.CharacterLine("xx"));
     }
 
     [Theory]
-    [InlineData(new[] { OnboardingDemo.LionAndMouseId, OnboardingDemo.GingerbreadManId, OnboardingDemo.XMarksTheTreasureId }, OnboardingDemo.LionAndMouseId, 11, "Mouse")]
-    [InlineData(new[] { OnboardingDemo.XMarksTheTreasureId, OnboardingDemo.GingerbreadManId }, OnboardingDemo.GingerbreadManId, 3, "Granny")]
-    [InlineData(new[] { OnboardingDemo.GingerbreadManId, OnboardingDemo.LionAndMouseId }, OnboardingDemo.LionAndMouseId, 11, "Mouse")]
-    [InlineData(new[] { OnboardingDemo.XMarksTheTreasureId }, OnboardingDemo.XMarksTheTreasureId, 10, "Pancake Polly")]
-    public void Without_the_pigs_the_first_of_lion_gingerbread_and_x_marks_wins_whatever_the_pick_order(string[] shelf, string id, int page, string character)
-    {
-        OnboardingDemoPage? pick = OnboardingDemo.Pick(shelf);
-
-        Assert.Equal(id, pick!.StoreId);
-        Assert.Equal(page, pick.Page);
-        Assert.Equal(character, pick.Character);
-    }
+    [InlineData("{}")]
+    [InlineData("{\"languages\":{\"fr\":[]}}")]
+    [InlineData("not json")]
+    public void A_file_that_is_not_a_sample_is_refused(string json) => Assert.ThrowsAny<JsonException>(() => OnboardingSample.Parse(json));
 
     [Fact]
-    public void Every_order_of_the_four_free_books_gives_the_same_pick_as_the_priority_list()
+    public void The_read_goes_clip_by_clip_and_names_the_line_of_each_until_the_page_ends()
     {
-        string[] ids = [.. OnboardingDemo.Pages.Select(p => p.StoreId)];
-        foreach (IEnumerable<string> order in Permutations(ids))
+        OnboardingReadAlong read = new();
+        Assert.Null(read.Current);
+        read.Start(Sample().ClipsOf("en"));
+
+        List<(string File, int? Line)> heard = [(read.Current!.File, read.Line)];
+        while (read.Next())
         {
-            string[] shelf = [.. order];
-            string expected = ids.First(shelf.Contains);
-            Assert.Equal(expected, OnboardingDemo.Pick(shelf)!.StoreId);
+            heard.Add((read.Current!.File, read.Line));
         }
+
+        Assert.Equal([("en-1.m4a", 0), ("en-2.m4a", 1), ("en-3.m4a", 1), ("en-4.m4a", 2)], heard);
+        Assert.Null(read.Current);
+        Assert.Null(read.Line);
+        Assert.False(read.Next()); // an end that comes twice stays the end
     }
 
     [Fact]
-    public void A_shelf_with_none_of_the_four_has_no_demo_and_ids_match_in_any_case()
+    public void A_stop_ends_the_read_and_changes_its_run_number()
     {
-        Assert.Null(OnboardingDemo.Pick(["0123456789abcdef0123456789abcdef", null]));
-        Assert.Null(OnboardingDemo.Pick([]));
-        Assert.Equal(OnboardingDemo.ThreeLittlePigsId, OnboardingDemo.Pick(Pigs.Select(id => id.ToUpperInvariant()))!.StoreId);
+        OnboardingReadAlong read = new();
+        int run = read.Start(Sample().ClipsOf("en"));
+
+        read.Stop();
+
+        Assert.Null(read.Current);
+        Assert.NotEqual(run, read.Run);
     }
 
-    [Fact]
-    public void Each_demo_page_is_a_set_one_based_page_with_a_named_character()
+    [Theory]
+    [InlineData(375, 480)]
+    [InlineData(600, 640)]
+    [InlineData(600, 200)]
+    [InlineData(100, 900)]
+    public void The_picture_covers_its_frame_and_keeps_its_shape(double width, double height)
     {
-        Assert.Equal(4, OnboardingDemo.Pages.Count);
-        Assert.All(OnboardingDemo.Pages, p => Assert.False(string.IsNullOrWhiteSpace(p.Character)));
-        Assert.Equal(12, OnboardingDemo.Pages[0].PageIndex);
-        Assert.Equal(OnboardingDemo.Pages.Count, OnboardingDemo.Pages.Select(p => p.StoreId).Distinct().Count());
-    }
+        (double x, double y, double w, double h) = OnboardingDemo.Cover(width, height);
 
-    [Fact]
-    public void Step_five_walks_only_the_demo_characters_lines_on_the_demo_page()
-    {
-        OnboardingDemoPage demo = OnboardingDemo.Pages[0];
-        RecordPiece[] pieces =
-        [
-            new(StoryClipKey.OfPage(12, "en"), "Pop", "Uh-oh!"),
-            new(StoryClipKey.OfPage(12, "en"), "Pim", "Don't worry."),
-            new(StoryClipKey.OfPage(11, "en"), "Pim", "Another page."),
-            new(StoryClipKey.OfPage(12, "en"), "", "A narrator line."),
-        ];
-
-        IReadOnlyList<RecordPiece> lines = OnboardingDemo.LinesOf(pieces, demo);
-
-        Assert.Equal(["Don't worry."], lines.Select(p => p.Text));
-    }
-
-    [Fact]
-    public void The_demo_pages_sentences_are_found_by_page()
-    {
-        OnboardingDemoPage demo = OnboardingDemo.Pages[0];
-        RecordSentence[] sentences = [new(11, 0, "a", "", true), new(12, 0, "b", "Pop", false), new(12, 1, "c", "Pim", true), new(13, 0, "d", "", true)];
-
-        Assert.Equal((1, 2), OnboardingDemo.SentenceRange(sentences, demo));
-        Assert.Null(OnboardingDemo.SentenceRange([new(0, 0, "a", "", true)], demo));
+        Assert.True(x <= 0.001 && y <= 0.001 && x + w >= width - 0.001 && y + h >= height - 0.001, $"{x},{y},{w},{h}");
+        Assert.Equal(OnboardingDemo.PictureWidth / OnboardingDemo.PictureHeight, w / h, 6);
     }
 
     [Fact]
@@ -214,24 +211,28 @@ public class OnboardingDemoTests
         Assert.Equal(expected, OnboardingFlow.IsOldCornerStep(stored));
     }
 
-    private static IEnumerable<IEnumerable<T>> Permutations<T>(IReadOnlyList<T> items)
+    [Fact]
+    public void The_same_read_can_start_again_in_another_language_and_old_work_sees_that_it_is_over()
     {
-        if (items.Count <= 1)
-        {
-            yield return items;
-            yield break;
-        }
+        OnboardingReadAlong read = new();
+        int first = read.Start([new(0, "en-1.m4a"), new(1, "en-2.m4a")]);
+        Assert.True(read.Next());
+        Assert.Equal(1, read.Line);
 
-        for (int i = 0; i < items.Count; i++)
-        {
-            T head = items[i];
-            List<T> rest = [.. items.Where((_, index) => index != i)];
-            foreach (IEnumerable<T> tail in Permutations(rest))
-            {
-                yield return tail.Prepend(head);
-            }
-        }
+        int second = read.Start([new(0, "fa-1.m4a")]);
+
+        Assert.NotEqual(first, second);
+        Assert.Equal(second, read.Run);
+        Assert.Equal(new OnboardingSampleClip(0, "fa-1.m4a"), read.Current);
     }
+
+    private static OnboardingSample Sample() => OnboardingSample.Parse(SampleJson);
+
+    private const string SampleJson = """
+        {"story":"three-little-pigs","version":36,"page":5,"languages":{
+          "en":[{"text":"Knock!","speaker":null,"clips":["en-1.m4a"]},{"text":"Let me in, said Wolf.","speaker":"Wolf","clips":["en-2.m4a","en-3.m4a"]},{"text":"No, said Pip.","speaker":"Pip","clips":["en-4.m4a"]}],
+          "fr":[{"text":"Toc !","speaker":null,"clips":["fr-1.m4a"]},{"text":"Non, a dit Pip.","speaker":"Pip","clips":["fr-2.m4a"]}]}}
+        """;
 }
 
 /// <summary>Slice 362, Decision 1: when onboarding ends the try's clips and their files are gone from the book's folder.</summary>
@@ -294,52 +295,5 @@ public sealed class OnboardingTryTests : IDisposable
         FileStoryLibrary library = new(_root);
 
         await OnboardingTry.DeleteAsync(library, new OnboardingTryRecord("missing-book", [new TryClip(StoryClipKey.OfPage(0, "en"), "rec-1-aa.m4a")]));
-    }
-}
-
-/// <summary>Slice 362: the copy's bold markup.</summary>
-public class OnboardingMarkupTests
-{
-    [Fact]
-    public void Words_between_double_stars_are_bold_runs()
-    {
-        Assert.Equal(
-            [new MarkupRun("Record Pim’s lines, then hear it with ", false), new MarkupRun("you", true), new MarkupRun(" as Pim.", false)],
-            OnboardingMarkup.Split("Record Pim’s lines, then hear it with **you** as Pim."));
-    }
-
-    [Fact]
-    public void Text_with_no_markup_is_one_plain_run_and_an_open_marker_is_shown_as_it_is()
-    {
-        Assert.Equal([new MarkupRun("Plain.", false)], OnboardingMarkup.Split("Plain."));
-        Assert.Equal([new MarkupRun("Tap **Child", false)], OnboardingMarkup.Split("Tap **Child"));
-        Assert.Empty(OnboardingMarkup.Split(string.Empty));
-    }
-
-    [Fact]
-    public void Every_bold_marker_in_every_language_is_closed()
-    {
-        string folder = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings");
-        string[] boldKeys = ["Onboarding_VoiceBody"]; // Slice 418: the tour's bold lines went with the tour
-        foreach (string file in Directory.EnumerateFiles(folder, "AppResources*.resx"))
-        {
-            Dictionary<string, string> values = XDocument.Load(file).Descendants("data").ToDictionary(d => (string)d.Attribute("name")!, d => d.Element("value")!.Value);
-            foreach (string key in boldKeys)
-            {
-                Assert.True(values.ContainsKey(key), $"{file}: {key} missing");
-                Assert.Contains(OnboardingMarkup.Split(values[key]), run => run.Bold);
-            }
-        }
-    }
-
-    private static string RepoRoot()
-    {
-        string? dir = AppContext.BaseDirectory;
-        while (dir is not null && !Directory.Exists(Path.Combine(dir, "src", "Dino", "DinoReader.App")))
-        {
-            dir = Path.GetDirectoryName(dir);
-        }
-
-        return dir ?? throw new DirectoryNotFoundException("Repo root not found.");
     }
 }

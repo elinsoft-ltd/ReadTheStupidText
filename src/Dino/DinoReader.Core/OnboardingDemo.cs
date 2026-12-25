@@ -1,8 +1,10 @@
+using System.Text.Json;
+
 namespace DinoReader.Core;
 
 /// <summary>
-/// The page of a free book the onboarding plays and records on (Slice 362, Decision 2): <see cref="StoreId"/> is the book's package id (<c>Story.SourceId</c>), <see cref="Page"/> counts from 1 as the book's
-/// <c>story.md</c> does, and <see cref="Character"/> is the speaker id (the character's name in the book's cast) whose lines the grown-up records. The copy names the character through <c>{0}</c>, so no string is book-specific.
+/// The page the onboarding plays and records on (Slice 362, Slice 701): <see cref="StoreId"/> is the book's package id (<c>Story.SourceId</c>), <see cref="Page"/> counts from 1 as the book's
+/// <c>story.md</c> does, and <see cref="Character"/> is the speaker id (the character's name in the book's cast) whose line the grown-up records. The copy names the character through <c>{0}</c>, so no string is book-specific.
 /// </summary>
 public sealed record OnboardingDemoPage(string StoreId, int Page, string Character)
 {
@@ -11,55 +13,127 @@ public sealed record OnboardingDemoPage(string StoreId, int Page, string Charact
 }
 
 /// <summary>
-/// Which page the listen and voice steps use (Slice 362, Decision 2). The parent may not pick The Three Little Pigs, so every free book has one set page with two speakers and two feelings; the first of these that is on the
-/// shelf wins, in this order. Pure: the pages were chosen from each book's <c>story.md</c>.
+/// The one page the listen and voice steps use (Slice 701): the straw house of The Three Little Pigs. Its picture, words and clips ship in the app as <see cref="OnboardingSample"/>, so the steps need no book on the shelf and no internet.
 /// </summary>
 public static class OnboardingDemo
 {
     public const string ThreeLittlePigsId = "966400017c494fb5b045786f53852c9e";
-    public const string LionAndMouseId = "1ca50c6936cc44788b992726784e8132";
-    public const string GingerbreadManId = "bee62232085d4c1ab50cdf574530f473";
-    public const string XMarksTheTreasureId = "a02c0731b7ac475a896e9184f3575e7b";
 
-    /// <summary>Priority order: Pop scared and Pim calm (record Pim); Lion doubtful and Mouse sure (record Mouse); Granny pleading and the Gingerbread Man laughing (record Granny); Seagull worried and Pancake Polly cheerful (record Pancake Polly).</summary>
-    public static readonly IReadOnlyList<OnboardingDemoPage> Pages =
-    [
-        new(ThreeLittlePigsId, 13, "Pim"),
-        new(LionAndMouseId, 11, "Mouse"),
-        new(GingerbreadManId, 3, "Granny"),
-        new(XMarksTheTreasureId, 10, "Pancake Polly"),
-    ];
+    /// <summary>The sample's files in the app package: flat names, and each file in the folder already carries the prefix (the Windows package does not honour a rename).</summary>
+    public const string AssetPrefix = "onboarding-";
+    public const string SampleAsset = AssetPrefix + "sample.json";
+    public const string PictureAsset = AssetPrefix + "page.jpg";
 
-    /// <summary>The demo page for the books on the shelf (<paramref name="shelfIds"/> are their package ids), or null when none of the four is there (the steps then have nothing to play and carry on).</summary>
-    public static OnboardingDemoPage? Pick(IEnumerable<string?> shelfIds)
+    /// <summary>The bundled picture's size in pixels.</summary>
+    public const double PictureWidth = 720;
+    public const double PictureHeight = 964;
+
+    // The boards' object-position: the middle across, 38% down.
+    private const double FocusX = 0.5;
+    private const double FocusY = 0.38;
+
+    public static readonly OnboardingDemoPage Page = new(ThreeLittlePigsId, 5, "Pip");
+
+    /// <summary>Where the picture goes in a frame of this size so that it covers it (the boards' <c>object-fit: cover</c>): the left and top are zero or less, the size at least the frame's.</summary>
+    public static (double X, double Y, double Width, double Height) Cover(double frameWidth, double frameHeight)
     {
-        HashSet<string> shelf = new(shelfIds.OfType<string>(), StringComparer.OrdinalIgnoreCase);
-        return Pages.FirstOrDefault(page => shelf.Contains(page.StoreId));
+        double scale = Math.Max(frameWidth / PictureWidth, frameHeight / PictureHeight);
+        double width = PictureWidth * scale;
+        double height = PictureHeight * scale;
+        return ((frameWidth - width) * FocusX, (frameHeight - height) * FocusY, width, height);
+    }
+}
+
+/// <summary>One line of the bundled page in one language: its words, who says it (null for the storyteller; a cast name) and the clips that read it, in order.</summary>
+public sealed record OnboardingSampleLine(string Text, string? Speaker, IReadOnlyList<string> Clips);
+
+/// <summary>One clip of the read and the line (from 0) it belongs to.</summary>
+public sealed record OnboardingSampleClip(int Line, string File);
+
+/// <summary>The bundled page (Slice 701 part B), made by <c>tools/dino/onboarding-sample/build-sample.mjs</c> from the published book.</summary>
+public sealed class OnboardingSample
+{
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<OnboardingSampleLine>> _lines;
+
+    private OnboardingSample(string story, int page, IReadOnlyDictionary<string, IReadOnlyList<OnboardingSampleLine>> lines)
+    {
+        Story = story;
+        Page = page;
+        _lines = lines;
     }
 
-    /// <summary>The demo character's lines on the demo page, in story order: the pieces the record page walks in step 5 (no other line of the book is offered).</summary>
-    public static IReadOnlyList<RecordPiece> LinesOf(IEnumerable<RecordPiece> pieces, OnboardingDemoPage demo) =>
-        pieces.Where(p => p.Key.Page == demo.PageIndex && p.Speaker == demo.Character).ToList();
+    public string Story { get; }
 
-    /// <summary>The first and last sentence numbers (0-based, whole book) of the demo page in <paramref name="sentences"/>; null when the page has none.</summary>
-    public static (int First, int Last)? SentenceRange(IReadOnlyList<RecordSentence> sentences, OnboardingDemoPage demo)
+    public int Page { get; }
+
+    public IReadOnlyCollection<string> Languages => [.. _lines.Keys];
+
+    /// <summary>The name of the character the grown-up is the voice of, from the page's own speaker tag, so it can never drift from the book.</summary>
+    public string Character => LinesOf(UiLanguage.English).Last(l => l.Speaker is not null).Speaker!;
+
+    /// <summary>Reads <c>sample.json</c>; a file that is not a sample throws <see cref="JsonException"/>.</summary>
+    public static OnboardingSample Parse(string json)
     {
-        int first = -1;
-        int last = -1;
-        for (int i = 0; i < sentences.Count; i++)
+        Dto? dto = JsonSerializer.Deserialize<Dto>(json, JsonSerializerOptions.Web);
+        if (dto?.Languages is not { } languages || !languages.ContainsKey(UiLanguage.English))
         {
-            if (sentences[i].Page != demo.PageIndex)
-            {
-                continue;
-            }
-
-            first = first < 0 ? i : first;
-            last = i;
+            throw new JsonException("The onboarding sample has no English page.");
         }
 
-        return first < 0 ? null : (first, last);
+        return new OnboardingSample(dto.Story ?? string.Empty, dto.Page, languages.ToDictionary(l => l.Key, l => (IReadOnlyList<OnboardingSampleLine>)l.Value, StringComparer.Ordinal));
     }
 
+    /// <summary>The page's lines in <paramref name="language"/>, or in English for a language the sample does not hold.</summary>
+    public IReadOnlyList<OnboardingSampleLine> LinesOf(string language) => _lines[Held(language)];
+
+    /// <summary>The language the page is shown and read in for <paramref name="language"/>: itself, or English when the sample does not hold it.</summary>
+    public string Held(string language) => _lines.ContainsKey(language) ? language : UiLanguage.English;
+
+    /// <summary>The whole read in <paramref name="language"/>, clip by clip.</summary>
+    public IReadOnlyList<OnboardingSampleClip> ClipsOf(string language) =>
+        [.. LinesOf(language).SelectMany((line, index) => line.Clips.Select(clip => new OnboardingSampleClip(index, clip)))];
+
+    /// <summary>The words the grown-up records in <paramref name="language"/>.</summary>
+    public string CharacterLine(string language) => LinesOf(language).Last(l => l.Speaker == Character).Text;
+
+    private sealed record Dto(string? Story, int Page, Dictionary<string, List<OnboardingSampleLine>>? Languages);
+}
+
+/// <summary>Where the listen step's read is (Slice 701 part B): it walks one language's clips from the first to the last, and can start again at any time. Pure, so the page only plays what <see cref="Current"/> names.</summary>
+public sealed class OnboardingReadAlong
+{
+    private IReadOnlyList<OnboardingSampleClip> _clips = [];
+    private int _index;
+
+    /// <summary>The clip to play now, or null before the first start, after the end and after <see cref="Stop"/>.</summary>
+    public OnboardingSampleClip? Current => _index < _clips.Count ? _clips[_index] : null;
+
+    /// <summary>The line being read, or null when nothing is.</summary>
+    public int? Line => Current?.Line;
+
+    /// <summary>A number that changes at every start and stop, so work that was waiting for a file sees that it is no longer wanted.</summary>
+    public int Run { get; private set; }
+
+    /// <summary>Starts at the first of <paramref name="clips"/> and returns the new <see cref="Run"/>.</summary>
+    public int Start(IReadOnlyList<OnboardingSampleClip> clips)
+    {
+        _clips = clips;
+        _index = 0;
+        return ++Run;
+    }
+
+    /// <summary>The current clip is over (or could not be played): goes to the next one; false at the end of the page.</summary>
+    public bool Next()
+    {
+        _index = Math.Min(_index + 1, _clips.Count);
+        return Current is not null;
+    }
+
+    public void Stop()
+    {
+        _index = _clips.Count;
+        Run++;
+    }
 }
 
 /// <summary>
@@ -130,34 +204,4 @@ public static class OnboardingFlow
 
     /// <summary>True when a saved value is the removed corner step: the install was killed on it, so setup ends normally at the next start (the stored value is cleared and the intro's end is counted).</summary>
     public static bool IsOldCornerStep(int stored) => stored == OldCornerStep;
-}
-
-/// <summary>One run of text of a string that marks bold words with <c>**double stars**</c> (the copy of the onboarding, Slice 362).</summary>
-public readonly record struct MarkupRun(string Text, bool Bold);
-
-/// <summary>Splits the onboarding copy's <c>**bold**</c> markup into runs; the label that shows it builds one span per run. An unmatched marker is shown as it is.</summary>
-public static class OnboardingMarkup
-{
-    private const string Marker = "**";
-
-    public static IReadOnlyList<MarkupRun> Split(string text)
-    {
-        string[] parts = text.Split(Marker);
-        bool balanced = parts.Length % 2 == 1; // an even count means a marker is left open: nothing is bold then and the text is shown as it is
-        if (!balanced)
-        {
-            return text.Length == 0 ? [] : [new MarkupRun(text, false)];
-        }
-
-        List<MarkupRun> runs = [];
-        for (int i = 0; i < parts.Length; i++)
-        {
-            if (parts[i].Length > 0)
-            {
-                runs.Add(new MarkupRun(parts[i], i % 2 == 1));
-            }
-        }
-
-        return runs;
-    }
 }

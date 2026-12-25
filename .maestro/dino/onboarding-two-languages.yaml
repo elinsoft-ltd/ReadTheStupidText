@@ -1,13 +1,14 @@
-# Slice 362, Slice 418 (onboarding mock 2026-11-19 frames NO2, NO4): a family with two story languages. Step 2 ticks Swedish; the launch puts The Gingerbread Man on the shelf (hook import-test-book; Slice 701 took the books step out), so the demo page is Gingerbread page 3.
-# Slice 418 decision 1: the listen step has no second-language part. The page plays once in Dino's language (English), there is no language bar and no "tap the other language" bubble, and Continue wakes when the page ends, whatever the family's languages.
-# Shots: shot-N4a-two-languages (the name the contact-sheet manifest knows; now it shows no language bar). The flow stops at the voice step (the full path is onboarding-phone.yaml).
-# Against the old build the OnboardingLanguage-sv segment and the bubble show, so this flow fails there.
+# Slice 701 part B (O3, board i8_O3): a family with two story languages. Step 2 ticks Swedish, so the listen step shows a flag switch on the picture; a tap on the Swedish flag reads the page again in Swedish.
+# The page is the one inside the app, whatever is on the shelf: the launch puts The Gingerbread Man there (hook import-test-book), and the listen step still shows page 5 of The Three Little Pigs.
+# Shots: shot-N4a-two-languages. The flow stops at the voice step (the full path is onboarding-phone.yaml).
+# Against a build from before part B there is no switch, so this flow fails there.
 # layout-check
 # expect-log: HOOK import-test-book ok gingerbread-man
-# expect-log: [Onboarding] listen enter kind=Listen page=3 language=en
-# expect-log: [Onboarding] listen page-ended continue=True
+# expect-log: [Onboarding] listen enter page=5 language=en
+# expect-log: [Onboarding] listen language=sv
+# expect-log: [Onboarding] listen page-ended
 appId: uk.sirous.dinoreader.dbg
-name: First run with two story languages, the listen step plays once with no language bar
+name: First run with two story languages, the flag switch replays the page in Swedish
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step), on purpose: the flow is the fresh install's first run, which starts with the language page and an empty shelf.
@@ -43,25 +44,33 @@ name: First run with two story languages, the listen step plays once with no lan
 - tapOn:
     id: OnboardingLanguagesContinue
     waitToSettleTimeoutMs: 300
-# NO4: the page plays in English; with two story languages there is still no language bar and no bubble.
+# O3: the page starts in English; the switch holds one flag per story language.
 - extendedWaitUntil:
     visible:
       id: OnboardingListen
     timeout: 60000
-- assertNotVisible:
+- assertVisible:
+    id: OnboardingLanguage-en
+- assertVisible:
     id: OnboardingLanguage-sv
-- assertVisible: "Every character has its own voice, and Dino reads with feeling."
+- tapOn:
+    id: OnboardingLanguage-sv
+    waitToSettleTimeoutMs: 800
 - takeScreenshot: shot-N4a-two-languages
-# Continue wakes when the page ends (it is dim while it plays); tapping it until the voice step shows.
-- repeat:
-    times: 45
-    while:
-      notVisible:
-        id: OnboardingVoice
-    commands:
-      - tapOn:
-          id: OnboardingContinue
-          optional: true
-          waitToSettleTimeoutMs: 1500
-- assertVisible: "Record Granny’s lines"
-- assertVisible: "Skip this step"
+- extendedWaitUntil:
+    # fixed-wait: this id never shows; the four Swedish clips take about 15 s, and the end of the page changes nothing on the screen (the marker "listen page-ended" proves it).
+    visible:
+      id: OnboardingNeverShown
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+# O4 is in the main story language (English).
+- extendedWaitUntil:
+    visible:
+      id: OnboardingVoice
+    timeout: 15000
+- assertVisible: "Read Pip’s line"
+- assertVisible:
+    id: OnboardingSkipStep

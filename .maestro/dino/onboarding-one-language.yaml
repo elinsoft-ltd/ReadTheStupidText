@@ -1,14 +1,14 @@
-# Slice 362 (onboarding mock frame N4d): a family with one language. The listen step has no language bar, only the round flag pill; Continue stays dim while the page plays and wakes when it ends; replay plays the page again.
+# Slice 701 part B (O3, board i8_O3): a family with one story language. The listen step has no flag switch, and Continue is live from the start: the flow presses it while the page is still being read, which also stops the read.
 # Shots: shot-N4d-one-language. The flow stops at the voice step (the full path is onboarding-phone.yaml).
-# Against a build with a language bar the OnboardingLanguage-en id would show, so the assertNotVisible fails there.
-# The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out), so the listen step shows.
+# Against a build that shows the switch for one language, or that holds Continue until the page ends, this flow fails.
+# The launch puts The Three Little Pigs on the shelf (hook import-test-book) as the other first-run flows do; the listen step itself uses the page inside the app.
 # layout-check
 # expect-log: HOOK import-test-book ok three-little-pigs
-# expect-log: [Onboarding] listen enter kind=Listen page=13 language=en
-# expect-log: [Onboarding] listen page-ended continue=True
-# expect-log: [Onboarding] listen replay
+# expect-log: [Onboarding] listen enter page=5 language=en
+# expect-log: [Onboarding] listen playing
+# expect-log: [Onboarding] listen continue
 appId: uk.sirous.dinoreader.dbg
-name: First run with one language, no language bar and Continue waking at the page end
+name: First run with one language, no flag switch and Continue live from the start
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step), on purpose: the flow is the fresh install's first run, which starts with the language page and an empty shelf.
@@ -40,27 +40,18 @@ name: First run with one language, no language bar and Continue waking at the pa
     visible:
       id: OnboardingListen
     timeout: 60000
+- assertVisible: "Hear Dino read"
+- assertNotVisible:
+    id: OnboardingLanguageSwitch
 - assertNotVisible:
     id: OnboardingLanguage-en
 - takeScreenshot: shot-N4d-one-language
-# The page has been read when the speaker chip is gone and the log line above is written; replay plays it again.
+# One press, with no wait for the page to end.
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
-      id: OnboardingNeverShown
-    timeout: 25000
-    optional: true
-- tapOn:
-    id: OnboardingReplay
-    waitToSettleTimeoutMs: 800
-- assertVisible: "Listen to Dino read"
-- repeat:
-    times: 45
-    while:
-      notVisible:
-        id: OnboardingVoice
-    commands:
-      - tapOn:
-          id: OnboardingContinue
-          optional: true
-          waitToSettleTimeoutMs: 1500
-- assertVisible: "Be the voice of a character"
+      id: OnboardingVoice
+    timeout: 5000
+- assertVisible: "Read Pip’s line"

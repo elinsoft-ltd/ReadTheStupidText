@@ -75,6 +75,15 @@ public class OnboardingLayoutTests
     public void A_card_is_the_window_less_80_dp_never_over_its_drawn_width(double w, TabletCardKind kind, double expected) =>
         Assert.Equal(expected, TabletCardLayout.CardWidth(w, kind));
 
+    // Slice 701 part B (board i8_O3): the listen step's panel is as tall as its words, up to what the picture has left under the tag and the switch.
+    [Theory]
+    [InlineData(60, 500, 72)] // short words: their own height and the padding, not the cap
+    [InlineData(600, 500, 430)] // words over the cap scroll inside it
+    [InlineData(200, 100, 72)] // a picture lower than the smallest panel
+    [InlineData(30, 100, 42)] // short words on such a picture stay short
+    public void The_listen_panel_is_as_tall_as_its_words_up_to_the_room_on_the_picture(double words, double picture, double expected) =>
+        Assert.Equal(expected, OnboardingLayout.ListenPanelHeight(words, padding: 12, picture, taken: 70));
+
     [Fact]
     public void Gate_sheet_keeps_52_dp_keys()
     {

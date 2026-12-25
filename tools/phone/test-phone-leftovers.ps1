@@ -430,9 +430,13 @@ try {
         $noArgsFree = Invoke-StubbedLease @()
         Assert-Equal 'review 2: lease.ps1 with no parameters and a free phone says it is free (exit 0)' $true (($noArgsFree.Exit -eq 0) -and ($noArgsFree.Text -match "Phone $stubKey is free"))
         Assert-Equal 'review 2: the free phone is not "released"' $false ($noArgsFree.Text -match 'released')
+        $statusFree = Invoke-StubbedLease @('-Status')
+        Assert-Equal 'item 16: -Status on a free phone says it is free (exit 0)' $true (($statusFree.Exit -eq 0) -and ($statusFree.Text -match "Phone $stubKey is free"))
         Assert-Equal 'review 2: another session takes the phone' $true (Request-Lease $stubKey 'agent-other' 60)
         $noArgsHeld = Invoke-StubbedLease @()
         Assert-Equal 'review 2: lease.ps1 with no parameters names the holder (exit 0)' $true (($noArgsHeld.Exit -eq 0) -and ($noArgsHeld.Text -match 'is leased by' -and $noArgsHeld.Text -match 'agent-other'))
+        $statusHeld = Invoke-StubbedLease @('-Status')
+        Assert-Equal 'item 16: -Status names the holder like -Show (exit 0)' $true (($statusHeld.Exit -eq 0) -and ($statusHeld.Text -match 'is leased by' -and $statusHeld.Text -match 'agent-other'))
         $takeForeign = Invoke-StubbedLease @('-Take', '-Owner', 'agent-me')
         Assert-Equal 'review 3: -Take still refuses a lease held by another owner (exit 4)' $true (($takeForeign.Exit -eq 4) -and ($takeForeign.Text -match 'already leased by'))
         Assert-Equal 'review 3: the foreign lease is unchanged' 'agent-other' (Read-Lease $stubKey).Owner
