@@ -28,8 +28,9 @@
 		     IncludeSpeechEngines: sherpa-onnx, onnxruntime (the managed binding and PaddleOCR) and the neural readers.
 		     IncludeMlKit: ML Kit (Android Document Scanner, Text Recognition, Translate; iOS Translate).
 		     Read The Stupid Text sets both true; Dino Reader sets both false, so none of it reaches its packages.
-		     Files and registrations behind them: NO_SPEECH_ENGINES / NO_MLKIT below and in the source. The Windows head keeps
-		     Infrastructure (logging), so its engine DLLs stay (see DinoReader.App.csproj). -->
+		     Files and registrations behind them: NO_SPEECH_ENGINES / NO_MLKIT below and in the source. The Windows head keeps the
+		     Infrastructure reference for more than logging: WindowsPlatformServices builds the Supertonic and WinRT readers, Usage (UsageGate, DeviceProbe)
+		     and WindowsPackUpdateNetwork live there, so its engine DLLs stay (see DinoReader.App.csproj). -->
 		<!-- One rule: the switches count only for the android and ios target platforms. For every other target (Dino Reader's Windows head)
 		     they are treated as true, so no source, package, define or output path changes there. Everything below reads SharedSpeechEngines / SharedMlKit. -->
 		<SharedSwitchesApply Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' Or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">true</SharedSwitchesApply>

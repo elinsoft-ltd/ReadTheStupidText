@@ -250,6 +250,30 @@ function Press-Ctrl {
     [NativeKeys]::keybd_event($VkControl, 0, [DinoKeyScan]::KeyUp, [UIntPtr]::Zero)
 }
 
+function Wait-StorePricesSettled {
+    # Slice 633 item 11: waits for the Store tab itself, not a fixed 4 s: no spinner and no row still reading its price (an offline or empty Store has neither, so it settles at once).
+    Wait-Until { -not (Find-UiaVisibleById (Get-DinoWindow) 'StoreLoading') -and -not (Find-UiaVisibleById (Get-DinoWindow) 'StoreRowPricesLoading') } 20 'FAIL the Store tab never finished loading its prices' | Out-Null
+}
+
+function Scroll-DinoWindowDown {
+    # Mouse wheel over the middle of the window (MOUSEEVENTF_WHEEL 0x0800, one notch = -120), so a row below the first screen comes into view.
+    param([int] $Notches = 5)
+    $r = (Get-DinoWindow).Current.BoundingRectangle
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+    $down = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]-120), 0)
+    1..$Notches | ForEach-Object { [Win32.Mouse]::mouse_event(0x0800, 0, 0, $down, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }
+}
+
+function Save-StoreTabPictures {
+    # The Store tab as it first shows, then scrolled down (the first screen cannot show a paid book's row).
+    Wait-StorePricesSettled
+    $folder = Split-Path $ResultFile
+    Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path $folder 'keyboard-store-tab.png')
+    Scroll-DinoWindowDown
+    Start-Sleep -Milliseconds 500
+    Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path $folder 'keyboard-store-tab-scrolled.png')
+}
+
 function Test-CornerKeys {
     # Slice 418 (frames WL1, WL2): on the unlocked shelf Ctrl+2, Ctrl+3, Ctrl+4 and Ctrl+1 pick Playlists, Store, Settings and Books (four tabs: DinoKeyMap.ResolveShortcut), which show inside the rail's content area (the lock stays in the rail),
     # and Esc on Books asks to close the app (there is no corner to go back from). Proved by the trace line DinoKeyboard writes for a Ctrl tab key and by what each tab shows.
@@ -262,7 +286,7 @@ function Test-CornerKeys {
         Press-Ctrl ([byte]$tab[1])
         Wait-Until { (Count-Trace $Package ("corner tab " + $tab[0])) -gt $before } 10 "FAIL Ctrl+digit did not pick $($tab[0])" | Out-Null
         Wait-VisibleAnyId @($tab[2]) 10 "FAIL $($tab[0]) did not show its content ($($tab[2]))" | Out-Null
-        if ($tab[0] -eq 'CornerStore') { Start-Sleep -Seconds 4; Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path (Split-Path $ResultFile) 'keyboard-store-tab.png') }   # fixed-wait: lets the price read finish so the picture shows its outcome
+        if ($tab[0] -eq 'CornerStore') { Save-StoreTabPictures }
         Wait-VisibleId 'GalleryLock' 5 "FAIL the lock left the rail on $($tab[0])" | Out-Null
         if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw "FAIL the shelf locked while Ctrl+digit picked $($tab[0]) (a key is a grown-up tap)" }
     }
@@ -380,7 +404,7 @@ function Test-ReadingKeys {
 }
 
 function Invoke-Stage {
-    # Slice 420 item 5: one named stage; the result line lists every stage that ran, and a failure names the stage, so a run shows that Ctrl+L and Ctrl+1/2/3 ran (not only one PASS line).
+    # Slice 420 item 5: one named stage; the result line lists every stage that ran, and a failure names the stage, so a run shows that Ctrl+L and Ctrl+1/2/3/4 ran (not only one PASS line).
     param([string] $Name, [scriptblock] $Body)
     try { & $Body } catch {
         $message = $_.Exception.Message

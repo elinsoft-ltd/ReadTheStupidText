@@ -86,7 +86,7 @@ const B5_RULE = 'docs/plan/slices/726-changed-tools-file-runs-only-tests-that-re
 // Slice 726 B4: every line that picks a self-test group -> each group it must name, with the reader (file:line) that needs it.
 // Adding a group to a line means naming its reader here; a group with no reader does not belong on the line.
 const READERS = {
-    'PSScriptAnalyzerSettings.psd1': { phone: 'tools/phone/test-phone-leftovers.ps1:657' },
+    'PSScriptAnalyzerSettings.psd1': { phone: 'tools/phone/test-phone-leftovers.ps1:661' },
     '.github/workflows/tools-selftests.yml': { root: 'tools/test-run-selftests-ci-form.ps1:58', scan: 'tools/test-switch-param-assign.ps1:87' },
     '.github/scripts/ship-targets.mjs': { root: 'tools/test-targets.ps1:61' },
     '.github/scripts/test-map.mjs': { root: 'tools/test-targets.ps1:153' },
@@ -114,7 +114,7 @@ const READERS = {
     'tools/rtst-maintenance.ps1': {
         'emulator-nobuild': 'tools/emulator/install-debug.ps1:21',
         'emulator-rest': 'tools/emulator/store-captions.ps1:27',
-        phone: 'tools/phone/test-phone-leftovers.ps1:475',
+        phone: 'tools/phone/test-phone-leftovers.ps1:479',
         phonerun: 'tools/phone/run-checks.ps1:64',
         scan: SCAN,
     },
@@ -127,7 +127,7 @@ const READERS = {
         'desktop-vm': 'tools/desktop-vm/test-check-dryrun.ps1:58',
         root: 'tools/test-recording-lock.ps1:124',
         'emulator-rest': 'tools/emulator/test-worktree-mark.ps1:47',
-        phone: 'tools/phone/test-phone-leftovers.ps1:638',
+        phone: 'tools/phone/test-phone-leftovers.ps1:642',
         scan: SCAN,
     },
     'tools/desktop-vm/checks/**': { 'desktop-vm': 'tools/desktop-vm/test-check-dryrun.ps1:58', root: 'tools/test-recording-lock.ps1:135', scan: SCAN },
@@ -184,7 +184,7 @@ const READERS = {
     },
     'tools/emulator/install-debug.ps1': {
         'emulator-nobuild': 'tools/emulator/test-no-build.ps1:56',
-        phone: 'tools/phone/test-phone-leftovers.ps1:637',
+        phone: 'tools/phone/test-phone-leftovers.ps1:641',
         scan: 'tools/emulator/test-build-key.ps1:132',
     },
     'tools/emulator/lint-flows.ps1': {
@@ -377,3 +377,25 @@ for (const [file, groupsPicked] of [
         assert.deepEqual(everyPicked(file), groupsPicked);
     });
 }
+
+// Slice 633 item 21: tools/dino/premade-audio/test_premade_audio.py reads the real `content/dino/<book>/audio-cast.json` files (PR #2532 merged with that test failing).
+// A pin (content.lock) is replaced by the book paths it moved in the scope job, so the audio-cast path is what must pick tools-python; a pin that moves only pictures still runs nothing.
+test('Slice 633 item 21: a change of a book\'s audio-cast.json picks tools-python, a picture or a story text does not', () => {
+    assert.ok(everyPicked('content/dino/three-little-pigs/audio-cast.json').includes('tools-python'));
+    assert.ok(everyPicked('content/dino/a-new-book/audio-cast.json').includes('tools-python'));
+    assert.ok(everyPicked('content.lock').includes('tools-python'));
+    for (const file of ['content/dino/three-little-pigs/pictures/1.jpg', 'content/dino/three-little-pigs/story.md']) {
+        assert.ok(!everyPicked(file).includes('tools-python'), file);
+    }
+});
+
+test('Slice 633 item 21: the scope job keeps the audio-cast path a pin moved and drops the picture ones', () => {
+    const filter = workflow.match(/grep -vE '(\^content\/dino\/\[\^\/\]\+\/\(pictures\/[^']*)' "\$RUNNER_TEMP\/content-lock-paths\.txt"/)?.[1];
+    assert.ok(filter, 'the picture filter of the scope step');
+    const dropped = new RegExp(filter);
+    assert.equal(dropped.test('content/dino/three-little-pigs/audio-cast.json'), false);
+    assert.equal(dropped.test('content/dino/three-little-pigs/pictures/1.jpg'), true);
+    const moved = ['content/dino/three-little-pigs/audio-cast.json'].filter((file) => !dropped.test(file));
+    assert.ok(moved.flatMap(everyPicked).includes('tools-python'));
+    assert.ok(moved.length > 0 && !['content/dino/three-little-pigs/pictures/1.jpg'].filter((file) => !dropped.test(file)).length);
+});

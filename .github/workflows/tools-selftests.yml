@@ -50,6 +50,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tooling: ${{ steps.scope.outputs.tooling }}
+      toolingslow: ${{ steps.scope.outputs.toolingslow }}
       tooltests: ${{ steps.scope.outputs.tooltests }}
       flowlint: ${{ steps.scope.outputs.flowlint }}
       audio: ${{ steps.scope.outputs.audio }}
@@ -64,7 +65,7 @@ jobs:
 
       # Slice 734 part C: each job below is decided from the files changed since THAT job last passed on this pull request (changed-since-pass.mjs), so one job's pass never skips another.
       # `*` (no earlier pass of that job, a matrix leg that did not pass, a failed newest run, a force-push, any doubt, or the list, this workflow or the picker changed since) gives that job the
-      # whole pull request, as before. `reader-schema-selftest`, `audio-alignment`, `content-from-bucket`, `flow-lint`, `selftests` and `tool-tests` (both legs of a matrix) are the jobs that read it.
+      # whole pull request, as before. `reader-schema-selftest`, `audio-alignment`, `content-from-bucket`, `flow-lint`, `selftests`, `selftests-slow` and `tool-tests` (both legs of a matrix) are the jobs that read it.
       - name: Files changed since each job last passed
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -72,7 +73,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do
             node .github/scripts/changed-since-pass.mjs .github/workflows/tools-selftests.yml "$job" --guard-lists > "$RUNNER_TEMP/files-$job.txt"
           done
 
@@ -113,7 +114,7 @@ jobs:
           # Slice 694 part E: the second grep drops the moved picture logs, originals and review notes too, so a picture approval or a note change starts no audio job.
           # The whole pull request: the list of a job that has no earlier pass (`*`).
           changed="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do
             if [ "$(head -n 1 "$RUNNER_TEMP/files-$job.txt")" = '*' ]; then printf '%s\n' "$changed" > "$RUNNER_TEMP/files-$job.txt"; fi
           done
           : > "$RUNNER_TEMP/moved.txt"
@@ -134,13 +135,16 @@ jobs:
             fi
           }
           flag() { if grep -qE "$2" "$RUNNER_TEMP/$3"; then echo "$1=true" >> "$GITHUB_OUTPUT"; else echo "$1=false" >> "$GITHUB_OUTPUT"; fi; }
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do expand "$job"; done
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do expand "$job"; done
           # The route's own files, before the pin is replaced by the paths it moved (the pin alone does not start the proof: every content pull request will change it).
           flag bucketproof '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)' files-content-from-bucket.txt
           flag lock '^content\.lock$' files-audio-alignment.txt
           pick_to selftests
           picked_file="$RUNNER_TEMP/picked-selftests.json"
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
+          # Slice 633 item 17: the slow self-tests run in their own job, decided from the files changed since THAT job last passed (a pass of `selftests` says nothing about them).
+          pick_to selftests-slow
+          if grep -qE '"group": "tools-selftests-(emulator-lintselftest|emulator-nobuild|scan)-' "$RUNNER_TEMP/picked-selftests-slow.json"; then echo "toolingslow=true" >> "$GITHUB_OUTPUT"; else echo "toolingslow=false" >> "$GITHUB_OUTPUT"; fi
           pick_to tool-tests
           # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node, skill-size or tools-python without any self-test group (a skill, a dashboard template).
           flag tooltests '"group": "(tools-selftests-|tools-node"|skill-size"|tools-python")' picked-tool-tests.json
@@ -368,7 +372,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.tooling == 'true'
     runs-on: windows-latest
-    timeout-minutes: 25 # the Windows PowerShell 5.1 leg runs 6-10 min on a busy runner; 10 cancelled it twice on PR 1762
+    timeout-minutes: 25 # Slice 633 item 17: the slow steps run in `selftests-slow` below; each Windows PowerShell 5.1 leg of the two jobs is meant to stay under 8 min (it was 12-17 min as one job, and the old 10-min limit cancelled it twice on PR 1762)
     strategy:
       fail-fast: false
       matrix:
@@ -392,9 +396,6 @@ jobs:
         shell: pwsh
         run: choco install ffmpeg -y --no-progress
 
-      - name: Flow lint self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-lint-flows.ps1
-
       - name: Lint the Maestro flows (${{ matrix.shell }})
         run: ./tools/emulator/lint-flows.ps1
 
@@ -403,12 +404,6 @@ jobs:
 
       - name: Device-test speed self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-speed.ps1
-
-      - name: Emulator -NoBuild and tablet instance self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-no-build.ps1
-
-      - name: Emulator build-key self-test (${{ matrix.shell }})
-        run: ./tools/emulator/test-build-key.ps1
 
       - name: Build cache prune self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-build-prune.ps1
@@ -498,15 +493,9 @@ jobs:
       - name: Log marker self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-log-marker.ps1
 
-      - name: Switch-parameter assignment self-test (${{ matrix.shell }})
-        run: ./tools/test-switch-param-assign.ps1
-
-      # Slice 315: Maestro's tmp<digits>.apk cleanup (item 1), no duplicate function names in tools/phone (item 27), the CI-form runner (item 7).
+      # Slice 315: Maestro's tmp<digits>.apk cleanup (item 1) and the CI-form runner (item 7); the duplicate function name check moved to `selftests-slow`.
       - name: Maestro temp APK cleanup self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-maestro-temp-apks.ps1
-
-      - name: Phone duplicate function name self-test (${{ matrix.shell }})
-        run: ./tools/phone/test-duplicate-functions.ps1
 
       # Slice 393 items 14 and 15: the store-shot status bar demo mode and the Dino in-app language reset.
       - name: Store screenshots self-test (${{ matrix.shell }})
@@ -570,3 +559,43 @@ jobs:
           }
           if ($newErrors -gt 0) { Write-Host "$newErrors new PSScriptAnalyzer error(s)."; exit 1 }
           Write-Host 'PSScriptAnalyzer: no new error-level finding.'
+
+  # Slice 633 item 17: the self-test steps that took 2-4 min each (flow lint self-test, -NoBuild, build-key, and the two scans of every script) in a job of their own, so neither job's Windows PowerShell leg passes 8 min.
+  # Their groups in .claude/test-map.json (emulator-lintselftest, emulator-nobuild, scan) name this job, and the `scope` job decides it from its own list (`toolingslow`).
+  selftests-slow:
+    needs: scope
+    if: needs.scope.outputs.toolingslow == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Flow lint self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-lint-flows.ps1
+
+      - name: Emulator -NoBuild and tablet instance self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-no-build.ps1
+
+      - name: Emulator build-key self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-build-key.ps1
+
+      - name: Switch-parameter assignment self-test (${{ matrix.shell }})
+        run: ./tools/test-switch-param-assign.ps1
+
+      - name: Phone duplicate function name self-test (${{ matrix.shell }})
+        run: ./tools/phone/test-duplicate-functions.ps1

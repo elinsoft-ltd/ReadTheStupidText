@@ -659,3 +659,53 @@ test('a half clone (a .git, nothing checked out) from an earlier failed pull is 
     rmSync(join(pulled, 'b1'), { recursive: true });
     assert.equal(removeUnfinishedClone(pulled, store.remote), false);
 });
+
+// Slice 633 item 19: a push finishes work that is already committed.
+test('(a) a commit made by hand on a branch, with no pending-push record, is pushed, gets its pull request and moves the lock', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    git(dir, 'checkout', '-q', '-b', 'content/by-hand');
+    writeAt(dir, 'b1/story.json', '{"title":"merged by hand"}\n');
+    git(dir, 'add', '-A');
+    git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'by hand');
+    const prs = [];
+    const result = await runPush(options({ branch: 'content/other' }), { client: store.bucket, openPr: (pr) => { prs.push(pr); return 'https://example.invalid/pr/7'; } }, quiet);
+    assert.equal(result.pushed, true);
+    assert.equal(result.branch, 'content/by-hand');
+    assert.equal(git(store.remote, 'rev-parse', 'content/by-hand'), git(dir, 'rev-parse', 'HEAD'));
+    assert.equal(prs.length, 1);
+    assert.equal(parseLock(readFileSync(lock, 'utf8')), result.commit);
+    const again = await runPush(options({ branch: 'content/other' }), { client: store.bucket, openPr: () => assert.fail('no PR') }, quiet);
+    assert.equal(again.pushed, false);
+});
+
+test('(c) a change made on a branch the clone is on, with unpushed commits, goes on that branch, not a new one', async () => {
+    const { store, dir, options } = await pulledForPush();
+    git(dir, 'checkout', '-q', '-b', 'content/by-hand');
+    writeAt(dir, 'b1/story.json', '{"title":"first"}\n');
+    git(dir, 'add', '-A');
+    git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'by hand');
+    writeAt(dir, 'b1/story.json', '{"title":"second"}\n');
+    const result = await runPush(options({ branch: 'content/other' }), { client: store.bucket, openPr: () => 'https://example.invalid/pr/8' }, quiet);
+    assert.equal(result.branch, 'content/by-hand');
+    assert.equal(git(store.remote, 'rev-parse', 'content/by-hand'), result.commit);
+    assert.equal(git(store.remote, 'branch', '--list', 'content/other'), '');
+});
+
+test('(b) a book whose other files were never pulled is left alone; a deleted pulled file still stops the push', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    await pull(store, dir, { include: ['b1/pictures/**'] });
+    const lock = join(root, `content-${++counter}.lock`);
+    writeFileSync(lock, `${store.commit}\n`);
+    const options = (extra = {}) => ({ command: 'push', flags: new Set(), values: { dir, 'repo-url': store.remote, lock, branch: 'content/test', ...extra } });
+    writeAt(dir, 'b2/story.json', '{"title":"two"}\n');
+    writeAt(dir, 'b2/pictures/x.jpg', 'picture of b2');
+    const listBefore = git(dir, 'show', 'HEAD:b1/files.json');
+    rmSync(join(dir, 'b1', 'pictures', 'p2.jpg'));
+    await assert.rejects(runPush(options(), { client: store.bucket }, quiet), /listed files are missing.*b1\/pictures\/p2\.jpg/);
+    writeAt(dir, 'b1/pictures/p2.jpg', 'picture two');
+    const result = await runPush(options(), { client: store.bucket, openPr: () => 'https://example.invalid/pr/9' }, quiet);
+    assert.equal(result.pushed, true);
+    assert.equal(git(store.remote, 'show', 'content/test:b1/files.json'), listBefore);
+    assert.ok(git(store.remote, 'show', 'content/test:b2/files.json').includes('pictures/x.jpg'));
+});
