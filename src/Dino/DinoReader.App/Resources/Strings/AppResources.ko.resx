@@ -206,7 +206,7 @@
   <data name="Gate_Continue" xml:space="preserve"><value>질문으로 넘어가기</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>다음은 얼마일까요</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>지우기</value></data>
-  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "Gate_..." hints below name the mouse or keyboard; the "Key_..." strings name the keys. -->
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>마우스로 누르거나 스페이스 바를 누르고 계세요.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>입력한 뒤 Enter를 누르세요</value></data>
   <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>입력한 뒤 Enter를 누르거나 정답을 클릭하세요</value></data>
