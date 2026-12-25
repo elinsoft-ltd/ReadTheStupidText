@@ -1,7 +1,7 @@
 ### Slice 724 — Dino: count the screens and presses that send nothing today
 **Product:** Dino
 
-*In progress: part B merged as PR #2503 (b2e262daf, 2026-12-25), part D merged as PR #2505 (b5f632865, 2026-12-25), part C built 2026-12-25; parts A and E left.*
+*Built 2026-12-25: all parts merged (A as PR #2511, 89c181e7c; B as PR #2503, b2e262daf; C as PR #2510, 4fff96e70; D as PR #2505, b5f632865; E as PR #2517, ec06dace5); open checks in docs/plan/unverified.md.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). The owner was asleep and said to plan and merge without waiting for approval, so every decision below is this session's, and each can be changed by editing this file before it is built.*
 
@@ -169,10 +169,7 @@
 
 **Review (part D).** Cloud review level high, head 16bfc94a9: 0 important findings. CI then found two breaks outside the Touches line, fixed in `worker/events-ui.test.mjs` (old settings list) and `.claude/test-map.json` (the new test class had no lines); a cloud check pass, level medium, head a641be758: 0 findings. Small findings, listed and not fixed:
 
-1. `SonosLinkPage.xaml.cs:72`: the Connect tap is counted before the already-linked / no-code guard, so a press that does nothing still counts.
-2. `PlaylistsTab.cs:312`: the reorder tap is sent before the drop decides whether the card moves, and `_dragging` can stay set after a drag that ended outside any card.
-3. `MusicSettingsPage.cs:803`: a tick already in the asked state can still send `music_track`.
-4. `SettingsSonosPlaylistCountsTests.cs` checks the source text, not that a press sends an event.
+4 lines, moved to docs/plan/small-findings.md.
 
 **Device check (part D).** Android emulator, Debug build of 16bfc94a9, 10-minute cap: flows music-settings, sonos-link-screen and playlists-manage passed. `[Usage]` lines seen: `screen sonos_link`, `tap sonos_link:connect`, `setting_changed music_mode:repeat_same|play_next`. Not reached: `music_choice`, `music_track`, `music_repeat_track`, `music_playlist`, `music_own`, `playlist_lock_screen` (its flow was cut off by the cap), `new_books_notification`, `tap corner_playlists:reorder` (no flow drags). iOS not run.
 
@@ -254,14 +251,6 @@ process.exit(bad ? 1 : 0);
 
 #### Small review findings (not fixed)
 
-- 4 lines (part B), moved to docs/plan/small-findings.md.
-- src/Dino/DinoReader.App/UiUsage.cs:75 closing the rate popup counts `screen <beneath>:shown` once more (reviews/s724b-high.md #2)
-- tests/Dino/DinoReader.Tests/UiUsageTests.cs:285 nothing guards the app's `ForLock` reads by a test (reviews/s724b-high.md #4)
-- src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:41 a first press on the preselected yearly plan counts, repeat presses on the chosen plan do not (reviews/s724c-high.md #1)
-- tests/Dino/DinoReader.Tests/UiUsageTests.cs:318 the new tests read the handler source instead of pressing (reviews/s724c-high.md #2)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:758 a stray blank line (reviews/s724c-high.md #3)
-- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md C1-C3 are ticked while the device check is open (reviews/s724c-high.md #5)
-- tests/Dino/DinoReader.Tests/UiUsageTests.cs:376 the part A press and origin tests only grep source text (reviews/s724a-high.md #2)
-- src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs:44 `ClearJustArrived` returns early when `_justArrivedIds` is empty, so a hold can stay set (reviews/s724a-high.md #3)
-- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md:12 the Analytics line and A1/A3 still list `screen new_books` (reviews/s724a-high.md #4)
-- tools/dino/dino-usage-report.ps1:92,137 still query the removed `voice_changed` and `voice_pack_download`, so they return only old rows (part D's D5 finding, left by part E: outside its Touches)
+- 18 lines (parts A-E, 4 of them listed under *Review (part D)* before), moved to docs/plan/small-findings.md.
+
+**Found by the index pass, 2026-12-25 (open, no slice yet):** `PRIVACY.md` and `site/dino/privacy.html:209` say of the new-books notification "it sends no count about the switch in Settings", but part D sends `setting_changed` `new_books_notification` from `src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs:34`. Part D's "Privacy files: no change" missed that sentence.

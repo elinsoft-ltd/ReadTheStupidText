@@ -47,13 +47,27 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 719: Dino: the small review findings left open since Slice 704 ([slice](slices/719-dino-small-review-findings-since-704.md))
+- [session] iOS: the `build` job passed on 422c57054 (run 51724506256, 2026-12-25); it was still not run on a device.
+- [session] The Linux/macOS time-out kill path of `.github/scripts/test-map.mjs` (`killTree`, line 583) has not been run anywhere.
+- [phone] Cancel on the first-books page was not tapped.
+- [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
+- [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
+- [session] The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.
+- [owner] **You:** top up Gemini credits | https://aistudio.google.com/projects , then the finish steps in `D:/ReadTheStupidText-worktrees/korean-clips-719/README.md` can run
+
 ### Slice 724: Dino: count the screens and presses that send nothing today ([slice](slices/724-dino-count-uncounted-screens-and-presses.md))
+- [phone] Part A: on-screen Back and Android Back again after the later `BackgroundWork` change (the check ran before it), the "+N" tap, `book_page_opened` detail `new_books` after a cover press (the flow opens no book page), and all of it on iOS.
 - [phone] Part B: the `[Usage] tap rate_popup:<choice>` lines for Rate, Don't ask again, Android Back and a tap outside (the flow presses only Not now), and all of it on iOS.
+- [phone] Part C: the `[Usage] tap corner_store:` lines for `plus_yearly`, `terms`, `privacy`, `manage_subscription` and `filter_clear` (no flow pressed them), and all of it on iOS.
+- [session] Part D: Android emulator `[Usage]` lines not reached: `music_choice`, `music_track`, `music_repeat_track`, `music_playlist`, `music_own`, `playlist_lock_screen`, `new_books_notification`, `tap corner_playlists:reorder`.
+- [session] Part D: iOS `[Usage]` lines: `screen sonos_link`, `tap sonos_link:connect`, each `setting_changed` and `tap corner_playlists:reorder`.
+- [session] Part D: the live Worker accepting the new values after merge.
+- [session] Part E: the three tiles are not yet saved to live Ninjalog (the PC runs `--upload` after the merge).
 
 ### Slice 712: Dino: count the new-books pop-up and notification taps ([slice](slices/712-dino-count-new-books-popup-and-notification-taps.md))
 - [phone] The two flows `new-books-banner` and `new-books-push-tap` on iOS: no iOS device or harness on the PC.
 - [phone] A real notification tap, on Android and iOS, including a tap that starts the app before the counter exists (the debug hook calls `Receive` after the app started).
-- [cloud] Item 7: the Worker with the new rules is live before the app version that sends the events; no live read yet.
 - [session] After release, `index=dino_usage name=new_books_shown` has rows with `count` 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows (also a plan Watch line).
 
 ### Slice 486: Dino: families record the title and the ending line too ([slice](slices/486-dino-family-records-title-and-ending.md))
@@ -1371,6 +1385,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 734: GitHub checks run only when the change can affect what they check ([slice](slices/734-checks-run-only-when-affected.md))
+- [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.
+
 ### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step ([slice](slices/733-mac-jobs-retry-every-step.md))
 - [session] Part A, watch: the first real release that gets no Mac twice publishes Android and Windows with no `.ipa` and skips TestFlight, and the next release builds iOS (run ids go in the slice).
 - [session] Part A, watch: the first real `dino-ios-v` marker tag is made by a release run (A2).
@@ -1380,7 +1397,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] Part B: the signed Release restore and publish and the two release uploads in `release-dino` run first with the next release.
 - [cloud] Part D: the first real preflight run on GitHub (all services up, and a forced down service ending with the `Outside cause` step in the jobs API, the Mac job skipped).
 - [cloud] Part D: the probe URLs (the Java `aka.ms` redirect, Homebrew's formula JSON) answer HEAD from a GitHub Linux runner (they answered 200 from the owner's PC on 2026-12-25, not yet from a runner).
-- [cloud] Part E: the real rerun on GitHub, only possible after the merge (one forced outside failure shows exactly one rerun about 30 minutes later; a forced build failure shows none).
+- [cloud] Part E: a rerun of a failed `preflight` job bringing the Mac job with it, on a real run.
 - [cloud] Part E: `pr-gate` reading the job of a failed check run (`actions/jobs/<check run id>`) on a real pull request.
 
 ### Slice 633: Small tooling and cleanup follow-ups ([slice](slices/633-small-tooling-and-cleanup-followups.md))

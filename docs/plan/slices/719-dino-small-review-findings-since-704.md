@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress: built 2026-12-25 in PR #2501, not merged. 77 of 130 lines ticked; 6 Korean book lines of this slice wait for their clips (Gemini credits) and 47 lines wait for Slice 704.*
+*Parked 2026-12-25, merged as PR #2501 (cd7c46b49): 77 of 130 lines ticked; of the 53 open, 47 wait for Slice 704 (parked by the owner) and 6 Korean book lines wait for their clips (Gemini credits), so none can be built now. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.*
 
 **Untried:** none
 
@@ -286,12 +286,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - Skipped #7 (`reviews/s719-high.md`): "Missing space in `) :textExists(`." - small, not promoted: listed here, not fixed in the PR that found it
 
 #### Small review findings (not fixed)
-- .github/scripts/check-reader-schema.mjs:22 `AnimalSoundTables.cs` and `AnimalSoundWords.cs` are not in `READER_SET`, although `KoreanNames.cs` reads animal names from them (reviews/s719-high.md #2)
-- .claude/test-map.json:42 the local `dino-content` group runs only `AudioClipManifestTests`, while the CI job also runs `FarsiGlossaryTests` (reviews/s719-high.md #3)
-- .claude/skills/create-dino-story/fa-forbidden.json:40 the `forms` list of one forbidden phrase leaves out five verb forms (reviews/s719-high.md #4)
-- tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 with `wholeWord`, compounds and stretched spellings are no longer caught (reviews/s719-high.md #5)
-- tools/phone/check-flow-ids.mjs:72 `isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id passes (reviews/s719-high.md #6)
-- tools/phone/check-flow-ids.mjs:122 missing space in `) :textExists(` (reviews/s719-high.md #7)
+- 6 lines, moved to docs/plan/small-findings.md.
 
 ## Build record
 
@@ -332,7 +327,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
 - [owner] **You:** top up Gemini credits | https://aistudio.google.com/projects , then the finish steps in korean-clips-719/README.md can run
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 - (`src/Dino/DinoReader.Core/CLAUDE.md`) The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests. (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
 
 ## Review
