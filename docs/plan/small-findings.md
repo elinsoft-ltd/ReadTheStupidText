@@ -4,6 +4,10 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 739: Dino: book downloads are not held back by the store page (part A)
+
+- src/Dino/DinoReader.App/AudioPackStore.cs:936 The `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3)
+
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half
 
 - tests/Dino/DinoReader.Tests/PictureTextBookTests.cs:349 a page with one taller line can still be cut by the story's own scroll (constructed test data) (reviews/706-high.md #4)
