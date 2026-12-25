@@ -152,7 +152,6 @@ Words (English; every other app language is translated):
 - [phone] Language names at 360 dp width (S21).
 - [phone] Tiles dimmed once 2 more languages are picked (S21 or emulator screenshot).
 - [session] Windows: a story language stays picked after Space (the VM check only presses it), read from the tile's state by a Windows VM check.
-- [session] Windows: keys on the listen and voice pages have no VM check until part B.
 
 #### Small review findings (not fixed)
 
@@ -218,6 +217,7 @@ Words (English; every other app language is translated):
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701b-device-check.md` findings 2/2 "The panel keeps a fixed height"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701b-device-check2.md` findings 1/1 "a held Enter that left the listen step can press Record on the voice page."
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701b-merge-check.md` findings 0/0 "comparing each group's filters and other values as sets gives 0 mismatches"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701b-merge-check-2.md` findings 0/0 "all 403 filtered class names exist"
 - Applied: #1 to #4 (important) of `701b-high.md`, in 82cf741bb; #8 of it (small, the old note in `tools/desktop-vm/CLAUDE.md`), with these docs.
 - Applied: #1 (important) of `701b-check.md`, in e41fa63f0. The other small findings are listed below, not fixed.
 
