@@ -12,13 +12,13 @@
 | `tap` `rate_popup` | detail `rate_popup:rate`, `rate_popup:not_now`, `rate_popup:never` | a choice on the rate popup; a tap outside, Android Back and Esc count as `not_now` (also a Back or Esc the popup ignores) | What do people choose? | 724 |
 | `new_books_shown` | detail (`start`, `notification`), count (books in the pop-up) | the new-books pop-up is shown, once per pop-up, from a cold start or a notification tap | how many pop-ups were shown, from where, and how many books each held | 712 |
 | `new_books_notification_opened` | none | a new-books notification is tapped (a tap with a valid release time, counted once even if the pop-up cannot open) | how many new-books notifications were opened | 712 |
-| `tap` `corner_store` | detail `corner_store:plus_yearly` | the yearly plan on the Dino Plus page is pressed and it was not the chosen plan | Which plan do people pick before the store's sheet? | 724 |
-| `tap` `corner_store` | detail `corner_store:plus_monthly` | the monthly plan on the Dino Plus page is pressed and it was not the chosen plan | Which plan do people pick before the store's sheet? | 724 |
+| `tap` `corner_store` | detail `corner_store:plus_yearly` | the yearly plan on the Dino Plus page is pressed and it was not the plan last pressed on this visit of the page (so a first press on the preselected yearly plan counts) | Which plan do people pick before the store's sheet? | 724 |
+| `tap` `corner_store` | detail `corner_store:plus_monthly` | the monthly plan on the Dino Plus page is pressed and it was not the plan last pressed on this visit of the page | Which plan do people pick before the store's sheet? | 724 |
 | `tap` `corner_store` | detail `corner_store:plus_continue` | Continue on the Dino Plus page is pressed with a plan chosen, before the store's own sheet opens | How many people go on to the store's sheet? | 724 |
 | `tap` `corner_store` | detail `corner_store:terms` | the subscription terms link is pressed (not while another link or store sheet is open) | Do people read the terms? | 724 |
 | `tap` `corner_store` | detail `corner_store:privacy` | the subscription privacy link is pressed (not while another link or store sheet is open) | Do people read the privacy page? | 724 |
 | `tap` `corner_store` | detail `corner_store:manage_subscription` | Manage subscription is pressed (not while another link or store sheet is open) | Do subscribers open the store's subscription page? | 724 |
 | `tap` `corner_store` | detail `corner_store:all_books_open` | the All books button on the store home is pressed while All books is closed | Is All books used? | 724 |
-| `tap` `corner_store` | detail `corner_store:all_books_close` | Back on All books is pressed while it is open | Do people leave All books by Back? | 724 |
+| `tap` `corner_store` | detail `corner_store:all_books_close` | the on-screen Back arrow on All books is pressed while it is open (the system Back closes All books without a tap) | Do people leave All books by Back? | 724 |
 | `tap` `corner_store` | detail `corner_store:filter_open` | Add filter on All books opens the filter sheet | Is the filter used? | 724 |
 | `tap` `corner_store` | detail `corner_store:filter_clear` | Clear all is pressed while a filter is on | Do people start the filter over? | 724 |
