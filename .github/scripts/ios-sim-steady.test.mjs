@@ -276,6 +276,20 @@ test('inner shots: each picture, evidence too, is uploaded as soon as it is take
     assert.match(workflow, /INNER_RELEASE_TAG="\$TAG" bash \.github\/scripts\/ios-sim-duo-inner-shots\.sh/);
 });
 
+test('the workflow makes the Duo draft release before any build, and the flow step only reads its tag', () => {
+    const workflow = readFileSync(join(scripts, '../workflows/dinoreader-ios-sim.yml'), 'utf8');
+    const draft = workflow.indexOf('- name: Create the draft release (Duo store shots)');
+
+    assert.ok(draft > 0 && draft < workflow.indexOf('- name: Set up .NET'), 'the draft step comes before the build steps');
+    const step = workflow.slice(draft, workflow.indexOf('- name: Check the flow input'));
+    assert.match(step, /gh release create "\$1" --draft/);
+    assert.match(step, /echo "DUO_TAG=\$TAG" >> "\$GITHUB_ENV"/);
+    assert.doesNotMatch(step, /--target/);
+    const flow = workflow.slice(workflow.indexOf('- name: Run the flow'), workflow.indexOf('- name: Keep the flow screenshots'));
+    assert.match(flow, /TAG="\$DUO_TAG"/);
+    assert.doesNotMatch(flow, /gh release create/);
+});
+
 test('inner shots: a failed upload is tried again at the end, and a shot that stays missing fails the run', () => {
     const portrait = upload(shot('1-picture', 'portrait'));
     const once = uploading({ uploads: 'fail' }, '1-picture');

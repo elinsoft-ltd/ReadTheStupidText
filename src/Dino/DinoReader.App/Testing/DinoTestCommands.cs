@@ -224,7 +224,7 @@ internal static partial class DinoTestCommands
 
 		if (command.Name == OpenRecordPlan.Name)
 		{
-			_ = OpenRecordAsync(command.Get(IdKey, string.Empty));
+			_ = BackgroundWork.Run(FallbackArea.Ui, () => OpenRecordAsync(command.Get(IdKey, string.Empty)), FallbackReason.TapFailed); // OpenRecordAsync catches everything itself and logs it
 			return StartedOutcome;
 		}
 

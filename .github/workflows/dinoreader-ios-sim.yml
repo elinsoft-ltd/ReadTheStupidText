@@ -74,12 +74,12 @@ jobs:
 
   simulator:
     needs: preflight
-    # Slice 444 and Slice 733 B3: an inner Duo run's step caps, retries included, are workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 (2 tries) + Maestro 12 + cold start 6 + unfold 20 + driver warm-up 25 + shots 160 = 368, and the steps without a cap took 5 to 10 min in real runs.
+    # Slice 444 and Slice 733 B3: an inner Duo run's step caps, retries included, are draft release 5 + workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 (2 tries) + Maestro 12 + cold start 6 + unfold 20 + driver warm-up 25 + shots 160 = 373, and the steps without a cap took 5 to 10 min in real runs.
     # So it gets 360, GitHub's most (release_spans too), and the other runs get 330. A run whose steps fail every try can pass its job limit: it then ends at that limit, which is the intended last stop.
     timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 360 || 330 }}   # Slice 627 item 23: a step cap should fire before the job's own limit; GitHub-hosted jobs allow up to 360 (Slice 672 release_spans: build 90). Slice 444: an outer Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
-      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
+      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the steps that call gh get GH_TOKEN, and a Duo run uses it in the draft release step and "Run the flow"
     env:
       DUO: ${{ inputs.duo_store_shots && 'yes' || 'no' }}
       DUO_DISPLAY: ${{ inputs.duo_display }}
@@ -93,7 +93,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN in one step only)
+          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN from its step's env)
+
+      # Slice 444: the Duo shots' draft release, made before anything is built, so a refusal (HTTP 403, run 51712864799) costs a minute and not the build. A draft needs no --target. It may stay empty when a later step fails.
+      - name: Create the draft release (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        timeout-minutes: 5   # 3 tries x 60 s + waits 60 s = 240 s
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$DUO_DISPLAY" in
+            outer|inner) ;;
+            *) echo "::error::duo_display must be outer or inner, got: $DUO_DISPLAY"; exit 1 ;;
+          esac
+          TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # Safe to run twice: a first try killed at its limit after the draft was made must not turn the next tries into "already exists".
+          # shellcheck disable=SC2016 # the single quotes are intended: bash -c expands $1..$4 itself
+          node .github/scripts/retry.mjs --label "Duo draft release" --cause none --limit 60 -- bash -c 'gh release view "$1" --repo "$2" >/dev/null 2>&1 || gh release create "$1" --draft --repo "$2" --title "Store screenshots, dino, iPhone Duo $4, run $3" --notes "iPhone Duo $4 display shots (outer: and the preview footage) of Dino from run $3 (dinoreader-ios-sim.yml, Slice 444). Delete this draft once the files are fetched."' _ "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$DUO_DISPLAY" || { echo "::error::could not create the draft release $TAG"; exit 1; }
+          echo "DUO_TAG=$TAG" >> "$GITHUB_ENV"
 
       # The input is untrusted text: every entry must be a file directly under .maestro/dino/ before any step uses it. The checked list goes to $RUNNER_TEMP/flows.txt, one path per line (Slice 561).
       - name: Check the flow input
@@ -358,10 +376,7 @@ jobs:
             bash .github/scripts/ios-sim-duo-xcrun.sh --self-check || { echo "::error::the self-check of ios-sim-duo-xcrun.sh failed"; exit 1; }
             DUO_BIN="$RUNNER_TEMP/duo-bin"
             if ! { mkdir -p "$DUO_BIN" && cp .github/scripts/ios-sim-duo-xcrun.sh "$DUO_BIN/xcrun" && chmod +x "$DUO_BIN/xcrun"; }; then echo "::error::could not install the Duo xcrun in $DUO_BIN"; exit 1; fi
-            TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-              --title "Store screenshots, dino, iPhone Duo $DUO_DISPLAY, run $GITHUB_RUN_ID" \
-              --notes "iPhone Duo $DUO_DISPLAY display shots (outer: and the preview footage) of Dino from run $GITHUB_RUN_ID (dinoreader-ios-sim.yml, Slice 444). Delete this draft once the files are fetched." || { echo "::error::could not create the draft release $TAG"; exit 1; }
+            TAG="$DUO_TAG"   # the draft release of the "Create the draft release" step
             xcrun simctl list devices booted
             touch "$RUNNER_TEMP/flow-start"
             rc=0
@@ -380,10 +395,6 @@ jobs:
             # Uploads one file; a failed upload fails the run.
             duo_upload() {
               node .github/scripts/retry.mjs --label "shot upload" --cause none --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
-            }
-            # Uploads one picture that only helps to understand the run; a failed upload is a warning.
-            duo_upload_evidence() {
-              gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || echo "::warning::could not upload $(basename "$1")"
             }
             # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
             # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
