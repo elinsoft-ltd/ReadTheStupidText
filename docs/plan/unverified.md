@@ -47,6 +47,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 723: Dino: the test sound packs carry the app's reader version ([slice](slices/723-dino-test-sound-packs-carry-the-reader-version.md))
+- [phone] The five flows under Verification were not run on the S21 (emulator only).
+- [phone] The other flows that use `install-audio-pack` were not run.
+- [cloud] `update-blocked-by-sound-reader` had no iOS run.
+
 ### Slice 739: Dino: book downloads are not held back by the store page (part A) ([slice](slices/739-dino-faster-book-downloads-that-resume.md))
 - [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch.
 - [session] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped before any store download ("no book in All books has both a free preview and cards in its 'If you like this one' row"), so the book page's download, ring and Buy are not verified on Windows; not run on origin/main. Evidence: `reviews/s739a-dino-store`.
@@ -65,16 +70,29 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] On iOS, Yes with the real pop-up allowed and denied, and the Settings switch.
 - [session] That the Settings switch reads off after Not now: the flow only checks that it is visible (screenshot `shot-notify-switch-off`).
 
-### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A) ([slice](slices/698-dino-shop-story-language.md))
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A and follow-up 698a2) ([slice](slices/698-dino-shop-story-language.md))
 - [session] Windows head of the right-to-left alignment (a one-line description beside the cover may sit at the left of its column): not looked at.
 - [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
-- [session] iOS simulator run of the story language flow on the final code: see PR #2529 (still running on 2026-12-25).
+- [session] The author line (698a2) on an iPhone: seen on the Android emulator only.
 
-### Slice 704: Dino: the small review findings left open since Slice 664 (part B) ([slice](slices/704-dino-small-review-findings.md))
+### Slice 704: Dino: the small review findings left open since Slice 664 (parts B, E) ([slice](slices/704-dino-small-review-findings.md))
 - [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
 - [chrome] The privacy page wording is live only after the next site deploy.
+- [session] The label fit on iOS.
+- [session] The label fit on the side rail.
+- [session] The label fit in other languages.
+- [session] The label fit at a large font scale.
+- [session] The locked "Kilitli" label at 411 dp after the fix.
+- [session] The offline subscription banner date on a device after a language change.
 
-### Slice 701: Dino: onboarding redesign (part A) ([slice](slices/701-dino-onboarding-redesign.md))
+### Slice 701: Dino: onboarding redesign (parts A, C) ([slice](slices/701-dino-onboarding-redesign.md))
+- [phone] `notify-ask-blocked-unlock` on Android: never started (three runs had no time left, the fourth could not install on a freshly booted emulator). `notify-ask-blocked-onboarding` and `notify-ask-unlock` passed separately.
+- [session] The notifications page on a 375x667 phone in the longest language.
+- [phone] The notifications page with large text.
+- [session] The notifications page's column on an iPad.
+- [phone] The notifications page in a right-to-left language.
+- [phone] How the notifications page's blocked state looks: the flow checks it, no picture was taken.
+- [phone] A real weekly alert arriving with the new text (the first Saturday send after the merge).
 - [phone] The bar shows 5 segments on a push-capable build (a store-track install on the S21); test and debug installs have no push.
 - [session] iPad and Fold look of the two language pages: `dinoreader-ios-sim` with an iPad device, and a fold-shaped emulator.
 - [phone] The iOS 26 swipe on the setup's Record page on a real iPhone; an iOS 26 simulator could try the gesture first.

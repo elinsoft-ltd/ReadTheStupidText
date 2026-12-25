@@ -53,8 +53,11 @@ plural forms in `worker/sonos-labels.ts`.
 2. **Worker and site:** `worker/events/lists.ts`, `sonos-labels.ts`, `sonos-link.ts`, `sonos-art.ts`,
    `sonos-search.ts`, `sonos/catalogue.ts`, `site/dino/books.html`, `site/dino/sonos-art/lang-<xx>.png`, the Sonos
    subscribe clip (`tools/dino/sonos-subscribe`, render **and upload** it; a session can).
-   New-books notification: its text in `tools/dino/new-books-push/strings.mjs` and the language counts in
-   `send.test.mjs` there. Without the entry the language gets no notification, and no test fails.
+   New-books notification: its entry in `tools/dino/new-books-push/strings.mjs` is `title`, `one`, `several`; `title`
+   and `one` are word for word the app's `AskApp` and `AskCard`, and `OfferBody` names Saturday as
+   `NewBooksPushTextTests` can find it (the culture's day name, or add the code to `InflectedLastLetter`).
+   `send.test.mjs` reads the codes from `AppLanguage.cs` and fails without the entry.
+   (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 3. **Books** (every book in the content store, `tools/dino/content`): `translations/<xx>.json` and `titles.json` by
    the `dino-story-writer` agent (skill `create-dino-story`, "Text": by meaning), `namesByLanguage` for the back
    cover. Then `python tools/dino/premade-audio/render_all.py --langs <xx>` (README there: always batch; it also runs
