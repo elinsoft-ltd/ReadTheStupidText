@@ -278,7 +278,8 @@ internal sealed class CornerTabs : Grid
 			RebuildBar();
 			if (_fullWidth)
 			{
-				ShelfEdges.Apply(this, edgeToEdge: true); // the items just built; the bar itself keeps the home bar's inset
+				ShelfEdges.Apply(this, edgeToEdge: true); // walks the descendants, which include the bar itself, so it sets the bar to None too
+				SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // after Apply: the bar keeps the home bar's bottom inset (Slice 714)
 			}
 		}
 
