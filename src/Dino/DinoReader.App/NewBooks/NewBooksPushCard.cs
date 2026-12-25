@@ -18,12 +18,10 @@ public static class NewBooksPushCard
 	private const double CardPadding = 14;
 	private const double TitleSize = 15;
 	private const double HelperSize = 12.5;
-	private const double SpinnerSize = 20;
 
 	public static Border Build(ExternalActivityGuard external)
 	{
 		var toggle = new ToggleSwitch { IsOn = NewBooksPushController.Prefs.Choice == PushChoice.Yes, AccessibleName = AppResources.NewBooksPush_SwitchTitle, VerticalOptions = LayoutOptions.Center, AutomationId = "NotifySwitch" };
-		var spinner = new ActivityIndicator { IsRunning = false, IsVisible = false, WidthRequest = SpinnerSize, HeightRequest = SpinnerSize, VerticalOptions = LayoutOptions.Center, Color = DinoTokens.Get(DinoTokens.Body) };
 		View blocked = BlockedNote(external);
 		bool settingFromCode = false;
 		void SetFromCode(bool value) => settingFromCode = value;
@@ -36,10 +34,10 @@ public static class NewBooksPushCard
 
 			if (!settingFromCode)
 			{
-				_ = BackgroundWork.Run(FallbackArea.Store, () => ApplyBusyAsync(toggle, spinner, blocked, SetFromCode), FallbackReason.StoreFailed);
+				_ = BackgroundWork.Run(FallbackArea.Store, () => ApplyAsync(toggle, blocked, SetFromCode), FallbackReason.StoreFailed);
 			}
 		};
-		Border card = Frame(toggle, spinner, blocked);
+		Border card = Frame(toggle, blocked);
 		void Correct() => _ = BackgroundWork.Run(FallbackArea.Store, () => CorrectAsync(toggle, blocked, SetFromCode), FallbackReason.StoreFailed);
 		FollowResume(card, Correct); // back from the phone's settings the card reads what the phone allows now
 		Correct();
@@ -74,40 +72,26 @@ public static class NewBooksPushCard
 		await MainThread.InvokeOnMainThreadAsync(() => Show(toggle, blocked, state, setFromCode));
 	}
 
-	// Review 1 #9: the phone's permission pop-up and the subscribe call can pass 500 ms: the switch is disabled and a spinner shows beside it until the call is done.
-	private static async Task ApplyBusyAsync(ToggleSwitch toggle, ActivityIndicator spinner, View blocked, Action<bool> setFromCode)
+	// Slice 709: only the phone's own permission pop-up is waited for, with the switch disabled under it. Joining or leaving the topic runs behind the scenes and shows nothing.
+	private static async Task ApplyAsync(ToggleSwitch toggle, View blocked, Action<bool> setFromCode)
 	{
-		await MainThread.InvokeOnMainThreadAsync(() => SetBusy(toggle, spinner, true));
+		if (!toggle.IsOn)
+		{
+			NewBooksPushController.TurnOff();
+			Show(toggle, blocked, PushSwitchState.Off, setFromCode);
+			return;
+		}
+
+		toggle.IsEnabled = false;
 		try
 		{
-			await ApplyAsync(toggle, blocked, setFromCode);
+			PushSwitchState state = await NewBooksPushController.TurnOnAsync();
+			await MainThread.InvokeOnMainThreadAsync(() => Show(toggle, blocked, state, setFromCode));
 		}
 		finally
 		{
-			await MainThread.InvokeOnMainThreadAsync(() => SetBusy(toggle, spinner, false));
+			await MainThread.InvokeOnMainThreadAsync(() => toggle.IsEnabled = true);
 		}
-	}
-
-	private static void SetBusy(ToggleSwitch toggle, ActivityIndicator spinner, bool busy)
-	{
-		toggle.IsEnabled = !busy;
-		spinner.IsVisible = busy;
-		spinner.IsRunning = busy;
-	}
-
-	private static async Task ApplyAsync(ToggleSwitch toggle, View blocked, Action<bool> setFromCode)
-	{
-		PushSwitchState state = PushSwitchState.Off;
-		if (toggle.IsOn)
-		{
-			state = await NewBooksPushController.TurnOnAsync();
-		}
-		else
-		{
-			await NewBooksPushController.TurnOffAsync();
-		}
-
-		await MainThread.InvokeOnMainThreadAsync(() => Show(toggle, blocked, state, setFromCode));
 	}
 
 	// A phone that blocks notifications leaves the switch off with the note under it (Slice 629 decision 10); the saved yes stays.
@@ -140,7 +124,7 @@ public static class NewBooksPushCard
 		};
 	}
 
-	private static Border Frame(ToggleSwitch toggle, ActivityIndicator spinner, View blocked)
+	private static Border Frame(ToggleSwitch toggle, View blocked)
 	{
 		var text = new VerticalStackLayout
 		{
@@ -152,10 +136,9 @@ public static class NewBooksPushCard
 				new Label { Text = AppResources.NewBooksPush_SwitchSub, FontSize = HelperSize, TextColor = DinoTokens.Get(DinoTokens.Body) },
 			},
 		};
-		var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)], ColumnSpacing = 12 };
+		var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)], ColumnSpacing = 12 };
 		row.Add(text, 0);
-		row.Add(spinner, 1);
-		row.Add(toggle, 2);
+		row.Add(toggle, 1);
 		return new Border
 		{
 			BackgroundColor = Colors.White,

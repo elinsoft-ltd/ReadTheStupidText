@@ -23,10 +23,8 @@ internal static class TurkishRules
         MaleTitles: Words(MaleTitleList),
         FemaleTitles: Words(FemaleTitleList),
         TitleAbbreviations: Words("dr, prof"),
-        MaleNames: Words("ali, ahmet, mehmet, mustafa, can, cem, emre, murat, hasan, hüseyin, ibrahim, ilker, ismail, yusuf, ömer, osman, "
-            + "eren, kerem, mert, burak, arda, kaan, efe, yiğit, onur, tolga, umut, keloğlan, fred, pinokyo"),
-        FemaleNames: Words("ayşe, fatma, zeynep, elif, emine, hatice, merve, selin, defne, ela, ece, nil, melis, buse, asya, ada, irem, ipek, "
-            + "ilayda, ırmak, gül, lale, seda, sude, nehir, mina, külkedisi"),
+        MaleNames: Words(MaleNameList),
+        FemaleNames: Words(FemaleNameList),
         MaleSubjectPronouns: Words(""),
         FemaleSubjectPronouns: Words(""),
         MalePronouns: Words(""),
@@ -45,21 +43,33 @@ internal static class TurkishRules
         DialogueDashes: "—―–",
         Flavours: FlavourWords.Turkish,
         NameLead: "(?:diye[ \t]+)?",
-        // "dedi Pip'e" is said TO Pip: a name after the verb with an apostrophe suffix is not the speaker. The lookahead reads the
-        // whole capitalised run, so a shorter backtracked name ("Küçük" of "Küçük Pip'e") does not pass either.
+        // "dedi Pip'e" is said TO Pip: a name after the verb with such an apostrophe suffix is not the speaker.
         VerbNameGuard: ListenerGuard());
+
+    private const string MaleNameList = "ali, ahmet, mehmet, mustafa, can, cem, emre, murat, hasan, hüseyin, ibrahim, ilker, ismail, yusuf, "
+        + "ömer, osman, eren, kerem, mert, burak, arda, kaan, efe, yiğit, onur, tolga, umut, keloğlan, fred, pinokyo";
+
+    private const string FemaleNameList = "ayşe, fatma, zeynep, elif, emine, hatice, merve, selin, defne, ela, ece, nil, melis, buse, asya, ada, "
+        + "irem, ipek, ilayda, ırmak, gül, lale, seda, sude, nehir, mina, külkedisi";
 
     private const string MaleTitleList = "bay, bey, amca, dayı, dede, baba, kral, prens, ağabey, abi, efendi, sultan, usta, kaptan, babacık, dedecik";
     private const string FemaleTitleList = "bayan, hanım, teyze, hala, nine, anne, kraliçe, prenses, abla, yenge, anneanne, babaanne, nineciğim, anneciğim";
 
-    // The listener: a name with an apostrophe dative ("Pip'e"), or a name phrase whose title takes the dative ("Ali amcaya",
-    // "Ayşe teyzeye": title + a or e, with y between two vowels). The title may already sit inside the matched name.
+    // Not the speaker: a name with an apostrophe ending (to, of, with, from), or a name phrase whose title takes the dative
+    // ("Ali amcaya", "Ayşe teyzeye": title + a or e, with y between two vowels). The title may already sit inside the matched name.
+    // "Pip'se" (as for Pip) still speaks. The lookahead reads the whole capitalised run, so a shorter backtracked name ("Küçük" of
+    // "Küçük Pip'e") does not pass either; only a listed first name in the dative may follow the speaker ("dedi Pip Ayşe'ye").
     private static string ListenerGuard()
     {
-        string titles = string.Join('|', (MaleTitleList + "," + FemaleTitleList).Split(',').Select(t => t.Trim()));
-        return @"(?!\p{L}*(?:[ \t]+\p{Lu}\p{L}*)*['’]\p{L}"
-            + $@"|(?i:[ \t]+(?:{titles})y?[ae](?!\p{{L}})|(?<=\b(?:{titles}))y?[ae](?!\p{{L}})))";
+        string titles = Alternatives(RuleSets.Set(MaleTitleList + "," + FemaleTitleList));
+        string names = Alternatives(Words(MaleNameList + "," + FemaleNameList));
+        string speakerThenListener = $@"(?<=\p{{L}})(?<!\b(?i:{titles}))(?=[ \t]+(?i:{names})['’]y?[ae](?!\p{{L}}))";
+        const string noListenerEnding = @"(?!\p{L}*(?:[ \t]+\p{Lu}\p{L}*)*['’](?!y?s[ae](?!\p{L}))\p{L})";
+        return $@"(?:{speakerThenListener}|{noListenerEnding})"
+            + $@"(?!(?i:[ \t]+(?:{titles})y?[ae](?!\p{{L}})|(?<=\b(?:{titles}))y?[ae](?!\p{{L}})))";
     }
+
+    private static string Alternatives(IEnumerable<string> words) => string.Join('|', words);
 
     /// <summary>A case-insensitive set that also holds the Turkish capital of every word starting with i or ı.</summary>
     internal static HashSet<string> Words(string commaSeparated)

@@ -297,6 +297,7 @@ public sealed class StoryLanguageButton : Border
 {
 	private const double FlagSize = 34;
 	private const double ChevronSize = 12;
+	private const double PillChevronSize = 14;
 	private const double Corner = 16;
 	private const float ChipAlpha = 0.92f;
 	private const double RoundRingWidth = 1.5;
@@ -345,6 +346,27 @@ public sealed class StoryLanguageButton : Border
 		HorizontalOptions = LayoutOptions.Center;
 		StrokeShape = new Ellipse();
 		_chevron.IsVisible = false;
+		SetShelfRing(flag);
+	}
+
+	/// <summary>
+	/// The closed iPhone Duo's shelf button (Slice 714, mock F): a pill <paramref name="width"/> wide and <paramref name="height"/> tall on the same quiet fill, the flag <paramref name="flag"/> wide
+	/// in its 1.5 dp ring, then the chevron. The list it opens is unchanged.
+	/// </summary>
+	public void SetPill(double width, double height, double flag)
+	{
+		WidthRequest = width;
+		HeightRequest = height;
+		Padding = new Thickness(6, 0, 10, 0);
+		HorizontalOptions = LayoutOptions.Center;
+		StrokeShape = new RoundRectangle { CornerRadius = height / 2 };
+		_chevron.IsVisible = true;
+		_chevron.Size = PillChevronSize;
+		SetShelfRing(flag);
+	}
+
+	private void SetShelfRing(double flag)
+	{
 		_ring.WidthRequest = flag;
 		_ring.HeightRequest = flag;
 		_ring.StrokeThickness = RoundRingWidth;

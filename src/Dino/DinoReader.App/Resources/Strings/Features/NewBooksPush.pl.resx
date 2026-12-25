@@ -4,8 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Chcesz wiedzieć, gdy pojawi się nowa książka?</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Pokażemy powiadomienie na telefonie, gdy pojawi się nowa książka. Możesz je w każdej chwili wyłączyć w Ustawieniach.</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Powiadamiać cię o nowych książkach?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Najwyżej jedno powiadomienie w tygodniu, w sobotę wieczorem, i tylko gdy są nowe książki. Możesz je w każdej chwili wyłączyć w Ustawieniach.</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Tak, powiadom mnie</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Nie teraz</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Powiadomienia o nowych książkach</value></data>
@@ -13,10 +13,9 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Powiadomienia są wyłączone</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Powiadomienia Dino są wyłączone w ustawieniach telefonu. Włącz je tam, by dowiadywać się o nowych książkach.</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>Otwórz ustawienia telefonu</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>Przykład</value></data>
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>Dino</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>teraz</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Nowa książka: {0} jest już w Sklepie.</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Nowe w tym tygodniu: {0}</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Czerwona kurka</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Włączam powiadomienia</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Nowe książki</value></data>
 </root>

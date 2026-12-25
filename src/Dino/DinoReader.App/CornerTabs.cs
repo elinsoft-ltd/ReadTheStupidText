@@ -46,6 +46,8 @@ internal sealed class CornerTabs : Grid
 	private int _hovered = -1;
 	private bool _wantRail; // what the page asked for; it is built by RebuildIfNeeded, only while this Grid has its native side
 	private CornerSizes _wantSizes;
+	private bool _fullWidth;
+	private bool _wantFullWidth;
 	private bool _textsDirty;
 	private bool _locked = true;
 	private int _seconds;
@@ -70,9 +72,29 @@ internal sealed class CornerTabs : Grid
 		for (int i = 0; i <= LockIndex; i++)
 		{
 			_roots[i] = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent };
+			int index = i;
+			_roots[i].SizeChanged += (_, _) => FitBarLabel(index); // the column's width is known only after layout
 		}
 
 		Rebuild();
+	}
+
+	// Slice 704e E4: a bar label wider than its column ("Çalma listeleri") shrinks to fit on its one line; one that fits keeps the mock's size.
+	private void FitBarLabel(int i)
+	{
+		double room = _roots[i].Width;
+		if (_rail || room <= 0 || _roots[i].Content is not Grid content || content.Children[0] is not VerticalStackLayout column)
+		{
+			return;
+		}
+
+		var label = (Label)column.Children[1];
+		label.FontSize = _sizes.TabLabel; // measured at full size each time, so a wider column or a shorter word grows it back
+		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		if (natural > room)
+		{
+			label.FontSize = Math.Floor(_sizes.TabLabel * (room - 1) / natural * 10) / 10; // 1 dp spare: glyph widths do not scale exactly
+		}
 	}
 
 	private static Button NewHit(string automationId) =>
@@ -156,17 +178,21 @@ internal sealed class CornerTabs : Grid
 	}
 
 	/// <summary>Asks for the tabs as the bottom bar (<paramref name="rail"/> false) or as the rail's rows, with <paramref name="sizes"/>. Only records the wish: the Grid is changed by <see cref="RebuildIfNeeded"/>.</summary>
-	public void Apply(bool rail, CornerSizes sizes)
+	/// <param name="rail">The rail's rows, else the bottom bar.</param>
+	/// <param name="sizes">The sizes to build with.</param>
+	/// <param name="fullWidth">Slice 714 (<see cref="FoldLayout.ShelfIsFullWidth"/>): the bar's items run to the window's sides, not only its white background; the bottom inset is kept.</param>
+	public void Apply(bool rail, CornerSizes sizes, bool fullWidth = false)
 	{
 		_wantRail = rail;
 		_wantSizes = sizes;
+		_wantFullWidth = fullWidth;
 	}
 
 	/// <summary>The app language changed: the labels and the screen-reader names follow it at the next <see cref="RebuildIfNeeded"/>.</summary>
 	public void ApplyTexts() => _textsDirty = true;
 
 	/// <summary>The shape or the words asked for are not built yet.</summary>
-	public bool NeedsRebuild => _textsDirty || _wantRail != _rail || _wantSizes != _sizes;
+	public bool NeedsRebuild => _textsDirty || _wantRail != _rail || _wantSizes != _sizes || _wantFullWidth != _fullWidth;
 
 	/// <summary>Builds what was asked for. The page calls it only while this Grid's Handler is attached (a Grid with no native side is not mutated).</summary>
 	public void RebuildIfNeeded()
@@ -178,6 +204,7 @@ internal sealed class CornerTabs : Grid
 
 		_rail = _wantRail;
 		_sizes = _wantSizes;
+		_fullWidth = _wantFullWidth;
 		_textsDirty = true; // stays set if Rebuild throws, so the half-built Grid is built again
 		_building = true;
 		try
@@ -216,6 +243,11 @@ internal sealed class CornerTabs : Grid
 		else
 		{
 			RebuildBar();
+			if (_fullWidth)
+			{
+				ShelfEdges.Apply(this, edgeToEdge: true); // the items just built; the bar itself keeps the home bar's inset below
+				SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container);
+			}
 		}
 
 		Restyle();
@@ -443,6 +475,7 @@ internal sealed class CornerTabs : Grid
 		pill.BackgroundColor = selected ? DinoTokens.Get(DinoTokens.BrandTint) : Colors.Transparent;
 		((IconView)pill.Content!).Color = ink;
 		((Label)column.Children[1]).TextColor = ink;
+		FitBarLabel(i); // new words (language change) in a column of the same width raise no SizeChanged
 	}
 
 	// Mock WL1: the selected row is the light purple one with purple words; a plain row is ink 3a3450.
@@ -488,6 +521,7 @@ internal sealed class CornerTabs : Grid
 		_lockLabel.TextColor = colour;
 		_hits[LockIndex].Text = _lockLabel.Text;
 		SemanticProperties.SetDescription(_hits[LockIndex], open ? AppResources.Lock_UnlockedA11y : AppResources.Lock_LockedA11y);
+		FitBarLabel(LockIndex); // "Locked" and the bold "Unlocked" differ in width
 	}
 
 	private void RestyleLockLayout(bool open)

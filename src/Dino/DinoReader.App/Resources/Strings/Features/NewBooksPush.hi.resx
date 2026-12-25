@@ -4,8 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>नई किताब आने पर खबर चाहिए?</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>नई किताब आते ही हम आपके फ़ोन पर एक सूचना दिखाएँगे। इसे सेटिंग्स में कभी भी बंद किया जा सकता है।</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>नई किताबों की खबर चाहिए?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>हफ़्ते में ज़्यादा से ज़्यादा एक सूचना, शनिवार शाम को, और सिर्फ़ तब जब नई किताबें हों। इसे सेटिंग्स में कभी भी बंद किया जा सकता है।</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>हाँ, मुझे बताएँ</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>अभी नहीं</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>नई किताबों की सूचनाएँ</value></data>
@@ -13,10 +13,9 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>सूचनाएँ बंद हैं</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>आपके फ़ोन की सेटिंग्स में Dino की सूचनाएँ बंद हैं। नई किताबों की खबर पाने के लिए उन्हें वहाँ चालू करें।</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>फ़ोन की सेटिंग्स खोलें</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>उदाहरण</value></data>
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>Dino</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>अभी</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>नई किताब: {0} स्टोर में आ गई है।</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>इस हफ़्ते नया: {0}</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>नन्ही लाल मुर्गी</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>सूचनाएँ चालू हो रही हैं</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>नई किताबें</value></data>
 </root>

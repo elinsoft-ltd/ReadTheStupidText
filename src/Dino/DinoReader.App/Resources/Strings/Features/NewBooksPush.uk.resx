@@ -4,8 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Хочеш знати, коли зʼявиться нова книжка?</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Ми покажемо сповіщення на телефоні, коли зʼявиться нова книжка. Його можна вимкнути в будь-який момент у Налаштуваннях.</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Повідомляти про нові книжки?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Не більше одного сповіщення на тиждень, у суботу ввечері, і лише коли є нові книжки. Їх можна вимкнути в будь-який момент у Налаштуваннях.</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Так, повідомляйте</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Не зараз</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Сповіщення про нові книжки</value></data>
@@ -13,10 +13,9 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Сповіщення вимкнено</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Сповіщення Dino вимкнено в налаштуваннях телефона. Увімкни їх там, щоб знати про нові книжки.</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>Відкрити налаштування телефона</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>Приклад</value></data>
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>Dino</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>щойно</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Нова книжка: «{0}» уже в Крамниці.</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Нове цього тижня: «{0}»</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Руда курочка</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Вмикаю сповіщення</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Нові книжки</value></data>
 </root>
