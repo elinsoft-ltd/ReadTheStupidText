@@ -49,6 +49,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 735 | Dino: a recording survives a failed save | planned (new 2026-12-25, found by Slice 486; no outside waits) | | | [735](docs/plan/slices/735-dino-recorded-take-survives-a-failed-save.md) |
 | 736 | Dino: store phone pictures with captions that fit, saying 22 languages, Hindi included | planned (new 2026-12-25, left by Slice 714; no outside waits) | | | [736](docs/plan/slices/736-dino-store-phone-captions-fit-in-every-language.md) |
 | 737 | Dino: the privacy page the stores link matches the app's, and stays matched | planned (new 2026-12-25; no outside waits) | | | [737](docs/plan/slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md) |
+| 738 | Dino: on the open iPhone Duo the side menu and bottom bar reach the screen edge | planned (new 2026-12-25, a finding of Slice 444), starts after Slice 444. It needs that slice's inner Duo screenshot run (PR #2500) | | | [738](docs/plan/slices/738-dino-inner-duo-side-menu-reaches-the-edge.md) |
 
 ### Notes
 
