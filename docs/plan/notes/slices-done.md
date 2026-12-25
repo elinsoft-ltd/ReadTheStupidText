@@ -505,6 +505,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 740 | Dino: the caption card on the sideways reading page shows half a line | built, merged #2555 (a7c8568f8, 2026-12-25); iPhone simulator check, the stacked card and Windows not run; checks in unverified.md | #2555 | | [740](../slices/740-dino-sideways-caption-card-cuts-a-line.md) |
 | 728 | Do more with fewer GitHub Mac jobs | built: parts A (#2488), C (#2484), D (#2487) merged 2026-12-24 and B (#2566) merged 2026-12-25; the after numbers are Watch lines | #2482, #2484, #2487, #2488, #2566 | | [728](../slices/728-mac-jobs-second-place.md) |
 | 738 | Dino: on the open iPhone Duo the side menu and bottom bar reach the screen edge | built (PR #2556, merged 2026-12-25) | #2556 | | [738](../slices/738-dino-inner-duo-side-menu-reaches-the-edge.md) |
+| 725 | Dino: first-run language names cut off, and the iPad onboarding flow fails | built, merged #2565 (9d9608165, 2026-12-25); docs only, no code; S21 and iPad Pro 13-inch simulator checks passed | #2565 | | [725](../slices/725-dino-first-run-language-names-and-ipad-flow.md) |
 
 ## Shared
 
