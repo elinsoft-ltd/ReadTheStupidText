@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-25, checked on the S21 (Android); not yet verified on iOS or Windows. Planned 2026-12-24, found by the device check of [Slice 706](706-dino-reading-page-caption-card-cuts-next-line.md). No outside waits.*
+*Built 2026-12-25, merged as PR #2528 (4d5f34150), checked on the S21 (Android); not yet verified on iOS or Windows. Planned 2026-12-24, found by the device check of [Slice 706](706-dino-reading-page-caption-card-cuts-next-line.md). No outside waits.*
 
 **Untried:** none
 
@@ -72,7 +72,7 @@ As of 2026-12-25.
 - review read: D:/ReadTheStupidText-worktrees/reviews/s731-high.md findings 6/6 "A second finger on the story text can turn the page without any swipe."
 - review read: D:/ReadTheStupidText-worktrees/reviews/s731-check.md findings 4/4 "With a thumb resting elsewhere, a one-finger card swipe is ignored on Android but turns on iOS."
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`:
 
@@ -88,11 +88,4 @@ For `src/Dino/DinoReader.App/CLAUDE.md`:
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/ReadingSurface.cs:615 The open book's right-page words probably have the same dead swipe (older than this change). (reviews/s731-high.md #2)
-- src/Dino/DinoReader.Core/CaptionDrag.cs:54 A curved swipe that starts upward turns nothing on the card but turns on the picture. (reviews/s731-high.md #3)
-- src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:57 Unconfirmed: the iOS pan decides from `TranslationInView` inside `ShouldBegin`, never run on iOS; the iOS simulator check must see `text-card swipe holds the scroll`. (reviews/s731-high.md #4)
-- docs/plan/slices/731-dino-swipe-on-caption-card-turns-page.md:33 Work item 1's iOS and Windows answer is not recorded; what is known is now under *Findings so far*, and the iOS simulator and Windows head are still not run. (reviews/s731-high.md #6)
-- src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 Unconfirmed: iOS card swipe now needs 100 pt; the picture likely turns on a shorter flick. (reviews/s731-check.md #1)
-- src/Dino/DinoReader.App/PictureTextPages.cs:946 A second finger can likely still turn the page through the card's padding or the picture (older than this change). (reviews/s731-check.md #2)
-- src/Dino/DinoReader.App/AndroidCardScroll.cs:101 With a thumb resting elsewhere, a one-finger card swipe is ignored on Android but turns on iOS. (reviews/s731-check.md #3)
-- src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 No space between the statement and its trailing comment. (reviews/s731-check.md #4)
+- 8 lines, moved to docs/plan/small-findings.md
