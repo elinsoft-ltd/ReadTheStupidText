@@ -50,7 +50,9 @@ internal sealed class NewBooksPage : ContentPage
 	private readonly NewBooksSlots _slots;
 	private readonly Func<string?, Task> _openStore;
 	private readonly Func<Task> _back;
+	private readonly BusyGuard _backing = new();
 	private bool _backCounted;
+	private bool _popped;
 
 	public NewBooksPage(NewBooksSlots slots, Func<string?, Task> openStore, Func<Task> back, Func<StoreItem, Task<string?>> coverPath)
 	{
@@ -64,21 +66,31 @@ internal sealed class NewBooksPage : ContentPage
 		Content = BuildContent(coverPath);
 	}
 
-	// The on-screen Back and Android Back are one close: counted once, however many times it is pressed.
-	private Task BackAsync()
+	// The on-screen Back and Android Back are one close: counted once and popped once, however many times they are pressed.
+	// A press while the pop runs is dropped; a pop that failed leaves both Backs working.
+	private Task BackAsync() => _backing.RunAsync(PopOnceAsync);
+
+	private async Task PopOnceAsync()
 	{
+		if (_popped)
+		{
+			return;
+		}
+
 		if (!_backCounted)
 		{
 			_backCounted = true;
 			UiUsage.Tap(UiControls.Back);
 		}
 
-		return _back();
+		await _back();
+		_popped = true;
 	}
 
 	protected override bool OnBackButtonPressed()
 	{
-		_ = BackAsync();
+		Sirous.Reading.Application.BackgroundWork.Run(
+			Sirous.Reading.Application.Usage.FallbackArea.Ui, BackAsync, Sirous.Reading.Application.Usage.FallbackReason.TapFailed);
 		return true;
 	}
 

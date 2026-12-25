@@ -115,6 +115,7 @@ internal static class UiScreen
 		UsageCountsPage => UiScreens.UsageCounts,
 		AboutPage => UiScreens.About,
 		ReportProblemPage => UiScreens.ReportProblem,
+		SonosLinkPage => UiScreens.SonosLink,
 		_ => null,
 	};
 

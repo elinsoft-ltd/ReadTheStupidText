@@ -354,6 +354,17 @@ public sealed class NewBooksPopupUsageTests
     }
 
     [Fact]
+    public void Back_pops_the_pop_up_once_however_it_is_pressed()
+    {
+        string page = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "NewBooks", "NewBooksPage.cs"));
+
+        // The page is not built here (MAUI), so this reads the source: both Backs go through the one guard, and only a pop that worked ends it.
+        Assert.Contains("BackAsync() => _backing.RunAsync(PopOnceAsync);", page);
+        Assert.Matches(@"await _back\(\);\s+_popped = true;", page);
+        Assert.Contains("FallbackArea.Ui, BackAsync,", page);
+    }
+
+    [Fact]
     public void The_origin_goes_only_on_the_first_book_page_of_the_group_and_never_sticks()
     {
         var hold = new StoreOriginHold();

@@ -35,6 +35,9 @@ public static class UiScreens
     public const string DropLanguage = "drop_language";
     public const string RatePopup = "rate_popup";
 
+    // Slice 724 part D
+    public const string SonosLink = "sonos_link";
+
     /// <summary>Slice 724 part A: the new-books pop-up. Only a name for the presses on it and the lock's "beneath" rule: no <c>screen new_books:shown</c> is sent (Slice 712's <c>new_books_shown</c> counts the pop-up being shown).</summary>
     public const string NewBooks = "new_books";
 
@@ -45,7 +48,8 @@ public static class UiScreens
     public static readonly IReadOnlyList<string> All =
     [
         Intro1, Intro2, Intro3, Intro4, FirstRun, FirstBooks, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, CornerPlaylists, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
-        RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage, RatePopup, NewBooks,
+        RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage, RatePopup,
+        SonosLink, NewBooks,
     ];
 
     /// <summary>Slice 724 part A: a screen that is only a name for the counts (the rate popup, the new-books pop-up); the grown-up lock reads the screen beneath it.</summary>
@@ -138,10 +142,14 @@ public static class UiControls
     public const string NotNow = "not_now";
     public const string Never = "never";
 
+    // Slice 724 part D
+    public const string Connect = "connect";
+
     public static readonly IReadOnlyList<string> All =
     [
         Play, Pause, Stop, NextPage, PreviousPage, Sentence, Back, Close, Done, Cancel, Confirm, Next, Skip, SkipAll, TryIt, Continue, Retry, Save, Restore, Send, CopyCode, Update, Download, Delete,
-        Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, NotNow, Never, More, Main,
+        Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, NotNow, Never,
+        Connect, More, Main,
     ];
 }
 
@@ -156,6 +164,30 @@ public static class UiSettings
     public const string ReadingSpeed = "reading_speed";
     public const string ModeSetting = "reading_mode";
     public const string AppLanguage = "app_language";
+
+    // Slice 724 part D: Settings, music and playlists.
+    public const string NewBooksNotification = "new_books_notification";
+    public const string MusicChoice = "music_choice";
+    public const string MusicMode = "music_mode";
+    public const string MusicTrack = "music_track";
+    public const string MusicRepeatTrack = "music_repeat_track";
+    public const string MusicPlaylist = "music_playlist";
+    public const string MusicOwn = "music_own";
+    public const string PlaylistLockScreen = "playlist_lock_screen";
+
+    /// <summary>Which music is offered: Dino's with the family's own, or only the own ones (<c>MusicChoice</c>).</summary>
+    public static readonly IReadOnlyList<string> MusicChoices = ["dino_and_mine", "only_mine"];
+
+    /// <summary>What happens when a music track ends (<c>MusicMode</c>).</summary>
+    public static readonly IReadOnlyList<string> MusicModes = ["play_next", "repeat_same"];
+
+    /// <summary>The one value of the repeat-track pick and of the playlist reset: the track picked is never named.</summary>
+    public const string Picked = "picked";
+
+    public const string Reset = "reset";
+
+    /// <summary>An own music file added or removed; never its name or path.</summary>
+    public static readonly IReadOnlyList<string> OwnMusicChanges = ["added", "removed"];
 
     public const string On = "on";
     public const string Off = "off";
@@ -176,6 +208,14 @@ public static class UiSettings
         [ReadingSpeed] = SpeedBuckets,
         [ModeSetting] = Modes,
         [AppLanguage] = UiLanguage.Supported,
+        [NewBooksNotification] = Switch,
+        [MusicChoice] = MusicChoices,
+        [MusicMode] = MusicModes,
+        [MusicTrack] = Switch,
+        [MusicRepeatTrack] = [Picked],
+        [MusicPlaylist] = [Reset],
+        [MusicOwn] = OwnMusicChanges,
+        [PlaylistLockScreen] = Switch,
     };
 
     /// <summary>The bucket for a reading speed multiplier: under 0.95 is slow, up to 1.05 normal, above that fast.</summary>
@@ -191,6 +231,12 @@ public static class UiSettings
         ReadingMode.PictureOnly => Modes[1],
         _ => Modes[2],
     };
+
+    /// <summary>The music choice, as counted.</summary>
+    public static string MusicChoiceOf(bool onlyMine) => MusicChoices[onlyMine ? 1 : 0];
+
+    /// <summary>The music mode, as counted.</summary>
+    public static string MusicModeOf(bool repeatSame) => MusicModes[repeatSame ? 1 : 0];
 
     /// <summary>The value of a switch.</summary>
     public static string OnOff(bool on) => on ? On : Off;
