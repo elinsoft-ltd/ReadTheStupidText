@@ -1,7 +1,7 @@
 ### Slice 698 — The shop shows book titles, texts and previews in the story language
 **Product:** Dino
 
-*In progress: part A built 2026-12-25 (PR #2529), not merged; parts B and C open.*
+*In progress: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; parts B and C open.*
 
 **Untried:** none
 **Analytics:** `store_story_language` when the shop shows its books in a story language other than the app language, once per language per app run (`language`): how many families browse the shop in another language, and which
@@ -156,7 +156,7 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - .maestro/dino/dino-store-story-language.yaml:1 and .maestro/dino/ios-store-story-language.yaml:1 the flow header says the shop has no language button, although the header shows a flag button (part A brief, no findings file)
 - "Prices couldn't load" shows on the dev app (no store products; not checked) (part A brief, no findings file)
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 - `src/Dino/DinoReader.App/CLAUDE.md`, the "Story languages" line: the store's book content (titles, credits, "about this book") follows `StoryLanguages.ShopContentLanguage()`; only its app text stays in `MyLanguage` (this replaces "the store ... never `StoryLanguages.Pick()`" for book content). (Slice 698: docs/plan/slices/698-dino-shop-story-language.md)
 - Same file: right-to-left story text on a label sits at the right edge by taking `FlowDirection` from its own text (`UiFlow.ForText`, `TextFlowConverter`) and keeping Start alignment, not End. (Slice 698: docs/plan/slices/698-dino-shop-story-language.md)
 

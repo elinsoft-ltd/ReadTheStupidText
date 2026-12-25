@@ -4,6 +4,10 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 739: Dino: book downloads are not held back by the store page (part A)
+
+- src/Dino/DinoReader.App/AudioPackStore.cs:936 The `audio_unpack` time also includes the manifest check and publishing the folder (reviews/s739a-high.md #3)
+
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half
 
 - tests/Dino/DinoReader.Tests/PictureTextBookTests.cs:349 a page with one taller line can still be cut by the story's own scroll (constructed test data) (reviews/706-high.md #4)
@@ -228,7 +232,7 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitController.cs:31` the `counted` option has no caller and no test any more (reviews/s709-high.md #4)
 - `.maestro/dino/notify-ask-blocked-unlock.yaml:57` the menu tip gets only 3 s after OK, while `notify-ask-unlock.yaml` allows 30 s for it (reviews/s709-check-2.md #2)
 
-### Slice 704: Dino: the small review findings left open since Slice 664 (parts B, D)
+### Slice 704: Dino: the small review findings left open since Slice 664 (parts B, D, E)
 
 - `.github/scripts/publish-store-books.mjs:346` a publish run still passes when only some inside-picture requests are refused; the fix covers the all-refused case only (reviews/704b-high.md #1)
 - `tools/dino/DinoReader.BookBuilder/BookHash.cs:34` `inside/` is not part of the content hash, so the reason given above for closing s693-medium #1 has a gap: a change to only `inside/` gets no new version (reviews/704b-high.md #2)
@@ -240,18 +244,22 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - `tools/test-targets.ps1:139` a malformed list makes `-Checks` print no lines (reviews/s704d-medium.md #2)
 - `tools/test-targets.ps1:153` PowerShell 5.1 decodes node output as non-UTF-8 (reviews/s704d-medium.md #3)
 - `tools/test-targets.ps1:61` `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
+- tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:12 the tests only check that the source text holds the call strings and the formula, so they cannot fail on wrong behaviour; a pure Core helper for the shrink size would give a real test (reviews/s704e-high.md #1)
+- src/Dino/DinoReader.App/CornerTabs.cs:94 the shrink has no lower limit, so a long word in a narrow column can get very small (reviews/s704e-high.md #2)
+- src/Dino/DinoReader.App/CornerTabs.cs:84 `FitBarLabel` reads and sets `FontSize` without the "Grid only while Handler is attached" guard the app `CLAUDE.md` asks of `CornerTabs`; harmless, it does nothing with no handler (reviews/s704e-high.md #3)
+- tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:158 the E3 test only greps `GalleryPage.xaml.cs` for the call text, so it cannot fail on behaviour (reviews/s704e-high.md #4)
+- tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:134 `new CultureInfo("crh")` is not a defined culture on every Windows version and can throw there (reviews/s704e-high.md #5)
+- src/Dino/DinoReader.Core/TurkishRules.cs:70 a speaker followed by a listener that is not in the first-name list ("dedi Pip Zeki'ye") still gets no speaker, the same silent miss as before (reviews/s704e-high.md #6)
 
 ### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A)
 
-- `docs/plan/slices/698-dino-shop-story-language.md:127` the book page has no author line, so A2's credits show only on cards (reviews/s698a-high.md #7)
-- `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:1` A4's tests for titles, credits, the about text and app-language strings are not written (reviews/s698a-high.md #4)
-- `src/Dino/DinoReader.App/GalleryPage.xaml.cs:410-415` a shelf pick can rebuild the shelf request twice (reviews/s698a-high.md #5)
 - `src/Dino/DinoReader.App/StorePage.xaml.cs:83` `ShopContentLanguage` reads `Preferences` on each property read (reviews/s698a-high.md #6)
-- `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:36-41` the filter-key test cannot fail and `FilterCacheLanguage` is unused (reviews/s698a-high.md #3)
 - `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:158` `BookInfo` and `BookLanguages` take direction only from the global handler (reviews/s698a-check.md #1)
 - `tools/emulator/screenshot-frames.json:136` the three new frames' board names (Home_fa, All_fa, Book_fa) were not checked against the mock file names (reviews/s698a-medium.md #1)
 - `.maestro/dino/dino-store-story-language.yaml:103` the final English check assumes the live catalogue still lists the three pigs title (reviews/s698a-medium.md #2)
-- `src/Dino/DinoReader.App/StorePage.xaml.cs:552` `store_story_language` also fires while the shop is offline with no books (part A brief, no findings file)
+- `src/Dino/DinoReader.App/Store/StorePage.Shape.cs:144` the author line keeps 13.5 on every size class, while the lines under it are resized (reviews/s698a2-medium.md #1)
+- `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:34` `ShopStoryLanguage.TextOf` is used by tests only, so the Farsi title, credits and about tests do not run the code the app reads them with, and "button and price labels stay English" is checked by source lines only (reviews/s698a2-medium.md #2)
+- `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:170` the book page author line hides when the story language has no credits, while the card falls back to the book's own language (reviews/s698a2-medium.md #3)
 - `.maestro/dino/dino-store-story-language.yaml:1` and `.maestro/dino/ios-store-story-language.yaml:1` the flow header says the shop has no language button, although the header shows a flag button (part A brief, no findings file)
 - "Prices couldn't load" shows on the dev app (no store products; not checked) (part A brief, no findings file)
 
@@ -308,3 +316,23 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/PictureTextPages.cs:946 A second finger can likely still turn the page through the card's padding or the picture (older than this change). (reviews/s731-check.md #2)
 - src/Dino/DinoReader.App/AndroidCardScroll.cs:101 With a thumb resting elsewhere, a one-finger card swipe is ignored on Android but turns on iOS. (reviews/s731-check.md #3)
 - src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 No space between the statement and its trailing comment. (reviews/s731-check.md #4)
+
+### Slice 701: Dino: onboarding redesign (parts A, C)
+
+- src/Dino/DinoReader.App/StoreClient.cs:871 code left dead by the picker removal (`RemoveFromShelfAsync`, `allowQuick`, `BookAccess.FirstRunOffer`); left for a later cleanup, small (reviews/701a-high.md #4)
+- src/Dino/DinoReader.App/OnboardingSteps.Route.cs:244 comments and docs still describe the old setup (also `Testing/CLAUDE.md`, `DinoTestCommands.FirstBooks.cs`, `StoreClient.cs`); wording only, small (reviews/701a-high.md #5)
+- tools/desktop-vm/checks/dino-onboarding.ps1:33 `Press-Present` presses a button with empty bounds, so the check no longer proves "All books" and "Get" can be reached; check script only, small (reviews/701a-check2.md #1)
+- tools/desktop-vm/checks/dino-keyboard.ps1:345 the Ctrl+L failure text and the comment at line 327 still name the `LockChip`; failure wording only, small (reviews/701a-check2.md #2)
+- .maestro/dino/ios-onboarding-phone.yaml:5 the LIMIT comment still speaks of the removed "always on" chip text; comment only, small (reviews/701a-check2.md #3)
+- tools/desktop-vm/checks/dino-onboarding-keys.ps1:1 the header says the check "returns at once" after a done first run, but it throws; comment only and older than this change, small (reviews/701a-check2.md #4)
+- tools/desktop-vm/checks/dino-keyboard.ps1:267 will likely fail on the Store tab because `main`'s Windows Store hides the lock chip (not caused by this part; `Test-UnlockedCornerShown` can replace the check; found on the way, not run)
+- tools/phone/check-flow-ids.mjs reports `FilterSheetKidsFavourite` as missing (`store-home.yaml`:104, `store-tablet.yaml`:148) because it cannot follow the id chosen by a condition at `src/Dino/DinoReader.App/Store/StorePage.Filter.cs`:226; the same on `main`, not caused by this part
+- tools/desktop-vm/checks/dino-store.ps1:166 would tap the lock and lock an already unlocked Store, same cause (`Test-UnlockedCornerShown` can replace the check; found on the way, not run)
+- tools/dino/new-books-push/send.mjs:88 an old-shape week state can be recounted to include books already announced; a one-time transition, avoided by a merge before 26 December 2026 03:00 UTC or after 27 December 05:45 UTC (#2527 merged 2026-12-25), small (reviews/701c-high.md #2)
+- src/Dino/DinoReader.App/OnboardingNotifyPage.cs:203 the blocked state can leave an empty tinted panel with very large text or a short window, small (reviews/701c-high.md #3)
+
+### Slice 723: Dino: the test sound packs carry the app's reader version
+
+- `.maestro/dino/update-blocked-by-sound-reader.yaml`:15 the `skipped_schema` log marker no longer pins the two numbers (app:book), so a gate that wrote the wrong pair would still pass (reviews/s723-high.md #1)
+- `docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md`:11 Touches lists `DinoTestCommands.cs`, which the diff does not change (reviews/s723-high.md #3)
+- `.maestro/dino/reading-sound-getting.yaml`:60 the last log marker fits only because of the runner's default 40 s log wait; a shorter `-LogTimeoutSeconds` would fail the flow, and the comment does not name the margin (reviews/s723-medium2.md #1)
