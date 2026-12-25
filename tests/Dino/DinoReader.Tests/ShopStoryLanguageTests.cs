@@ -31,11 +31,61 @@ public class ShopStoryLanguageTests
         Assert.Equal(after, ShopStoryLanguage.TitleCacheLanguage(Farsi, English));
     }
 
+    private static StoreItem Book() => new("pigs", "The Three Little Pigs", English, 1, 1, 5, 3, null, "https://x/pigs", Credits: "Retold by Ash",
+        Titles: new Dictionary<string, string> { ["fa"] = "سه بچه خوک" },
+        CreditsByLanguage: new Dictionary<string, string> { ["fa"] = "بازگویی از اش" },
+        Blurbs: new Dictionary<string, string> { ["en"] = "Three pigs build houses.", ["fa"] = "سه خوک خانه می‌سازند." });
+
     [Fact]
-    public void The_filter_key_never_changes_with_the_story_language()
+    public void English_app_with_Farsi_story_language_gives_Farsi_title_credits_and_about_text()
     {
-        Assert.Equal(ShopStoryLanguage.FilterCacheLanguage(English), ShopStoryLanguage.FilterCacheLanguage(English));
-        Assert.Equal(English, ShopStoryLanguage.FilterCacheLanguage(English));
+        ShopStoryLanguage.BookText text = ShopStoryLanguage.TextOf(Book(), Farsi, English);
+
+        Assert.Equal(("سه بچه خوک", "بازگویی از اش", "سه خوک خانه می‌سازند."), (text.Title, text.Credits, text.Blurb));
+    }
+
+    [Fact]
+    public void Switching_the_story_language_changes_only_the_book_words_and_back_again()
+    {
+        ShopStoryLanguage.BookText english = ShopStoryLanguage.TextOf(Book(), null, English);
+
+        Assert.Equal(("The Three Little Pigs", "Retold by Ash", "Three pigs build houses."), (english.Title, english.Credits, english.Blurb));
+        Assert.NotEqual(english, ShopStoryLanguage.TextOf(Book(), Farsi, English));
+        Assert.Equal(english, ShopStoryLanguage.TextOf(Book(), English, English));
+    }
+
+    [Fact]
+    public void A_book_with_nothing_in_the_story_language_keeps_its_English_words()
+    {
+        ShopStoryLanguage.BookText text = ShopStoryLanguage.TextOf(Book(), "de", English);
+
+        Assert.Equal(("The Three Little Pigs", "Retold by Ash", "Three pigs build houses."), (text.Title, text.Credits, text.Blurb));
+    }
+
+    // Buttons, prices and the filter names are app text: their sources must not read the story language.
+    [Theory]
+    [InlineData("Store/StorePage.Filter.cs", "return LanguageChoice.Current() + \"|\"")]
+    public void The_filter_key_reads_the_app_language_never_the_story_language(string file, string key)
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
+
+        Assert.Contains(key, source);
+        Assert.DoesNotContain("StoryLanguages.", source[source.IndexOf("private string PanelKey()", StringComparison.Ordinal)..][..300]);
+    }
+
+    [Theory]
+    [InlineData("StorePage.xaml.cs", "public string Title =>")]
+    [InlineData("StorePage.xaml.cs", "public string Credits =>")]
+    public void Only_the_book_words_of_a_row_read_the_story_language_not_the_app_text(string file, string member)
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
+        string line = source.Split('\n').Single(l => l.Contains(member));
+
+        Assert.Contains("ShopContentLanguage", line);
+        foreach (string appText in new[] { "public string GetHint", "public string ProgressHint", "public string Detail" })
+        {
+            Assert.DoesNotContain("ShopContentLanguage", source.Split('\n').Single(l => l.Contains(appText)));
+        }
     }
 
     [Fact]

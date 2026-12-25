@@ -189,12 +189,23 @@ public partial class StorePage
 		BookTitle.FontFamily = row.TitleFont;
 		BookTitle.FlowDirection = UiFlow.ForText(row.Title); // Slice 698 A3: a right-to-left title sits at the right edge (its own Start)
 		DinoFonts.ApplyBold(BookTitle); // the family write above drops the SemiBold face an earlier walk gave, so the bold rule runs again here (board: 600)
+		FillBookAuthor(row);
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
 		BookLanguages.Text = BookPageText.Languages(item);
 		BookLanguages.IsVisible = BookLanguages.Text.Length > 0;
 		FillBookBlurb(item);
+	}
+
+	// Slice 698 A2 (board 5): the author line under the title, in the story language, muted; hidden when empty. Direction and font follow its own text, Start alignment as the title.
+	private void FillBookAuthor(StoreRow row)
+	{
+		string credits = row.Item.CreditsIn(StoryLanguages.ShopContentLanguage()) ?? string.Empty;
+		BookAuthor.Text = credits;
+		BookAuthor.IsVisible = credits.Length > 0;
+		BookAuthor.FlowDirection = UiFlow.ForText(credits);
+		BookAuthor.FontFamily = DinoFonts.ForText(credits, DinoFonts.Ui);
 	}
 
 	// The story language (Slice 698 A2), English when the book has none in it; a book with no blurb shows none. Its direction, font and line height follow its own text (A3).

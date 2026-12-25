@@ -402,6 +402,7 @@
                         <VerticalStackLayout x:Name="BookDetails" Grid.Column="1" Spacing="7" Padding="0,4,0,0">
                             <local:StoreTagRow x:Name="BookBadges" />
                             <Label x:Name="BookTitle" AutomationId="StoreBookTitle" FontSize="24" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
+                            <Label x:Name="BookAuthor" AutomationId="StoreBookAuthor" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" IsVisible="False" />
                             <Label x:Name="BookInfo" AutomationId="StoreBookInfo" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" />
                             <Label x:Name="BookLanguages" AutomationId="StoreBookLanguages" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" MaxLines="2" LineBreakMode="TailTruncation" />
                         </VerticalStackLayout>

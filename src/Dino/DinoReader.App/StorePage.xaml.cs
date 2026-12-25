@@ -552,7 +552,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void CountShopStoryLanguage()
 	{
 		string shown = ShopStoryLanguage.ContentLanguage(StoryLanguages.Pick(), LanguageChoice.Current());
-		if (ShopLanguageCounted.ShouldCount(shown, LanguageChoice.Current(), _onScreen))
+		if (ShopLanguageCounted.ShouldCount(shown, LanguageChoice.Current(), _onScreen && _allRows.Count > 0)) // an offline shop shows no books, so counts nothing; the load counts it once rows arrive
 		{
 			_usage.RecordGeneral(DinoReader.Core.UsageEventName.StoreStoryLanguage, shown);
 		}
@@ -1040,6 +1040,7 @@ public partial class StorePage : ContentView, ICornerTabView
 #endif
 		_allRows.Clear();
 		_allRows.AddRange(ordered.Select(item => NewRow(item, onShelf)));
+		CountShopStoryLanguage();
 		ApplyPurchaseChrome();
 		RenderStore();
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
