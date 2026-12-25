@@ -125,6 +125,9 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 - Check pass finding 1: `.github/scripts/retry.mjs:111` the `::error::<label> failed after <n> tries` line is also printed for a `--cause none` call, so a best-effort upload that the step turns into `exit 0` or `|| true` leaves a red error annotation on a green job; should be `::warning::` when `options.cause === 'none'`.
 - Check pass finding 2: `.github/workflows/dinoreader-ios-sim.yml:62` the comment says the step caps (build 45 + boot 10 + warm-up 20 + flow 200 = 275) fit inside the job, but the boot cap is now 22 and the book fetch 41, so the sum is about 287 (332 with release_spans) and can pass the 330/360 job limit in a run where every retry is used; update the comment and the arithmetic.
 - Extra check finding 1: `docs/plan/slices/733-mac-jobs-retry-every-step.md:87` the `third review:` line renders as part of the B4 item (no bullet or blank line); kept as is on purpose.
+- Merge check finding 1: `.github/scripts/ios-sim-install-maestro.sh:27` `--from-zip` should exit after `install_from_zip` (the same fallback as high review finding 6).
+- Merge check finding 2: `.github/workflows/dinoreader-ios-sim.yml:359` `duo_upload` passes `--cause none` although a failed upload fails the run, so a GitHub upload outage there writes no outside-cause marker.
+- Merge check finding 3: `.github/scripts/retry.mjs:59` the child runs detached and the helper forwards no SIGTERM/SIGINT, so a cancelled job may leave the child group running.
 
 **Not yet verified:**
 - `[cloud]` a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.
