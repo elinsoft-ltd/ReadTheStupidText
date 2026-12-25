@@ -108,7 +108,7 @@ jobs:
     # A release call carries the caller's event (never pull_request), so `changed` and the draft condition never stop it.
     # Slice 734 B3: also skipped on an explicit `build=false` from `changed`; the iPhone build never asks for a Mac before that is decided, nor when `preflight` found a service down.
     if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.changed.outputs.build != 'false' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
-    # Slice 733 B3: raised from 90 to hold every try: normal build 60 + workload 8 + restore 17 + dSYM upload 16 + .ipa upload 26 = 127 (the extra tries never all happen), so 150. A stuck build still ends at 150 min.
+    # Slice 733 B3: raised from 90 to hold every try: normal build 60 + workload 8 + restore 17 + dSYM upload 16 + .ipa upload 26 + checkout 7 + setup-dotnet 7 (Slice 733 C1) = 141 (the extra tries never all happen), so 150. A stuck build still ends at 150 min.
     timeout-minutes: 150
     runs-on: xcode-27   # macOS 27 image with Xcode 27.x (public preview; the .NET 11 iOS SDK 27.x needs it)
     permissions:
@@ -124,13 +124,101 @@ jobs:
     steps:
       # No LFS: the iOS package carries no voice model (Slice 50).
       - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/checkout@v7
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: checkout fallback or fail
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
 
       # The xcode-27 image has no .NET 11 SDK (it lists 10.0.x), so setup-dotnet installs it.
       - name: Set up .NET 11
+        id: dn1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.100'
+
+      - name: Wait before setup-dotnet try 2
+        if: ${{ steps.dn1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-dotnet try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: setup-dotnet try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Set up .NET 11 (try 2)
+        if: ${{ steps.dn1.outcome == 'failure' }}
+        id: dn2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: Wait before setup-dotnet try 3
+        if: ${{ steps.dn2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: setup-dotnet try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: setup-dotnet try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Set up .NET 11 (try 3)
+        if: ${{ steps.dn2.outcome == 'failure' }}
+        id: dn3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: setup-dotnet fallback or fail
+        if: ${{ steps.dn3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "OUTSIDE_CAUSE=1" >> "$GITHUB_ENV"
+          echo "- retry: setup-dotnet failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::setup-dotnet failed after 3 tries"
+          exit 1
 
       # On macOS the csproj multi-targets android + ios (Dino Reader included), and restore evaluates every
       # target, so it would demand the Android workload. Both dotnet calls below pass
