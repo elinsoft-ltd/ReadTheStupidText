@@ -326,7 +326,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - [session] The Linux/macOS time-out kill path of `.github/scripts/test-map.mjs` (`killTree`, line 583) has not been run anywhere.
 - [phone] Cancel on the first-books page was not tapped.
 - [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
-- [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
+- [session] ~~The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.~~ Done 2026-12-25: the `dino-content` job of `tests.yml` passed on PR #2532, and `dino-store.yml` run 51773760562 on b1996fe succeeded.
 - [owner] ~~Top up Gemini credits~~ Done 2026-12-25: owner, "gemini credits is fixed"; AI Studio, read the same day, no longer shows "No credits".
 - [session] ~~The finish steps in korean-clips-719/README.md (11 Korean clips).~~ Done 2026-12-25: all 11 clips rendered and pushed to the private store.
 
