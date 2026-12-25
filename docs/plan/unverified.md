@@ -1396,6 +1396,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 734: GitHub checks run only when the change can affect what they check ([slice](slices/734-checks-run-only-when-affected.md))
+- [session] Part C: a push that changes one job's own file and runs only that job, and a shared code edit, are not shown live.
+- [session] Part C: the first real pull request after the merge shows `site-checks` skipped on a push that touches no Worker, site or Alexa file.
 - [session] Part A: the first release after the merge builds only the apps with a change since their last release.
 - [session] Part A: no live push of only release files yet; "nothing due, no draft" is shown by unit tests and by past run 51623264214.
 - [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.

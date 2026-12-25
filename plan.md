@@ -4,7 +4,7 @@ Index of the plan. Every slice has its own file under `docs/plan/slices/`; the n
 
 ## Status
 
-Open slices only. Finished slices (682 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
+Open slices only. Finished slices (683 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
 ### Read The Stupid Text
 
@@ -19,7 +19,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 633 | Small tooling and cleanup follow-ups (collected) | planned: open items 4 (csproj comment), 8-17, 19, 20 (test scripts, workflows and flows; checked 2026-12-23, none of them built); items 1, 2, 3, 5, 6, 18 done, 7 moved out | #1982, #1986, #2468 | | [633](docs/plan/slices/633-small-tooling-and-cleanup-followups.md) |
 | 686 | Night 2026-12-18-0330 follow-ups: title-language cap of 20, owner native-read lines, render_all --langs, Alexa models in the book ship step, shelf flow, skip-ci not live, flake (11 items) | in progress: items 1-9 and 11 merged as PR #2314 (2026-12-22); open item 10 only (`read-aloud-card-pause` fails to open the notification shade on the emulator, third failure 2026-12-23; no PR open) | #2314 | | [slice](docs/plan/slices/686-night-2026-12-18-0330-follow-ups.md) |
 | 733 | Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step | in progress: parts A (#2496), B (#2499), D (#2506), E (#2509) merged 2026-12-24/25; left: part C (setup actions) and part F (store shot retries); A2 waits for a real release | #2496, #2499, #2506, #2509, #2514 | | [733](docs/plan/slices/733-mac-jobs-retry-every-step.md) |
-| 734 | GitHub checks run only when the change can affect what they check | in progress: parts A (app build and release lists, #2519) and B (no repeat app builds, #2507, record #2515) merged 2026-12-25; left: part C (every other check), in PR #2522; no outside waits | #2507, #2515, #2519 | | [734](docs/plan/slices/734-checks-run-only-when-affected.md) |
 
 ### Dino Reader
 
@@ -102,7 +101,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 - **Owner step, due now (owner, 2026-12-13: "I will increase teh min version"; Slice 641: docs/plan/slices/641-dino-reader-schema-version.md):** Windows readers older than dino-v1.136.13 are silent in Farsi and Arabic books from the first two-clip line. Read 2026-12-23: the Microsoft Store catalog lists 1.149.11, `curl -s https://dinoreader.sirous.uk/api/app-config` gives android and ios minVersion 1.140.4 but windows 1.136.3. Raise `windows.minVersion` to 1.136.13 or higher in `dinoreader/config.json` in the [downloads bucket](https://dash.cloudflare.com/985d711340bd2cf7bf5d71f04a7e84c9/r2/default/buckets/readthestupidtext-downloads) (a live change, only on your word; `worker/CLAUDE.md`), then re-run the curl.
 - **Slice 591 known risk (re-read 2026-12-21, origin/main):** the generic `catch (Exception ex)` in `StagedBookUpdates.ApplyOneAsync` (`src/Dino/DinoReader.App/StagedBookUpdates.cs`, now lines 470-477, "swap failed, entry kept for the next apply") still calls `ReportApply(entry, BookUpdateResult.Failed)` on every apply with no dedupe (line 475). Unchanged. Small fix (report Failed once per entry and version), not a slice (Slice 591: docs/plan/slices/591-dino-book-update-failed-17-18.md).
-- **Not yet tried on a device:** 1007 checks across 351 slices (Dino Reader 797, Shared 196), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
+- **Not yet tried on a device:** 1009 checks across 351 slices (Dino Reader 797, Shared 198), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
 - **Small review findings:** the 130 lines open on 2026-12-23 are planned in Slice 719; new ones collect in [docs/plan/small-findings.md](docs/plan/small-findings.md) (190 lines: 183 from 19 slices, 7 from PR #2473).
 - **TestFlight uploads can still wait for a Mac:** the lasting fix is [Slice 710](docs/plan/slices/710-dino-testflight-upload-without-a-mac.md) (draft PR #2492, not merged). The missed upload is made up (read 2026-12-24: build 20261224.71821 is VALID), so no rerun is due.
 - **The privacy page the stores link is old:** planned in [Slice 737](docs/plan/slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md).
@@ -178,6 +177,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - **Watch (Dino, Slice 709, after its release reaches users):** in Ninjalog `index=dino_usage` (queries: `docs/analytics/ninjalog-queries.md`; drop `version!=99.0.0`), on builds with Slice 709 a `notify_ask` with `onboarding:yes_allowed` should be followed by `intro_ended` in the same session within about 1 s, slow connections included. If it is not, open a new Dino slice with that session's rows.
 - Watch (Slice 712, merged 2026-12-25 as #2497; once its app version is out): run in Ninjalog (https://app.ninjalog.dev) `index=dino_usage name=new_books_shown version!=99.0.0` (rows with `count` 1 or more) and, after the next Saturday notification, `index=dino_usage name=new_books_notification_opened version!=99.0.0`. If no one taps that week, say so and do not mark it seen; if pop-ups show no rows, check that the Worker deploy is dated after the merge.
 - Watch (Slice 724, built 2026-12-25; once a release carrying it reaches users): run in Ninjalog (https://app.ninjalog.dev) `index=dino_usage name=tap detail="new_books:book" version!=99.0.0` and record what it shows in the [slice](docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md).
+- Watch (Slice 734): on or after 2027-01-08 count again the two rows of the table under "Where it stands" in the [slice](docs/plan/slices/734-checks-run-only-when-affected.md) and record them there.
 
 ## Out of Scope
 
