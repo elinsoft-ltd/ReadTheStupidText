@@ -2298,7 +2298,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Waits for a save still in flight (a quick Back after a switch) so the tiles never keep the old flags; never throws out of async void.
-	private void OnBookSheetDismissed() => BackgroundWork.Run(FallbackArea.Ui, BookSheetDismissedAsync, FallbackReason.TapFailed);
+	private void OnBookSheetDismissed()
+	{
+		TourSession.Changed(); // Slice 701 part D: the sheet the T2 tap opened holds the lock only while it is open
+		BackgroundWork.Run(FallbackArea.Ui, BookSheetDismissedAsync, FallbackReason.TapFailed);
+	}
 
 	private async Task BookSheetDismissedAsync()
 	{
@@ -2686,7 +2690,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			UiUsage.Tap(UiControls.BookMore); // Slice 352: the tile's "more" button
 			await RunGrownUpAsync(() => OpenBookSheetAsync(tile.Story));
-			TourSession.Tapped(TourStep.BookMenu); // Slice 701 part D (T2): the menu is open, the tour moves on (its own surface holds the lock while it is)
+			if (BookInfo.IsVisible)
+			{
+				TourSession.Tapped(TourStep.BookMenu); // Slice 701 part D (T2): the menu is open, the tour moves on (its own surface holds the lock while it is)
+			}
 		}
 	}
 

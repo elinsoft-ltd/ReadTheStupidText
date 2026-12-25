@@ -27,6 +27,9 @@ internal sealed class TourHost
 	/// <summary>Brings the tab a step needs to the front (T1 the Store, T2 the shelf); run once per step and attach.</summary>
 	public required Action<TourStep> Prepare { get; init; }
 
+	/// <summary>Free books on the shelf, whether the free row can be tapped, whether the Store has loaded (T1 is done when a free book lands by any route).</summary>
+	public required Func<TourFreeShelf> FreeShelf { get; init; }
+
 	/// <summary>The lock chip at the top (T5 draws its time over it), or null.</summary>
 	public required Func<View?> ChipOf { get; init; }
 }

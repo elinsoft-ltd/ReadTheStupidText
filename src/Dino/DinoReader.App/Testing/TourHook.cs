@@ -40,7 +40,10 @@ internal static class TourHook
 			return $"failed bad mode {mode}";
 		}
 
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Tour] state step={store.Step} done={(store.Done ? "yes" : "no")}");
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Tour] state step={store.Step} done={(store.Done ? "yes" : "no")}"); // Mobile.Shared's TestHookLog is compiled in Debug only (as FakePurchases does)
+#endif
+		TourSession.RewindForTest();
 		TourSession.Changed();
 		return $"ok {mode}";
 	}

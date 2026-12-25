@@ -14,7 +14,6 @@ namespace DinoReader;
 /// </summary>
 internal static class TourSession
 {
-	private const int PollMilliseconds = 400;
 	private const int MaxFailures = 3;
 
 	private static readonly TourProgress Progress = new(new PreferencesTourStore());
@@ -25,6 +24,10 @@ internal static class TourSession
 	private static int _failures;
 	private static bool _polling;
 	private static bool _subscribed;
+	private static int _misses;
+	private static readonly TourSheetHold Sheet = new();
+	private static readonly TourFreeBook FreeBook = new();
+	private static readonly TourPullOnce Pulls = new();
 
 	/// <summary>The step the tour is at, or null when it is done or has not begun.</summary>
 	public static TourStep? Current => Progress.Current;
@@ -64,6 +67,7 @@ internal static class TourSession
 		{
 			_host = null;
 			Remove();
+			Sheet.Clear();
 			TourLock.ReleaseAll();
 		}
 	}
@@ -72,12 +76,26 @@ internal static class TourSession
 	public static void OnLocked()
 	{
 		Remove();
+		Sheet.Clear();
 		TourLock.ReleaseAll();
 		_prepared = null;
 	}
 
+	/// <summary>A test hook set the tour back: the once-per-run memories start again.</summary>
+	internal static void RewindForTest()
+	{
+		Pulls.Reset();
+		FreeBook.Reset();
+		Counted.Clear();
+		_prepared = null;
+	}
+
 	/// <summary>Something the tour watches changed (a size, a tab, a rebuilt shelf, the store's rows): look again now.</summary>
-	public static void Changed() => Evaluate();
+	public static void Changed()
+	{
+		_misses = 0;
+		Evaluate();
+	}
 
 	/// <summary>The real control of <paramref name="step"/> was pressed. Ignored unless that is the step the tour is at. T5 is <see cref="LockPressed"/>.</summary>
 	public static void Tapped(TourStep step)
@@ -85,6 +103,11 @@ internal static class TourSession
 		if (Progress.Current != step || step == TourStep.Lock)
 		{
 			return;
+		}
+
+		if (step == TourStep.BookMenu)
+		{
+			Sheet.Arm(); // the sheet this tap opened (and only that one) holds the lock's clock while it is open
 		}
 
 		TourStep? next = Progress.Advance(step);
@@ -136,6 +159,7 @@ internal static class TourSession
 	{
 		Debug.WriteLine($"Dino Reader tour failed: {ex}");
 		Remove();
+		Sheet.Clear();
 		TourLock.Leave(TourSurface.Overlay);
 		TourLock.Leave(TourSurface.StepSurface);
 		TourLock.Leave(TourSurface.Setup);
@@ -160,9 +184,16 @@ internal static class TourSession
 			return;
 		}
 
+		if (now == TourStep.FreeBook && FreeBook.Landed(host.FreeShelf()))
+		{
+			Tapped(TourStep.FreeBook); // a free book is on the shelf by some other route: the step cannot be completed any more, so it is done
+			return;
+		}
+
 		PrepareOnce(host, now);
 		View? target = host.TargetOf(now);
 		bool placed = target is not null && Overlay(host).Place(now, target, host.ChipOf());
+		_misses = placed ? 0 : _misses + 1;
 		if (placed)
 		{
 			if (!TourLock.IsOn(TourSurface.Overlay))
@@ -185,12 +216,17 @@ internal static class TourSession
 
 	private static void SyncStepSurface(TourHost host, bool wanted)
 	{
-		if (wanted && host.StepSurfaceOpen())
+		if (wanted && Sheet.Update(host.StepSurfaceOpen()))
 		{
 			TourLock.Enter(TourSurface.StepSurface);
 		}
 		else
 		{
+			if (!wanted)
+			{
+				Sheet.Clear();
+			}
+
 			TourLock.Leave(TourSurface.StepSurface);
 		}
 	}
@@ -204,6 +240,11 @@ internal static class TourSession
 		}
 
 		_prepared = step;
+		if (step == TourStep.FreeBook && !Pulls.TryPull(step))
+		{
+			return; // the Store was brought to the front once in this run already
+		}
+
 		host.Prepare(step);
 	}
 
@@ -247,7 +288,7 @@ internal static class TourSession
 		}
 
 		_polling = true;
-		_host.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(PollMilliseconds), Poll);
+		_host.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(TourPoll.DelayMilliseconds(_misses)), Poll);
 	}
 
 	private static void Poll()

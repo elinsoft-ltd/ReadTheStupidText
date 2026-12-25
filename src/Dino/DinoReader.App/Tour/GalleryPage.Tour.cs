@@ -19,6 +19,7 @@ public partial class GalleryPage
 			TargetOf = TourTargetOf,
 			StepSurfaceOpen = () => BookInfo.IsVisible,
 			Prepare = PrepareTourStep,
+			FreeShelf = () => _store?.TourFreeShelf() ?? new TourFreeShelf(0, false, false),
 			ChipOf = () => _chip.IsVisible ? _chip : null,
 		};
 		GalleryRoot.SizeChanged -= OnTourLayerSizeChanged;

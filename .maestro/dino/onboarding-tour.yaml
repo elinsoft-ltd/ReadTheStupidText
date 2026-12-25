@@ -95,6 +95,7 @@ name: The five-step tour after setup, killed at T3 and resumed, the lock tap at 
 - takeScreenshot: shot-T3
 # Killed at T3 (a closed app): the saved step stays.
 - stopApp
+# launchApp-restart: the app was just stopped on purpose (a closed app), so this start is the restart whose saved tour step the flow checks
 - launchApp:
     arguments:
       cmd: test-store

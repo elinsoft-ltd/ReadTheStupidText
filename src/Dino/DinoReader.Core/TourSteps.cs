@@ -142,3 +142,74 @@ public sealed class TourProgress(ITourStore store)
         return true;
     }
 }
+
+/// <summary>
+/// The book sheet's hold on the lock's clock (Slice 701 part D4): only the one sheet that the T2 tap itself opened is part of the tour. <see cref="Arm"/> is called by that tap; the hold lasts while that sheet is open and
+/// ends for good when it closes, however it closes (<see cref="Update"/> sees it closed, or <see cref="Clear"/> on a lock, a page leaving or an error). Any other sheet has the normal clock.
+/// </summary>
+public sealed class TourSheetHold
+{
+    private bool _armed;
+
+    /// <summary>The T2 tap opened the sheet that is on screen now.</summary>
+    public void Arm() => _armed = true;
+
+    /// <summary>The sheet is open or not at this look; true while the armed sheet is still open.</summary>
+    public bool Update(bool sheetOpen)
+    {
+        if (!sheetOpen)
+        {
+            _armed = false;
+        }
+
+        return _armed;
+    }
+
+    public void Clear() => _armed = false;
+}
+
+/// <summary>What the Store and the shelf say about free books at T1 (Slice 701 part D, finding 4): how many free books are on the shelf, whether the Free books row can be tapped, whether the Store has loaded.</summary>
+public readonly record struct TourFreeShelf(int OnShelf, bool RowOffered, bool Loaded);
+
+/// <summary>
+/// T1 counts as done when a free book lands on the shelf by any route (the row, "See all", a detail page), or when one is already there and no free row can be offered. Nothing is judged before the Store has loaded,
+/// so a Store that is offline or still loading never moves the tour on by itself.
+/// </summary>
+public sealed class TourFreeBook
+{
+    private int? _baseline;
+
+    public bool Landed(TourFreeShelf shelf)
+    {
+        if (!shelf.Loaded)
+        {
+            return false;
+        }
+
+        _baseline = _baseline is { } before ? Math.Min(before, shelf.OnShelf) : shelf.OnShelf;
+        return shelf.OnShelf > _baseline || (!shelf.RowOffered && shelf.OnShelf > 0);
+    }
+
+    public void Reset() => _baseline = null;
+}
+
+/// <summary>Brings a step's tab to the front at most once per app run, so a tour that cannot be completed never keeps pulling the person back.</summary>
+public sealed class TourPullOnce
+{
+    private readonly HashSet<TourStep> _pulled = [];
+
+    public bool TryPull(TourStep step) => _pulled.Add(step);
+
+    public void Reset() => _pulled.Clear();
+}
+
+/// <summary>How long the tour waits before looking for a missing target again: quickly at first, then slower, never past <see cref="MaxMilliseconds"/>.</summary>
+public static class TourPoll
+{
+    public const int BaseMilliseconds = 400;
+    public const int MaxMilliseconds = 5000;
+    private const int QuickLooks = 5;
+
+    public static int DelayMilliseconds(int misses) =>
+        misses < QuickLooks ? BaseMilliseconds : (int)Math.Min(MaxMilliseconds, BaseMilliseconds * Math.Pow(2, misses - QuickLooks + 1));
+}
