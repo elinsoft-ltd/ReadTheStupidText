@@ -55,6 +55,7 @@ From shots 5 and 6 of draft release `store-shots-dino-iphone-duo-outer-516411057
   - The column count, the Reorder layer and the title height probe use the new width.
   - Core tests for the outer Duo's sides, first row and tile sizes, and that the inner Duo, phones, tablets and Windows do not change.
 - [ ] 4. Decision 3's narrow-cover rule: list every screen that still has `ChromeFamily.Phone` with 3 or more columns (the closed Android foldables too). If none is left, remove the rule and its tests. If one is, keep the rule for it only. Write the answer here.
+  - Answer (read in the code 2026-12-25): the rule stays, for the closed Galaxy Z Fold8. An ordinary phone's shelf has 2 columns (`ShelfTitleRules.Columns`) and so has the closed Fold8 Ultra (`FoldLayout.OuterShelfColumnsUltra`); the closed Fold8 has 3 (`OuterShelfColumns`) on a 411 wide phone bar. Any closed Android foldable whose size is nearer the Fold8's than the Ultra's counts as one (`AndroidScreenOf`), and so does a half-width split (under 600) on the inner Fold8 or inner Duo (`EffectiveScreen`). The outer Duo is left out by name (`ShelfTitleRules.TileSizesOf`).
 - [ ] 5. Retake the outer Duo stills (`dinoreader-ios-sim.yml`, `duo_store_shots=true`, `duo_display=outer`) and view all six: every title whole, the circle at the top right, nothing under the clock or the ring, reader and record pages intact. Write the run, the draft release and the measured numbers here.
 
 ## Open point for the owner
