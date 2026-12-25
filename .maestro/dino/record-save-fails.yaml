@@ -101,5 +101,5 @@ name: A recording that fails to save asks to try again and is saved by Try again
     stopApp: false
     arguments:
       cmd: record-state
-      id: 7ba11686000000000000000000000001
+      id: three-little-pigs
       clips: "1"
