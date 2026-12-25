@@ -34,7 +34,7 @@ Likely, not shown: the system reports no left safe area on the inner screen, so 
 
 ## Work
 
-- [ ] 1. Probe and first change: remove `ContentLeftInset` and `DuoIslandStrip` and their callers (tests updated), then run the inner Duo shots on GitHub from this branch. Write here where the side menu, bottom bar and first content start in shots 5 and 6.
+- [ ] 1. First change and probe: remove `ContentLeftInset` and `DuoIslandStrip` and their callers (tests updated), then run the inner Duo shots on GitHub from this branch. Write here where the side menu, bottom bar and first content start in shots 5 and 6.
 - [ ] 2. The side menu keeps its content clear of a left safe area with its background still at the edge (`CornerTabs` rail shape, `ShelfHeader`); the bottom bar is checked for the same. A test or Debug layout marker shows the rule.
 - [ ] 3. Android foldable: on an emulator of a foldable's inner size with a camera cutout, both landscape rotations, the side menu and bottom bar backgrounds reach the edges and no content sits under the cutout. View the pictures; fix what differs.
 - [ ] 4. Retake inner shots 5 and 6 from the built code and caption them again (`tools/emulator/store-captions.ps1 -Form iphone-duo-inner`). View both, and shots 1 to 4 of the same run, since the reader and record pages lose the strip too. No store write: nothing is uploaded or submitted.
