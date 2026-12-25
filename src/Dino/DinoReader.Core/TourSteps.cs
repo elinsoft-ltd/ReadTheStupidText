@@ -1,0 +1,144 @@
+namespace DinoReader.Core;
+
+/// <summary>The five steps of the tour that follows setup (Slice 701 part D). The numbers are what is saved, so a closed app resumes at the same step: never renumber them.</summary>
+public enum TourStep
+{
+    /// <summary>T1: the Store's "Free books" row; a tap on a free book shelves it.</summary>
+    FreeBook = 1,
+
+    /// <summary>T2: the ⋮ button of the first book on the shelf.</summary>
+    BookMenu = 2,
+
+    /// <summary>T3: the Playlists tab.</summary>
+    Playlists = 3,
+
+    /// <summary>T4: the Settings tab.</summary>
+    Settings = 4,
+
+    /// <summary>T5: the lock, with the 0:30 chip; a tap ends the tour and locks.</summary>
+    Lock = 5,
+}
+
+/// <summary>
+/// The tour's step list and what is saved (Slice 701 part D2): the step a restart resumes at, and "done", stored once. Pure: the caller keeps the two numbers in <see cref="ITourStore"/>.
+/// The tour is over for good when <see cref="ITourStore.Done"/> is set, whatever step is saved.
+/// </summary>
+public static class TourSteps
+{
+    public const int Count = 5;
+
+    /// <summary>The Preferences key of the saved step (0 = none).</summary>
+    public const string StepKey = "dino.tour.step.v1";
+
+    /// <summary>The Preferences key that says the tour ended once, for good.</summary>
+    public const string DoneKey = "dino.tour.done.v1";
+
+    public static readonly IReadOnlyList<TourStep> Order = [TourStep.FreeBook, TourStep.BookMenu, TourStep.Playlists, TourStep.Settings, TourStep.Lock];
+
+    /// <summary>The 1-based number of <paramref name="step"/>.</summary>
+    public static int NumberOf(TourStep step) => (int)step;
+
+    /// <summary>The step after <paramref name="step"/>, or null after the last.</summary>
+    public static TourStep? After(TourStep step) => step == TourStep.Lock ? null : (TourStep)((int)step + 1);
+
+    /// <summary>A saved number made valid: a value outside 1..5 means the tour has not begun.</summary>
+    public static TourStep? Saved(int stored) => stored is >= 1 and <= Count ? (TourStep)stored : null;
+
+    /// <summary>The name a <c>tour_step</c> count carries for <paramref name="step"/> (mirrored in <c>worker/events/lists.ts</c>).</summary>
+    public static string NameOf(TourStep step) => step switch
+    {
+        TourStep.FreeBook => TourUsage.FreeBook,
+        TourStep.BookMenu => TourUsage.BookMenu,
+        TourStep.Playlists => TourUsage.Playlists,
+        TourStep.Settings => TourUsage.Settings,
+        _ => TourUsage.Lock,
+    };
+}
+
+/// <summary>The detail of a <c>tour_step</c> count: one name per step reached, and <see cref="Done"/> for the tour ending.</summary>
+public static class TourUsage
+{
+    public const string FreeBook = "free_book";
+    public const string BookMenu = "book_menu";
+    public const string Playlists = "playlists";
+    public const string Settings = "settings";
+    public const string Lock = "lock";
+    public const string Done = "done";
+
+    public static readonly IReadOnlyList<string> All = [FreeBook, BookMenu, Playlists, Settings, Lock, Done];
+}
+
+/// <summary>Where the tour keeps its two numbers (the app's Preferences; a dictionary in tests).</summary>
+public interface ITourStore
+{
+    /// <summary>The saved step number, 0 when none.</summary>
+    int Step { get; set; }
+
+    bool Done { get; set; }
+}
+
+/// <summary>
+/// The tour's saved progress (Slice 701 part D2). <see cref="Begin"/> starts it at T1 once, <see cref="Reach"/> saves the step before it is shown, and <see cref="Complete"/> ends it: done is stored first and the
+/// saved step is cleared second, so a kill between the two writes still reads as done, and a kill before either resumes at the last step. Done is stored once: later calls change nothing and say so.
+/// </summary>
+public sealed class TourProgress(ITourStore store)
+{
+    /// <summary>The tour is over for good.</summary>
+    public bool IsDone => store.Done;
+
+    /// <summary>The step a start resumes at, or null when the tour is done or has not begun.</summary>
+    public TourStep? Current => store.Done ? null : TourSteps.Saved(store.Step);
+
+    /// <summary>True when a tour is saved part way and not done.</summary>
+    public bool IsPending => Current is not null;
+
+    /// <summary>Setup just ended: saves T1 unless the tour is done or already running. True when T1 was saved now.</summary>
+    public bool Begin()
+    {
+        if (store.Done || Current is not null)
+        {
+            return false;
+        }
+
+        store.Step = (int)TourStep.FreeBook;
+        return true;
+    }
+
+    /// <summary>Saves <paramref name="step"/> as the one a restart resumes at. Ignored once done, and never goes back to an earlier step.</summary>
+    public bool Reach(TourStep step)
+    {
+        if (store.Done || (Current is { } now && (int)step <= (int)now))
+        {
+            return false;
+        }
+
+        store.Step = (int)step;
+        return true;
+    }
+
+    /// <summary>The tap moved the tour on: saves the step after <paramref name="from"/>, or completes after the last. Returns the new step, or null when the tour ended (or was already past <paramref name="from"/>).</summary>
+    public TourStep? Advance(TourStep from)
+    {
+        if (TourSteps.After(from) is not { } next)
+        {
+            Complete();
+            return null;
+        }
+
+        Reach(next);
+        return next;
+    }
+
+    /// <summary>Ends the tour: done first, then the saved step cleared. False when it had already ended (done is stored once).</summary>
+    public bool Complete()
+    {
+        if (store.Done)
+        {
+            return false;
+        }
+
+        store.Done = true;
+        store.Step = 0;
+        return true;
+    }
+}

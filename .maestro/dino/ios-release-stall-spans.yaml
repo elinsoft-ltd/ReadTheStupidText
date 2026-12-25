@@ -39,20 +39,6 @@ name: iOS Release spans, Store tab and two background returns
           timeout: 120000
       - runFlow:
           file: helpers/pass-grown-up-gate-ios.yaml
-      # A Release build shows the one-time menu tip over the shelf after the first unlock; its scrim would swallow the Store tap, so close it first.
-      - extendedWaitUntil:
-          visible:
-            id: ShelfMenuTipGotIt
-          timeout: 8000
-          optional: true
-      - runFlow:
-          when:
-            visible:
-              id: ShelfMenuTipGotIt
-          commands:
-            - tapOn:
-                id: ShelfMenuTipGotIt
-                waitToSettleTimeoutMs: 800
       # The tab bar by position (Store 50% across, 95% down): on the CI simulator the tab ids report COMPLETED without switching (runs 49655704929, 49667454904).
       - tapOn:
           point: "50%,95%"

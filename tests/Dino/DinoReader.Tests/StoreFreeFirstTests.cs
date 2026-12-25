@@ -93,15 +93,6 @@ public class StoreFreeFirstTests
         Assert.Contains("return await ShowItemsAsync(listing.Items, cancel);", store);
     }
 
-    [Fact]
-    public void TheNextBookHighlight_EndsOnlyAfterTheReaderOpened_ThroughOneShelfRead()
-    {
-        string gallery = AppSource("GalleryPage.xaml.cs");
-
-        Assert.Contains("if (await _actions.ReadAsync(Navigation, story, origin)) { EndNextBookHighlight();", gallery);
-        Assert.DoesNotContain("EndNextBookHighlight(); // Slice 461", gallery);
-    }
-
     // Slice 593 (item 1): a restore asked for while the store is not loaded (a cancelled price wait) shows the notice and never runs against empty rows.
     [Fact]
     public void ARestoreOnAStoreThatIsNotLoaded_ShowsTheNoticeInsteadOfNothingFound()
@@ -117,23 +108,6 @@ public class StoreFreeFirstTests
         Assert.True(guard > 0 && guard < body.IndexOf("_restoring = true;", StringComparison.Ordinal));
     }
 
-    // Slice 593 (item 5): the gallery behind the first-book highlight is made fresh by each ReplaceRoot (a transient page), the highlight is armed before it is resolved, and every shelf build ends in ApplyShelfBanners.
-    [Fact]
-    public void TheArmedHighlight_ReachesAFreshGallery_WhoseShelfBuildAppliesTheBanners()
-    {
-        string root = StarterBuilder.RepoRoot();
-        string registration = Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Registration", "PagesRegistration.cs")));
-        string route = AppSource("OnboardingSteps.Route.cs");
-        string gallery = AppSource("GalleryPage.xaml.cs");
-
-        Assert.Contains("services.AddTransient<GalleryPage>();", registration);
-        int arm = route.IndexOf("OnboardingShelfHighlight.Arm();", StringComparison.Ordinal);
-        int replace = route.IndexOf("ReplaceRoot(services.GetRequiredService<GalleryPage>())", arm, StringComparison.Ordinal);
-        Assert.True(arm > 0 && replace > arm);
-        Assert.Contains("ApplyShelfEdit(built, stamps); ApplyShelfBanners();", gallery); // Slice 601: the tiles are edited into the list (ShelfTileSync), then the banners follow
-        Assert.Contains("ApplyNextBookBanner(_mode.Tab == CornerTab.Books);", gallery);
-    }
-
     // Slice 593 (item 3): the sentence join takes the app language, which an async flow keeps, never CurrentUICulture.
     [Fact]
     public void TheNothingFoundMessage_JoinsWithTheAppCulture()
@@ -142,19 +116,5 @@ public class StoreFreeFirstTests
 
         Assert.Contains("AppResources.Store_NothingBought_FreeBooks, AppResources.Culture.TwoLetterISOLanguageName)", store);
         Assert.DoesNotContain("CurrentUICulture.TwoLetterISOLanguageName", store);
-    }
-
-    // Slice 593 (item 4): any open ends the highlight (the shelf hides its banner through Ended); a lapsed book returns before that and keeps it.
-    [Fact]
-    public void AnyBookThatOpens_EndsTheHighlight_ALapsedOneKeepsIt()
-    {
-        string actions = AppSource("StoryActions.cs");
-        int lapsed = actions.IndexOf("IsLocked(story)", StringComparison.Ordinal); // Slice 666: a locked book (lapsed or sold and unbought)
-        int push = actions.IndexOf("await navigation.PushAsync(reading);", StringComparison.Ordinal);
-        int clear = actions.IndexOf("OnboardingShelfHighlight.Clear();", StringComparison.Ordinal);
-
-        Assert.True(lapsed > 0 && lapsed < push && push < clear);
-        Assert.Contains("return false;", actions[lapsed..push]); // the lapsed book leaves before the clear
-        Assert.Contains("OnboardingShelfHighlight.Ended += OnEnded;", AppSource("GalleryPage.xaml.cs"));
     }
 }

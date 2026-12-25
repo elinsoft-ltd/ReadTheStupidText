@@ -1,0 +1,318 @@
+using System.Diagnostics;
+using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
+
+namespace DinoReader;
+
+/// <summary>
+/// The five-step tour after setup (Slice 701 part D): the saved progress (<see cref="TourProgress"/>), the layer and the hold on the lock's clock, for the one gallery page that carries it. Main thread only.
+/// The owner's rule, kept by construction: the grown-up lock is never left open. The layer stands only while a target was measured this very pass (<see cref="TourOverlay.Place"/>); the lock's hold is
+/// <see cref="TourLock"/>, a function of which surfaces are on screen, and every way out (the page leaves, the shelf locks, an error, a target that cannot be measured) removes the layer and lets the hold go.
+/// A broken-off tour keeps its saved step and resumes at the next grown-up unlock of the page that carries it.
+/// </summary>
+internal static class TourSession
+{
+	private const int PollMilliseconds = 400;
+	private const int MaxFailures = 3;
+
+	private static readonly TourProgress Progress = new(new PreferencesTourStore());
+	private static readonly HashSet<TourStep> Counted = [];
+	private static TourHost? _host;
+	private static TourOverlay? _overlay;
+	private static TourStep? _prepared;
+	private static int _failures;
+	private static bool _polling;
+	private static bool _subscribed;
+
+	/// <summary>The step the tour is at, or null when it is done or has not begun.</summary>
+	public static TourStep? Current => Progress.Current;
+
+	/// <summary>True while the layer stands on screen (the page's Back and Esc then do nothing).</summary>
+	public static bool IsOverlayUp => _overlay is { IsUp: true };
+
+	/// <summary>Setup is over: the tour begins at T1 (once). True when a tour is pending now, which the setup's end answers by opening the Store unlocked.</summary>
+	public static bool BeginAfterSetup()
+	{
+		if (Progress.Begin())
+		{
+			CountOnce(TourStep.FreeBook);
+		}
+
+		return Progress.IsPending;
+	}
+
+	/// <summary>A setup page is the root: the tour holds the lock's clock from here (it only matters once the shelf is unlocked).</summary>
+	public static void EnterSetup() => TourLock.Enter(TourSurface.Setup);
+
+	/// <summary>The gallery page appeared: it carries the tour from here until it disappears.</summary>
+	public static void Attach(TourHost host)
+	{
+		Subscribe();
+		_host = host;
+		_failures = 0;
+		_prepared = null;
+		Evaluate();
+		StartPolling();
+	}
+
+	/// <summary>The gallery page went (a book opened, another page on top, navigation): the layer and the hold go with it; the saved step stays.</summary>
+	public static void Detach(TourHost host)
+	{
+		if (ReferenceEquals(_host, host))
+		{
+			_host = null;
+			Remove();
+			TourLock.ReleaseAll();
+		}
+	}
+
+	/// <summary>The shelf locked (the clock ran out, a tap, leaving the app): the layer and the hold go; the saved step stays.</summary>
+	public static void OnLocked()
+	{
+		Remove();
+		TourLock.ReleaseAll();
+		_prepared = null;
+	}
+
+	/// <summary>Something the tour watches changed (a size, a tab, a rebuilt shelf, the store's rows): look again now.</summary>
+	public static void Changed() => Evaluate();
+
+	/// <summary>The real control of <paramref name="step"/> was pressed. Ignored unless that is the step the tour is at. T5 is <see cref="LockPressed"/>.</summary>
+	public static void Tapped(TourStep step)
+	{
+		if (Progress.Current != step || step == TourStep.Lock)
+		{
+			return;
+		}
+
+		TourStep? next = Progress.Advance(step);
+		if (next is { } now)
+		{
+			CountOnce(now);
+		}
+
+		_prepared = null;
+		Remove(); // the next step's target is looked for from scratch: it appears only when it is on screen and measured
+		Evaluate();
+	}
+
+	/// <summary>
+	/// The lock was pressed while unlocked. At T5 this ends the tour, in this order: the layer and the hold go, "done" is stored, "done" is counted; the caller then locks. A kill between any two of these never replays the tour
+	/// and never leaves the shelf open (a new process starts locked). At any other step it does nothing.
+	/// </summary>
+	public static void LockPressed()
+	{
+		if (Progress.Current != TourStep.Lock)
+		{
+			return;
+		}
+
+		Remove();
+		TourLock.ReleaseAll();
+		if (Progress.Complete())
+		{
+			Count(TourUsage.Done);
+			TourLog("done");
+		}
+	}
+
+	private static void Evaluate()
+	{
+		try
+		{
+			EvaluateCore();
+		}
+		catch (Exception ex)
+		{
+			DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed); // the layer goes down and the hold is let go of; the saved step stays
+			Fail(ex);
+		}
+	}
+
+	// A failure is reported and the layer is taken down; after three in a row the tour rests until the page appears again.
+	private static void Fail(Exception ex)
+	{
+		Debug.WriteLine($"Dino Reader tour failed: {ex}");
+		Remove();
+		TourLock.Leave(TourSurface.Overlay);
+		TourLock.Leave(TourSurface.StepSurface);
+		TourLock.Leave(TourSurface.Setup);
+		_failures++;
+	}
+
+	private static void EvaluateCore()
+	{
+		TourHost? host = _host;
+		if (host is null || _failures >= MaxFailures)
+		{
+			return;
+		}
+
+		TourStep? step = Progress.Current;
+		bool grownUp = host.IsGrownUp();
+		SyncStepSurface(host, grownUp && step is not null);
+		if (step is not { } now || !grownUp || host.IsBlocked())
+		{
+			Remove();
+			LeaveSetup();
+			return;
+		}
+
+		PrepareOnce(host, now);
+		View? target = host.TargetOf(now);
+		bool placed = target is not null && Overlay(host).Place(now, target, host.ChipOf());
+		if (placed)
+		{
+			if (!TourLock.IsOn(TourSurface.Overlay))
+			{
+				TourLog($"shown step={TourSteps.NumberOf(now)}");
+			}
+
+			TourLock.Enter(TourSurface.Overlay); // before the setup's hold is let go of, so the clock never runs between the two
+			CountOnce(now);
+		}
+		else
+		{
+			Remove(); // no measured target: no dimming layer, the normal lock clock, and the tour looks again at the next pass
+		}
+
+		LeaveSetup();
+	}
+
+	private static void LeaveSetup() => TourLock.Leave(TourSurface.Setup);
+
+	private static void SyncStepSurface(TourHost host, bool wanted)
+	{
+		if (wanted && host.StepSurfaceOpen())
+		{
+			TourLock.Enter(TourSurface.StepSurface);
+		}
+		else
+		{
+			TourLock.Leave(TourSurface.StepSurface);
+		}
+	}
+
+	// T1 and T2 live on a tab: the page brings it to the front once per step, never again, so a person who goes elsewhere is not pulled back.
+	private static void PrepareOnce(TourHost host, TourStep step)
+	{
+		if (_prepared == step)
+		{
+			return;
+		}
+
+		_prepared = step;
+		host.Prepare(step);
+	}
+
+	private static TourOverlay Overlay(TourHost host)
+	{
+		if (_overlay is { } existing && ReferenceEquals(existing.Parent, host.Layer))
+		{
+			return existing;
+		}
+
+		Remove();
+		var overlay = new TourOverlay();
+		Grid.SetRowSpan(overlay, Math.Max(1, host.Layer.RowDefinitions.Count));
+		Grid.SetColumnSpan(overlay, Math.Max(1, host.Layer.ColumnDefinitions.Count));
+		host.Layer.Children.Add(overlay);
+		_overlay = overlay;
+		return overlay;
+	}
+
+	// The one place the layer leaves the page; its hold is let go of with it.
+	private static void Remove()
+	{
+		TourOverlay? overlay = _overlay;
+		_overlay = null;
+		TourLock.Leave(TourSurface.Overlay);
+		if (overlay is null)
+		{
+			return;
+		}
+
+		overlay.Hide();
+		(overlay.Parent as Grid)?.Children.Remove(overlay);
+	}
+
+	// One look every 400 ms while a page carries the tour: the target appears (the Store finished loading), moves (a turn, a fold, a text size) or goes (a scroll, a tab).
+	private static void StartPolling()
+	{
+		if (_polling || _host is null)
+		{
+			return;
+		}
+
+		_polling = true;
+		_host.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(PollMilliseconds), Poll);
+	}
+
+	private static void Poll()
+	{
+		_polling = false;
+		if (_host is null)
+		{
+			return;
+		}
+
+		if (Progress.IsPending)
+		{
+			Evaluate();
+		}
+
+		StartPolling();
+	}
+
+	// The unlock ends every hold in the clock (LockClock): a hold taken at the setup's end is renewed, one the shelf's lock ended is not wanted again.
+	private static void Subscribe()
+	{
+		if (_subscribed || IPlatformApplication.Current?.Services.GetService<GrownUpMode>() is not { } mode)
+		{
+			return;
+		}
+
+		_subscribed = true;
+		mode.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(GrownUpMode.IsGrownUp))
+			{
+				MainThread.BeginInvokeOnMainThread(() =>
+				{
+					if (mode.IsGrownUp)
+					{
+						TourLock.Renew();
+					}
+					else
+					{
+						OnLocked();
+					}
+				});
+			}
+		};
+	}
+
+	private static void CountOnce(TourStep step)
+	{
+		if (Counted.Add(step))
+		{
+			Count(TourSteps.NameOf(step));
+			TourLog($"step {TourSteps.NumberOf(step)} reached");
+		}
+	}
+
+	/// <summary>The flows' expect-log markers (RTST-TEST tag) and the debug line: <c>[Tour] step 3 reached</c>, <c>[Tour] shown step=3</c>, <c>[Tour] hold taken</c>, <c>[Tour] hold released</c>, <c>[Tour] done</c>.</summary>
+	internal static void TourLog(string line)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Tour] {line}");
+#endif
+		Debug.WriteLine($"Dino Reader tour {line}");
+	}
+
+	// A tour_step count; the counter itself drops it on a build that does not report (production builds only, as every event).
+	private static void Count(string detail) =>
+		IPlatformApplication.Current?.Services.GetService<UsageCounter>()?.RecordGeneral(UsageEventName.TourStep, LanguageChoice.Current(), detail);
+}

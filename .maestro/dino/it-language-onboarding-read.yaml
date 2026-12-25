@@ -1,5 +1,6 @@
 # Slice 664 part A: Italian picked on the first-run language page: the screens turn Italian, the Italian flag shows, one book is opened in Italian.
 # expect-log: HOOK test-store ok ok
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: Italian picked in onboarding shows Italian text and flag
 ---
@@ -11,6 +12,8 @@ name: Italian picked in onboarding shows Italian text and flag
     arguments:
       cmd: test-store
       mode: ok
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

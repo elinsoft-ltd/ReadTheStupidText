@@ -44,11 +44,14 @@ public partial class StorePage
 		}
 
 		_homeKey = key;
+		_tourFreeRow = null;
 		ReleaseHomeCards();
 		HomeRows.Children.Clear();
 		if (plan.ShowFree)
 		{
-			HomeRows.Children.Add(NewHomeRow(AppResources.StoreHome_FreeBooks, AppResources.StoreHome_FreeLine, StoreSeeAllFreeId, null, plan.Free, StoreHome.FreeFilter));
+			VerticalStackLayout freeRow = NewHomeRow(AppResources.StoreHome_FreeBooks, AppResources.StoreHome_FreeLine, StoreSeeAllFreeId, null, plan.Free, StoreHome.FreeFilter);
+			_tourFreeRow = freeRow; // Slice 701 part D: the tour's T1 rings this row
+			HomeRows.Children.Add(freeRow);
 		}
 
 		if (plan.Highlights.Count > 0)
@@ -103,6 +106,8 @@ public partial class StorePage
 		foreach (StoreRow book in books)
 		{
 			StoreCardView card = NewRowCard(book, HomeCardWidth);
+			card.Opened -= OnCardOpened;
+			card.Opened += OnHomeCardOpened; // Slice 701 part D: at tour step T1 a free book's tap shelves it
 			_homeCards.Add(card);
 			cards.Children.Add(card);
 		}

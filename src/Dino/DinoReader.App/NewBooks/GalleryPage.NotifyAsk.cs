@@ -8,8 +8,7 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 629 (mock <c>NotifyAskUnlock</c>): on an install that never answered about new book notifications, the first unlock covers the shelf with <see cref="OnboardingNotifyPage"/> before the menu tip
-/// (<see cref="NewBooksPushRules.UnlockSteps"/>). The tip comes after it closes. Locking (also by leaving the app) closes it with nothing decided, so it comes back at the next unlock.
+/// Slice 629 (mock <c>NotifyAskUnlock</c>): on an install that never answered about new book notifications, the first unlock covers the shelf with <see cref="OnboardingNotifyPage"/> (<see cref="NewBooksPushRules.UnlockSteps"/>). Locking (also by leaving the app) closes it with nothing decided, so it comes back at the next unlock.
 /// </summary>
 public partial class GalleryPage
 {
@@ -21,7 +20,6 @@ public partial class GalleryPage
 	{
 		if (NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked)[0] != UnlockStep.NotifyAsk)
 		{
-			ArmMenuTip();
 			return;
 		}
 
@@ -43,11 +41,7 @@ public partial class GalleryPage
 				return; // the gate or another page is still up: the question waits for the next unlock
 			}
 
-			bool decided = await ShowNotifyAskAsync();
-			if (decided && _mode.IsGrownUp)
-			{
-				ArmMenuTip();
-			}
+			await ShowNotifyAskAsync();
 		}
 		finally
 		{

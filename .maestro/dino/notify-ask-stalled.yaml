@@ -7,6 +7,7 @@
 # expect-log: [NotifyAsk] yes state=On
 # expect-log: HOOK new-books ok push stand-in allow, choice kept Yes
 # expect-log: [NewBooksPush] start joined
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: First run, Yes to notifications moves on at once while the push service never answers
 ---
@@ -18,6 +19,8 @@ name: First run, Yes to notifications moves on at once while the push service ne
     arguments:
       cmd: import-test-book
       id: three-little-pigs
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

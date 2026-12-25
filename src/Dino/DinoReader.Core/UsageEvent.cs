@@ -32,6 +32,9 @@ public static class UsageEventName
     /// <summary>Slice 692: a grown-up's answer to the new-book news page, detail <see cref="UsageDetail.NotifyAsk"/>.</summary>
     public const string NotifyAsk = "notify_ask";
 
+    /// <summary>Slice 701 part D: a step of the tour after setup was reached, or the tour ended; detail is a <see cref="TourUsage"/> name (<c>free_book</c> .. <c>lock</c>, <c>done</c>).</summary>
+    public const string TourStep = "tour_step";
+
     /// <summary>Slice 712: the new-books pop-up was put on screen; <c>count</c> is how many books it held, detail <see cref="UsageDetail.NewBooksFromStart"/> or <see cref="UsageDetail.NewBooksFromNotification"/>.</summary>
     public const string NewBooksShown = "new_books_shown";
 

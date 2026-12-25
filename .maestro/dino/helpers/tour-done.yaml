@@ -1,0 +1,23 @@
+# Slice 701 part D: sets the five-step tour to done (a helper, run only through `runFlow: file: helpers/tour-done.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# A first run now ends in the tour (the Store, unlocked, with the layer on the Free books row). A flow that is about something else sets the tour done at its start, so setup ends as it did before: the locked shelf, or the Store with no book. The flows of the tour itself never call this.
+# Android sends the hook as launch arguments; iOS as the dino-test URL (helpers/ios-hook.yaml).
+appId: uk.sirous.dinoreader.dbg
+name: Set the tour to done (helper)
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: tour
+            mode: done
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: "dino-test://tour?mode=done"

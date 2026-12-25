@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>Ücretsiz bir kitapla başla</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>Rafına koymak için birine dokun.</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>Her kitapta daha fazlası</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>Ses kaydetmek, kitabı taşımak veya kaldırmak için ⋮ simgesine dokun.</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>Uyku vakti ve araba yolculukları için. Dino seçtiklerini art arda okur.</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>Denemek için Çalma listeleri'ne dokun.</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>Sesler, diller ve planın.</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>Göz atmak için Ayarlar'a dokun.</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>Vermeden önce kilitle</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>Sonra çocuğun yalnızca okuyabilir. 30 saniye sonra kendiliğinden kilitlenir. Üstteki sayaç kalan süreyi gösterir.</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>Çocuğun için hazırlamak üzere dokun.</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>Kitabın getiriliyor…</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>{0} saniye sonra kilitlenir</value></data>
+</root>

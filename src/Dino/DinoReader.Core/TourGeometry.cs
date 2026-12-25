@@ -39,4 +39,88 @@ public static class TourGeometry
         (double dx, double dy) = CentreOffset(copyOnScreen, targetOnScreen);
         return Math.Abs(dx) <= Tolerance && Math.Abs(dy) <= Tolerance;
     }
+
+    /// <summary>The ring and the hole sit this far (dp) outside the measured target on every side (the mock's 3 dp amber band); the target's own size is always the measured one.</summary>
+    public const double HoleGrow = 3;
+
+    /// <summary>The clear space (dp) between the hole and the pop-up, the pointer included.</summary>
+    public const double CardGap = 16;
+
+    /// <summary>The least margin (dp) between the pop-up and the layer's sides (the mock's 14).</summary>
+    public const double CardMargin = 14;
+
+    /// <summary>The widest pop-up (dp): the iPad boards' 420.</summary>
+    public const double CardMaxWidth = 420;
+
+    /// <summary>The pointer's diamond side (dp).</summary>
+    public const double PointerSize = 18;
+
+    /// <summary>How far (dp) the pointer's centre stays from the pop-up's corners.</summary>
+    public const double PointerEdge = 24;
+
+    /// <summary>The least margin (dp) kept free between a pop-up and the layer's top and bottom.</summary>
+    public const double CardEdge = 12;
+
+    /// <summary>True when <paramref name="target"/> is a real, finite rectangle that touches the layer: otherwise it cannot be ringed and the tour must not dim the screen.</summary>
+    public static bool IsMeasurable(TourRect target, double layerWidth, double layerHeight) =>
+        double.IsFinite(target.X) && double.IsFinite(target.Y) && double.IsFinite(target.Width) && double.IsFinite(target.Height)
+        && target.Width > 0 && target.Height > 0 && layerWidth > 0 && layerHeight > 0
+        && target.Right > 0 && target.Bottom > 0 && target.X < layerWidth && target.Y < layerHeight;
+
+    /// <summary>The part of <paramref name="target"/> that lies inside the layer, or null when none of it, or less than <paramref name="least"/> dp of either side, does (a row scrolled nearly out of sight cannot be ringed).</summary>
+    public static TourRect? Visible(TourRect target, double layerWidth, double layerHeight, double least = 8)
+    {
+        if (!IsMeasurable(target, layerWidth, layerHeight))
+        {
+            return null;
+        }
+
+        double x = Math.Max(0, target.X);
+        double y = Math.Max(0, target.Y);
+        double right = Math.Min(layerWidth, target.Right);
+        double bottom = Math.Min(layerHeight, target.Bottom);
+        return right - x < least || bottom - y < least ? null : new TourRect(x, y, right - x, bottom - y);
+    }
+
+    /// <summary>
+    /// The tour's picture for one target, all in the layer's own coordinates (Slice 701 part D1/D6), or null when the target cannot be measured (the caller then leaves no dimming layer up). The hole is the
+    /// measured target grown by <see cref="HoleGrow"/>; the pop-up is <see cref="CardGap"/> from it, on the side with room (below when the target is in the upper half, above otherwise), and is
+    /// never over it: when neither side holds <paramref name="cardHeight"/> the card takes the side with more room and its <see cref="TourLayout.CardMaxHeight"/> is cut to it, so its words scroll.
+    /// </summary>
+    public static TourLayout? Layout(TourRect target, double layerWidth, double layerHeight, double cardHeight, bool circular)
+    {
+        if (!IsMeasurable(target, layerWidth, layerHeight))
+        {
+            return null;
+        }
+
+        var hole = new TourRect(target.X - HoleGrow, target.Y - HoleGrow, target.Width + (2 * HoleGrow), target.Height + (2 * HoleGrow));
+        double radius = circular ? Math.Min(hole.Width, hole.Height) / 2 : Math.Min(20, Math.Min(hole.Width, hole.Height) / 2);
+        double width = Math.Max(0, Math.Min(layerWidth - (2 * CardMargin), CardMaxWidth));
+        double centreX = target.X + (target.Width / 2);
+        double left = Math.Clamp(centreX - (width / 2), CardMargin, Math.Max(CardMargin, layerWidth - CardMargin - width));
+        double roomAbove = Math.Max(0, hole.Y - CardGap - CardEdge);
+        double roomBelow = Math.Max(0, layerHeight - CardEdge - (hole.Bottom + CardGap));
+        bool preferBelow = target.Y + (target.Height / 2) < layerHeight / 2;
+        bool below = preferBelow ? (roomBelow >= cardHeight || roomBelow >= roomAbove) : !(roomAbove >= cardHeight || roomAbove >= roomBelow);
+        double room = below ? roomBelow : roomAbove;
+        double height = Math.Min(cardHeight, room);
+        double top = below ? hole.Bottom + CardGap : hole.Y - CardGap - height;
+        double pointerX = Math.Clamp(centreX, left + PointerEdge, Math.Max(left + PointerEdge, left + width - PointerEdge));
+        return new TourLayout(hole, radius, new TourRect(left, top, width, height), below ? TourSide.Below : TourSide.Above, pointerX, room);
+    }
+}
+
+/// <summary>Which side of the hole the pop-up sits on.</summary>
+public enum TourSide
+{
+    Below,
+    Above,
+}
+
+/// <summary>The tour's picture, in the layer's own coordinates: the hole and its corner radius, the pop-up's rectangle (its height already cut to the room), the side, and the pointer's centre along the pop-up's edge facing the hole.</summary>
+public sealed record TourLayout(TourRect Hole, double HoleRadius, TourRect Card, TourSide Side, double PointerX, double CardMaxHeight)
+{
+    /// <summary>True when the hole and the pop-up share no area (always true for a layout <see cref="TourGeometry.Layout"/> returns).</summary>
+    public bool CardClearOfHole => Card.Bottom <= Hole.Y + 0.0001 || Card.Y >= Hole.Bottom - 0.0001;
 }
