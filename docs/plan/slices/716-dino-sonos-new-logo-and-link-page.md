@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-25: keep open for item 4 only. PR #2494 is MERGED (2026-12-24T21:47:37Z, `gh pr view`) and the 12 logo files are on `origin/main`. The look at the logo on the S21 stays under* Not yet verified *and does not hold the slice. The **Untried** line below is from planning: item 1 has since tried it on an added second account (a first-time add is still not covered). Item 4 is kept as own work: the* Why *quotes the owner on the old name as well as the old logo. The portal texts could not be re-read (no Chrome tool in this check), and `git grep` finds no copy of them in the repo. The `pr-gate.mjs` gap under* For plan.md *is fixed on `origin/main` (`withoutSuperseded`, `1f5c4ef29`, Slice 733e), so no line is added for it; the Sonos fault Watch is already in `plan.md` under Slices 438 and 479.*
+
 *Built 2026-12-24, merged as PR #2494 (12e374ea6); the portal upload (item 2b) was done 2026-12-25; item 4 and the look on the S21 are left.*
 
 **Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `tools/dino/icon/{make-sonos-logos.mjs,sonos-logos.test.mjs,package.json,package-lock.json,README.md}`

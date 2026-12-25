@@ -8,6 +8,7 @@
 # expect-log: [Onboarding] voice take dropped
 # expect-log: [Onboarding] voice skip
 # expect-log: [Onboarding] route voice done tried=False
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: First run, Skip on the voice step while recording
 ---
@@ -19,6 +20,8 @@ name: First run, Skip on the voice step while recording
     arguments:
       cmd: import-test-book
       id: three-little-pigs
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

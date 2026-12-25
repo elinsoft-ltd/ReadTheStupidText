@@ -3,6 +3,8 @@
 
 *Plan cleanup check 2026-12-23: keep open, not started (items 0-5 open; no `PcLock` or `pc-lock` code under `tools/` or `.claude/` on `origin/main`). Start condition met: ClaudeSkills Slice 572 part D is built and merged (PR 933 of ashkansirous/ClaudeSkills, 2026-12-23) and `~/.claude/skills/pc-lock/` is on this PC.*
 
+*Plan cleanup check 2026-12-25: keep open. Item 0 is built (`test-map-copy.test.mjs` passes, and the copy on `origin/main` reads the PC lock); items 1-5 are open: `tools/pc-lock-check.ps1` and its test are not on `origin/main`, and no lock script under `tools/` calls `pc-lock.mjs`. No record shows item 0's live check (a test run that prints it waits while the lock is `locked`); see it during item 5.*
+
 *Planned (new 2026-12-23, owner design; the PC lock comes from ClaudeSkills Slice 572 part D, merged 2026-12-23, PR 933).*
 
 **Untried:** none
@@ -11,7 +13,7 @@
 
 **Migrations:** none
 
-**Starts after:** met: ClaudeSkills Slice 572 part D (it built `pc-lock.mjs`, which this slice calls) is merged, PR 933 of ashkansirous/ClaudeSkills, 2026-12-23.
+*2026-12-25: the wait on ClaudeSkills Slice 572 part D (it built `pc-lock.mjs`, which this slice calls) is over, merged as PR 933 of ashkansirous/ClaudeSkills, 2026-12-23. The old start-condition line was removed: the slice picker could not parse it.*
 
 **Why.** Owner, 2026-12-23: a step that needs the whole PC (a timing measurement, a screen recording) takes a PC lock with three states: free, pending, locked. While it is pending or locked, other work goes on, but "running tests on machine, or VM or android emulator should not be accuired anymore"; a session that already holds one finishes and releases, and cannot take it again until the lock is free. The lock binds every session on the PC, not only the night (owner, same day: "agree with all 4"). The lock itself is ClaudeSkills Slice 572; this slice makes this repo's own locks ask it.
 

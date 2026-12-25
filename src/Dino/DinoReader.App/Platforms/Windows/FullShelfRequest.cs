@@ -18,8 +18,8 @@ internal static class FullShelfRequest
 	/// <summary>The request file of the story-language hook: its text is the language code (<c>en</c>, <c>es</c>, <c>ja</c>).</summary>
 	internal const string LanguageFileName = "story-language.request";
 
-	/// <summary>The request file of the shelf-tip hook (Slice 618): its text is <c>on</c>, <c>off</c> or <c>reset</c>; a test build keeps the one-time shelf tip off until it says <c>on</c>.</summary>
-	internal const string ShelfTipFileName = "shelf-tip.request";
+	/// <summary>The request file of the tour hook (Slice 701 part D): its text is <c>done</c>, <c>reset</c>, <c>step1</c> to <c>step5</c> or <c>state</c>.</summary>
+	internal const string TourFileName = "tour.request";
 
 	/// <summary>The request file of the full-screen hook (Slice 434): any text; the window then fills the whole display with no frame or title bar.</summary>
 	internal const string FullScreenFileName = "fullscreen.request";
@@ -72,10 +72,10 @@ internal static class FullShelfRequest
 				WindowTrace.Write($"HOOK {StoryLanguageHook.Name} {outcome}");
 			}
 
-			if (TakeRequest(ShelfTipFileName) is { } tipMode)
+			if (TakeRequest(TourFileName) is { } tourMode)
 			{
-				string outcome = await MainThread.InvokeOnMainThreadAsync(() => ShelfTipHook.Apply(tipMode.Trim()));
-				WindowTrace.Write($"HOOK {ShelfTipHook.Name} {outcome}");
+				string outcome = await MainThread.InvokeOnMainThreadAsync(() => TourHook.Apply(tourMode.Trim()));
+				WindowTrace.Write($"HOOK {TourHook.Name} {outcome}");
 			}
 
 			if (TakeRequest(FullScreenFileName) is not null)

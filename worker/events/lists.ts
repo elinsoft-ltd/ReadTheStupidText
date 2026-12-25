@@ -56,6 +56,8 @@ export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as c
 // Slice 698: `shop_language_pick`, "<where>:<outcome>": where a shop language choice was made and how it ended (the app's UsageDetail Shop* constants; a test keeps the lists the same).
 export const SHOP_LANGUAGE_WHERE = ["home", "all_books", "book_page", "preview"] as const;
 export const SHOP_LANGUAGE_OUTCOMES = ["saved", "cancelled", "failed"] as const;
+// Slice 701 part D: `tour_step`, the detail names the tour step reached (T1 to T5) or "done" for the tour ending (the app's TourUsage names; a test keeps the list the same).
+export const TOUR_STEPS = ["free_book", "book_menu", "playlists", "settings", "lock", "done"] as const;
 // Slice 712: `new_books_shown` detail, where the pop-up came from (the app's UsageDetail NewBooksFrom* constants; a test keeps the lists the same).
 export const NEW_BOOKS_SOURCES = ["start", "notification"] as const;
 // Slice 486: `record_line`, "<line>:<action>": the book's name and ending steps of the Record screen; and `spoken_line`, "<line>:<voice>": whose voice said each in a read (the app's UsageDetail Line* and Voice* constants; a test keeps the lists the same).

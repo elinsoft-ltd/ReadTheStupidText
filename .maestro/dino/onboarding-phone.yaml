@@ -14,6 +14,7 @@
 # expect-log: [Onboarding] voice recording
 # expect-log: [Onboarding] voice recorded
 # expect-log: [Onboarding] route voice done tried=True
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: First run on a phone, language to the locked shelf
 ---
@@ -26,6 +27,8 @@ name: First run on a phone, language to the locked shelf
       cmd: import-test-book
       id: three-little-pigs
 # O1: the step bar (thin segments, read out as "Step 1 of 4": a test install has no push, so the notifications step is not counted) and the heading; there is no Continue, a tap on a language saves it and moves on.
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

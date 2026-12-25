@@ -29,6 +29,7 @@ public partial class StorePage
 	private static readonly Color Link = Color.FromArgb("#5B57E8");
 
 	private string _homeKey = string.Empty;
+	private bool _homeDrawnWithoutFree; // Slice 701 part D: the last drawn home had no free row (the plan said so)
 
 	// Draws the home from the rows. Nothing is rebuilt when the plan, the app language and the just-arrived books are what they were.
 	private void RenderHome()
@@ -37,6 +38,7 @@ public partial class StorePage
 		_firstHomeBook = plan.Free.FirstOrDefault() ?? plan.Highlights.Select(h => h.Books.FirstOrDefault()).FirstOrDefault(b => b is not null); // Slice 648 F3 (D3): the right pane's first book is the home's first row's first book
 		HomeAllBooksLabel.Text = AppResources.Store_AllBooks;
 		SemanticProperties.SetDescription(HomeAllBooksPress, AppResources.Store_AllBooks);
+		_homeDrawnWithoutFree = !plan.ShowFree;
 		string key = HomeKeyOf(plan);
 		if (key == _homeKey)
 		{
@@ -44,11 +46,17 @@ public partial class StorePage
 		}
 
 		_homeKey = key;
+		_tourFreeRow = null;
 		ReleaseHomeCards();
 		HomeRows.Children.Clear();
 		if (plan.ShowFree)
 		{
-			HomeRows.Children.Add(NewHomeRow(AppResources.StoreHome_FreeBooks, AppResources.StoreHome_FreeLine, StoreSeeAllFreeId, null, plan.Free, StoreHome.FreeFilter));
+			VerticalStackLayout freeRow = NewHomeRow(AppResources.StoreHome_FreeBooks, AppResources.StoreHome_FreeLine, StoreSeeAllFreeId, null, plan.Free, StoreHome.FreeFilter);
+			_tourFreeRow = freeRow; // Slice 701 part D: the tour's T1 rings this row
+			// The row's box ends at the "Free" badges, so its ring would cross them: room under them inside the box, taken back by the margin so nothing below moves.
+			freeRow.Padding = new Thickness(0, 0, 0, TourGeometry.FreeRowRoomBelow);
+			freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);
+			HomeRows.Children.Add(freeRow);
 		}
 
 		if (plan.Highlights.Count > 0)
@@ -103,6 +111,8 @@ public partial class StorePage
 		foreach (StoreRow book in books)
 		{
 			StoreCardView card = NewRowCard(book, HomeCardWidth);
+			card.Opened -= OnCardOpened;
+			card.Opened += OnHomeCardOpened; // Slice 701 part D: at tour step T1 a free book's tap shelves it
 			_homeCards.Add(card);
 			cards.Children.Add(card);
 		}

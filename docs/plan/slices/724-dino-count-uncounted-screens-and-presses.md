@@ -1,6 +1,8 @@
 ### Slice 724 — Dino: count the screens and presses that send nothing today
 **Product:** Dino
 
+*Plan cleanup 2026-12-25 (Watch): not due. First tag with all parts is `dino-v1.149.16`; public are App Store 1.149.1 and Play production 1.148.0, and `dino_usage` (SQL API) has no `tap new_books:*` row.*
+
 *Built 2026-12-25: all parts merged (A as PR #2511, 89c181e7c; B as PR #2503, b2e262daf; C as PR #2510, 4fff96e70; D as PR #2505, b5f632865; E as PR #2517, ec06dace5); open checks in docs/plan/unverified.md.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). The owner was asleep and said to plan and merge without waiting for approval, so every decision below is this session's, and each can be changed by editing this file before it is built.*

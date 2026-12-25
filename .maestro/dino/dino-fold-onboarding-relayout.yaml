@@ -3,6 +3,7 @@
 # Fails if a fold change rebuilds the step blank, drops its button, or restarts onboarding.
 # expect-log: HOOK fold-state ok fold8-outer
 # expect-log: HOOK fold-state ok fold8-inner
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: Folding and unfolding on an onboarding page keeps it usable
 ---
@@ -14,6 +15,8 @@ name: Folding and unfolding on an onboarding page keeps it usable
     arguments:
       cmd: test-store
       mode: ok
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

@@ -50,12 +50,12 @@ Item 1 is not done: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/
 
 - 7 new tests pass.
 - The check against the live page on 2026-12-25 exits 1 (repo "25 December 2026", live "10 December 2026"), as expected before the deploy.
-- Against the built page of PR 18 it exits 0 (49 paragraphs).
+- Against the built page of PR 18 it exits 0 (49 paragraphs). (Before Slice 739b added its sentence.)
 
 ## Not yet verified
 
 - [cloud] The live page after the deploy (item 5).
-- [cloud] A run of `privacy-in-step.yml` on GitHub.
+- [cloud] A run of `privacy-in-step.yml` on GitHub. (Settled 2026-12-25: hand-started runs 51822032654 and 51841321861 ran it; the second log names the real difference. No run from a merge yet: merges marked `[skip ci]` start none.)
 - Live check 2026-12-25: both fail. Run 51841321861 and the script run by hand report the live https://elinsoft.co.uk/dino/privacy effective 10 December 2026 against 25 December 2026 in the repo; https://github.com/elinsoft-ltd/elinsoft-site/pull/18 is still an open draft (item 1).
 
 ## Review

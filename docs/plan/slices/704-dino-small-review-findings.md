@@ -1,6 +1,8 @@
 ### Slice 704 — Dino: the small review findings left open since Slice 664
 **Product:** Dino
 
+*Cleanup check 2026-12-25 (origin/main 0af775356): keep open; only parts A and C are left, with no open PR claiming them. B (#2375), D (#2533) and E (#2547, from `feat/s704e-2`) are merged. The `feat/s704e` and draft PR #2380 mentioned below are history: #2380 is closed. The picker could not read part A's waits line, now fixed; it holds 704c only for its place in the order (behind 733g). The code and flows named by A and C are still on `main`, but the lines were not re-judged one by one; flows changed since the reviews (`lock-store.yaml` and `ios-preview-language.yaml` by 701a, `ios-notify-ask-unlock.yaml` by 701c, the Store settings flow by 703c), so line numbers have moved and some lines may no longer apply.*
+
 *Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
 
 *In progress: parts B (PR #2375, 494f8f38d), D (PR #2533, 0aaad530b) and E (PR #2547, 8754a1cb3) merged 2026-12-25; parts A and C open. Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
@@ -21,7 +23,8 @@
 
 **A. App and core code**
 **Touches, part A:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (A5's hint text), `tests/Dino/DinoReader.Tests/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines)
-**Waits for:** none (Slice 702 part A, which edited `ReorderPan.cs` and `ShelfReorderView.cs`, merged as #2390 on 2026-12-22)
+**Waits for:** none
+*2026-12-25: nothing holds part A. Slice 702 part A, which edited `ReorderPan.cs` and `ShelfReorderView.cs`, merged as #2390 on 2026-12-22. The note was moved off the line above because the picker could not read it and left 704a out.*
 
 - [ ] **A1.** Grown-up lock (Slice 691):
   - `LockClock.cs:254` a second finger or button overwrites the remembered time (reviews/s691-high.md #4)
@@ -121,7 +124,7 @@
 
 #### Not yet verified
 - [cloud] The publish script's inside-picture check has not run against the live store; it runs in the next store publishing run.
-- [chrome] The privacy page wording is live only after the next site deploy.
+- [chrome] The privacy page wording is live only after the next site deploy. Settled 2026-12-25: `curl -sL https://elinsoft.co.uk/dino/privacy` shows the reworded sentence.
 
 **C. Scripted device checks**
 **Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)

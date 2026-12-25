@@ -1,0 +1,182 @@
+using DinoReader.BookBuilder;
+using DinoReader.Core;
+using Xunit;
+
+namespace DinoReader.Tests;
+
+/// <summary>Slice 701 part D5 and the analytics: the old tip and highlight are gone for good, and each <c>tour_step</c> count has its place, its Worker rule and its row.</summary>
+public class TourUsageAndRemovalTests
+{
+    private static string Root => StarterBuilder.RepoRoot();
+
+    private static string App(params string[] path) => File.ReadAllText(Path.Combine([Root, "src", "Dino", "DinoReader.App", .. path]));
+
+    [Fact]
+    public void TheWorkerListsExactlyTheTourNamesTheAppCanSend()
+    {
+        string lists = File.ReadAllText(Path.Combine(Root, "worker", "events", "lists.ts"));
+        string quoted = string.Join(", ", TourUsage.All.Select(name => $"\"{name}\""));
+
+        Assert.Contains($"TOUR_STEPS = [{quoted}] as const;", lists);
+        Assert.Contains("  tour_step: { sources: [NO_BOOK], detail: detailIn(TOUR_STEPS) }", File.ReadAllText(Path.Combine(Root, "worker", "events", "dino.ts")));
+    }
+
+    [Fact]
+    public void TheEventsCatalogueHasARowForTourStep()
+    {
+        string events = File.ReadAllText(Path.Combine(Root, "docs", "analytics", "events.md"));
+
+        Assert.Contains("| `tour_step` |", events);
+        foreach (string name in TourUsage.All)
+        {
+            Assert.Contains($"`{name}`", events[events.IndexOf("| `tour_step` |", StringComparison.Ordinal)..]);
+        }
+    }
+
+    [Fact]
+    public void EveryStepIsCountedWhenItIsReachedAndDoneWhenTheLockEndsTheTour()
+    {
+        string session = App("Tour", "TourSession.cs");
+
+        Assert.Contains("RecordGeneral(UsageEventName.TourStep, LanguageChoice.Current(), detail)", session);
+        Assert.Contains("Count(TourSteps.NameOf(step))", session); // a step reached
+        Assert.Contains("Count(TourUsage.Done)", session); // the tour ending
+        int lockPressed = session.IndexOf("public static void LockPressed()", StringComparison.Ordinal);
+        string body = session[lockPressed..session.IndexOf("private static void Evaluate()", lockPressed, StringComparison.Ordinal)];
+        Assert.True(body.IndexOf("Remove();", StringComparison.Ordinal) < body.IndexOf("Progress.Complete()", StringComparison.Ordinal), "the layer goes before done is stored");
+        Assert.True(body.IndexOf("TourLock.ReleaseAll();", StringComparison.Ordinal) < body.IndexOf("Progress.Complete()", StringComparison.Ordinal), "the hold goes before done is stored");
+        Assert.True(body.IndexOf("Progress.Complete()", StringComparison.Ordinal) < body.IndexOf("Count(TourUsage.Done)", StringComparison.Ordinal), "done is stored before it is counted");
+    }
+
+    [Fact]
+    public void TheLockTapEndsTheTourBeforeTheShelfLocks()
+    {
+        string gallery = App("GalleryPage.xaml.cs");
+        int end = gallery.IndexOf("TourSession.LockPressed();", StringComparison.Ordinal);
+        int lockNow = gallery.IndexOf("_busy.RunAsync(ToggleLockAsync)", end, StringComparison.Ordinal);
+
+        Assert.True(end > 0 && lockNow > end, "the tour ends (layer and hold gone, done stored) and only then the lock is toggled");
+    }
+
+    [Fact]
+    public void TheTourCountsTapsOnItsTargetsAsTheOtherPressesAreCounted_NoNewControlName()
+    {
+        Assert.Contains("UiUsage.Tap(UiControls.Book)", App("Tour", "StorePage.Tour.cs")); // T1
+        Assert.Contains("UiUsage.Tap(UiControls.BookMore)", App("GalleryPage.xaml.cs")); // T2
+        Assert.Contains("UiControls.TabPlaylists", App("CornerTabs.cs")); // T3
+        Assert.Contains("UiControls.TabSettings", App("CornerTabs.cs")); // T4
+        Assert.Contains("UiControls.OpenCorner", App("CornerTabs.cs")); // T5
+    }
+
+    [Fact]
+    public void TheOldTipAndHighlightAreGone()
+    {
+        string[] gone = ["ShelfMenuTip", "ShelfMenuTipRule", "OnboardingShelfHighlight", "ShelfTipHook"];
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(Root, "src", "Dino"), "*.cs", SearchOption.AllDirectories))
+        {
+            string text = File.ReadAllText(file);
+            foreach (string word in gone)
+            {
+                Assert.DoesNotContain(word, text);
+            }
+        }
+
+        Assert.Empty(Directory.GetFiles(Path.Combine(Root, "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features"), "ShelfMenuTip*"));
+    }
+
+    [Fact]
+    public void SetupEndsInTheStoreWhereTheTourBegins()
+    {
+        string route = App("OnboardingSteps.Route.cs");
+
+        Assert.Contains("TourSession.BeginAfterSetup()", route);
+        Assert.Contains("mode.SelectTab(CornerTab.Store)", route);
+        Assert.Contains("TourSession.EnterSetup()", route);
+    }
+
+    [Fact]
+    public void EscAndBackDoNothingWhileTheLayerIsUp()
+    {
+        string gallery = App("GalleryPage.xaml.cs");
+        int back = gallery.IndexOf("protected override bool OnBackButtonPressed()", StringComparison.Ordinal);
+
+        Assert.Contains("TourSession.IsOverlayUp", gallery[back..(back + 400)]);
+    }
+
+    [Fact]
+    public void TheLayerStandsOnlyAfterATargetWasMeasuredThisPass()
+    {
+        string overlay = App("Tour", "TourOverlay.cs");
+        string session = App("Tour", "TourSession.cs");
+
+        Assert.Contains("SetShown(false);", overlay[..overlay.IndexOf("public bool IsReady", StringComparison.Ordinal)]); // built with every part hidden
+        Assert.Contains("return Hide();", overlay); // nothing measured: hidden
+        Assert.Contains("overlay?.Hide();", session); // taken down with the hold
+        Assert.Contains("TakeDown(); // no measured target", session);
+    }
+
+    [Fact]
+    public void TheLayerIsLaidOutWhileItIsDownSoATargetCanBeMeasuredIntoIt()
+    {
+        string overlay = App("Tour", "TourOverlay.cs");
+        string session = App("Tour", "TourSession.cs");
+
+        // A hidden MAUI view is never laid out, so the layer itself is never hidden, only its parts, and it takes no input of its own (the parts keep theirs).
+        Assert.DoesNotMatch(@"(?m)^\s*(this\.)?IsVisible\s*=", overlay);
+        Assert.Contains("CascadeInputTransparent = false;", overlay);
+        Assert.Contains("InputTransparent = true;\r\n\t\tSafeAreaEdges", overlay.ReplaceLineEndings("\r\n"));
+        Assert.DoesNotContain("AutomationId = \"TourLayer\"", overlay); // nothing to find while down
+        Assert.Contains("public bool IsUp => _ring.IsVisible;", overlay); // "up" still means a ring is on screen
+
+        // A hidden view measures 0: the pop-up is shown before it is measured.
+        int show = overlay.IndexOf("_card.IsVisible = true;", StringComparison.Ordinal);
+        Assert.True(show >= 0 && show < overlay.IndexOf("_card.Measure(", StringComparison.Ordinal), "the card is visible before it is measured");
+
+        // The layer joins the page before the target is looked for, and a pass that measures nothing leaves it there.
+        int attach = session.IndexOf("TourOverlay layer = Overlay(host);", StringComparison.Ordinal);
+        Assert.True(attach >= 0 && attach < session.IndexOf("host.TargetOf(now)", StringComparison.Ordinal), "the layer is attached before the target is asked for");
+        int takeDown = session.IndexOf("private static void TakeDown()", StringComparison.Ordinal);
+        Assert.True(takeDown >= 0, "there is a way to take the ring down without leaving the page");
+        Assert.DoesNotContain("Children.Remove", session[takeDown..session.IndexOf("private static void Remove()", StringComparison.Ordinal)]);
+    }
+
+    [Fact]
+    public void TheTimeChipIsDrawnFromCoreWithItsWordsInTheMiddle()
+    {
+        string overlay = App("Tour", "TourOverlay.cs");
+
+        Assert.Contains("TourGeometry.ChipOver(new TourRect(at.X, at.Y, chip.Width, chip.Height))", overlay);
+        Assert.Contains("HorizontalTextAlignment = TextAlignment.Center", overlay);
+    }
+
+    [Fact]
+    public void TheDotsRingIsMeasuredFromTheWhiteCircle()
+    {
+        string overlay = App("Tour", "TourOverlay.cs");
+
+        Assert.Contains("return overlay.MoreFace;", App("TileOverlay.xaml.cs"));
+        Assert.Contains("rect = step == TourStep.BookMenu ? RoundTheFace(rect, target) : rect;", overlay);
+        Assert.Contains("TourGeometry.CentredWithin(", overlay);
+    }
+
+    [Fact]
+    public void TheFreeRowKeepsRoomUnderTheBadgesWithoutMovingTheRowsBelow()
+    {
+        string home = App("Store", "StorePage.Home.cs");
+
+        Assert.Contains("freeRow.Padding = new Thickness(0, 0, 0, TourGeometry.FreeRowRoomBelow);", home);
+        Assert.Contains("freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);", home);
+    }
+
+    [Fact]
+    public void EveryBreakOffFindsTheLayerAndTheHoldGone()
+    {
+        string session = App("Tour", "TourSession.cs");
+
+        Assert.Contains("public static void Detach(TourHost host)", session); // the page leaves
+        Assert.Contains("public static void OnLocked()", session); // the shelf locks
+        Assert.Contains("DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);", session); // an exception in the layer is reported and the layer goes down
+        Assert.Contains("TourLock.Leave(TourSurface.Overlay);", session);
+        Assert.Contains("mode.PropertyChanged +=", session); // the unlock renews the hold, the lock releases it
+    }
+}

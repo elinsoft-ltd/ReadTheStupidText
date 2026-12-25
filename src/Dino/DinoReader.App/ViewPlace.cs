@@ -6,7 +6,7 @@ namespace DinoReader;
 /// </summary>
 internal static class ViewPlace
 {
-	/// <summary>The view's own top-left on the Android screen in dp (the Slice 618 overlay is placed relative to this, and logs it); null off Android or while the view is not attached to a window.</summary>
+	/// <summary>The view's own top-left on the screen in dp (Slice 701 part D: the tour's layer is placed from this on Android, iOS and Windows); null while the view is not attached to a window. On iOS it is read in the screen's coordinate space, on Windows against the window's root element.</summary>
 	internal static Point? ScreenOrigin(View view)
 	{
 #if ANDROID
@@ -19,6 +19,30 @@ internal static class ViewPlace
 		native.GetLocationOnScreen(at);
 		double density = native.Resources?.DisplayMetrics?.Density ?? 1;
 		return new Point(at[0] / density, at[1] / density);
+#elif IOS || MACCATALYST
+		if (view.Handler?.PlatformView is not UIKit.UIView native || native.Window?.Screen is not { } screen)
+		{
+			return null;
+		}
+
+		CoreGraphics.CGPoint at = native.ConvertPointToCoordinateSpace(CoreGraphics.CGPoint.Empty, screen.CoordinateSpace);
+		return new Point(at.X, at.Y);
+#elif WINDOWS
+		if (view.Handler?.PlatformView is not Microsoft.UI.Xaml.UIElement native || native.XamlRoot?.Content is not { } root)
+		{
+			return null;
+		}
+
+		try
+		{
+			Windows.Foundation.Point at = native.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, 0));
+			return new Point(at.X, at.Y);
+		}
+		catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+		{
+			// no-fallback: the element left the visual tree between the check and the call; the tour treats null as "cannot locate" and leaves no layer up
+			return null;
+		}
 #else
 		return null;
 #endif

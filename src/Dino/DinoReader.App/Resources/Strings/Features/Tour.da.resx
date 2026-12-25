@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>Start med en gratis bog</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>Tryk på en for at lægge den på din hylde.</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>Mere til hver bog</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>Tryk på ⋮ for at optage stemmer, flytte eller fjerne en bog.</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>Til sengetid og bilture. Dino læser dine valg efter hinanden.</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>Tryk på Spillelister for at prøve det.</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>Stemmer, sprog og dit abonnement.</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>Tryk på Indstillinger for at kigge dig omkring.</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>Lås, før du rækker den videre</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>Så kan dit barn kun læse. Den låser sig selv efter 30 sekunder. Timeren øverst viser den tid, der er tilbage.</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>Tryk for at gøre den klar til dit barn.</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>Henter din bog…</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Låser om {0} sekunder</value></data>
+</root>

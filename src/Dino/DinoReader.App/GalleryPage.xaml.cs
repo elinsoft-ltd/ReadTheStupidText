@@ -87,7 +87,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		StoryList.ItemsSource = _items;
 		StoryList.HandlerChanged += (_, _) => PlatformHidden.Apply(StoryList, _listHidden); // a new native list starts shown
 		BuildQueueBanner();
-		BuildNextBookBanner();
 		WireDesktopShelf();
 		StoryList.Scrolled += (_, e) =>
 		{
@@ -204,50 +203,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	protected override void OnHandlerChanged()
 	{
 		base.OnHandlerChanged();
-		StopListeningForHighlightEnd(); // never twice; a page that lost its handler stops listening (the gallery is transient)
 		if (Handler is not null)
 		{
-			_highlightListener = new HighlightEndListener(this);
 			Replay();
 		}
 	}
-
-	private HighlightEndListener? _highlightListener;
-
-	private void StopListeningForHighlightEnd()
-	{
-		_highlightListener?.Dispose();
-		_highlightListener = null;
-	}
-
-	// Slice 461 review 13: the static Ended event must not keep a dropped page alive: it holds the page weakly and removes itself once the page is gone or when the handler goes.
-	private sealed class HighlightEndListener : IDisposable
-	{
-		private readonly WeakReference<GalleryPage> _page;
-
-		public HighlightEndListener(GalleryPage page)
-		{
-			_page = new WeakReference<GalleryPage>(page);
-			OnboardingShelfHighlight.Ended += OnEnded;
-		}
-
-		public void Dispose() => OnboardingShelfHighlight.Ended -= OnEnded;
-
-		private void OnEnded()
-		{
-			if (_page.TryGetTarget(out GalleryPage? page))
-			{
-				page.OnHighlightEnded();
-			}
-			else
-			{
-				Dispose();
-			}
-		}
-	}
-
-	// Slice 461: a book opened by any path (resume, link, keyboard, Play) ends the first-book highlight at once, whether or not this shelf appears again.
-	private void OnHighlightEnded() => MainThread.BeginInvokeOnMainThread(EndNextBookHighlight);
 
 	private readonly LatestWinsQueue<UiWork> _passes;
 
@@ -456,6 +416,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnAppearing();
 		_appeared = true;
+		AttachTour(); // Slice 701 part D: this page carries the tour while it is on screen
 		FoldState.Changed -= OnFoldChanged;
 		FoldState.Changed += OnFoldChanged;
 		StoryLanguages.PickChanged -= OnStoryPickChanged; // Slice 698 A4: a pick made in the shop redraws the shelf
@@ -548,6 +509,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		base.OnDisappearing();
 		_appeared = false;
 		_reorder.StopFrames(); // Slice 604: the app in the background or a locked phone is no dropped frame
+		DetachTour(); // the layer and the tour's hold go with the page; the saved step stays
 		FoldState.Changed -= OnFoldChanged;
 		StoryLanguages.PickChanged -= OnStoryPickChanged;
 		SyncTabViews();
@@ -683,6 +645,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			RequestTab();
 			LogCorner();
 			ShowScreen();
+			TourSession.Changed(); // Slice 701 part D: a tab came to the front, so the tour looks for its target again
 			return;
 		}
 
@@ -695,99 +658,21 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			CloseReorder("locked"); // Slice 264: locking cancels the reorder mode; nothing was saved
 			BookInfo.Dismiss(); // also refreshes the tiles when a switch was saved
 			ForgetUnlock();
-			ShelfMenuTip.DismissOpen(GalleryRoot, markShown: false); // locked with the tip open (the app left the foreground): it was not read, so it comes back at the next unlock
+			TourSession.OnLocked(); // Slice 701 part D: the tour's layer goes and its hold with it; the saved step stays
 		}
-		else if (!_menuTipUnlocked)
+		else if (!_unlockSeen)
 		{
-			_menuTipUnlocked = true;
-			AfterFirstUnlock(); // Slice 618: the first unlock shows the menu tip once (only on the locked-to-unlocked change, never on a later property change while unlocked); Slice 629: the notification question first
+			_unlockSeen = true;
+			AfterFirstUnlock(); // Slice 629: the notification question at the first unlock (only on the locked-to-unlocked change, never on a later property change while unlocked)
 		}
+
+		TourSession.Changed(); // Slice 701 part D: unlocked, a saved tour looks for its step's control; locked, the layer is already gone
 	});
 
-	// Slice 618 (decisions 2, 4, 5): right after an unlock the one-time tip over the shelf. The books and their covers are built after the unlock, so it waits (a few short retries) for the first book's
-	// button to be laid out; an empty shelf, a shown tip or a busy page ends the wait for this unlock. ShelfMenuTipRule (Core, tested) decides.
-	private const int MenuTipRetryMilliseconds = 400;
-	private const int MenuTipMaxTries = 12;
-	private bool _menuTipPending;
-	private bool _menuTipUnlocked;
-	private int _menuTipTries;
+	private bool _unlockSeen; // the first unlock of this lock: the notifications question once (Slice 629)
 
 	// The shelf is locked: the next unlock counts as a first one again.
-	private void ForgetUnlock()
-	{
-		_menuTipPending = false;
-		_menuTipUnlocked = false;
-	}
-
-	private void ArmMenuTip()
-	{
-		_menuTipPending = true;
-		_menuTipTries = 0;
-		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(MenuTipRetryMilliseconds), TryShowMenuTip);
-	}
-
-	private void TryShowMenuTip()
-	{
-		if (!_menuTipPending || !_mode.IsGrownUp)
-		{
-			return;
-		}
-
-		StoryTile? first = _items.OfType<StoryTile>().FirstOrDefault();
-		if (!ShelfMenuTipRule.ShouldShow(justUnlocked: true, _items.OfType<StoryTile>().Count(), ShelfMenuTip.AlreadyShown))
-		{
-			_menuTipPending = false; // shown before, or no book on the shelf at this unlock: it waits for the next unlock
-			return;
-		}
-
-		if (ShelfMenuTip.Suppressed)
-		{
-			_menuTipPending = false; // a test build keeps the tip off until a flow asks for it (shelf-tip mode=on), so the flows that tap a book's dots button right after unlocking never meet it
-			return;
-		}
-
-		View? button = first is null || !_appeared || _mode.Tab != CornerTab.Books || IsMenuTipBlocked() ? null : TileOverlay.MoreButtonOf(first.Story.Id);
-		if (button is not null && !FirstButtonOnScreen(button))
-		{
-			StoryList.ScrollTo(_items.IndexOf(first!), position: ScrollToPosition.Start, animate: false); // the shelf was scrolled before the lock: bring the first book back, then look again
-			button = null;
-		}
-
-		string? firstId = first?.Story.Id;
-		if (button is null || firstId is null || !ShelfMenuTip.Open(GalleryRoot, firstId, button, () => _tileSizes, () => FocusFirstBookAfterTip(firstId)))
-		{
-			if (++_menuTipTries < MenuTipMaxTries)
-			{
-				Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(MenuTipRetryMilliseconds), TryShowMenuTip);
-			}
-			else
-			{
-				_menuTipPending = false;
-				Debug.WriteLine("Dino Reader shelf menu tip gave up: the first book's button never showed");
-			}
-
-			return;
-		}
-
-		_menuTipPending = false;
-	}
-
-	// The first book's button is ringed only when it sits wholly inside the shelf's visible band (under the header, above the fold).
-	private bool FirstButtonOnScreen(View button)
-	{
-		if (ShelfMenuTip.ButtonCenter(GalleryRoot, button, _tileSizes) is not { } center || ViewPlace.Of(StoryList, GalleryRoot) is not { } list)
-		{
-			return false;
-		}
-
-		return ShelfMenuTip.ButtonInView(GalleryRoot, button, _tileSizes) && ShelfMenuTipRule.ButtonInViewport(center.Y, ShelfMenuTip.RingSize(_tileSizes) / 2, list.Y, StoryList.Height);
-	}
-
-	private bool IsMenuTipBlocked() =>
-		_busy.IsBusy || _reorder.IsVisible || BookInfo.IsVisible || StoryLanguageMenu.IsOpenIn(GalleryRoot) || ShelfMenuTip.IsOpenIn(GalleryRoot) || Navigation.ModalStack.Count > 0;
-
-	// Windows: the keyboard returns to the first book once the tip closes (Slice 618 item 6); a no-op on Android and iOS.
-	partial void FocusFirstBookAfterTip(string storyId);
+	private void ForgetUnlock() => _unlockSeen = false;
 
 	private void ApplyMode()
 	{
@@ -851,7 +736,15 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// The lock was tapped (Slice 418 decisions 11 and 12): locked opens the unlock popup (hold 3 seconds, then the sum); unlocked locks at once, with no question.
-	private void OnLockRequested() => BackgroundWork.Run(FallbackArea.Ui, () => _busy.RunAsync(ToggleLockAsync), FallbackReason.TapFailed);
+	private void OnLockRequested()
+	{
+		if (_mode.IsGrownUp)
+		{
+			TourSession.LockPressed(); // Slice 701 part D (T5): the layer and the hold go, "done" is stored, then the lock below locks, in that order
+		}
+
+		BackgroundWork.Run(FallbackArea.Ui, () => _busy.RunAsync(ToggleLockAsync), FallbackReason.TapFailed);
+	}
 
 	private async Task ToggleLockAsync()
 	{
@@ -871,7 +764,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Windows Ctrl+L (Slice 418): the same as a tap on the lock; nothing while another action runs.
 	internal bool TryToggleLockFromKeyboard()
 	{
-		if (_busy.IsBusy || _reorder.IsVisible || BookInfo.IsVisible || StoryLanguageMenu.IsOpenIn(GalleryRoot) || ShelfMenuTip.IsOpenIn(GalleryRoot))
+		if (_busy.IsBusy || _reorder.IsVisible || BookInfo.IsVisible || StoryLanguageMenu.IsOpenIn(GalleryRoot))
 		{
 			return false;
 		}
@@ -1632,7 +1525,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Esc and Ctrl+1/2/3 (Slice 325): an open language list closes first; then the corner's way back is the coral pill's path, a tab key picks a tab, and on the shelf Esc asks to close the app.
 	private bool HandleCornerKey(DinoKeyAction action)
 	{
-		if (ShelfMenuTip.DismissOpen(GalleryRoot) || StoryLanguageMenu.DismissOpen(GalleryRoot))
+		if (StoryLanguageMenu.DismissOpen(GalleryRoot))
 		{
 			return true;
 		}
@@ -2099,118 +1992,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ShelfBanners.Children.Add(_queueBanner);
 	}
 
-	private Border _nextBanner = null!;
-	private Image _nextCover = null!;
-	private Border _nextCoverFrame = null!;
-	private Label _nextTitle = null!;
-	private StoryTile? _nextTile;
-	private string? _nextLoggedId;
-	private string? _nextCoverKey;
-	private Label _nextPlayLabel = null!;
-	private Border _nextPlay = null!;
-
-	private const double NextCoverWidth = 72;
-	private const double NextCoverHeight = 96;
-	private const double NextPlayHeight = 56;
-
-	// Slice 461: right after the intro the shelf offers the first book that can be read now, highlighted above the grid with a large coral Play pill (the same pill as the sheet's Read now). Built in code beside the other
-	// banners; shown only while OnboardingShelfHighlight is armed (the intro just ended), and gone for good once any book is opened.
-	private void BuildNextBookBanner()
-	{
-		_nextCover = new Image { Aspect = Aspect.AspectFill, WidthRequest = NextCoverWidth, HeightRequest = NextCoverHeight, AutomationId = "NextBookCover" };
-		_nextCoverFrame = new Border { StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 }, WidthRequest = NextCoverWidth, HeightRequest = NextCoverHeight, VerticalOptions = LayoutOptions.Start, Content = _nextCover };
-		_nextTitle = new Label { AutomationId = "NextBookTitle", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Ink), MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation, VerticalOptions = LayoutOptions.Center };
-		_nextPlayLabel = new Label { Text = AppResources.Reading_Play, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
-		Label playLabel = _nextPlayLabel;
-		var play = _nextPlay = new Border
-		{
-			AutomationId = "NextBookPlay", HeightRequest = NextPlayHeight, StrokeThickness = 0, BackgroundColor = DinoTokens.Get(DinoTokens.Coral), StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = NextPlayHeight / 2 },
-			Content = new HorizontalStackLayout
-			{
-				Spacing = 10, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
-				Children = { new IconView { Kind = IconKind.Play, Color = Colors.White, Filled = true, Size = 20, VerticalOptions = LayoutOptions.Center }, playLabel },
-			},
-		};
-		SemanticProperties.SetDescription(play, AppResources.Reading_Play);
-		Taps.AddTap(play, PlayNextBookAsync, UiControls.Play);
-		var column = new VerticalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center, Children = { _nextTitle, play } };
-		var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 14 };
-		row.Add(_nextCoverFrame, 0);
-		row.Add(column, 1);
-		_nextBanner = new Border { AutomationId = "NextBookBanner", IsVisible = false, Padding = new Thickness(14), BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint), StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 20 }, Content = row };
-		ShelfBanners.Children.Insert(0, _nextBanner);
-	}
-
-	// Taps.AddTap counted the Play press, so the read starts here and not through OpenTileAsync (which would count a second press, the Book one).
-	private Task PlayNextBookAsync()
-	{
-		if (_nextTile is not { } tile)
-		{
-			return Task.CompletedTask;
-		}
-
-		return _busy.RunAsync(() => ReadFromShelfAsync(tile.Story));
-	}
-
-	// The one way the shelf opens a book (cover tap, Play banner, corner Read now): the highlight ends only once the reader has opened, so a blocked or failed read keeps the prompt.
-	private async Task ReadFromShelfAsync(Story story, string origin = ReadOrigins.Shelf)
-	{
-		if (await _actions.ReadAsync(Navigation, story, origin))
-		{
-			EndNextBookHighlight(); // a lapsed book returns without pushing the reader: the prompt stays
-		}
-	}
-
-	// Any read from the shelf ends the highlight for the rest of the run: the child has found a book.
-	private void EndNextBookHighlight()
-	{
-		OnboardingShelfHighlight.Clear(); // ReadAsync already cleared it: the banner hides whatever the flag says
-		_nextBanner.IsVisible = false;
-		ApplyShelfBanners();
-	}
-
-	// The banner follows the shelf: the first readable tile, or nothing when the highlight is not armed or the shelf has no readable book.
-	private void ApplyNextBookBanner(bool booksTab)
-	{
-		StoryTile? tile = booksTab && OnboardingShelfHighlight.Pending
-			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed && item.Story.Pages.Count > 0) // the first book a cover tap would open; one with no pages (yet, or ever) is passed over, so the highlight never waits for an event that may not come
-			: null;
-
-		_nextTile = tile;
-		_nextBanner.IsVisible = tile is not null;
-		if (tile is null)
-		{
-			return;
-		}
-
-		_nextTitle.Text = tile.Title;
-		_nextPlayLabel.Text = AppResources.Reading_Play; // re-set on every apply so a language change shows
-		string playDescription = string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0}, {1}", AppResources.Reading_Play, tile.Title);
-		SemanticProperties.SetDescription(_nextPlay, playDescription); // the Play pill carries the label; the banner container has none, so a screen reader reaches the pill
-		string coverKey = tile.Story.Id + "|" + tile.CoverImagePath;
-		if (_nextCoverKey != coverKey)
-		{
-			_nextCoverKey = coverKey; // a new ImageSource makes MAUI reload the cover: only when the book or its picture changed
-			_nextCover.Source = tile.CoverImagePath is { } path ? ImageSource.FromFile(path) : null;
-			_nextCoverFrame.BackgroundColor = tile.CoverFill;
-		}
-
-		LogNextBook(tile);
-	}
-
-	private void LogNextBook(StoryTile tile)
-	{
-		if (_nextLoggedId == tile.Story.Id)
-		{
-			return;
-		}
-
-		_nextLoggedId = tile.Story.Id;
-		Debug.WriteLine($"Dino Reader shelf highlights the first book after the intro: {tile.Story.Id}");
-#if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Onboarding] shelf highlight book={tile.Story.Id}"); // the onboarding flows' expect-log marker (RTST-TEST tag)
-#endif
-	}
+	// The one way the shelf opens a book (cover tap, corner Read now).
+	private Task ReadFromShelfAsync(Story story, string origin = ReadOrigins.Shelf) => _actions.ReadAsync(Navigation, story, origin);
 
 	private void OnBackgroundBooksChanged() => MainThread.BeginInvokeOnMainThread(ApplyShelfBanners);
 
@@ -2256,8 +2039,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		LockedBanner.IsVisible = locked > 0;
 		OfflineBanner.IsVisible = locksOn is not null;
 		ApplyQueueBanner(books);
-		ApplyNextBookBanner(_mode.Tab == CornerTab.Books); // Slice 461: the intro's highlight shows on the locked shelf too, so it is not tied to grown-up mode
-		ShelfBanners.IsVisible = LockedBanner.IsVisible || OfflineBanner.IsVisible || _queueBanner.IsVisible || _nextBanner.IsVisible;
+		ShelfBanners.IsVisible = LockedBanner.IsVisible || OfflineBanner.IsVisible || _queueBanner.IsVisible;
 		ApplyShelfMargin(_shelfGeometry); // the list's own top follows whether a banner stands above it
 		if (locked > 0)
 		{
@@ -2528,7 +2310,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Waits for a save still in flight (a quick Back after a switch) so the tiles never keep the old flags; never throws out of async void.
-	private void OnBookSheetDismissed() => BackgroundWork.Run(FallbackArea.Ui, BookSheetDismissedAsync, FallbackReason.TapFailed);
+	private void OnBookSheetDismissed()
+	{
+		TourSession.Changed(); // Slice 701 part D: the sheet the T2 tap opened holds the lock only while it is open
+		BackgroundWork.Run(FallbackArea.Ui, BookSheetDismissedAsync, FallbackReason.TapFailed);
+	}
 
 	private async Task BookSheetDismissedAsync()
 	{
@@ -2588,6 +2374,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		await SelectTabAsync(tab);
+		if (_mode.IsGrownUp && _mode.Tab == tab && tab is CornerTab.Playlists or CornerTab.Settings)
+		{
+			TourSession.Tapped(tab == CornerTab.Playlists ? TourStep.Playlists : TourStep.Settings); // Slice 701 part D (T3, T4): the tab opened, the tour moves on
+		}
 	}
 
 	private Task SelectTabAsync(CornerTab tab) => RunGrownUpAsync(async () =>
@@ -2912,6 +2702,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			UiUsage.Tap(UiControls.BookMore); // Slice 352: the tile's "more" button
 			await RunGrownUpAsync(() => OpenBookSheetAsync(tile.Story));
+			if (BookInfo.IsVisible)
+			{
+				TourSession.Tapped(TourStep.BookMenu); // Slice 701 part D (T2): the menu is open, the tour moves on (its own surface holds the lock while it is)
+			}
 		}
 	}
 
@@ -2945,7 +2739,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 418: Back closes the language list, the reorder layer, the sheet; on Settings a sub-page goes up to the list first; on Store or Settings it goes to Books; on Books it asks to close the app (Slice 174).
 	protected override bool OnBackButtonPressed()
 	{
-		if (ShelfMenuTip.DismissOpen(GalleryRoot) || StoryLanguageMenu.DismissOpen(GalleryRoot))
+		if (TourSession.IsOverlayUp)
+		{
+			return true; // Slice 701 part D: Back and Esc do nothing while the tour's layer is up; the ringed control is the way on
+		}
+
+		if (StoryLanguageMenu.DismissOpen(GalleryRoot))
 		{
 			return true; // the open language list closes first
 		}

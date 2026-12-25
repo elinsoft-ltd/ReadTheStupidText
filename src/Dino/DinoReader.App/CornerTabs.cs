@@ -109,6 +109,9 @@ internal sealed class CornerTabs : Grid
 	/// <summary>The lock was tapped.</summary>
 	public event Action? LockRequested;
 
+	/// <summary>The view of <paramref name="tab"/>'s item, which the tour rings (Slice 701 part D).</summary>
+	public View TabView(CornerTab tab) => _roots[Array.IndexOf(Tabs, tab)];
+
 	/// <summary>The lock item's view, which the pulse ring and the hint point at.</summary>
 	public View LockView => _roots[LockIndex];
 

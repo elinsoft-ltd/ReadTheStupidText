@@ -192,9 +192,9 @@ internal static partial class DinoTestCommands
 			return StartedOutcome;
 		}
 
-		if (command.Name == ShelfTipHook.Name)
+		if (command.Name == TourHook.Name)
 		{
-			Log($"{ShelfTipHook.Name} {ShelfTipHook.Apply(command.Get(ModeKey, string.Empty))}");
+			Log($"{TourHook.Name} {TourHook.Apply(command.Get(ModeKey, string.Empty))}");
 			return StartedOutcome;
 		}
 

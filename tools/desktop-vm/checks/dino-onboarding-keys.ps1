@@ -2,6 +2,7 @@
 # The Windows keys of the first run (Slice 701 parts A and B). It runs FIRST in the Dino list (before dino-launch) because it needs the fresh app.
 # Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the listen step, from the page inside the
 # app: Space presses the focused flag, Enter is Continue -> the voice step: Enter is Record; a refused microphone, Stop or Skip ends it -> the shelf is empty, so setup ends in the Store, unlocked (the rail's lock row reads unlocked).
+# Slice 701 part D: the tour that follows setup is set to done at the start (tour.request), so this check and the two after it see setup end as they always did.
 # Keys are real key events (keybd_event) sent to the focused window; each is proved by what the page shows, or by the app's "Dino keyboard: ... used" line in window-trace.log.
 # Screenshots go to <results>\onboarding-wn1.png (the language page), -wn2.png (the story languages), -wn3.png (listen), -wn4.png (voice) and onboarding-store.png (the Store setup ends in). The check leaves the app in the unlocked Store: dino-onboarding.ps1 goes on from there.
 # The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
@@ -164,6 +165,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
     [NativeKeys]::Chord(0x1B)   # closes the Start menu the VM checkpoint was taken with
     Start-PackagedApp $pkg
     Wait-Until $window 90 'Dino Reader window did not open' | Out-Null   # the first start after a restored checkpoint took 21 s in one VM run and about 36 s in another (2026-12-25)
+    Set-Content -Path (Join-Path (Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalState") 'tour.request') -Value 'done'   # Slice 701 part D: this check is about the first run's keys; the five-step tour is set to done (FullShelfRequest.TourFileName), so setup ends in the Store as before
     $already = Find-UiaVisibleById (& $window) 'GalleryTitle'
     if ($already) { throw "FAIL first run already done, key walk not run (the shelf shows '$($already.Current.Name)'; the first-run keys need a fresh app)" }
     Wait-Until { Find-UiaById (& $window) 'FirstRunLanguage-en' } 30 'first-run language page did not show' | Out-Null

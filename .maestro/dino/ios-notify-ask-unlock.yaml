@@ -58,20 +58,6 @@ name: iOS first unlock asks once, Not now sticks, a story starts with no system 
     notVisible:
       id: NotifyAskPage
     timeout: 15000
-# The menu tip may follow; close it so the lock is reachable.
-- extendedWaitUntil:
-    visible:
-      id: ShelfMenuTipGotIt
-    timeout: 8000
-    optional: true
-- runFlow:
-    when:
-      visible:
-        id: ShelfMenuTipGotIt
-    commands:
-      - tapOn:
-          id: ShelfMenuTipGotIt
-          waitToSettleTimeoutMs: 500
 # Lock (a tap on the lock while unlocked locks at once), then unlock a second time.
 - extendedWaitUntil:
     visible:

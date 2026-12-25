@@ -379,6 +379,17 @@ test("Dino takes the notify_ask count about no book, with a closed where:answer 
   assert.equal(parseEvent({ ...noBook, detail: "unlock:not_now", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the tour_step count about no book, with a closed step detail (Slice 701)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "en", name: "tour_step" };
+  for (const detail of ["free_book", "book_menu", "playlists", "settings", "lock", "done"]) {
+    assert.notEqual(parseEvent({ ...noBook, detail }), null, detail);
+  }
+  for (const detail of ["", "store", "lock:done", "Done", "tour", "free_book:tapped"]) {
+    assert.equal(parseEvent({ ...noBook, detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...noBook, detail: "lock", book: BOOK, source: "shelf" }), null);
+});
+
 test("Dino takes the new-books pop-up and notification-tap counts about no book (Slice 712)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "en" };
   for (const detail of ["start", "notification"]) {

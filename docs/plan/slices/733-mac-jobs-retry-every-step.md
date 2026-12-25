@@ -1,6 +1,10 @@
 ### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
 **Product:** Shared
 
+*Plan cleanup 2026-12-25: keep open, only part F is left.* A2 is done live (`git ls-remote --tags origin 'dino-ios-v*'` lists v1.149.15, v1.149.16, v1.150.0 and v1.150.1), so it is ticked. Part G's heading became a plain heading so the picker no longer offers it again (built in PR #2559 on `fix/ios-queue-stuck`, which `wave-step merged` does not count as part G). The wait on PR #2460 under parts B and F is over (merged 2026-12-24). The line below that says A2 stays open is replaced by this note.
+
+*Release run 51770805333 (dino-v1.149.16), read 2026-12-25: nothing left.* Attempt 1: `build-dinoios` got no Mac ("The job was not acquired by Runner of type hosted even after multiple attempts") and nothing was published. Attempt 2: the build ran, the release was published with its `.ipa`, and the marker was made; it ended `failure` only because `testflight-submit-dino` (`macos-26`) got no Mac, with the same message. Decision 4 gives that job no retry, and the later versions reached TestFlight (`testflight-submit-dino` succeeded in runs 51821665203, v1.150.0, and 51841344658, v1.150.1). Run 51841344658 had the same no-Mac iPhone build on attempt 1 and succeeded on attempt 2.
+
 *In progress (planned 2026-12-24, owner ask): parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; part C merged as PR #2554 (0c060444a) and part G (the iOS queue) as PR #2559 (6a7434abf), both 2026-12-25; part F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.*
 
 **Owner (2026-12-24):** "we should add the retry for all the steps. not just these 2. mac resource is not availble and is hard to get. we need to be resilience".
@@ -46,7 +50,7 @@ When it publishes: **after the iPhone build's one retry is used up** (run attemp
 
 1. [x] **A1.** The probe: read the jobs API of run 51629337961 (and, from a throwaway-branch run, of a job reading its own run) and write here how the no-runner `build-dinoios` job is named and listed.
    Result (read 2026-12-24, attempt jobs API `repos/{repo}/actions/runs/{id}/attempts/{n}/jobs`): in run 51629337961 (attempts 1 and 2) the job is named `build-dinoios / build`, status completed, conclusion cancelled, steps `[]`, runner_name empty, labels `["xcode-27"]`; `release-publish-dino` and `testflight-submit-dino` were skipped; attempt 2 lists every job, including copies of the earlier successful ones. In throwaway-branch run 51669441994 a later job reading its own run's attempt listed the reusable-workflow job as `build-probe / build` (completed, success, 3 steps) and itself as in_progress, so the name is `<caller job> / <called job>`; the reading job needs `actions: read`.
-- [ ] **A2.** The iPhone stays due (the main risk, on its own). Today `ship-targets.mjs` measures `dinoios` from the newest `dino-v` tag, and there is no iPhone marker, so a release without the `.ipa` would count its iPhone changes as shipped and they would never be built. Add a `dino-ios-v<x.y.z>` marker tag, like `dino-store-v*`, made only after a release carries its own `.ipa`; `dinoios` is measured from the newest one. The first marker goes on the newest release with its own `.ipa` before anything can publish without one. Test: a release without `.ipa` followed by an Android-only change still selects `dinoios`; after a release with `.ipa` it does not.
+- [x] **A2.** (Done: built in PR #2496; read 2026-12-25, run 51710518557 logged "Marked dino-ios-v1.149.15" and every release since carries its marker.) The iPhone stays due (the main risk, on its own). Today `ship-targets.mjs` measures `dinoios` from the newest `dino-v` tag, and there is no iPhone marker, so a release without the `.ipa` would count its iPhone changes as shipped and they would never be built. Add a `dino-ios-v<x.y.z>` marker tag, like `dino-store-v*`, made only after a release carries its own `.ipa`; `dinoios` is measured from the newest one. The first marker goes on the newest release with its own `.ipa` before anything can publish without one. Test: a release without `.ipa` followed by an Android-only change still selects `dinoios`; after a release with `.ipa` it does not.
 - [x] **A3.** `ios-no-runner.mjs` says yes only when the `build-dinoios` job of this attempt is `cancelled` with zero steps (`isNoRunner` of `rerun-no-runner.mjs`). `release-publish-dino` publishes without the `.ipa` only then, only from attempt 2, and never when the run itself was cancelled. A build that ran and failed, or timed out, still stops the release. The release notes get a line saying the iPhone version comes with a later release. Tests for each case.
 - [x] **A4.** A later run cannot damage a published release: the publish step does nothing to an already published release (no delete, no republish, no store or Play send), and the two uploads in `dinoreader-ios.yml` refuse a release that is not a draft.
 - [x] **A5.** `testflight-submit-dino` is skipped, not failed, when the release has no `.ipa`. Note in `.github/CLAUDE.md`. Read on 2026-12-24: nothing else reads a release's `.ipa` (`testflight-external.yml` and `appstore-submit.yml` read App Store Connect and keep offering the previous build; the sites, the Worker and the release notes read none; that version has no iPhone crash symbols, and no iPhone build to crash).
@@ -73,13 +77,13 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733a-check.md findings 0/0 
 *Not yet verified:*
 - [cloud] The `release-shared.yml` draft step skipping a published release (`proceed=false`) was read in the code but not re-checked by the review.
 - [session] *Watch:* the first real release that gets no Mac twice publishes Android and Windows with no `.ipa` and skips TestFlight, and the next release builds iOS (run ids go here).
-- [session] *Watch:* the first real `dino-ios-v` marker tag is made by a release run (A2).
+- Seen 2026-12-25: the first real `dino-ios-v` marker tag was made by release run 51710518557 (`dino-ios-v1.149.15`).
 
 **B. One retry helper for every download a script does (covers the book fetch that lost a Mac)**
 **Touches, part B:** `.github/scripts/retry.mjs` (new) (over 20 lines), `.github/scripts/retry.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (over 20 lines), `.github/scripts/ios-sim-install-maestro.sh` (under 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines), `.github/scripts/fetch-shelf-packages.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/fetch-shelf-packages.test.mjs` (under 20 lines), `.github/scripts/ios-sim-boot.test.mjs` (under 20 lines), `.github/workflows/release-dino.yml` (under 20 lines, only the `retry.mjs` push path that `ship-targets.test.mjs` demands), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 **Waits for:** none
 
-Also waits for PR #2460 to merge.
+2026-12-25: the wait on PR #2460 is over (merged 2026-12-24).
 
 - [x] **B1.** The probe: one throwaway-branch run that shows (a) a `uses:` step failing, a second try under `if: steps.<id>.outcome == 'failure'`, and whether `timeout-minutes` works on it inline and inside a composite action (GitHub's metadata reference lists `uses` and `continue-on-error` for composite steps; no time limit was seen there, read 2026-12-24); (b) on `xcode-27`, the Java 21 and Node versions already on the image, and Maestro 2.12.0 from its GitHub release zip; (c) `dotnet restore` with the build's properties, then `build --no-restore`. Do (a) on `ubuntu-latest`. Write the results here, plus a table of each step's slowest time in recent runs: a try's limit is about twice that.
   - **Result (runs 51671453618 ubuntu and 51671453624 xcode-27, both green, 2026-12-24).**
@@ -126,7 +130,7 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 **Not yet verified:**
 - `[cloud]` a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.
 - `[cloud]` `store-screenshots` has not run with the new steps.
-- `[cloud]` the signed Release restore and publish and the two release uploads in `release-dino` run first with the next release.
+- Seen 2026-12-25: the signed Release restore and publish and the two release uploads ran in `release-dino` run 51841344658 (`dino-v1.150.1` carries the `.ipa` and the dSYM zips).
 
 **C. The setup actions**
 **Touches, part C:** `.github/actions/setup-toolchain/action.yml` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (over 20 lines), `.github/CLAUDE.md` (under 20 lines)
@@ -218,13 +222,13 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733e-high.md findings 4/4 "
 **Touches, part F:** `.github/scripts/ios-sim-store-shots.sh` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 **Waits for:** none
 
-Also waits for PR #2460 to merge.
+2026-12-25: the wait on PR #2460 is over (merged 2026-12-24).
 
 - [ ] **F1.** `store-screenshots` already gives a shot or clip a second try. Its fail-fast stop (the rest of the device is skipped after the first 2 units fail, or 3 in a row) goes, so the rest carry on; it still stops when the simulator does not come back or no time is left.
 - [ ] **F2.** The Duo flows in `dinoreader-ios-sim` get one more try each. A retry starts only when it fits the step's limit, and the limits are raised for it. When flow 1 (the shelf) fails twice the others cannot run, as today.
 - [ ] **F3.** Write the exception beside the rule: a store picture or video is tried twice; a test is never rerun (`tools/CLAUDE.md`'s rule stays for tests; the "no per-flow retry" words for Duo in `.github/CLAUDE.md` go).
 
-**G. The iOS queue lets go of a batch that got no Mac (follow-up, 2026-12-25)**
+#### Follow-up G (built, PR #2559): the iOS queue lets go of a batch that got no Mac (2026-12-25)
 **Touches, part G:** `tools/dino/ios-queue/queue.mjs` (under 20 lines), `tools/dino/ios-queue/queue.test.mjs` (over 20 lines)
 **Waits for:** none
 
