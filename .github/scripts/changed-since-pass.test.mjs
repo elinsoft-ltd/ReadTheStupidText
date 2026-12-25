@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import {
-    EVERYTHING, jobVerdict, runsOfPullRequest, findPassedRun, makeGit, changedOwnFiles, pathsRun, readPullRequestPaths, canSkip, filesSincePass, filesSincePassOfJobs, listChanged, parseArgs, decideSkip,
+    EVERYTHING, jobVerdict, runsOfPullRequest, findPassedRun, makeGit, changedOwnFiles, pathsRun, readPullRequestPaths, canSkip, filesSincePass, filesSincePassOfJobs, listChanged, parseArgs, decideSkip, speaksAgainst,
 } from './changed-since-pass.mjs';
 
 const job = (name, conclusion) => ({ name, conclusion });
@@ -187,7 +187,7 @@ function apiFor(passes, skippedNewer = []) {
         return { jobs: [...Object.entries(passes).filter(([, p]) => p.run.id === id).map(([name]) => job(name, 'success')), ...skippedNewer.filter((r) => r.id === id).flatMap((r) => r.jobs ?? [])] };
     };
 }
-const passRun = (id, number, sha) => ({ id, run_number: number, head_sha: sha, pull_requests: [{ number: 5 }] });
+const passRun = (id, number, sha) => ({ id, run_number: number, head_sha: sha, status: 'completed', conclusion: 'success', pull_requests: [{ number: 5 }] }); // a run as the API lists it: status and conclusion always there
 const envOf = (head) => ({ GITHUB_REPOSITORY: 'o/r', PR_NUMBER: '5', GITHUB_RUN_ID: '99', PR_HEAD_SHA: head, BASE_REF: 'main' });
 
 async function withPassedRepo(body) {
@@ -334,4 +334,132 @@ test('part C: decideSkip skips only for a real list of files none of which is on
     assert.equal(decideSkip(['notes/n.md'], []), false, 'no readable list: it runs');
     assert.equal(decideSkip(['site/index.html', 'notes/n.md'], paths), false);
     assert.equal(decideSkip(['worker/new-file-nobody-knows.ts'], paths), false);
+});
+
+// ---- Slice 742: the picker counts an earlier pass by the merge check's rule (calls with --guard-lists only) ----
+const GUARD_JOBS = 'test,test-windows,suite';
+const jobsOfRun = (...pairs) => pairs.map(([name, conclusion]) => job(name, conclusion));
+const apiOf = (runs, jobsByRun) => async (path) => (path.includes('/jobs') ? { jobs: jobsByRun[/runs\/(\d+)\/jobs/.exec(path)[1]] } : { workflow_runs: runs });
+const dinoRun = (id, number, sha, status = 'completed', conclusion = 'success', pr = 5) => ({ id, run_number: number, head_sha: sha, status, conclusion, pull_requests: [{ number: pr }] });
+const since = (repo, head, apiGet, guard, jobs = GUARD_JOBS) => filesSincePassOfJobs({ workflow: '.github/workflows/dinoreader.yml', jobs, env: envOf(head), git: makeGit(repo.dir), guard, apiGet });
+
+test('Slice 742: speaksAgainst follows the merge check (runVerdict, skippedInBadRun, QUIET)', () => {
+    const ok = { status: 'completed', conclusion: 'success' };
+    assert.equal(speaksAgainst(ok, [job('suite', 'success')], 'suite'), false);
+    assert.equal(speaksAgainst(ok, [job('suite', 'skipped')], 'suite'), false);
+    assert.equal(speaksAgainst(ok, [], 'suite'), false, 'absent in a run that ended well says nothing');
+    assert.equal(speaksAgainst({ ...ok, conclusion: 'neutral' }, [job('suite', 'skipped')], 'suite'), false);
+    assert.equal(speaksAgainst({ ...ok, status: 'in_progress', conclusion: null }, [job('suite', 'success')], 'suite'), true, 'not completed');
+    assert.equal(speaksAgainst(ok, [job('suite', 'cancelled')], 'suite'), true);
+    assert.equal(speaksAgainst(ok, [job('suite', 'failure')], 'suite'), true);
+    assert.equal(speaksAgainst(ok, [job('suite', 'action_required')], 'suite'), true, 'a conclusion it does not know');
+    assert.equal(speaksAgainst({ ...ok, conclusion: 'cancelled' }, [job('suite', 'skipped')], 'suite'), true, 'skipped in a cancelled run');
+    assert.equal(speaksAgainst({ ...ok, conclusion: 'failure' }, [], 'suite'), true, 'absent in a failed run');
+    assert.equal(speaksAgainst({ ...ok, conclusion: 'cancelled' }, [job('suite (x)', 'success'), job('suite (y)', 'skipped')], 'suite'), true, 'a matrix leg');
+});
+
+test('Slice 742: PR #2523 at bc5d37a78: suite was cancelled in the run of 9e2fe78df, so the Dino jobs are asked about everything (the old call skipped them)', async () => {
+    await withPassedRepo(async (repo, passed, git) => {
+        // The runs and jobs are those of PR #2523 (branch feat/s701b), read with `gh api` and cut to what the picker saw. GitHub returns an empty `pull_requests` list for a merged PR: the number 2523 is put back here.
+        // 51817343250 is the run of 9e2fe78df as the picker saw it: attempt 1, `suite` cancelled (a later rerun made it succeed, which the API now shows for `filter=latest`).
+        const runs = [dinoRun(51817343250, 1267, passed, 'completed', 'cancelled', 2523), dinoRun(51799790372, 1257, repo.git('rev-parse', `${passed}~1`), 'completed', 'success', 2523)];
+        const jobsByRun = { 51817343250: jobsOfRun(['select', 'success'], ['test', 'success'], ['test-windows', 'success'], ['suite', 'cancelled']), 51799790372: jobsOfRun(['select', 'success'], ['test', 'success'], ['test-windows', 'success'], ['suite', 'success']) };
+        repo.write('notes/n.md', 'notes only, as in bc5d37a78'); const head = repo.commit('notes');
+        const env = { ...envOf(head), PR_NUMBER: '2523' };
+        const ask = (jobs, guard) => filesSincePassOfJobs({ workflow: '.github/workflows/dinoreader.yml', jobs, env, git, guard, apiGet: apiOf(runs, jobsByRun) });
+        assert.deepEqual((await ask(GUARD_JOBS, true)).files, [EVERYTHING], 'now');
+        assert.deepEqual((await ask('test,test-windows', true)).files, ['notes/n.md'], 'asked about only the two jobs that passed, a cancelled suite does not count: this is what the old call did');
+        assert.deepEqual((await ask('test,test-windows', false)).files, ['notes/n.md'], 'old behaviour: a file list, so a skip');
+        assert.deepEqual((await ask(GUARD_JOBS, false)).files, ['notes/n.md', 'src/a.cs'], 'without --guard-lists the cancelled suite is passed over to the older pass, as before (the old call, `*` is not printed)');
+    });
+});
+
+/** A feature branch that passed, with `main` moving on and merged into it by hand (conflict on src/a.cs, resolved to the branch's own version). */
+async function mergeRepo(body, { mergeBeforePass = false, clean = false } = {}) {
+    const repo = makeRepo();
+    const merge = () => {
+        try { repo.git('merge', '--no-commit', '--no-ff', 'main'); } catch { /* a conflict stops the merge here */ }
+        if (!clean) { repo.git('checkout', '--ours', 'src/a.cs'); }
+        repo.git('add', '-A'); repo.git('commit', '-q', '-m', 'merge main');
+    };
+    try {
+        repo.git('switch', '-q', '-c', 'feat'); repo.write('src/a.cs', 'feat'); repo.commit('feat a');
+        repo.git('switch', '-q', 'main'); repo.write(clean ? 'src/b.cs' : 'src/a.cs', 'main side'); repo.commit('main moves');
+        repo.git('switch', '-q', 'feat');
+        if (mergeBeforePass) merge();
+        repo.write('notes/n.md', 'n2'); const passed = repo.commit('pass here');
+        if (!mergeBeforePass) merge();
+        return await body(repo, passed, repo.git('rev-parse', 'HEAD'));
+    } finally { rmSync(repo.dir, { recursive: true, force: true }); }
+}
+const passedApi = (sha) => apiOf([dinoRun(1, 1, sha)], { 1: jobsOfRun(['test', 'success'], ['test-windows', 'success'], ['suite', 'success']) });
+
+test('Slice 742: a conflict resolved to the branch\'s own version is listed with --guard-lists, after the pass; without it nothing (as before)', async () => {
+    await mergeRepo(async (repo, passed, head) => {
+        { const r = await since(repo, head, passedApi(passed), true); assert.deepEqual(r.files, ['src/a.cs'], r.reason); }
+        assert.deepEqual((await since(repo, head, passedApi(passed), false)).files, []);
+    });
+});
+
+test('Slice 742: a conflict resolved by hand BEFORE the pass is listed too (the merge check asks again on every later commit)', async () => {
+    await mergeRepo(async (repo, passed, head) => {
+        { const r = await since(repo, head, passedApi(passed), true); assert.deepEqual(r.files, ['src/a.cs'], r.reason); }
+        assert.deepEqual((await since(repo, head, passedApi(passed), false)).files, []);
+    }, { mergeBeforePass: true });
+});
+
+test('Slice 742: a clean merge adds nothing, before or after the pass', async () => {
+    for (const mergeBeforePass of [false, true]) {
+        await mergeRepo(async (repo, passed, head) => {
+            assert.deepEqual((await since(repo, head, passedApi(passed), true)).files, [], `before the pass: ${mergeBeforePass}`);
+            assert.deepEqual((await since(repo, head, passedApi(passed), false)).files, []);
+        }, { mergeBeforePass, clean: true });
+    }
+});
+
+test('Slice 742: a merge of three parents, or of a commit not on main, prints everything with --guard-lists and is ignored without it', async () => {
+    const repo = makeRepo();
+    try {
+        repo.git('switch', '-q', '-c', 'feat'); repo.write('src/a.cs', 'feat'); repo.commit('feat a');
+        repo.git('switch', '-q', '-c', 'side'); repo.write('src/b.cs', 'side'); const side = repo.commit('side b');
+        repo.git('switch', '-q', 'feat'); repo.write('notes/n.md', 'n2'); const passed = repo.commit('pass here');
+        repo.git('merge', '-q', '--no-ff', '-m', 'merge side', side);
+        const head = repo.git('rev-parse', 'HEAD');
+        assert.deepEqual((await since(repo, head, passedApi(passed), true)).files, [EVERYTHING], 'the second parent is not on main');
+        assert.deepEqual((await since(repo, head, passedApi(passed), false)).files, ['src/b.cs']);
+        repo.git('switch', '-q', 'main'); repo.write('notes/m.md', 'm'); repo.commit('main moves');
+        repo.git('switch', '-q', 'feat'); repo.git('switch', '-q', '-c', 'octo');
+        repo.git('branch', 'x1', 'main'); repo.git('switch', '-q', 'x1'); repo.write('notes/x1.md', 'x'); repo.commit('x1');
+        repo.git('switch', '-q', 'octo'); repo.git('branch', 'x2', 'main'); repo.git('switch', '-q', 'x2'); repo.write('notes/x2.md', 'x'); repo.commit('x2');
+        repo.git('switch', '-q', 'octo'); repo.git('merge', '-q', '--no-ff', '-m', 'octopus', 'x1', 'x2');
+        const octo = repo.git('rev-parse', 'HEAD');
+        assert.deepEqual((await since(repo, octo, passedApi(passed), true)).files, [EVERYTHING], 'three parents (and one not on main)');
+    } finally { rmSync(repo.dir, { recursive: true, force: true }); }
+});
+
+test('Slice 742: a run cancelled or still going gives everything with --guard-lists, and is passed over without it', async () => {
+    await withPassedRepo(async (repo, passed, git) => {
+        repo.write('notes/n.md', 'n2'); const head = repo.commit('notes');
+        const older = dinoRun(1, 1, passed);
+        const olderJobs = jobsOfRun(['test', 'success'], ['test-windows', 'success'], ['suite', 'success']);
+        const cases = {
+            'a cancelled job': [dinoRun(2, 2, head, 'completed', 'cancelled'), jobsOfRun(['test', 'cancelled'], ['test-windows', 'skipped'], ['suite', 'skipped'])],
+            'a cancelled run that lacks the job': [dinoRun(2, 2, head, 'completed', 'cancelled'), jobsOfRun(['select', 'success'])],
+            'a failed run that lists the job as skipped': [dinoRun(2, 2, head, 'completed', 'failure'), jobsOfRun(['test', 'skipped'], ['test-windows', 'skipped'], ['suite', 'skipped'])],
+            'a run in progress': [dinoRun(2, 2, head, 'in_progress', null), jobsOfRun(['test', 'in_progress'], ['test-windows', 'queued'], ['suite', 'queued'])],
+            'a conclusion nobody knows': [dinoRun(2, 2, head, 'completed', 'success'), jobsOfRun(['test', 'action_required'], ['test-windows', 'success'], ['suite', 'success'])],
+        };
+        for (const [name, [newer, jobs]] of Object.entries(cases)) {
+            const apiGet = apiOf([newer, older], { 1: olderJobs, 2: jobs });
+            assert.deepEqual((await since({ dir: repo.dir }, head, apiGet, true)).files, [EVERYTHING], name);
+        }
+        // A newer run that really says nothing is passed over: skipped jobs in a run that ended well, or the jobs absent from it.
+        for (const jobs of [jobsOfRun(['test', 'skipped'], ['test-windows', 'skipped'], ['suite', 'skipped']), jobsOfRun(['select', 'success'])]) {
+            const apiGet = apiOf([dinoRun(2, 2, head), older], { 1: olderJobs, 2: jobs });
+            assert.deepEqual((await since({ dir: repo.dir }, head, apiGet, true)).files, ['notes/n.md']);
+        }
+        // Without --guard-lists the same cancelled job is passed over, as before.
+        const apiGet = apiOf([dinoRun(2, 2, head, 'completed', 'cancelled'), older], { 1: olderJobs, 2: cases['a cancelled job'][1] });
+        assert.deepEqual((await since({ dir: repo.dir }, head, apiGet, false)).files, ['notes/n.md']);
+    });
 });

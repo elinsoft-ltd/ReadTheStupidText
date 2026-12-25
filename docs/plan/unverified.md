@@ -1452,6 +1452,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 742: GitHub's job picker counts an earlier pass by the same rule as the merge check ([slice](slices/742-github-job-picker-same-rule-as-the-merge-check.md))
+- [cloud] What GitHub runs on the next two pull requests that push after the merge.
+
 ### Slice 734: GitHub checks run only when the change can affect what they check ([slice](slices/734-checks-run-only-when-affected.md))
 - [session] Part C: a push that changes one job's own file and runs only that job, and a shared code edit, are not shown live.
 - [session] Part C: the first real pull request after the merge shows `site-checks` skipped on a push that touches no Worker, site or Alexa file.
