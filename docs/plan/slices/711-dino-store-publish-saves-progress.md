@@ -1,6 +1,8 @@
 ### Slice 711 — Dino: the store book job finishes, and keeps what it has done
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-25: the* Watch *line fired and is met. Scheduled run 51773760562 (2026-12-25 10:54Z, success) ran `--by-book` with packs behind: book 1 was uploaded before book 2 was built, 5 audio packs uploaded, 18 books up to date. Runs 51710509321 and 51841310564 had nothing behind and uploaded 0 books. `/api/stories` read 2026-12-25: all 7 named paid books now list `previewAudio` (only the 4 free books have none). The upload-retry finding is planned as Slice 747.*
+
 *Plan cleanup 2026-12-23 about 21:10Z, verdict: close.* All work items are done. Read live: PRs #2424 and #2425 merged; [`/api/stories`](https://dinoreader.sirous.uk/api/stories) 23 books, 483 of 483 packs `Schema-version` 2, 477 also list reader 1; of 19 paid books 12 have preview sound and 7 have none; run 51345304143 cancelled (in the pack build), run 51410776715 success. No `dino-store.yml` run exists on 266e695f0 (its merge commit says `[skip ci]`). Moved out to `plan.md`: the 7 previews and part B's live checks (one *Watch* line; hand-starting the workflow twice would bring the previews sooner) and the upload-retry finding (*Outstanding work*). The small findings are already in `docs/plan/small-findings.md`.
 
 *Done 2026-12-23: part A merged as PR #2424 (7ed67a633) and part B as PR #2425 (266e695f0); the book sounds are published (23 books, 483 of 483 packs). The previews of 7 paid books, part B's live checks, the upload-retry finding and the small findings are followed outside this slice.*

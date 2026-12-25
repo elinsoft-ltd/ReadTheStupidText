@@ -1,7 +1,9 @@
 ### Slice 738 — Dino: on the open iPhone Duo the side menu and bottom bar reach the screen edge
 **Product:** Dino
 
-*Planned (new 2026-12-25, a finding of Slice 444).* **Starts after:** Slice 444. It needs the inner Duo screenshot run that works only on PR #2500; once that PR is merged, the rest of Slice 444 is not needed.
+*Plan-cleanup check 2026-12-25: close. Built and merged as PR #2556 (e75f6890f), 2026-12-25 19:39 UTC, items 1-4 done; inner run 51823867040 reads `success`; `ContentLeftInset` and `DuoIslandStrip` are gone from `src` and `tests` on `origin/main`. The new captioned inner 5 and 6 are not on the marketing repo's `main` (0 of the 44 PNGs in `reviews/s738-captions` match a file there): that is Slice 444's store set, moved to the plan's Outstanding work, as is small finding (a).*
+
+*Planned (new 2026-12-25, a finding of Slice 444).* 2026-12-25: the start condition on Slice 444 is over and removed: the slice needed only the inner Duo screenshot run of PR #2500, which merged 2026-12-25 16:25 UTC; the rest of Slice 444 is not needed here.
 
 **Untried:** the safe area the inner iPhone Duo reports on its left edge. It is read from store pictures only, not from a value the app or the system wrote.
 
@@ -9,7 +11,7 @@
 
 **Touches:** `src/Dino/DinoReader.Core/FoldLayout.cs` (under 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfHeader.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstRunPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (under 20 lines), `src/Dino/DinoReader.App/RecordPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/OpenBookLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FoldBookTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreLayoutTests.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines; added at the claim: a caller of `ContentLeftInset` the plan did not list), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (under 20 lines; a caller Slice 701 part B added while this slice was open)
 
-third review: code conflict with main (Slice 701 part B added a caller of the removed `ContentLeftInset`)
+third review: code conflict with main (Slice 701 part B added a caller of the removed `ContentLeftInset`) (history: resolved, PR #2556 merged 2026-12-25)
 
 ## What is wrong
 

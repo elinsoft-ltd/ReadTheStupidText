@@ -1,6 +1,10 @@
 ### Slice 479 — Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-25 (B1 Watch line): no `app_link` row has followed a `Client.AuthTokenExpired` fault that could answer B1 (none of those since 2026-12-24 12:00; the 12-24 20:30 `app_link` was Slice 716's fresh add), so B1 stays a Watch. The `unparsed` faults on the linked home (13 from 12-22 to 12-25) move to Slice 749.*
+
+*Plan-cleanup check 2026-12-25 (the "wasn't added. Something went wrong" line from Slice 504's test): cause still unknown, line kept. The one real-Sonos run since (Slice 716, 2026-12-24, S21, Dino 1.149.13) opened the Link screen but was cancelled before Connect and added a second account, so it could not show the message. `dino_usage` has no `sonos_link` `confirm_ok` or `token_ok` after 2026-12-22 01:17:54Z up to this read.*
+
 *Plan-cleanup check 2026-12-23: a Sonos link completed with the Worker unchanged. `dino_usage`, 2026-12-22 UTC: `sonos_link` `app_link` 01:16:44, 12 `token_retry`, `confirm_ok` 01:17:49 (Dino 1.147.0, GB), `token_ok` 01:17:54; D1 `sonos_homes` holds 1 row (created 01:17:53, no subscription proof, last seen 2026-12-23 08:29). Who ran it, and whether Sonos opened the page by itself, cannot be read. C1's logo question is answered by the owner's 2026-12-18 words below ("it has still the old name and old logo! it should be fixed!"). C2 and the logo part of C1 are moved to a new slice (boxes left unticked as history).*
 
 *Built 2026-12-10 (A3, A4, A5, B2; A2 built except the Play signing certificate; A1, B1, B3 open), reviewed high and medium, merged as PR #1838 (ed01c74eb), not yet verified on a device or live.*

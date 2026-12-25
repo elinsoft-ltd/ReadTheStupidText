@@ -1,15 +1,17 @@
 # Slice 728 — Do more with fewer GitHub Mac jobs
 **Product:** Dino
 
-*In progress: parts A (PR #2488, 7e14e902f), C (PR #2484, 0bd03a4e9) and D (PR #2487, 33eacd38f) built and merged 2026-12-24; their after numbers are still to be read. Part B built 2026-12-25 (PR #2566).*
+*Built: parts A (merged as PR #2488, 7e14e902f), C (PR #2484, 0bd03a4e9) and D (PR #2487, 33eacd38f) merged 2026-12-24; part B merged as PR #2566 (0af775356) on 2026-12-25. The after numbers are still to be read.*
 
 **Settled (owner, 2026-12-24, about buying a Mac mini or renting Macs):** "I am not rich enough to do that! we should do with github's free ones." No paid Mac service and no Mac purchase (a second service such as Codemagic, Namespace, paid Xcode Cloud or larger runners was considered and refused).
+
+**Plan cleanup 2026-12-25: close.** All items of parts A to D are built and on `origin/main` (PRs #2488, #2566, #2484, #2487, all merged). The after numbers need about a week, so they are *Watch* lines in `plan.md`, not work of this slice.
 
 **Goal.** The same iPhone checks with far fewer GitHub Mac jobs and minutes. Android and Windows checks keep doing everything that does not need an iPhone.
 
 Not this slice: the automatic retry ([Slice 633](633-small-tooling-and-cleanup-followups.md) item 18), the TestFlight upload without a Mac ([Slice 710](710-dino-testflight-upload-without-a-mac.md)), the Duo runs themselves ([Slice 444](444-dino-iphone-duo-store-screenshots-and-preview.md)).
 
-**Untried:** one `dinoreader-ios-sim` build of a throwaway branch holding several unmerged branches, carrying each branch's flows. A `ready_for_review` run as the only iOS build of a pull request is now tried (part C, see its notes).
+**Tried since (read 2026-12-25):** one `dinoreader-ios-sim` build of a throwaway branch holding several unmerged branches, carrying each branch's flows (run 51847574008, `feat/s741` and `feat/s735`). A `ready_for_review` run as the only iOS build of a pull request is now tried (part C, see its notes).
 
 **Analytics:** none: CI tooling only, nothing a user sees changes.
 
@@ -67,9 +69,9 @@ review read: reviews/728a-check2.md findings 2/2 "A jobless view that already sa
 
 #### Not yet verified
 
-- [session] Flows per run after one week of the queue (before: 1.26; `node tools/dino/ios-queue/queue.mjs status`).
-- [session] A real batch of several unmerged branches, and the queue reading its own answer to the end from GitHub (the probe's run was judged from the downloaded log because the queue process had already stopped on the bug above).
-- [session] A4's "at the end of a wave or night" run is a rule in `.github/CLAUDE.md` only; no driver calls it.
+- Moved 2026-12-25 to a *Watch* line in `plan.md`: flows per run after one week of the queue (before: 1.26; `node tools/dino/ios-queue/queue.mjs status` read 1.55 over 11 runs on 2026-12-25).
+- Settled 2026-12-25: a real batch of several unmerged branches, answered by the queue itself (`queue.mjs status` entries #7, #13, #18, #19, #21 from run 51847574008 with `feat/s741` and `feat/s735`).
+- Moved 2026-12-25 to *Outstanding work*: A4's "at the end of a wave or night" run is a rule in `.github/CLAUDE.md` only; no driver calls it (`git grep` for `ios-queue` in ClaudeSkills `skills`, `agents`, `home` on `origin/main`: no hit).
 
 #### Small review findings (not fixed)
 
@@ -130,7 +132,7 @@ Job start to the first flow: median 766 s (12.8 min), min 604, max 1122. Step me
 - Skipped #5 (`reviews/s728b-high.md`): "is not written into .github/CLAUDE.md in this diff" - `.github/CLAUDE.md` is left to the index pass. reconstructed
 - Skipped #2 (`reviews/s728b-medium.md`): "can't be checked from the repo" - reason unrecorded. reconstructed
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 
 - Nothing heavy runs beside a simulator's first boot on the `xcode-27` runner. (Slice 728: docs/plan/slices/728-mac-jobs-second-place.md)
 

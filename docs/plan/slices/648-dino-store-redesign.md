@@ -1,6 +1,8 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-25: the three small part A items below stay listed under* From review *in this file (nits, not fixed; the `pt`/`pt-br` one was judged intended by its reviewer), so their* Outstanding work *line in `plan.md` is removed. This replaces the "one Outstanding work line" sentence of the 2026-12-23 note.*
+
 *Plan-cleanup check 2026-12-23 (slice stays closed): the three small part A review items are still in the code on `origin/main`: `StoreValidation.cs` `BlurbProblems` counts raw blurb keys (`++kept`, `en` and `EN` count twice) and trims with .NET `Trim()`, which leaves U+FEFF that the Worker's `trim()` strips; `StoreCatalog.cs` uses `UiLanguage.Resolve` (lines 42, 86, 90, 320), so `pt` and `pt-br` share one key. They are small and listed, not slice work: they live in one Outstanding work line, and no open slice owns them (704 does not name them).*
 
 *Done 2026-12-21: parts A to F are all merged (E: #2274, #2275, fix #2277, 2026-12-20; part F piece 1 (tablets, F2) #2278; piece 2 (Windows, F1) #2280; piece 3 (fold-out phones, F3) #2289, merge 1d73b25dd). Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*

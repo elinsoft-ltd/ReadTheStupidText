@@ -1,6 +1,8 @@
 # Slice 415 — Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app
 **Product:** Dino
 
+**Plan-cleanup check 2026-12-25 (the two *Outstanding work* lines):** both still open. Read: the certification `C3afC0qY` is SUCCEEDED; the live stage lists only `dino_subscription_monthly` (PUBLISHED, 1.99 USD on amazon.com), so removing the yearly file changes nothing live. On `origin/main` the yearly file, the name in `worker/alexa-purchase.ts` line 19, its two tests in `worker/alexa.test.mjs` and "(monthly or yearly)" in `alexa/skill-package/skill.json` line 39 (`testingInstructions`) are still there. `user-says` shows no report of the owner's Test-tab purchase.
+
 **Plan-cleanup check 2026-12-23 (the `plan.md` Watch line):** the tax and payment step is done (`unverified.md`: owner, 2026-12-16, "tax identity is filled for amazon developer", "415 done"), and certification passed (`ask smapi get-certifications-list`: C3afC0qY SUCCEEDED 2026-12-17T07:40Z). The "Certification blocked (2026-12-10)" paragraph below is superseded. Left: the owner's one Test-tab purchase (`unverified.md`, *Outstanding work*). The yearly leftover is still on `main` (`dino_subscription_yearly.json`, and the yearly name in `worker/alexa-purchase.ts` line 19); moved to *Outstanding work*.
 
 *Alexa items D, F, G built 2026-12-09, merged as PR #1750 (d6f34c21a) and PR #1836 (2026-12-10, the Alexa simulate test); not yet verified in the Alexa console or on an Echo (see Not yet verified). Sonos items: Slices 438 and 439. Planned 2026-11-18.*
