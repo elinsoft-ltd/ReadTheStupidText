@@ -273,7 +273,7 @@ public partial class ReadingPage
 		Grid.SetColumnSpan(TitleLabel, compact ? 1 : 3);
 		TitleLabel.IsVisible = !noTitle;
 		TitleLabel.FontSize = split ? PreviewHeaderTitleSize : compact ? CompactTitleSize : FullTitleSize;
-		ApplyDuoTitleWeight(duo);
+		ApplyPreviewTitleFont();
 		TitleLabel.MaxLines = compact ? 1 : -1;
 		TitleLabel.LineBreakMode = compact ? LineBreakMode.TailTruncation : LineBreakMode.WordWrap;
 		TitleLabel.VerticalOptions = compact ? LayoutOptions.Center : LayoutOptions.Fill;
@@ -395,22 +395,18 @@ public partial class ReadingPage
 		target.Children.Insert(index, view);
 	}
 
-	private bool _titleSemiBold;
-
-	// Slice 648 F3 (DuoPreview, board: the title is 600): on two panes the title takes the SemiBold Fredoka face (the XAML's Bold attribute draws as the regular weight on Android). Every other layout keeps the XAML's own family and Bold, which a fold back restores.
-	private void ApplyDuoTitleWeight(bool duo)
+	// Slice 698 B4 (boards 6, 7; 648 F3 on two panes): the free preview's header title is 18 in the face of its own script, Vazirmatn bold for Farsi, Fredoka SemiBold for English (the XAML's Bold attribute draws as the regular weight
+	// on Android). A shelf book keeps the XAML's family and Bold.
+	private void ApplyPreviewTitleFont()
 	{
-		if (duo)
+		if (_preview is null)
 		{
-			DinoFonts.ApplyBold(TitleLabel);
-			_titleSemiBold = true;
+			return;
 		}
-		else if (_titleSemiBold)
-		{
-			_titleSemiBold = false;
-			TitleLabel.ClearValue(Label.FontFamilyProperty);
-			TitleLabel.FontAttributes = FontAttributes.Bold;
-		}
+
+		TitleLabel.FontSize = PreviewHeaderTitleSize;
+		TitleLabel.FontFamily = DinoFonts.ForText(TitleLabel.Text, DinoFonts.Ui);
+		DinoFonts.ApplyBold(TitleLabel);
 	}
 
 	// The chip's place: stacked, 12 dp in from the top left of the picture panel or the text card (frames 134, 135); text held sideways, the card's corner; sideways with a picture, the picture's corner.

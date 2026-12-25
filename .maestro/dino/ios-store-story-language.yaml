@@ -167,7 +167,11 @@ name: iOS store shows books in the story language
 - tapOn:
     id: AllBooksBack
     waitToSettleTimeoutMs: 300
-- assertVisible: "Just arrived"
+# The home keeps its scroll position (All books was opened from far down), so scroll back up to the heading.
+- scrollUntilVisible:
+    element: "Just arrived"
+    direction: UP
+    timeout: 30000
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300

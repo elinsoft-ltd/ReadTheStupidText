@@ -333,6 +333,19 @@ public class ShopStoryLanguageTests
         Assert.Contains("UiUsage.Tap(UiControls.Language)", File.ReadAllText(Path.Combine(app, "ReadingPage.Preview.cs")));
     }
 
+    // Slice 698 B4 device finding: the phone preview drew the Farsi title in a system font. ApplyTitle runs on load and on every language switch, the header layout on a fold or a resize.
+    [Fact]
+    public void The_preview_header_title_takes_the_face_of_its_own_script_at_18_and_a_shelf_book_keeps_its_own()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string layout = File.ReadAllText(Path.Combine(app, "Reading", "ReadingScreenLayout.cs"));
+        string page = File.ReadAllText(Path.Combine(app, "ReadingPage.xaml.cs"));
+
+        Assert.Matches(@"void ApplyPreviewTitleFont\(\)\s*\{\s*if \(_preview is null\)\s*\{\s*return;\s*\}\s*TitleLabel\.FontSize = PreviewHeaderTitleSize;\s*TitleLabel\.FontFamily = DinoFonts\.ForText\(TitleLabel\.Text, DinoFonts\.Ui\);\s*DinoFonts\.ApplyBold\(TitleLabel\);", layout);
+        Assert.Matches(@"TitleLabel\.FontSize = split [^\r\n]*\s*ApplyPreviewTitleFont\(\);", layout);
+        Assert.Matches(@"private void ApplyTitle\(string title, string language\)\s*\{\s*TitleLabel\.Text = title;[^}]*ApplyPreviewTitleFont\(\);[^}]*FitOverlayTransport\(\);", page);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
