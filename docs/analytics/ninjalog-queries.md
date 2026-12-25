@@ -171,3 +171,13 @@ index=dino_usage installAge=first platform!=sonos platform!=alexa | stats max(si
 ```
 
 One denominator for all three queries and for the 38% baseline: first sessions seen in any event (not only those that logged `app_opened`), phones and desktops only (Sonos and Alexa out). A first session with no `sinceLaunch` (null `seconds`) counts as test-like (`NOT seconds>=2`; Ninjalog has no `isnull`). The third query gives the percentage (`pct`) of those sessions that look like tests. (Parsed and run on 2026-11-27; a 7-day window needs the data of a released build.) Builds from the release that ships Slice 462 skip Android Test Harness Mode devices (Firebase Test Lab has been skipped since Slice 167); the effect is unproven until the next window's count of sessions with 10 or more cancels. A group that still appears is a gap to write up, not data to subtract by hand.
+
+## New-books pop-up (Slice 724 part E)
+
+Three searches, also the last tiles of every `new-users*` dashboard. The pop-up sends no `screen new_books:shown` row: its showing is Slice 712's `new_books_shown` (detail `start` or `notification`, `count` the books in it). A press is `name=tap` with detail `new_books:<control>` (`book`, `more`, `main`, `back`). The origin `new_books` is only on `book_page_opened`'s detail.
+
+```
+index=dino_usage version!=99.0.0 name=new_books_shown | timechart count by detail
+index=dino_usage version!=99.0.0 name=tap detail=new_books:* | stats count by detail | sort -count
+index=dino_usage version!=99.0.0 name=book_page_opened detail=new_books | timechart count
+```
