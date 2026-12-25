@@ -218,6 +218,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>De microfoon staat uit</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Sta de microfoon toe voor Dino: Kids Books &amp; Stories in de instellingen van je apparaat en probeer het opnieuw.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>De opname is mislukt. Probeer het opnieuw.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Deze opname is niet opgeslagen.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Deze opname is niet opgeslagen. Opnieuw proberen of zonder opname weggaan?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Niet nu</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Weggaan zonder opslaan</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Neem je stem op</value></data>

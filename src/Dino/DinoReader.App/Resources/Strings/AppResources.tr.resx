@@ -207,6 +207,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Mikrofon kapalı</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Cihaz ayarlarından Dino: Çocuk Kitapları ve Masallar için mikrofona izin verip yeniden deneyin.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>Kayıt başarısız oldu. Lütfen yeniden deneyin.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Bu kayıt kaydedilmedi.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Bu kayıt kaydedilmedi. Tekrar denensin mi, yoksa onsuz çıkılsın mı?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Tekrar dene</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Şimdi değil</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Kaydetmeden çık</value></data>
   <data name="Record_Title" xml:space="preserve"><value>Sesinizi kaydedin</value></data>
   <data name="Record_YourVoice" xml:space="preserve"><value>Sizin sesiniz</value></data>
   <data name="Record_NoteRead" xml:space="preserve"><value>Her ekrandaki sözleri yüksek sesle okuyun.</value></data>

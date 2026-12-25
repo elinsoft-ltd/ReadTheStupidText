@@ -55,6 +55,9 @@ export const NEW_BOOKS_SOURCES = ["start", "notification"] as const;
 // Slice 486: `record_line`, "<line>:<action>": the book's name and ending steps of the Record screen; and `spoken_line`, "<line>:<voice>": whose voice said each in a read (the app's UsageDetail Line* and Voice* constants; a test keeps the lists the same).
 export const RECORD_LINES = ["title", "ending"] as const;
 export const RECORD_LINE_ACTIONS = ["shown", "record", "stop", "record_again", "play", "play_old", "keep_old", "next", "skip", "done", "back", "use_dino", "undo", "recorded"] as const;
+// Slice 735: `record_save_failed`, "<where>:<outcome>": where a Record screen take failed to save and whether it was saved in the end (the app's RecordSaveRules names; a test keeps the lists the same).
+export const RECORD_SAVE_WHERE = ["first", "next", "back_swipe", "leave"] as const;
+export const RECORD_SAVE_OUTCOMES = ["shown", "retry_saved", "retry_failed", "left_unsaved"] as const;
 export const SPOKEN_LINES = ["title", "ending", "now_story"] as const;
 export const SPOKEN_LINE_VOICES = ["family", "narrator"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.

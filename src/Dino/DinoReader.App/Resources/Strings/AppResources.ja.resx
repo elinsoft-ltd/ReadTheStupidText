@@ -217,6 +217,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>マイクがオフです</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>端末の設定で Dino: Kids Books &amp; Stories にマイクを許可してから、もう一度お試しください。</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>録音できませんでした。もう一度お試しください。</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>この録音は保存されませんでした。</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>この録音は保存されませんでした。もう一度試しますか？それとも保存せずに閉じますか？</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>もう一度試す</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>今はしない</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>保存せずに閉じる</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>あなたの声を録音</value></data>

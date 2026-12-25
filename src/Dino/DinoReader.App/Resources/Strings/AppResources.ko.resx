@@ -221,6 +221,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>마이크가 꺼져 있어요</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>기기 설정에서 Dino: Kids Books &amp; Stories에 마이크를 허용한 뒤 다시 해 보세요.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>녹음하지 못했어요. 다시 해 보세요.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>이 녹음이 저장되지 않았어요.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>이 녹음이 저장되지 않았어요. 다시 시도할까요, 아니면 저장하지 않고 나갈까요?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>다시 시도</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>나중에</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>저장하지 않고 나가기</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>내 목소리 녹음</value></data>

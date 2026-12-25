@@ -1,0 +1,123 @@
+using DinoReader.BookBuilder;
+using DinoReader.Core;
+
+namespace DinoReader.Tests;
+
+/// <summary>Slice 735: a take that did not save is never dropped without the person choosing it, and a good later take is the clip that is saved.</summary>
+public sealed class RecordSaveRulesTests
+{
+    private sealed record FakeTake(string Path);
+
+    [Fact]
+    public void A_take_that_did_not_save_stays_unsaved_and_the_page_may_not_move_on()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake failed = new("failed.m4a");
+
+        slot.HoldUnsaved(failed);
+
+        Assert.Same(failed, slot.Take);
+        Assert.True(slot.Unsaved);
+        Assert.False(RecordSaveRules.MayMoveOn(slot.Unsaved));
+        Assert.True(RecordSaveRules.LeaveAsks(slot.Unsaved));
+        Assert.False(RecordSaveRules.EdgeSwipeAllowed(backShown: true, slot.Unsaved));
+        Assert.False(RecordSaveRules.MayReplaceTake(slot.Unsaved));
+    }
+
+    [Fact]
+    public void With_nothing_unsaved_the_page_moves_on_and_the_edge_swipe_follows_Back()
+    {
+        Assert.True(RecordSaveRules.MayMoveOn(unsaved: false));
+        Assert.False(RecordSaveRules.LeaveAsks(unsaved: false));
+        Assert.True(RecordSaveRules.EdgeSwipeAllowed(backShown: true, unsaved: false));
+        Assert.False(RecordSaveRules.EdgeSwipeAllowed(backShown: false, unsaved: false));
+        Assert.True(RecordSaveRules.MayReplaceTake(unsaved: false));
+    }
+
+    [Fact]
+    public void A_good_later_take_is_the_clip_saved_and_the_failed_take_and_its_file_go()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake failed = new("failed.m4a");
+        FakeTake good = new("good.m4a");
+        slot.HoldUnsaved(failed);
+
+        FakeTake? letGo = slot.Saved(good);
+
+        Assert.Same(failed, letGo); // the page deletes this take's file
+        Assert.Null(slot.Take);
+        Assert.False(slot.Unsaved);
+        Assert.Null(slot.TakeForSave()); // Next has nothing left to save over the good clip
+    }
+
+    [Fact]
+    public void A_later_take_that_did_not_save_either_replaces_the_failed_one_and_the_earlier_file_goes()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake first = new("first.m4a");
+        FakeTake second = new("second.m4a");
+        slot.HoldUnsaved(first);
+
+        Assert.Same(first, slot.HoldUnsaved(second));
+        Assert.Same(second, slot.Take);
+        Assert.True(slot.Unsaved);
+    }
+
+    [Fact]
+    public void A_retry_takes_the_take_out_to_save_it_and_gives_it_back_when_the_save_fails_again()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake take = new("take.m4a");
+        slot.HoldUnsaved(take);
+
+        FakeTake? saving = slot.TakeForSave();
+        Assert.Same(take, saving);
+        Assert.Null(slot.Take);
+
+        Assert.Null(slot.HoldUnsaved(saving!));
+        Assert.Same(take, slot.Take);
+        Assert.True(slot.Unsaved);
+    }
+
+    [Fact]
+    public void Only_Leave_without_saving_drops_the_take_and_returns_it_for_its_file_to_go()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake take = new("take.m4a");
+        slot.HoldUnsaved(take);
+
+        Assert.Same(take, slot.Drop());
+        Assert.Null(slot.Take);
+        Assert.False(slot.Unsaved);
+    }
+
+    [Fact]
+    public void A_waiting_take_over_a_kept_clip_is_not_unsaved()
+    {
+        var slot = new RecordTakeSlot<FakeTake>();
+        FakeTake earlier = new("earlier.m4a");
+        FakeTake later = new("later.m4a");
+        slot.Hold(earlier);
+
+        Assert.False(slot.Unsaved);
+        Assert.Same(earlier, slot.Hold(later));
+        Assert.True(RecordSaveRules.MayMoveOn(slot.Unsaved));
+    }
+
+    [Fact]
+    public void The_count_detail_is_where_and_outcome_and_the_Worker_takes_exactly_those()
+    {
+        Assert.Equal("first:shown", RecordSaveRules.Detail(RecordSaveWhere.First, RecordSaveOutcome.Shown));
+        Assert.Equal("next:retry_saved", RecordSaveRules.Detail(RecordSaveWhere.Next, RecordSaveOutcome.RetrySaved));
+        Assert.Equal("back_swipe:retry_failed", RecordSaveRules.Detail(RecordSaveWhere.BackSwipe, RecordSaveOutcome.RetryFailed));
+        Assert.Equal("leave:left_unsaved", RecordSaveRules.Detail(RecordSaveWhere.Leave, RecordSaveOutcome.LeftUnsaved));
+        Assert.Equal("record_save_failed", UsageEventName.RecordSaveFailed);
+
+        string source = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
+        Assert.Contains($"RECORD_SAVE_WHERE = {Listed(RecordSaveRules.WhereNames)}", source);
+        Assert.Contains($"RECORD_SAVE_OUTCOMES = {Listed(RecordSaveRules.OutcomeNames)}", source);
+        Assert.Contains($"  {UsageEventName.RecordSaveFailed}: {{", source);
+    }
+
+    private static string Listed(IEnumerable<string> values) => $"[{string.Join(", ", values.Select(v => $"\"{v}\""))}]";
+}

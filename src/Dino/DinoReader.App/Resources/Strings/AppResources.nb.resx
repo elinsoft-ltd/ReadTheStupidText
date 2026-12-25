@@ -218,6 +218,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Mikrofonen er av</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Gi Dino: Kids Books &amp; Stories tilgang til mikrofonen i enhetens innstillinger, og prøv igjen.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>Opptaket fungerte ikke. Prøv igjen.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Opptaket ble ikke lagret.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Opptaket ble ikke lagret. Prøv igjen, eller gå uten det?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Prøv igjen</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Ikke nå</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Gå uten å lagre</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Ta opp stemmen din</value></data>

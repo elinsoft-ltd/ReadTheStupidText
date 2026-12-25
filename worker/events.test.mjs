@@ -382,6 +382,18 @@ test("Dino takes the new-books pop-up and notification-tap counts about no book 
   assert.equal(parseEvent({ ...noBook, name: "new_books_notification_opened", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the failed-save count about a book, with a closed two-part detail (Slice 735)", () => {
+  for (const where of ["first", "next", "back_swipe", "leave"]) {
+    for (const outcome of ["shown", "retry_saved", "retry_failed", "left_unsaved"]) {
+      assert.notEqual(parseEvent({ ...shelfEvent, name: "record_save_failed", detail: `${where}:${outcome}` }), null, `${where}:${outcome}`);
+    }
+  }
+  for (const detail of ["", "next", "next:saved", "swipe:shown", "next:shown:x", "shown:next", "My take.m4a:shown"]) {
+    assert.equal(parseEvent({ ...shelfEvent, name: "record_save_failed", detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...shelfEvent, name: "record_save_failed", detail: "next:shown", book: "none", source: "none" }), null);
+});
+
 test("Dino takes the title and ending counts about a book, with closed two-part details (Slice 486)", () => {
   for (const detail of ["title:shown", "title:record", "title:stop", "title:record_again", "title:play", "title:play_old", "ending:keep_old", "title:next", "title:skip", "title:done", "title:back", "ending:use_dino", "ending:undo", "ending:recorded"]) {
     assert.notEqual(parseEvent({ ...shelfEvent, name: "record_line", detail }), null, detail);

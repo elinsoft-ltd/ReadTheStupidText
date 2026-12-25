@@ -28,12 +28,18 @@ All in `src/Dino/DinoReader.App/RecordPage.cs`:
 
 ## Work items
 
-- [ ] 1. Next and Finish stay on the line when the save fails, with the message and Try again. The smallest end-to-end fix, with its test (the rule in `DinoReader.Core`, so a test runs it) and a Debug test hook that makes the next save fail.
-- [ ] 2. The swipe back and every way of leaving follow Decisions 1 and 2.
-- [ ] 3. A good later take clears the failed one (Decision 3), with a test that the good clip is the one saved.
-- [ ] 4. The new words in all 22 app languages.
-- [ ] 5. The `record_save_failed` event, its Worker rule, its test, and its lines in `events.md`, the privacy page and `STORE.md`. The Worker rule is live before an app version sends the event.
+- [x] 1. Next and Finish stay on the line when the save fails, with the message and Try again. The smallest end-to-end fix, with its test (the rule in `DinoReader.Core`, so a test runs it) and a Debug test hook that makes the next save fail.
+- [x] 2. The swipe back and every way of leaving follow Decisions 1 and 2.
+- [x] 3. A good later take clears the failed one (Decision 3), with a test that the good clip is the one saved.
+- [x] 4. The new words in all 22 app languages.
+- [x] 5. The `record_save_failed` event, its Worker rule, its test, and its lines in `events.md`, the privacy page and `STORE.md`. The Worker rule is live before an app version sends the event.
 
 ## Verification
 
 `node .github/scripts/test-map.mjs run`; the new flow on the emulator and, through the queue (`tools/dino/ios-queue`), on the iPhone simulator: record, force a failed save, press Next, see the same line with the take, Try again, see it saved.
+
+## Not yet verified
+
+- The App code (`RecordPage.cs`) and the new Maestro flow `.maestro/dino/record-save-fails.yaml` were not built or run: the MAUI head and the device runs are not available in a cloud session.
+- The Worker rule for `record_save_failed` must be deployed before an app version sends the event.
+- The Debug hook is `record-state clips=fail-next-save` (no new command, so `DinoTestCommands.cs` is untouched).

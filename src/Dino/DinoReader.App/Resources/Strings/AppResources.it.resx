@@ -221,6 +221,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Il microfono è spento</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Consenti il microfono a Dino: Kids Books &amp; Stories nelle impostazioni del dispositivo, poi riprova.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>La registrazione non è riuscita. Riprova.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Questa registrazione non è stata salvata.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Questa registrazione non è stata salvata. Riprovare o uscire senza di essa?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Riprova</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Non ora</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Esci senza salvare</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Registra la tua voce</value></data>

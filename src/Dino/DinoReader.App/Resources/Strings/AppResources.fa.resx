@@ -217,6 +217,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>میکروفون خاموش است</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>در تنظیمات دستگاه، میکروفون را برای Dino: Kids Books &amp; Stories فعال کنید و دوباره امتحان کنید.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>ضبط انجام نشد. دوباره امتحان کنید.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>این ضبط ذخیره نشد.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>این ضبط ذخیره نشد. دوباره تلاش کنید یا بدون آن خارج شوید؟</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>دوباره تلاش کنید</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>حالا نه</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>خروج بدون ذخیره</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>ضبط صدای شما</value></data>
