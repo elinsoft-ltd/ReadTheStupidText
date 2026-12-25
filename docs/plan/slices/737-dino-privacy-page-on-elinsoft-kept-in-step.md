@@ -33,7 +33,7 @@
 
 Items 2, 3 and 4: the check `.github/scripts/check-elinsoft-privacy.mjs` with its test, the workflow `privacy-in-step.yml` (after a merge to `main` that changes `site/dino/privacy.html`, and weekly), and the rule in `worker/CLAUDE.md`.
 
-Item 1 is not done: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/18 is open and NOT merged (merging that repo deploys; the owner's main session holds it). Its text is from main at e04fd0543 and needs refreshing once ReadTheStupidText PR #2529 (which edits `site/dino/privacy.html`) has merged. It also names Windows for crash reports in the /dino parents row (`src/data/links.ts`). The note for elinsoft-site PR 17 is posted there; the source page now has no number of languages in that sentence.
+Item 1 is not done: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/18 is open and NOT merged (merging that repo deploys; the owner's main session holds it). Its text was refreshed from main at 494f8f38d (after PRs #2529 and #2375 changed `site/dino/privacy.html`; effective date still 25 December 2026); a later change here needs the same refresh before it merges. It also names Windows for crash reports in the /dino parents row (`src/data/links.ts`). The note for elinsoft-site PR 17 is posted there; the source page now has no number of languages in that sentence.
 
 ## Changed from the plan
 
@@ -53,7 +53,7 @@ Item 1 is not done: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/
 ## Review
 
 - `D:/ReadTheStupidText-worktrees/reviews/737-high.md` (0 important).
-- Item 1, elinsoft-site: `D:/elinsoft-site-worktrees/reviews/737-medium.md` (1 important, fixed) and `D:/elinsoft-site-worktrees/reviews/737-check.md` (0 important).
+- Item 1, elinsoft-site: `D:/elinsoft-site-worktrees/reviews/737-medium.md` (1 important, fixed) and `D:/elinsoft-site-worktrees/reviews/737-check.md` (0 important), and `737-check2.md` for the refresh.
 
 #### Small review findings (not fixed)
 
