@@ -112,7 +112,7 @@
 
 **Privacy files, part D:** no change. `site/dino/privacy.html:107` describes the counts by kind (screens, buttons, settings with a fixed value, a reading start) and names no screen, control or setting; `PRIVACY.md:103,120` and `STORE.md:401,858` list event names, not these screens, controls or settings (`STORE.md:858` still names the retired `voice_changed` and `voice_pack_download` as history).
 
-**Review (part D).** One cloud review, level high, head 16bfc94a9: 0 important findings. Small findings, listed and not fixed:
+**Review (part D).** Cloud review level high, head 16bfc94a9: 0 important findings. CI then found two breaks outside the Touches line, fixed in `worker/events-ui.test.mjs` (old settings list) and `.claude/test-map.json` (the new test class had no lines); a cloud check pass, level medium, head a641be758: 0 findings. Small findings, listed and not fixed:
 
 1. `SonosLinkPage.xaml.cs:72`: the Connect tap is counted before the already-linked / no-code guard, so a press that does nothing still counts.
 2. `PlaylistsTab.cs:312`: the reorder tap is sent before the drop decides whether the card moves, and `_dragging` can stay set after a drag that ended outside any card.
