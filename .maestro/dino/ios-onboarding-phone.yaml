@@ -31,11 +31,19 @@ name: iOS first run steps, language to the voice step (no recording)
 - extendedWaitUntil:
     visible: "Stories in|Hear Dino read|Read Pip’s line"
     timeout: 60000
-# The story languages: the app language is always on, Continue is live with nothing else ticked.
+# The story languages: the app language is always on; Chinese is ticked too, so the listen step has a second, much shorter text to switch to.
 - runFlow:
     when:
       visible: "Stories in"
     commands:
+      - scrollUntilVisible:
+          element:
+            id: StoryLanguageRow-zh
+          direction: DOWN
+          timeout: 30000
+      - tapOn:
+          id: StoryLanguageRow-zh
+          waitToSettleTimeoutMs: 300
       - tapOn:
           id: OnboardingLanguagesContinue
           waitToSettleTimeoutMs: 300
@@ -47,6 +55,17 @@ name: iOS first run steps, language to the voice step (no recording)
     when:
       visible: "Hear Dino read"
     commands:
+      # A person compares the two shots: under the short Chinese words the white panel must be lower than under the English ones, with no blank room left.
+      - runFlow:
+          when:
+            visible:
+              id: OnboardingLanguage-zh
+          commands:
+            - takeScreenshot: ios-onboarding-listen-long
+            - tapOn:
+                id: OnboardingLanguage-zh
+                waitToSettleTimeoutMs: 800
+            - takeScreenshot: ios-onboarding-listen-short
       - tapOn:
           id: OnboardingContinue
           waitToSettleTimeoutMs: 500

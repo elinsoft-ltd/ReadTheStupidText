@@ -44,6 +44,14 @@ internal sealed class SentenceMarkerView : GraphicsView, IDrawable
 		Dispatcher.Dispatch(Invalidate);
 	}
 
+	// The words alone size the cell: the marker asks for no room, and Fill still stretches it over the words and their halo.
+	// An iOS view answers a measure with the size it already has, which held the panel at its tallest after a longer text.
+	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+	{
+		base.MeasureOverride(widthConstraint, heightConstraint); // the platform view is still measured, as WinUI expects before an arrange
+		return Size.Zero;
+	}
+
 	void IDrawable.Draw(ICanvas canvas, RectF dirtyRect)
 	{
 		if (_length <= 0)

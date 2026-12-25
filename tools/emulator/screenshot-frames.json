@@ -55,6 +55,8 @@
   { "shot": "ios-insets-corner-portrait", "flow": "ios-insets-shelf-corner", "label": "iOS corner bottom tabs upright: home bar inset (Slice 561)", "mock": "none (inset check, no design frame)", "frame": "none" },
   { "shot": "ios-insets-first-run-language", "flow": "ios-onboarding-phone", "label": "iOS first-run language page: insets (Slice 561)", "mock": "none (inset check, no design frame)", "frame": "none" },
   { "shot": "ios-insets-first-run-voice-intro", "flow": "ios-onboarding-phone", "label": "iOS first-run voice intro: insets (Slice 561)", "mock": "none (inset check, no design frame)", "frame": "none" },
+  { "shot": "ios-onboarding-listen-long", "flow": "ios-onboarding-phone", "label": "iOS listen step, longer English text", "mock": "2026-12-21-onboarding-redesign i8_O3.dc.html", "frame": "i8_O3" },
+  { "shot": "ios-onboarding-listen-short", "flow": "ios-onboarding-phone", "label": "iOS listen step after switching to the shorter Chinese text: the panel is lower", "mock": "2026-12-21-onboarding-redesign i8_O3.dc.html", "frame": "i8_O3" },
   { "shot": "ios-landscape-record-intro", "flow": "ios-landscape-record", "label": "iOS Record intro held sideways (Slice 561)", "mock": "none (sideways check, no design frame)", "frame": "none" },
   { "shot": "ios-landscape-record-page", "flow": "ios-landscape-record", "label": "iOS Record page held sideways (Slice 561)", "mock": "none (sideways check, no design frame)", "frame": "none" },
   { "shot": "ios-landscape-gate", "flow": "ios-landscape-gate", "label": "iOS grown-ups' gate held sideways (Slice 561)", "mock": "none (sideways check, no design frame)", "frame": "none" },
