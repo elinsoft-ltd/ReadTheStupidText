@@ -81,6 +81,12 @@ const DINO_VERSION_CONFIG = 'GitVersion.dino.yml';
 export const STORE_TAG_PREFIX = 'rtst-store-v';
 /** Slice 317 item 5: Dino Reader's twin, pushed by release-dino.yml's `store-submit-dino-mark` job after a successful Microsoft Store submission. Not a `dino-v` tag. */
 export const DINO_STORE_TAG_PREFIX = 'dino-store-v';
+/**
+ * Slice 733 part A: the iPhone marker, pushed by release-dino.yml's `release-publish-dino` job after it publishes a release that carries its own
+ * `DinoReader-<v>.ipa`. `dinoios` is also measured from the newest one, so a release published without the iPhone build (no Mac came) leaves its iPhone changes due.
+ * Not a `dino-v` tag. No marker yet: the flag follows the release diff.
+ */
+export const DINO_IOS_TAG_PREFIX = 'dino-ios-v';
 
 /**
  * Each product's tag prefix (also its GitVersion tag-prefix) and the targets its release carries.
@@ -91,7 +97,8 @@ export const PRODUCTS = {
     rtst: { prefix: 'rtst-v', targets: ['windows', 'windowsstore', 'android', 'ios'], store: { prefix: STORE_TAG_PREFIX, flag: 'windowsstore', buildFlag: 'windows' } },
     // Slice 317 item 5 (design changed after review check 1, two strikes): the same build/submit split as RTST. `dinowinstore` (not a release-diff target: shipTargetsPerProduct adds it) is the submit flag, `dinowin` the
     // build flag; `measure` names the shipTargets flag whose release-diff value `dinowinstore` starts from. A pending submission turns the build on, and the marker tag the successful submit pushes ends it.
-    dino: { prefix: 'dino-v', targets: ['dinoreader', 'dinoapp', 'dinoios', 'dinowin', 'dinostore'], store: { prefix: DINO_STORE_TAG_PREFIX, flag: 'dinowinstore', buildFlag: 'dinowin', measure: 'dinowin', configuredEnv: 'DINOREADER_STORE_APP_ID' } },
+    dino: { prefix: 'dino-v', targets: ['dinoreader', 'dinoapp', 'dinoios', 'dinowin', 'dinostore'], store: { prefix: DINO_STORE_TAG_PREFIX, flag: 'dinowinstore', buildFlag: 'dinowin', measure: 'dinowin', configuredEnv: 'DINOREADER_STORE_APP_ID' },
+            ios: { prefix: DINO_IOS_TAG_PREFIX, flag: 'dinoios' } },
 };
 
 /** Targets that publish content and never cut a release, so a major-bump token on their files must not rebuild the product (Slice 158). */
@@ -475,6 +482,7 @@ export function shipTargetsPerProduct({ plans, forceAll = false }) {
         product.targets.forEach((target) => { merged[target] = all[target]; });
         if (product.store?.measure) merged[product.store.flag] = all[product.store.measure];   // a submit flag that is not a release-diff target starts from the build flag's diff value
         if (product.store && plans[name].storeChangedFiles) applySinceLastStore(merged, plans[name], forceAll, product.store);
+        if (product.ios && plans[name].iosChangedFiles) merged[product.ios.flag] = merged[product.ios.flag] || shipTargets({ ...plans[name], changedFiles: plans[name].iosChangedFiles, forceAll })[product.ios.flag];
     }
     return merged;
 }
@@ -505,13 +513,24 @@ function storeChangesFor(name, cwd) {
     return files;
 }
 
+/** Slice 733 part A: the files changed since the newest iPhone marker tag, or undefined (no marker, or the diff failed: `dinoios` then follows the release diff). */
+function iosChangesFor(name, cwd) {
+    if (!PRODUCTS[name].ios) return undefined;
+    const marker = previousReleaseTag(PRODUCTS[name].ios.prefix, cwd);
+    if (!marker) { console.log(`ship-targets (${name}): no ${PRODUCTS[name].ios.prefix}* tag yet, the iPhone flag follows the release diff.`); return undefined; }
+    const files = changedFilesSince(marker, cwd);
+    if (files === null) { console.log(`ship-targets (${name}): cannot diff against ${marker}, the iPhone flag follows the release diff.`); return undefined; }
+    console.log(`ship-targets (${name}): iPhone changes since ${marker}`);
+    return files;
+}
+
 export function planFor(name, versionEnv, cwd) {
     const { prefix } = PRODUCTS[name];
     const targets = PRODUCTS[name].targets.filter((target) => !CONTENT_ONLY_TARGETS.includes(target));
     const base = previousReleaseTag(prefix, cwd);
     console.log(base ? `ship-targets (${name}): changes since ${base}` : `ship-targets (${name}): no earlier ${prefix}* tag, building everything.`);
     const bump = productBump({ baseTag: base, version: process.env[versionEnv], prefix, commits: commitsSince(base, cwd), targets });
-    return { changedFiles: changedFilesSince(base, cwd), bump, storeChangedFiles: storeChangesFor(name, cwd) };
+    return { changedFiles: changedFilesSince(base, cwd), bump, storeChangedFiles: storeChangesFor(name, cwd), iosChangedFiles: iosChangesFor(name, cwd) };
 }
 
 /**

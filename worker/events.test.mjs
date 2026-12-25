@@ -355,6 +355,23 @@ test("Dino takes the notify_ask count about no book, with a closed where:answer 
   assert.equal(parseEvent({ ...noBook, detail: "unlock:not_now", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the title and ending counts about a book, with closed two-part details (Slice 486)", () => {
+  for (const detail of ["title:shown", "title:record", "title:stop", "title:record_again", "title:play", "title:play_old", "ending:keep_old", "title:next", "title:skip", "title:done", "title:back", "ending:use_dino", "ending:undo", "ending:recorded"]) {
+    assert.notEqual(parseEvent({ ...shelfEvent, name: "record_line", detail }), null, detail);
+  }
+  for (const detail of ["", "title", "title:tap", "now_story:shown", "page:skip", "title:skip:x", "skip:title"]) {
+    assert.equal(parseEvent({ ...shelfEvent, name: "record_line", detail }), null, detail);
+  }
+  for (const detail of ["title:family", "title:narrator", "ending:family", "ending:narrator", "now_story:narrator"]) {
+    assert.notEqual(parseEvent({ ...shelfEvent, name: "spoken_line", detail }), null, detail);
+  }
+  for (const detail of ["", "title", "title:device", "family:title", "title:family:x"]) {
+    assert.equal(parseEvent({ ...shelfEvent, name: "spoken_line", detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...shelfEvent, name: "record_line", detail: "title:skip", book: "none", source: "none" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "spoken_line", detail: "title:family", book: "none", source: "none" }), null);
+});
+
 test("Dino takes the story-language counts with closed details (Slice 173)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "fa" };
   assert.notEqual(parseEvent({ ...noBook, name: "story_languages_set", detail: "2:settings" }), null);

@@ -13,7 +13,7 @@ public sealed partial class ReadingSession
 
 	/// <summary>A parent's clip that plays: its key, the story's sentence numbers it covers (first and last) and its length in seconds.</summary>
 	private readonly record struct ClipSpan(StoryClipKey Key, int First, int Last, int Seconds);
-	private (int ReadId, int Sentence)? _continueRead; // a read cut short before a recorded page: where the read goes on once it ends
+	private (int ReadId, int Sentence, bool OpeningSaid)? _continueRead; // a read cut short before a recorded page: where the read goes on once it ends (Slice 486: or the title said on its own before a recorded page 1)
 
 	// Slice 351 B: a fallback that happens while a book is read carries that book and the reading language (shelf id or own), so a query can tie a silent read to a book; with no open book it is the old no-book count.
 	// A step's fallback names the book and language its read started for (read); one with no read uses the open book and the screen's language.
@@ -168,6 +168,11 @@ public sealed partial class ReadingSession
 		int next = clipLast + 1;
 		if (next >= _sentences.Count)
 		{
+			if (TrySayEnding(id))
+			{
+				return; // Slice 486: the ending line is said, and its end finishes the read (EndRead)
+			}
+
 			_activeReadId = 0;
 			_voiceCount.ClearIfRead(id);
 			Finished = true;
@@ -202,7 +207,7 @@ public sealed partial class ReadingSession
 			return; // paused by the user: the page reads from the book's clips when they resume playing, not on its own
 		}
 
-		_ = ContinueAtAsync(clipFirst);
+		_ = ContinueAtAsync(clipFirst, openingSaid: true); // Slice 486: the title was said before the recording began
 	}
 
 	[Conditional("DEBUG")] // which clip played or was missing, so a device check can tell a recording from the book's own audio (Slice 279)
@@ -227,7 +232,7 @@ public sealed partial class ReadingSession
 		}
 
 		int boundary = _sentences[next.First].Start;
-		_continueRead = (id, next.First);
+		_continueRead = (id, next.First, OpeningSaid: true);
 		return segments.Where(s => s.SourceEnd <= boundary).ToList(); // a segment running over the break is left to the recording, so its words are not heard twice
 	}
 }

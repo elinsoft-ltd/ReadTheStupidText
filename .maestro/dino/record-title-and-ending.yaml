@@ -1,0 +1,254 @@
+# Slice 486 (mock RecordTitle RC2 and RecordEnding RC3): the family records the book's name before the first line and the ending line after the last one, and the reader plays both in the family's own voice.
+# Three Little Pigs from the offline test store, English. Only Pip is ticked, so the book itself is three lines; they are skipped here. The title step has Skip, Record and Done; the ending step has no Done, and its Next reads Finish.
+# Once recorded, both steps show the big button as "Record again" beside Next, with no Play and no small Re-record (mock RC3).
+# record-state then lists two clips, rec-en-title and rec-en-ending. The book is read from page 1 (the title is said first) and once more from page 16 (the ending is said after the last page). No audio pack is installed,
+# so every page is shown for a beat and the narrator has no clip of either line: whatever says them is the family.
+# The microphone permission is granted at launch. The emulator's microphone gives silence or noise, which is enough for a file with a length.
+# To see it fail against the old behaviour: before this slice the first step was "Line 1 of 3", so "Say the book's name:" never shows, and no "line=Title" is ever logged without an audio pack.
+# expect-log: HOOK test-store ok offline
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+# expect-log: [Record] saved
+# expect-log: HOOK record-state ok clips=2 files=2
+# expect-log: [Reading] line=Title voice=family
+# expect-log: [Reading] line=Ending voice=family
+appId: uk.sirous.dinoreader.dbg
+name: Record the book's name and its ending line and hear both in a read
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, side languages, installed audio packs, own books, recordings); fine here: skip-first-run puts the test books back and no audio pack may be installed, so the narrator cannot say either line.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: TileMore
+    text: ".*Three Little Pigs.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: BookSheetRemove
+    timeout: 10000
+- tapOn:
+    text: "Record your voice"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordIntroStart
+    timeout: 20000
+# Only Pip is ticked: three lines in the whole book.
+- tapOn:
+    text: "Storyteller"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Pop"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Pim"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Wolf"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: RecordIntroStart
+    waitToSettleTimeoutMs: 300
+# The title step (RC2): not recorded shows Skip and Record, and Done in the header.
+- extendedWaitUntil:
+    visible: "Say the book's name:"
+    timeout: 20000
+- assertVisible: ".*before page 1.*"
+- assertVisible:
+    id: RecordPageWords
+    text: ".*Three Little Pigs.*"
+- assertVisible:
+    id: RecordSkip
+- assertVisible:
+    id: RecordDone
+- assertNotVisible:
+    id: RecordNext
+- takeScreenshot: shot-486-title-step
+- tapOn:
+    id: RecordButton
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordStopButton
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: RecordNeverShown
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: RecordStopButton
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Recorded · .*"
+    timeout: 20000
+- assertNotVisible:
+    id: RecordSkip
+- assertVisible: "Record again"
+- assertNotVisible:
+    id: RecordPlay
+- assertNotVisible:
+    id: RecordRedo
+- tapOn:
+    id: RecordNext
+    waitToSettleTimeoutMs: 300
+# The three lines of the book are skipped; the title is not counted among them.
+- extendedWaitUntil:
+    visible: ".*Line 1 of 3.*"
+    timeout: 15000
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Line 2 of 3.*"
+    timeout: 15000
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Line 3 of 3.*"
+    timeout: 15000
+- tapOn:
+    id: RecordSkip
+    waitToSettleTimeoutMs: 300
+# The ending step (RC3): no Done in the header, before and after the take.
+- extendedWaitUntil:
+    visible: "Say the ending:"
+    timeout: 15000
+- assertVisible: ".*after the last page.*"
+- assertVisible:
+    id: RecordPageWords
+    text: ".*Three Little Pigs.*"
+- assertVisible:
+    id: RecordSkip
+- assertNotVisible:
+    id: RecordDone
+- tapOn:
+    id: RecordButton
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordStopButton
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: RecordNeverShown
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: RecordStopButton
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Recorded · .*"
+    timeout: 20000
+- assertVisible: "Finish"
+- assertVisible: "Record again"
+- assertNotVisible:
+    id: RecordPlay
+- assertNotVisible:
+    id: RecordRedo
+- assertNotVisible:
+    id: RecordDone
+- assertNotVisible:
+    id: RecordSkip
+- takeScreenshot: shot-486-ending-step
+- tapOn:
+    id: RecordNext
+    waitToSettleTimeoutMs: 300
+# Finish goes back to the intro, then the shelf. With a title or ending clip saved the intro offers "Listen and change" and the rest, not "Start recording".
+- extendedWaitUntil:
+    visible:
+      id: RecordIntroRest
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible:
+      id: BookSheetClose
+    timeout: 20000
+- tapOn:
+    id: BookSheetClose
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 20000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: record-state
+      id: three-little-pigs
+      clips: "2"
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 20000
+# Read from page 1: the family's title is said first.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+# Nothing with this id ever shows: the wait only gives the read time to say the title.
+- extendedWaitUntil:
+    visible:
+      id: RecordNeverShown
+    timeout: 8000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 20000
+# Read from page 16, near the end: the pages are shown for a beat each, then the family's ending is said.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "16"
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: RecordNeverShown
+    timeout: 40000
+    optional: true
+- assertVisible:
+    id: ReadingSurface

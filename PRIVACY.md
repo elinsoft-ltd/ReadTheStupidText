@@ -134,7 +134,7 @@ one person. (the counts of Dino: Kids Books & Stories also carry a random sessio
 app starts and never reused for a later start. It lives in memory, and is also written only inside counts
 still waiting in the app's local send queue, and is gone once those counts are sent. It cannot tell two sessions of one person
 apart. Read The Stupid Text sends none. Dino: Kids Books & Stories also counts when a book was listened to for 30 seconds or more, and
-how many seconds of audio were played in a reading, as one whole number when it is paused or stopped: no time of day, no title.) Only a share of launches may count at all, as set by the project.
+how many seconds of audio were played in a reading, as one whole number when it is paused or stopped: no time of day, no title. It also counts that the steps for recording a book's name and its ending line were shown, which button was pressed there and whether they were recorded or skipped, never the recording itself, and whether a reading said that line in the family's own voice or the narrator's.) Only a share of launches may count at all, as set by the project.
 
 Each batch of counts also says a few coarse things about the device, as fixed lists and ranges: the form
 factor (phone, tablet, desktop or other), the operating system's major version, the processor type (arm64, x64,

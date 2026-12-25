@@ -143,8 +143,9 @@ public class TitleEndingPiecesTests
     {
         string voicing = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "StoryVoicing.cs"));
 
-        Assert.Contains("fromPosition == 0 ? premade.SpokenSegment(opening) : null", voicing);
-        Assert.Contains("SpokenTitleAndEnding.Surround(voiced, fromPosition == 0, title, premade.SpokenSegment(SpokenLine.Ending))", voicing);
+        Assert.Contains("bool opens = fromPosition == 0 && !why.OpeningSaid;", voicing); // Slice 486: nor when the title was already said on its own before a recorded page 1
+        Assert.Contains("opens ? SpokenTitleAndEnding.Choose(why.OpeningLine, why.FamilyTitle, premade?.SpokenSegment(why.OpeningLine)) : null", voicing);
+        Assert.Contains("SpokenTitleAndEnding.Surround(voiced, opens, title, SpokenTitleAndEnding.Choose(SpokenLine.Ending, why.FamilyEnding, premade?.SpokenSegment(SpokenLine.Ending)))", voicing);
         Assert.Equal(2, voicing.Split("&& !SpokenTitleAndEnding.IsSpokenLine(s)").Length - 1); // SpeaksAnyPiece and ReportVoiceUsed
     }
 

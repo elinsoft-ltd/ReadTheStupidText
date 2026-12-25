@@ -34,7 +34,8 @@ public static class StoryRecordings
     public const string TakePrefix = "take";
 
     // rec-[<lang>-]<page>[-<first>-<last>][-<8 hex>].m4a: the language part (Slice 286) is a short lower-case code and is never a number, so the older names still match.
-    private static readonly Regex FileNamePattern = new(@"^rec-([a-z]{2,3}-)?[1-9][0-9]{0,3}(-p?[1-9][0-9]{0,3}-[1-9][0-9]{0,3})?(-[0-9a-f]{8})?\.m4a$", RegexOptions.CultureInvariant); // Slice 395: a p before the range names parts
+    // Slice 486: rec-<lang>-title[-<8 hex>].m4a and rec-<lang>-ending[-<8 hex>].m4a are the lines around the book.
+    private static readonly Regex FileNamePattern = new(@"^rec-(([a-z]{2,3}-)?[1-9][0-9]{0,3}(-p?[1-9][0-9]{0,3}-[1-9][0-9]{0,3})?|[a-z]{2,3}-(title|ending))(-[0-9a-f]{8})?\.m4a$", RegexOptions.CultureInvariant); // Slice 395: a p before the range names parts
     private static readonly Regex TakeNamePattern = new(@"^take-[0-9a-f]{32}\.m4a$", RegexOptions.CultureInvariant);
 
     /// <summary>The file name of page <paramref name="page"/>'s whole-page recording (0-based index, the number in the name is 1-based).</summary>
@@ -43,10 +44,17 @@ public static class StoryRecordings
     /// <summary>The file name of a clip (Slice 279): <c>rec-&lt;lang&gt;-&lt;page&gt;.m4a</c> for a whole-page one, else <c>rec-&lt;lang&gt;-&lt;page&gt;-&lt;first&gt;-&lt;last&gt;.m4a</c> (Slice 286: the language leads;
     /// a key with no language keeps the older <c>rec-&lt;page&gt;.m4a</c> and <c>rec-&lt;page&gt;-&lt;first&gt;-&lt;last&gt;.m4a</c>), every number counted from 1. Two languages never share a name.</summary>
     public static string FileNameOf(StoryClipKey key) =>
+        key.Line is { } line ? $"{FilePrefix}-{LanguagePart(key)}{LineName(line)}{FileExtension}" :
         key.IsWholePage ? $"{FilePrefix}-{LanguagePart(key)}{key.Page + 1}{FileExtension}" : $"{FilePrefix}-{LanguagePart(key)}{key.Page + 1}-{(key.IsPart ? PartMark : string.Empty)}{key.First + 1}-{key.Last + 1}{FileExtension}";
 
     // Slice 395: the letter before a part clip's range in its file name (rec-en-3-p2-4.m4a: parts 2 to 4 of page 3).
     private const string PartMark = "p";
+
+    // Slice 486: the word a line's file name carries in place of a page number.
+    private const string TitleName = "title";
+    private const string EndingName = "ending";
+
+    private static string LineName(SpokenLine line) => line == SpokenLine.Ending ? EndingName : TitleName;
 
     /// <summary>The file a clip lives in when its story stores no name for it: a piece's usual name, but a whole-page clip's pre-Slice-286 name (<c>rec-&lt;page&gt;.m4a</c>), the file the older books
     /// recorded into. A whole-page clip made since always stores its own fresh name.</summary>
@@ -128,7 +136,7 @@ public static class StoryRecordings
 
     private static IEnumerable<StoryClipKey> SentenceClipsTouching(Story story, StoryClipKey key, SentenceCover? cover) =>
         key.IsPart && cover is { IsValid: true } c
-            ? Clips(story).Select(x => x.Key).Where(k => !k.IsPart && k.Page == key.Page && k.Language == key.Language && c.Touches(k))
+            ? Clips(story).Select(x => x.Key).Where(k => k.IsSentences && k.Page == key.Page && k.Language == key.Language && c.Touches(k))
             : [];
 
     /// <summary>Slice 443 (review pass 2): the sentence clips that touch the stored <paramref name="cover"/> of a part take under <paramref name="key"/> but reach past it, so they are kept and still play over the take's words.
@@ -184,8 +192,11 @@ public static class StoryRecordings
         IEnumerable<KeyValuePair<StoryClipKey, PageRecording>> whole = RecordedPages(story)
             .Select(p => new KeyValuePair<StoryClipKey, PageRecording>(StoryClipKey.OfPage(p, ClipLanguageOf(story.Recordings![p])), story.Recordings![p]));
         IEnumerable<KeyValuePair<StoryClipKey, PageRecording>> pieces = (story.PieceRecordings ?? NoPieces).Where(e => e.Key.IsValid && e.Key.Page < story.Pages.Count);
-        return whole.Concat(pieces).OrderBy(c => c.Key.Page).ThenBy(c => c.Key.First).ThenBy(c => c.Key.Language, StringComparer.Ordinal).ThenBy(c => !c.Key.IsWholePage).ThenBy(c => c.Key.IsPart).ThenBy(c => c.Key.Last); // a stable total order (a whole-page clip first, then a sentence clip before a part clip, then the shorter run), so which of two overlapping clips plays never depends on dictionary order
+        return whole.Concat(pieces).OrderBy(c => LineOrder(c.Key.Line)).ThenBy(c => c.Key.Page).ThenBy(c => c.Key.First).ThenBy(c => c.Key.Language, StringComparer.Ordinal).ThenBy(c => !c.Key.IsWholePage).ThenBy(c => c.Key.IsPart).ThenBy(c => c.Key.Last); // a stable total order (a whole-page clip first, then a sentence clip before a part clip, then the shorter run), so which of two overlapping clips plays never depends on dictionary order
     }
+
+    // Slice 486: the title comes before every page's clip and the ending after them all.
+    private static int LineOrder(SpokenLine? line) => line switch { null => 1, SpokenLine.Ending => 2, _ => 0 };
 
     // A recording that waits for its language (StoryJson.PendingLanguage, empty) stays empty; every other one is its resolved code.
     private static string ClipLanguageOf(PageRecording recording) =>
@@ -256,12 +267,20 @@ public static class StoryRecordings
 
     /// <summary>The clip in <paramref name="language"/> of page <paramref name="page"/> that covers sentence <paramref name="sentence"/> (counted on the page), or null.</summary>
     public static StoryClipKey? ClipCovering(Story story, int page, int sentence, string language) =>
-        Clips(story, language).Select(c => c.Key).Where(k => !k.IsPart && k.Page == page && k.First <= sentence && sentence <= k.Last).Select(k => (StoryClipKey?)k).FirstOrDefault();
+        Clips(story, language).Select(c => c.Key).Where(k => k.IsSentences && k.Page == page && k.First <= sentence && sentence <= k.Last).Select(k => (StoryClipKey?)k).FirstOrDefault();
 
     /// <summary>Whether the reader plays the clip <paramref name="key"/> while reading in <paramref name="readingLanguage"/>: the book's "Read with my voice" is on, the clip exists, and it was made in that language (Slice 286).
     /// Slice 395: this is the sentence-clip rule only (a clip that plays in place of whole sentences); a part clip plays in place of its own words through <see cref="PlayingParts"/> (Slice 443).</summary>
     public static bool PlaysClip(Story story, StoryClipKey key, string readingLanguage) =>
-        !key.IsPart && story.UseRecordings && ClipOf(story, key) is not null && key.Language == UiLanguage.Resolve(readingLanguage);
+        key.IsSentences && story.UseRecordings && ClipOf(story, key) is not null && key.Language == UiLanguage.Resolve(readingLanguage);
+
+    /// <summary>Slice 486: the family's own clip of <paramref name="line"/> when the reader plays it while reading in <paramref name="readingLanguage"/> ("Read with my voice" is on and the clip was made in that language), else null:
+    /// the narrator's clip is used then, and with neither the book reads without the line. The playlist's "Now, the story of …" has no family clip.</summary>
+    public static StoryClipKey? PlayingLine(Story story, SpokenLine line, string readingLanguage)
+    {
+        StoryClipKey key = StoryClipKey.OfLine(line, readingLanguage);
+        return story.UseRecordings && ClipOf(story, key) is not null ? key : null;
+    }
 
     /// <summary>Every clip the reader plays while reading in <paramref name="readingLanguage"/>, in page order.</summary>
     public static IReadOnlyList<StoryClipKey> PlayingClips(Story story, string readingLanguage) =>
@@ -295,8 +314,11 @@ public static class StoryRecordings
     /// <summary>How many clips the book holds in <paramref name="language"/> (Slice 286).</summary>
     public static int Count(Story story, string language) => Counted(Clips(story, language)).Count();
 
+    /// <summary>As <see cref="Count(Story, string)"/> without the family's title and ending (Slice 486): the clips of the book's own pages, what "n of m" counts and the usage count's bucket are made of.</summary>
+    public static int CountOfPages(Story story, string language) => Counted(Clips(story, language)).Count(c => c.Key.Line is null);
+
     /// <summary>The number of distinct pages that have a clip in <paramref name="language"/> (the Record intro's "8 of 12 pages").</summary>
-    public static int PagesRecorded(Story story, string language) => Counted(Clips(story, language)).Select(c => c.Key.Page).Distinct().Count();
+    public static int PagesRecorded(Story story, string language) => Counted(Clips(story, language)).Where(c => c.Key.Line is null).Select(c => c.Key.Page).Distinct().Count();
 
     // Slice 395: while the switch is off a part clip is carried and saved untouched but no card, count, tile mark or "Read with my voice" toggle sees it (it never plays).
     private static IEnumerable<KeyValuePair<StoryClipKey, PageRecording>> Counted(IEnumerable<KeyValuePair<StoryClipKey, PageRecording>> clips) =>
@@ -408,11 +430,17 @@ public static class StoryRecordings
     {
         var phoneParts = new Lazy<IReadOnlyList<RecordPart>>(() => RecordSplitBook.PartListOf(phone));
         return Clips(backed).Select(c => c.Key)
-            .Where(k => k.Page < phone.Pages.Count && string.Equals(phone.Pages[k.Page].Text, backed.Pages[k.Page].Text, StringComparison.Ordinal)
+            .Where(k => SaysTheSame(phone, backed, k)
                 && (!k.IsPart || RecordSplitBook.PartFits(phoneParts.Value, k)) // a part clip lands only on a page of the phone that has all the parts it names, or it would never play and could replace a phone clip it overlaps
                 && hasAudio(FileOf(backed, k)) && Overlapping(phone, k).Count == 0 && !ClashesWithOtherLanguage(phone, backed, k))
             .ToList();
     }
+
+    // The words the clip says are still the phone's: its page's text, or (Slice 486) the book's title for the title and the ending line, which both say it.
+    private static bool SaysTheSame(Story phone, Story backed, StoryClipKey key) =>
+        key.Line is not null
+            ? string.Equals(phone.Title, backed.Title, StringComparison.Ordinal)
+            : key.Page < phone.Pages.Count && string.Equals(phone.Pages[key.Page].Text, backed.Pages[key.Page].Text, StringComparison.Ordinal);
 
     // Slice 286: a backup clip never lands on the file, or the whole-page slot, of a phone clip in another language (a migrated clip keeps its pre-language file name, so two
     // languages can name one file; placing the backup's audio there would destroy the phone's take).

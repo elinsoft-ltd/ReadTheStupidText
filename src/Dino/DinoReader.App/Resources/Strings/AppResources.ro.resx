@@ -15,7 +15,7 @@
   <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>Se așteaptă internetul…</value></data>
   <data name="ShelfAudio_Preparing" xml:space="preserve"><value>Se pregătește…</value></data>
   <data name="ShelfAudio_Failed" xml:space="preserve"><value>O parte din sunetul în {0} nu a putut fi descărcată încă. Dino va încerca din nou mai târziu.</value></data>
-  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>undefined</value></data>
+  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>Această carte nu are încă sunet în această limbă.</value></data>
   <data name="Reading_NoSound" xml:space="preserve"><value>Această parte nu are sunet</value></data>
   <data name="Reading_GettingSound" xml:space="preserve"><value>Se descarcă sunetul în {0} pentru cărțile tale</value></data>
   <data name="StoryLanguages_Retry" xml:space="preserve"><value>Reîncearcă</value></data>
