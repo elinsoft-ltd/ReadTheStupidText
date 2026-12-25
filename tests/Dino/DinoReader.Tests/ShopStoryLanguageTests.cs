@@ -46,6 +46,20 @@ public class ShopStoryLanguageTests
         Assert.False(ShopStoryLanguage.AlignsEnd(""));
     }
 
+    // Android and iOS put an End-aligned label's text on the LEFT when the label is right to left, so a story-language text takes its direction from its own text and keeps Start.
+    [Theory]
+    [InlineData("Store/StoreCardView.cs", "_title.FlowDirection = UiFlow.ForText(row.Title);", "_title.HorizontalTextAlignment")]
+    [InlineData("Store/StorePage.BookPage.cs", "BookTitle.FlowDirection = UiFlow.ForText(row.Title);", "BookTitle.HorizontalTextAlignment")]
+    [InlineData("Store/StorePage.BookPage.cs", "BookBlurb.FlowDirection = UiFlow.ForText(BookBlurb.Text);", "BookBlurb.HorizontalTextAlignment")]
+    [InlineData("GalleryPage.xaml", "FlowDirection=\"{Binding Title, Converter={x:Static local:TextFlowConverter.Instance}}\"", "{Binding TitleAlignment}")]
+    public void A_story_language_text_takes_its_direction_from_its_own_text_and_keeps_start_alignment(string file, string direction, string alignment)
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
+
+        Assert.Contains(direction, source);
+        Assert.DoesNotContain(alignment, source);
+    }
+
     [Fact]
     public void The_usage_event_counts_a_story_language_once_and_never_the_app_language()
     {

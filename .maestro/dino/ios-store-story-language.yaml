@@ -99,7 +99,6 @@ name: iOS store shows books in the story language
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*[\u0600-\u06FF]+.*"
-- takeScreenshot: store-story-language-all-books
 - extendedWaitUntil:
     visible:
       text: ".*[\u0600-\u06FF]+.*"
@@ -111,6 +110,13 @@ name: iOS store shows books in the story language
 - tapOn:
     id: StoreBookBack
     waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: ".*[\u0600-\u06FF]+.*"
+      childOf:
+        id: StoreAllBooksPage
+    timeout: 30000
+- takeScreenshot: store-story-language-all-books
 - tapOn:
     id: AllBooksBack
     waitToSettleTimeoutMs: 300

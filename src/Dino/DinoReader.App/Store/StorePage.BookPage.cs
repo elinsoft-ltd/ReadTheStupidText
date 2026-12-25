@@ -14,6 +14,8 @@ public partial class StorePage
 {
 	private static readonly TimeSpan PictureLoadingDelay = TimeSpan.FromMilliseconds(500); // a picture that arrives within 500 ms shows no spinner (the shared loading rule)
 	private const int InsideCount = 3; // owner decision 9: the book's own first 3 page pictures
+	private const double BlurbLineHeight = 1.5; // the XAML's own value
+	private const double RightToLeftBlurbLineHeight = 1.8; // board 5: Vazirmatn needs the taller line
 	private double RowCardWidth => _sizes.BookRowCard; // Slice 648 F2: 118 on the phone, 140 on the iPad boards (StoreLayout)
 	private double InsideTileWidth => _sizes.InsideTileWidth;
 	private double InsideTileHeight => _sizes.InsideTileHeight;
@@ -152,16 +154,25 @@ public partial class StorePage
 		StoreItem item = row.Item;
 		BookTitle.Text = row.Title;
 		BookTitle.FontFamily = row.TitleFont;
-		BookTitle.HorizontalTextAlignment = row.TitleAlignsEnd ? TextAlignment.End : TextAlignment.Start; // Slice 698 A3
+		BookTitle.FlowDirection = UiFlow.ForText(row.Title); // Slice 698 A3: a right-to-left title sits at the right edge (its own Start)
 		DinoFonts.ApplyBold(BookTitle); // the family write above drops the SemiBold face an earlier walk gave, so the bold rule runs again here (board: 600)
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
 		BookLanguages.Text = BookPageText.Languages(item);
 		BookLanguages.IsVisible = BookLanguages.Text.Length > 0;
-		string? blurb = item.BlurbIn(StoryLanguages.ShopContentLanguage()); // the story language (Slice 698 A2), English when the book has none in it; a book with no blurb shows none
+		FillBookBlurb(item);
+	}
+
+	// The story language (Slice 698 A2), English when the book has none in it; a book with no blurb shows none. Its direction, font and line height follow its own text (A3).
+	private void FillBookBlurb(StoreItem item)
+	{
+		string? blurb = item.BlurbIn(StoryLanguages.ShopContentLanguage());
 		BookBlurb.Text = blurb ?? string.Empty;
 		BookBlurb.IsVisible = blurb is not null;
+		BookBlurb.FlowDirection = UiFlow.ForText(BookBlurb.Text);
+		BookBlurb.FontFamily = DinoFonts.ForText(BookBlurb.Text, DinoFonts.Ui);
+		BookBlurb.LineHeight = BookBlurb.FlowDirection == FlowDirection.RightToLeft ? RightToLeftBlurbLineHeight : BlurbLineHeight;
 	}
 
 	/// <summary>The input of the pure plan: the card plan for the book now, the row's live state, the member and price facts. The price state is the one seam for Slice 647's page-wide price notice.</summary>

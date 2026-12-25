@@ -61,11 +61,8 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string RtlCoverFont => DinoFonts.Persian;
 
 	/// <summary>The font of the title under the cover (Slice 323): Vazirmatn for a Farsi or Arabic title, as on the reading page, else the UI font of the screens. It follows the title's own direction, not the app language.
-	/// The label's direction follows its own text through <c>TextFlowHandlers</c>.</summary>
+	/// The label's direction follows its own text through <c>TextFlowConverter</c>, so a right-to-left title sits at the right edge of its tile (Slice 698 A3).</summary>
 	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
-
-	/// <summary>Slice 698 A3: a right-to-left title sits at the right edge of its tile; the tile keeps its layout.</summary>
-	public TextAlignment TitleAlignment => ShopStoryLanguage.AlignsEnd(Title) ? TextAlignment.End : TextAlignment.Start;
 
 	/// <summary>The font of a left-to-right generated cover's title: Andika Bold, or the bundled Noto for Korean and Hindi (Slice 664 D1, G1).</summary>
 	public string CoverFont => DinoFonts.ForText(Title, DinoFonts.ReadingBold);
@@ -94,7 +91,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string ShownKey => string.Join('|',
 		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont, CoverFont, CoverWeight,
-		MoreHint, HasYourVoice, YourVoiceLabel, TitleAlignment);
+		MoreHint, HasYourVoice, YourVoiceLabel);
 
 	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).
 	/// The shelf compares this key apart and, when only it differs, calls <see cref="NotifyCornerChanged"/> on the tile on show: <see cref="ShowMore"/> reads the live <see cref="Mode"/>, so one property change redraws the "..." dot.</summary>
