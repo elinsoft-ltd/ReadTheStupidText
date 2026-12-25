@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (new 2026-12-25, seen during the device check of [Slice 731](731-dino-swipe-on-caption-card-turns-page.md); no outside waits).*
+*In progress (wave 2026-12-25), draft PR.*
 
 **Untried:** none
 
