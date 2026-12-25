@@ -1,0 +1,39 @@
+# PROBE for Slice 734 B1. Never merge. Shows how the jobs API reports a job that ran, was skipped or was cancelled.
+name: probe-734b
+on:
+  pull_request:
+    branches: [main]
+    paths: ['probe-734b/**', '.github/workflows/probe-734b.yml']
+permissions:
+  contents: read
+concurrency:
+  group: probe-734b-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.read.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: echo "mode=$(cat probe-734b/mode)" >> "$GITHUB_OUTPUT"
+      - name: Can a contents-read token list runs and jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/probe-734b.yml/runs?event=pull_request&branch=$GITHUB_HEAD_REF&per_page=20" --jq '.workflow_runs[] | {id, run_number, head_sha, status, conclusion, prs: [.pull_requests[].number]}'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest" --jq '.jobs[] | {name, status, conclusion}'
+  build:
+    needs: mode
+    if: needs.mode.outputs.mode != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        leg: [a, b]
+    steps:
+      - name: Work
+        run: |
+          if [ "${{ needs.mode.outputs.mode }}" = sleep ]; then sleep 400; else echo built; fi
