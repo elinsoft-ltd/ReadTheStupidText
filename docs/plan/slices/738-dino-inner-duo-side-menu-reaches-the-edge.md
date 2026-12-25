@@ -42,3 +42,10 @@ Likely, not shown: the system reports no left safe area on the inner screen, so 
 ## Verification
 
 In the raw inner shots 5 and 6 the pixel at x = 0 has the menu's or bar's own colour beside the menu and bar, not the page cream. No content is under the clock column. The Dino tests pass.
+
+## Not yet verified
+
+- [needs Mac/GitHub inner Duo run] Item 1 code is written (`ContentLeftInset`, `DuoIslandStrip` and all callers removed, tests updated); the inner Duo shot run and the write-up of where the side menu, bottom bar and first content start in shots 5 and 6 are not done.
+- [needs Mac/GitHub inner Duo run] Item 2: `CornerTabs` rail now sets `SafeAreaEdges` Left = Container (background still at the edge); the bar and `ShelfHeader` already use Container. Not seen on a device; no layout marker or test was added, since a safe-area rule has no pure part.
+- [needs Android foldable emulator] Item 3 not run.
+- [needs emulator/Mac] Item 4 (retake inner shots 5 and 6, captions) not run.

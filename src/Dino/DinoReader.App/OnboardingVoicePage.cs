@@ -336,7 +336,6 @@ internal sealed class OnboardingVoicePage : ContentPage, IDinoKeyTarget
 
 	private void LayOut(double width, double height)
 	{
-		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10 (review 1 #7)
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
 		if (width <= 0 || height <= 0 || (width == _windowSize.Width && height == _windowSize.Height))
 		{

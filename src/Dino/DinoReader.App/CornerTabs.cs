@@ -234,7 +234,7 @@ internal sealed class CornerTabs : Grid
 		RowDefinitions = [];
 		ColumnDefinitions = [];
 		BackgroundColor = _rail ? Colors.Transparent : Colors.White;
-		SafeAreaEdges = _rail ? SafeAreaEdges.None : new SafeAreaEdges(SafeAreaRegions.Container);
+		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.Container); // Slice 738: the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
 		if (_rail)
 		{

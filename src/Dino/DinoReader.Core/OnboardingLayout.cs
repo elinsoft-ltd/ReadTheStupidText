@@ -116,7 +116,7 @@ public static class OnboardingLayout
     /// </summary>
     public static OnboardingShape Shape(double width, double height, bool windows, bool intro, FoldScreen screen, FoldGutter? fold) =>
         FoldLayout.OpenBookOf(screen, width, height, fold) is { } pages
-            ? new OnboardingShape(OnboardingMode.Split, OnboardingFamily.TabletLandscape, pages.Left.Width - FoldLayout.ContentLeftInset(screen), false) // the page's left padding (the Duo's island strip) is already inside the left page
+            ? new OnboardingShape(OnboardingMode.Split, OnboardingFamily.TabletLandscape, pages.Left.Width, false)
             : Shape(width, height, windows, intro);
 
     private static OnboardingFamily FamilyOf(double width, double height, bool windows)
