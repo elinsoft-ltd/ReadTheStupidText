@@ -174,6 +174,7 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - src/Dino/DinoReader.App/GalleryPage.xaml.cs:1334 `ApplyBarHeaderRow` re-runs `ApplyLanguageButton` on every pass, idempotent (same PR #2563 review, #7)
 - .maestro/dino/ios-store-story-language.yaml the flow title regex was unverified on a device; the Android flow has since passed on the emulator, the iOS one has not run (same PR #2563 review, #8)
 - .maestro/dino/helpers/open-store-book.yaml the fast scroll in All books can jump past a card; two of seven emulator runs stopped there (likely, not proven; no app fault seen)
+- src/Dino/DinoReader.App/ReadingPage.xaml.cs the tablet's `SideTitle` takes no script font, so a Farsi title there would likely draw in a system font (not seen on a device; predates this part) (reviews/s698b-medium2.md #1)
 - src/Dino/DinoReader.App/Store/StorePage.Shape.cs:85 `ApplyHomeSizes` redraws the home without bolding it, so headings likely lose bold after a fold or resize; read from code, same on `origin/main` (part B brief, no findings file)
 - Farsi card titles look lighter than the bold English ones: seen on the emulator, not compared with the board (part B brief, no findings file)
 - The Windows VM run of the dino-store check failed at the store-fake redraw ("no book in All books has both a free preview and cards in its If you like this one row"); not confirmed whether `main` does the same (part B brief, no findings file)
