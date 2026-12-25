@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { SKIP_NOTICE, TEST_TRACKS } from './play-upload.mjs';
+import { jobState } from './test-map.mjs';
 import { ANDROID_ONLY_APP_FILES, CONTENT_MARKDOWN, GROUPS, RELEASE_FILES, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, groupCommands, groupOutputs, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
@@ -445,6 +446,9 @@ const LIST_WORKFLOWS = {
     'tests.yml': startsAny('shared', 'sharedwindows', 'dinocontent'),
     'dinoreader.yml': startsAny('dinotests'),
     'tools-selftests.yml': (group) => group.startsWith('tools-selftests-'),
+    // Slice 734 part C: the workflows that are the GitHub job of a group start for every file the list sends to that group.
+    'site-checks.yml': (group) => group === 'worker-node',
+    'shared-debug-hooks.yml': (group) => group === 'shared-debug-hooks',
 };
 const LIST_REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -1064,8 +1068,10 @@ test('content.lock starts tools-selftests and dino-store, never a release or the
     assert.equal(pushRuns(readPullRequestPaths('tools-selftests.yml'), 'content.lock'), true);
     assert.equal(pushRuns(pushPathsOf('dino-store.yml'), 'content.lock'), true);
     assert.equal(pushRuns(pushPathsOf('release-dino.yml'), 'content.lock'), false);
-    const siteChecks = readFileSync(`${WORKFLOWS_DIR}site-checks.yml`, 'utf8');
-    assert.match(siteChecks, /paths-ignore:[\s\S]*- 'content\.lock'/);
+    // Slice 734 part C: site-checks has a list of what it reads (no paths-ignore), and neither a pin nor a skill is on it.
+    assert.equal(pushRuns(readPullRequestPaths('site-checks.yml'), 'content.lock'), false);
+    assert.equal(pushRuns(readPullRequestPaths('site-checks.yml'), '.claude/skills/x/SKILL.md'), false);
+    assert.doesNotMatch(readFileSync(`${WORKFLOWS_DIR}site-checks.yml`, 'utf8'), /paths-ignore/);
 });
 
 test('every workflow that reads the books uses the shared step, and none of them holds a secret job-wide', () => {
@@ -1350,4 +1356,99 @@ test('Slice 734 A5: with nothing due the release workflow still starts on a rele
     const shared = readFileSync(`${WORKFLOWS_DIR}release-shared.yml`, 'utf8').replaceAll('\r\n', '\n');
     // release-draft (the only job that makes a draft, which release-publish turns into the tag and release) needs a Dino app output.
     assert.match(shared, /inputs\.product == 'dino' && \(needs\.version\.outputs\.dinoapp == 'true' \|\| needs\.version\.outputs\.dinoios == 'true' \|\| needs\.version\.outputs\.dinowin == 'true'\)/);
+});
+
+// ---- Slice 734 part C: the same rule for every other check ----
+// Which jobs each workflow asks changed-since-pass.mjs about, and which job of that workflow each name is. A name that is not a job of the workflow never has a pass, so the decision
+// would be `everything` forever (safe, but the check is then never narrowed): the test keeps the names honest.
+const SINCE_PASS_JOBS = {
+    'dinoreader.yml': ['test', 'test-windows'],
+    'tests.yml': ['shared', 'shared-windows', 'dino-content'],
+    'tools-selftests.yml': ['reader-schema-selftest', 'audio-alignment', 'content-from-bucket', 'flow-lint', 'selftests', 'tool-tests'],
+};
+const topJobNames = (text) => [...text.matchAll(/^  ([a-z][a-z0-9-]*):\s*$/gm)].map((m) => m[1]).filter((name) => !['push', 'pull_request', 'workflow_dispatch', 'workflow_call', 'paths', 'branches', 'inputs'].includes(name));
+
+test('part C: the select and scope jobs ask changed-since-pass.mjs about real jobs of their own workflow, with the list guard', () => {
+    for (const [file, jobs] of Object.entries(SINCE_PASS_JOBS)) {
+        const text = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8');
+        const names = topJobNames(text.slice(text.indexOf('\njobs:')));
+        for (const job of jobs) assert.ok(names.includes(job), `${file}: no job ${job}`);
+        const calls = text.match(/changed-since-pass\.mjs [^\n]*/g) ?? [];
+        assert.ok(calls.length >= 1, file);
+        for (const call of calls) {
+            assert.match(call, /--guard-lists/, `${file}: ${call}`);
+            assert.ok(call.includes(`.github/workflows/${file}`), `${file}: the call names its own workflow`);
+        }
+        // `*` (everything) falls back to the whole pull request, never to nothing.
+        assert.match(text, /= '\*' \]/, `${file}: the fallback for \`*\``);
+    }
+});
+
+const DECIDED = {
+    'shared-debug-hooks.yml': { job: 'debug-hooks', outputs: ['build'] },
+    'site-checks.yml': { job: 'test-downloads', outputs: ['build'] },
+    'public-name.yml': { job: 'public-name', outputs: ['build'] },
+    'release-scripts.yml': { job: 'test', outputs: ['test', 'actionlint'] },
+};
+
+test('part C: a small `changed` job on pull requests only decides each job; a job skips only on an explicit `false`; hand runs and calls always run it', () => {
+    for (const [file, { outputs }] of Object.entries(DECIDED)) {
+        const text = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8');
+        const changed = text.slice(text.indexOf('\n  changed:'), text.indexOf('\n  ', text.indexOf('\n  changed:') + 12 + text.slice(text.indexOf('\n  changed:') + 12).search(/\n  [a-z]/)));
+        assert.match(changed, /\n    if: github\.event_name == 'pull_request'\n/, `${file}: changed runs on pull requests only`);
+        assert.doesNotMatch(changed, /permissions:/, `${file}: changed asks for no permission of its own`);
+        assert.match(changed, /runs-on: ubuntu-latest/, file);
+        for (const output of outputs) {
+            assert.match(text, new RegExp(`needs\\.changed\\.outputs\\.${output} != 'false'`), `${file}: the job reads ${output}`);
+            assert.match(text, new RegExp(`--decide --guard-lists[^\\n]*`), file);
+        }
+        assert.equal((text.match(/--decide/g) ?? []).length, outputs.length, file);
+        // Every job that reads `changed` also runs when changed was skipped (hand run, call): `!cancelled()` keeps a skipped need from skipping the job.
+        for (const [, condition] of text.matchAll(/needs: changed\n    if: ([^\n]*)/g)) assert.match(condition, /^\$\{\{ !cancelled\(\) && needs\.changed\.outputs\.\w+ != 'false' \}\}$/, file);
+    }
+});
+
+test('part C: a step that can decide "run nothing" is never itself a way for a job to end green without testing (no continue-on-error outside the decide steps)', () => {
+    const files = [...Object.keys(DECIDED), ...Object.keys(SINCE_PASS_JOBS), 'dinoreader-android.yml', 'dinoreader-ios.yml', 'dinoreader-windows.yml'];
+    for (const file of files) {
+        const lines = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8').split(/\r?\n/);
+        lines.forEach((line, i) => {
+            if (!/continue-on-error:/.test(line)) return;
+            const following = lines.slice(Math.max(0, i - 3), i + 8).join('\n');
+            // the one other use: saving a build cache (a failed save loses a cache, never a test)
+            assert.match(following, /changed-since-pass\.mjs|uses: actions\/cache\/save/, `${file}:${i + 1}: continue-on-error outside a decide step`);
+        });
+    }
+});
+
+test('part C: the lists of the other checks are what they read (the entries taken out cannot change a result; the wide guards keep their wide list)', () => {
+    const debugHooks = readPullRequestPaths('shared-debug-hooks.yml');
+    for (const gone of ['*.slnx', 'GitVersion.yml', 'GitVersion.dino.yml', 'tools/dino/icon/old-icon-hashes.txt', 'tools/dino/icon/old-ipa-icon-digests.txt', 'tools/dino/sound-words-test/requirements.txt']) assert.ok(!debugHooks.includes(gone), gone);
+    for (const kept of ['src/**', 'tests/Shared/Shared.Tests/**', 'global.json', 'Directory.Build.props', '.gitattributes', '.claude/test-map.json']) assert.ok(debugHooks.includes(kept), kept);
+    const siteChecks = readPullRequestPaths('site-checks.yml');
+    for (const kept of ['worker/**', 'site/**', 'alexa/skill-package/**', 'tests/contracts/store/**', 'tools/crashes/pull-crashes.mjs', '.maestro/dino/report-problem-stub.mjs', 'package-lock.json', 'wrangler.jsonc']) assert.ok(siteChecks.includes(kept), kept);
+    // A guard that reads all of src/ or every tracked file keeps its wide list.
+    assert.ok(readPullRequestPaths('tests.yml').includes('src/Dino/DinoReader.App/**'));
+    assert.ok(readPullRequestPaths('release-scripts.yml').includes('.github/scripts/**'));
+    assert.ok(readPullRequestPaths('release-scripts.yml').includes('.github/workflows/**'));
+    // Release files that no Dino or shared test reads are not on the lists of the two test workflows.
+    for (const file of ['find-release.sh', 'ios-signing.sh', 'testflight-upload.sh', 'stage-android-package.sh']) {
+        assert.ok(!readPullRequestPaths('tests.yml').includes(`.github/scripts/${file}`), file);
+        assert.ok(!readPullRequestPaths('dinoreader.yml').includes(`.github/scripts/${file}`), file);
+    }
+});
+
+// test-map.mjs (a copy of the one on the PC) reads the jobs of the head commit: a skipped job is `skipped`, never `success`, so the PC runs the group whole.
+test('part C: a GitHub job that was skipped on the head commit is not read as a pass by test-map.mjs', () => {
+    const line = { workflow: '.github/workflows/tests.yml', job: 'shared' };
+    const run = (conclusion) => [{ id: 7, path: line.workflow, event: 'pull_request', status: 'completed', run_attempt: 1, jobs: [{ name: 'shared', conclusion, status: 'completed', run_attempt: 1, html_url: 'u' }] }];
+    assert.equal(jobState(run('success'), line).state, 'success');
+    assert.equal(jobState(run('skipped'), line).state, 'skipped');
+    assert.equal(jobState(run('cancelled'), line).state, 'cancelled');
+    assert.equal(jobState(run('failure'), line).state, 'failed');
+    assert.equal(jobState([], line).state, 'missing');
+    // a skipped newest run does not hide an older success of the SAME commit's other event, but never turns into a pass by itself
+    const both = [...run('skipped'), { ...run('success')[0], id: 6, event: 'push' }];
+    assert.equal(jobState(both, line).state, 'success');
+    assert.equal(jobState(run('skipped'), line).state === 'success', false);
 });
