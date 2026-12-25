@@ -4,6 +4,12 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 742: GitHub's job picker counts an earlier pass by the same rule as the merge check
+
+- .github/scripts/changed-since-pass.mjs:151 `handResolvedSince` does not read `merge-gate.json` `"checksGate": false` as `verify` does (no such key today) (reviews/742-high.md #1)
+- .github/scripts/changed-since-pass.mjs:80 `speaksAgainst` sees only the latest attempt of a run; `verify` walks every attempt (reviews/742-high.md #2)
+- .github/scripts/changed-since-pass.mjs:82 a skipped matrix leg is not mapped to its plain job name (no caller asks for a leg) (reviews/742-high.md #3)
+
 ### Slice 740: Dino: the caption card on the sideways reading page shows half a line
 
 - .maestro/dino/text-card-cut-lines.yaml:461 the flow never swipes sideways on the card, or on the blank area below the last whole line (reviews/s740-high.md #2)
