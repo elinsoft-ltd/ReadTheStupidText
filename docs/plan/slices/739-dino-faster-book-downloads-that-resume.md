@@ -1,11 +1,11 @@
 ### Slice 739 — Dino: book downloads are not held back by the store page, and carry on after a dropped connection
 **Product:** Dino
 
-*In progress: part A built, measured on a phone 2026-12-25 (A6) and merged as PR #2546 (8e947a884), verified on the iPhone simulator 2026-12-25 (iPad not run), not verified on Windows; parts B and C not built. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
+*In progress: part A built, measured on a phone 2026-12-25 (A6) and merged as PR #2546 (8e947a884), verified on the iPhone simulator 2026-12-25 (iPad not run), not verified on Windows; part B built in the cloud, checked on an Android emulator and merged 2026-12-25 (#2557), not verified on iOS or Windows; part C not built; part D (Cancel during a download, owner 2026-12-25) planned, not built. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
 
 **Untried:** that the redraws are the cause of the slow Android download. It is read from the code and fits the usage counts, but was not profiled on a phone; A1 settles it. Whether parallel ranges help on slow or filtered networks (part C).
 
-**Analytics:** `store_download_time`, detail `<stage>:<duration bucket>` (stage `purchase_check`, `book_fetch`, `book_import`, `audio_fetch`, `audio_unpack`; the buckets are the ones `wait_shown` uses): where the time of a store download goes. `store_download_resume`, detail `<file>:<outcome>` (file `book`, `audio`; outcome `resumed`, `restarted`, `gave_up`): how often a dropped download carries on. Names are the builder's to adjust to the closed lists.
+**Analytics:** `store_download_time`, detail `<stage>:<duration bucket>` (stage `purchase_check`, `book_fetch`, `book_import`, `audio_fetch`, `audio_unpack`; the buckets are the ones `wait_shown` uses): where the time of a store download goes. `store_download_resume`, detail `<file>:<outcome>` (file `book`, `audio`; outcome `resumed`, `restarted`, `gave_up`): how often a dropped download carries on. Names are the builder's to adjust to the closed lists. Part D: `download_cancel_shown` when the book page first shows Cancel in a download run (book, language): on how many downloads it could be used; `download_cancel_tapped` when it is tapped (book, language, stage `purchase_wait`, `network_wait`, `book` or `audio`): where people give up; `store_download_ended` once per run started on the store page (book, language, outcome `done`, `failed`, `cancelled`, `audio_cancelled`): how downloads end.
 
 **Touches:** `.claude/test-map.json`, `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StoreCardView.cs` (under 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreBodyReader.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadRun.cs` (under 20 lines), `src/Dino/DinoReader.Core/ResumableDownload.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/*.cs` (over 20 lines), `worker/events/dino.ts`, `worker/events/lists.ts` and their test (under 20 lines each), `docs/analytics/events.md` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadStages.cs` (new) (over 20 lines), `site/dino/privacy.html`, `PRIVACY.md`, `STORE.md` (under 20 lines each)
 
@@ -90,17 +90,87 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 ### Part B: a dropped download carries on
 
-- [ ] B1. The smallest end-to-end step: a book package whose connection drops half-way continues from the bytes on disk. A fixed part name per book, version and size, the `ETag` kept beside it, `Range` with `If-Range`; 206 appends, 200 starts again, 416 or a wrong length deletes and starts again. Tests with a fake server for each answer.
-- [ ] B2. The same for audio packs. The length check against the listing and the unzip check stay the last word.
-- [ ] B3. A drop or stall is retried by itself a few times with growing waits before the row shows Try again; coming back online retries at once. The bar keeps its place instead of going back to zero. A refusal (402, 403, 404) is never retried here (`PurchaseLagRetry` keeps its own rule).
-- [ ] B4. Try again, and the next start of the app, continue from what is on disk. `DeleteLeftoverParts` keeps a part that can be continued; parts of old versions, and parts older than 7 days, are deleted.
-- [ ] B5. The slow-link switch still works: when the quick package replaces the standard one, the standard part is dropped and never read as quick bytes.
-- [ ] B6. The `store_download_resume` count, as A5.
+- [x] B1. The smallest end-to-end step: a book package whose connection drops half-way continues from the bytes on disk. A fixed part name per book, version and size, the `ETag` kept beside it, `Range` with `If-Range`; 206 appends, 200 starts again, 416 or a wrong length deletes and starts again. Tests with a fake server for each answer.
+- [x] B2. The same for audio packs. The length check against the listing and the unzip check stay the last word.
+- [x] B3. A drop or stall is retried by itself a few times with growing waits before the row shows Try again; coming back online retries at once. The bar keeps its place instead of going back to zero. A refusal (402, 403, 404) is never retried here (`PurchaseLagRetry` keeps its own rule).
+- [x] B4. Try again, and the next start of the app, continue from what is on disk. `DeleteLeftoverParts` keeps a part that can be continued; parts of old versions, and parts older than 7 days, are deleted.
+- [x] B5. The slow-link switch still works: when the quick package replaces the standard one, the standard part is dropped and never read as quick bytes.
+- [x] B6. The `store_download_resume` count, as A5.
+
+  **Part B built 2026-12-25 (cloud, draft PR #2557, not merged).** `context7: unavailable, learn.microsoft.com API pages` (`RangeHeaderValue`, `RangeConditionHeaderValue`, `EntityTagHeaderValue.IsWeak`, `ContentRangeHeaderValue`, `Connectivity.ConnectivityChanged`). `ACCESS_NETWORK_STATE` is already in the Android manifest.
+  - Logic is in Core `ResumableDownload.cs`: `ResumableDownload.FetchAsync` (part file plus `<part>.meta` with the strong ETag and total; Range + If-Range; 206 appends only when `Content-Range` starts at the part's length with the same total and ETag; 200 starts again; 416, a different ETag or total, and a wrong final length delete the part and start clean; a weak or missing ETag, or an unknown length, writes no sidecar so nothing is ever continued), `ResumeRetry` (waits 2, 5, 10, 20 s then the failure reaches the caller; a back-online signal retries at once; `IsDrop` is false for the grown-up's Cancel, 4xx such as 402/403/404, a package over the cap), `PartFiles` (part names `<book>-v<version>-<standard|high|quick>.part`, `<book>-<lang>-v<n>.part`; keep/delete rule: old random-name parts, over 7 days, another version, or not newer than the installed audio pack are deleted).
+  - App: `StoreClient.FetchPackageAsync` takes a `ResumeContext` for book and audio fetches (the book update, the preview and covers do not resume); `RunDownloadAsync` keeps the parts only after a drop or stall (`ResumeRetry.IsDrop`), and deletes them after a finished download, a bad package and the grown-up's Cancel; the retry wait has no row state of its own (changed by review finding #1, below); `DeleteLeftoverParts` keeps a part it can continue; `AudioPackStore` uses a fixed part name, keeps a dropped part that has a sidecar, and its start-up cleanup judges parts instead of deleting all. The slow-link switch (`FetchQuickInsteadAsync`) deletes the standard and high-res parts and fetches the quick package into its own part name.
+  - `store_download_resume` (`<file>:<outcome>`, `book`/`audio` and `resumed`/`restarted`/`gave_up`): `UsageEvent.cs`, `UsageCounter.RecordStoreDownloadResume`, `worker/events/{dino,lists}.ts` with `events.test.mjs`, `docs/analytics/events.md`, `site/dino/privacy.html`, `PRIVACY.md`, `STORE.md`. Counted only for a run the store page started (as A5); the outcome is one per file: `resumed` when an attempt finished by continuing, else `restarted` when a part had to be thrown away, `gave_up` when the retries ran out; a download that was never cut counts nothing.
+  - Tests: `ResumableDownloadTests`, `ResumeRetryTests`, `StoreDownloadResumeUsageTests` (fake handler for 206, 200, 416, different ETag and total, wrong length, weak ETag, refusal, drop then retry, restart of the app, the quick switch's part never read as standard bytes).
+  - *Changed while building:* the part name no longer has a random part, so a part of the old naming is deleted at the next start. The first-books prefetch comment on `DeleteLeftoverParts` was updated. `.claude/test-map.json` lists the three new test classes in `dino-packs`.
+  - Files outside the Touches line: `App.xaml.cs` (the app-start sweep call); `FirstBookPrefetch.cs` got a comment only.
+
+  **Review findings 1-3 fixed (942481e23, 584d1af7f; cloud):** the network wait has no row state of its own (no `waitingForStore`, no new words; Cancel ends it at once and deletes the part; `ResumeRetry.RunAsync` lost its `waiting` argument); `PartFiles.SweepBookFolder` runs at app start through `StoreClient.SweepDownloadParts` (over 7 days, other version, no sidecar, old naming; never a running book) and a drop-kept run also deletes sidecar-less parts at its end; a 200 deletes the old part before the new sidecar is written.
+
+  **Part B checked on the Android emulator 2026-12-25** (head 584d1af7f, evidence `reviews/s739b-device`): the first Android compile was OK. A free book cut half-way resumed by itself (1,306,304 bytes kept, count `store_download_resume` `book:resumed`), and so did a second book. The app-start sweep ran with no crash (no stale part was seeded).
+
+#### From review
+
+- review read: `reviews/s739b-high.md` findings 6/6 "A child whose Wi-Fi dropped sees"
+- review read: `reviews/s739b-medium.md` findings 3/3 "the running check and the delete are not one step"
+- Review 1 (high), 3 important findings, all fixed (942481e23, 584d1af7f): #1, the network wait no longer shows the purchase-check state; #2, the book part folder is swept at app start; #3, a 200 answer deletes the old part before the new sidecar is written.
+- Check pass (medium), 0 important.
+- Skipped #4 (`reviews/s739b-high.md`): "A flapping link can burn all four retries within seconds" - small, so listed and not fixed (only important findings go to the fixer).
+- Skipped #5 (`reviews/s739b-high.md`): "background and restore downloads (the ones on weak links the slice cares about) report nothing" - small, so listed and not fixed (only important findings go to the fixer).
+- Skipped #6 (`reviews/s739b-high.md`): "the pack shows no loading change" - small, so listed and not fixed (only important findings go to the fixer).
+- Skipped #1 (`reviews/s739b-medium.md`): "the import then fails and the update is tried again at the next check" - small, so listed and not fixed (only important findings go to the fixer).
+- Skipped #2 (`reviews/s739b-medium.md`): "the running check and the delete are not one step" - small, so listed and not fixed (only important findings go to the fixer).
+- Skipped #3 (`reviews/s739b-medium.md`): "throws OverflowException for a 10-digit version in a file name" - small, so listed and not fixed (only important findings go to the fixer).
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/StoreClient.cs:1316 `BackOnline` returns on any `ConnectivityChanged` with Internet access, so a flapping link can use up all four retries within seconds (reviews/s739b-high.md #4)
+- src/Dino/DinoReader.App/StoreClient.cs:528 Resume counts are recorded only for a run the user started; background and restore downloads report nothing (reviews/s739b-high.md #5)
+- src/Dino/DinoReader.App/StoreClient.cs:974 An audio pack shows no loading change during a drop's retry wait of up to 37 s (reviews/s739b-high.md #6)
+- src/Dino/DinoReader.Core/ResumableDownload.cs:436 The sweep can delete the running `update-<guid>.part` of a book update or HD upgrade, which then fails and is tried again at the next check (reviews/s739b-medium.md #1)
+- src/Dino/DinoReader.App/StoreClient.cs:627 A download that starts between the sweep's running check and its delete loses its part, so that book fails once (reviews/s739b-medium.md #2)
+- src/Dino/DinoReader.Core/ResumableDownload.cs:464 A 10-digit version in a part file name makes `int.Parse` throw and the rest of the sweep is skipped (reviews/s739b-medium.md #3)
 
 ### Part C: more than one connection (only if the numbers say so)
 
 - [ ] C1. After part A, compare one connection with the book and its audio side by side, and with one file in 2 and 4 ranges: on normal Wi-Fi, on a slow link, and on a link with long delay and lost packets. Write the times here.
 - [ ] C2. Build only what is clearly faster on the weak links and no slower on Wi-Fi; otherwise write "not worth it" with the numbers and close the part. Side by side needs the audio store's one-at-a-time gate changed, and the book must still count as downloaded when an audio pack fails.
+
+### Part D: Cancel during a book download
+
+**Touches, part D:** `src/Dino/DinoReader.App/StorePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.FirstBooks.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreDownloadRun.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/*.cs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `PRIVACY.md` (under 20 lines), `STORE.md` (under 20 lines)
+
+**Waits for:** B (its Cancel covers B's retry waits and part files; B is merged)
+
+**Owner's decision, 2026-12-25.** Asked "should book downloads show a Cancel button?", explained just before as "including while it waits for the connection (up to about 37 seconds)", the owner answered "yes it should". Everything else in this part was decided by the planning session, not by the owner.
+
+**Today (read on `origin/main`, 2a3a5b214).**
+
+- The download display with a button to act on is the store's book page: ring, percentage and `BookCancelWait` (`StorePage.xaml`, AutomationId `StoreRowCancelWait`), an underlined "Cancel" (`Common_Cancel`, 15 pt, `BrandEdge`), visible only while `row.IsWaitingForStore` (`DrawBookMain`). A store card (`StoreCardView`) shows the percentage only.
+- That Cancel calls `StoreRow.CancelDownload`: it trips the run's token (`DownloadCancelSlot`), shows a bare ellipsis until the run has really ended, then the row goes back to On the shelf or to what the plan says (Get or Buy), with no error (`ShowDownloadResultAsync`).
+- The same token already cancels a running download: the fetches, B's retry wait (`ResumeRetry`) and the audio install all observe it. The book's parts are deleted (`RunDownloadAsync`, `keepParts` false) and so are the audio part and its sidecar (`AudioPackStore`). A cancel after the book was imported ends as Done: the book stays and only the audio stops (`StoreDownloadRun`).
+- One gap: `StoreClient.DownloadAsync` joins a run already in flight for that book (the first-books prefetch, a restore), and a joiner's token does not stop that run.
+
+**Design.** No mock in `docs/design/` draws a Cancel on a store book's download (no file in the 2026-12-14 store screens has a ring or a downloading state; the 2026-11-15 ring has no Cancel; the Cancel in Batch 37 is for a voice pack, and in Batch 47 and the 2026-11-08 setup for full-page waits). So the existing purchase-wait Cancel's look, place and word are reused, with no new text in any language.
+
+**Decided by the planning session.** Cancel is on the book page only, for the whole time the row is downloading (book, audio, purchase wait, network wait); cards stay as they are, and the book page is where a card's book is cancelled. It asks no confirmation. A cancel during the audio keeps the book, as today; the missing audio comes later by the existing book check. Get starts again from zero. The restore-from-backup wait keeps no Cancel (Slice 143).
+
+- [ ] D1. Smallest step: the book page shows Cancel whenever the row is downloading and not already cancelling, and a tap ends the download through `CancelDownload`. It is a real press target like the page's other buttons (at least 44 high, reachable by keyboard, TalkBack and VoiceOver, also with the spoken description on `BookDownloading`), with the same look. The visibility rule is in Core with a test. A tap on a downloading card still opens its book page (check it).
+- [ ] D2. A Cancel also stops a run the page joined: the in-flight entry has its own cancel source. Whoever started the run gets Cancelled, and the first-books prefetch does not start that book again by itself in this launch. Tests for a joined run cancelled from the joiner.
+- [ ] D3. Tests for the three moments: mid-book, mid-audio and during the retry wait. Each ends at once, leaves no `.part` or sidecar, shows no error and counts no fallback; the next Get downloads the whole file and finishes.
+- [ ] D4. The three analytics events, each with a test that it fires once with its fields (`network_wait` comes from the retry wait in `StoreClient`, with no new row state), the Worker rules and their test, `events.md`, the privacy page, `PRIVACY.md` and `STORE.md`. The Worker rules are live before an app version sends them (A5's release order).
+- [ ] D5. A Debug hook that holds a book download mid-way or in the retry wait, so a flow can tap Cancel (start from `test-store mode=stall`).
+- [ ] D6. Android: on the emulator, cancel mid-download and with the connection off, then Get again with the connection on.
+- [ ] D7. iOS: the same on the iPhone simulator with D5's hook, and VoiceOver reaches Cancel.
+- [ ] D8. Windows: the same in the desktop VM with D5's hook, by mouse and by keyboard.
+
+**Verification, part D.** `node .github/scripts/test-map.mjs run`, then on each platform (D6-D8):
+
+1. Cancel mid-download: the row goes back to Get (or Buy), no error, no part file left.
+2. Cancel during the network wait (connection off, or D5's hook): it ends at once, not after the wait, and no retry follows when the connection returns.
+3. Get again after each: the download starts from 0% and ends "On the shelf".
+4. Cancel during the audio: the book is on the shelf without that audio.
+5. The purchase-wait Cancel behaves as before.
 
 ## Verification
 
@@ -112,6 +182,14 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 #### Not yet verified
 
+- [phone] Part B: an audio pack cut half-way and then continued was not reached in the 10-minute cap; unit tests only.
+- [phone] Part B: force-stop the app half-way through a download, then see it continue.
+- [session] Part B: Cancel during a network wait was not run, because no button showed it then. The owner answered 2026-12-25 that book downloads should have one (part D), which checks it.
+- [session] Part B with a paid book: no debug hook gives a paid entitlement over real HTTP.
+- [phone] Part B: the flow `high-res-limited-then-wifi` was not run.
+- [phone] Part B: `BackOnline` (`Connectivity.ConnectivityChanged` subscribed from a thread-pool thread) was not checked on its own, on Android, iOS or Windows.
+- [ios] Part B: the cut-and-resume was not run on the iPhone simulator (no hook cuts its network). The flows `ios-store-server-errors` and `ios-store-payment-required` are queued (#11, #12) with no answer yet.
+- [windows] Part B was not run in the desktop VM.
 - [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch.
 - [windows] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped before any store download ("no book in All books has both a free preview and cards in its 'If you like this one' row"), so the book page's download, ring and Buy are not verified on Windows; not run on origin/main. Evidence: `reviews/s739a-dino-store`.
 - [ios] Part A on iPad: not run (the iPhone simulator passed, run 51823557888).
