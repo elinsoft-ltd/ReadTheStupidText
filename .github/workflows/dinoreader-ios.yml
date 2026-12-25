@@ -70,9 +70,34 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Slice 734 B3: a pull request whose own files changed since this build last passed on nothing of this app's list skips the build.
+  # Only an explicit `build=false` skips: a failed, skipped or silent job builds. Release calls and hand runs never run it.
+  changed:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Did anything on this app's list change since the last pass?
+        id: decide
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/changed-since-pass.mjs .github/workflows/dinoreader-ios.yml build --decide
+
   # Slice 733 D1: the services the build job uses are asked on a Linux runner first; when one is down no Mac is asked for. Its last step marks the outside cause (part E reads it).
   preflight:
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: changed
+    # `!cancelled()`: release calls and hand runs skip `changed`.
+    if: ${{ !cancelled() && needs.changed.outputs.build != 'false' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -87,9 +112,10 @@ jobs:
         run: echo "::warning::a service the Mac job needs is down (see the preflight lines above)"
 
   build:
-    # A release call carries the caller's event (never pull_request), so it always runs.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    needs: preflight
+    needs: [changed, preflight]
+    # A release call carries the caller's event (never pull_request), so `changed` and the draft condition never stop it.
+    # Slice 734 B3: also skipped on an explicit `build=false` from `changed`; the iPhone build never asks for a Mac before that is decided, nor when `preflight` found a service down.
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.changed.outputs.build != 'false' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     # Slice 733 B3: raised from 90 to hold every try: normal build 60 + workload 8 + restore 17 + dSYM upload 16 + .ipa upload 26 = 127 (the extra tries never all happen), so 150. A stuck build still ends at 150 min.
     timeout-minutes: 150
     runs-on: xcode-27   # macOS 27 image with Xcode 27.x (public preview; the .NET 11 iOS SDK 27.x needs it)
