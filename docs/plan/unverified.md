@@ -62,9 +62,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The Linux/macOS time-out kill path of `.github/scripts/test-map.mjs` (`killTree`, line 583) has not been run anywhere.
 - [phone] Cancel on the first-books page was not tapped.
 - [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
-- [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
 - [session] The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.
-- [session] The new Korean audio of #2532 is not yet live: check /api/stories after the next dino-store run (live ko pack versions before it: goldilocks 2, little-red-hen 2, red-riding-hood 3, x-marks-the-treasure 2, destination-seagull-island 2, three-little-pigs 2, good-enough 2).
 
 ### Slice 724: Dino: count the screens and presses that send nothing today ([slice](slices/724-dino-count-uncounted-screens-and-presses.md))
 - [phone] Part A: on-screen Back and Android Back again after the later `BackgroundWork` change (the check ran before it), the "+N" tap, `book_page_opened` detail `new_books` after a cover press (the flow opens no book page), and all of it on iOS.
