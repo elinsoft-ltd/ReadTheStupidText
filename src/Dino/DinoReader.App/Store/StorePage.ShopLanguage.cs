@@ -49,7 +49,7 @@ public partial class StorePage
 	private void ApplyShopLanguageButtons()
 	{
 		IReadOnlyList<string> all = StoryLanguages.Current().All;
-		bool shown = LanguagePick.ShopButtonShown(StoryLanguages.Current().All);
+		bool shown = LanguagePick.ShopButtonShown(all);
 		string current = StoryLanguages.Pick();
 		foreach (StoryLanguageButton button in new[] { _homeLanguage, _allBooksLanguage, _bookLanguage })
 		{

@@ -188,7 +188,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Slice 698 B1: the Store home's header button is the shop's; the shelf's own on every other tab.
-	private HeaderLanguageButton HeaderLanguageNow() => HeaderLanguage.Of(ShownTab, _store is { HeaderStepsAside: true });
+	private HeaderLanguageButton HeaderLanguageNow() => HeaderLanguage.Of(ShownTab, _store is not { HeaderStepsAside: false }); // no Store page yet: no shop button either
 
 	private bool _pageAppeared; // the first appearing started; before it a check-only trigger never builds the first shelf
 	private string? _shelfTitleLanguage; // the language the tile titles were built in (Slice 323); set only after a build finished, so a failed one is tried again

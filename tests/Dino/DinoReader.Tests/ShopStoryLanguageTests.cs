@@ -196,7 +196,7 @@ public class ShopStoryLanguageTests
         string page = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
 
         Assert.Contains("StoryLanguages.SetPick(language)", shop);
-        Assert.Contains("LanguagePick.ShopButtonShown(StoryLanguages.Current().All)", shop);
+        Assert.Contains("LanguagePick.ShopButtonShown(all)", shop);
         Assert.Contains("StoryLanguageMenu.PickAsync(host, button", shop);
         Assert.Contains("BuildShopLanguageButtons();", page);
     }

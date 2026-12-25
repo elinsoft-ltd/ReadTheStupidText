@@ -374,6 +374,7 @@ public sealed class StoryLanguageButton : Border
 	public void SetShop()
 	{
 		HeightRequest = ShopHeight;
+		WidthRequest = -1; // as wide as its content: the shelf's round or pill width must not stay
 		Padding = new Thickness(6, 0, 10, 0);
 		HorizontalOptions = LayoutOptions.End;
 		StrokeShape = new RoundRectangle { CornerRadius = ShopHeight / 2 };
