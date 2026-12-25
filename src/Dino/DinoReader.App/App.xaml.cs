@@ -38,6 +38,8 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		ApplyScriptFonts();
 		_services = services;
 		_config = config;
+		NewBooksFlow.Usage = services.GetRequiredService<UsageCounter>(); // Slice 712: the pop-up's count
+		NewBooksPushRouter.AttachUsage(services.GetRequiredService<UsageCounter>()); // Slice 712: a tap that started the app is counted now
 		services.GetRequiredService<PictureSizeSource>().InitializeDevice(); // Slice 375 C: the display is read once here, on the main thread, never blocking later
 		services.GetRequiredService<PictureSizeSource>().StartWatching(); // Slice 375 review #5: starts the iOS connection watcher now, so the first download already knows Wi-Fi from limited
 		BackgroundWork.UseSink(new DinoFallbackSink(services.GetRequiredService<UsageCounter>())); // Slice 554: a failed background task is counted as a fallback with its area
