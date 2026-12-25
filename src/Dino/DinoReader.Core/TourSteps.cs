@@ -168,11 +168,11 @@ public sealed class TourSheetHold
     public void Clear() => _armed = false;
 }
 
-/// <summary>What the Store and the shelf say about free books at T1 (Slice 701 part D, finding 4): how many free books are on the shelf, whether the Free books row can be tapped, whether the Store has loaded.</summary>
-public readonly record struct TourFreeShelf(int OnShelf, bool RowOffered, bool Loaded);
+/// <summary>What the Store and the shelf say about free books at T1 (Slice 701 part D, finding 4): how many free books are on the shelf, whether the Store is in front with its home drawn and no free row in it, whether the Store has loaded. A row that is only missing because the tab is hidden or not laid out yet is not "no free row".</summary>
+public readonly record struct TourFreeShelf(int OnShelf, bool NoFreeRow, bool Loaded);
 
 /// <summary>
-/// T1 counts as done when a free book lands on the shelf by any route (the row, "See all", a detail page), or when one is already there and no free row can be offered. Nothing is judged before the Store has loaded,
+/// T1 counts as done when a free book lands on the shelf by any route (the row, "See all", a detail page), or when one is already there and the Store in front has drawn its home with no free row. Nothing is judged before the Store has loaded,
 /// so a Store that is offline or still loading never moves the tour on by itself.
 /// </summary>
 public sealed class TourFreeBook
@@ -187,7 +187,7 @@ public sealed class TourFreeBook
         }
 
         _baseline = _baseline is { } before ? Math.Min(before, shelf.OnShelf) : shelf.OnShelf;
-        return shelf.OnShelf > _baseline || (!shelf.RowOffered && shelf.OnShelf > 0);
+        return shelf.OnShelf > _baseline || (shelf.NoFreeRow && shelf.OnShelf > 0);
     }
 
     public void Reset() => _baseline = null;

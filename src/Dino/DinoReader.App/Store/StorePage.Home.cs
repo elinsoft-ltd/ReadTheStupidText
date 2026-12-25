@@ -29,6 +29,7 @@ public partial class StorePage
 	private static readonly Color Link = Color.FromArgb("#5B57E8");
 
 	private string _homeKey = string.Empty;
+	private bool _homeDrawnWithoutFree; // Slice 701 part D: the last drawn home had no free row (the plan said so)
 
 	// Draws the home from the rows. Nothing is rebuilt when the plan, the app language and the just-arrived books are what they were.
 	private void RenderHome()
@@ -37,6 +38,7 @@ public partial class StorePage
 		_firstHomeBook = plan.Free.FirstOrDefault() ?? plan.Highlights.Select(h => h.Books.FirstOrDefault()).FirstOrDefault(b => b is not null); // Slice 648 F3 (D3): the right pane's first book is the home's first row's first book
 		HomeAllBooksLabel.Text = AppResources.Store_AllBooks;
 		SemanticProperties.SetDescription(HomeAllBooksPress, AppResources.Store_AllBooks);
+		_homeDrawnWithoutFree = !plan.ShowFree;
 		string key = HomeKeyOf(plan);
 		if (key == _homeKey)
 		{

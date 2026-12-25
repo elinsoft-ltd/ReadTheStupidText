@@ -38,7 +38,7 @@ public class TourFindingsTests
     [Fact]
     public void T1IsNotJudgedBeforeTheStoreLoaded()
     {
-        Assert.False(new TourFreeBook().Landed(new TourFreeShelf(2, false, false)));
+        Assert.False(new TourFreeBook().Landed(new TourFreeShelf(2, true, false)));
     }
 
     [Fact]
@@ -46,20 +46,26 @@ public class TourFindingsTests
     {
         var free = new TourFreeBook();
 
-        Assert.False(free.Landed(new TourFreeShelf(0, true, true)));
-        Assert.True(free.Landed(new TourFreeShelf(1, true, true)));
+        Assert.False(free.Landed(new TourFreeShelf(0, false, true)));
+        Assert.True(free.Landed(new TourFreeShelf(1, false, true)));
     }
 
     [Fact]
-    public void AFreeBookAlreadyThereWithNoRowToOfferCompletesT1()
+    public void AFreeBookAlreadyThereWithNoFreeRowOnTheFrontStoreCompletesT1()
     {
-        Assert.True(new TourFreeBook().Landed(new TourFreeShelf(1, false, true)));
+        Assert.True(new TourFreeBook().Landed(new TourFreeShelf(1, true, true)));
+    }
+
+    [Fact]
+    public void ARowMissingOnlyBecauseTheStoreTabIsHiddenDoesNotCompleteT1()
+    {
+        Assert.False(new TourFreeBook().Landed(new TourFreeShelf(1, false, true)));
     }
 
     [Fact]
     public void AFreeBookAlreadyThereWithARowStillWaitsForTheTap()
     {
-        Assert.False(new TourFreeBook().Landed(new TourFreeShelf(1, true, true)));
+        Assert.False(new TourFreeBook().Landed(new TourFreeShelf(1, false, true)));
     }
 
     [Fact]

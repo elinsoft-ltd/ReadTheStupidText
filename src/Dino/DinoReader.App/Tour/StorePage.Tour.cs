@@ -19,8 +19,8 @@ public partial class StorePage
 	/// <summary>The free row for the tour's ring, or null while it is not drawn (the Store offline or still loading, no free books).</summary>
 	internal View? TourFreeRow => _tourFreeRow is { IsVisible: true, Handler: not null } row && IsVisible ? row : null;
 
-	/// <summary>What T1 needs to know: free books on the shelf, a tappable free row, rows loaded.</summary>
-	internal TourFreeShelf TourFreeShelf() => new(_allRows.Count(r => r.IsFree && r.IsOnShelf), TourFreeRow is not null, _allRows.Count > 0);
+	/// <summary>What T1 needs to know: free books on the shelf, a tappable free row, rows loaded. NoFreeRow is true only when this tab is in front and the drawn home has no free books (decided from the plan, not from the row's visibility).</summary>
+	internal TourFreeShelf TourFreeShelf() => new(_allRows.Count(r => r.IsFree && r.IsOnShelf), IsVisible && _homeDrawnWithoutFree, _allRows.Count > 0);
 
 	private void OnHomeCardOpened(object? sender, EventArgs e) // no-tap-count: opening a book is navigation (a free book's tap at T1 is counted by the shelf's own Book press, see below)
 	{
