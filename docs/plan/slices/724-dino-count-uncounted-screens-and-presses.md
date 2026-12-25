@@ -97,10 +97,13 @@
 
 **Waits for:** none
 
-- [ ] **C1.** Controls `plus_yearly`, `plus_monthly`, `plus_continue` in both lists; the three Dino Plus presses are counted before the store's own sheet opens.
-- [ ] **C2.** Controls `terms`, `privacy`, `manage_subscription` in both lists; the three links are counted.
-- [ ] **C3.** Controls `all_books_open`, `all_books_close`, `filter_open`, `filter_clear` in both lists; those presses are counted. `filter_applied` stays as it is.
-- [ ] **C4.** Tests: each press sends its tap on the store screen; the list tests pass; no `no-tap-count` marker is left on these presses.
+- [x] **C1.** Controls `plus_yearly`, `plus_monthly`, `plus_continue` in both lists; the three Dino Plus presses are counted before the store's own sheet opens. Done: `UiControls` and `lists.ts`; plan presses count only when they change the plan, Continue only with a plan chosen.
+- [x] **C2.** Controls `terms`, `privacy`, `manage_subscription` in both lists; the three links are counted. Done: not counted while another link or store sheet is open (`_external.IsActive`).
+- [x] **C3.** Controls `all_books_open`, `all_books_close`, `filter_open`, `filter_clear` in both lists; those presses are counted. `filter_applied` stays as it is. Done: counted only when the press does something (All books closed/open, sheet openable, a filter on).
+- [x] **C4.** Tests: each press sends its tap on the store screen; the list tests pass; no `no-tap-count` marker is left on these presses. Done: source-reading tests in `UiUsageTests` (counted in its handler behind a guard), `worker/events.test.mjs` block; UiUsage/SilentButtonGuard/FallbackGuard/LockClock 134 pass, `node --test worker/events.test.mjs` 127 pass. The seven markers left in `StorePage.xaml` only say the handler (in another file, which the guard cannot read) counts; no marker is left in the handlers.
+
+*Part C, Built 2026-12-25:* ten store controls in `UiControls`/`lists.ts`, counted in `StorePage.xaml.cs` and `Store/StorePage.{DinoPlus,AllBooks,Filter}.cs`; rows in `docs/analytics/events.md`; `rate_popup` added to `docs/analytics/dino-session-queries.md`. The press on a tile that opens All books (`StorePage.Home.cs`) is not the All books button and stays marked.
+*Part C, Not yet verified:* [phone] the `[Usage] tap corner_store:<control>` lines on Android and iOS Debug builds (never run in the cloud). Privacy docs: `site/dino/privacy.html:107` lists screens and buttons only as "for example" from fixed lists, `PRIVACY.md` and `STORE.md` name none: no change needed.
 
 **D. Settings, Sonos and playlists**
 

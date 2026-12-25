@@ -648,7 +648,6 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _cardShowsPlans;
 	private bool _planShowsTrial = true;
 
-	// no-tap-count (the subscription presses): the closed UiControls list (shared with the Worker's CONTROLS) has no subscription control yet, and a new one is outside Slice 384's files; the store sheet's outcome is the fact that matters and the store holds it
 	// Slice 384: opens the store's own purchase sheet for the plan (behind the grown-ups gate like a book); the wait overlay shows past 500 ms. Cancelled changes nothing; a failure says so plainly. Whatever the sheet
 	// did, the store is read again and every row and the card follow it (a subscription that started opens the paid books for download at once).
 	private async Task SubscribeAsync(string plan)
@@ -718,18 +717,33 @@ public partial class StorePage : ContentView, ICornerTabView
 	private Task<bool> AskPlanPriceAgainAsync(BookPurchases purchases) =>
 		AskTryAgainAsync(purchases.Answer == StoreAnswer.NotReached ? null : AppResources.DinoPlus_PricesFailed);
 
-	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e) // no-tap-count: a link to the store's terms page, see above
+	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e)
 	{
+		if (!_external.IsActive)
+		{
+			UiUsage.Tap(UiControls.Terms); // Slice 724 part C: not counted while another link or store sheet is open (the press does nothing)
+		}
+
 		await BackgroundWork.Run(FallbackArea.Store, () => _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName)))), FallbackReason.StoreFailed);
 	}
 
-	private async void OnSubscriptionPrivacyTapped(object? sender, TappedEventArgs e) // no-tap-count: a link to the privacy page, see above
+	private async void OnSubscriptionPrivacyTapped(object? sender, TappedEventArgs e)
 	{
+		if (!_external.IsActive)
+		{
+			UiUsage.Tap(UiControls.Privacy);
+		}
+
 		await BackgroundWork.Run(FallbackArea.Store, () => _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy))), FallbackReason.StoreFailed);
 	}
 
-	private async void OnSubscriptionManageTapped(object? sender, EventArgs e) // no-tap-count: opens the store's own subscription page, see above
+	private async void OnSubscriptionManageTapped(object? sender, EventArgs e)
 	{
+		if (!_external.IsActive)
+		{
+			UiUsage.Tap(UiControls.ManageSubscription);
+		}
+
 		await BackgroundWork.Run(FallbackArea.Store, ManageSubscriptionAsync, FallbackReason.StoreFailed);
 	}
 
@@ -740,6 +754,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			return;
 		}
+
 
 		bool opened = await _external.RunAsync(_client.Sales.Purchases.ManageSubscriptionAsync);
 		if (!opened)

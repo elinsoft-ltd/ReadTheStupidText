@@ -25,7 +25,7 @@ public partial class StorePage
 	private const int PlusBusyRetries = 10; // a Restore or redeem holds the price read: wait for it, then read again
 	private static readonly TimeSpan PlusBusyWait = TimeSpan.FromSeconds(1.5);
 
-	// no-tap-count (the Plus page's presses): the closed UiControls list has no subscription control yet; the store's own sheet is the fact that matters and the store holds it
+	// no-tap-count (the Plus page's other presses): opening, Try again and closing are navigation; the plan and Continue presses count (Slice 724 part C), the store's own sheet outcome is held by the store
 	private void OnPlusButtonClicked(object? sender, EventArgs e) // no-tap-count: see above
 	{
 		OpenPlusPage(StoreUsage.FromBookPage);
@@ -36,13 +36,23 @@ public partial class StorePage
 		ClosePlusPage();
 	}
 
-	private void OnPlusYearlyClicked(object? sender, EventArgs e) // no-tap-count: see above
+	private void OnPlusYearlyClicked(object? sender, EventArgs e)
 	{
+		if (_plusChosen != DinoPlusPlan.Yearly)
+		{
+			UiUsage.Tap(UiControls.PlusYearly); // Slice 724 part C: only a press that changes the plan counts
+		}
+
 		ChoosePlusPlan(DinoPlusPlan.Yearly);
 	}
 
-	private void OnPlusMonthlyClicked(object? sender, EventArgs e) // no-tap-count: see above
+	private void OnPlusMonthlyClicked(object? sender, EventArgs e)
 	{
+		if (_plusChosen != DinoPlusPlan.Monthly)
+		{
+			UiUsage.Tap(UiControls.PlusMonthly);
+		}
+
 		ChoosePlusPlan(DinoPlusPlan.Monthly);
 	}
 
@@ -56,8 +66,13 @@ public partial class StorePage
 		}, FallbackReason.StoreFailed);
 	}
 
-	private async void OnPlusContinueClicked(object? sender, EventArgs e) // no-tap-count: see above
+	private async void OnPlusContinueClicked(object? sender, EventArgs e)
 	{
+		if (PlusState().Selected is not null)
+		{
+			UiUsage.Tap(UiControls.PlusContinue); // Slice 724 part C: before the store's own sheet opens, and only when a plan is chosen
+		}
+
 		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(PlusContinueAsync), FallbackReason.StoreFailed);
 	}
 
