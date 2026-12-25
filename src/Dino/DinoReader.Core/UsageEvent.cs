@@ -68,6 +68,9 @@ public static class UsageEventName
     public const string RecordLine = "record_line";
     public const string SpokenLine = "spoken_line";
 
+    // Slice 735: a take of the Record screen did not save (detail: RecordSaveRules.Detail, "<where>:<outcome>").
+    public const string RecordSaveFailed = "record_save_failed";
+
     // Slice 720: a read that waited for its sound pack stopped waiting (detail: AudioPackUsage.WaitEnd; Count: whole seconds waited; blob3: the reading language).
     public const string PackWait = "pack_wait";
 

@@ -133,6 +133,7 @@ A count is a name plus a few values from fixed lists:
 - `shop_language_pick` (Dino): that a story language was chosen on the store's language button or a preview's
   language switch, which language (from the fixed list), on which page (store home, all books, book page or preview)
   and whether the choice was saved, cancelled or failed; no book and no text.
+- `record_save_failed` (Dino): that saving a recording failed, where in the Record screen (the first take, Next, the swipe back or leaving), and whether it was saved in the end (never the recording itself).
 
 - `store_download_time` (Dino): which step of getting a book from the store just finished (checking the
   purchase, fetching the book, adding it to the shelf, fetching its audio, unpacking its audio; from a fixed list)

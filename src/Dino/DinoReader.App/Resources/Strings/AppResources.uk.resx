@@ -208,6 +208,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Мікрофон вимкнено</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Дозволь Dino: Kids Books &amp; Stories користуватися мікрофоном у налаштуваннях пристрою й спробуй ще раз.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>Не вдалося записати. Спробуй ще раз.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Цей запис не збережено.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Цей запис не збережено. Спробувати ще раз чи вийти без нього?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Спробувати ще раз</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Не зараз</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Вийти без збереження</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Запиши свій голос</value></data>

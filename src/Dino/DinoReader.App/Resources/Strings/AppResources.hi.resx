@@ -193,6 +193,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>माइक्रोफ़ोन बंद है</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>डिवाइस की सेटिंग्स में Dino: बच्चों की कहानियाँ को माइक्रोफ़ोन की अनुमति दें, फिर कोशिश करें।</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>रिकॉर्डिंग नहीं हो पाई। कृपया फिर कोशिश करें।</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>यह रिकॉर्डिंग सेव नहीं हुई।</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>यह रिकॉर्डिंग सेव नहीं हुई। फिर से कोशिश करें, या इसके बिना बाहर निकलें?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>फिर से कोशिश करें</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>अभी नहीं</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>सेव किए बिना बाहर निकलें</value></data>
   <data name="Record_Title" xml:space="preserve"><value>अपनी आवाज़ रिकॉर्ड करें</value></data>
   <data name="Record_YourVoice" xml:space="preserve"><value>आपकी आवाज़</value></data>
   <data name="Record_NoteRead" xml:space="preserve"><value>हर स्क्रीन के शब्द बोलकर पढ़ें।</value></data>

@@ -208,6 +208,11 @@
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>Microfonul este oprit</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>Permite microfonul pentru Dino: Kids Books &amp; Stories în setările dispozitivului, apoi încearcă din nou.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>Înregistrarea nu a reușit. Încearcă din nou.</value></data>
+  <data name="Rec_NotSaved" xml:space="preserve"><value>Această înregistrare nu a fost salvată.</value></data>
+  <data name="Rec_NotSavedLeave" xml:space="preserve"><value>Această înregistrare nu a fost salvată. Încerci din nou sau ieși fără ea?</value></data>
+  <data name="Rec_TryAgain" xml:space="preserve"><value>Încearcă din nou</value></data>
+  <data name="Rec_NotNow" xml:space="preserve"><value>Nu acum</value></data>
+  <data name="Rec_LeaveWithoutSaving" xml:space="preserve"><value>Ieși fără salvare</value></data>
   <!-- /Slice 111 -->
   <!-- Slice 279 -->
   <data name="Record_Title" xml:space="preserve"><value>Înregistrează-ți vocea</value></data>
