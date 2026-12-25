@@ -46,7 +46,7 @@ Built as the slice says, in PR #2553.
 - The new words are in all 22 app languages.
 - The `record_save_failed` event: `UsageEvent.cs`, the Worker rule (`worker/events/dino.ts`, `lists.ts`), its test (`worker/events.test.mjs`), and its row in `docs/analytics/events.md` (checked: it matches the catalogue style and the slice's Analytics line), the privacy page and `STORE.md`.
 - The Debug hook is `record-state clips=fail-next-save` (no new command). The Maestro flow is `.maestro/dino/record-save-fails.yaml`.
-- Device runs: Android emulator flow `record-save-fails` PASS (2026-12-25, head `ebb566a60`, the expect-log lines seen). The iPhone simulator run (https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51826557543) never booted the simulator (a runner fault, no verdict); one retry is queued.
+- Device runs: Android emulator flow `record-save-fails` PASS on the final code (2026-12-25, head `80f6ae579`, the expect-log lines seen). The iPhone simulator gave no verdict: run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51826557543 never booted the simulator, and run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51847574008 stopped at first-run setup (the flow passes launch arguments to a running app, which did not arrive on iOS).
 
 Fixed finding #1 (s735-check-local.md): src/Dino/DinoReader.App/RecordPage.cs, src/Dino/DinoReader.Core/RecordSaveRules.cs - tests/Dino/DinoReader.Tests/RecordSaveRulesTests.cs
 
@@ -67,6 +67,7 @@ Cloud review, high, on PR #2553: 1 important finding (a dismissed leaving dialog
 3. `RecordSaveRulesTests.cs`: the "Keep the old one" test covers only the slot's Drop, not the page's count and file delete.
 4. `RecordPage.cs`: Undo of "Use Dino's voice" drops a held new take on another line and leaves its temp file (older than this slice; needs record, stop and Undo within 4 seconds).
 5. `RecordPage.cs`: the edge swipe can turn on again if the page redraws while a save is in flight. The other redesign-review notes are in `s735-check-redesign.md`.
+6. `RecordSplitTests.cs`: the source check of the saving rule would still pass if the condition were inverted.
 
 #### For CLAUDE.md
 
@@ -78,7 +79,9 @@ None.
 
 ## Not yet verified
 
-- [session] The iPhone simulator run of the flow `record-save-fails`: the first run never booted the simulator (runner fault, no verdict); one retry is queued.
+- [phone] iPhone: a failed save keeps the take with Try again, and leaving asks first. The simulator run was not repeated: the repo's iOS flows (`ios-landscape-record.yaml`, `ios-onboarding-phone.yaml`) say the simulator has no microphone, so it cannot record a take; this was not tried in this slice.
+- [phone] iPhone edge swipe: with a new take waiting (saved or not), the swipe from the left edge does nothing, so the take is kept. One of the three data-loss faults; only an iPhone shows it.
+- [session] The flow `record-save-fails.yaml` says in its header that it runs on the iOS simulator; it does not (launch arguments to a running app, and no microphone).
 - [phone] The Windows head: Esc on the leaving dialog was not run.
 - [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow.
 - [cloud] The Worker rule for `record_save_failed` goes live with the Worker release; it must be live before an app version sends the event.
