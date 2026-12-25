@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { groupReports, normalizeRenamed, topFrame, listUrl, parseListPage, collectKeys, isReportKey, daysBetween, parseTokenOutput, apiErrorMessage, safeFileName, withRetry, isRetryable, heaviestPath, pathOnlyReport, formatHeaviestPath } from "./pull-crashes.mjs";
+import { groupReports, normalizeRenamed, topFrame, listUrl, parseListPage, collectKeys, isReportKey, daysBetween, parseTokenOutput, apiErrorMessage, safeFileName, withRetry, isRetryable, heaviestPath, pathOnlyReport, formatHeaviestPath, lastLaunchText } from "./pull-crashes.mjs";
 
 const base = { app: "dino", platform: "ios", version: "1.83.0", channel: "testflight", kind: "managed", exceptionType: "System.NullReferenceException", message: "m", logTail: "a\nb\nc", minute: "2026-10-31T10:00Z" };
 
@@ -146,6 +146,12 @@ test("429 and 5xx are retried with doubling backoff, then thrown; 404 is not ret
 test("a 401 or 403 from R2 names the wrong-account cause; other errors do not", () => {
   assert.match(apiErrorMessage(403, "https://x/objects", "denied"), /Wrong account\?.*wrangler login/);
   assert.doesNotMatch(apiErrorMessage(404, "https://x/objects", "gone"), /Wrong account/);
+});
+
+test("the launch that died is described with the fields it knew; 0 and false are shown, none gives an empty text (Slice 720)", () => {
+  assert.equal(lastLaunchText({ ...base, lastScreen: "ReadingPage", minutesInUse: 12, memoryWarning: true }), "last screen ReadingPage, in use 12 min, memory warning yes");
+  assert.equal(lastLaunchText({ ...base, minutesInUse: 0, memoryWarning: false }), "in use 0 min, memory warning no");
+  assert.equal(lastLaunchText(base), "");
 });
 
 // Slice 601: the heaviest path of a MetricKit call-stack tree (the freeze's report names where the thread stood).

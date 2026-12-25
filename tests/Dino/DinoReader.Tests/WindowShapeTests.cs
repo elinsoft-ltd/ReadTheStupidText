@@ -72,24 +72,13 @@ public class WindowShapeTests
     [InlineData(1000, 1000, WindowShape.TabletLandscape)] // square, wide
     [InlineData(700, 800, WindowShape.TabletUpright)]
     [InlineData(500, 900, WindowShape.PhonePortrait)]
+    [InlineData(1100, 600, WindowShape.TabletLandscape)] // the shortest height that is still a tablet
+    [InlineData(1100, 599, WindowShape.PhoneLandscape)] // wide but short: the phone landscape rules lay it out, so that is its shape
     public void On_windows_the_existing_rules_see_the_windows_shape(double width, double height, WindowShape expected)
     {
         (double w, double h) = WindowShapeSeam.Effective(true, width, height);
         Assert.Equal(expected, WindowShapeSeam.DeviceShapeOf(w, h));
         Assert.Equal(expected, WindowLayout.For(width, height));
-    }
-
-    [Theory]
-    [InlineData(1100, 600, WindowShape.TabletLandscape)]
-    [InlineData(800, 560, WindowShape.PhoneLandscape)]
-    [InlineData(1100, 760, WindowShape.TabletLandscape)]
-    [InlineData(1920, 1080, WindowShape.TabletLandscape)]
-    [InlineData(1100, 599, WindowShape.PhoneLandscape)] // wide but short: the phone landscape rules lay it out, so that is its shape
-    public void The_window_rule_and_the_pages_rules_give_one_shape(double width, double height, WindowShape expected)
-    {
-        (double w, double h) = WindowShapeSeam.Effective(true, width, height);
-        Assert.Equal(expected, WindowLayout.For(width, height));
-        Assert.Equal(expected, WindowShapeSeam.DeviceShapeOf(w, h));
     }
 
     [Theory]

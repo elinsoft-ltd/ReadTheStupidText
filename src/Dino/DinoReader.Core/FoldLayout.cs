@@ -352,10 +352,10 @@ public static class FoldLayout
     public static (PageRect Cover, PageRect Words) BackCoverPages(BookPages pages) => (pages.Right, pages.Left);
 
     /// <summary>
-    /// Safe areas (item 10): the left strip a camera cutout or the Duo's island takes. Content starts after it; backgrounds still run under it. The Duo's island strip is 40 pt on the left of both screens;
-    /// the Folds have no strip (their camera hole is handled by the system insets the page already reads).
+    /// Safe areas (item 10): the left strip a camera cutout or the Duo's island takes. Content starts after it; backgrounds still run under it. The Duo's island strip is 40 pt on the left of the inner screen, until a
+    /// real inner shot shows its safe area; the outer screen has none (Slice 714 decision 2: the system's safe area does the work). The Folds have no strip (their camera hole is handled by the system insets the page already reads).
     /// </summary>
-    public static double ContentLeftInset(FoldScreen screen) => screen.Device == FoldDevice.Duo ? DuoIslandStrip : 0;
+    public static double ContentLeftInset(FoldScreen screen) => screen is { Device: FoldDevice.Duo, Inner: true } ? DuoIslandStrip : 0;
 
     public const double DuoIslandStrip = 40;
     public const double DuoHomeBarInset = 20;
@@ -436,9 +436,6 @@ public static class FoldLayout
     /// <summary>Which pane of the wide onboarding a step puts on which page (items 8): the cream pane with the heading left, everything the child taps right. Null with no open book.</summary>
     public static (PageRect Heading, PageRect Choices)? OnboardingPages(BookPages? pages) =>
         pages is { } book ? (book.Left, book.Right) : null;
-
-    /// <summary>The wide onboarding's languages text (item 8): "{0} is always on." and the why-more explanation, without the phone line "Add any others your child hears.".</summary>
-    public static string OnboardingLanguagesBody(string alwaysOn, string whyMore) => string.Concat(alwaysOn, " ", whyMore);
 }
 
 /// <summary>The reading views on an open book (item 2).</summary>

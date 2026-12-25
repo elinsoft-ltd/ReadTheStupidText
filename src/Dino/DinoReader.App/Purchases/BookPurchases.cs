@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using DinoReader.Core;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Usage;
 using Sirous.Reading.Mobile.Shared.Usage;
 
@@ -25,6 +26,10 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     // Slice 455: the purchase outcome counts (the host gives the counter; a test gives its own recorder); none when neither is given.
     private readonly IPurchaseUsage? _usage = purchaseUsage ?? (counter is null ? null : new PurchaseUsage(counter));
+
+    // Slice 721: the purchases that were started and have no outcome yet, kept on the device so an app killed behind the store's sheet still says how each one ended.
+    private const string OpenPurchasesKey = "dino.purchase.open";
+    private readonly OpenPurchases _openPurchases = new(() => Preferences.Default.Get(OpenPurchasesKey, string.Empty), saved => Preferences.Default.Set(OpenPurchasesKey, saved), () => DateTimeOffset.UtcNow, PurchaseTrace.Line);
 
     // Slice 384: the Worker that asks Apple or Google for the subscription's real end date (iOS and Android; Windows keeps its own end date). The host registers none, so the app uses the real client.
     private readonly ISubscriptionEnd _end = subscriptionEnd ?? new SubscriptionEndClient();
@@ -205,17 +210,26 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     {
         StoreItem[] listed = [.. items];
         string askedOffer = PurchaseDetail.OfferOf(withTrial);
-        RecordBuy(productId, listed, PurchaseDetail.Started, askedOffer); // Slice 455: before the store call, so a sheet the person walks away from still shows as started
+        bool planHeld = SubscriptionProducts.Is(productId) && HoldsPlan; // Slice 721: before the store call, so a plan the account already had is never taken for this buy's doing
+        OpenPurchase? open = BeginBuy(productId, listed, askedOffer, planHeld); // Slice 455: before the store call, so a sheet the person walks away from still shows as started
         BuyOutcome outcome;
         try
         {
             outcome = BuyTimeAsk.Verdict(await PlatformBuyAsync(productId, withTrial, cancel), HasInternet);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            // no-fallback: the caller stopped waiting, so nothing fell back; Slice 721: the purchase stays open and the next store read says how it ended
+            StopWaiting(open);
+            throw;
+        }
+        catch (Exception ex)
         {
             Debug.WriteLine($"Dino Reader purchase failed: {ex}");
             fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // the grown-up sees a plain "didn't work" message; nothing changes
-            RecordBuy(productId, listed, PurchaseDetail.Failed, askedOffer);
+            PurchaseTrace.Line($"buy threw: {ex.GetType().Name} 0x{ex.HResult:X8}");
+            int thrown = platform.StoreName == PurchaseProofs.WindowsStore ? StoreCodes.OfHResult(ex.HResult) : StoreCodes.PurchaseThrew;
+            Settle(open, OpenPurchases.ByAnswer, PurchaseDetail.Failed, askedOffer, storeCode: StoreCodes.OfFailedPurchase(thrown));
             return BuyOutcome.Failed;
         }
 
@@ -230,9 +244,133 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             ReportBuyAskFailed(productId, listed); // Slice 647 part D: the ask for the book's own product failed while online: its own reason, with the book's id (offline reports nothing, as before)
         }
 
-        await CountAndReadAfterBuyAsync(productId, listed, outcome, askedOffer, cancel);
+        BuyNote note = platform.LastBuyNote;
+        if (note.Unanswered)
+        {
+            FollowLateAnswer(open, productId, listed, askedOffer, note);
+            return await ReadUnansweredBuyAsync(open, productId, listed, planHeld, cancel);
+        }
+
+        await CountAndReadAfterBuyAsync(open, productId, listed, outcome, askedOffer, note, cancel);
         return outcome;
     }
+
+    private bool HoldsPlan => SubscriptionActive || Snapshot.Owned.Any(SubscriptionProducts.Is);
+
+    // Slice 721: notes the purchase as open (before its started count and the store's sheet); null when nothing is counted (no counter, or a book the listing does not know).
+    private OpenPurchase? BeginBuy(string productId, StoreItem[] listed, string askedOffer, bool planHeld)
+    {
+        if (_usage is null || CountOf(productId, listed, PurchaseDetail.Started, askedOffer) is not { } count)
+        {
+            return null;
+        }
+
+        OpenPurchase open = _openPurchases.Begin(productId, askedOffer, count.BookId, count.Language, planHeld);
+        _usage.Record(open.Started());
+        return open;
+    }
+
+    private void StopWaiting(OpenPurchase? open)
+    {
+        if (open is not null)
+        {
+            _openPurchases.StopWaiting(open.Id);
+        }
+    }
+
+    // Slice 721: the store's sheet went away and the store never said how it ended (the app was sent away with the sheet open, and came back): the store is asked at once and the page is told, so it never keeps waiting. This read may
+    // settle bought or pending, never abandoned: the purchase still counts as asked while it runs. After it, a late answer or a later read settles it.
+    private async Task<BuyOutcome> ReadUnansweredBuyAsync(OpenPurchase? open, string productId, StoreItem[] listed, bool planHeld, CancellationToken cancel)
+    {
+        ReadResult read;
+        try
+        {
+            read = await ReadCoreAsync(listed, restore: false, interactive: false, cancel);
+        }
+        finally
+        {
+            StopWaiting(open);
+        }
+
+        if (open is not null && read.Fresh is { } fresh && _usage is { CanCount: true } && _openPurchases.Held(open, fresh) is { } proven)
+        {
+            SettleByRead(open, proven, fresh);
+        }
+
+        string? verdict = OpenPurchases.Held(productId, planHeld, read.Fresh);
+        PurchaseTrace.Line($"buy without an answer: product={productId} the store says {verdict ?? "nothing yet"}");
+        return OpenPurchases.OutcomeForPage(verdict);
+    }
+
+    // Slice 721: the store may still answer a Buy whose sheet went away, after the page was told: it is counted like any answer, with its own outcome and code, and the store is read again. A purchase a read settled first counts no more.
+    private void FollowLateAnswer(OpenPurchase? open, string productId, StoreItem[] listed, string askedOffer, BuyNote note)
+    {
+        if (note.Late is not { } late)
+        {
+            return;
+        }
+
+        BackgroundWork.Run(FallbackArea.Store, async () =>
+        {
+            BuyAnswer answer = await late;
+            PurchaseTrace.Line($"late buy answer: product={productId} outcome={answer.Outcome}");
+            BuyNote heard = note with { AlreadyOwned = answer.AlreadyOwned, StoreCode = answer.StoreCode, Unanswered = false, Late = null };
+            await CountAndReadAfterBuyAsync(open, productId, listed, answer.Outcome, askedOffer, heard, CancellationToken.None);
+        }, FallbackReason.StoreFailed);
+    }
+
+    // Slice 721: the one way a started purchase gets its outcome count (the caller's answer, or a store read); a second answer counts nothing. The count is null when nothing was settled here.
+    private (SettleResult Result, PurchaseCount? Count) Settle(OpenPurchase? open, string by, string outcome, string offer, PurchaseMark mark = PurchaseMark.None, int? storeCode = null)
+    {
+        if (open is null || _usage is not { } usage)
+        {
+            return (SettleResult.NotQueued, null);
+        }
+
+        PurchaseCount? ended = null;
+        SettleResult result = _openPurchases.Settle(open, by, seconds => ended = open.Ended(outcome, seconds, offer, mark, storeCode), usage.Record);
+        return (result, ended);
+    }
+
+    // Slice 721: a finished store read settles the purchases nobody answered (the app was killed or sent away behind the sheet). `askable` and `readStarted` were taken before the store was read. A read that cannot say leaves them for the next
+    // one, and so does a device that cannot count yet (no config copy), so the outcome is not lost.
+    private void SettleOpenPurchases(IReadOnlyList<OpenPurchase> askable, DateTimeOffset readStarted, PurchaseSnapshot read, bool hasInternet)
+    {
+        if (_usage is not { CanCount: true })
+        {
+            return;
+        }
+
+        foreach (OpenPurchase open in askable)
+        {
+            if (_openPurchases.Verdict(open, read, hasInternet, readStarted) is { } verdict)
+            {
+                SettleByRead(open, verdict, read);
+            }
+        }
+    }
+
+    private void SettleByRead(OpenPurchase open, string verdict, PurchaseSnapshot read)
+    {
+        bool bought = verdict == PurchaseDetail.Bought;
+        bool test = bought && read.TestOwned?.Contains(open.Product) == true;
+        bool askWorker = bought && !test && CanAskWorkerIfTest;
+        string offer = bought ? PurchaseDetail.OfferAfterBuy(read.Subscription?.State, open.Offer) : open.Offer;
+        PurchaseMark mark = test ? PurchaseMark.Test : askWorker ? PurchaseMark.Unverified : PurchaseMark.None;
+        (SettleResult result, PurchaseCount? count) = Settle(open, OpenPurchases.ByRead, verdict, offer, mark);
+        if (askWorker && result != SettleResult.AlreadySettled)
+        {
+            BackgroundWork.Run(FallbackArea.Store, () => Task.Run(() => CountBoughtAfterTestCheckAsync(open.Product, count, result == SettleResult.Queued, read)), FallbackReason.StoreFailed); // Task.Run: off the read's thread and gate
+        }
+    }
+
+    // Slice 721: why a Buy failed, as the number of the count: the platform's own code, else what this app knows about it.
+    private static int FailureCode(BuyOutcome outcome, BuyNote note) => StoreCodes.OfFailedPurchase(note.StoreCode ?? outcome switch
+    {
+        BuyOutcome.StoreUnreachable => StoreCodes.PurchaseUnreachable,
+        BuyOutcome.NotForSale => StoreCodes.PurchaseNotForSale,
+        _ => null,
+    });
 
     private void ReportBuyAskFailed(string productId, StoreItem[] listed)
     {
@@ -249,24 +387,24 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     // Slice 455: counts the buy's outcome, then re-reads the store. Only a real new subscription on a store that names no offer (Windows) waits for the read before counting (it says whether the plan is a trial);
     // an "already owned" answer is the old subscription, so it is counted with the offer the card asked for and no extra read.
-    private async Task CountAndReadAfterBuyAsync(string productId, StoreItem[] listed, BuyOutcome outcome, string askedOffer, CancellationToken cancel)
+    private async Task CountAndReadAfterBuyAsync(OpenPurchase? open, string productId, StoreItem[] listed, BuyOutcome outcome, string askedOffer, BuyNote note, CancellationToken cancel)
     {
-        BuyNote note = platform.LastBuyNote;
         string detail = BuyOutcomeDetail(outcome, note);
         if (detail == PurchaseDetail.Bought && note.Offer is null && SubscriptionProducts.Is(productId))
         {
-            await ReadThenCountBoughtAsync(productId, listed, detail, askedOffer, note.Test ? PurchaseMark.Test : PurchaseMark.None, cancel);
+            await ReadThenCountBoughtAsync(open, listed, askedOffer, note.Test ? PurchaseMark.Test : PurchaseMark.None, cancel);
             return;
         }
 
         string offer = note.Offer ?? askedOffer;
         if (detail == PurchaseDetail.Bought && !note.Test && CanAskWorkerIfTest)
         {
-            await ReadThenCountAfterTestCheckAsync(productId, listed, offer, cancel);
+            await ReadThenCountAfterTestCheckAsync(open, productId, listed, offer, cancel);
             return;
         }
 
-        RecordBuy(productId, listed, detail, offer, note.Test ? PurchaseMark.Test : PurchaseMark.None); // iOS: Apple's own sandbox marker came with the buy
+        int? code = detail == PurchaseDetail.Failed ? FailureCode(outcome, note) : null;
+        Settle(open, OpenPurchases.ByAnswer, detail, offer, note.Test ? PurchaseMark.Test : PurchaseMark.None, code); // iOS: Apple's own sandbox marker came with the buy
         await ReadAsync(listed, restore: false, interactive: false, cancel);
     }
 
@@ -276,12 +414,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // Slice 523 (on Slice 502's one count): the Bought count is queued FIRST, as unverified, with a stable id; the check's answer then replaces that queued row in place (same id) in one queue save. The unlock never waits: the check runs
     // in the background. A run killed before this write counts nothing; killed after it, the queued unverified row flushes on the next run (beta dataset, never a sale); killed during the replace, the old row stays. A read cut short
     // (cancelled or threw) leaves the unverified row as the count (it has no proof to ask with).
-    private async Task ReadThenCountAfterTestCheckAsync(string productId, StoreItem[] listed, string offer, CancellationToken cancel)
+    private async Task ReadThenCountAfterTestCheckAsync(OpenPurchase? open, string productId, StoreItem[] listed, string offer, CancellationToken cancel)
     {
-        string id = Guid.NewGuid().ToString("N");
-        bool queued = RecordBuy(productId, listed, PurchaseDetail.Bought, offer, PurchaseMark.Unverified, id);
+        (SettleResult result, PurchaseCount? count) = Settle(open, OpenPurchases.ByAnswer, PurchaseDetail.Bought, offer, PurchaseMark.Unverified); // the open purchase's own id is the stable one
         PurchaseSnapshot after = await ReadAsync(listed, restore: false, interactive: false, cancel);
-        _ = Task.Run(() => CountBoughtAfterTestCheckAsync(productId, listed, offer, id, queued, after));
+        if (result != SettleResult.AlreadySettled)
+        {
+            _ = Task.Run(() => CountBoughtAfterTestCheckAsync(productId, count, result == SettleResult.Queued, after));
+        }
     }
 
     // Slice 502 decision 15: "a check that fails or times out records the count as unverified (also to dino_usage_beta), so an unknown never inflates sales". A failed ask is tried once more before that (review finding 3).
@@ -300,13 +440,13 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     // Marks the queued buy once the Worker answered: a test buy is flagged test, a real buy loses its unverified flag, an answer that never came leaves it unverified. Runs after the sheet closed and the read; never throws.
-    private async Task CountBoughtAfterTestCheckAsync(string productId, StoreItem[] listed, string offer, string id, bool queued, PurchaseSnapshot after)
+    private async Task CountBoughtAfterTestCheckAsync(string productId, PurchaseCount? count, bool queued, PurchaseSnapshot after)
     {
         PurchaseMark mark = PurchaseMark.Unverified;
         try
         {
-            string store = platform.StoreName;
-            bool? test = after.Proofs.TryGetValue(productId, out string? token) ? await AskWorkerIfTestAsync($"{store}:{PurchaseProofs.ProductPart(store, productId)}:{token}") : null;
+            string? proof = PurchaseProofs.HeaderValue(platform.StoreName, productId, after.Proofs);
+            bool? test = proof is null ? null : await AskWorkerIfTestAsync(proof);
             mark = TestCheckAsk.MarkOf(test);
             PurchaseTrace.Line($"buy test check: {mark}"); // Slice 502: which branch ran, so a device check can tell a flagged buy from an unanswered one
         }
@@ -317,18 +457,18 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
         finally
         {
-            ReplaceMarkOrReport(productId, listed, offer, id, queued, mark); // the one count, replaced in place
+            ReplaceMarkOrReport(count, queued, mark); // the one count, replaced in place
         }
     }
 
     // The replace runs fire-and-forget, so a throw from the counter would go unobserved: report it instead (review finding 2). A replace that finds no queued row (already flushed as unverified) queues the answered count again
     // under the same id (review finding 1; the Worker dedupes by id and dataset), and is traced and reported, never silent.
-    private void ReplaceMarkOrReport(string productId, StoreItem[] listed, string offer, string id, bool queued, PurchaseMark mark)
+    private void ReplaceMarkOrReport(PurchaseCount? count, bool queued, PurchaseMark mark)
     {
         try
         {
             _usage?.NoteMark(mark); // Slice 623: the answer marks the install even when the buy was never queued (counting off, sampled out)
-            if (mark == PurchaseMark.Unverified || _usage is null)
+            if (mark == PurchaseMark.Unverified || _usage is null || count?.Id is not { } id)
             {
                 return;
             }
@@ -339,7 +479,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             {
                 PurchaseTrace.Line($"buy count not replaced ({result}), queued again: {mark}");
                 fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
-                if (!RecordBuy(productId, listed, PurchaseDetail.Bought, offer, mark, id))
+                if (!_usage.Record(count with { Mark = mark }))
                 {
                     PurchaseTrace.Line($"buy count could not be queued again: {mark}"); // review finding 2: the answered sale reaches neither dataset
                     fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
@@ -354,7 +494,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     // A read cut short by Cancel still counts the buy, with the offer the card asked for; the cancellation then goes on to the caller as it always did. `mark` is Apple's own sandbox marker (iOS) or none.
-    private async Task ReadThenCountBoughtAsync(string productId, StoreItem[] listed, string detail, string askedOffer, PurchaseMark mark, CancellationToken cancel)
+    private async Task ReadThenCountBoughtAsync(OpenPurchase? open, StoreItem[] listed, string askedOffer, PurchaseMark mark, CancellationToken cancel)
     {
         string offer = askedOffer;
         try
@@ -364,7 +504,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
         finally
         {
-            RecordBuy(productId, listed, detail, offer, mark);
+            Settle(open, OpenPurchases.ByAnswer, PurchaseDetail.Bought, offer, mark);
         }
     }
 
@@ -387,8 +527,13 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     /// <summary>Slice 455: counts that the buy offer for <paramref name="productId"/> (a plan card on the Store, or a paid book's buy prompt) was shown; the caller says it once per opening, never per redraw.</summary>
-    public void RecordShown(string productId, IEnumerable<StoreItem> items, bool withTrial = false) =>
-        RecordBuy(productId, [.. items], PurchaseDetail.Shown, PurchaseDetail.OfferOf(withTrial));
+    public void RecordShown(string productId, IEnumerable<StoreItem> items, bool withTrial = false)
+    {
+        if (CountOf(productId, [.. items], PurchaseDetail.Shown, PurchaseDetail.OfferOf(withTrial)) is { } count)
+        {
+            _usage?.Record(count);
+        }
+    }
 
     // Slice 455: the closed outcome a Buy's answer counts as; a store that said "already owned" wins over the plain Bought it is mapped to.
     private static string BuyOutcomeDetail(BuyOutcome outcome, BuyNote note) => note.AlreadyOwned ? PurchaseDetail.AlreadyOwned : outcome switch
@@ -400,19 +545,16 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     };
 
     // A book count names the store book (its package id) the product unlocks, and nothing else; a book the listing does not know is not counted (the Worker would drop a book count with no id).
-    private bool RecordBuy(string productId, StoreItem[] listed, string outcome, string offer, PurchaseMark mark = PurchaseMark.None, string? id = null) =>
-        CountOf(productId, listed, outcome, offer, mark, id) is { } count && _usage is not null && _usage.Record(count);
-
-    private static PurchaseCount? CountOf(string productId, StoreItem[] listed, string outcome, string offer, PurchaseMark mark, string? id = null)
+    private static PurchaseCount? CountOf(string productId, StoreItem[] listed, string outcome, string offer)
     {
         string what = PurchaseDetail.WhatOf(productId);
         if (what != PurchaseDetail.Book)
         {
-            return new PurchaseCount(what, outcome, offer, Mark: mark, Id: id);
+            return new PurchaseCount(what, outcome, offer);
         }
 
         StoreItem? book = listed.FirstOrDefault(i => i.ProductId == productId) ?? listed.FirstOrDefault(i => i.Products.Contains(productId));
-        return book is null ? null : new PurchaseCount(what, outcome, BookId: book.Id, Language: book.Language, Mark: mark, Id: id);
+        return book is null ? null : new PurchaseCount(what, outcome, BookId: book.Id, Language: book.Language);
     }
 
     // Slice 455: classified from this press's own fresh read alone, never compared with the kept snapshot (the Store tab and launch have already refreshed it): restored when the read holds an owned paid book or an entitled subscription.
@@ -459,6 +601,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         if (Interlocked.Exchange(ref _listening, 1) == 0)
         {
             PurchaseUpdates.StoreChanged += OnStoreChanged;
+            PurchaseUpdates.AcknowledgeFailed += OnAcknowledgeFailed;
             Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
             if (PurchaseUpdates.TakeMissed())
             {
@@ -474,11 +617,15 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         if (Interlocked.Exchange(ref _listening, 0) == 1)
         {
             PurchaseUpdates.StoreChanged -= OnStoreChanged;
+            PurchaseUpdates.AcknowledgeFailed -= OnAcknowledgeFailed;
             Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;
         }
 
         _retry?.Dispose();
     }
+
+    // Slice 721: a purchase Google was not told about is refunded after three days, so a refused acknowledge is counted with its code; the next store read asks again (every read acknowledges what is not yet).
+    private void OnAcknowledgeFailed(int storeCode) => AcknowledgeFallback.Report(fallbacks, storeCode);
 
     private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
     {
@@ -542,6 +689,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         await _gate.WaitAsync(cancel);
         try
         {
+            IReadOnlyList<OpenPurchase> askable = _openPurchases.Askable(platform.BuyStillOpen); // Slice 721: before the store is read, so a buy that only stops waiting during this read is left to the next one
+            DateTimeOffset readStarted = _openPurchases.ReadStarting();
             PurchaseSnapshot read = NormaliseSubscription(restore ? await platform.RestoreAsync(products, cancel) : await platform.RefreshAsync(products, interactive, cancel));
             bool hasInternet = HasInternet(); // read once per read: the only thing that says "store not reached"
             PriceProblem? problem = ReportReadProblems(listed, read, hasInternet);
@@ -566,6 +715,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             }
 
             RecordCodeRedemptions(read); // Slice 455
+            SettleOpenPurchases(askable, readStarted, read, hasInternet); // Slice 721
             bool firstRead = NoteCompletedRead(read, subscriptionOnly, hasInternet); // Slice 666: before Changed, so the shelf the event rebuilds knows a read completed
             RecordBought(listed); // before Changed: the shelf the event rebuilds must see the book as bought, not as opened by the subscription
             Retry.Note(read.Retryable, failed: noPrice); // Slice 647a: after the records above (review 647bcd 6): its end hook raises Changed, and the shelf it rebuilds must see them. A failed read that is not worth asking again ends the schedule at once

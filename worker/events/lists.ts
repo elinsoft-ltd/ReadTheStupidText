@@ -34,14 +34,13 @@ export const STORE_FILTERS = ["none", "age", "author", "age+author"] as const;
 export const OWN_BOOK_KINDS = ["photo", "pdf", "scan", "typed", "docx", "txt", "mixed", "restore"] as const;
 export const PAGE_BUCKETS = ["1", "2-5", "6-10", "11+"] as const;
 // The app's supported reading languages (UiLanguage.Supported in DinoReader.Core); UsageEventTests fails when this list and the app's drift apart.
-export const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ro", "tr"] as const;
-export const VOICE_CHANGES = ["character_voice", "flavour", "narrator"] as const;
+export const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ro", "tr", "ko", "hi"] as const;
 /** The waits the phone apps' overlay can show (WaitStage in the app, Slice 148); both products count them, and a test keeps this list and the app's `UsageWaitStage` the same. */
 export const WAIT_STAGES = ["preparing_voice", "stalled", "downloading_model", "translating", "reading_pictures", "saving", "getting_file", "getting_quick_file"] as const;
 export const WAIT_DETAIL_SEPARATOR = ":";
 export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
 // The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
-// Slice 362: the new first run's steps (language, story_languages, books, listen, voice, the retired corner, and Slice 629's notifications) count as intro steps too.
+// Slice 362: the new first run's steps (language, story_languages, listen, voice, and Slice 629's notifications) count as intro steps too; corner and books (Slice 701) are retired, but apps released before still send them.
 export const INTRO_STEPS = ["places", "read", "store", "record", "add", "languages", "language", "story_languages", "books", "listen", "voice", "notifications", "corner"] as const;
 export const INTRO_ACTIONS = ["tried", "skipped"] as const;
 export const INTRO_STARTS = ["first_run", "replay"] as const;
@@ -49,10 +48,16 @@ export const INTRO_ENDS = ["finished", "skipped_all"] as const;
 // Slice 692: `notify_ask`, "<where>:<answer>": where the new-book news page was answered and what the grown-up chose (the app's UsageDetail Notify* constants; a test keeps the lists the same).
 export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
 export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
+// Slice 712: `new_books_shown` detail, where the pop-up came from (the app's UsageDetail NewBooksFrom* constants; a test keeps the lists the same).
+export const NEW_BOOKS_SOURCES = ["start", "notification"] as const;
+// Slice 486: `record_line`, "<line>:<action>": the book's name and ending steps of the Record screen; and `spoken_line`, "<line>:<voice>": whose voice said each in a read (the app's UsageDetail Line* and Voice* constants; a test keeps the lists the same).
+export const RECORD_LINES = ["title", "ending"] as const;
+export const RECORD_LINE_ACTIONS = ["shown", "record", "stop", "record_again", "play", "play_old", "keep_old", "next", "skip", "done", "back", "use_dino", "undo", "recorded"] as const;
+export const SPOKEN_LINES = ["title", "ending", "now_story"] as const;
+export const SPOKEN_LINE_VOICES = ["family", "narrator"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
 export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
 export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;
-export const PACK_OUTCOMES = ["done", "failed", "cancelled"] as const;
 export const READ_VOICES = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"] as const;
 // Slice 273: the `fallback` count, one per (area, reason) a feature fell back for. Both apps send the same two closed lists (the app's FallbackArea and FallbackReason; a test keeps them the same). Later parts append inside their own block.
 export const FALLBACK_AREAS = [
@@ -112,6 +117,8 @@ export const FALLBACK_REASONS = [
   "own_books_cleanup_failed", "own_book_delete_failed", "backup_book_unapplied",
   // Slice 647: a paid book's Buy asked the store for the book's own product and the ask failed
   "buy_ask_failed",
+  // Slice 721: Google Play refused to acknowledge a paid purchase (its code is the row's `deviceCount`); the app tries again at the next store read
+  "acknowledge_failed",
 ] as const;
 // Slice 425: the reasons whose detail may carry a third part, the store book's catalogue id ("library:story_empty:<id>"); every other reason takes exactly two parts.
 export const FALLBACK_BOOK_AREA = "library";
@@ -126,8 +133,9 @@ export const FALLBACK_GROUP_PATTERN = /^[a-z0-9_]{1,24}(\+[a-z0-9_]{1,24}){0,3}$
 export const PRICES_SHOWN_SOURCES = ["live", "saved"] as const;
 export const PRICES_MAX_TRY = 9;
 export const PRICES_MAX_CODE = 1_000_000;
-// Slice 565: the one fallback that carries the store's own error number, as the row's `deviceCount` (double4, "store_code" in the docs; -1 for none). Any other fallback's `deviceCount` is dropped.
-export const FALLBACK_STORE_CODE_DETAIL = "store:billing_error";
+// Slice 565: the fallbacks that carry the store's own error number, as the row's `deviceCount` (double4, "store_code" in the docs; -1 for none). Any other fallback's `deviceCount` is dropped.
+// Slice 721: store:acknowledge_failed too (StoreCodes.Carries in Sirous.Reading.Application).
+export const FALLBACK_STORE_CODE_DETAILS = ["store:billing_error", "store:acknowledge_failed"] as const;
 export const MAX_COUNT = 1_000_000;
 export const MAX_SECONDS = 86_400;
 export const NO_COUNT = -1;
@@ -135,7 +143,9 @@ export const NO_COUNT = -1;
 // Slice 641: "skipped_schema:<app reader schema>:<book's reader schema>", an update the app cannot read.
 export const BOOK_UPDATE_RESULTS = ["staged", "updated", "skipped_edited", "failed", "skipped_schema"] as const;
 export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
-export const AUDIO_PACK_OUTCOMES = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled"] as const;
+export const AUDIO_PACK_OUTCOMES = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"] as const;
+// Slice 720: how a read's wait for its sound pack ended (the app's AudioPackUsage.WaitEnd; a test keeps the two lists the same).
+export const PACK_WAIT_ENDS = ["installed", "cancelled", "left", "gave_up"] as const;
 // Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is sent (Slice 477) when the system tore the page down while the window was stopped.
 export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
 
@@ -143,16 +153,27 @@ export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "languag
 // Closed lists only (no free text, no typed text, no own-book title, no id). The app's UiScreens / UiScreenActions / UiControls / UiSettings / ReadOrigins in DinoReader.Core must be the same lists:
 // UiUsageTests fails when they drift. The screen a count was made on is also stored on every row as blob20 ("none" for an old build or a count made before any page).
 // A `tap` or `screen` count's detail is "<screen>:<control or action>"; `setting_changed` is "<setting>:<value>"; app_backgrounded / app_resumed carry the screen alone.
+// `first_books` is retired (Slice 701 removed the setup's book picker); apps released before it still send it.
 export const SCREENS = [
   "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "corner_playlists", "gate", "story_languages", "language", "reading_speed", "animal_sounds", "music",
   "record_intro", "record", "backup", "usage_counts", "about", "report_problem", "update", "close_question", "drop_language",
+  "rate_popup",
+  "sonos_link", // Slice 724 part D
+  "new_books", // Slice 724 part A
 ] as const;
 export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
   "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "tab_playlists", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",
+  "rate", "not_now", "never",
+  "plus_yearly", "plus_monthly", "plus_continue", "terms", "privacy", "manage_subscription", "all_books_open", "all_books_close", "filter_open", "filter_clear",
+  "connect", // Slice 724 part D
+  "more", "main", // Slice 724 part A
 ] as const;
-export const SETTINGS = ["usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language"] as const;
+export const SETTINGS = [
+  "usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language",
+  "new_books_notification", "music_choice", "music_mode", "music_track", "music_repeat_track", "music_playlist", "music_own", "playlist_lock_screen", // Slice 724 part D
+] as const;
 export const SETTING_SWITCH = ["on", "off"] as const;
 export const SPEED_BUCKETS = ["slow", "normal", "fast"] as const;
 export const READING_MODES = ["text", "picture", "picture_text"] as const;
@@ -163,7 +184,18 @@ export const SETTING_VALUES: Readonly<Record<string, readonly string[]>> = {
   reading_speed: SPEED_BUCKETS,
   reading_mode: READING_MODES,
   app_language: READING_LANGUAGES,
+  // Slice 724 part D
+  new_books_notification: SETTING_SWITCH,
+  music_choice: ["dino_and_mine", "only_mine"],
+  music_mode: ["play_next", "repeat_same"],
+  music_track: SETTING_SWITCH,
+  music_repeat_track: ["picked"],
+  music_playlist: ["reset"],
+  music_own: ["added", "removed"],
+  playlist_lock_screen: SETTING_SWITCH,
 };
+// Slice 724 part A: where a store visit came from (book_page_opened's detail; the app's StoreOrigins).
+export const BOOK_PAGE_ORIGINS = ["new_books"] as const;
 export const NO_SCREEN = "none";
 
 // ---- Session id (Slice 250) ----------------------------------------------------------------------------------------------
@@ -215,7 +247,8 @@ export const PURCHASE_SEPARATOR = ".";
 export const PURCHASE_BOOK = "book";
 export const PURCHASE_SUBSCRIPTIONS = ["sub_monthly", "sub_yearly"] as const;
 export const PURCHASE_WHATS = [PURCHASE_BOOK, ...PURCHASE_SUBSCRIPTIONS, "restore", "code"] as const;
-export const PURCHASE_OUTCOMES = ["shown", "started", "bought", "pending", "cancelled", "failed", "already_owned", "restored", "nothing_to_restore"] as const;
+export const PURCHASE_OUTCOMES = ["shown", "started", "bought", "pending", "cancelled", "failed", "already_owned", "restored", "nothing_to_restore", "abandoned"] as const; // Slice 721: abandoned = nobody answered and the store knows no such purchase
+export const PURCHASE_FAILED = "failed"; // Slice 721: the one outcome whose store code (`deviceCount`) is kept
 export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
 
 // ---- The store redesign's counts (Slice 648 E5) --------------------------------------------------------------------------

@@ -24,6 +24,19 @@ public class ShelfTitleChoiceTests
         Assert.Equal("khook", ShelfTitleChoice.For(BookWith(Farsi), "fa", "en", NoShipped));
     }
 
+    // Slice 695 item 4: a downloaded store book is named by its own table; the code table is only for a book that has none.
+    [Fact]
+    public void A_books_own_title_wins_over_the_shipped_table()
+    {
+        Assert.Equal("khook", ShelfTitleChoice.TitleIn(BookWith(Farsi), "fa", ShippedFarsi));
+    }
+
+    [Fact]
+    public void The_shipped_farsi_title_of_X_marks_the_treasure_is_the_owners_wording()
+    {
+        Assert.Equal("ایکس جای گنج رو نشون می‌ده!", ShippedTitles.For("X Marks the Treasure!", "fa"));
+    }
+
     [Fact]
     public void The_picked_language_is_the_app_language_so_the_title_is_as_it_is()
     {

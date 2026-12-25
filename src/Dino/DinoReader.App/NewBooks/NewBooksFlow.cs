@@ -21,6 +21,9 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 	/// <summary>True while a takeover is on screen (a notification tap then has nothing to add).</summary>
 	internal static bool IsShowing => _showing;
 
+	/// <summary>Slice 712: the counter the pop-up's count goes to; set once by the app, null before (a count with no counter is skipped).</summary>
+	internal static UsageCounter? Usage { get; set; }
+
 	/// <summary>First launch of this version: the visit time is now, so no book already in the Store shows as new (a new install and an update alike).</summary>
 	public static void Migrate()
 	{
@@ -69,7 +72,7 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 		}
 
 		IReadOnlyList<StoreItem> books = NewBooksRules.DueOnColdStart(items, Times, now);
-		await ShowAsync(navigation, books);
+		await ShowAsync(navigation, books, UsageDetail.NewBooksFromStart);
 	}
 
 	/// <summary>The notification tap's entry point (Slice 471): the takeover for every book released after <paramref name="since"/>, whatever the saved times and the wait say; it saves the time it was shown (the 7 days restart).</summary>
@@ -81,7 +84,7 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 			return false;
 		}
 
-		return await ShowAsync(navigation, NewBooksRules.Since(items, since));
+		return await ShowAsync(navigation, NewBooksRules.Since(items, since), UsageDetail.NewBooksFromNotification);
 	}
 
 	internal static bool OnShelf(NavigationPage? navigation) =>
@@ -103,9 +106,10 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 #endif
 	}
 
-	private async Task<bool> ShowAsync(NavigationPage? navigation, IReadOnlyList<StoreItem> books)
+	private async Task<bool> ShowAsync(NavigationPage? navigation, IReadOnlyList<StoreItem> books, string from)
 	{
-		if (_showing || books.Count == 0 || !OnShelf(navigation))
+		bool canShow = !_showing && books.Count > 0 && OnShelf(navigation);
+		if (!canShow)
 		{
 			Log($"skipped books={books.Count} showing={_showing}");
 			return false;
@@ -116,22 +120,24 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 		NewBooksPage? page = null;
 		page = new NewBooksPage(slots, firstId => OpenStoreAsync(page!, books, firstId), () => BackAsync(page!), item => store.CoverPathAsync(item, CancellationToken.None));
 		Application.Current!.ModalPopped += OnPopped;
-		try
-		{
-			await navigation!.Navigation.PushModalAsync(page, animated: false);
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: the takeover never appeared, so nothing counts as shown (no saved time, the 7 days do not restart) and the next cold start tries again (Slice 470 review #5)
-			Application.Current!.ModalPopped -= OnPopped;
-			_showing = false;
-			Log($"push failed {ex.GetType().Name}");
-			return false;
-		}
-
-		NewBooksRules.RecordShown(Times, books, DateTimeOffset.UtcNow); // saved only once the takeover is on screen
-		Log($"shown covers={slots.Covers.Count} more={slots.MoreCount} total={slots.Total}");
-		return true;
+		return await NewBooksShownCount.ShowAsync(
+			canShow,
+			() => navigation!.Navigation.PushModalAsync(page!, animated: false),
+			() =>
+			{
+				NewBooksRules.RecordShown(Times, books, DateTimeOffset.UtcNow); // saved only once the takeover is on screen
+				Log($"shown covers={slots.Covers.Count} more={slots.MoreCount} total={slots.Total}");
+			},
+			ex =>
+			{
+				// the takeover never appeared: no saved time, the 7 days do not restart, and the next cold start tries again (Slice 470 review #5)
+				Application.Current!.ModalPopped -= OnPopped;
+				_showing = false;
+				Log($"push failed {ex.GetType().Name}");
+			},
+			CountShown,
+			from,
+			slots.Total);
 
 		void OnPopped(object? sender, ModalPoppedEventArgs e)
 		{
@@ -145,6 +151,13 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 		}
 	}
 
+	// Slice 712: the real count; NewBooksShownCount catches a failure so the pop-up stays up.
+	private static void CountShown(string from, int total)
+	{
+		Usage?.RecordGeneral(UsageEventName.NewBooksShown, LanguageChoice.Current(), from, count: total);
+		Log($"count new_books_shown from={from} count={total}");
+	}
+
 	private async Task OpenStoreAsync(NewBooksPage page, IReadOnlyList<StoreItem> books, string? firstId)
 	{
 		if (!await gate.RequestAsync(page.Navigation))
@@ -154,6 +167,7 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 		}
 
 		NewBooksHandOff.Set(books, firstId); // before the shelf is back, so the Store's first appearance finds it
+		StoreOrigin.Hold.Set(StoreOrigins.NewBooks); // Slice 724 part A: the first book page the Store opens for a book of this group carries the origin
 		await page.Navigation.PopModalAsync(animated: false);
 		mode.Enter();
 		mode.SelectTab(CornerTab.Store);

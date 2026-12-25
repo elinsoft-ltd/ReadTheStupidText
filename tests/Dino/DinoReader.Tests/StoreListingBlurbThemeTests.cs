@@ -105,13 +105,21 @@ public sealed class StoreListingBlurbThemeTests : IDisposable
     }
 
     [Fact]
-    public void More_than_twenty_blurb_languages_are_refused_because_the_worker_stops_at_twenty()
+    public void More_than_the_limit_of_blurb_languages_are_refused_because_the_worker_stops_there()
     {
-        var twenty = Enumerable.Range(0, 20).ToDictionary(i => i == 0 ? "en" : $"a{(char)('a' + i)}", _ => "x");
-        Assert.Empty(StoreValidation.ListingProblems(Book(blurbs: twenty, themes: ["funny"])));
+        var forty = Enumerable.Range(0, StoreCatalog.MaxTitleLanguages).ToDictionary(i => i == 0 ? "en" : $"{(char)('a' + i / 26)}{(char)('a' + i % 26)}", _ => "x");
+        Assert.Empty(StoreValidation.ListingProblems(Book(blurbs: forty, themes: ["funny"])));
 
-        twenty["zz"] = "x";
-        Assert.Contains("at most 20 languages", Assert.Single(StoreValidation.ListingProblems(Book(blurbs: twenty, themes: ["funny"]))));
+        forty["zz"] = "x";
+        Assert.Contains($"at most {StoreCatalog.MaxTitleLanguages} languages", Assert.Single(StoreValidation.ListingProblems(Book(blurbs: forty, themes: ["funny"]))));
+    }
+
+    [Fact]
+    public void Twenty_two_blurb_languages_are_all_kept_and_none_is_refused()
+    {
+        Assert.True(StoreCatalog.MaxTitleLanguages >= 22);
+        var twentyTwo = Enumerable.Range(0, 22).ToDictionary(i => i == 0 ? "en" : $"{(char)('a' + i / 26)}{(char)('a' + i % 26)}", _ => "x");
+        Assert.Empty(StoreValidation.ListingProblems(Book(blurbs: twentyTwo, themes: ["funny"])));
     }
 
     [Fact]

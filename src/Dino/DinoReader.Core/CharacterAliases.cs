@@ -27,7 +27,16 @@ internal static class CharacterAliases
     {
         if (shortName.Contains(' ') || !longName.Contains(' ')) return false;
         var words = longName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return Equal(words[0], shortName) || Equal(words[^1], shortName);
+        if (Devanagari.Contains(longName)) return IsHindiShortFormOf(shortName, words);
+        // Korean puts the head last: 토끼 엄마 is the mother, not the rabbit.
+        return Equal(words[^1], shortName) || (Equal(words[0], shortName) && !Hangul.Contains(longName));
+    }
+
+    // An animal word is what several share: सीगल is not दादी सीगल, and भालू is not छोटा भालू. पापा is पापा भालू.
+    private static bool IsHindiShortFormOf(string shortName, string[] words)
+    {
+        string name = Devanagari.Fold(shortName);
+        return !HindiWords.IsKind(name) && (Devanagari.Fold(words[^1]) == name || Devanagari.Fold(words[0]) == name);
     }
 
     private static bool Equal(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

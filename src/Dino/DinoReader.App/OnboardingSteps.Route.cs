@@ -30,6 +30,9 @@ internal sealed class OnboardingResumePage : ContentPage
 		Content = new Grid { Children = { _waitOverlay } };
 	}
 
+	/// <summary>Slice 701: no setup page goes back.</summary>
+	protected override bool OnBackButtonPressed() => true;
+
 	// The book is read from the library first; behind the shared wait overlay (shown only after 500 ms) so a slow disk never leaves a bare page.
 	protected override void OnAppearing()
 	{
@@ -71,20 +74,18 @@ internal static class OnboardingShelfHighlight
 }
 
 /// <summary>
-/// The path from the books to the shelf (Slice 362): which screen follows which, each one a root of its own so Back can never return to an earlier step. Listen and voice need one of the four free books on the shelf (Decision 2);
-/// with none (a debug shelf, a failed read) they are passed over and setup ends on the locked shelf (Slice 418: there is no tour any more). A step that throws is reported and passed over too: onboarding never traps a person on a broken screen.
+/// The path from the languages to the shelf (Slice 362, Slice 701): which screen follows which, each one a root of its own so nothing can return to an earlier step. Listen and voice need a book on the shelf; with none they are
+/// passed over and setup ends in the Store, so the grown-up can choose the first book. With a book it ends on the locked shelf (Slice 418: there is no tour any more). A step that throws is reported and passed over too: onboarding never traps a person on a broken screen.
 /// </summary>
 internal static class OnboardingRoute
 {
-	/// <summary>The shelf holds the grown-up's books: counts the books step, starts the pre-made audio of every added story language (the books were not on the shelf when the languages were picked), then shows the listen step.</summary>
-	public static Task AfterBooksAsync(IServiceProvider services)
+	/// <summary>The story languages are saved: starts the pre-made audio of every added one, then shows the listen step.</summary>
+	public static void AfterLanguages(IServiceProvider services)
 	{
 		StartShelfAudio(services);
 		_otherBookChoice = null; // a fresh run picks its book anew; listen and voice then share that one choice
-		OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Books);
 		// Slice 617: the listen step may fetch or build a translation to pick its page, so it is built behind the resume page's wait overlay (shown only after 500 ms).
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(new OnboardingResumePage(services, OnboardingStep.Listen));
-		return Task.CompletedTask;
 	}
 
 	// Every added language starts its book audio at once, on any network (Slice 360, Decision 3: no question).
@@ -133,17 +134,11 @@ internal static class OnboardingRoute
 		}
 	}
 
-	// A step with nothing to show, or one that failed: the notification question still comes (Slice 629), then setup ends on the locked shelf and onboarding is saved as done, so a restart never lands on a blank resume page.
+	// A step with nothing to show, or one that failed: the notification question still comes (Slice 629), then setup ends and onboarding is saved as done, so a restart never lands on a blank resume page.
 	private static Task MoveOnAsync(IServiceProvider services, OnboardingStep from)
 	{
 		OnboardingLog($"step {from} passed over");
-		if (from == OnboardingStep.Notifications)
-		{
-			FinishOnShelf(services);
-			return Task.CompletedTask;
-		}
-
-		return NotificationsOrShelfAsync(services);
+		return from == OnboardingStep.Notifications ? FinishSetupAsync(services) : NotificationsOrShelfAsync(services);
 	}
 
 	// Slice 629: the last step, only where push works and nothing was answered yet.
@@ -151,13 +146,7 @@ internal static class OnboardingRoute
 	{
 		bool due = NewBooksPushController.AskDue;
 		OnboardingLog($"notifications due={due}");
-		if (due)
-		{
-			return ShowStepAsync(services, OnboardingStep.Notifications);
-		}
-
-		FinishOnShelf(services);
-		return Task.CompletedTask;
+		return due ? ShowStepAsync(services, OnboardingStep.Notifications) : FinishSetupAsync(services);
 	}
 
 	private static void ShowNotifications(IServiceProvider services)
@@ -165,18 +154,45 @@ internal static class OnboardingRoute
 		var page = new OnboardingNotifyPage(services.GetRequiredService<StoreClient>(), services.GetRequiredService<ExternalActivityGuard>(), services.GetRequiredService<UsageCounter>(), onboarding: true, _ =>
 		{
 			OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Notifications);
-			FinishOnShelf(services);
-			return Task.CompletedTask;
+			return FinishSetupAsync(services);
 		});
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(page);
 	}
 
-	/// <summary>Setup is over (Slice 418, mock NO8): onboarding is saved as finished and the locked shelf is the root, with no card.</summary>
-	private static void FinishOnShelf(IServiceProvider services)
+	/// <summary>
+	/// Setup is over: onboarding is saved as finished. With a book on the shelf the locked shelf is the root, with no card (Slice 418, mock NO8); with none the Store is open as a grown-up, since a child's empty shelf offers nothing (Slice 701).
+	/// </summary>
+	private static async Task FinishSetupAsync(IServiceProvider services)
 	{
+		bool hasBooks = await ShelfHasBooksAsync(services);
 		Finish(services);
-		OnboardingShelfHighlight.Arm(); // Slice 461: the shelf offers the first book with a large Play button until a book is opened
+		if (hasBooks)
+		{
+			OnboardingShelfHighlight.Arm(); // Slice 461: the shelf offers the first book with a large Play button until a book is opened
+		}
+		else
+		{
+			GrownUpMode mode = services.GetRequiredService<GrownUpMode>();
+			mode.Enter();
+			mode.SelectTab(CornerTab.Store);
+		}
+
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(services.GetRequiredService<GalleryPage>());
+		OnboardingLog($"finish {(hasBooks ? "shelf" : "store")}");
+	}
+
+	private static async Task<bool> ShelfHasBooksAsync(IServiceProvider services)
+	{
+		try
+		{
+			return (await services.GetRequiredService<IStoryLibrary>().ListAsync()).Count > 0;
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: an unreadable shelf opens as the locked shelf, which reports the failed read itself; setup still ends
+			Debug.WriteLine($"Dino Reader could not read the shelf at the end of setup: {ex}");
+			return true;
+		}
 	}
 
 	private static void OnboardingLog(string line)
@@ -258,7 +274,7 @@ internal static class OnboardingRoute
 		Story? story = demo is null ? null : shelf.FirstOrDefault(s => string.Equals(s.SourceId, demo.StoreId, StringComparison.OrdinalIgnoreCase));
 		if (demo is null)
 		{
-			(demo, story) = await OtherBookDemoAsync(services, shelf); // Slice 617: none of the four free books is on the shelf, so the first ticked book supplies the page
+			(demo, story) = await OtherBookDemoAsync(services, shelf); // Slice 617: none of the four free books is on the shelf, so another shelf book supplies the page
 			OnboardingLog(demo is null ? "demo none" : $"demo other book page {demo.Page} speaker {demo.Character}");
 		}
 

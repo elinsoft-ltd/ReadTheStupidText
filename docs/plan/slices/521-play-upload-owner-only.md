@@ -1,6 +1,8 @@
 ### Slice 521 — No release commits to Google Play by itself; Play uploads run only on the owner's ask
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-23: the medium finding is still open (only environment: `github-pages`; `PLAY_SERVICE_ACCOUNT_JSON` and `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` are repo-level in `gh secret list`). Correction to the recorded fix: `environment:` on `play-submit.yml` alone is not enough. The Dino secret is also read by `release-dino.yml`, `dino-store.yml`, `play-alpha-catch-up.yml`, `dino-new-books-push.yml` and `dino-book-store-products.yml`, so each of those jobs needs it too before the repo-level secret is removed.*
+
 *Merged as PR #1588 (0aa13e944, 2026-12-06).*
 
 **Touches:** `.github/workflows/release-dino.yml` (job `play-submit-dino`, header comments), `.github/workflows/release-rtst.yml` (job `play-submit`), a new `.github/workflows/play-submit.yml`, `.github/scripts/ship-targets.test.mjs` (the two splits on `play-submit`), `.github/scripts/play-upload.test.mjs`, `.github/CLAUDE.md` (Slice 478 lines), `STORE.md` (line 12)

@@ -1,11 +1,13 @@
-// Crash and error reports from the phone apps (Slice 227). Dino Reader and Read The Stupid Text post one report per crash:
-//   POST /api/crash   { "schemaVersion": 1, "app", "platform", "version", "channel", "kind", "exceptionType", "message", "stack", "logTail", "minute", "device"?, "session"?, "build"?, "binaryUuid"?, "memoryHeadroom"?, "memoryApp"?, "appState"? }
+// Crash and error reports from the phone apps (Slice 227) and Dino Reader on Windows (Slice 720b). Dino Reader and Read The Stupid Text post one report per crash:
+//   POST /api/crash   { "schemaVersion": 1, "app", "platform", "version", "channel", "kind", "exceptionType", "message", "stack", "logTail", "minute", "device"?, "session"?, "build"?, "binaryUuid"?, "memoryHeadroom"?, "memoryApp"?, "appState"?, "lastScreen"?, "minutesInUse"?, "memoryWarning"? }
 // Each valid report is kept whole in R2 (`crashes/<app>/<yyyy-mm-dd>/<random id>.json` in the downloads bucket) and counted as one point in the
 // Analytics Engine dataset `app_crashes` (binding APP_CRASHES). Nothing identifies the sender: the object is named with a random id made here, the IP is
 // never stored (the rate limiter sees it as its key and keeps no record for us), and the only things taken from the connection are the country code
 // and the closed device buckets, checked by the same helpers as the usage counts (events.ts). When the remote config has `crashReports.enabled`
 // off or missing the request is answered like a success and nothing is written; likewise an unstamped version and an Intel android/ios device (a robot
-// or emulator). Like events.ts this file is importable by node's type stripping (worker/crashes.test.mjs): keep it free of enums and parameter properties.
+// or emulator). The point's positions are fixed, new ones only at the end: blob1-12 app, platform, version, channel, kind, exception type, country, OS major, form factor, arch, cores,
+// RAM; blob13 last screen, blob14 memory warning ("true"/"false"), both "" when unknown (Slice 720; no value on rows before it); double1-3 weight, core and RAM lower bounds;
+// double4 minutes in use, -1 when unknown (0 on rows before Slice 720, so read it only where double4 != 0 or blob14 != ""). Like events.ts this file is importable by node's type stripping (worker/crashes.test.mjs): keep it free of enums and parameter properties.
 
 import { JSON_CONTENT_TYPE, NO_CACHE } from "./download-keys.mjs";
 import {
@@ -44,7 +46,7 @@ export const EXCEPTION_TYPE_BYTES = 200;
 
 const ALLOWED_METHODS = "POST";
 const APPS = ["dino", "rtst"] as const;
-const PLATFORMS = ["android", "ios"] as const;
+const PLATFORMS = ["android", "ios", "windows"] as const;
 export const USER_REPORT_KIND = "user_report";
 const KINDS = ["managed", "native", "unclean_exit", "unclean_followup", "anr", "low_memory", "hang", USER_REPORT_KIND] as const;
 // A user report (Slice 249, "Report a problem") names itself with a code the person can quote: 8 letters and digits without 0, O, 1, I and L, carried as the message
@@ -64,6 +66,11 @@ const BUILD_PATTERN = /^[0-9A-Za-z.]{1,24}$/;
 const BINARY_UUID_PATTERN = /^[0-9A-F]{32}$/;
 const MEMORY_BUCKETS = ["<128", "128-256", "256-512", "512-1024", "1024-2048", "2048+"] as const;
 const APP_STATES = ["foreground", "background"] as const;
+// Slice 720 E1: the last screen is a page type's name ("ReadingPage"), never free text; the minutes in use are at most a week, more is a broken clock.
+const SCREEN_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const MAX_MINUTES_IN_USE = 7 * 24 * 60;
+const UNKNOWN_MINUTES = -1;
+const UNKNOWN_TEXT = "";
 const MINUTE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/;
 const REPLACEMENT_CHARACTER = "�";
 const ErrorCode = {
@@ -111,17 +118,30 @@ export interface CrashReport {
   readonly memoryApp?: string;
   /** Slice 243 item 6: "foreground" or "background". */
   readonly appState?: string;
+  /** Slice 720 E1, about the launch that died: the type name of the page shown last. */
+  readonly lastScreen?: string;
+  /** Slice 720 E1: whole minutes that launch was in front. */
+  readonly minutesInUse?: number;
+  /** Slice 720 E1: whether the system said memory was short during that launch; absent when the device could not tell. */
+  readonly memoryWarning?: boolean;
 }
 
-/** The optional Slice 243 fields of `raw` that pass their check; the others are left out. */
+function isMinutesInUse(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_MINUTES_IN_USE;
+}
+
+/** The optional Slice 243 and Slice 720 fields of `raw` that pass their check; the others are left out. */
 function parseFacts(raw: Record<string, unknown>): Partial<CrashReport> {
-  const { build, binaryUuid, memoryHeadroom, memoryApp, appState } = raw;
+  const { build, binaryUuid, memoryHeadroom, memoryApp, appState, lastScreen, minutesInUse, memoryWarning } = raw;
   return {
     ...(matches(BUILD_PATTERN, build) ? { build } : {}),
     ...(matches(BINARY_UUID_PATTERN, binaryUuid) ? { binaryUuid } : {}),
     ...(oneOf(MEMORY_BUCKETS, memoryHeadroom) ? { memoryHeadroom } : {}),
     ...(oneOf(MEMORY_BUCKETS, memoryApp) ? { memoryApp } : {}),
     ...(oneOf(APP_STATES, appState) ? { appState } : {}),
+    ...(matches(SCREEN_PATTERN, lastScreen) ? { lastScreen } : {}),
+    ...(isMinutesInUse(minutesInUse) ? { minutesInUse } : {}),
+    ...(typeof memoryWarning === "boolean" ? { memoryWarning } : {}),
   };
 }
 
@@ -212,7 +232,7 @@ export function userReportKey(app: string, day: string, code: string): string {
   return `${CRASH_PREFIX}${app}/${day}/${USER_REPORT_PREFIX}${code}.json`;
 }
 
-/** The Analytics Engine point for a report: the kind is the sampling index, every field a blob, the doubles the report's weight and the core and RAM lower bounds. */
+/** The Analytics Engine point for a report: the kind is the sampling index, every field a blob, the doubles the report's weight, the core and RAM lower bounds and the minutes in use (positions in the header). */
 export function toCrashDataPoint(report: CrashReport, country: string): AnalyticsEngineDataPoint {
   const { device } = report;
   return {
@@ -220,8 +240,9 @@ export function toCrashDataPoint(report: CrashReport, country: string): Analytic
     blobs: [
       report.app, report.platform, report.version, report.channel, report.kind, report.exceptionType,
       country, device.osMajor, device.formFactor, device.arch, device.cores, device.ram,
+      report.lastScreen ?? UNKNOWN_TEXT, report.memoryWarning === undefined ? UNKNOWN_TEXT : String(report.memoryWarning),
     ],
-    doubles: [1, coreBound(device.cores), ramBound(device.ram)],
+    doubles: [1, coreBound(device.cores), ramBound(device.ram), report.minutesInUse ?? UNKNOWN_MINUTES],
   };
 }
 

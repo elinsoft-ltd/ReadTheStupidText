@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
 
@@ -37,6 +38,18 @@ public sealed class ReaderSchemaTests : IDisposable
     private static string Pack(string language, string fields = "") => $$"""  "{{language}}":{"version":1,"bytes":5,"url":"/u"{{fields}}}""";
 
     private static string Fields(int version, string older = "") => $$""","Schema-version":{{version}},"Compatibility-Schema-Versions":[{{older}}]""";
+
+    [Fact]
+    public void ALanguageTheOldReaderDoesNotKnow_IsStrippedFromABookAtAnyDepth_AndTheRestIsKept()
+    {
+        // Slice 664 part G: an older reader's book checks refuse a file that names a language it does not offer.
+        JsonNode book = JsonNode.Parse("""{"title":"hi","hi":"x","creditsByLanguage":{"en":"By","hi":"द्वारा"},"audioPacks":{"ko":{"bytes":5},"hi":{"bytes":6}},"parts":[{"hi":1,"en":2},"hi",null]}""")!;
+
+        FrozenReader.Strip(book, new HashSet<string> { "hi" });
+        FrozenReader.Strip(null, new HashSet<string> { "hi" });
+
+        Assert.Equal("""{"title":"hi","creditsByLanguage":{"en":"By"},"audioPacks":{"ko":{"bytes":5}},"parts":[{"en":2},"hi",null]}""", book.ToJsonString());
+    }
 
     [Fact]
     public void AFileWithNoFields_IsReadAsVersionOne_WithNoOlderReader()
@@ -129,6 +142,18 @@ public sealed class ReaderSchemaTests : IDisposable
 
         Assert.Equal(PackInstall.NotFound, result);
         Assert.Empty(store.InstalledLanguages(Id));
+    }
+
+    // Slice 720 E2: the fixture pack is built by the app that installs it, so it names that app's own reader; with no schema it counts as version 1 and the store refuses it.
+    [Fact]
+    public void InstallAudioPackHook_NamesThisAppsReader()
+    {
+        string testing = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Testing");
+        string hook = File.ReadAllText(Path.Combine(testing, "DinoTestCommands.cs"));
+        string thisReader = File.ReadAllText(Path.Combine(testing, "DinoTestCommands.PackNoAsk.cs"));
+
+        Assert.Matches(@"new AudioPackInfo\([^;]*\bSchema = ThisReader\b", hook);
+        Assert.Contains("BookSchema ThisReader => new(ReaderSchema.Version", thisReader);
     }
 
     [Fact]
@@ -227,5 +252,54 @@ public sealed class ReaderSchemaTests : IDisposable
     {
         public Task FetchAsync(string url, string toPath, IProgress<long> bytesSoFar, CancellationToken cancel) =>
             throw new InvalidOperationException("A refused pack is never fetched.");
+    }
+
+    [Fact]
+    public async Task Two_callers_at_once_build_the_frozen_reader_once_and_both_succeed()
+    {
+        string cache = Path.Combine(_root, "cache", "abc");
+        int builds = 0;
+        string Call() => FrozenReader.EnsureBuilt(cache, () =>
+        {
+            Interlocked.Increment(ref builds);
+            Thread.Sleep(300);
+        });
+
+        string[] sources = await Task.WhenAll(Task.Run(Call), Task.Run(Call));
+
+        Assert.Equal(1, builds);
+        Assert.All(sources, source => Assert.Equal(Path.Combine(cache, "source"), source));
+        Assert.True(File.Exists(Path.Combine(cache, "built")));
+    }
+
+    [Fact]
+    public void A_half_built_folder_is_started_again()
+    {
+        string cache = Path.Combine(_root, "cache", "half");
+        Directory.CreateDirectory(Path.Combine(cache, "source"));
+        File.WriteAllText(Path.Combine(cache, "source", "old.txt"), "x");
+
+        FrozenReader.EnsureBuilt(cache, () => { });
+
+        Assert.False(File.Exists(Path.Combine(cache, "source", "old.txt")));
+    }
+
+    [Fact]
+    public void A_lock_file_left_by_a_dead_process_does_not_block()
+    {
+        string cache = Path.Combine(_root, "cache", "dead");
+        Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
+        File.WriteAllText(cache + ".lock", "left behind, nobody holds it");
+
+        Assert.Equal(Path.Combine(cache, "source"), FrozenReader.EnsureBuilt(cache, () => { }));
+    }
+
+    [Fact]
+    public void A_held_lock_is_waited_for_until_the_time_limit_and_then_fails()
+    {
+        string lockFile = Path.Combine(_root, "held.lock");
+        using FileStream first = FrozenReader.WaitForLock(lockFile, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(10));
+
+        Assert.Throws<IOException>(() => FrozenReader.WaitForLock(lockFile, TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(10)));
     }
 }

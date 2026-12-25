@@ -1,6 +1,8 @@
 ### Slice 486 — Dino: families record the title and the ending line too
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-23 (21:04 run, origin/main f79253957 fetched): keep open, not started. `git grep` for RecordTitle/RecordEnding/TitleStep/EndingStep/FamilyTitle/FamilyEnding/TitleClip/EndingClip in src, tests and .maestro finds nothing; `RecordTitleEndingTests.cs` and `record-title-and-ending.yaml` do not exist; RecordPage.cs last changed by 557 (3ef901b35, 2026-12-09). Starts-after met (485 built, in slices-done). RC2/RC3 design files are on main. All 5 items open, own work, no outside waits; nothing moved out.*
+
 *Plan-cleanup check 2026-12-21 (14:00 run, origin/main b41d3e09d fetched): keep open, not started. `git grep` for RecordTitle/RecordEnding/TitleStep/EndingStep/FamilyTitle/FamilyEnding in src, tests and .maestro finds only BookSheet record-pill labels; RecordPage.cs last touched by 557/481/403. Starts-after met (481, 485 built). All 5 items open, own work, no outside waits; nothing moved out.*
 
 *Plan-cleanup check 2026-12-18 (02:49 run, origin/main 583b9cf71 fetched): keep open, not started. `git grep` for RecordTitle/RecordEnding/TitleStep/EndingStep/FamilyTitle/FamilyEnding in src, tests and .maestro finds only BookSheet record-pill labels; RecordPage.cs last touched by 557/481/403. Starts-after met. All 5 items open, own work, no outside waits; nothing moved out.*
@@ -31,9 +33,9 @@
 
 *Plan-cleanup check 2026-12-05 (older; its "481 not built" claim is now wrong): keep open, not started. Slices 481 and 485 are still "planned" in plan.md on origin/main, and git grep finds no RecordStepRules, no title or ending clip code in src; so the Starts-after condition is unmet (a start condition, not a wait inside the work). All 5 work items open and are own work. Not in the DinoReader RTST-maintenance scope. No claims wrong.*
 
-*Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (RC2, RC3).*
+*Built 2026-12-24, merged as PR #2491 (8859cdbb9); checked on the S21 with a Debug build, not yet verified on an iPhone or the Windows head.*
 
-**Touches:** `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/RecordViews.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/` (recording piece ids for title and ending), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/RecordStepRulesTests.cs`, `tests/Dino/DinoReader.Tests/RecordTitleEndingTests.cs` (new), `.maestro/dino/record-title-and-ending.yaml` (new).
+**Touches:** `src/Dino/DinoReader.App/RecordPage.cs` (over 20 lines), `src/Dino/DinoReader.App/RecordViews.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryVoicing.cs` (over 20 lines), `src/Dino/DinoReader.Core/` (whole folder: the files are not chosen yet) (recording piece ids for title and ending), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/RecordStepRulesTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/RecordTitleEndingTests.cs` (new) (over 20 lines), `.maestro/dino/record-title-and-ending.yaml` (new) (over 20 lines).
 
 **Starts after:** Slice 485 (met: 485 built, #1976; the title and ending pieces exist).
 
@@ -52,11 +54,11 @@ A book read in a parent's voice that switches to the narrator for its title soun
 
 ## Work
 
-- [ ] 1. Two record steps: the book's name before page 1 (RC2) and the ending line ("And that was the story of …" in the book's language, shown as the line to read, RC3) after the last page. Same buttons and rules as a page, per Slice 481's `RecordStepRules` (Skip + Record, Record again + Next, Stop only while recording). The ending step is the last step, so its Next reads Finish and its header has no Done; the last page line is no longer the last step and keeps the buttons a page has today.
-- [ ] 2. Playback uses the family's title or ending clip when it exists, else the narrator's (Slice 485), else nothing.
-- [ ] 3. Backup and restore carry the two new clips like page clips.
-- [ ] 4. Android, iOS and the Windows head the same.
-- [ ] 5. Tests: clip choice per case; the buttons per step state on the title and ending steps (no Done on the ending step); flow script records the title step and the ending step.
+- [x] 1. Two record steps: the book's name before page 1 (RC2) and the ending line ("And that was the story of …" in the book's language, shown as the line to read, RC3) after the last page. Same buttons and rules as a page, per Slice 481's `RecordStepRules` (Skip + Record, Record again + Next, Stop only while recording). The ending step is the last step, so its Next reads Finish and its header has no Done; the last page line is no longer the last step and keeps the buttons a page has today.
+- [x] 2. Playback uses the family's title or ending clip when it exists, else the narrator's (Slice 485), else nothing.
+- [x] 3. Backup and restore carry the two new clips like page clips.
+- [x] 4. Android, iOS and the Windows head the same.
+- [x] 5. Tests: clip choice per case; the buttons per step state on the title and ending steps (no Done on the ending step); flow script records the title step and the ending step.
 
 ## Design
 
@@ -76,6 +78,52 @@ New strings (all languages; language rule, `src/Dino/DinoReader.App/CLAUDE.md`; 
 
 - S21 and iPhone: record a book's title and ending, play it: both in the parent's voice; skip them on another book: the narrator says them. On the ending step: not recorded shows Skip + Record; after recording, Record again + Finish and no Done; while recording only Stop.
 
+*Changed while building:*
+
+- The mock headings ("Record the book's name", "Record the ending line") are not drawn: the header shows the book title, as the mock frames do. The Design lines above that call them headers are read this way.
+- A saved title or ending has no Play (mock RC3); it can be heard in "Listen and change". A new take not saved yet keeps Play (`src/Dino/DinoReader.Core/RecordStepRules.cs:47`).
+- An older book with a recorded first or last page now also says the title or ending, the narrator's if the family recorded none (`src/Dino/DinoReader.App/Reading/ReadingSession.Lines.cs:57-80`).
+- "Record the rest" does not ask again for a skipped title; "Record again from the start" does (`src/Dino/DinoReader.Core/RecordLines.cs:42-44`).
+- The onboarding recording has no title or ending step (`src/Dino/DinoReader.App/RecordPage.cs:164-167`).
+- An older app version that saves the book again drops the two clips (not read in the code).
+
+*Device check:* S21 (R3CR30FQT0V), Debug build. `.maestro/dino/record-title-and-ending.yaml` passed: title and ending both read in the family voice; the recorded ending step shows the empty slot, "Record again" and Finish; line spacing normal. `.maestro/dino/record-only-the-words.yaml` passed.
+
 #### Not yet verified
 
+- [owner] iPhone: the whole Verification line above.
+- [session] The Windows head, run on a device.
+- [phone] Skipping both lines so the narrator says them (covered by unit tests only).
+- [phone] Play on a pending new take of the title or ending (added after the last device run, unit tests only).
+- [phone] The other edited `record-*.yaml` flows: only `record-only-the-words.yaml` of them was run on a device.
+- [owner] Native read of the new fa strings.
+
 #### Follow-ups
+
+Both are older than this slice, are not fixed and have no slice yet; each needs one.
+
+- `src/Dino/DinoReader.App/RecordPage.cs:731-749`: Next moves on even when `CommitTakeAsync` fails to save a new take, so that take is lost and cannot be retried (`reviews/486-check-3.md`, "Noted outside this check").
+- `src/Dino/DinoReader.App/RecordPage.cs`, `SaveFirstTakeAsync`: a failed first take stays in `_take`, so if a second take then saves, Next may save the failed one over it. Reported by a forked review and not checked (`reviews/486-check-2.md`).
+
+#### From review
+
+- review read: reviews/486-high.md findings 8/8 "Failure scenario: a parent records the book's name, then taps Done (the title step has Done)."
+- review read: reviews/486-check.md findings 1/1 "the page is popped straight into `OnDisappearing`, which does not go through `LeaveByButtonAsync`"
+- review read: reviews/486-check-2.md findings 4/4 "The take is held as the New take"
+- review read: reviews/486-check-3.md findings 1/1 "a later change hides Play for a pending take in the views."
+- review read: reviews/486-check-4.md findings 0/0 "each only appends class filters."
+
+Applied: `reviews/486-high.md` #1 (the broken line of `record-only-the-words.yaml`), #2 ("Listen and change" when only the title or ending is recorded) and #3 (the old-take buttons and the swipe back are counted). `reviews/486-check-2.md` #1: the "Record again + Next" row of Decision 4 applies to a saved take; while a new take is pending the title and ending steps keep a page's row (Record again, Play, Next), so it can be heard before it replaces the old one. Small findings, left as they are (the 10 lines are also in docs/plan/small-findings.md):
+
+- Small 4 (`reviews/486-high.md`): title said again when a recorded page 1 fails while paused and the user taps Play. Needs a corrupt recording plus a pause in the same instant.
+- Small 5 (`reviews/486-high.md`): dropped spaces (`inPage =StoryRecordings`, `UseDinoInk=`, the shot-195 row of `screenshot-frames.json`). Formatting only.
+- Small 6 (`reviews/486-high.md`): a book update that rewords a translated title keeps family clips that say the old name. Nothing shipping is known to reword a translated title now.
+- Small 7 (`reviews/486-high.md`): `HasFamilyLine` now restarts a voiced read when the screen text arrives, which can say the title again. Reach unconfirmed, bundled translations are normally instant.
+- Small 8 (`reviews/486-high.md`): a book fully recorded before this slice (or one whose ending was passed with Skip) gets the new step only by walking "Record again" through every line. The slice does not say how such a book adds them.
+- Skipped #1 (`reviews/486-check.md`): "the iOS edge swipe leaves the title or ending step" - small, listed and not fixed in this PR.
+- Skipped #2 (`reviews/486-check-2.md`): "caption has no key hint, though R still triggers it" - small, listed and not fixed in this PR.
+- Skipped #3 (`reviews/486-check-2.md`): "Japanese and Chinese lines may sit tighter than the board on Android and iOS" - small, not measured on a device, listed and not fixed in this PR.
+- Skipped #4 (`reviews/486-check-2.md`): "the recorded row is 352 units wide" - small, reach unconfirmed, listed and not fixed in this PR.
+- Skipped #1 (`reviews/486-check-3.md`): "the flow header says a recorded step has no Play; true only once saved" - small, listed and not fixed in this PR.
+
+Check pass 4 (`reviews/486-check-4.md`), on the test list change in `.claude/test-map.json`: no findings; it ran no test suites.

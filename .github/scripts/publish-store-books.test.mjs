@@ -15,6 +15,7 @@ import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, 
 import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
 import { holdUnsellable, productIdsToCheck, saleContentOf } from './publish-store-books.mjs';
+import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
 
 // Slice 662: a new paid book is listed only when it can be bought.
 const PAID_NEW = { id: 'paid-new', version: 1, liveVersion: null, outcome: Outcome.Upload };
@@ -527,11 +528,6 @@ test('Slice 704 B2: a store that answers no inside request with 200 or 404 is re
     }
 });
 
-test('Slice 704 B2: main fails the run on the inside check error', () => {
-    const source = readFileSync(new URL('./publish-store-books.mjs', import.meta.url), 'utf8');
-    assert.match(source, /if \(insideExists\.error\) errors\.push\(insideExists\.error\);/);
-});
-
 test('Slice 704 B2: a dry run makes no request to the store (no HEAD, no put)', () => {
     const root = mkdtempSync(join(tmpdir(), 'dry-run-'));
     try {
@@ -556,7 +552,7 @@ test('Slice 704 B2: a dry run makes no request to the store (no HEAD, no put)', 
 
 test('Slice 704 B2: a change under a book\'s inside/ folder is picture-only for tools-selftests', () => {
     const yml = readFileSync(new URL('../workflows/tools-selftests.yml', import.meta.url), 'utf8');
-    const line = yml.split('\n').find((text) => text.includes('moved="$(grep -vE'));
+    const line = yml.split('\n').find((text) => text.includes("{ grep -vE '^content/dino/"));
     const exempt = [...line.matchAll(/grep -vE '([^']+)'/g)].map((match) => new RegExp(match[1]));
     const moved = (path) => !exempt.some((pattern) => pattern.test(path));
     assert.equal(moved('content/dino/a-book/inside/inside-1.jpg'), false);
@@ -1451,6 +1447,234 @@ test('Slice 648 E review 4: a preview is planned only when the version built in 
     const plan = previewsBehind(books, live, PREVIEW_BOOKS_PER_RUN, 0, note);
     assert.deepEqual(plan.map((item) => [item.stem, item.version]), [['goldilocks', 24]]);
     assert.deepEqual(notes, ['gone: no built meta.json; no preview this run', 'held: built v25, live v24; no preview this run'], 'both are named, in stem order');
+});
+
+// ---- Slice 711 part B: book by book ----
+
+const behindOf = (stem, ...languages) => new Map([[stem, languages.map((language) => ({ language, trackOnly: false }))]]);
+const books = (...stems) => stems.map((stem) => ({ stem, id: stem }));
+
+test('Slice 711 B: the --audio-behind lines group by book, and books with audio behind go first', () => {
+    const behind = parseBehind('zebra en\nzebra fa track\n\nlion ar\n');
+    assert.deepEqual(behind.get('zebra'), [{ language: 'en', trackOnly: false }, { language: 'fa', trackOnly: true }]);
+    assert.deepEqual(bookOrder(books('ant', 'zebra', 'bear', 'lion'), behind).map((book) => book.stem), ['lion', 'zebra', 'ant', 'bear']);
+});
+
+test('Slice 711 B: one book pull asks for its high-res and its behind clips only, and keeps the plain files of every book like the shared action', () => {
+    const includes = includesFor('lion', [{ language: 'en', trackOnly: false }, { language: 'fa', trackOnly: true }]);
+    assert.ok(includes.includes('content/dino/lion/high-res/**'));
+    assert.ok(includes.includes('content/dino/lion/audio/en/**'));
+    assert.ok(includes.includes('content/dino/lion/audio/en/listen-en-v*.m4a'));
+    assert.ok(includes.includes('content/dino/lion/audio/fa/listen-fa-v*.m4a'));
+    assert.ok(!includes.includes('content/dino/lion/audio/fa/**'), 'a track-only language fetches no clips');
+    assert.ok(includes.includes('content/dino/*/audio/*/manifest.json'));
+    const action = readFileSync(new URL('../actions/dino-content/action.yml', import.meta.url), 'utf8');
+    const listed = /for pattern in (.*); do/.exec(action)[1].split(/\s+/).map((pattern) => pattern.replaceAll("'", ''));
+    assert.deepEqual(PLAIN_INCLUDES, listed);
+    for (const pattern of PLAIN_INCLUDES) assert.ok(includes.includes(pattern), pattern);
+});
+
+test('Slice 711 B: the pull and the .NET commands get no secret, and the read key leaves the environment', () => {
+    const env = { PATH: 'p', CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_PURGE_TOKEN: 't', DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: 'j', ASC_API_KEY_ID: 'a', MS_SUBMISSION_CLIENT_SECRET: 's', DINO_CONTENT_R2_ACCOUNT_ID: 'i', DINO_CONTENT_R2_READ_ACCESS_KEY_ID: 'k', DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: 'x' };
+    assert.deepEqual(toolEnv(env), { PATH: 'p' });
+    assert.deepEqual(takeReadKeys(env), { DINO_CONTENT_R2_ACCOUNT_ID: 'i', DINO_CONTENT_R2_READ_ACCESS_KEY_ID: 'k', DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: 'x' });
+    assert.ok(!Object.keys(env).some((name) => name.startsWith('DINO_CONTENT_R2_')));
+});
+
+/** A content folder with one book's committed record, and a fake BookBuilder that writes a file into its --out folder; `fail` names the command that exits 1, `rewrite` makes build-audio change the record. */
+function withPackBuild({ fail = null, rewrite = false }, body) {
+    const dir = mkdtempSync(join(tmpdir(), 'book-packs-'));
+    try {
+        const contentRoot = join(dir, 'content');
+        mkdirSync(join(contentRoot, 'lion'), { recursive: true });
+        const record = join(contentRoot, 'lion', 'audio-cast.json');
+        writeFileSync(record, 'committed');
+        const commands = [];
+        const bookBuilder = (args) => {
+            commands.push(args[0]);
+            const out = args[args.indexOf('--out') + 1];
+            mkdirSync(out, { recursive: true });
+            writeFileSync(join(out, `${args[0]}-${args[args.indexOf('--lang') + 1]}.txt`), 'z');
+            if (args[0] === 'build-audio' && rewrite) writeFileSync(record, 'rewritten');
+            return `${args[0]} ${args[args.indexOf('--lang') + 1]}` === fail ? 1 : 0;
+        };
+        const storeRoot = join(dir, 'store');
+        const run = (pairs) => buildAudioPacks('lion', pairs, { bookBuilder, stageRoot: join(dir, 'stage'), storeRoot, contentRoot });
+        body({ run, commands, storeRoot, record });
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+const PAIRS = [{ language: 'en', trackOnly: false }, { language: 'fa', trackOnly: true }, { language: 'sv', trackOnly: false }];
+
+test('Slice 711 B: all packs of a book built and its tracks staged, then copied into the store folder', () => {
+    withPackBuild({}, ({ run, commands, storeRoot }) => {
+        assert.equal(run(PAIRS), null);
+        assert.deepEqual(commands, ['build-audio', 'build-audio', 'stage-listen']);
+        assert.ok(existsSync(join(storeRoot, 'build-audio-en.txt')) && existsSync(join(storeRoot, 'build-audio-sv.txt')));
+    });
+});
+
+test('Slice 711 B: a book with one failing pack, a changed record or missing tracks copies nothing and keeps its committed record', () => {
+    for (const [options, expected] of [[{ fail: 'build-audio sv', rewrite: true }, 'lion/sv'], [{ rewrite: true }, 'lion/record'], [{ fail: 'stage-listen en,fa,sv' }, 'lion/listen']]) {
+        withPackBuild(options, ({ run, storeRoot, record }) => {
+            assert.equal(run(PAIRS), expected);
+            assert.equal(existsSync(storeRoot), false, expected);
+            assert.equal(readFileSync(record, 'utf8'), 'committed', expected);
+        });
+    }
+});
+
+/** publishOne built from publishBook with fake steps that log what happens; `audioFail`, `invalid` and `broken` name the book a step fails for. */
+function fakeSteps(events, { audioFail, invalid, broken } = {}) {
+    return {
+        fetch: (stem) => events.push(`fetch ${stem}`),
+        packs: (stem) => (stem === audioFail ? `${stem}/en` : null),
+        build: (stem) => {
+            events.push(`build ${stem}`);
+            if (stem === broken) return 1;
+            return stem === invalid ? 2 : 0;
+        },
+        publish: async (book) => {
+            events.push(`upload ${book.stem}`);
+            return { uploaded: [{ id: book.id, version: 1 }] };
+        },
+        discard: (book) => events.push(`discard ${book.stem}`),
+    };
+}
+
+const runFake = (list, options = {}, outOfTime = () => false, events = []) =>
+    runByBook(list, behindOf('ant', 'en'), { publishOne: (book, pairs) => publishBook(book, pairs, fakeSteps(events, options)), outOfTime });
+
+test('Slice 711 B1: each book is uploaded before the next one is fetched', async () => {
+    const events = [];
+    const result = await runFake(books('ant', 'bear'), {}, () => false, events);
+    assert.deepEqual(events, ['fetch ant', 'build ant', 'upload ant', 'fetch bear', 'build bear', 'upload bear']);
+    assert.deepEqual([result.built, result.buildStatus, result.failed, result.left], [2, 0, [], []]);
+});
+
+test('Slice 711 B1: a book with a failed pack, an invalid or a broken one is not uploaded and the others still are', async () => {
+    const events = [];
+    const result = await runFake(books('ant', 'bear', 'cat', 'dog'), { audioFail: 'ant', invalid: 'bear', broken: 'cat' }, () => false, events);
+    assert.deepEqual(events.filter((event) => event.startsWith('upload')), ['upload dog']);
+    assert.ok(!events.includes('build ant'), 'a failed pack means no build');
+    assert.deepEqual(events.filter((event) => event.startsWith('discard')), ['discard ant', 'discard bear', 'discard cat']);
+    assert.deepEqual([result.built, result.audioFailed, result.buildStatus], [1, ['ant/en'], 1]);
+    assert.deepEqual(result.failed, ['bear', 'cat'], 'an invalid or crashed build is named at the end');
+    assert.match(byBookOutputs(result), /^failed=bear cat$/m);
+    assert.equal((await runFake(books('bear'), { invalid: 'bear' })).buildStatus, 2);
+});
+
+test('Slice 711 B: --by-book refuses --dry-run before anything is read or written', () => {
+    const script = fileURLToPath(new URL('./publish-store-books.mjs', import.meta.url));
+    // No --started: without the refusal the run would stop there, never at a live store.
+    const run = spawnSync(process.execPath, [script, '--by-book', '--delist', '--dry-run'], { encoding: 'utf8', env: { ...process.env, CLOUDFLARE_API_TOKEN: 'fake', CLOUDFLARE_ACCOUNT_ID: 'fake' } });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /--dry-run is not supported with --by-book/);
+});
+
+test('Slice 711 B: the BookBuilder output reaches the public log and the errors file without any book sentence, the book and positions stay', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'builder-log-'));
+    try {
+        const errorsFile = join(dir, 'errors.txt');
+        const sentence = 'The purple teapot sang to the moon';
+        const stderr = [
+            `::error::store book lion is invalid and was skipped (not built, not uploaded): lion en: 1 of 9 sentence(s) have no clip (first: position 4 "${sentence}"); lion en: the title line "${sentence}": no clip`,
+            `lion fa: 2 clip(s) are for text that no longer exists (first: position 7 "${sentence}; ${sentence}")`,
+            `${sentence}`,
+            '',
+        ].join('\r\n');
+        const written = { out: '', err: '' };
+        const runner = bookBuilderRunner(errorsFile, {
+            spawn: () => ({ status: 2, stdout: `built lion audio en v2 (123 bytes)\nbuilt lion v3\n${sentence}\n`, stderr }),
+            out: { write: (text) => { written.out += text; } },
+            err: { write: (text) => { written.err += text; } },
+        });
+        assert.equal(runner(['build', 'lion']), 2);
+        const kept = readFileSync(errorsFile, 'utf8');
+        for (const text of [written.out, written.err, kept]) assert.ok(!text.includes('teapot'), text);
+        assert.match(written.out, /^built lion audio en v2 \(123 bytes\)\nbuilt lion v3\n/);
+        assert.match(kept, /^::error::store book lion is invalid .*lion en: 1 of 9 sentence\(s\) have no clip \(first: position 4 /);
+        assert.match(kept, /lion fa: 2 clip\(s\) are for text that no longer exists \(first: position 7 /);
+        assert.equal(written.err, kept);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('Slice 711 B1: a book whose upload or pull throws is named and the next one goes on', async () => {
+    const result = await runByBook(books('ant', 'bear'), new Map(), {
+        publishOne: async (book) => {
+            if (book.stem === 'ant') throw new Error('pull failed');
+            return { status: 0, errors: [] };
+        },
+        outOfTime: () => false,
+    });
+    assert.deepEqual([result.failed, result.built], [['ant'], 1]);
+});
+
+test('Slice 711 B3: no book starts after the time limit and what is left is named', async () => {
+    let started = 0;
+    const events = [];
+    const result = await runFake(books('ant', 'bear', 'cat'), {}, () => ++started > 1, events);
+    assert.deepEqual(result.left, ['bear', 'cat']);
+    assert.ok(!events.some((event) => event.endsWith('bear')));
+    assert.match(byBookOutputs(result), /^left=bear cat$/m);
+    const end = deadlineOf('1000', '180', () => (1000 + 180 * 60) * 1000);
+    assert.equal(end(), true);
+    assert.equal(deadlineOf('1000', '180', () => 1000 * 1000)(), false);
+    assert.throws(() => deadlineOf('', '180'));
+    assert.throws(() => deadlineOf('1000', 'soon'));
+});
+
+/** A built store folder and a fake bucket that records every write; `content` marks the book free. */
+async function withBuiltBook(audio, body) {
+    const root = storeFolder([{ id: A, version: 2, hash: 'h', audio, zips: Object.keys(audio ?? {}).filter((language) => language === 'en').map(() => 'audio-en-v2.zip') }]);
+    try {
+        const writes = [];
+        const io = {
+            api: { list: async () => [], remove: async () => {}, purge: async () => {} },
+            put: (upload) => writes.push(upload.key),
+            remove: (key) => writes.push(key),
+            packageExists: () => false,
+            packageSize: () => null,
+            liveMeta: () => null,
+            insideChecker: async () => () => true,
+        };
+        const live = [{ id: A, version: 1, audio: { sv: { version: 1 } } }, { id: B, version: 1, audio: { en: { version: 1 } } }];
+        const contentById = new Map([[A, { stem: 'lion', info: { id: A, kind: 'store', access: 'free' } }], [B, { stem: 'bear', info: { id: B, kind: 'store', access: 'free' } }]]);
+        const ctx = { args: [], live, bucketAudio: () => null, contentById, storeSafe: false, state: {}, complete: new Set([A, B]) };
+        await body({ publish: () => publishBuiltBook(A, root, ctx, io), writes, io });
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+}
+
+test('Slice 711 B2: a built book is written with its packs first and meta.json last, and no other book is touched', async () => {
+    await withBuiltBook({ en: { version: 2 } }, async ({ publish, writes }) => {
+        const outcome = await publish();
+        assert.deepEqual(outcome.errors, []);
+        assert.equal(writes[0], `dinoreader/stories/${A}/audio-en-v2.zip`);
+        assert.equal(writes.at(-1), `dinoreader/stories/${A}/meta.json`);
+        assert.ok(writes.every((key) => key.includes(A)), writes.join(' '));
+    });
+});
+
+test('Slice 704 B2: an inside check the store never answered is reported as the book\'s error, and the book still goes up', async () => {
+    await withBuiltBook({ en: { version: 2 } }, async ({ publish, writes, io }) => {
+        io.insideChecker = async () => Object.assign(() => true, { error: new Error('the live store answered none') });
+        const outcome = await publish();
+        assert.deepEqual(outcome.errors.map((error) => error.message), ['the live store answered none']);
+        assert.equal(writes.at(-1), `dinoreader/stories/${A}/meta.json`);
+    });
+});
+
+test('Slice 711 B2: a meta.json listing a pack neither live nor built here (the sound would leave the store) writes nothing at all', async () => {
+    await withBuiltBook({ en: { version: 2 }, sv: { version: 2 } }, async ({ publish, writes }) => {
+        await assert.rejects(publish(), /neither live nor built in this run, so nothing of it was published/);
+        assert.deepEqual(writes, []);
+    });
 });
 
 test('Slice 648 E review 4: builtVersionOf reads the built meta.json and gives null for a missing folder or an unreadable meta', () => {

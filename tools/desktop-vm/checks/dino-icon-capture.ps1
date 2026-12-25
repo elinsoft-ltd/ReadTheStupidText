@@ -14,6 +14,7 @@ $ChangedShare = 0.05
 $SplashSeconds = 30
 $SplashKeepSeconds = 4
 $SplashFrameGapMs = 400
+$StartReadySeconds = 2
 $StartHostNames = @('StartMenuExperienceHost', 'SearchHost', 'SearchApp')
 
 function New-ScreenBitmap {
@@ -100,6 +101,7 @@ function Save-StartShot {
     [NativeKeys]::Chord($VirtualKeyWindows)
     try {
         Wait-Until { Test-StartInFront } 15 'FAIL step start: the Windows key did not bring up the Start menu' | Out-Null
+        Start-Sleep -Seconds $StartReadySeconds   # fixed-wait: Start is in front a moment before it takes keys, and keys sent then are lost
         [System.Windows.Forms.SendKeys]::SendWait($StartSearchText)
         Start-Sleep -Seconds 5   # fixed-wait: the search results and their icon take a few seconds, and the host is not readable through UIA
         if (-not (Test-StartInFront)) { throw 'FAIL step start: the Start search closed before the picture was taken' }

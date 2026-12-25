@@ -92,35 +92,10 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Не вдалося зробити резервну копію. Спробуй ще раз.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Завеликий для відновлення</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>Не вдалося додати «{0}» до резервної копії.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Привіт! Якою мовою говоритиме Dino?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Для кнопок і слів у застосунку. Пізніше її можна змінити в Налаштуваннях.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Далі</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Вибери свої перші книжки</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Вибери щонайменше дві. Більше можна взяти в Крамниці будь-коли.</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Вибери щонайменше дві. Більше є в Крамниці.</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Вибери 2 книжки, щоб почати</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Вибери ще 1</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>Вибрано: {0} · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>Вибрано: {0}</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Завантажую твої книжки…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Книжка {0} з {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Підключися до інтернету, щоб вибрати перші книжки</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino потрібні дві книжки, щоб почати. Увімкни Wi-Fi або мобільні дані й спробуй ще раз.</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Книжки не завантажилися повністю</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Ти зупинив(-ла) список, перш ніж він був готовий. Натисни «Спробувати ще раз», щоб вибрати перші книжки.</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Не вдалося завантажити книжки</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Щось пішло не так з нашого боку, а не через твоє зʼєднання. Зачекай хвилинку й спробуй ще раз.</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Крок {0} з {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Мова</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Книжки</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Слухати</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Якими мовами читає твоя родина?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>Мова «{0}» завжди ввімкнена. Додай інші мови, які чує твоя дитина.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>Мова «{0}» завжди ввімкнена.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Навіщо більше однієї?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Багато дітей чують одну мову вдома, а іншу в школі чи в бабусі з дідусем. Кожну книжку читають усіма вибраними мовами, а дитина може перемикатися на кожній сторінці. Вибери до трьох.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Мова застосунку · завжди ввімкнена</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Отримати ці книжки</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Вибери свою мову</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Крок {0} з {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Мови історій</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>Мова «{0}» завжди ввімкнена. Вибери ще до 2 мов, якщо у вас двомовна родина й ви хочете читати історії різними мовами.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Послухай, як читає Dino</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>У кожного персонажа свій голос, а Dino читає з виразом.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Пропустити цей крок</value></data>
@@ -206,7 +181,7 @@
   <data name="Gate_Continue" xml:space="preserve"><value>До запитання</value></data>
   <data name="Gate_WhatIs" xml:space="preserve"><value>Скільки буде</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Стерти</value></data>
-  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "Gate_..." hints below name the mouse or keyboard; the "Key_..." strings name the keys. -->
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Мишею або тримай натиснутим пробіл.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Введи її, а потім натисни Enter</value></data>
   <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Введи її, а потім натисни Enter, або клацни на відповіді</value></data>
@@ -264,8 +239,8 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} з {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Поки нічого</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Торкнися, щоб спробувати ще раз</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:англійська,fa:перська,fr:французька,es:іспанська,pt:португальська,zh:китайська,ar:арабська,ru:російська,ja:японська,da:данська,fi:фінська,sv:шведська,nb:норвезька,nl:нідерландська,de:німецька,it:італійська,pl:польська,uk:українська,ro:румунська,tr:турецька</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ro:RO,tr:TR</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:англійська,fa:перська,fr:французька,es:іспанська,pt:португальська,zh:китайська,ar:арабська,ru:російська,ja:японська,da:данська,fi:фінська,sv:шведська,nb:норвезька,nl:нідерландська,de:німецька,it:італійська,pl:польська,uk:українська,ko:корейська,ro:румунська,tr:турецька,hi:гінді</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: не вдалося отримати слова.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Почати запис</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Довгі сторінки поділено на частини, щоб слова завжди вміщалися на екрані.</value></data>
@@ -330,12 +305,10 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Повільніше легше для малюків</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · повільно</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} МБ</value></data>
   <!-- /Slice 115 -->
   <!-- Slice 78: the page-review wizard -->
   <data name="Wizard_Next" xml:space="preserve"><value>Далі</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Перекладаю…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Чекаю на інтернет</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Зберігаю…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Завантажую книжку…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Роблю резервну копію книжок…</value></data>

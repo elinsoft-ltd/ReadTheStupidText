@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Music_Title" xml:space="preserve"><value>पीछे बजने वाला संगीत</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>सभी प्लेलिस्ट के लिए एक ही सूची। हर प्लेलिस्ट में इसे चालू या बंद किया जा सकता है।</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>धीमा</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>मध्यम</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>तेज़</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>झलक · {0} / {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>{0} रोकें</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>पिछली धुन</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>अगली धुन</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>10 सेकंड पीछे</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>10 सेकंड आगे</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>{0} चुनें</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>आवाज़ का स्तर</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>बीच का निशान Dino का अपना स्तर है। कहानी की आवाज़ हमेशा संगीत से ऊपर रहती है।</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>धुन पूरी होने पर</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>अगली बजाएँ</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>वही दोहराएँ</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>दोहराने वाली धुन</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>प्लेलिस्ट</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>Dino की सूची पर वापस जाएँ</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>पूरी प्लेलिस्ट · {0} धुनें</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>संगीत किसका है</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>“{0}” ट्रैक की जगह बदलें</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>{0} बजाएँ</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>{0} दोहराएँ</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>डाउनलोड का इंतज़ार है</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>डाउनलोड हो रहा है {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>अभी डाउनलोड नहीं हुआ, फिर कोशिश हो रही है</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>संगीत की सूची आ रही है…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>संगीत की सूची नहीं आ सकी। ऐप खुलने पर या इंटरनेट लौटने पर फिर कोशिश होगी।</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>कौन-सा संगीत</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Dino का और मेरा</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>सिर्फ़ मेरा</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>अपना संगीत जोड़ें</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>अपने फ़ोन से {0} तक ऑडियो फ़ाइलें जोड़ें। दूसरी जोड़ने के लिए एक हटाएँ।</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>आपका</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>{0} हटाएँ</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>यह संगीत हटाएँ?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>हटाएँ</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>यह फ़ाइल बहुत बड़ी है ({0} MB से ज़्यादा)। MP3 या M4A फ़ाइल लें।</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>MP3, M4A या WAV फ़ाइल चुनें।</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino यह फ़ाइल नहीं चला सकता।</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>आपकी अपनी {0} फ़ाइलें पहले से हैं। दूसरी जोड़ने के लिए एक हटाएँ।</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>आपका संगीत जोड़ा जा रहा है…</value></data>
+</root>

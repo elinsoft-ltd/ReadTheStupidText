@@ -31,6 +31,38 @@ Assert-Equal 'language runs on rtst' $script:StatusPending (@(Resolve-CheckSelec
 Assert-Equal 'voice is RTST only' $script:StatusSkipped (@(Resolve-CheckSelection @('voice') 'dino' $catalogue))[0].Status
 Assert-Equal 'book-update is Dino only' $script:StatusSkipped (@(Resolve-CheckSelection @('book-update') 'rtst' $catalogue))[0].Status
 
+# ---- pack-no-ask (Slice 720 D1): cause selection, what one opening did, the verdict
+. (Join-Path $PSScriptRoot 'checks\_packnoask.ps1')
+Assert-Equal 'pack-no-ask runs on dino' $script:StatusPending (@(Resolve-CheckSelection @('pack-no-ask') 'dino' $catalogue))[0].Status
+Assert-Equal 'pack-no-ask is Dino only' $script:StatusSkipped (@(Resolve-CheckSelection @('pack-no-ask') 'rtst' $catalogue))[0].Status
+Assert-Equal 'pack-no-ask: nothing given runs every cause, the one that outlives its process last' '4,5,2' (@(Resolve-PackCauses '') -join ',')
+Assert-Equal 'pack-no-ask: one cause' '4' (@(Resolve-PackCauses '4') -join ',')
+Assert-Equal 'pack-no-ask: two causes in order' '5,2' (@(Resolve-PackCauses '2, 5') -join ',')
+$threw = $false
+try { Resolve-PackCauses '3' | Out-Null } catch { $threw = $_.Exception.Message -like "Unknown cause '3'*" }
+Assert-Equal 'pack-no-ask: an unknown cause throws' $true $threw
+$packSilent = @('1.0 I RTST-TEST: [Usage] fallback premade_audio:no_pack', '1.1 I RTST-TEST: [AudioPack] silent piece shown (sentence 0) no_pack', '1.2 I RTST-TEST: [AudioPack] pack repair ab12/fa v3: try starts')
+$packRead = @('2.0 I RTST-TEST: [AudioPack] pack repair ab12/sv v1: try starts', '2.1 I RTST-TEST: [Usage] seq=4 audio_pack_download session=x detail=started count=1', '2.2 I RTST-TEST: [AudioPack] pack ab12/sv v1: installed', '2.3 I RTST-TEST: [AudioPack] premade clip plays (sentence 0) clip 1.opus')
+$silentFacts = Get-PackOpenFacts $packSilent 'sv'
+$readFacts = Get-PackOpenFacts $packRead 'sv'
+Assert-Equal 'pack-no-ask: the silent opening' 'True/False/False/0/False/no_pack' "$($silentFacts.NoPack)/$($silentFacts.Asked)/$($silentFacts.Installed)/$($silentFacts.Downloads)/$($silentFacts.Voice)/$($silentFacts.Silent)"
+Assert-Equal 'pack-no-ask: the opening that read' 'False/True/True/1/True/' "$($readFacts.NoPack)/$($readFacts.Asked)/$($readFacts.Installed)/$($readFacts.Downloads)/$($readFacts.Voice)/$($readFacts.Silent)"
+Assert-Equal 'pack-no-ask: an empty log asks nothing' $false (Get-PackOpenFacts @() 'sv').Asked
+Assert-Equal 'pack-no-ask: never asked fails' $false (Get-PackCauseVerdict '2' $silentFacts $silentFacts).Passed
+Assert-Equal 'pack-no-ask: a reopen that reads passes' $true (Get-PackCauseVerdict '5' $silentFacts $readFacts).Passed
+Assert-Equal 'pack-no-ask: the detail says the reopen repaired it' $true ((Get-PackCauseVerdict '5' $silentFacts $readFacts).Detail -like 'cause 5 (*) PASS: first open `[no_pack yes, pack asked for no*repaired by a reopen: yes')
+$notReached = Get-PackCauseNotReached '5' 'no sign within 60 s that the sv download is under way.'
+Assert-Equal 'pack-no-ask: a state that was not made never passes' $false $notReached.Passed
+Assert-Equal 'pack-no-ask: it reads NOT REACHED, not FAIL' 'cause 5 (download cancelled by the app) NOT REACHED: no sign within 60 s that the sv download is under way.' $notReached.Detail
+Assert-Equal 'pack-no-ask: a later stop keeps the first opening' $true ((Get-PackCauseNotReached '4' 'gone' $silentFacts).Detail -like 'cause 4 (*) NOT REACHED: gone; first open `[no_pack yes, pack asked for no*')
+# The script opens the second book by a name the app can match: a part of the title's slug (BookMatch), not the test store's stem.
+Assert-Equal 'pack-no-ask: the other book is named by its title' $true ((Get-Content (Join-Path $PSScriptRoot 'checks\pack-no-ask.ps1') -Raw) -match "\`$OtherBook = 'the-tortoise-and-the-hare'")
+$packsAnswer = Read-InstalledPacksAnswer 'x RTST-TEST: HOOK installed-packs ok ab12 fa,sv'
+Assert-Equal 'pack-no-ask: installed packs read' 'ab12:fa+sv' "$($packsAnswer.BookId):$($packsAnswer.Codes -join '+')"
+Assert-Equal 'pack-no-ask: no installed packs' 0 @((Read-InstalledPacksAnswer 'HOOK installed-packs ok ab12 none').Codes).Count
+$sidesBefore = Read-StorySidesBefore 'x HOOK story-sides ok none pick=en was fa,sv pick=fa'
+Assert-Equal 'pack-no-ask: the languages before the hook' 'fa,sv/fa' "$($sidesBefore.Sides)/$($sidesBefore.Pick)"
+
 Assert-Equal 'cold-start estimate scales with -Runs (3)' 240 (@(Resolve-CheckSelection @('cold-start') 'rtst' $catalogue 3))[0].EstimateSeconds
 Assert-Equal 'cold-start estimate scales with -Runs (6)' 480 (@(Resolve-CheckSelection @('cold-start') 'rtst' $catalogue 6))[0].EstimateSeconds
 Assert-Equal 'a fixed check keeps its estimate' 120 (@(Resolve-CheckSelection @('highlight') 'rtst' $catalogue 6))[0].EstimateSeconds
@@ -610,8 +642,10 @@ $expected = [ordered]@{
     'book-end'                    = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 320 item 4; Slice 372: 40 s start-up + about 110 s play at 2x (102 s measured silent) + 60 s doze poll, with margin: Dino has no voice pack
     'book-update'                 = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }
     'cold-start'                  = @{ Apps = 'rtst,dino'; Estimate = 240; PerRun = 80; Pack = $true; Variant = 'aot' }
+    'first-run-voice'             = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 C3
     'highlight'                   = @{ Apps = 'rtst'; Estimate = 120; PerRun = $null; Pack = $true; Variant = 'debug' }
     'language'                    = @{ Apps = 'rtst,dino'; Estimate = 180; PerRun = $null; Pack = $true; Variant = 'debug' }
+    'memory-read'                 = @{ Apps = 'dino'; Estimate = 480; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 E2
     'notification-text'           = @{ Apps = 'rtst'; Estimate = 150; PerRun = $null; Pack = $true; Variant = 'debug' }
     'pack-stall'                  = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paid-shelf-locked'           = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 666
@@ -619,6 +653,8 @@ $expected = [ordered]@{
     'paused-notification'         = @{ Apps = 'rtst'; Estimate = 240; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-network' = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-repost'  = @{ Apps = 'rtst'; Estimate = 300; PerRun = $null; Pack = $true; Variant = 'debug' }
+    'pack-no-ask'                 = @{ Apps = 'dino'; Estimate = 420; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 720 D1
+    'purchase-outcomes'           = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 721
     'read-aloud-card'             = @{ Apps = 'dino'; Estimate = 360; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 477
     'reorder-drag'                = @{ Apps = 'dino'; Estimate = 400; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 625
     'reorder-frames'              = @{ Apps = 'dino'; Estimate = 300; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 604
@@ -646,6 +682,15 @@ foreach ($bad in @(@('<#'), @('# check: Apps=rtst NeedsPack=true Variant=debug')
 }
 $only = Get-CheckCatalogue (Join-Path $PSScriptRoot 'checks')
 Assert-Equal 'helper files (_lib, _device) are not checks' 0 @($only.Keys | Where-Object { $_ -like '_*' }).Count
+
+# ---- Slice 720 E2: memory-read names each test book by the id in its package (a file name is not always in the title the hooks search)
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$memoryReadText = Get-Content (Join-Path $PSScriptRoot 'checks\memory-read.ps1') -Raw
+foreach ($bookFile in Get-ChildItem (Join-Path $PSScriptRoot '..\..\src\Dino\DinoReader.App\Resources\Raw\testbooks') -Filter '*.dino') {
+    $zip = [IO.Compression.ZipFile]::OpenRead($bookFile.FullName)
+    try { $reader = New-Object IO.StreamReader ($zip.GetEntry('package.json').Open()); $bookId = ($reader.ReadToEnd() | ConvertFrom-Json).id } finally { $zip.Dispose() }
+    Assert-Equal "memory-read has the package id of $($bookFile.BaseName)" $true ($memoryReadText -match "'$($bookFile.BaseName)'\s*=\s*'$bookId'")
+}
 
 # ---- Slice 225 item 2: a check that changes device-wide state calls Start-DeviceRestore first; no check touches wifi, data or airplane mode
 $fixtureBad = "param()`nInvoke-Adb `$Phone @('shell', 'device_config', 'put', 'activity_manager', 'k', '1')`nStart-DeviceRestore `$Phone `$p 1 240`n"

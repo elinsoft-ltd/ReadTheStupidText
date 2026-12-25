@@ -27,10 +27,34 @@ internal static class AnimalSoundTables
         AppLanguage.Italian => Italian,
         AppLanguage.Polish => Polish,
         AppLanguage.Ukrainian => Ukrainian,
+        AppLanguage.Korean => Korean,
         AppLanguage.Romanian => Romanian,
         AppLanguage.Turkish => Turkish,
+        AppLanguage.Hindi => Hindi,
         _ => English,
     };
+
+    private const string Hindi = """
+        Owl|उल्लू|हू हू!|हू
+        Rooster|मुर्गा, मुर्गे|कुकड़ूँ कूँ!|कुकड़ूँ, कुकड़ू
+        Goat|बकरी, बकरा, बकरे, मेमना, मेमने|मे मे!|मे
+        Sheep|भेड़, भेड़ा|बाँ बाँ!|बाँ
+        Cow|गाय, बछड़ा, बछड़े, बछिया, बैल|मूँ!|मूँ
+        Cat|बिल्ली, बिल्ला, बिल्ले, बिलौटा|म्याऊँ!|म्याऊँ, म्याऊं
+        Dog|कुत्ता, कुत्ते, कुतिया, पिल्ला, पिल्ले|भौं भौं!|भौं, भौ, वूफ़
+        Duck|बत्तख, बतख, बत्तख़|क्वैक क्वैक!|क्वैक
+        Pig|सूअर, सुअर|ऑइंक ऑइंक!|ऑइंक, घुरघुर
+        Hen|मुर्गी, चूज़ा, चूज़े|कुकड़ कुकड़!|कुकड़
+        Horse|घोड़ा, घोड़े, घोड़ी, टट्टू|हिनहिन!|हिनहिन
+        Frog|मेंढक, मेढक|टर्र टर्र!|टर्र
+        Mouse|चूहा, चूहे, चुहिया|चूँ चूँ!|चूँ
+        Lion|शेर, शेरनी, सिंह|दहाड़!|दहाड़
+        Bee|मधुमक्खी, भौंरा, भौंरे|भिन भिन!|भिन, भिनभिन
+        Wolf|भेड़िया, भेड़िये, भेड़िए|आऊऊऊ!|आऊऊऊ, आऊऊ, आऊ
+        Bird|चिड़िया, पक्षी, पंछी, गौरैया|चीं चीं!|चीं, चींचीं
+        Rabbit|खरगोश, ख़रगोश|
+        Bear|भालू, रीछ|गुर्र!|गुर्र
+        """;
 
     // "İnek" is listed with its Turkish capital too: the word match ignores case without a culture, which never matches İ to i.
     private const string Turkish = """
@@ -405,6 +429,28 @@ internal static class AnimalSoundTables
         Bird|uccello, uccellino, passero, pettirosso, uccelli, passerotto|Cip cip!|cip, cinguetta, pio
         Rabbit|coniglio, coniglietto, coniglia, conigli|
         Bear|orso, orsa, orsetto, orsacchiotto, orsi|Grr!|grr, ringhia
+        """;
+
+    private const string Korean = """
+        Owl|부엉이, 올빼미|부엉부엉!|부엉, 부엉부엉
+        Rooster|수탉|꼬끼오!|꼬끼오, 꼬끼오꼬끼오
+        Goat|염소|메에!|메에, 메에메에, 매애, 매애매애
+        Sheep|양|매애!|매애, 매애매애
+        Cow|소, 암소, 송아지, 황소, 젖소|음매!|음매, 음매음매
+        Cat|고양이, 야옹이|야옹!|야옹, 야옹야옹, 냐옹, 냐옹냐옹
+        Dog|개, 강아지, 멍멍이|멍멍!|멍, 멍멍, 컹컹
+        Duck|오리|꽥꽥!|꽥, 꽥꽥
+        Pig|돼지|꿀꿀!|꿀, 꿀꿀
+        Hen|암탉, 닭, 병아리|꼬꼬댁!|꼬꼬, 꼬꼬댁, 삐약, 삐약삐약
+        Horse|말, 조랑말, 망아지|히힝!|히힝, 히힝히힝
+        Frog|개구리, 두꺼비, 올챙이|개굴개굴!|개굴, 개굴개굴
+        Mouse|쥐, 생쥐|찍찍!|찍, 찍찍
+        Lion|사자|어흥!|어흥, 어흥어흥
+        Bee|벌, 꿀벌|윙윙!|윙, 윙윙, 붕붕
+        Wolf|늑대|아우우!|아우, 아우우
+        Bird|새, 참새, 지빠귀|짹짹!|짹, 짹짹
+        Rabbit|토끼, 산토끼|
+        Bear|곰|크앙!|크앙, 크앙크앙, 으르렁, 으르렁으르렁
         """;
 
     private const string Ukrainian = """

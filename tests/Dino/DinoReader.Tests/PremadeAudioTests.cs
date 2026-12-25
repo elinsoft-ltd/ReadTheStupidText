@@ -344,6 +344,6 @@ public class PremadeAudioTests
         AttributionResult resolved = StoryCast.Resolve(new SpeakerAttributor(rules).Attribute(story.Text, new StorySegmenter(rules).Split(story.Text, breaks)), story.Cast);
         IReadOnlyList<SplitSegment> pieces = StoryPieces.Split(story, resolved, spans, fromPosition, wholePieces: true);
         return await StoryTranslation.TranslateJoinedAsync(
-            pieces, BundledTranslations.Compose(story, language, null), language, story.Language, story.Text, spans, CancellationToken.None, writtenLines: BundledTranslations.TableFor(story, language));
+            pieces, BundledTranslations.Compose(story, language, null), language, story.Language, story.Text, spans, CancellationToken.None, writtenLines: BundledTranslations.TableFor(story, language), pageStarts: story.PageStarts());
     }
 }

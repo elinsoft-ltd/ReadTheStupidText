@@ -359,7 +359,7 @@ internal sealed class ShelfHeader : Grid
 		if (title.FlowDirection != FlowDirection.RightToLeft)
 		{
 			// Slice 648 D item 4: InOwnScript never resets the Persian family after a switch back, but a null family also threw away the app style's Fredoka (the title was drawn in the system font on both platforms): give the style back, then the Fredoka SemiBold face.
-			if (title.FontFamily == DinoFonts.Persian)
+			if (title.FontFamily == DinoFonts.Persian || (DinoFonts.IsNoto(title.FontFamily) && title.FontFamily != DinoFonts.ForText(title.Text, DinoFonts.Ui)))
 			{
 				title.ClearValue(Label.FontFamilyProperty);
 			}

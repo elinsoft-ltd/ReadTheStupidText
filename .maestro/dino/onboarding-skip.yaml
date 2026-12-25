@@ -1,9 +1,9 @@
 # Slice 418 decision 2 (mock 2026-11-19 frames NO5, NO6, NO8): the recording step can be skipped. "Skip this step" sits under Record on the voice intro and at the bottom of the recording page, the same link; it deletes whatever was
 # recorded so far and ends setup on the locked shelf. This flow checks the link on the intro, opens the recording page, records one line and skips from there, so the try's deletion is on the path.
-# The test store ticks The Three Little Pigs for the grown-up, so card 1 is the second pick and the demo page is Pigs page 13 (record Pim). Scripted only.
+# The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out), so the listen and voice steps show and the demo page is Pigs page 13 (record Pim). Scripted only.
 # Against a build with no Skip link the "Skip this step" id never shows, so this flow fails there.
 # layout-check
-# expect-log: HOOK test-store ok ok
+# expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: [Onboarding] voice record opened lines=1
 # expect-log: [Onboarding] route voice done tried=False
 appId: uk.sirous.dinoreader.dbg
@@ -15,14 +15,14 @@ name: First run, Skip this step on the voice intro and on the recording page
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
+      cmd: import-test-book
+      id: three-little-pigs
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
     timeout: 60000
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
@@ -34,16 +34,6 @@ name: First run, Skip this step on the voice intro and on the recording page
     timeout: 15000
 - tapOn:
     id: OnboardingLanguagesContinue
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: FirstBooksPicker
-    timeout: 30000
-- tapOn:
-    id: FirstBookCard-1
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:

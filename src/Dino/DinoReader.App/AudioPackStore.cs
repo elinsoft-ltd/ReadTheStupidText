@@ -13,6 +13,9 @@ public enum PackInstall
 	NotFound,
 	Failed,
 	Cancelled,
+
+	/// <summary>The pack came down whole but says another text than the phone's (Slice 720 D3): thrown away, not a failure.</summary>
+	NotFitting,
 }
 
 /// <summary>
@@ -267,6 +270,7 @@ public sealed partial class AudioPackStore
 	private readonly IAudioPackFetcher _fetcher;
 	private readonly Action<string> _log;
 	private readonly SemaphoreSlim _gate = new(1, 1);
+	private readonly PacksOnTheirWay _onTheirWay = new();
 	private readonly ConcurrentDictionary<string, InstalledPack> _opened = new();
 	private readonly ConcurrentDictionary<string, bool> _failedThisLaunch = new();
 	private bool _cleaned;
@@ -324,6 +328,9 @@ public sealed partial class AudioPackStore
 			? Enum.GetValues<PackFailureKind>().Cast<PackFailureKind?>().FirstOrDefault(kind => AudioPackUsage.PackFailed(kind!.Value) == detail)
 			: null;
 
+	/// <summary>Slice 720 C1: how much of a pack that is queued or downloading has arrived, or null when no install of it is asked for.</summary>
+	public int? PercentOnItsWay(string bookId, string language) => _onTheirWay.PercentOf(Key(bookId, language));
+
 	private void Report(string bookId, string language, string detail, int version)
 	{
 		bool failed = detail.StartsWith(AudioPackUsage.PackFailedPrefix, StringComparison.Ordinal);
@@ -332,7 +339,7 @@ public sealed partial class AudioPackStore
 			_lastFailure[Key(bookId, language)] = detail;
 		}
 
-		_failedThisLaunch.AddOrUpdate(Key(bookId, language), failed, (_, was) => detail is AudioPackUsage.PackStarted or AudioPackUsage.PackCancelled ? was : failed);
+		_failedThisLaunch.AddOrUpdate(Key(bookId, language), failed, (_, was) => detail is AudioPackUsage.PackStarted or AudioPackUsage.PackCancelled or AudioPackUsage.PackQueued or AudioPackUsage.PackNotFitting ? was : failed);
 		try
 		{
 			Outcome?.Invoke(bookId, language, detail, version);
@@ -676,8 +683,9 @@ public sealed partial class AudioPackStore
 	/// <summary>
 	/// Installs the listed pack of one book language. Offline, a server error, a wrong size or a broken zip give <see cref="PackInstall.Failed"/> and leave the previous pack (if any) in place: audio is
 	/// optional, so the caller's book is never failed or rolled back for it. <paramref name="bytes"/> reports the zip's bytes as they arrive.
+	/// <paramref name="fits"/> (Slice 720 D3) judges the pack's manifest before anything is installed: false throws the pack away (<see cref="PackInstall.NotFitting"/>).
 	/// </summary>
-	public async Task<PackInstall> InstallAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher = null, bool replaceSameVersion = false, CancellationToken? gateCancel = null)
+	public async Task<PackInstall> InstallAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher = null, bool replaceSameVersion = false, CancellationToken? gateCancel = null, Func<PremadeAudio, bool>? fits = null)
 	{
 		if (!IsSafe(bookId, language))
 		{
@@ -693,9 +701,19 @@ public sealed partial class AudioPackStore
 		}
 
 		CancellationToken waitToken = gateCancel ?? cancel; // Slice 474 item 7 (F14): a caller whose install runs on None (the zip is already local) still stops at the gate
+		using PacksOnTheirWay.Trip trip = _onTheirWay.Begin(Key(bookId, language)); // Slice 720 C1: a book that opens now sees its pack is coming, also while it queues
+		var arriving = new SyncProgress<long>(count => { trip.Percent = PackRepairLog.PercentOfBytes(count, pack.Bytes); bytes?.Report(count); });
 		try
 		{
-			await _gate.WaitAsync(waitToken);
+			if (!_gate.Wait(0, CancellationToken.None))
+			{
+				if (trip.BehindAnother && (replaceSameVersion || InstalledVersion(bookId, language) != pack.Version))
+				{
+					Report(bookId, language, AudioPackUsage.PackQueued, pack.Version); // Slice 720 C2: not for a pack that is already in, nor for a gate held only by a cleanup
+				}
+
+				await _gate.WaitAsync(waitToken);
+			}
 		}
 		catch (OperationCanceledException)
 		{
@@ -713,7 +731,7 @@ public sealed partial class AudioPackStore
 		try
 		{
 			_lastFailure.TryRemove(Key(bookId, language), out _);
-			return await InstallGuardedAsync(bookId, language, pack, bytes, cancel, fetcher ?? _fetcher, replaceSameVersion);
+			return await InstallGuardedAsync(bookId, language, pack, arriving, cancel, fetcher ?? _fetcher, replaceSameVersion, fits);
 		}
 		finally
 		{
@@ -722,7 +740,7 @@ public sealed partial class AudioPackStore
 	}
 
 	// Audio never fails a book: whatever goes wrong here (a disk error, a bad address) is a failed install, never an exception for the caller. Only the caller's own cancel is passed on as Cancelled.
-	private async Task<PackInstall> InstallGuardedAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion)
+	private async Task<PackInstall> InstallGuardedAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits)
 	{
 		try
 		{
@@ -733,7 +751,7 @@ public sealed partial class AudioPackStore
 				return PackInstall.AlreadyInstalled;
 			}
 
-			return await InstallCoreAsync(bookId, language, pack, bytes, cancel, fetcher, replaceSameVersion);
+			return await InstallCoreAsync(bookId, language, pack, bytes, cancel, fetcher, replaceSameVersion, fits);
 		}
 		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
 		{
@@ -875,7 +893,7 @@ public sealed partial class AudioPackStore
 		}
 	}
 
-	private async Task<PackInstall> InstallCoreAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion = false)
+	private async Task<PackInstall> InstallCoreAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher fetcher, bool replaceSameVersion, Func<PremadeAudio, bool>? fits)
 	{
 		string label = $"pack {bookId}/{language} v{pack.Version}";
 		string part = Path.Combine(_partFolder, $"{bookId.ToLowerInvariant()}-{language}-v{pack.Version}-{Guid.NewGuid():N}{PartExtension}");
@@ -906,6 +924,13 @@ public sealed partial class AudioPackStore
 			}
 
 			Unpack(part, tmp, language);
+			if (fits?.Invoke(PremadeAudio.Parse(File.ReadAllText(Path.Combine(tmp, PremadeAudio.ManifestFile)))) == false)
+			{
+				_log($"{label}: made for another text than the phone's, not kept");
+				Report(bookId, language, AudioPackUsage.PackNotFitting, pack.Version);
+				return PackInstall.NotFitting;
+			}
+
 			PublishFolder(bookId, language, pack.Version, tmp, replaceSameVersion);
 			_log($"{label}: installed");
 			Report(bookId, language, AudioPackUsage.PackDone, pack.Version);

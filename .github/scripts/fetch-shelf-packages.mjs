@@ -5,7 +5,7 @@
  * `node .github/scripts/fetch-shelf-packages.mjs <out folder>` reads the live store list (`/api/stories`, public), and for each book of
  * `tools/dino/full-shelf-books.json` that the list sells as paid (a free book is downloaded by the app from the live store itself) reads its stored package
  * `dinoreader/stories/<id>/story-v<n>.dino` from the downloads bucket with `wrangler r2 object get --remote` (the same read `publish-store-books.mjs` does; it needs CLOUDFLARE_API_TOKEN and
- * CLOUDFLARE_ACCOUNT_ID, or a wrangler login on this PC) and writes it to `<out folder>/<id>/story-v<n>.dino`. A package already there is kept only when its size equals the list's `bytes`; a download goes to `<file>.part` and is renamed on success. Exit 1, naming the book, when a chosen book is not in the list or its package cannot be read (each wrangler call has a time limit).
+ * CLOUDFLARE_ACCOUNT_ID, or a wrangler login on this PC) and writes it to `<out folder>/<id>/story-v<n>.dino`. A package already there is kept only when its size equals the list's `bytes`; a download goes to `<file>.part` and is renamed on success. Exit 1, naming the book, when a chosen book is not in the list or its package cannot be read in three tries (each wrangler call has a time limit).
  */
 
 import { spawnSync } from 'node:child_process';
@@ -19,6 +19,7 @@ const PAID = 'paid';
 const INCLUDE_FREE_FLAG = '--include-free'; // Slice 434: the Windows VM is offline, so its full shelf needs the free books' packages too
 const LISTING_FILE = 'shelf-listing.json'; // Slice 434: id -> { min, max, access, productId, unlockedBy } from the live list, next to the package folders; TestStore.ShelfListingOf reads its copy in the guest
 const WRANGLER_TIMEOUT_MS = 4 * 60 * 1000;
+const MAX_TRIES = 3; // per book (Slice 733 B3); with the 4-minute wrangler limit one hung book takes 12 minutes, so retry.mjs gives the whole fetch 13 minutes per try
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BOOKS_FILE = join(REPO_ROOT, 'tools', 'dino', 'full-shelf-books.json');
 
@@ -73,6 +74,31 @@ export function oneLine(text) {
     return text.replace(/\s+/g, ' ').trim().slice(-300);
 }
 
+function runWrangler(wranglerArguments) {
+    const { command, args } = wranglerCommand(wranglerArguments);
+    return spawnSync(command, args, { encoding: 'utf8', env: process.env, maxBuffer: 1024 * 1024, timeout: WRANGLER_TIMEOUT_MS });
+}
+
+/** Why a wrangler call failed (it timed out, could not start, or exited non-zero), or null when it worked. */
+function failureOf(result) {
+    if (result.error) return result.error.message;
+    return result.status === 0 ? null : `wrangler exited ${result.status}`;
+}
+
+/** Reads one package into `partial`, trying MAX_TRIES times (Slice 444: a busy Mac hit the time limit on the first book); the last failure throws. `run` is the wrangler call, replaced in the tests. */
+export function downloadPackage(item, partial, run = runWrangler, log = console.log) {
+    for (let attempt = 1; ; attempt++) {
+        rmSync(partial, { force: true });
+        const result = run(['r2', 'object', 'get', `${BUCKET_NAME}/${item.key}`, '--remote', '--file', partial]);
+        const why = failureOf(result);
+        if (why === null) return;
+        rmSync(partial, { force: true });
+        const reason = `(${why}): ${oneLine(`${result.stdout ?? ''}${result.stderr ?? ''}`)}`;
+        if (attempt >= MAX_TRIES) throw new Error(`the stored package of "${item.title}" (${item.key}) could not be read ${reason}`);
+        log(`try ${attempt} of ${MAX_TRIES} for "${item.title}" (${item.key}) failed, trying again ${reason}`);
+    }
+}
+
 function fetchPackage(item, outFolder) {
     const target = join(outFolder, item.id, `story-v${item.version}.dino`);
     if (existsSync(target) && isReusable(statSync(target).size, item.bytes)) {
@@ -81,14 +107,7 @@ function fetchPackage(item, outFolder) {
     }
     mkdirSync(dirname(target), { recursive: true });
     const partial = `${target}.part`;
-    rmSync(partial, { force: true });
-    const { command, args } = wranglerCommand(['r2', 'object', 'get', `${BUCKET_NAME}/${item.key}`, '--remote', '--file', partial]);
-    const result = spawnSync(command, args, { encoding: 'utf8', env: process.env, maxBuffer: 1024 * 1024, timeout: WRANGLER_TIMEOUT_MS });
-    if (result.error || result.status !== 0) {
-        rmSync(partial, { force: true });
-        const why = result.error ? result.error.message : `wrangler exited ${result.status}`;
-        throw new Error(`the stored package of "${item.title}" (${item.key}) could not be read (${why}): ${oneLine(`${result.stdout ?? ''}${result.stderr ?? ''}`)}`);
-    }
+    downloadPackage(item, partial);
     rmSync(target, { force: true });
     renameSync(partial, target);
     console.log(`fetched ${item.key} -> ${target}`);

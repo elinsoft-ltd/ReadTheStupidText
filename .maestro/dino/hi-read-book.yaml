@@ -1,0 +1,41 @@
+# Slice 664 part G: with the app in Hindi, Three Little Pigs opens and reads in Hindi (text shown, a clip plays) and Hindi is in the book's story-language list.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK set-language ok hi
+# expect-log: HOOK read start
+appId: uk.sirous.dinoreader.dbg
+name: Hindi book reading and story language list
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: set-language
+      lang: hi
+      voice: "0"
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 150000
+- extendedWaitUntil:
+    visible: "रोकें"
+    timeout: 90000
+- assertNotVisible: "इस हिस्से में आवाज़ नहीं है|This part has no sound"

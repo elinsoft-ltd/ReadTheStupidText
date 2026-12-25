@@ -378,6 +378,9 @@ public static class FallbackReason
     /// <summary>Slice 595 (any area): work nobody awaits (<see cref="BackgroundWork"/>) failed and no more exact reason fits; the default of its <c>Run</c>.</summary>
     public const string BackgroundFailed = "background_failed";
 
+    /// <summary>Slice 721 (area "store", Android): Play did not confirm a finished purchase, with its response code; the next store read tries again (Play refunds a purchase nobody confirmed within 3 days).</summary>
+    public const string AcknowledgeFailed = "acknowledge_failed";
+
     public static IReadOnlyList<string> All { get; } =
     [
         NoPack, PackFailed, TextMismatch, ClipMissing, Partial,
@@ -396,7 +399,7 @@ public static class FallbackReason
         QuickUpgradeFailed, PushConfigFailed, BackgroundFailed,
         StoryIdMismatch, StoryEmpty, StoryInvalid, StoryNewerVersion, StoryNoPages, StoryMissingFields, StoryListingCleanupFailed,
         ShelfRebuildTimeout, ShelfRebuildCancelled, ShelfRebuildIo, ShelfRebuildLayout, ShelfRebuildLibrary, ShelfRebuildOther,
-        OwnBooksCleanupFailed, OwnBookDeleteFailed, BackupBookUnapplied, BuyAskFailed,
+        OwnBooksCleanupFailed, OwnBookDeleteFailed, BackupBookUnapplied, BuyAskFailed, AcknowledgeFailed,
     ];
 }
 

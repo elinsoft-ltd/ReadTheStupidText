@@ -17,6 +17,7 @@ public partial class ReadingPage
 	private bool _openCounted;
 	private Action<bool>? _audibleHandler; // Slice 288: the same lifetime, for the listening-time tally
 	private Action<Story, ReadVoiceUse, string>? _voiceUsedHandler; // Slice 267: the same lifetime, for the voice-used count
+	private Action<Story, SpokenLine, bool, string>? _lineSpokenHandler; // Slice 486: the same lifetime, for whose voice said the title and the ending
 	private Action<ReadingEventKind, ReadStopReason?>? _playbackHandler; // Slice 250: subscribed while the page is on the stack, bound to the book shown then
 
 	private static BookPlayNotes NewPlayNotes(UsageCounter usage) =>
@@ -104,6 +105,8 @@ public partial class ReadingPage
 		_session.Playback += _playbackHandler;
 		_voiceUsedHandler = (voiced, use, reading) => OnVoiceUsed(book, voiced, use, reading);
 		_session.VoiceUsed += _voiceUsedHandler;
+		_lineSpokenHandler = (said, line, family, reading) => OnLineSpoken(book, said, line, family, reading);
+		_session.LineSpoken += _lineSpokenHandler;
 		_audibleHandler = _usage.SetAudible; // Slice 288: the listening-time tally runs on the session's audio output alone
 		_session.Audible += _audibleHandler;
 		_usage.SetAudible(_session.AudibleNow); // a flip while unsubscribed raised nothing here: read the current state once
@@ -121,6 +124,12 @@ public partial class ReadingPage
 		{
 			_session.VoiceUsed -= _voiceUsedHandler;
 			_voiceUsedHandler = null;
+		}
+
+		if (_lineSpokenHandler is not null)
+		{
+			_session.LineSpoken -= _lineSpokenHandler;
+			_lineSpokenHandler = null;
 		}
 
 		if (_audibleHandler is not null)
@@ -147,6 +156,15 @@ public partial class ReadingPage
 				int? packVersion = shelfId is null ? null : _services.GetRequiredService<AudioPackStore>().InstalledVersion(shelfId, BundledTranslations.Key(language));
 				_usage.RecordFallback(book, FallbackArea.PremadeAudio, reason, language, textVersion: textVersion, packVersion: packVersion, missedPosition: use.MissedPosition); // Slice 572: which piece missed
 			}
+		}
+	}
+
+	// Slice 486: the title or the ending of this book started playing, in the family's own voice or the narrator's.
+	private void OnLineSpoken(Story book, Story said, SpokenLine line, bool family, string reading)
+	{
+		if ((ReferenceEquals(book, said) || book.Id == said.Id) && DemoReadCounting.Counts(UsageEventName.SpokenLine, _demoRead))
+		{
+			_usage.Record(UsageEventName.SpokenLine, book, UsageDetail.SpokenLine(line, family), _services.GetRequiredService<StoryTranslator>().SpokenLanguage(book, reading));
 		}
 	}
 

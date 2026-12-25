@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>새 책이 나오면 알려 드릴까요?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>새 책이 나오면 휴대전화에 알림을 보여 드려요. 설정에서 언제든지 끌 수 있어요.</value></data>
+  <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>네, 알려 주세요</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>나중에</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>새 책 알림</value></data>
+  <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>새 책이 나오면 일주일에 한 번 이하로 짧게 알려 드려요</value></data>
+  <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>알림이 꺼져 있어요</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>휴대전화 설정에서 Dino의 알림이 꺼져 있어요. 새 책 소식을 받으려면 거기에서 켜 주세요.</value></data>
+  <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>휴대전화 설정 열기</value></data>
+  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>예시</value></data>
+  <data name="NewBooksPush_AskNow" xml:space="preserve"><value>지금</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>새 책: ‘{0}’ 책이 스토어에 나왔어요.</value></data>
+  <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>빨간 암탉</value></data>
+  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>알림을 켜는 중</value></data>
+  <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>새 책</value></data>
+</root>

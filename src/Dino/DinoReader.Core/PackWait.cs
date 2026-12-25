@@ -1,0 +1,237 @@
+namespace DinoReader.Core;
+
+/// <summary>What a read that is about to start does about its sound pack (Slice 720 C1).</summary>
+public enum PackWaitDecision
+{
+    /// <summary>The pack is in, or none is coming: read now, as always.</summary>
+    Read,
+
+    /// <summary>The pack is on its way: the read waits for it.</summary>
+    Wait,
+
+    /// <summary>A pack should come but there is no network: read now without it and count the missing sound.</summary>
+    ReadWithoutPack,
+}
+
+/// <summary>How a wait for a sound pack ended.</summary>
+public enum PackWaitEnd
+{
+    /// <summary>Nothing to wait for: the read started at once.</summary>
+    NotNeeded,
+
+    /// <summary>The pack is in.</summary>
+    Installed,
+
+    /// <summary>The reader pressed Cancel: the book is read as it was before Slice 720.</summary>
+    Cancelled,
+
+    /// <summary>There is no network.</summary>
+    Offline,
+
+    /// <summary>The download failed, was stopped, or the reader changed to a language with nothing on its way.</summary>
+    NotComing,
+
+    /// <summary>The page was left or something else took the read over: nothing is read.</summary>
+    Left,
+}
+
+/// <summary>
+/// What is known about one book's pack in the language it is about to be read in. Ask <paramref name="OnItsWay"/> before <paramref name="Installed"/>: a download that ends between the two is then seen as
+/// installed, never as "nothing is coming".
+/// </summary>
+/// <param name="Subject">The book and language asked about; a change during a wait means the wait is about another pack.</param>
+/// <param name="OnItsWay">A download of the pack is queued or running.</param>
+/// <param name="Installed">Any version of the pack is on the phone (an older one reads fine while its update downloads).</param>
+/// <param name="Expected">The one expectation rule says the store has a pack for it.</param>
+/// <param name="Online">The phone has a network.</param>
+/// <param name="Percent">How much of the pack has arrived, 0 while it is queued.</param>
+public readonly record struct PackWaitLook(string Subject, bool OnItsWay, bool Installed, bool Expected, bool Online, int Percent)
+{
+    public PackWaitDecision Decision => this switch
+    {
+        { Installed: true } => PackWaitDecision.Read,
+        { Online: false } => OnItsWay || Expected ? PackWaitDecision.ReadWithoutPack : PackWaitDecision.Read,
+        { OnItsWay: true } => PackWaitDecision.Wait,
+        _ => PackWaitDecision.Read,
+    };
+}
+
+/// <summary>How a wait ended, and whether the read now goes on without sound it should have had (the caller reports that as a fallback). <paramref name="Waited"/> is false when there was nothing to wait for.</summary>
+public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, bool Waited = false);
+
+/// <summary>
+/// One page's wait for a sound pack (Slice 720 C1). It looks again every <paramref name="pause"/>, so a pack that comes in, fails, loses its network or is no longer the one wanted always ends it.
+/// One wait at a time: a second start joins it (<see cref="TryJoin"/>), so there is only ever one read. While <paramref name="mayStart"/> says no (the language list is open, the page is covered or the
+/// window stopped) the read stays pending, whatever the pack does; Cancel and <see cref="Leave"/> still end it. Used on one thread (the page's).
+/// </summary>
+public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, Task> pause, Action<PackWaitLook> waiting, Func<bool> mayStart)
+{
+    private CancellationTokenSource? _stop;
+    private PackWaitEnd _stoppedAs;
+
+    public bool IsWaiting => _stop is not null;
+
+    /// <summary>The sentence the read starts at once the wait is over: the last one asked for.</summary>
+    public int Sentence { get; private set; }
+
+    /// <summary>A start while a wait runs only moves where the waiting read begins. False when nothing waits.</summary>
+    public bool TryJoin(int sentence)
+    {
+        if (IsWaiting)
+        {
+            Sentence = sentence;
+        }
+
+        return IsWaiting;
+    }
+
+    /// <summary>Where a skip moves from: the waiting read's sentence while there is one, else <paramref name="current"/>.</summary>
+    public int MarkFrom(int current) => IsWaiting ? Sentence : current;
+
+    /// <summary>The reader's Cancel: the book is read without its pack.</summary>
+    public void Cancel() => Stop(PackWaitEnd.Cancelled);
+
+    /// <summary>The page is left, or another read took over: the waiting read is dropped.</summary>
+    public void Leave() => Stop(PackWaitEnd.Left);
+
+    /// <summary>Waits while the pack is on its way and says how that ended. Returns at once when there is nothing to wait for.</summary>
+    public async Task<PackWaitResult> RunAsync(int sentence)
+    {
+        Sentence = sentence;
+        PackWaitLook now = look();
+        if (now.Decision != PackWaitDecision.Wait)
+        {
+            bool misses = now.Decision == PackWaitDecision.ReadWithoutPack;
+            return new PackWaitResult(misses ? PackWaitEnd.Offline : PackWaitEnd.NotNeeded, misses);
+        }
+
+        using var stop = new CancellationTokenSource();
+        _stop = stop;
+        try
+        {
+            return await WaitAsync(now, stop.Token) with { Waited = true };
+        }
+        finally
+        {
+            _stop = null;
+        }
+    }
+
+    private async Task<PackWaitResult> WaitAsync(PackWaitLook now, CancellationToken stopped)
+    {
+        PackWaitLook waitedFor = now;
+        while (true)
+        {
+            if (now.Decision == PackWaitDecision.Wait)
+            {
+                waitedFor = now;
+                waiting(now);
+            }
+
+            await PauseAsync(stopped);
+            if (stopped.IsCancellationRequested)
+            {
+                return new PackWaitResult(_stoppedAs, _stoppedAs == PackWaitEnd.Cancelled && now.Decision != PackWaitDecision.Read);
+            }
+
+            now = look();
+            if (now.Decision != PackWaitDecision.Wait && mayStart())
+            {
+                return EndOf(now, waitedFor.Subject);
+            }
+        }
+    }
+
+    // A pack that was on its way and is not in now was missed; a language chosen meanwhile that never had one coming was not.
+    private static PackWaitResult EndOf(PackWaitLook last, string waitedFor) => last switch
+    {
+        { Installed: true } => new PackWaitResult(PackWaitEnd.Installed, false),
+        { Decision: PackWaitDecision.ReadWithoutPack } => new PackWaitResult(PackWaitEnd.Offline, true),
+        _ => new PackWaitResult(PackWaitEnd.NotComing, last.Subject == waitedFor),
+    };
+
+    private async Task PauseAsync(CancellationToken stopped)
+    {
+        try
+        {
+            await pause(stopped);
+        }
+        catch (OperationCanceledException)
+        {
+            // no-fallback: Cancel or leaving the page ended the pause early; the loop reads which it was
+        }
+    }
+
+    private void Stop(PackWaitEnd end)
+    {
+        if (_stop is { IsCancellationRequested: false } stop)
+        {
+            _stoppedAs = end; // before the cancel: the waiting loop may go on inside it
+            stop.Cancel();
+        }
+    }
+}
+
+/// <summary>
+/// The pack downloads that are asked for and not over yet, running or queued behind another (Slice 720 C1), whoever asked: the shelf's run, a book's own download, a retry. Thread-safe.
+/// </summary>
+public sealed class PacksOnTheirWay
+{
+    private readonly object _gate = new();
+    private readonly List<Trip> _trips = [];
+
+    /// <summary>Registers one download until it is disposed. The same pack may be asked for twice; it stays on its way until the last one is over.</summary>
+    public Trip Begin(string pack)
+    {
+        lock (_gate)
+        {
+            var trip = new Trip(this, pack, behindAnother: _trips.Count > 0);
+            _trips.Add(trip);
+            return trip;
+        }
+    }
+
+    /// <summary>How much of <paramref name="pack"/> has arrived (0 while it is queued), or null when nobody is fetching it.</summary>
+    public int? PercentOf(string pack)
+    {
+        lock (_gate)
+        {
+            return _trips.Where(trip => trip.Pack == pack).Max(trip => (int?)trip.Percent);
+        }
+    }
+
+    private void End(Trip trip)
+    {
+        lock (_gate)
+        {
+            _trips.Remove(trip);
+        }
+    }
+
+    /// <summary>One registered download.</summary>
+    public sealed class Trip : IDisposable
+    {
+        private readonly PacksOnTheirWay _owner;
+        private volatile int _percent;
+
+        internal Trip(PacksOnTheirWay owner, string pack, bool behindAnother)
+        {
+            _owner = owner;
+            Pack = pack;
+            BehindAnother = behindAnother;
+        }
+
+        public string Pack { get; }
+
+        /// <summary>Another download was already asked for when this one was.</summary>
+        public bool BehindAnother { get; }
+
+        public int Percent
+        {
+            get => _percent;
+            set => _percent = value;
+        }
+
+        public void Dispose() => _owner.End(this);
+    }
+}

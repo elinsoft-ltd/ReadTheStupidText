@@ -9,11 +9,17 @@ on:
     branches: [main]
     paths:
       - 'tools/**'
+      # Slice 705 B3: the rest of what .claude/test-map.json sends to the tool-tests job (the groups tools-node and skill-size), so GitHub's pass covers them; the `scope` job keeps the self-tests off these.
+      - '.claude/skills/**'
+      - 'tests/skill-size.test.mjs'
+      - 'docs/analytics/**'
       - '.maestro/**'
       - '.github/workflows/tools-selftests.yml'
       - 'PSScriptAnalyzerSettings.psd1'
       # Slice 641: the reader-schema guard's own test.
       - '.github/scripts/check-reader-schema*.mjs'
+      # Slice 734 part C: tools/test-targets.ps1 runs this script, so tools/test-test-targets.ps1 can fail on a change to it.
+      - '.github/scripts/ship-targets.mjs'
       # Slice 406 item 6b: the folder lint checks every `# expect-log:` marker against the app source, so a reworded log line anywhere under src must run it. The `scope` job sends a src-only change to the small `flow-lint` job, not the Windows self-tests.
       - 'src/**'
       # Slice 272: the Dino audio alignment check below. The `scope` job keeps the Windows self-tests off these paths (and off any src-only change).
@@ -41,25 +47,42 @@ jobs:
     timeout-minutes: 5
     outputs:
       tooling: ${{ steps.scope.outputs.tooling }}
+      tooltests: ${{ steps.scope.outputs.tooltests }}
       flowlint: ${{ steps.scope.outputs.flowlint }}
       audio: ${{ steps.scope.outputs.audio }}
       guard: ${{ steps.scope.outputs.guard }}
       bucketproof: ${{ steps.scope.outputs.bucketproof }}
-      lock: ${{ steps.lock.outputs.lock }}
+      lock: ${{ steps.scope.outputs.lock }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
+      # Slice 734 part C: each job below is decided from the files changed since THAT job last passed on this pull request (changed-since-pass.mjs), so one job's pass never skips another.
+      # `*` (no earlier pass of that job, a matrix leg that did not pass, a failed newest run, a force-push, any doubt, or the list, this workflow or the picker changed since) gives that job the
+      # whole pull request, as before. `reader-schema-selftest`, `audio-alignment`, `content-from-bucket`, `flow-lint`, `selftests` and `tool-tests` (both legs of a matrix) are the jobs that read it.
+      - name: Files changed since each job last passed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do
+            node .github/scripts/changed-since-pass.mjs .github/workflows/tools-selftests.yml "$job" --guard-lists > "$RUNNER_TEMP/files-$job.txt"
+          done
+
       # Slice 675 part C3: a new pin (content.lock) says nothing by its name about which book files moved, so the paths are read from the two text indexes (content.mjs changed, paths only) and
-      # decided like any content path below (a pin that moves only pictures runs no check). Only when the pin is in the change; unreadable (no earlier two-line lock, no read key on a fork) means "everything changed".
+      # decided like any content path below (a pin that moves only pictures runs no check). Only when the pin is in some job's change; unreadable (no earlier two-line lock, no read key on a fork) means "everything changed".
       - name: Is the content pin in the change
         id: lock
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qx 'content.lock'; then echo "lock=true" >> "$GITHUB_OUTPUT"; else echo "lock=false" >> "$GITHUB_OUTPUT"; fi
+          # A job whose list is `*` has the whole pull request.
+          lists="$(for f in "$RUNNER_TEMP"/files-*.txt; do if [ "$(head -n 1 "$f")" = '*' ]; then git diff --name-only "$BASE" "$GITHUB_SHA"; else cat "$f"; fi; done)"
+          if printf '%s\n' "$lists" | grep -qx 'content.lock'; then echo "lock=true" >> "$GITHUB_OUTPUT"; else echo "lock=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: Set up Node
         if: steps.lock.outputs.lock == 'true'
@@ -83,26 +106,45 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          # The paths a pin moved, minus the picture-only ones (the same rule as the `paths` filter above: pictures, high-res, characters, root jpgs and art.md run nothing).
+          # Slice 694 part E: the second grep drops the moved picture logs, originals and review notes too, so a picture approval or a note change starts no audio job.
+          # The whole pull request: the list of a job that has no earlier pass (`*`).
           changed="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
-          # The route's own files, before the pin is replaced by the paths it moved (the pin alone does not start the proof: every content pull request will change it).
-          if echo "$changed" | grep -qE '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)'; then echo "bucketproof=true" >> "$GITHUB_OUTPUT"; else echo "bucketproof=false" >> "$GITHUB_OUTPUT"; fi
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do
+            if [ "$(head -n 1 "$RUNNER_TEMP/files-$job.txt")" = '*' ]; then printf '%s\n' "$changed" > "$RUNNER_TEMP/files-$job.txt"; fi
+          done
+          : > "$RUNNER_TEMP/moved.txt"
           if [ -s "$RUNNER_TEMP/content-lock-paths.txt" ]; then
-            # The same picture-only rule as the `paths` filter above: pictures, high-res, characters, root jpgs and art.md run nothing.
-            moved="$(grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" | grep -vE '^content/dino/[^/]+/(inside/[^/]*|picture-log\.jsonl|original\.md|[^/]*-notes\.md|[^/]*review\.md)$' || true)"
-            # Slice 694 part E: the second grep drops the moved picture logs, originals and review notes too, so a picture approval or a note change starts no audio job.
-            # Slice 704 B2: it drops the inside/ preview pictures too.
-            changed="$(printf '%s\n' "$changed" | grep -vx 'content.lock' || true)"
-            changed="$(printf '%s\n%s\n' "$changed" "$moved")"
+            # Slice 704 B2: the second grep drops the inside/ preview pictures too.
+            { grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" | grep -vE '^content/dino/[^/]+/(inside/[^/]*|picture-log\.jsonl|original\.md|[^/]*-notes\.md|[^/]*review\.md)$' || true; } > "$RUNNER_TEMP/moved.txt"
           fi
-          # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks a tools-selftests-* group for the change. A path the list does not know picks every group
-          # (so it runs them too); an empty change set picks nothing. `pick` failing fails this step, which the jobs below treat as a red `scope` (they do not start).
-          # The output goes to a file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
-          picked_file="$(mktemp)"
-          printf '%s\n' "$changed" | sed '/^$/d' | node .github/scripts/test-map.mjs pick --json --files-from - > "$picked_file"
+          # A job's list with the pin replaced by the paths it moved.
+          expand() {
+            { grep -vx 'content.lock' "$RUNNER_TEMP/files-$1.txt" || true; cat "$RUNNER_TEMP/moved.txt"; } | sed '/^$/d' > "$RUNNER_TEMP/expanded-$1.txt"
+          }
+          # Slice 699 part C: the Windows self-tests run when the test list (.claude/test-map.json) picks a tools-selftests-* group for the change; an empty change set picks nothing.
+          # A path the list does not know fails this step with the path named (Slice 726 part C), as does any other failing `pick`: the jobs below treat it as a red `scope` (they do not start).
+          # The output goes to a file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout. `--base`: a file main deleted after BASE (the diff lists it) counts as deleted, not unknown.
+          pick_to() {
+            if ! node .github/scripts/test-map.mjs pick --json --base "$BASE" --files-from "$RUNNER_TEMP/expanded-$1.txt" > "$RUNNER_TEMP/picked-$1.json"; then
+              node .github/scripts/test-map.mjs pick --base "$BASE" --files-from "$RUNNER_TEMP/expanded-$1.txt" 2>/dev/null | grep '^UNKNOWN' | sed 's/^/::error::/' || true
+              exit 1
+            fi
+          }
+          flag() { if grep -qE "$2" "$RUNNER_TEMP/$3"; then echo "$1=true" >> "$GITHUB_OUTPUT"; else echo "$1=false" >> "$GITHUB_OUTPUT"; fi; }
+          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests tool-tests; do expand "$job"; done
+          # The route's own files, before the pin is replaced by the paths it moved (the pin alone does not start the proof: every content pull request will change it).
+          flag bucketproof '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)' files-content-from-bucket.txt
+          flag lock '^content\.lock$' files-audio-alignment.txt
+          pick_to selftests
+          picked_file="$RUNNER_TEMP/picked-selftests.json"
           if grep -q '"group": "tools-selftests-' "$picked_file"; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
-          if echo "$changed" | grep -qE '^src/.*\.(cs|swift|kt|java)$'; then echo "flowlint=true" >> "$GITHUB_OUTPUT"; else echo "flowlint=false" >> "$GITHUB_OUTPUT"; fi
-          if echo "$changed" | grep -qE '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)'; then echo "audio=true" >> "$GITHUB_OUTPUT"; else echo "audio=false" >> "$GITHUB_OUTPUT"; fi
-          if echo "$changed" | grep -qE '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$'; then echo "guard=true" >> "$GITHUB_OUTPUT"; else echo "guard=false" >> "$GITHUB_OUTPUT"; fi
+          pick_to tool-tests
+          # Slice 705 B3: the Node tests of tool-tests also run for a change that picks tools-node, skill-size or tools-python without any self-test group (a skill, a dashboard template).
+          flag tooltests '"group": "(tools-selftests-|tools-node"|skill-size"|tools-python")' picked-tool-tests.json
+          flag flowlint '^src/.*\.(cs|swift|kt|java)$' expanded-flow-lint.txt
+          flag audio '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)' expanded-audio-alignment.txt
+          flag guard '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$' expanded-reader-schema-selftest.txt
 
   # Slice 641: the guard that makes a reading change raise ReaderSchema.Version (it uses a throwaway git repository).
   reader-schema-selftest:
@@ -236,7 +278,7 @@ jobs:
   # Skipped when `selftests` runs anyway (its own lint step does the same check).
   flow-lint:
     needs: scope
-    if: needs.scope.outputs.flowlint == 'true' && needs.scope.outputs.tooling != 'true'
+    if: needs.scope.outputs.flowlint == 'true'
     runs-on: windows-latest
     timeout-minutes: 5
     defaults:
@@ -248,6 +290,76 @@ jobs:
 
       - name: Lint the Maestro flows against the app source
         run: ./tools/emulator/lint-flows.ps1
+
+  # Slice 703 part A: the node and Python tests of tools/ and the skills (once, on the pwsh leg) and the self-tests that `selftests` below has no time left for (both shells).
+  # The node and Python commands are read from .claude/test-map.json, so this job runs what the PC runs. Keep it above `selftests`: test-map-selftests.test.mjs reads from that job to the end of the file.
+  tool-tests:
+    needs: scope
+    if: needs.scope.outputs.tooltests == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Text files (and pointer stubs for the rest) plus the cover thumbnails the Alexa name test reads. The action also sets up Node and runs `npm ci` in tools/dino/content.
+      - name: Fetch the book files from the content store
+        if: matrix.shell == 'pwsh'
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/cover-thumb.jpg
+          plain-binaries: 'false'
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      - name: Set up Python
+        if: matrix.shell == 'pwsh'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      # The picture line-up tests skip themselves without Pillow.
+      - name: Install Pillow
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: python -m pip install pillow
+
+      # The encode tests of the pre-made audio tools skip themselves without ffmpeg (Slice 726d).
+      - name: Install ffmpeg
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Node tests of tools and skills
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: |
+          command="$(node -p "require('./.claude/test-map.json').groups['tools-node'].command")"
+          bash -c "$command"
+
+      # A failing assert can quote a book's sentences and the logs of a public repository are public, so only the failing test names and the totals are printed (run the command on the PC for the rest).
+      - name: Python tests of tools
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        run: |
+          command="$(node -p "require('./.claude/test-map.json').groups['tools-python'].command")"
+          status=0
+          bash -c "$command" > "$RUNNER_TEMP/tools-python.log" 2>&1 || status=$?
+          grep -E '^(ERROR|FAIL):|^Ran [0-9]+ tests?|^OK|^FAILED \(' "$RUNNER_TEMP/tools-python.log" || true
+          exit "$status"
+
+      - name: Download hold self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-download-hold.ps1
 
   # Slice 215: one job, two shells (pwsh = PowerShell 7, powershell = Windows PowerShell 5.1), instead of two copies of the same steps.
   selftests:
@@ -272,6 +384,11 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 26
+
+      # The unreadable-trailer checks of the store size check self-test skip themselves without ffprobe (Slice 726d). `shell:` keeps the local CI-form runner off this step.
+      - name: Install ffmpeg
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
 
       - name: Flow lint self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-lint-flows.ps1
@@ -392,6 +509,9 @@ jobs:
       # Slice 393 items 14 and 15: the store-shot status bar demo mode and the Dino in-app language reset.
       - name: Store screenshots self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-store-screenshots.ps1
+
+      - name: Store captions self-test (${{ matrix.shell }})
+        run: ./tools/emulator/test-store-captions.ps1
 
       # Slice 445: the Microsoft Store targets of store-size-check.ps1 (screenshot range, thumbnail, trailer).
       - name: Store size check self-test (${{ matrix.shell }})

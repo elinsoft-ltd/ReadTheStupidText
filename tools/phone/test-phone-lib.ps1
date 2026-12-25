@@ -184,9 +184,8 @@ $tar = @('files/packs/supertonic-3/', 'files/packs/supertonic-3/active', 'files/
 Assert-Equal 'archive packs: complete ones only' 'supertonic-3' ((Get-ArchivePackIds $tar) -join ',')
 Assert-Equal 'a .partial in an archive is no pack' 0 @(Get-ArchivePackIds @('files/packs/supertonic-3-4.zip.partial')).Count
 
-# Slice 208: a check never cuts the wireless link it is driven over (the S21 went offline 2026-10-31 when a check cut it). Slice 225 item 14: no check made a whole-device cut, so the guard
-# function nobody called is gone, and test-run-checks.ps1 fails any check that touches wifi, data or airplane mode (Test-CheckRestoresFirst).
-Assert-Equal 'the unused whole-device guard is gone' $false ((Get-Content (Join-Path $PSScriptRoot 'common.ps1') -Raw) -match 'function Assert-WholeDeviceNetworkCutAllowed')
+# Slice 208: a check never cuts the wireless link it is driven over (the S21 went offline 2026-10-31 when a check cut it).
+# test-run-checks.ps1 fails any check that touches wifi, data or airplane mode (Test-CheckRestoresFirst).
 $restore = Get-DeviceRestoreScript 'uk.sirous.rtst.dbg' 10234 240
 Assert-Equal 'restore writes its pid first, then waits' $true ($restore -like 'echo $$ > /data/local/tmp/rtst-heal-uk.sirous.rtst.dbg.pid; sleep 240; *')
 Assert-Equal 'restore removes its pid file when it has run' $true ($restore.EndsWith('; rm -f /data/local/tmp/rtst-heal-uk.sirous.rtst.dbg.pid'))
@@ -267,7 +266,6 @@ Assert-Equal 'no stuck USB phone: no text' $null (Get-UsbNotReadyText @($wifi, $
 Assert-Equal 'an unauthorized known USB phone falls back to ready wireless' '192.168.1.20:41234' (Select-ReadyPhoneSerial @($stuckUsb, $wifi))
 Assert-Equal 'an unauthorized known USB phone and no wireless: none (the hint is printed)' $null (Select-ReadyPhoneSerial @($stuckUsb))
 Assert-Equal 'an unauthorized other USB device gives no hint' $null (Get-UsbNotReadyText @([pscustomobject]@{ Serial = 'R9TABLET001'; State = 'unauthorized' }))
-Assert-Equal 'the pairing function is not wireless-named any more' $false ((Get-Content (Join-Path $PSScriptRoot 'common.ps1') -Raw) -match 'Find-WirelessPhone')
 
 # ---- Slice 308 (two strikes): the device kind is decided once from the serial; which lease and gates apply is a pure function of it.
 Assert-Equal 'kind: emulator serial' 'Emulator' (Get-DeviceKind 'emulator-5554')

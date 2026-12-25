@@ -121,7 +121,34 @@ public class PurchaseStoreCodeTests
     public void The_Worker_names_the_same_detail_the_app_sends()
     {
         string source = WorkerEventsSource.Read(RepoRoot());
-        Assert.Matches(new Regex("FALLBACK_STORE_CODE_DETAIL = \"" + FallbackArea.Store + ":" + FallbackReason.BillingError + "\""), source);
+        string list = Regex.Match(source, @"FALLBACK_STORE_CODE_DETAILS = \[(?<names>[^\]]*)\]").Groups["names"].Value;
+        string[] named = [.. Regex.Matches(list, "\"([a-z_:]+)\"").Select(m => m.Groups[1].Value)];
+        Assert.Equal([$"{FallbackArea.Store}:{FallbackReason.BillingError}", $"{FallbackArea.Store}:{FallbackReason.AcknowledgeFailed}"], named);
+        Assert.All(named, detail => Assert.True(StoreCodes.Carries(detail.Split(':')[0], detail.Split(':')[1]), detail));
+        Assert.Contains($"\"{FallbackReason.AcknowledgeFailed}\"", source);
+    }
+
+    [Fact]
+    public void An_acknowledge_the_store_refused_is_the_acknowledge_failed_fallback_with_its_code()
+    {
+        var sink = new CodeSink();
+
+        AcknowledgeFallback.Report(sink, StoreCodes.OfPlay(-1));
+
+        Assert.Equal(["code:101"], sink.Calls);
+        Assert.True(StoreCodes.Carries(FallbackArea.Store, FallbackReason.AcknowledgeFailed));
+        Assert.False(StoreCodes.Carries(FallbackArea.Speech, FallbackReason.AcknowledgeFailed));
+    }
+
+    [Fact]
+    public void A_failed_purchase_always_has_a_number_the_Worker_keeps()
+    {
+        Assert.Equal(6, StoreCodes.OfFailedPurchase(6));
+        Assert.Equal(StoreCodes.PurchaseNoCode, StoreCodes.OfFailedPurchase(null));
+        Assert.Equal(StoreCodes.PurchaseNoCode, StoreCodes.OfFailedPurchase(StoreCodes.None));
+        Assert.Equal(StoreCodes.PurchaseNoCode, StoreCodes.OfFailedPurchase(StoreCodes.Max + 1));
+        Assert.Equal(0x6107, StoreCodes.OfWindowsPurchase(4, StoreCauses.NotAssociatedHResult));
+        Assert.Equal(300_004, StoreCodes.OfWindowsPurchase(4, 0));
     }
 
     private static string RepoRoot()

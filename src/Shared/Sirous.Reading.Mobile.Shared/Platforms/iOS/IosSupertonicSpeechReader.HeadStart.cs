@@ -91,7 +91,7 @@ public sealed partial class IosSupertonicSpeechReader
         for (int i = prefix.Length - 1; i > 0; i--)
         {
             bool wide = prefix[i] is '。' or '！' or '？';
-            bool terminator = wide || prefix[i] is '.' or '!' or '?' or '؟';
+            bool terminator = wide || prefix[i] is '.' or '!' or '?' or '؟' or '।' or '॥';
             if (prefix[i] == (char)10 || (terminator && (wide || char.IsWhiteSpace(text[i + 1]))))
             {
                 return prefix[..(i + 1)];

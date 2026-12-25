@@ -8,14 +8,21 @@ namespace DinoReader.Core;
 /// when corroborated (see <see cref="NameExtractor.ForStory"/>); runs of two or more words
 /// are always names.
 /// </summary>
-internal sealed class StoryNames(string text, IReadOnlyList<NameMatch> all, HashSet<string> known, string edge = @"\b")
+internal sealed class StoryNames(string text, IReadOnlyList<NameMatch> all, HashSet<string> known, string edge = @"\b", string? endEdge = null,
+    Func<string, string?>? shape = null)
 {
     private readonly ConcurrentDictionary<string, IReadOnlyList<int>> _occurrences = new();
 
     public string Text { get; } = text;
 
+    /// <summary>The Hindi reader of this story, which finds names and tags instead of the patterns; null in every other language.</summary>
+    public HindiNames? Hindi { get; init; }
+
     /// <summary>Accepted names in the story, with absolute positions, sorted by position.</summary>
     public IReadOnlyList<NameMatch> All { get; } = all;
+
+    /// <summary>A name read from a snippet, in the form this story knows it (Korean 민준이 is 민준).</summary>
+    public string Canonical(string name) => shape?.Invoke(name) ?? name;
 
     public bool Accepts(string name) =>
         name.Contains(' ') || known.Contains(name.ToLowerInvariant());
@@ -37,7 +44,7 @@ internal sealed class StoryNames(string text, IReadOnlyList<NameMatch> all, Hash
         _occurrences.GetOrAdd(name, FindOccurrenceEnds);
 
     private IReadOnlyList<int> FindOccurrenceEnds(string name) =>
-        Regex.Matches(Text, $"{edge}{Regex.Escape(name)}{edge}").Select(m => m.Index + m.Length).ToList();
+        Regex.Matches(Text, $"{edge}{Regex.Escape(name)}{endEdge ?? edge}").Select(m => m.Index + m.Length).ToList();
 
     private int LowerBound(int position)
     {

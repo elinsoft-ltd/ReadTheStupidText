@@ -16,7 +16,7 @@ Narrated bedtime stories & picture books for kids. Record your own voice too.
 
 Bedtime stories for kids, picture books read aloud: Dino is a story app for children's stories in which every character has its own voice. The narrator tells the story, the wolf and the little pigs each sound like themselves, and a parent or grandparent can record their own voice as any character: Grandma can be the wolf.
 
-Every story comes in 15 languages, for families who keep a home language next to the school language: Farsi, Arabic, Swedish, Norwegian, Danish, Finnish and more. A grown-up picks two or three story languages, and the child can switch between them while reading, hearing the same story and learning the words in both.
+Every story comes in 22 languages, for families who keep a home language next to the school language: Farsi, Arabic, Swedish, Norwegian, Danish, Finnish and more. A grown-up picks two or three story languages, and the child can switch between them while reading, hearing the same story and learning the words in both.
 
 No ads. No account. A downloaded story reads offline, and your recordings stay on your device.
 
@@ -36,7 +36,7 @@ MORE TO ENJOY
 - Record any character, on any page, in any story language; back up and restore your recordings.
 
 LANGUAGES
-English, Chinese, Spanish, Arabic, French, Portuguese, Russian, German, Japanese, Farsi, Dutch, Swedish, Danish, Finnish and Norwegian: the app, the stories and the voices.
+English, Chinese, Hindi, Spanish, Arabic, French, Portuguese, Russian, German, Japanese, Turkish, Farsi, Korean, Italian, Polish, Ukrainian, Dutch, Romanian, Swedish, Danish, Finnish and Norwegian: the app, the stories and the voices.
 
 SAFE AND PRIVATE
 - No ads, and no account to create. We store nothing about you or your purchase; the store's proof is checked and forgotten.

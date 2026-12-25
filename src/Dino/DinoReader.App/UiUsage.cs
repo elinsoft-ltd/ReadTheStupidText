@@ -34,7 +34,7 @@ internal static class UiScreen
 		}
 
 		AreaChanged();
-		if (changed)
+		if (changed && UiScreens.CountsShown(screen)) // Slice 724 part A: the new-books pop-up's showing is Slice 712's count, never a second one here
 		{
 			CountShown();
 		}
@@ -54,7 +54,7 @@ internal static class UiScreen
 	/// <summary>Called right after the launch's <c>app_opened</c> is counted: counts the current screen as shown unless a <c>screen:shown</c> was already recorded this launch (the first page appeared before the config said counting is on, so its count was dropped).</summary>
 	public static void CountLaunchScreen()
 	{
-		if (ShownCounted.TryClaim())
+		if (UiScreens.CountsShown(Current) && ShownCounted.TryClaim())
 		{
 			UiUsage.Screen(UiScreenActions.Shown);
 		}
@@ -71,7 +71,7 @@ internal static class UiScreen
 		}
 
 		AreaChanged();
-		if (restored is not null)
+		if (restored is not null && UiScreens.CountsShown(restored))
 		{
 			UiUsage.Screen(UiScreenActions.Shown);
 		}
@@ -80,10 +80,21 @@ internal static class UiScreen
 	// Slice 691: the lock's clock follows the screen (Store 2 minutes, other grown-up places 30 seconds, a story never adds time).
 	private static void AreaChanged() => IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.ScreenChanged();
 
+	/// <summary>The screen the grown-up's lock rules read (<see cref="UiScreenTracker.LockScreen"/>): <see cref="Current"/>, but the screen beneath while the rate popup is up.</summary>
+	public static string ForLock
+	{
+		get
+		{
+			lock (Gate)
+			{
+				return Tracker.LockScreen;
+			}
+		}
+	}
+
 	/// <summary>The screen a page of this type is, or null for a page that is not a screen of its own (a host page, a modal wrapper).</summary>
 	public static string? ScreenOf(Page page) => page switch
 	{
-		FirstBooksPage => UiScreens.FirstBooks,
 		FirstRunPage => UiScreens.FirstRun,
 		ReadingPage => UiScreens.Reading,
 		GatePage => UiScreens.Gate,
@@ -92,6 +103,8 @@ internal static class UiScreen
 		UpdatePage => UiScreens.Update,
 		CloseQuestionPage => UiScreens.CloseQuestion,
 		DropLanguageSheet => UiScreens.DropLanguage,
+		RatePopupPage => UiScreens.RatePopup,
+		NewBooksPage => UiScreens.NewBooks,
 		LanguagePage => UiScreens.Language,
 		BackupPage => UiScreens.Backup,
 		StoryLanguagesPage => UiScreens.StoryLanguages,
@@ -101,6 +114,7 @@ internal static class UiScreen
 		UsageCountsPage => UiScreens.UsageCounts,
 		AboutPage => UiScreens.About,
 		ReportProblemPage => UiScreens.ReportProblem,
+		SonosLinkPage => UiScreens.SonosLink,
 		_ => null,
 	};
 
@@ -131,7 +145,7 @@ internal static class UiUsage
 	/// <summary>Counts a press of <paramref name="control"/> (a <see cref="UiControls"/> name) on the current screen.</summary>
 	public static void Tap(string control)
 	{
-		NoteGrownUpTap(UiScreen.Current, control);
+		NoteGrownUpTap(UiScreen.ForLock, control);
 		TapQuiet(control);
 	}
 
@@ -149,7 +163,7 @@ internal static class UiUsage
 	/// <summary>Slice 691: a press of <paramref name="control"/> that did nothing (a greyed-out button) is still the child's when it is a Books child press: the touch that began it does not restart the time. A grown-up control does not undo.</summary>
 	public static void UndoChildPress(string control)
 	{
-		if (LockTapRules.IsChildPress(UiScreen.Current, control))
+		if (LockTapRules.IsChildPress(UiScreen.ForLock, control))
 		{
 			IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.UndoTouch(); // the touch that began this press restarted the time before the press was known to be the child's
 		}
@@ -158,7 +172,7 @@ internal static class UiUsage
 	/// <summary>Slice 691: a press the child owns on the Books list (a row or the scrim of the reading-language list) is no grown-up action: the touch that began it does not restart the time. Does nothing on other screens.</summary>
 	public static void UndoBooksTouch()
 	{
-		if (UiScreen.Current == UiScreens.CornerBooks)
+		if (UiScreen.ForLock == UiScreens.CornerBooks)
 		{
 			IPlatformApplication.Current?.Services.GetService<GrownUpMode>()?.UndoTouch();
 		}
@@ -188,7 +202,7 @@ internal static class UiUsage
 	/// <summary>An uncounted press, toggle, drag or key inside a grown-up place (Store, Settings, a ••• sheet, their sub-pages): the lock's time starts again. Does nothing on the shelf, in the story or in onboarding.</summary>
 	public static void NoteGrownUp()
 	{
-		if (LockTapRules.IsGrownUpScreen(UiScreen.Current))
+		if (LockTapRules.IsGrownUpScreen(UiScreen.ForLock))
 		{
 			GrownUpTapNow();
 		}
@@ -197,7 +211,7 @@ internal static class UiUsage
 	/// <summary>A key press: puts the lock's time back only inside Store, Settings, their sub-pages, a ••• sheet or the reorder mode; keys on the Books list or in the reader never do (<see cref="LockTapRules.IsGrownUpKey"/>).</summary>
 	public static void NoteGrownUpKey(bool sheetOrReorderOpen)
 	{
-		if (LockTapRules.IsGrownUpKey(UiScreen.Current, sheetOrReorderOpen))
+		if (LockTapRules.IsGrownUpKey(UiScreen.ForLock, sheetOrReorderOpen))
 		{
 			GrownUpTapNow();
 		}

@@ -187,7 +187,7 @@ public partial class LanguagePage : ContentPage, IGrownUpPage, ICornerSubPage
 			Text = name,
 			FontSize = 16,
 			FontAttributes = FontAttributes.Bold,
-			FontFamily = rtl ? DinoFonts.Persian : DinoFonts.Ui,
+			FontFamily = DinoFonts.ForText(name, DinoFonts.Ui),
 			FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
 			VerticalOptions = LayoutOptions.Center,
 		};

@@ -1,11 +1,17 @@
 ### Slice 704 — Dino: the small review findings left open since Slice 664
 **Product:** Dino
 
-*Planned (new 2026-12-21, from Slice 700 items 3 and 4; no outside waits). The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690.*
+*Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
+
+*Planned (new 2026-12-21, from Slice 700 items 3 and 4; no outside waits). The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
+
+**Unparked 2026-12-25, every part.** Owner: "unpark 704". Part B resumes from `feat/s704b` (merge `main` in first), part E from `feat/s704e` (draft PR #2380). The Slice 719 lines marked "Waits for Slice 704" follow once the part that holds their files has merged.
+
+**History: parked 2026-12-22, every part.** Owner: "park 704", then "stop the agent from building rest of 704." Unfinished work is saved on its branch and not merged: part B on `feat/s704b` (draft PR #2375, closed on the owner's "yes" on 2026-12-22 because an open draft of a parked slice blocked 703 part A; the branch stays, reopen the PR when 704 goes on: built, first review done, final test run red on 2026-12-22 in `tools-node`, the 10-minute limit, and `tools/emulator/test-no-build.ps1` in Windows PowerShell); part E on `feat/s704e` (draft PR #2380: code partly built, not reviewed).
 
 **Untried:** none
 
-**Touches:** `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/TurkishRules.cs`, `src/Dino/DinoReader.Core/ReorderPan.cs`, `src/Dino/DinoReader.App/GrownUpMode.cs`, `src/Dino/DinoReader.App/GrownUpTouch.cs`, `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/HeadingText.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs`, `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/prepare-story-pictures.ps1`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/tools-selftests.yml`, `.github/workflows/dinoreader-ios-sim.yml`, `site/dino/privacy.html`, `.maestro/dino/**`, `tools/phone/checks/reorder-drag.ps1`, `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `.claude/test-map.json`
+**Touches:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/TurkishRules.cs` (under 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/HeadingText.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**`, `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `.maestro/dino/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines), `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 
 **Migrations:** none
 
@@ -14,8 +20,8 @@
 **The rule for every item.** Read the named review file before changing anything; line numbers are those of the review and may have moved. A line that no longer applies is closed with the reason.
 
 **A. App and core code**
-**Touches, part A:** `src/Dino/DinoReader.Core/LockClock.cs`, `src/Dino/DinoReader.Core/ReorderPan.cs`, `src/Dino/DinoReader.App/GrownUpMode.cs`, `src/Dino/DinoReader.App/GrownUpTouch.cs`, `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/phone/checks/reorder-drag.ps1`
-**Waits for:** Slice 702 part A (it edits `ReorderPan.cs` and `ShelfReorderView.cs`)
+**Touches, part A:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (A5's hint text), `tests/Dino/DinoReader.Tests/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines)
+**Waits for:** none (Slice 702 part A, which edited `ReorderPan.cs` and `ShelfReorderView.cs`, merged as #2390 on 2026-12-22)
 
 - [ ] **A1.** Grown-up lock (Slice 691):
   - `LockClock.cs:254` a second finger or button overwrites the remembered time (reviews/s691-high.md #4)
@@ -44,13 +50,13 @@
   - `OnboardingNotifyPage.cs:166` no test pins one `notify_ask` per answer and none for a closed page (same file, #4)
   - `StoreClientQuickSwitchWiringTests.TheGrownUpsOwnCancel_IsNotASwitch` is a 5 ms timing test that fails under load (seen 2026-12-19 and 2026-12-20; no findings file)
 - [ ] **A4.** Record intro (Slice 651):
-  - `RecordPieces.cs:132` blocks the main thread with `GetAwaiter().GetResult()` (reviews/651-p3-medium-2.md #1)
+  - `RecordPieces.cs:132` blocks the worker thread, not the main thread, with `GetAwaiter().GetResult()` while the font is built on the main thread: decide whether an awaited call is worth it (reviews/651-p3-medium-2.md #1)
   - `RecordPieces.cs:118` a redundant Windows hop (same file, #2)
 - [ ] **A5.** Shelf reorder (Slice 665):
   - `ShelfReorderView.cs:381` an arrow key during a pending Space hold moves the focus, then the timer lifts the newly focused cover (reviews/665-high.md #3)
   - `ShelfReorderView.cs:395` every completed Space hold also logs "keyboard hold stopped" (same file, #4)
-  - `DinoKeyboard.cs:262` the reorder hint text lacks the half-second hold (same file, #2)
-  - `ReorderPan.cs:4` doc comments and the `reorder-drag.ps1` header still say "no hold"; `StartsDrag` is only used by tests (same file, #5; Slice 702 A4 deletes `StartsDrag`)
+  - `DinoKeyboard.cs:262` the reorder hint text (`Gallery_ReorderHint` in `src/Dino/DinoReader.App/Resources/Strings/`, every language) lacks the half-second hold (same file, #2)
+  - `ReorderPan.cs:4` doc comments and the `reorder-drag.ps1` header still say "no hold"; `StartsDrag` is only used by tests (same file, #5; the `StartsDrag` half is done: Slice 702 deleted it, no match on `origin/main` 2026-12-23)
   - `tools/phone/checks/reorder-drag.ps1:117` the quick-swipe target can land off screen and the swipe always goes down (same file, #6)
 - [ ] **A6.** Layout trace and the Store's settled line (Slice 690):
   - `LayoutPassTrace.cs:108` `[Layout] source` can name the wrong element: counts are never reset between bursts (reviews/690-medium.md #1)
@@ -64,7 +70,7 @@
   - `LayoutPassTrace.cs:91` the settled check uses one static last-event time shared by all pages (same file, #4)
 
 **B. Book builder, publishing scripts and the site**
-**Touches, part B:** `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs`, `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/prepare-story-pictures.ps1`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `.github/workflows/tools-selftests.yml`, `site/dino/privacy.html`, `tests/Dino/DinoReader.Tests/AudioAlignmentTests.cs`
+**Touches, part B:** `tests/Dino/DinoReader.Tests/**` (the tests of its C# fixes), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
 **Waits for:** none
 
 - [x] **B1.** Spoken-line spelling (Slice 688):
@@ -88,10 +94,11 @@
   - Closed, s693-medium #5 stays: the `continue` is reached only by a book of fewer than 3 pages, and re-encoding on every run keeps the small copies current (the script's comments now say so).
   - Closed, s693-medium-2 #2 stays: the Worker on `main` has `heldInside` (Slice 648 A3), and a repeated put of the same bytes would be harmless.
   - Fixed: a live check where no request gets 200 or 404 now fails the run, every picture is tried and each failure named, `insideExists` defaults to "there", a test pins that a dry run makes no request, and `inside/` is exempt.
-- [x] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1). Fixed: reworded.
+  - Rechecked 2026-12-25 after merging `main`: every line above still applies as written. The refused live check now sits in `uploadGated` (Slice 711 part B), so in a `--by-book` run it is reported per book: that book is named as failed and still goes up. The `inside/` exemption moved to the `moved.txt` line of Slice 734 part C.
+- [x] **B3.** `site/dino/privacy.html:89` "counted the same whatever the answer" followed by an answer-dependent count reads as a contradiction (reviews/dino-no-play-notification-popup-medium.md #1). Fixed: reworded. Rechecked 2026-12-25 against the page of PR #2521 (Slice 737 item 6): that text and its date, 25 December 2026, are kept, and only this clause differs from it.
 
 **C. Scripted device checks**
-**Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml`
+**Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
 **Waits for:** none
 
 - [ ] **C1.** `lock-store.yaml` and `helpers/locks-by-itself.yaml` (Slice 691, reviews/s691-medium-3.md #1-#7):
@@ -130,10 +137,10 @@
   - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5)
 
 **D. The test list and its tooling (Slice 699)**
-**Touches, part D:** `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `tools/CLAUDE.md`, `.claude/test-map.json`
-**Waits for:** Slice 699 parts E and F (they own the list)
+**Touches, part D:** `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines, to run the self-test when the list changes)
+**Waits for:** none (Slice 699 parts A-F merged 2026-12-22; line numbers below predate the later test-list changes)
 
-- [ ] **D1.** Reviews `s699a-high.md` and `s699b-high.md`:
+- [ ] **D1.** Reviews `D:\ClaudeSkills-worktrees\reviews\s699a-high.md` and `D:\ClaudeSkills-worktrees\reviews\s699b-high.md`:
   - `.claude/test-map.json:22` `tests/Shared/Shared.Windows.Tests/**` picks `shared-windows-tests` only; CI's `sharedtests` group also runs `Shared.Tests` (s699a skipped #6)
   - `.claude/test-map.json:42-45` `worker-node` is narrower than `site-checks.yml`'s `paths-ignore`, on purpose (s699a skipped #7)
   - `test-targets.ps1:130` a file name with a comma is split by `pick`; only widens the selection (s699b skipped #2)
@@ -143,12 +150,12 @@
   - `test-targets.ps1:122` Windows PowerShell 5.1 reads the list and node's JSON without UTF-8; all ASCII today (#6)
   - `tools/CLAUDE.md:28` the `-Checks` sentence became a run-on rule (#10)
   - `test-test-targets.ps1:61` a dropped self-test case, a `content/dino` book file (#11)
-- [ ] **D2.** The `content/dino` gap (s699b and part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` because the folder is git-ignored, and `check` fails a line that matches no tracked file, so an edit there picks every group.
+- [x] **D2.** The `content/dino` gap (s699b and part D): `content/dino/**/book.json` matches no line in `.claude/test-map.json` because the folder is git-ignored, and `check` fails a line that matches no tracked file, so an edit there picks every group. Closed 2026-12-23: `.claude/test-map.json:165` on `origin/main` has `content/dino/**` with `none` and `optional`, so it no longer picks every group.
 - [ ] **D3.** `test-test-targets.ps1:33` no self-test asserts the four new add lines (part D small finding 2).
 - [ ] **D4.** `DinoReader.Tests` does not reference `DinoReader.App`, so a typo in an `AddTransient` line passes the text-reading tests; confirm whether `test-targets.ps1 -Checks` covers it with the Dino builds (part D small finding 3).
 
 **E. Turkish (Slice 664 part E)**
-**Touches, part E:** `src/Dino/DinoReader.Core/TurkishRules.cs`, `src/Dino/DinoReader.App/HeadingText.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part E:** `src/Dino/DinoReader.Core/TurkishRules.cs`, `src/Dino/DinoReader.App/HeadingText.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/**` (E4's label), `tests/Dino/DinoReader.Tests/**`
 **Waits for:** none
 
 - [ ] **E1.** Speaker names in `TurkishRules.cs`:
@@ -158,13 +165,9 @@
   - `:50` a speaker with a non-dative apostrophe ending is dropped (same file, #3)
   - the guard tests miss "Name Name'ye" and non-dative suffixes (reviews/664e-medium2.md #4; the heading half of #4 was fixed by Slice 700)
 - [ ] **E2.** `HeadingText.cs:15` only `tr` gets the hand i/ı mapping; Azerbaijani and Crimean Tatar share the pairs (reviews/664e-medium2.md #3).
-- [ ] **E3.** `GalleryPage.xaml.cs` formats the subscription banner date with `CultureInfo.CurrentUICulture` (the night's audit, Slice 700 item 3).
+- [ ] **E3.** `GalleryPage.xaml.cs` formats the subscription banner date with `CultureInfo.CurrentUICulture` (the night's audit, Slice 700 item 3). Defect: `UiCulture.Apply` never sets `CurrentUICulture` on the running thread, so after a language change in the app the date can keep the old language's order while the sentence around it is in the new one. Wanted: the date in the app's own chosen language, `AppResources.Culture`, with a test.
 - [ ] **E4.** A Turkish tab label is cut off (the night's audit, Slice 700 item 3; no review file or screenshot was found, so reproduce it first).
 
 **Verification**
 - Each fixed line has a test or a flow step that fails without the fix; each line left is closed with its reason here.
 - The Dino tests pass with `content/dino` pulled.
-
-resume: 2026-12-22T14:31:01.750Z work saved after exit code 1: 10 uncommitted file(s) committed and pushed to feat/s704b; read the diff against origin/main and continue from the ledger stage.
-
-resume: 2026-12-22 session slice-704b exited with code 1 after the owner parked Slice 704. Part B is built and reviewed; the last test run was red (tools-node 10-minute limit; tools/emulator/test-no-build.ps1 in Windows PowerShell). Do not start until the owner says Slice 704 goes on.

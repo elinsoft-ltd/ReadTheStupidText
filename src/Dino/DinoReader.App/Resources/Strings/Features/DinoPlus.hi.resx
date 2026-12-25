@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DinoPlus_Button" xml:space="preserve"><value>Dino Plus के साथ हर किताब</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Dino Plus के साथ स्टोर की हर किताब</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>हर किताब पढ़ें और सुनें</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>नई किताबें आते ही पाएँ</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>कभी भी रद्द करें</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>सबसे किफ़ायती</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>सालाना</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>साल में एक बार भुगतान</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>मासिक</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>हर महीने भुगतान</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>आगे बढ़ें</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>वापस लाएँ</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>कीमतें नहीं आ सकीं। इंटरनेट जाँचकर फिर कोशिश करें।</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>फिर कोशिश करें</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>कीमतें आ रही हैं</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>वापस</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>आप Dino Plus के सदस्य हैं</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>स्टोर की हर किताब इसमें शामिल है।</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>प्लान</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>आगे बढ़ने की तारीख</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>शामिल किताबें</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>सभी, और हर नई किताब भी</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>App Store में सँभालें</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Google Play में सँभालें</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Microsoft Store में सँभालें</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>बंद करें</value></data>
+</root>

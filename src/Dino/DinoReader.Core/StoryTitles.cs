@@ -15,7 +15,7 @@ public static class StoryTitles
 
     private static string CutAtWord(string line)
     {
-        string head = line[..MaxLength];
+        string head = line[..Devanagari.SafeCut(line, MaxLength)];
         int space = head.LastIndexOf(' ');
         return (space > 0 ? head[..space] : head).TrimEnd();
     }

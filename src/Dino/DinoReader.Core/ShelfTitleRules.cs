@@ -38,25 +38,8 @@ public static class ShelfTitleRules
         return shortWidth <= availableWidth ? ShelfTitle.Short : ShelfTitle.Hidden;
     }
 
-    private const double GlyphWidthFactor = 0.6; // an average bold glyph, in em, for a pill that could not be measured
     /// <summary>Added to a measured title width: a measure can be a pixel short once the platform rounds it.</summary>
     public const double TitleSlack = 2;
-
-    /// <summary>
-    /// The width the Grown-ups pill takes: its laid-out width when it has one (> 0); before layout its measured width; and only when that measure is clearly unmeasured
-    /// (at or below padding + icon: a pill with no native view reads 0 or its padding, Slice 387, iOS clipped "My stories" to "My sto") an estimate of the words, which the laid-out width replaces.
-    /// </summary>
-    public static double PillWidth(double laidOut, double measured, int labelLength, double labelSize, double padLeft, double padRight, double icon, double gap)
-    {
-        double fixedParts = padLeft + padRight + icon;
-        bool measureIsReal = measured > fixedParts;
-        if (laidOut > 0)
-        {
-            return measureIsReal ? Math.Max(laidOut, measured) : laidOut; // a squeezed layout is only ever narrower than what the pill needs
-        }
-
-        return measureIsReal ? measured : fixedParts + gap + (labelLength * labelSize * GlyphWidthFactor);
-    }
 
     /// <summary>The width left for the title in a header row: the row less its sides, the icon, the flag button (0 when not shown), the pill and the gaps between the pieces (one per piece after the first).</summary>
     public static double AvailableForTitle(double rowWidth, double sides, double icon, double flagButton, double pill, double gap)
@@ -86,6 +69,17 @@ public static class ShelfTitleRules
         ShelfSizes sizes = SizesOf(shape);
         return new WindowShapeSeam.ShelfGeometry(sizes.Content.Left, sizes.Content.Top, sizes.Content.Right, columns, sizes.GapX, sizes.GapY);
     }
+
+    private const int NarrowCoverColumns = 3;
+
+    /// <summary>
+    /// The title and menu button of one shelf tile (Slice 714 decision 3), the only place these numbers live: a phone-width shelf of 3 or more columns (the closed foldables) has narrow covers, so its titles are
+    /// smaller with a third line and its menu circle is smaller and nearer the corner; every other shelf keeps two lines at its own title size and Slice 618's circle.
+    /// </summary>
+    public static ShelfTileSizes TileSizesOf(ChromeShape shape, int columns) =>
+        shape.Family == ChromeFamily.Phone && columns >= NarrowCoverColumns
+            ? new ShelfTileSizes { TitleLines = 3, TitleSize = 13, MenuCircle = 26, MenuInset = 4, MenuGlyph = 14 }
+            : new ShelfTileSizes { TitleSize = SizesOf(shape).TileTitle };
 
     public static ShelfSizes SizesOf(ChromeShape shape) => shape.Family switch
     {
@@ -155,7 +149,22 @@ public static class ShelfTitleRules
     };
 }
 
-/// <summary>The sizes of the kids' shelf's chrome and grid for one <see cref="ChromeShape"/> (the fields of the other chrome kind are 0). Dp.</summary>
+/// <summary>One shelf tile's title and menu button (<see cref="ShelfTitleRules.TileSizesOf"/>); the defaults are the shelf's normal tile (Slice 618's button). Dp. The button's tap area is 48 at every size.</summary>
+public sealed record ShelfTileSizes
+{
+    /// <summary>The most lines a title takes; every tile keeps the height of this many.</summary>
+    public int TitleLines { get; init; } = 2;
+    public double TitleSize { get; init; } = 14;
+
+    /// <summary>The white circle's width.</summary>
+    public double MenuCircle { get; init; } = 34;
+
+    /// <summary>The circle's distance from the cover's top and right edge.</summary>
+    public double MenuInset { get; init; } = 8;
+    public double MenuGlyph { get; init; } = 18;
+}
+
+/// <summary>The sizes of the kids' shelf's chrome and grid for one<see cref="ChromeShape"/> (the fields of the other chrome kind are 0). Dp.</summary>
 public sealed record ShelfSizes
 {
     public Edges Header { get; init; }

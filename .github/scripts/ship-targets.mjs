@@ -81,6 +81,12 @@ const DINO_VERSION_CONFIG = 'GitVersion.dino.yml';
 export const STORE_TAG_PREFIX = 'rtst-store-v';
 /** Slice 317 item 5: Dino Reader's twin, pushed by release-dino.yml's `store-submit-dino-mark` job after a successful Microsoft Store submission. Not a `dino-v` tag. */
 export const DINO_STORE_TAG_PREFIX = 'dino-store-v';
+/**
+ * Slice 733 part A: the iPhone marker, pushed by release-dino.yml's `release-publish-dino` job after it publishes a release that carries its own
+ * `DinoReader-<v>.ipa`. `dinoios` is also measured from the newest one, so a release published without the iPhone build (no Mac came) leaves its iPhone changes due.
+ * Not a `dino-v` tag. No marker yet: the flag follows the release diff.
+ */
+export const DINO_IOS_TAG_PREFIX = 'dino-ios-v';
 
 /**
  * Each product's tag prefix (also its GitVersion tag-prefix) and the targets its release carries.
@@ -91,7 +97,8 @@ export const PRODUCTS = {
     rtst: { prefix: 'rtst-v', targets: ['windows', 'windowsstore', 'android', 'ios'], store: { prefix: STORE_TAG_PREFIX, flag: 'windowsstore', buildFlag: 'windows' } },
     // Slice 317 item 5 (design changed after review check 1, two strikes): the same build/submit split as RTST. `dinowinstore` (not a release-diff target: shipTargetsPerProduct adds it) is the submit flag, `dinowin` the
     // build flag; `measure` names the shipTargets flag whose release-diff value `dinowinstore` starts from. A pending submission turns the build on, and the marker tag the successful submit pushes ends it.
-    dino: { prefix: 'dino-v', targets: ['dinoreader', 'dinoapp', 'dinoios', 'dinowin', 'dinostore'], store: { prefix: DINO_STORE_TAG_PREFIX, flag: 'dinowinstore', buildFlag: 'dinowin', measure: 'dinowin', configuredEnv: 'DINOREADER_STORE_APP_ID' } },
+    dino: { prefix: 'dino-v', targets: ['dinoreader', 'dinoapp', 'dinoios', 'dinowin', 'dinostore'], store: { prefix: DINO_STORE_TAG_PREFIX, flag: 'dinowinstore', buildFlag: 'dinowin', measure: 'dinowin', configuredEnv: 'DINOREADER_STORE_APP_ID' },
+            ios: { prefix: DINO_IOS_TAG_PREFIX, flag: 'dinoios' } },
 };
 
 /** Targets that publish content and never cut a release, so a major-bump token on their files must not rebuild the product (Slice 158). */
@@ -109,13 +116,37 @@ export const CORE_PATHS = [
     'global.json',
     'Directory.Build.props',
     'src/Shared/SherpaOnnxVersion.props',
-    'GitVersion.yml',
     '.gitattributes',
-    // Slice 369: the shared half of both release workflows; each product's own release-<product>.yml is in its own group below.
+    // Slice 734 A2: release-shared.yml, tests.yml, find-release.sh and ship-targets.mjs are no longer here: they never go into an app and cannot break its build,
+    // so they are in RELEASE_FILES (they start release-dino.yml, they make no app due).
+];
+
+const DINO_APP = 'src/Dino/DinoReader.App/';
+/** Slice 734 A3: the Dino app files that are wholly Android (`#if ANDROID` around the whole file, checked by ship-targets.test.mjs). */
+export const ANDROID_ONLY_APP_FILES = ['AndroidCardScroll.cs', 'AndroidTextLineSource.cs', 'AndroidTextMeasurer.cs'].map((name) => `${DINO_APP}${name}`);
+/** Slice 734 A3: another platform's own app folders; the three app groups exclude the ones that are not theirs. */
+const appPlatformFolder = (platform) => `${DINO_APP}Platforms/${platform}/`;
+
+/**
+ * Slice 734 A2/A5: files that start `release-dino.yml` (a fix to one must be able to finish a release that failed) but make no app due:
+ * none of them goes into an app or can break its build. `dinorelease` carries them; `shipTargets` never reads that group.
+ */
+export const RELEASE_FILES = [
+    '.github/workflows/release-dino.yml',
     '.github/workflows/release-shared.yml',
     '.github/workflows/tests.yml',
+    '.github/workflows/store-submit.yml',
     '.github/scripts/find-release.sh',
     '.github/scripts/ship-targets.mjs',
+    DINO_VERSION_CONFIG,
+    'GitVersion.yml',
+    '.github/scripts/stage-android-package.sh',
+    '.github/scripts/ios-signing.sh',
+    '.github/scripts/testflight-upload.sh',
+    '.github/scripts/check-ios-icon.mjs',
+    '.github/scripts/check-ios-firebase-plist.mjs',
+    'tools/dino/icon/old-icon-hashes.txt',
+    'tools/dino/icon/old-ipa-icon-digests.txt',
 ];
 
 /**
@@ -151,51 +182,48 @@ export const GROUPS = {
     },
     dinoapp: {
         include: [
-            DINO_VERSION_CONFIG,
-            'src/Dino/DinoReader.App/',
+            DINO_APP,
             'src/Dino/DinoReader.Core/',
             `${SHARED}Platforms/Android/`,
             'src/Shared/AndroidRelease.props',
             'src/Shared/AndroidProguard.cfg',
-            '.github/scripts/stage-android-package.sh',
             '.github/scripts/check-android-natives.sh',
             '.github/workflows/dinoreader-android.yml',
         ],
+        exclude: [appPlatformFolder('iOS'), appPlatformFolder('Windows')], // Slice 734 A3
     },
     // Dino Reader on iOS (Slice 67): its app and Core, the iOS platform code it shares with RTST,
     // and the iOS signing/upload scripts. Like dinoapp it ships only
     // with its own signing secrets.
+    // Slice 734 A2: the signing, upload and icon-check scripts and the icon hash files run only in the signed release build, so they are in RELEASE_FILES, not here.
     dinoios: {
         include: [
-            DINO_VERSION_CONFIG,
-            'src/Dino/DinoReader.App/',
+            DINO_APP,
             'src/Dino/DinoReader.Core/',
             `${SHARED}Platforms/iOS/`,
-            '.github/scripts/ios-signing.sh',
-            '.github/scripts/testflight-upload.sh',
             '.github/scripts/check-ios-bundle.sh',
-            '.github/scripts/check-ios-icon.mjs', // Slice 636 item 34
-            '.github/scripts/check-ios-firebase-plist.mjs', // Slice 642
-            'tools/dino/icon/old-icon-hashes.txt',
-            'tools/dino/icon/old-ipa-icon-digests.txt',
+            '.github/scripts/retry.mjs', // Slice 733 B3
             '.github/workflows/dinoreader-ios.yml',
         ],
+        exclude: [appPlatformFolder('Android'), appPlatformFolder('Windows'), ...ANDROID_ONLY_APP_FILES], // Slice 734 A3
     },
     // Dino Reader on Windows (Slice 67): its app and Core, its Windows platform code, and
     // Infrastructure, whose Windows speech engines it reads with. The MSIX is unsigned, so unlike
     // dinoapp/dinoios it needs no secrets; the Store submission is gated on DINOREADER_STORE_APP_ID.
     dinowin: {
         include: [
-            DINO_VERSION_CONFIG,
-            'src/Dino/DinoReader.App/',
+            DINO_APP,
             'src/Dino/DinoReader.Core/',
             `${SHARED}Platforms/Windows/`,
             'src/Shared/Sirous.Reading.Infrastructure/',
             'src/Shared/Sirous.Reading.Documents/', // Slice 432: Infrastructure needs it on Windows
-            '.github/workflows/store-submit.yml',
             '.github/workflows/dinoreader-windows.yml',
         ],
+        exclude: [appPlatformFolder('Android'), appPlatformFolder('iOS'), ...ANDROID_ONLY_APP_FILES], // Slice 734 A3
     },
+    // Slice 734 A2/A4: what only the Windows pull request build reads and no release flag follows: that build computes its own version (GitVersion.dino.yml, which the release
+    // passes in instead) and compiles the VM test package. `shipTargets` never reads this group; the Windows workflow's pull_request.paths do (PR_TARGETS in the test).
+    dinowinpr: { include: [DINO_VERSION_CONFIG, '.github/scripts/compile-dino-test-package.sh'] },
     ios: {
         include: [
             `${MOBILE}Platforms/iOS/`,
@@ -236,7 +264,8 @@ export const GROUPS = {
     // release-shared.yml, is in `core` and rebuilds both). release-<product>.yml's push paths and the PR paths of the
     // product's build workflows are derived from these groups.
     rtstrelease: { include: ['.github/workflows/release-rtst.yml'] },
-    dinorelease: { include: ['.github/workflows/release-dino.yml'] },
+    // Slice 734 A5: starts release-dino.yml, makes no app due (shipTargets does not read it): a fix to a release script finishes a release that failed, and the apps still due stay due.
+    dinorelease: { include: RELEASE_FILES },
 };
 
 function patternToRegExp(pattern) {
@@ -278,9 +307,9 @@ export function shipTargets({ changedFiles, bump, forceAll = false }) {
     const android = everything || g.core || g.documents || g.android || g.mobileshared || g.sharedroot || g.rtstrelease;
     const ios = everything || g.core || g.documents || g.ios || g.mobileshared || g.sharedroot || g.rtstrelease;
     const dinoreader = everything || g.dinoreader;
-    const dinoapp = everything || g.core || g.dinoapp || g.sharedroot || g.dinorelease;
-    const dinoios = everything || g.core || g.dinoios || g.sharedroot || g.dinorelease;
-    const dinowin = everything || g.core || g.dinowin || g.sharedroot || g.dinorelease;
+    const dinoapp = everything || g.core || g.dinoapp || g.sharedroot;
+    const dinoios = everything || g.core || g.dinoios || g.sharedroot;
+    const dinowin = everything || g.core || g.dinowin || g.sharedroot;
     const dinostore = everything || g.dinostore;
     // The Microsoft Store only gets a submission for Windows-specific changes: a core-only change
     // rebuilds the MSIX (windows) for the GitHub release but is not worth a Store review.
@@ -297,18 +326,21 @@ export function shipTargets({ changedFiles, bump, forceAll = false }) {
  * Part F: the jobs run those groups' own commands (see groupOutputs and `--run-groups`). The list names the shared group each area needs
  * (`shared-guards`), so an area group starts no shared job by itself.
  */
-const isDinoArea = (group) => group.startsWith('dino-') && group !== 'dino-tests' && group !== 'dino-content';
+// Slice 718: the whole Dino project is split in three groups (`dino-tests-1`, `-2`, `-3`) to stay under the 600 s cap of one group on the PC.
+const isWholeDinoGroup = (group) => /^dino-tests-\d+$/.test(group);
+const isDinoArea = (group) => group.startsWith('dino-') && !isWholeDinoGroup(group) && group !== 'dino-content';
+const isWindowsGroup = (group) => group.startsWith('shared-windows-');
 
 export const JOB_GROUPS = {
     // By prefix, so an area group added to the list later is run, never silently dropped.
-    shared: (group) => group.startsWith('shared-') && group !== 'shared-windows-tests',
-    sharedwindows: (group) => group === 'shared-windows-tests',
-    dinotests: (group) => group === 'dino-tests' || isDinoArea(group),
+    shared: (group) => group.startsWith('shared-') && !isWindowsGroup(group),
+    sharedwindows: isWindowsGroup,
+    dinotests: (group) => isWholeDinoGroup(group) || isDinoArea(group),
     dinocontent: (group) => group === 'dino-content',
 };
 
 // The group that is its job's whole test project: when it is picked, the job runs the whole project and no narrower group.
-const WHOLE_GROUPS = { shared: 'shared-tests', dinotests: 'dino-tests' };
+const WHOLE_GROUPS = { shared: (group) => group === 'shared-tests', dinotests: isWholeDinoGroup };
 
 const pickedGroupNames = (pickResult) => (pickResult?.groups ?? []).map((entry) => entry.group);
 
@@ -318,15 +350,23 @@ export function suiteOutputs(pickResult) {
     return Object.fromEntries(Object.entries(JOB_GROUPS).map(([job, startsJob]) => [job, picked.some(startsJob)]));
 }
 
+/** Each narrow group is its own `dotnet test` start, one after the other: past this many, one run of the whole project is the shorter job. */
+const MAX_NARROW_GROUPS = 5;
+
 /** `shared_groups` and `dinotests_groups`: the narrow groups the job runs, space separated. Empty means the job runs its whole project. */
 export function groupOutputs(pickResult) {
     const picked = pickedGroupNames(pickResult);
-    return Object.fromEntries(Object.entries(WHOLE_GROUPS).map(([job, whole]) =>
-        [`${job}_groups`, picked.includes(whole) ? '' : picked.filter(JOB_GROUPS[job]).join(' ')]));
+    return Object.fromEntries(Object.entries(WHOLE_GROUPS).map(([job, isWhole]) => {
+        const narrow = picked.filter(JOB_GROUPS[job]);
+        return [`${job}_groups`, picked.some(isWhole) || narrow.length > MAX_NARROW_GROUPS ? '' : narrow.join(' ')];
+    }));
 }
 
 // The workflows test a Release build; the commands of the list name no configuration.
 const CI_CONFIGURATION = '--configuration Release';
+
+/** A second command after the first one of a group: outside quotes, a `&`, a `|` or a `;`. test-map-areas.mjs refuses it on every pull request. */
+export const CHAINS_COMMANDS = /^(?:[^"&|;]|"[^"]*")*[&|;]/;
 
 /** The command CI runs for each named group of one job: the list's own, plus the CI configuration. Throws rather than run less than asked. */
 export function groupCommands(job, names, repoRoot = DEFAULT_REPO_ROOT) {
@@ -334,8 +374,8 @@ export function groupCommands(job, names, repoRoot = DEFAULT_REPO_ROOT) {
     const { groups } = JSON.parse(readFileSync(join(repoRoot, '.claude', 'test-map.json'), 'utf8'));
     return names.map((name) => {
         const command = groups[name]?.command;
-        // A `&&` chain would get the configuration on its last part only.
-        if (!JOB_GROUPS[job](name) || !command?.startsWith('dotnet test ') || command.includes('&&')) {
+        // A chain would get the configuration on its last part only, and `||` or `;` could hide a failure.
+        if (!JOB_GROUPS[job](name) || !command?.startsWith('dotnet test ') || CHAINS_COMMANDS.test(command)) {
             throw new Error(`ship-targets: '${name}' is not a single 'dotnet test' group of job '${job}'`);
         }
         return `${command} ${CI_CONFIGURATION}`;
@@ -473,6 +513,7 @@ export function shipTargetsPerProduct({ plans, forceAll = false }) {
         product.targets.forEach((target) => { merged[target] = all[target]; });
         if (product.store?.measure) merged[product.store.flag] = all[product.store.measure];   // a submit flag that is not a release-diff target starts from the build flag's diff value
         if (product.store && plans[name].storeChangedFiles) applySinceLastStore(merged, plans[name], forceAll, product.store);
+        if (product.ios && plans[name].iosChangedFiles) merged[product.ios.flag] = merged[product.ios.flag] || shipTargets({ ...plans[name], changedFiles: plans[name].iosChangedFiles, forceAll })[product.ios.flag];
     }
     return merged;
 }
@@ -487,7 +528,9 @@ export function shipTargetsPerProduct({ plans, forceAll = false }) {
 export function releaseWorkflows(changedFiles) {
     const hit = shipTargets({ changedFiles, bump: 'other' });
     const started = (name) => PRODUCTS[name].targets.filter((target) => !CONTENT_ONLY_TARGETS.includes(target)).some((target) => hit[target]);
-    return { rtst: started('rtst'), dino: started('dino') };
+    // Slice 734 A5: a release file (`dinorelease`) starts release-dino.yml although it makes no app due.
+    const releaseFile = changedFiles !== null && touchedGroups(changedFiles).dinorelease;
+    return { rtst: started('rtst'), dino: started('dino') || releaseFile };
 }
 
 /** The files changed since the product's last store marker tag, or undefined (no marker, or the diff failed: the flag then follows the release diff). */
@@ -503,13 +546,24 @@ function storeChangesFor(name, cwd) {
     return files;
 }
 
+/** Slice 733 part A: the files changed since the newest iPhone marker tag, or undefined (no marker, or the diff failed: `dinoios` then follows the release diff). */
+function iosChangesFor(name, cwd) {
+    if (!PRODUCTS[name].ios) return undefined;
+    const marker = previousReleaseTag(PRODUCTS[name].ios.prefix, cwd);
+    if (!marker) { console.log(`ship-targets (${name}): no ${PRODUCTS[name].ios.prefix}* tag yet, the iPhone flag follows the release diff.`); return undefined; }
+    const files = changedFilesSince(marker, cwd);
+    if (files === null) { console.log(`ship-targets (${name}): cannot diff against ${marker}, the iPhone flag follows the release diff.`); return undefined; }
+    console.log(`ship-targets (${name}): iPhone changes since ${marker}`);
+    return files;
+}
+
 export function planFor(name, versionEnv, cwd) {
     const { prefix } = PRODUCTS[name];
     const targets = PRODUCTS[name].targets.filter((target) => !CONTENT_ONLY_TARGETS.includes(target));
     const base = previousReleaseTag(prefix, cwd);
     console.log(base ? `ship-targets (${name}): changes since ${base}` : `ship-targets (${name}): no earlier ${prefix}* tag, building everything.`);
     const bump = productBump({ baseTag: base, version: process.env[versionEnv], prefix, commits: commitsSince(base, cwd), targets });
-    return { changedFiles: changedFilesSince(base, cwd), bump, storeChangedFiles: storeChangesFor(name, cwd) };
+    return { changedFiles: changedFilesSince(base, cwd), bump, storeChangedFiles: storeChangesFor(name, cwd), iosChangedFiles: iosChangesFor(name, cwd) };
 }
 
 /**

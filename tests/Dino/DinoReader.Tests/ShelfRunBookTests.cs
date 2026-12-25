@@ -172,6 +172,278 @@ public class ShelfRunBookTests
     public void A_pack_is_missing_when_absent_or_older_than_the_listing(int? installed, int? listed, bool expected) =>
         Assert.Equal(expected, ShelfPackMissing.IsMissing(installed, listed));
 
+    [Theory]
+    [InlineData("c", "c", "a", "b")] // the book just opened goes first
+    [InlineData(null, "a", "b", "c")]
+    [InlineData("gone", "a", "b", "c")] // already fetched, or not in this run
+    public void The_opened_book_is_fetched_next(string? opened, string first, string second, string third)
+    {
+        List<string> left = ["a", "b", "c"];
+        List<string> taken = [];
+
+        while (left.Count > 0)
+        {
+            taken.Add(ShelfFetchOrder.TakeNext(left, id => id, opened));
+        }
+
+        Assert.Equal([first, second, third], taken);
+    }
+
+    [Fact]
+    public async Task A_run_napping_before_its_next_try_is_not_planning_until_it_is_woken()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, "fa").Run!;
+        Assert.True(book.IsPlanning("fa"));
+
+        Task nap = run.NapAsync(TimeSpan.FromHours(1), TestContext.Current.CancellationToken);
+        Assert.True(run.Napping);
+        Assert.False(book.IsPlanning("fa")); // nothing is on its way while it sleeps
+
+        run.Wake();
+        Assert.True(book.IsPlanning("fa"));
+        await nap.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        run.Planned = true;
+        Assert.False(book.IsPlanning("fa"));
+        Assert.False(book.IsPlanning("de"));
+    }
+
+    // A live run that has planned one book only, then is asked for another (the phone run of Slice 720).
+    private static FakeRun PlannedThenAsked(ShelfRunBook<FakeRun> book)
+    {
+        FakeRun run = Begin(book, "fa").Run!;
+        run.Pending.Add("first");
+        run.Planned = true;
+        book.Ask("fa", ["asked"]);
+        return run;
+    }
+
+    private static (ShelfRunEnd Ended, FakeRun? Next) EndAndFollow(ShelfRunBook<FakeRun> book, FakeRun run, bool allowed = true) =>
+        book.EndAndFollow(run, allowed, previous => new FakeRun("fa", false, previous));
+
+    [Fact]
+    public void A_book_asked_for_after_the_plan_is_on_its_way_until_the_follow_up_has_planned_it()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = PlannedThenAsked(book);
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+
+        FakeRun next = EndAndFollow(book, run).Next!;
+        Assert.Same(run.Completion.Task, next.Previous);
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true)); // the handoff leaves no gap
+
+        next.Pending.Add("asked");
+        next.Planned = true;
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+
+        next.Pending.Remove("asked");
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+    }
+
+    [Fact]
+    public void A_follow_up_that_leaves_the_book_out_ends_the_wait()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun next = EndAndFollow(book, PlannedThenAsked(book)).Next!;
+
+        next.Planned = true; // not due, no pack, text behind, or the listing was given up on
+
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.Null(EndAndFollow(book, next).Next); // the ask is answered: nothing follows the follow-up
+    }
+
+    [Fact]
+    public void Only_an_expected_pack_of_an_asked_book_is_on_its_way()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        PlannedThenAsked(book);
+
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: false));
+        Assert.False(book.IsOnItsWay("fa", "other", expected: true));
+        Assert.False(book.IsOnItsWay("fa", null, expected: true));
+        Assert.False(book.IsOnItsWay("de", "asked", expected: true));
+    }
+
+    [Fact]
+    public void A_text_swap_asks_for_every_book()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, "fa").Run!;
+        run.Planned = true;
+
+        book.MarkPlanAgain("fa");
+
+        Assert.True(book.IsOnItsWay("fa", "any", expected: true));
+    }
+
+    [Fact]
+    public void A_retired_run_drops_what_it_was_asked_for_and_has_no_follow_up()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = PlannedThenAsked(book);
+
+        book.Retire(run); // a cancel or a removed language
+
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.Null(EndAndFollow(book, run).Next);
+        Assert.False(book.IsLive("fa"));
+    }
+
+    [Fact]
+    public void A_skipped_follow_up_drops_the_ask()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+
+        Assert.Null(EndAndFollow(book, PlannedThenAsked(book), allowed: false).Next);
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+    }
+
+    [Fact]
+    public async Task A_napping_run_brings_nothing_it_was_asked_for_until_it_is_woken()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, "fa").Run!;
+        book.Ask("fa", ["asked"]);
+
+        Task nap = run.NapAsync(TimeSpan.FromHours(1), TestContext.Current.CancellationToken);
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+
+        run.Wake();
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+        await nap.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+
+    // A live run that has planned two books and is asked for the second while it still has to fetch it.
+    private static FakeRun AskedWhileStillToFetch(ShelfRunBook<FakeRun> book)
+    {
+        FakeRun run = Begin(book, "fa").Run!;
+        run.Pending.UnionWith(["first", "asked"]);
+        run.Planned = true;
+        book.Ask("fa", ["asked"]);
+        return run;
+    }
+
+    [Fact]
+    public void A_book_handled_after_it_was_asked_for_is_not_on_its_way_and_the_follow_up_is_still_made()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+
+        run.Handled("asked"); // its download failed, or the store has no pack
+
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.NotNull(EndAndFollow(book, run).Next);
+    }
+
+    [Fact]
+    public void A_book_asked_for_again_after_it_was_handled_is_on_its_way()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+        run.Handled("asked");
+        Assert.False(book.IsOnItsWay("fa", "asked", expected: true));
+
+        book.Ask("fa", ["asked"]);
+
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+    }
+
+    [Fact]
+    public void An_ask_for_every_book_leaves_out_only_the_ones_handled_since()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+        book.MarkPlanAgain("fa");
+
+        run.Handled("first");
+
+        Assert.False(book.IsOnItsWay("fa", "first", expected: true));
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.True(book.IsOnItsWay("fa", "other", expected: true));
+
+        book.MarkPlanAgain("fa"); // a later ask counts for the handled book again
+
+        Assert.True(book.IsOnItsWay("fa", "first", expected: true));
+    }
+
+    private static (FakeRun? Stopped, FakeRun? Next) Restart(ShelfRunBook<FakeRun> book, bool allowed = true) =>
+        book.Restart("fa", allowed, (_, previous) => new FakeRun("fa", false, previous));
+
+    [Fact]
+    public void A_restarted_run_keeps_a_waiting_book_on_its_way()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+
+        (FakeRun? stopped, FakeRun? next) = Restart(book); // the family languages were saved without it, but an opened book is written in it
+
+        Assert.Same(run, stopped);
+        Assert.True(run.Ended);
+        Assert.Same(run.Completion.Task, next!.Previous);
+        Assert.True(book.IsOnItsWay("fa", "asked", expected: true));
+        Assert.Null(EndAndFollow(book, run).Next); // the stopped run's own end makes no second run
+        Assert.True(book.TryGet("fa", out FakeRun? live));
+        Assert.Same(next, live);
+    }
+
+    [Fact]
+    public void A_restart_that_is_not_allowed_only_stops_the_run()
+    {
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = AskedWhileStillToFetch(book);
+
+        (FakeRun? stopped, FakeRun? next) = Restart(book, allowed: false);
+
+        Assert.Same(run, stopped);
+        Assert.Null(next);
+        Assert.False(book.IsLive("fa"));
+    }
+
+    [Fact]
+    public void A_restart_with_no_live_run_starts_one()
+    {
+        (FakeRun? stopped, FakeRun? next) = Restart(new ShelfRunBook<FakeRun>());
+
+        Assert.Null(stopped);
+        Assert.NotNull(next);
+    }
+
+    // Slice 720 parts C and D together: a read looks a run up by the language its book names, the run is registered under the form OpenedBookAudio gives it.
+    [Theory]
+    [InlineData("sv")]
+    [InlineData("en-GB")]
+    [InlineData("ga-IE")] // a language the app has no words for
+    public void The_run_of_an_opened_books_own_language_outside_the_family_is_found_by_the_read(string own)
+    {
+        var opened = new OpenedBookAudio();
+        opened.Opened("b1", own);
+        string code = opened.RunLanguages(["fa"], (_, _) => true)[1];
+        var book = new ShelfRunBook<FakeRun>();
+        FakeRun run = Begin(book, code).Run!;
+
+        Assert.True(book.IsOnItsWay(own, "b1", expected: true)); // planning
+        run.Pending.Add("b1");
+        run.Planned = true;
+        Assert.True(book.IsOnItsWay(own, "b1", expected: true)); // still to fetch
+        book.Ask(code, ["b1"]);
+        run.Pending.Clear();
+        Assert.True(book.IsOnItsWay(own, "b1", expected: true)); // asked for again
+        Assert.False(book.IsOnItsWay("fa", "b1", expected: true));
+    }
+
+    [Fact]
+    public async Task A_cancel_ends_a_nap_and_throws()
+    {
+        var run = new FakeRun("fa", false, Task.CompletedTask);
+        using var cts = new CancellationTokenSource();
+
+        Task nap = run.NapAsync(TimeSpan.FromHours(1), cts.Token);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => nap.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task Waiting_while_online_returns_at_once()
     {

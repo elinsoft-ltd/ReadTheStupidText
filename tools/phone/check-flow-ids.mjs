@@ -35,14 +35,25 @@ function isCheckable(value) {
   return value.length > 0 && !REGEX_CHARS.test(value) && !value.includes(':') && !SENTINEL_ID.test(value);
 }
 
-/** Every `id:` / `text:` entry and every `- tapOn: Some text` scalar of a flow, with its line. A comment line gives nothing. */
+// Slice 703 C3: an absence check on an id no code defines can never fail, so ids under notVisible are looked up too. These ids may be absent from the code and still be checked for absence.
+export const ALLOWED_ABSENT_IDS = new Set([
+  // Removed on purpose; a flow asserts they stay gone.
+  'BookSheetEdit',
+  'OnboardingLanguage-en', 'OnboardingLanguage-sv',   // the listen step's language bar (Slice 418)
+]);
+
+/** Every `id:` / `text:` entry and every `- tapOn: Some text` scalar of a flow, with its line. A comment line gives nothing. Under notVisible only ids are kept, marked `absent`. */
 export function parseFlow(yamlText) {
   const entries = [];
   let negativeIndent = -1;
   yamlText.split(/\r?\n/).forEach((line, index) => {
     if (/^\s*#/.test(line) || !line.trim()) return;
     const indent = line.search(/\S/);
-    if (negativeIndent >= 0 && indent > negativeIndent) return;   // inside a notVisible block: the element is meant to be absent
+    if (negativeIndent >= 0 && indent > negativeIndent) {   // inside a notVisible block: a text is meant to be absent, an id must still exist
+      const absent = line.match(KEY_VALUE);
+      if (absent?.[1] === 'id') entries.push({ kind: 'id', value: unquote(absent[2]), line: index + 1, absent: true });
+      return;
+    }
     negativeIndent = -1;
     if (/^\s*(?:-\s*)?(?:notVisible|assertNotVisible):/.test(line)) { negativeIndent = indent; return; }
     const pair = line.match(KEY_VALUE);
@@ -57,17 +68,29 @@ function wordPattern(value) {
   return new RegExp(`(?<![A-Za-z0-9_])${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_])`);
 }
 
+/** `FilterChipKidsFavourite` from `AutomationId = "FilterChip" + name`: the literal must be the start of an AutomationId, and the added part starts a new word (a capital or a digit). */
+function isBuiltFromName(id, corpus) {
+  const cuts = [...id.matchAll(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Za-z])(?=\d)/g)].map((match) => match.index);
+  return cuts.some((cut) => new RegExp(`AutomationId\\s*=\\s*"${id.slice(0, cut)}"\\s*\\+`).test(corpus));
+}
+
+/** `NewBooksCover-4` from `const string CoverId = "NewBooksCover-"` and `CoverId + index`. */
+function isBuiltFromConstant(prefix, corpus) {
+  return [...corpus.matchAll(new RegExp(`(\\w+)\\s*=\\s*"${prefix}"`, 'g'))].some((match) => new RegExp(`\\b${match[1]}\\s*\\+`).test(corpus));
+}
+
 /**
- * True when the id is a whole word in the corpus. The one exception is an id built from a format string (`ShelfAudioCard-sv`): its
+ * True when the id is a whole word in the corpus. The one exception is an id the code builds (`ShelfAudioCard-sv`): its
  * `ShelfAudioCard-` prefix must be a string literal that the code then extends (`"ShelfAudioCard-" + code`, `$"ShelfAudioCard-{code}"`,
- * `"ShelfAudioCard-{0}"`), so a misspelled or removed id whose prefix merely appears somewhere is still reported.
+ * `"ShelfAudioCard-{0}"`, or one of the two forms above), so a misspelled or removed id whose prefix merely appears somewhere is still reported.
  */
 export function idExists(id, corpus) {
-  if (wordPattern(id).test(corpus)) return true;
+  if (wordPattern(id).test(corpus) || isBuiltFromName(id, corpus)) return true;
   const cut = Math.max(id.lastIndexOf('-'), id.lastIndexOf('_'));
   if (cut <= 0) return false;
   const prefix = id.slice(0, cut + 1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`${prefix}(?:"\\s*\\+|\\{|"\\s*,)|Prefix\\s*=\\s*\\$?"${prefix}"`).test(corpus);   // the last form: a `const string CardIdPrefix = "ShelfAudioCard-"` the code appends to
+  if (new RegExp(`${prefix}(?:"\\s*\\+|\\{|"\\s*,)|Prefix\\s*=\\s*\\$?"${prefix}"`).test(corpus)) return true;   // the last form: a `const string CardIdPrefix = "ShelfAudioCard-"` the code appends to
+  return isBuiltFromConstant(prefix, corpus);
 }
 
 // Case-insensitive (a label may be upper-cased on screen) and with curly quotes folded to straight ones.
@@ -89,13 +112,14 @@ export function textExists(text, corpus) {
   return [text, text.replace(/&/g, '&amp;'), text.replace(/'/g, '&apos;')].some((variant) => folded.includes(foldText(variant)));
 }
 
-/** The entries of one flow that are missing from the corpus, plus how many were skipped (regex or variable values). */
-export function checkFlow(yamlText, corpus) {
+/** The entries of one flow that are missing from the corpus, plus how many were skipped (regex or variable values). An id under notVisible is looked up in `absentCorpus`. */
+export function checkFlow(yamlText, corpus, absentCorpus = corpus) {
   const missing = [];
   let skipped = 0;
   for (const entry of parseFlow(yamlText)) {
     if (!isCheckable(entry.value)) { skipped++; continue; }
-    const found = entry.kind === 'id' ? idExists(entry.value, corpus) : textExists(entry.value, corpus);
+    if (entry.absent && ALLOWED_ABSENT_IDS.has(entry.value)) continue;
+    const found = entry.kind === 'id' ? idExists(entry.value, entry.absent ? absentCorpus : corpus) :textExists(entry.value, corpus);
     if (!found) missing.push(entry);
   }
   return { missing, skipped };
@@ -109,10 +133,25 @@ function walk(dir, files) {
   }
 }
 
-export function buildCorpus(root, dirs = SOURCE_DIRS) {
+// A `//` inside a string has no space before it (`"https://…"`), so an address stays.
+const withoutComments = (code) => code.replace(/(^|\s)\/\/.*$/gm, '$1').replace(/<!--[\s\S]*?-->/g, '');
+
+function sourceFiles(root, dirs = SOURCE_DIRS) {
   const files = [];
   for (const dir of dirs) if (existsSync(join(root, dir))) walk(join(root, dir), files);
-  return files.map((file) => readFileSync(file, 'utf8')).join('\n');
+  return files.map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+}
+
+/**
+ * `corpus`: every source file. `absentCorpus`: the same without documents and comments, for an id under notVisible (Slice 719): a removed id is
+ * often still named in a comment or a CLAUDE.md, and an absence check on an id no code sets can never fail.
+ */
+export function buildCorpora(root) {
+  const files = sourceFiles(root);
+  return {
+    corpus: files.map((file) => file.text).join('\n'),
+    absentCorpus: files.filter((file) => !file.path.endsWith('.md')).map((file) => withoutComments(file.text)).join('\n'),
+  };
 }
 
 function allFlows(root) {
@@ -152,11 +191,11 @@ export function run(argv, log = console.log) {
   let flows;
   try { flows = options.files.length ? options.files.map((file) => resolve(file)) : options.all ? allFlows(options.root) : changedFlows(options.root); }
   catch (error) { log(`check-flow-ids: cannot list the changed flows against origin/main (${String(error.stderr || error.message).trim().split(/\r?\n/)[0]}); pass flow files or --all`); return 2; }
-  const corpus = buildCorpus(options.root);
+  const { corpus, absentCorpus } = buildCorpora(options.root);
   let missingCount = 0;
   for (const flow of flows) {
-    const { missing } = checkFlow(readFileSync(flow, 'utf8'), corpus);
-    for (const entry of missing) log(`MISSING ${relative(options.root, flow)}:${entry.line} ${entry.kind} '${entry.value}' is not in the app code or the test-store fixture`);
+    const { missing } = checkFlow(readFileSync(flow, 'utf8'), corpus, absentCorpus);
+    for (const entry of missing) log(`MISSING ${relative(options.root, flow)}:${entry.line} ${entry.absent ? 'notVisible ' : ''}${entry.kind} '${entry.value}' is not in the app code or the test-store fixture`);
     missingCount += missing.length;
   }
   log(`check-flow-ids: ${flows.length} flow(s), ${missingCount} missing`);

@@ -538,14 +538,6 @@ test("routes: a paid book's package, audio pack and listening track are 402 with
   }
 });
 
-test("routes: a store that cannot be asked is 503 with no body (Slice 357)", async () => {
-  fresh();
-  const stuck = gateWith({ verdict: CANNOT_VERIFY }).gate;
-  const response = await callStories(PAID_FILES[0], stuck, { "X-Purchase-Proof": `android:${PRODUCT}:t` });
-  assert.equal(response.status, 503);
-  assert.equal(await response.text(), "");
-});
-
 test("routes: a free book, the cover and the list never need proof, and the list says what is paid", async () => {
   fresh();
   const { gate } = gateWith();

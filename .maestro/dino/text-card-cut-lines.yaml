@@ -1,0 +1,439 @@
+# Slice 706: The Gingerbread Man upright with its words shown, its caption card walked through the states that move or resize it: idle, the sound pill over the open page, pages turned, a hand drag, a fling, the page read aloud.
+# It fails when a card that is at rest after a hand drag or fling still runs through the letters of a line ("hand drag cuts letters", over PictureTextBook.BlankAboveLetters dp into the line; less is only the blank above them),
+# as every build before the slice's fix did, and when one of the states below was never reached (its marker is missing).
+# Each time the card has been still for 400 ms the Debug build also writes one line "[Reading] text-card cut=<line index|none|unread> page=.. scrollY=.. viewport=.. edge=.. ..." (PictureTextPages.LogCard) to read next to the
+# screenshots card-<nn>-<state>: pitch and firstPitch say what the card was sized with (measured, known or estimated from the font size), topCut a line cut at the top, by who scrolled last (app, hand or settle),
+# edgeIn how many dp of the cut line show.
+# Not here: a finger that rests on the card (Maestro's swipe lifts at its end) and a touch during the settling scroll; PictureTextBookTests (Settle_*) covers both, and a person can try them by hand.
+# Needs the network: the read plays the book's real English pack (fetch-audio-pack). Holds are optional waits for an id that never shows. While reading, a hold's timeout counts from the last launch or tap. About 6 minutes.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fetch-audio-pack ok
+# expect-log: HOOK open-book opened page=1
+# expect-log: [Reading] text-card cut
+# expect-log: [Reading] sound-pill held kind=Getting
+# expect-log: [Reading] sound-pill held kind=NoSound
+# expect-log: [Reading] sound-pill released
+# expect-log: HOOK turn-page ok
+# expect-log: [Reading] autoplay start
+# expect-log: [AudioPack] premade clip plays
+# expect-log: [Reading] text-card followed mid-page
+# expect-log: [Reading] text-card page shorter over a card the story scrolled
+# expect-log: [Reading] text-card page taller over a card the story scrolled
+# expect-log: [Reading] text-card story follows after a hand drag
+# expect-log: [Reading] text-card followed to the last window
+# expect-log: [Reading] text-card settles after a hand drag
+# expect-log: [Reading] text-card settle done
+# expect-log: [Reading] text-card still after a hand drag
+# expect-log: [Reading] text-card lines read
+# expect-log: HOOK text-card ok forget
+# expect-no-log: [Reading] text-card hand drag cuts letters
+# expect-no-log: [Reading] text-card settle gave up
+appId: uk.sirous.dinoreader.dbg
+name: The caption card's lines on the upright reading page
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: skip-first-run puts the test books back, the book opens in its default Picture + text view and the pack is fetched below.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# The pack comes first, so the idle page has its sound and shows no pill of its own; the open-book hook waits for the download (up to 120 s).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fetch-audio-pack
+      id: gingerbread-man
+      lang: en
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 150000
+- assertVisible:
+    text: 'Picture \+ text.*Selected'
+# 1. Idle, no pill.
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingAudioStatus
+    timeout: 10000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-01-idle
+# 2. The pill appears while the page is open: the page area gets shorter under a card already drawn.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: sound-pill
+      state: getting
+      percent: "40"
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: ReadingAudioStatus
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-02-pill-getting
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: sound-pill
+      state: nosound
+- extendedWaitUntil:
+    visible:
+      id: ReadingAudioStatus
+      text: "This part has no sound"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-03-pill-nosound
+# 3. A page turned while the pill is held: the card is drawn new at the shorter height.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: turn-page
+      dir: next
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-04-pill-page-2
+# 4. The pill goes: the page area grows back.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: sound-pill
+      state: "off"
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingAudioStatus
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-05-pill-released
+# 5. More pages, no pill.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: turn-page
+      dir: next
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-06-page-3
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: turn-page
+      dir: next
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-07-page-4
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: turn-page
+      dir: next
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-08-page-5
+# 6. Read aloud from the start: the card scrolls to each spoken sentence.
+- launchApp:
+    # launchApp-restart: play=auto runs only in a book's own open, never on a page that is already open, so the app starts again from the shelf.
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      play: auto
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 60000
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 12000
+    optional: true
+- takeScreenshot: card-09-playing
+# 7. The longest page (17 lines on the S21) read until the story has scrolled its card, then paused there: the pill appears over the scrolled card and leaves again. Pausing keeps the page (a read that ran out had moved on to the next
+#    page, at its start, before the picture was taken); the "page shorter" and "page taller" markers are written only for a card that is still scrolled.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "5"
+      play: page
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 14000
+    optional: true
+- takeScreenshot: card-10-page-5-read
+- tapOn: Pause
+- extendedWaitUntil:
+    visible: Play
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: sound-pill
+      state: getting
+      percent: "40"
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: ReadingAudioStatus
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 3000
+    optional: true
+- takeScreenshot: card-11-scrolled-pill
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: sound-pill
+      state: "off"
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingAudioStatus
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 3000
+    optional: true
+- takeScreenshot: card-12-scrolled-pill-gone
+# 8. The read goes on, a fling throws the card several lines back, and the story brings it to the spoken sentence again after the pause. The page is then read to its end: the card stops on its last window.
+- tapOn: Play
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 15000
+- swipe:
+    start: 50%, 73%
+    end: 50%, 83%
+    duration: 150
+- takeScreenshot: card-13-fling-while-reading
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 8000
+    optional: true
+- takeScreenshot: card-14-story-follows-again
+- extendedWaitUntil:
+    notVisible: Pause
+    timeout: 120000
+- takeScreenshot: card-15-page-5-read-to-its-end
+# 9. A small slow drag on the card by hand (about a line and a quarter, no fling): the card settles on whole lines. Then a shorter one, and the pill over it.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "6"
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- swipe:
+    start: 50%, 75%
+    end: 50%, 66%
+    duration: 2000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-16-slow-drag
+- swipe:
+    start: 50%, 75%
+    end: 50%, 70%
+    duration: 1500
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-17-second-slow-drag
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: sound-pill
+      state: getting
+      percent: "40"
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: ReadingAudioStatus
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-18-hand-drag-pill
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: sound-pill
+      state: "off"
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingAudioStatus
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-19-hand-drag-pill-gone
+# 10. A fling with nothing playing: the card runs on, stops and settles.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "5"
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- swipe:
+    start: 50%, 76%
+    end: 50%, 70%
+    duration: 150
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 3500
+    optional: true
+- takeScreenshot: card-20-fling
+# 11. The card still takes a tap on a sentence (it reads from there) and a sideways swipe (it turns the page).
+- tapOn:
+    point: 40%, 75%
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 15000
+- tapOn: Pause
+- extendedWaitUntil:
+    visible: Play
+    timeout: 10000
+- swipe:
+    start: 80%, 75%
+    end: 20%, 75%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-21-swiped-to-page-6
+# 12. More of the later pages, then Picture only and back.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "11"
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-22-page-11
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "14"
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-23-page-14
+- tapOn:
+    text: 'Picture only'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: 'Picture only.*Selected'
+    timeout: 10000
+- tapOn:
+    text: 'Picture \+ text'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: 'Picture \+ text.*Selected'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-24-back-from-picture-only
+# 13. The first layout of the app's first page: no earlier page gives the line height, so the card is sized from the font size until its lines are read (firstPitch=estimated, then pitch=measured).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: text-card
+      mode: forget
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "3"
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 2500
+    optional: true
+- takeScreenshot: card-25-first-layout

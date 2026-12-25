@@ -7,6 +7,8 @@
 #   SIM_DEVICE_TYPE  a CoreSimulator device-type id; unset = the smallest iPhone this image's runtime accepts
 #   SIM_DEVICE_PATTERNS  Slice 291: ';'-separated case-insensitive regexes of device-type NAMES, tried in order (an iPhone Pro Max or an iPad Pro 13-inch
 #                    for a store screenshot); within one pattern the newest type the runtime accepts wins. Used when SIM_DEVICE_TYPE is unset.
+# Runtime (Slice 504): the newest general iOS runtime comes first; only when it refuses every wanted device are the image's other runtimes tried, newest first,
+# with the whole pattern list again on each. A simulator on any runtime but the newest raises a `::warning::`.
 #   SIM_SETTLE_SECONDS  Slice 393: seconds to wait after bootstatus before returning, so the first Maestro driver start finds a settled simulator. Slice 442: default 0;
 #                    a caller that starts Maestro next (the workflow, ios-sim-store-preboot.sh, ios-sim-store-shots.sh) passes 20.
 #   SIM_BEFORE_BOOT_SCRIPT  Slice 433: a script run as `bash <script> <udid>` after `simctl create` and before the first boot (the device is shut down, so files written
@@ -83,6 +85,11 @@ create_simulator() {
   return 1
 }
 
+# Slice 733 B3: retry.mjs sets RETRY_ATTEMPT on every try; only a retry (2 or later) removes the half-made simulator of the same name that the failed try left.
+# A first start, or a call that does not come through retry.mjs (a pre-boot's `shots-<label>` simulator), never deletes a simulator, so one in use is never touched.
+if [ "${RETRY_ATTEMPT:-1}" -gt 1 ]; then
+  xcrun simctl list devices | { grep -F "    $NAME (" || true; } | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' | while IFS= read -r old; do xcrun simctl delete "$old" >&2 || true; done
+fi
 RUNTIMES="$(runtimes_to_try)"
 echo "runtimes the image has:" >&2
 xcrun simctl list runtimes available >&2 || true
@@ -97,6 +104,10 @@ for runtime in $RUNTIMES; do
   fi
 done
 [ -n "$UDID" ] || exit 1
+NEWEST_RUNTIME="${RUNTIMES%%[[:space:]]*}"
+if [ "$runtime" != "$NEWEST_RUNTIME" ]; then
+  echo "::warning::the simulator runs $runtime instead of $NEWEST_RUNTIME, which accepted none of the wanted devices" >&2
+fi
 if [ -n "${SIM_BEFORE_BOOT_SCRIPT:-}" ]; then
   bash "$SIM_BEFORE_BOOT_SCRIPT" "$UDID" >&2 || echo "::warning::$SIM_BEFORE_BOOT_SCRIPT failed on $UDID before its first boot; the boot goes on" >&2
 fi

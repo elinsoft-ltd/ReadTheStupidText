@@ -154,6 +154,13 @@ public sealed class UncleanFollowUpTests : IDisposable
         Assert.True(body > 0 && note > body && clear > note, "MarkCleanExit must write its Note before SetRunning(false)");
     }
 
+    // Slice 720b: on Windows an ordinary close and a sign-out of a visible window raise no Stopped, so each must clear the run marker on its own.
+    [Theory]
+    [InlineData("window.Destroying += (_, _) => SetRunning(false);")]
+    [InlineData("CrashPlatform.HookSessionEnd(EndSession);")]
+    public void The_windows_window_close_and_session_end_clear_the_marker(string line) =>
+        Assert.Contains(line, File.ReadAllText(Path.Combine(RepoRoot(), "src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs")));
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

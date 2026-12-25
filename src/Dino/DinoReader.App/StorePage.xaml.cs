@@ -81,7 +81,7 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 	public string Title => ShippedTitles.ShownInStore(Item, LanguageChoice.Current());
 
 	/// <summary>Titles in Farsi and Arabic are set in Vazirmatn and run right to left, as the mock's Farsi row does.</summary>
-	public string TitleFont => TextDirection.StartsRightToLeft(Title) ? DinoFonts.Persian : DinoFonts.Ui;
+	public string TitleFont => DinoFonts.ForText(Title, DinoFonts.Ui);
 
 	/// <summary>The detail line, "Ages 5–8 · 7 min" (Slice 397, mock SB1): the age range leads the length (each part is left out when the server gave none).</summary>
 	public string Detail => StoreText.Detail(Item);
@@ -423,7 +423,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _loading;
 	private bool _loadCancelled; // Slice 593: the last load ended cancelled; set when it ends, cleared when the next one starts
 
-#if DEBUG
+#if DINO_STALL_SPANS
 	// Slice 606: the page's own measure and arrange passes (the whole Store tree is inside them), only wrapped for the stall lines' spans; the 782 ms at a lapse had its time here, in no span.
 	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
 	{
@@ -444,10 +444,12 @@ public partial class StorePage : ContentView, ICornerTabView
 		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
+		DinoReader.Testing.StallSpanProbe.Watch(this, "Store"); // Slice 672
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
 		ListPanel.SizeChanged += OnListPanelSizeChanged; // Slice 648 F3: the home's list is cut at the bar's top, worked out from where the list really is
 		BookHeaderGrid.SizeChanged += OnBookHeaderSizeChanged; // Slice 648 F1 (review 1 item 7): the Windows buttons column is capped at 420 from the details column's left edge
 		DinoFonts.ApplyBoldTree(this); // Slice 648 D item 3: the XAML's bold Fredoka words take the SemiBold face; the dynamic ones are covered where they are set
+		DeferHiddenPages(); // Slice 672 item 2: the pages hidden at first opening get their platform handlers only when first shown
 		_external = external;
 		_client = client;
 		_mode = mode;
@@ -460,6 +462,33 @@ public partial class StorePage : ContentView, ICornerTabView
 		StoreRoot.Children.Insert(StoreRoot.Children.IndexOf(RestoreResultView), overlay); // under the result message, which stays pinned above everything
 		_wait = new WaitController(overlay);
 		HandlerChanged += OnHandlerChanged;
+	}
+
+	// Slice 672 item 2: All books, the filter sheet, the book page, the Plus page and the member sheet start hidden. A hidden child of the tree still got its platform handlers on the first Store opening (ApplyTab.HostContent 594 ms
+	// on the CI simulator), so they stay out of StoreRoot until ShowPage first shows them, back at their first place in the stack. Their fields and bindings work while they are out; only the platform views wait.
+	private readonly HashSet<View> _deferredPages = [];
+	private List<IView> _firstOrder = [];
+
+	private void DeferHiddenPages()
+	{
+		_firstOrder = [.. StoreRoot.Children];
+		foreach (View page in new View[] { AllBooksPage, FilterSheetView, BookPage, PlusPage, MemberSheetView })
+		{
+			_deferredPages.Add(page);
+			StoreRoot.Children.Remove(page);
+		}
+	}
+
+	// The one way a hidden page is shown: puts it into the tree on the first time, then makes it visible.
+	private void ShowPage(View page)
+	{
+		if (_deferredPages.Remove(page))
+		{
+			using var span = MainThreadSpans.Measure("StorePage.AttachPage"); // Slice 672: the one-time handler cost moved here
+			StoreRoot.Children.Insert(DeferredChildren.InsertIndex(_firstOrder, [.. StoreRoot.Children], page), page);
+		}
+
+		page.IsVisible = true;
 	}
 
 	// Check2 #7: the page is destroyed (its handler goes away): the long-lived BookPurchases must not keep it alive. Appearing subscribes again if it is ever shown again.
@@ -619,7 +648,6 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _cardShowsPlans;
 	private bool _planShowsTrial = true;
 
-	// no-tap-count (the subscription presses): the closed UiControls list (shared with the Worker's CONTROLS) has no subscription control yet, and a new one is outside Slice 384's files; the store sheet's outcome is the fact that matters and the store holds it
 	// Slice 384: opens the store's own purchase sheet for the plan (behind the grown-ups gate like a book); the wait overlay shows past 500 ms. Cancelled changes nothing; a failure says so plainly. Whatever the sheet
 	// did, the store is read again and every row and the card follow it (a subscription that started opens the paid books for download at once).
 	private async Task SubscribeAsync(string plan)
@@ -689,19 +717,43 @@ public partial class StorePage : ContentView, ICornerTabView
 	private Task<bool> AskPlanPriceAgainAsync(BookPurchases purchases) =>
 		AskTryAgainAsync(purchases.Answer == StoreAnswer.NotReached ? null : AppResources.DinoPlus_PricesFailed);
 
-	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e) // no-tap-count: a link to the store's terms page, see above
+	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e)
 	{
-		await BackgroundWork.Run(FallbackArea.Store, () => _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName)))), FallbackReason.StoreFailed);
+		await BackgroundWork.Run(FallbackArea.Store, () =>
+		{
+			if (!_external.IsActive)
+			{
+				UiUsage.Tap(UiControls.Terms); // Slice 724 part C: not counted while another link or store sheet is open (the press does nothing)
+			}
+
+			return _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName))));
+		}, FallbackReason.StoreFailed);
 	}
 
-	private async void OnSubscriptionPrivacyTapped(object? sender, TappedEventArgs e) // no-tap-count: a link to the privacy page, see above
+	private async void OnSubscriptionPrivacyTapped(object? sender, TappedEventArgs e)
 	{
-		await BackgroundWork.Run(FallbackArea.Store, () => _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy))), FallbackReason.StoreFailed);
+		await BackgroundWork.Run(FallbackArea.Store, () =>
+		{
+			if (!_external.IsActive)
+			{
+				UiUsage.Tap(UiControls.Privacy);
+			}
+
+			return _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy)));
+		}, FallbackReason.StoreFailed);
 	}
 
-	private async void OnSubscriptionManageTapped(object? sender, EventArgs e) // no-tap-count: opens the store's own subscription page, see above
+	private async void OnSubscriptionManageTapped(object? sender, EventArgs e)
 	{
-		await BackgroundWork.Run(FallbackArea.Store, ManageSubscriptionAsync, FallbackReason.StoreFailed);
+		await BackgroundWork.Run(FallbackArea.Store, () =>
+		{
+			if (!_external.IsActive)
+			{
+				UiUsage.Tap(UiControls.ManageSubscription);
+			}
+
+			return ManageSubscriptionAsync();
+		}, FallbackReason.StoreFailed);
 	}
 
 	// Slice 384: false means the store's sheet or page failed (BookPurchases has reported it): the grown-up is told. A tap while the store's sheet is already open does nothing.
@@ -711,6 +763,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			return;
 		}
+
 
 		bool opened = await _external.RunAsync(_client.Sales.Purchases.ManageSubscriptionAsync);
 		if (!opened)
@@ -1013,10 +1066,26 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		using var span = MainThreadSpans.Measure(nameof(RenderStore));
 		ApplyJustArrived();
-		RenderHome();
-		DinoFonts.ApplyBoldTree(HomeStack); // the rows, tiles and "All books" are built or retexted by RenderHome
-		RenderAllBooksIfOpen();
-		SyncRightPane(); // Slice 648 F3: the home's first book, in two panes
+		using (MainThreadSpans.Measure("RenderStore.Home"))
+		{
+			RenderHome();
+		}
+
+		using (MainThreadSpans.Measure("RenderStore.Bold"))
+		{
+			DinoFonts.ApplyBoldTree(HomeStack); // the rows, tiles and "All books" are built or retexted by RenderHome
+		}
+
+		using (MainThreadSpans.Measure("RenderStore.AllBooks"))
+		{
+			RenderAllBooksIfOpen();
+		}
+
+		using (MainThreadSpans.Measure("RenderStore.RightPane"))
+		{
+			SyncRightPane(); // Slice 648 F3: the home's first book, in two panes
+		}
+
 		MainThreadSpans.AfterLayout(nameof(RenderStore), this); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
 	}
 

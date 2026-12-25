@@ -37,6 +37,7 @@ change) is still a normal `plan.md` slice.
 - `.github/CLAUDE.md` — CI quota rules, release workflows, versioning, licence detail, signing, iOS, packs, APK downloads.
 - `worker/CLAUDE.md` — the Cloudflare Worker, `site/`, usage counts, the Dino story store.
 - `.claude/skills/create-dino-story/SKILL.md` — making or illustrating a Dino book: repo agents `dino-story-writer` (Opus), `dino-story-illustrator` (Sonnet, **at most two running at once**, JS-only input, one `gemini-lock` from the global `~/.claude/skills/picture-draw/`) and `dino-story-reviewer` (Opus, after each; its pass is required to ship).
+- `.claude/skills/add-dino-language/SKILL.md` — adding a Dino Reader language; a translation needs no speaker or name parser.
 - `.claude/skills/dino-cover/SKILL.md` — a Dino book's front cover (title and author on it) and back cover: the Captain Kathryn and Seagull series reuses the Happy Birthday Seagull design, any other book gets 5 front and 1-2 back ideas drawn as sketches at `story-approved`, shown on the review page for the owner to pick a number (never a text list; Slice 607: docs/plan/slices/607-dino-cover-skill.md).
 - `.claude/skills/reader-schema-bump/SKILL.md` — any change to how a Dino book is read raises `ReaderSchema.Version`; `check-reader-schema.mjs` fails the pull request otherwise. (Slice 641: docs/plan/slices/641-dino-reader-schema-version.md)
 - `.claude/skills/offer-codes-fetch/SKILL.md`, `offer-codes-create` — free subscription codes via repo agent `offer-codes` (Haiku); codes live only in `D:\secrets\dinoreader\offer-codes\`.

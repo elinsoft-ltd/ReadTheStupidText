@@ -1,8 +1,9 @@
 # Slice 362 (onboarding mock frame N4d): a family with one language. The listen step has no language bar, only the round flag pill; Continue stays dim while the page plays and wakes when it ends; replay plays the page again.
 # Shots: shot-N4d-one-language. The flow stops at the voice step (the full path is onboarding-phone.yaml).
 # Against a build with a language bar the OnboardingLanguage-en id would show, so the assertNotVisible fails there.
+# The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out), so the listen step shows.
 # layout-check
-# expect-log: HOOK test-store ok ok
+# expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: [Onboarding] listen enter kind=Listen page=13 language=en
 # expect-log: [Onboarding] listen page-ended continue=True
 # expect-log: [Onboarding] listen replay
@@ -15,14 +16,14 @@ name: First run with one language, no language bar and Continue waking at the pa
     permissions:
       all: allow
     arguments:
-      cmd: test-store
-      mode: ok
+      cmd: import-test-book
+      id: three-little-pigs
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
     timeout: 25000
 - tapOn:
-    text: "Continue"
+    id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: android:id/button2
@@ -37,22 +38,10 @@ name: First run with one language, no language bar and Continue waking at the pa
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      id: FirstBooksPicker
-    timeout: 30000
-- tapOn:
-    id: FirstBookCard-1
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    id: FirstBooksContinue
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
       id: OnboardingListen
     timeout: 60000
 - assertNotVisible:
     id: OnboardingLanguage-en
-- assertNotVisible:
-    id: OnboardingBubble
 - takeScreenshot: shot-N4d-one-language
 # The page has been read when the speaker chip is gone and the log line above is written; replay plays it again.
 - extendedWaitUntil:

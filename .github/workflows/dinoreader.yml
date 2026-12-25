@@ -5,8 +5,8 @@ name: dinoreader
 # build.yml's `test-dinoreader`. Standalone: it references no ReadTheStupidText
 # project, so it runs on its own cheap Linux runner. It gates build-dinoapp/-dinoios/-dinowin
 # (success or skipped) but is not in the needs of release-publish: a Dino-only push tests but
-# never versions or releases. Its PR paths are the union of every Dino target (a few, e.g.
-# Infrastructure, cannot change what the suite covers; that redundancy is accepted).
+# never versions or releases. Slice 734 part C: its PR paths are what .claude/test-map.json sends to the Dino groups (a file the list sends to no Dino group, such as a release script, is not on it);
+# `select` below decides on the files changed since `test` and `test-windows` last passed.
 # Slice 239, 265, 675: a book change (a new content.lock) is in none of its paths (the books run dino-store.yml and tools-selftests.yml); the suite reads the books through the shared step below.
 
 on:
@@ -23,11 +23,6 @@ on:
       - 'GitVersion.yml'
       - 'GitVersion.dino.yml'
       - '.gitattributes'
-      - '.github/workflows/release-shared.yml'
-      - '.github/workflows/release-dino.yml'
-      - '.github/workflows/tests.yml'
-      - '.github/scripts/find-release.sh'
-      - '.github/scripts/ship-targets.mjs'
       - 'src/Dino/DinoReader.Core/**'
       - 'tests/Dino/DinoReader.Tests/**'
       - 'tests/contracts/**'
@@ -49,20 +44,18 @@ on:
       - 'src/Shared/Sirous.Reading.Infrastructure/**'
       - 'src/Shared/AndroidRelease.props'
       - 'src/Shared/AndroidProguard.cfg'
-      - '.github/scripts/stage-android-package.sh'
-      - '.github/scripts/check-android-natives.sh'
-      - '.github/scripts/ios-signing.sh'
-      - '.github/scripts/testflight-upload.sh'
-      - '.github/scripts/check-ios-bundle.sh'
-      - '.github/scripts/check-ios-icon.mjs'
-      - '.github/scripts/check-ios-firebase-plist.mjs'
       - 'tools/dino/icon/old-icon-hashes.txt'
-      - 'tools/dino/icon/old-ipa-icon-digests.txt'
+      - '.github/workflows/release-shared.yml' # DinoReader.Tests.NoBundledBooksTests reads every workflow file (the list sends them to `dino-no-test-books`)
+      - '.github/workflows/release-dino.yml'
+      - '.github/workflows/tests.yml'
       - '.github/workflows/store-submit.yml'
       - '.github/workflows/dinoreader-android.yml'
       - '.github/workflows/dinoreader-ios.yml'
       - '.github/workflows/dinoreader-windows.yml'
       - '.github/workflows/dinoreader.yml'
+      - 'tools/dino/full-shelf-books.json'
+      - 'tools/dino/sound-words-test/apply_marks.py'
+      - 'tools/emulator/fold-profiles.json'
       - '!**/*.md'
   workflow_dispatch:
   workflow_call:
@@ -90,13 +83,83 @@ jobs:
         with:
           fetch-depth: 0 # test-map.mjs runs `git merge-base HEAD origin/main`, which needs the full history
 
+      # Slice 734 part C: the files changed since `test` and `test-windows` last passed on this pull request (changed-since-pass.mjs), not the whole pull request, are what the list is asked about.
+      # Everything (`*`: no earlier pass, a failed newest run, a force-push, any doubt, or the list / this workflow / the picker changed since) asks about the whole pull request as before.
+      # A `pick` that fails (a file the list does not know) leaves this job red and the jobs below run everything. `test` and `test-windows` are decided together, so `suite` is never half skipped.
       - name: Pick the suites
         id: pick
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         # A file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
         run: |
-          node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
+          node .github/scripts/changed-since-pass.mjs .github/workflows/dinoreader.yml "test,test-windows" --guard-lists > "$RUNNER_TEMP/since.txt"
+          if [ "$(head -n 1 "$RUNNER_TEMP/since.txt")" = '*' ]; then
+            node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
+          else
+            node .github/scripts/test-map.mjs pick --base origin/main --json --files-from "$RUNNER_TEMP/since.txt" > "$RUNNER_TEMP/pick.json"
+          fi
           node .github/scripts/ship-targets.mjs --pick-outputs < "$RUNNER_TEMP/pick.json"
+
+  # Slice 726d: the tests that skip or return early on the Linux runner of `test` (Windows file locking, ffmpeg) and its Debug-only cases, on Windows in Debug.
+  # WindowsOnlyTestsGuardTests fails when a test file gets such a case and is not named here. Pull requests only; a release's gate is unchanged.
+  test-windows:
+    needs: select
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.dinotests == 'true') }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # PartTakePlaybackTests reads a book's story.md, so the same fetch as in `test`.
+      - name: Fetch the book files from the content store
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/audio/*/manifest.json
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      - name: Install ffmpeg
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Run the Windows-only Dino tests
+        shell: bash
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+        run: >-
+          dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj
+          --filter-class "DinoReader.Tests.AudioPackStoreTests"
+          --filter-class "DinoReader.Tests.HighResStateFileTests"
+          --filter-class "DinoReader.Tests.LibraryHardeningTests"
+          --filter-class "DinoReader.Tests.ListenTrackTests"
+          --filter-class "DinoReader.Tests.OldVoicePacksTests"
+          --filter-class "DinoReader.Tests.OwnBooksCleanupTests"
+          --filter-class "DinoReader.Tests.PartTakePlaybackTests"
+
+  # Slice 726d: the job the Dino test groups of .claude/test-map.json name: green only when `test` and `test-windows` both passed. Skipped when `test` did not run,
+  # so the PC then runs the group.
+  suite:
+    needs: [test, test-windows]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both Dino test jobs passed
+        env:
+          TEST: ${{ needs.test.result }}
+          WINDOWS: ${{ needs.test-windows.result }}
+        run: test "$TEST" = success && test "$WINDOWS" = success
 
   test:
     needs: select

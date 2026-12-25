@@ -43,7 +43,7 @@ onFlowComplete:
       price: "0.99"
       failprices: "7"
 - extendedWaitUntil:
-    visible: "Continue" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
     timeout: 300000
     # Optional: in a batch, an earlier flow on the same simulator has finished the first run already, so the shelf page shows instead.
     optional: true
@@ -60,7 +60,7 @@ onFlowComplete:
           text: Open
 - runFlow:
     when:
-      visible: "Continue"
+      visible: "Choose your language"
     commands:
       - openLink: "dino-test://skip-first-run?lang=en"
       - extendedWaitUntil:

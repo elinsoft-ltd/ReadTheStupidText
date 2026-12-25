@@ -262,9 +262,10 @@ public class FoldBookTests
     }
 
     [Fact]
-    public void The_Duo_keeps_content_off_its_island_strip_and_no_other_device_does()
+    public void The_inner_Duo_keeps_content_off_its_island_strip_and_no_other_screen_does()
     {
         Assert.Equal(40, FoldLayout.ContentLeftInset(new FoldScreen(FoldDevice.Duo, true)));
+        Assert.Equal(0, FoldLayout.ContentLeftInset(new FoldScreen(FoldDevice.Duo, false))); // Slice 714: the outer screen's island is the system safe area's
         Assert.Equal(0, FoldLayout.ContentLeftInset(new FoldScreen(FoldDevice.Fold8, true)));
         Assert.Equal(0, FoldLayout.ContentLeftInset(FoldScreen.None));
         Assert.Equal(20, FoldLayout.BottomInset(new FoldScreen(FoldDevice.Duo, false)));
@@ -336,12 +337,6 @@ public class FoldBookTests
         FoldLayout.GatePlacement plan = FoldLayout.GatePlacementOf(new FoldScreen(device, inner), width, 643, new FoldGutter(width / 2, 0), 150, 100, 160, 3, 10);
 
         Assert.Equal(new FoldLayout.GatePlacement(0, 0, 0, 3, 10, 0), plan);
-    }
-
-    [Fact]
-    public void The_wide_languages_text_is_the_short_line_then_the_explanation()
-    {
-        Assert.Equal("English is always on. Why more.", FoldLayout.OnboardingLanguagesBody("English is always on.", "Why more."));
     }
 
     [Theory]

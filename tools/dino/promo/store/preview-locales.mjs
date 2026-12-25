@@ -1,6 +1,6 @@
 // Slice 433 item 10: the App Store preview captions per listing language (preview-captions.json), the font each language's captions use
 // (the way tools/emulator/store-captions.ps1 picks them: Fredoka; Andika for Cyrillic, since Fredoka has none; Vazirmatn for Arabic, right to left;
-// the Windows UI fonts Yu Gothic UI Semibold and Microsoft YaHei UI for Japanese and Chinese), a glyph check of every line against that font's cmap
+// the Windows UI fonts Yu Gothic UI Semibold and Microsoft YaHei UI for Japanese and Chinese, Nirmala UI for Hindi), a glyph check of every line against that font's cmap
 // (a missing glyph fails, never a silent fallback font), and the HyperFrames variable rows that render one preview per language.
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -20,8 +20,10 @@ const FONTS = {
     vazirmatn: { family: 'Vazirmatn', file: join(HERE, 'assets', 'fonts', 'Vazirmatn.ttf') },
     yugothic: { family: 'CapJa', file: join(WINDOWS_FONTS, 'YuGothB.ttc'), fullName: 'Yu Gothic UI Semibold' },
     yahei: { family: 'CapZh', file: join(WINDOWS_FONTS, 'msyh.ttc'), fullName: 'Microsoft YaHei UI' },
+    malgun: { family: 'CapKo', file: join(WINDOWS_FONTS, 'malgun.ttf'), fullName: 'Malgun Gothic' },
+    nirmala: { family: 'CapHi', file: join(WINDOWS_FONTS, 'Nirmala.ttc'), fullName: 'Nirmala UI' },
 };
-const LANGUAGE_FONT = { ru: 'andika', pl: 'andika', ro: 'andika', tr: 'andika', uk: 'andika', ar: 'vazirmatn', ja: 'yugothic', zh: 'yahei' };
+const LANGUAGE_FONT = { ru: 'andika', pl: 'andika', ro: 'andika', tr: 'andika', uk: 'andika', ar: 'vazirmatn', ja: 'yugothic', zh: 'yahei', ko: 'malgun', hi: 'nirmala' };
 const RIGHT_TO_LEFT = new Set(['ar']);
 
 export function loadPreviewCaptions(file = CAPTIONS_FILE) {

@@ -111,8 +111,11 @@ public static class StoreCatalog
     /// <summary>Slice 648 A1: the longest blurb the Worker keeps (<c>MAX_BLURB_LENGTH</c> in worker/stories.ts); the builder refuses a longer one.</summary>
     public const int MaxBlurbLength = 300;
 
-    /// <summary>Slice 648 A1: how many languages the Worker keeps per text map (<c>MAX_TITLE_LANGUAGES</c> in worker/stories.ts); later ones are dropped.</summary>
-    public const int MaxTitleLanguages = 20;
+    /// <summary>Slice 648 A1: how many languages the Worker keeps per text map (<c>MAX_LANGUAGES_PER_MAP</c> in worker/stories.ts); later ones are dropped.</summary>
+    public const int MaxTitleLanguages = 50;
+
+    /// <summary>Slice 717 B1: how many audio-pack languages the Worker keeps per book (<c>MAX_LANGUAGES_PER_MAP</c> in worker/stories.ts); counted after the languages this app does not know are dropped.</summary>
+    public const int MaxAudioLanguages = 50;
 
     private static readonly System.Text.RegularExpressions.Regex WorkerLanguageCode = new(@"^[a-z]{2,3}(-[a-z0-9]{2,8})?\z", System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -132,9 +135,13 @@ public static class StoreCatalog
     public static IReadOnlyList<StoreItem> Parse(string json) => Parse(json, out _);
 
     /// <summary>Like <see cref="Parse(string)"/>, and says how many entries of the list were left out as malformed, so the caller can count a listing that lost books.</summary>
-    public static IReadOnlyList<StoreItem> Parse(string json, out int skipped)
+    public static IReadOnlyList<StoreItem> Parse(string json, out int skipped) => Parse(json, out skipped, out _);
+
+    /// <summary>Like <see cref="Parse(string, out int)"/>, and says how many per-language entries were cut because a map held more known languages than its limit (Slice 717 B1), so the caller can report it.</summary>
+    public static IReadOnlyList<StoreItem> Parse(string json, out int skipped, out int languagesCut)
     {
         skipped = 0;
+        languagesCut = 0;
         using JsonDocument document = JsonDocument.Parse(json);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
@@ -146,7 +153,9 @@ public static class StoreCatalog
             return [];
         }
 
-        List<StoreItem> items = [.. stories.EnumerateArray().Select(ItemOf).OfType<StoreItem>()];
+        var tally = new CutTally();
+        List<StoreItem> items = [.. stories.EnumerateArray().Select(element => ItemOf(element, tally)).OfType<StoreItem>()];
+        languagesCut = tally.Cut;
         skipped = stories.GetArrayLength() - items.Count;
         return StoreTags.TaggedFirst(items, item => item.TagList);
     }
@@ -155,12 +164,12 @@ public static class StoreCatalog
     public static IReadOnlyList<StoreItem> Readable(IEnumerable<StoreItem> items) => items.Where(i => i.IsReadable).ToList();
 
     // One entry with a wrong-typed field is skipped; it does not spoil the list.
-    private static StoreItem? ItemOf(JsonElement element)
+    private static StoreItem? ItemOf(JsonElement element, CutTally tally)
     {
         try
         {
             ItemDto? dto = element.Deserialize<ItemDto>(Options);
-            return dto is null ? null : ItemOf(dto);
+            return dto is null ? null : ItemOf(dto, tally);
         }
         catch (JsonException)
         {
@@ -169,20 +178,20 @@ public static class StoreCatalog
         }
     }
 
-    private static StoreItem? ItemOf(ItemDto dto)
+    private static StoreItem? ItemOf(ItemDto dto, CutTally tally)
     {
         bool valid = StoryIds.IsValid(dto.Id) && !string.IsNullOrWhiteSpace(dto.Title) && !string.IsNullOrWhiteSpace(dto.Language)
             && !string.IsNullOrWhiteSpace(dto.DownloadUrl) && dto.SchemaVersion >= 1 && dto.Version >= 1;
         (int? ageMin, int? ageMax) = AgeRangeOf(dto);
         return valid
             ? new StoreItem(dto.Id!, dto.Title!, dto.Language!, dto.SchemaVersion, dto.Version, dto.PageCount, dto.Minutes, dto.CoverUrl, dto.DownloadUrl!, CreditsOf(dto.Credits),
-                ageMin, ageMax, AuthorOf(dto.Author), TitlesOf(dto.Titles), TextMapOf(dto.CreditsByLanguage, MaxCreditsLength), AudioOf(dto.Audio),
+                ageMin, ageMax, AuthorOf(dto.Author), TextMapOf(dto.Titles, MaxTitleLength, tally), TextMapOf(dto.CreditsByLanguage, MaxCreditsLength, tally), AudioOf(dto.Audio, tally),
                 StoreTags.FromJson(dto.Tags), BytesOf(dto.Bytes), dto.Access == PaidAccess ? BookSale.Paid : BookSale.Free, ProductIdOf(dto.ProductId), ProductIdsOf(dto.UnlockedBy),
                 string.IsNullOrWhiteSpace(dto.HdDownloadUrl) ? null : dto.HdDownloadUrl.Trim(), BytesOf(dto.HdBytes),
                 string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes), AddedAt: AddedAtOf(dto.AddedAt),
                 PriceGroup: ProductIdOf(dto.PriceGroup), PriceProductId: ProductIdOf(dto.PriceProductId),
-                Blurbs: TextMapOf(dto.Blurbs, MaxBlurbLength), Themes: ThemesOf(dto.Themes),
-                PreviewUrl: AddressOf(dto.PreviewUrl), PreviewAudio: AudioOf(dto.PreviewAudio))
+                Blurbs: TextMapOf(dto.Blurbs, MaxBlurbLength, tally), Themes: ThemesOf(dto.Themes),
+                PreviewUrl: AddressOf(dto.PreviewUrl), PreviewAudio: AudioOf(dto.PreviewAudio, tally))
             : null;
     }
 
@@ -229,7 +238,7 @@ public static class StoreCatalog
 
     // Slice 246 B2/C2: language code to {version, bytes, url}. A wrong-typed pack, a version below 1, an unsupported language or a blank address drops only that pack; bytes that are not a whole
     // positive number are unknown (null), which skips the size check but not the download.
-    private static IReadOnlyDictionary<string, AudioPackInfo>? AudioOf(JsonElement? audio)
+    private static IReadOnlyDictionary<string, AudioPackInfo>? AudioOf(JsonElement? audio, CutTally tally)
     {
         if (audio is not { ValueKind: JsonValueKind.Object } map)
         {
@@ -237,9 +246,15 @@ public static class StoreCatalog
         }
 
         var kept = new Dictionary<string, AudioPackInfo>(StringComparer.Ordinal);
-        foreach (JsonProperty property in map.EnumerateObject().Take(MaxTitleLanguages))
+        foreach (JsonProperty property in map.EnumerateObject().Where(entry => UiLanguage.IsSupported(entry.Name))) // Slice 717 B1: only languages this app knows count towards the limit
         {
-            if (UiLanguage.IsSupported(property.Name) && PackOf(property.Value) is { } pack)
+            if (kept.Count >= MaxAudioLanguages)
+            {
+                tally.Cut++;
+                continue;
+            }
+
+            if (PackOf(property.Value) is { } pack)
             {
                 kept[BundledTranslations.Key(property.Name)] = pack;
             }
@@ -301,10 +316,8 @@ public static class StoreCatalog
     private static string? AuthorOf(string? author) =>
         string.IsNullOrWhiteSpace(author) || author.Trim().Length > MaxAuthorLength ? null : author.Trim();
 
-    private static IReadOnlyDictionary<string, string>? TitlesOf(JsonElement? titles) => TextMapOf(titles, MaxTitleLength);
-
     // Slice 159 (titles) and Slice 192 (credit lines): language code to text, as the Worker passes it through; a wrong-typed field, a blank or over-long text and a code that is no language are dropped.
-    private static IReadOnlyDictionary<string, string>? TextMapOf(JsonElement? titles, int maxLength)
+    private static IReadOnlyDictionary<string, string>? TextMapOf(JsonElement? titles, int maxLength, CutTally tally)
     {
         if (titles is not { ValueKind: JsonValueKind.Object } map)
         {
@@ -312,8 +325,14 @@ public static class StoreCatalog
         }
 
         var kept = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (JsonProperty property in map.EnumerateObject().Where(entry => UiLanguage.IsSupported(entry.Name)).Take(MaxTitleLanguages))
+        foreach (JsonProperty property in map.EnumerateObject().Where(entry => UiLanguage.IsSupported(entry.Name)))
         {
+            if (kept.Count >= MaxTitleLanguages)
+            {
+                tally.Cut++;
+                continue;
+            }
+
             string? title = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString()?.Trim() : null;
             if (!string.IsNullOrEmpty(title) && title.Length <= maxLength && UiLanguage.IsSupported(property.Name))
             {
@@ -322,6 +341,12 @@ public static class StoreCatalog
         }
 
         return kept.Count > 0 ? kept : null;
+    }
+
+    // Slice 717 B1: how many known-language entries a parse cut at a limit (a mutable count the pure parser fills in).
+    private sealed class CutTally
+    {
+        public int Cut { get; set; }
     }
 
     private sealed class ItemDto

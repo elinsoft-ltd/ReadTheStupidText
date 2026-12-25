@@ -41,18 +41,24 @@
  *
  * Usage: node publish-store-books.mjs [--dry-run] [--verify] [--delist] [--live-state <file>] [--root <store folder>] [--live-file <api json>]
  *   (no flag)   upload what is behind (with --delist, then delist what has no content folder); fails when CLOUDFLARE_API_TOKEN is unset
- *   --dry-run   print the plan, upload nothing, need no token
+ *   --by-book   (Slice 711 B, dino-store.yml) one book at a time: pull its files from the content store, build all its packs, `build <stem> --live`, upload it, then the next (books with audio behind first).
+ *               A book with a pack that fails, or that did not build, is not written at all; a failed book is named and the others go on. Needs --behind <the --audio-behind lines>, --started <epoch seconds>,
+ *               --stop-after-minutes <n> (no new book starts after that; what is left is named), --build-errors <file>, --bucket-state, --audio-verdict; the content store read key is in the env.
+ *               Exits 0 and writes `ran built audio_failed build_status failed left` to GITHUB_OUTPUT; the workflow's last steps fail the job from them.
+ *               Refuses --dry-run. BookBuilder's output is shown (and kept in --build-errors) only with the book sentences hidden: the log is public.
+ *   --dry-run  print the plan, upload nothing, need no token
  *   --verify    fail when any built book is still behind the live list (retried: the list is cached ~60 s)
  * Env: STORE_API_URL (default https://dinoreader.sirous.uk/api/stories), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
  */
 
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { BUCKET_NAME, publishedStateFrom, wranglerArgs, wranglerCommand, wranglerDeleteArgs } from './r2-wrangler.mjs';
+import { HIDDEN, LINE_HIDDEN, hideBookText } from './hide-book-text.mjs';
+import { BUCKET_NAME, publishedStateFrom,wranglerArgs, wranglerCommand, wranglerDeleteArgs } from './r2-wrangler.mjs';
 
 export const STORE_API_URL = 'https://dinoreader.sirous.uk/api/stories';
 export const APP_CONFIG_URL = 'https://dinoreader.sirous.uk/api/app-config';
@@ -729,7 +735,7 @@ export function liveFromApi(body) {
 
 // ---- Slice 648 E2: the free 2-page preview of a paid book (`preview-v<n>.dino`, `preview-audio-<lang>-v<n>.zip`), built by `BookBuilder build-preview` and uploaded AFTER every book and meta.json ----
 
-export const PREVIEW_BOOKS_PER_RUN = 6; // keeps the job inside its 60 minutes; the daily run or a hand start does the rest
+export const PREVIEW_BOOKS_PER_RUN = 6; // keeps the job inside its time limit; the daily run or a hand start does the rest
 export const previewPackageName = (version) => `preview-v${version}.dino`;
 export const previewAudioName = (language, version) => `preview-audio-${language}-v${version}.zip`;
 const PREVIEW_FILE = /^preview(?:-audio-[a-z]{2,3}(?:-[a-z0-9]{2,8})?)?-v\d+\.(?:dino|zip)$/;
@@ -1609,6 +1615,7 @@ async function main() {
     const root = resolve(rootFlag === -1 ? 'artifacts/store' : args[rootFlag + 1]);
     if (args.includes('--previews')) return uploadPreviews(args, root);
     if (args.includes('--verify')) return verify(args, root);
+    if (args.includes('--by-book')) return publishByBook(args, root);
     const dryRun = args.includes('--dry-run');
     if (!dryRun && !process.env.CLOUDFLARE_API_TOKEN) {
         throw new Error('CLOUDFLARE_API_TOKEN is not set, so no store book was published.');
@@ -1617,54 +1624,396 @@ async function main() {
     const built = readBuilt(root);
     const bucketAudio = dryRun && !args.includes('--bucket-state') ? () => null : bucketAudioOf(args); // Slice 281: which tracks the bucket's meta.json lists (read once, by --live-state)
     const live = withBucketListen(await fetchLive(args, process.env), built.map((book) => book.id), bucketAudio);
-    applyAccessToBuiltMetas(root, built, readContentById(), { storeSafe: await storeSafeOf(args, process.env) }); // Slice 346: free or paid and the product id, from book.json; also on --dry-run so the plan matches. storeSafe follows the live switch on every run
-    if (!dryRun || args.includes('--bucket-state')) applyAddedAtToBuiltMetas(root, built, readBucketState(args), new Date().toISOString()); // Slice 470: when each book first went live; needs the bucket state, so a dry run without it skips it
-    pruneBuiltMetas(root, built, live); // also on --dry-run (it only edits the local built folder), so the plan matches the real run
-    const complete = completeIdsOf(args, !dryRun); // Slice 277: fail closed, only a book with a complete audio verdict uploads anything
-    const planned = await holdUnsold(args, planStoreUploads(built, live), readContentById()); // Slice 662: a new paid book waits until it can be bought
-    const gated = complete ? refuseAudioGaps(planned, complete) : planned;
-    const deletions = args.includes('--delist') ? planDeletions(built, live, { contentIds: new Set(readContentBooks().map((book) => book.id)), isManaged: isManagedStory }) : [];
+    const contentById = readContentById();
+    const gated = await gatePlan(root, built, {
+        args, live, contentById,
+        storeSafe: await storeSafeOf(args, process.env), // Slice 346: follows the live switch on every run
+        state: !dryRun || args.includes('--bucket-state') ? readBucketState(args) : null, // Slice 470: needs the bucket state, so a dry run without it skips addedAt
+        complete: completeIdsOf(args, !dryRun), // Slice 277: fail closed, only a book with a complete audio verdict uploads anything
+    });
+    const deletions = args.includes('--delist') ? plannedDeletions(built, live) : [];
     if (dryRun) {
         gated.forEach((item) => console.log(`${item.outcome}: ${item.id} built v${item.version}, live ${item.liveVersion ?? 'none'}`));
         deletions.forEach((story) => console.log(`delist: ${story.id} (${story.title ?? 'untitled'}), no content folder`));
         return;
     }
-    const errors = [];
-    const api = lazyFreeBucketApi(process.env);
+    const io = bucketIo(root);
     checkDeletionLimit(deletions, live);
+    const { plan, uploaded, refreshed, errors } = await uploadGated(root, built, gated, { live, bucketAudio, cleanupContent: contentById }, io);
+    const delist = await delistGone(deletions, io);
+    errors.push(...delist.errors);
+    writeSummary(summaryText(plan, uploaded, refreshed, delist.delisted));
+    errors.push(...planErrors(plan, args));
+    if (errors.length > 0) throw new Error(errors.map((error) => error.message).join(' | '));
+}
+
+/** The live stories to delist: managed by this pipeline and with no content folder at all. */
+function plannedDeletions(built, live) {
+    return planDeletions(built, live, { contentIds: new Set(readContentBooks().map((book) => book.id)), isManaged: isManagedStory });
+}
+
+/** The real bucket work behind uploadGated and delistGone (tests pass their own). */
+function bucketIo(root) {
+    return {
+        api: lazyFreeBucketApi(process.env),
+        put: withPublicCopy(putToBucket, { putFree: putToFreeBucket, readMeta: builtMetaOf }),
+        remove: removeFromBucket,
+        packageExists: packageInBucket,
+        packageSize: packageSizeInBucket,
+        liveMeta: metaInBucket,
+        insideChecker: (plan) => liveInsideChecker(plan, root, storeBaseOf(process.env)), // Slice 693 A3: one parallel ask of the live store, not a wrangler download per picture
+    };
+}
+
+/**
+ * Writes access, addedAt and the pruned audio list into the built metas (local folders only, so also on --dry-run) and returns the gated upload plan.
+ * `ctx` is `{ args, live, contentById, storeSafe, state (null skips addedAt), complete (null on a dry run without a verdict) }`.
+ */
+export async function gatePlan(root, built, { args, live, contentById, storeSafe, state, complete }) {
+    applyAccessToBuiltMetas(root, built, contentById, { storeSafe }); // Slice 346: free or paid and the product id, from book.json
+    if (state) applyAddedAtToBuiltMetas(root, built, state, new Date().toISOString()); // Slice 470: when each book first went live
+    pruneBuiltMetas(root, built, live);
+    const planned = await holdUnsold(args, planStoreUploads(built, live), contentById); // Slice 662: a new paid book waits until it can be bought
+    return complete ? refuseAudioGaps(planned, complete) : planned;
+}
+
+/** Cleans the paid books' public files, then uploads and refreshes what the gated plan says, from the built folders of `built` only. Returns `{ plan, uploaded, refreshed, errors }`. */
+export async function uploadGated(root, built, gated, { live, bucketAudio, cleanupContent }, io) {
     const publishing = new Set(gated.filter((item) => item.outcome === Outcome.Upload).map((item) => item.id));
-    const paid = planPaidCleanup(root, built, { publishing, contentById: readContentById(), live });
-    const cleanup = await deletePaidPublicFiles([...paid.targets.keys()], api, undefined, (id) => paid.targets.get(id)); // Slice 570: before any upload, so a paid meta.json never goes up while a public copy exists
-    errors.push(...paid.errors, ...cleanup.errors);
+    const paid = planPaidCleanup(root, built, { publishing, contentById: cleanupContent, live });
+    const cleanup = await deletePaidPublicFiles([...paid.targets.keys()], io.api, undefined, (id) => paid.targets.get(id)); // Slice 570: before any upload, so a paid meta.json never goes up while a public copy exists
+    const errors = [...paid.errors, ...cleanup.errors];
     const plan = gated.filter((item) => !cleanup.blocked.has(item.id) && !paid.blocked.has(item.id));
     warnUnsentAudio(plan, root);
-    // Slice 570: a delisted book's public files go BEFORE its meta.json is removed, so a failure leaves the book live and the next run retries it
-    const { removable, errors: delistErrors } = await deleteBeforeDelisting(deletions, api);
-    errors.push(...delistErrors);
     const audioExists = (upload) => audioUploadExists(live, upload, bucketAudio); // Slice 265: the live list says which zips are in the bucket (none is downloaded to ask); Slice 281: a track is live only when the bucket's meta.json lists it (no request)
-    let uploaded = [];
-    let refreshed = [];
-    let delisted = [];
-    const put = withPublicCopy(putToBucket, { putFree: putToFreeBucket, readMeta: builtMetaOf });
-    const insideExists = await liveInsideChecker(plan, root, storeBaseOf(process.env)); // Slice 693 A3: one parallel ask of the live store, not a wrangler download per picture
+    const insideExists = await io.insideChecker(plan);
     if (insideExists.error) errors.push(insideExists.error);
-    for (const [step, assign] of [
-        [() => runUploads(plan, root, { put, packageExists: packageInBucket, audioExists: audioExists, packageSize: packageSizeInBucket }), (done) => { uploaded = done; }],
-        [() => runMetaRefresh(plan, root, { put, liveMeta: metaInBucket, packageExists: packageInBucket, audioExists: audioExists, insideExists }), (done) => { refreshed = done; }],
-        [() => runDeletions(removable, { remove: removeFromBucket }), (done) => { delisted = done; }],
-    ]) {
-        try {
-            assign(step());
-        } catch (error) {
-            assign(error.done ?? []);
-            errors.push(error);
-        }
+    const { put, packageExists, packageSize, liveMeta } = io;
+    const uploaded = runStep(() => runUploads(plan, root, { put, packageExists, audioExists, packageSize }), errors);
+    const refreshed = runStep(() => runMetaRefresh(plan, root, { put, liveMeta, packageExists, audioExists, insideExists }), errors);
+    return { plan, uploaded, refreshed, errors };
+}
+
+/** Runs one upload step; its failure is kept in `errors` and what it did before failing is returned. */
+function runStep(step, errors) {
+    try {
+        return step();
+    } catch (error) {
+        errors.push(error);
+        return error.done ?? [];
     }
-    writeSummary(summaryText(plan, uploaded, refreshed, delisted));
+}
+
+/** Slice 570: a delisted book's public files go BEFORE its meta.json is removed, so a failure leaves the book live and the next run retries it. */
+async function delistGone(deletions, io) {
+    const { removable, errors } = await deleteBeforeDelisting(deletions, io.api);
+    const delisted = runStep(() => runDeletions(removable, { remove: io.remove }), errors);
+    return { delisted, errors };
+}
+
+/** The errors a finished plan stands for: a built book without a valid version, and books refused for their audio. */
+function planErrors(plan, args) {
+    const errors = [];
     if (plan.some((item) => item.outcome === Outcome.Invalid)) errors.push(new Error('A built store book has no valid version in meta.json.'));
     const refused = plan.filter((item) => item.outcome === Outcome.AudioGap).map((item) => item.id);
     if (refused.length > 0) errors.push(new Error(refusalMessage(refused, judgedIdsOf(args))));
-    if (errors.length > 0) throw new Error(errors.map((error) => error.message).join(' | '));
+    return errors;
+}
+
+// ---- Slice 711 part B: book by book, so what is finished is live and stays ----
+
+const BOOK_BUILDER = 'tools/dino/DinoReader.BookBuilder';
+const CONTENT_TOOL = 'tools/dino/content/content.mjs';
+const MANIFEST_INCLUDE = 'content/dino/*/audio/*/manifest.json';
+/** The plain files every book pull places for all books, as .github/actions/dino-content does (a test holds the two lists together). */
+export const PLAIN_INCLUDES = ['content/dino/*/*', 'content/dino/*/pictures/**', 'content/dino/*/characters/**', 'content/dino/*/inside/**', 'content/dino/*/quick/**'];
+const READ_KEY_NAMES = ['DINO_CONTENT_R2_ACCOUNT_ID', 'DINO_CONTENT_R2_READ_ACCESS_KEY_ID', 'DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY'];
+const SECRET_NAME = /^(CLOUDFLARE_|DINO_CONTENT_R2_|DINOREADER_PLAY_|ASC_API_|MS_SUBMISSION_)/;
+
+/** Pure: the environment without any secret; the .NET builds and the content pull never see the stores' or the bucket's keys. */
+export function toolEnv(env) {
+    return Object.fromEntries(Object.entries(env).filter(([name]) => !SECRET_NAME.test(name)));
+}
+
+/** Takes the content store read key out of `env` (so no later child process inherits it) and returns it for the pull alone. */
+export function takeReadKeys(env) {
+    const keys = {};
+    for (const name of READ_KEY_NAMES) {
+        if (env[name] !== undefined) keys[name] = env[name];
+        delete env[name];
+    }
+    return keys;
+}
+
+/** Pure: the `--audio-behind` lines as `Map<stem, [{ language, trackOnly }]>`. */
+export function parseBehind(text) {
+    const behind = new Map();
+    for (const line of text.split('\n').map((entry) => entry.trim()).filter((entry) => entry !== '')) {
+        const [stem, language, kind] = line.split(/\s+/);
+        behind.set(stem, [...(behind.get(stem) ?? []), { language, trackOnly: kind === TRACK_ONLY }]);
+    }
+    return behind;
+}
+
+/** Pure: the books in the order they are done: those with audio behind first, then the rest (a changed text or listing is only seen by building), each group by stem. */
+export function bookOrder(books, behind) {
+    const sorted = [...books].sort((a, b) => a.stem.localeCompare(b.stem));
+    return [...sorted.filter((book) => behind.has(book.stem)), ...sorted.filter((book) => !behind.has(book.stem))];
+}
+
+/** Pure: what one book's pull places: every manifest and plain file, its high-res pictures, and for its packs behind the track and (unless only the track is) the clips. */
+export function includesFor(stem, pairs) {
+    const audio = pairs.flatMap(({ language, trackOnly }) => [
+        `content/dino/${stem}/audio/${language}/listen-${language}-v*.m4a`,
+        ...(trackOnly ? [] : [`content/dino/${stem}/audio/${language}/**`]),
+    ]);
+    return [MANIFEST_INCLUDE, ...PLAIN_INCLUDES, `content/dino/${stem}/high-res/**`, ...audio];
+}
+
+/**
+ * Builds all the packs of one book into its own staging folder and copies them to `storeRoot` only when every pair went through. Returns null, or `<stem>/<language|record|listen>`.
+ * `bookBuilder(args)` runs one BookBuilder command and returns its exit code. A held-back book keeps its committed record: the one build-audio rewrote names a pack version that was never staged.
+ */
+export function buildAudioPacks(stem, pairs, { bookBuilder, stageRoot, storeRoot, contentRoot = CONTENT_ROOT }) {
+    if (pairs.length === 0) return null;
+    const record = join(contentRoot, stem, AUDIO_CAST_FILE);
+    const committed = existsSync(record) ? readFileSync(record) : null;
+    const stage = join(stageRoot, stem);
+    rmSync(stage, { recursive: true, force: true });
+    const failure = stagePacks(stem, pairs, stage, bookBuilder, () => committed !== null && !committed.equals(readFileSync(record)));
+    if (failure !== null) {
+        if (committed !== null) writeFileSync(record, committed);
+        return failure;
+    }
+    if (existsSync(stage)) cpSync(stage, storeRoot, { recursive: true });
+    return null;
+}
+
+function stagePacks(stem, pairs, stage, bookBuilder, recordChanged) {
+    for (const { language, trackOnly } of pairs) {
+        if (trackOnly) {
+            console.log(`audio track only: ${stem} ${language}`); // the pack is live at this version: no clips are fetched and nothing is zipped again
+            continue;
+        }
+        if (bookBuilder(['build-audio', stem, '--lang', language, '--out', stage]) !== 0) {
+            console.log(`::error::The audio pack of ${stem} [${language}] could not be built.`);
+            return `${stem}/${language}`;
+        }
+        console.log(`audio pack built: ${stem} ${language}`);
+    }
+    // The pack record build-audio wrote is the committed one: clips that differ from it would give another pack version than the track on the PC was built for.
+    if (recordChanged()) {
+        console.log(`::error::The clips of ${stem} differ from its committed audioPacks record: run on the PC: dotnet run --project ${BOOK_BUILDER} -- build-listen-all ${stem}, then content.mjs push and commit the new content.lock (the pull-request check check-audio-record.mjs catches this before merge).`);
+        return `${stem}/record`;
+    }
+    const languages = pairs.map((pair) => pair.language).join(',');
+    if (bookBuilder(['stage-listen', stem, '--lang', languages, '--out', stage]) !== 0) {
+        console.log(`::error::The committed listening tracks of ${stem} [${languages}] could not be staged.`);
+        return `${stem}/listen`;
+    }
+    return null;
+}
+
+/**
+ * One book, start to finish: pull, all its packs, its build, its upload. A book whose packs did not all build, or that did not build, is not uploaded at all.
+ * `steps`: `fetch(stem, pairs)` (throws), `packs(stem, pairs)` (the failure or null), `build(stem)` (the exit code), `publish(book)`, `discard(book)` (removes its built folder).
+ */
+export async function publishBook(book, pairs, { fetch: pull, packs, build, publish, discard }) {
+    pull(book.stem, pairs);
+    const audioFailed = packs(book.stem, pairs);
+    if (audioFailed !== null) {
+        discard(book);
+        return { audioFailed };
+    }
+    const status = build(book.stem);
+    if (status !== 0) {
+        discard(book);
+        return { status };
+    }
+    return { status, ...(await publish(book)) };
+}
+
+/** Exit 2 (a book skipped as invalid) stays 2 unless a build broke (anything else: 1). */
+function worstStatus(current, status) {
+    if (status === 0 || current === 1) return current;
+    return status === 2 ? 2 : 1;
+}
+
+/**
+ * Runs `publishOne(book, pairs)` book after book. One that fails is named and the rest go on; once `outOfTime()` no further book starts and the rest are `left`.
+ * Returns `{ built, audioFailed, buildStatus, failed, left, plan, uploaded, refreshed }`.
+ */
+export async function runByBook(books, behind, { publishOne, outOfTime }) {
+    const result = { built: 0, audioFailed: [], buildStatus: 0, failed: [], left: [], plan: [], uploaded: [], refreshed: [] };
+    for (const [index, book] of books.entries()) {
+        if (outOfTime()) {
+            result.left = books.slice(index).map((rest) => rest.stem);
+            break;
+        }
+        console.log(`--- book ${index + 1} of ${books.length}: ${book.stem}`);
+        try {
+            addOutcome(result, book, await publishOne(book, behind.get(book.stem) ?? []));
+        } catch (error) {
+            console.log(`::error::${book.stem}: ${error instanceof Error ? error.message : String(error)}`);
+            result.failed.push(book.stem);
+        }
+    }
+    return result;
+}
+
+function addOutcome(result, book, { audioFailed, status = 0, plan = [], uploaded = [], refreshed = [], errors = [] }) {
+    if (audioFailed) {
+        result.audioFailed.push(audioFailed);
+        return;
+    }
+    result.buildStatus = worstStatus(result.buildStatus, status);
+    if (status !== 0) {
+        console.log(`::error::${book.stem}: the book build ended with exit ${status}, so it was not uploaded.`);
+        result.failed.push(book.stem);
+        return;
+    }
+    result.built++;
+    result.plan.push(...plan);
+    result.uploaded.push(...uploaded);
+    result.refreshed.push(...refreshed);
+    errors.forEach((error) => console.log(`::error::${book.stem}: ${error.message}`));
+    if (errors.length > 0) result.failed.push(book.stem);
+}
+
+/**
+ * Uploads one book that was just built, and only that book. A meta.json listing a pack that is neither live nor built here would take that language's sound out of the store
+ * (pruneUnbuiltAudio), so such a book is refused: a book goes up with all its packs or not at all.
+ */
+export async function publishBuiltBook(id, root, ctx, io) {
+    const folder = join(root, id);
+    const metaPath = join(folder, META_FILE);
+    if (!existsSync(metaPath)) throw new Error(`${id}: the build wrote no meta.json, so nothing of it was published.`);
+    const { removed } = pruneUnbuiltAudio(readFileSync(metaPath, 'utf8'), folder, ctx.live.find((story) => story.id === id)?.audio);
+    if (removed.length > 0) throw new Error(`${id}: meta.json lists audio pack(s) ${removed.join(', ')} that are neither live nor built in this run, so nothing of it was published.`);
+    const built = [{ id, version: JSON.parse(readFileSync(metaPath, 'utf8')).version }];
+    const gated = await gatePlan(root, built, ctx);
+    const own = new Map([...ctx.contentById].filter(([contentId]) => contentId === id));
+    const outcome = await uploadGated(root, built, gated, { ...ctx, cleanupContent: own }, io);
+    return { ...outcome, errors: [...outcome.errors, ...planErrors(outcome.plan, ctx.args)] };
+}
+
+/** BookBuilder's progress lines (stems, language codes and numbers only). */
+const BUILDER_PROGRESS = /^(?:built [a-z0-9-]+ (?:v\d+(?: \(rewrote the committed starter\))?|audio [A-Za-z-]+ v\d+ \(\d+ bytes\))|staged [a-z0-9-]+ listening track [A-Za-z-]+ v\d+)$/;
+/** The line that names a skipped book (the workflow greps it): the head is safe, the problems after it can quote the book. */
+const SKIPPED_BOOK_LINE = /^(::error::store book [a-z0-9-]+ is invalid and was skipped \(not built, not uploaded\): )(.*)$/;
+
+function hideProblem(problem) {
+    const safe = hideBookText(problem);
+    return safe === LINE_HIDDEN ? HIDDEN : safe;
+}
+
+/** Pure: BookBuilder output for the public log (Slice 675 part C4): hide-book-text.mjs, keeping the progress lines and the name of a skipped book. */
+export function hideBuilderText(text) {
+    return text.split('\n').map((raw) => {
+        const line = raw.replace(/\r$/, '');
+        if (BUILDER_PROGRESS.test(line)) return line;
+        const skipped = SKIPPED_BOOK_LINE.exec(line);
+        return skipped ? `${skipped[1]}${skipped[2].split('; ').map(hideProblem).join('; ')}` : hideBookText(line);
+    }).join('\n');
+}
+
+/** Runs one BookBuilder command of the already built project, with no secret in its environment. Its output is shown with the book sentences hidden; `build`'s errors are also kept in `errorsFile`. */
+export function bookBuilderRunner(errorsFile, { spawn = spawnSync, out = process.stdout, err = process.stderr } = {}) {
+    return (commandArgs) => {
+        const result = spawn('dotnet', ['run', '--no-build', '--project', BOOK_BUILDER, '--configuration', 'Release', '--', ...commandArgs],
+            { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: toolEnv(process.env), maxBuffer: 64 * 1024 * 1024 });
+        if (result.error) throw result.error;
+        const errors = hideBuilderText(result.stderr);
+        out.write(hideBuilderText(result.stdout));
+        err.write(errors);
+        if (commandArgs[0] === 'build') appendFileSync(errorsFile, errors);
+        return result.status ?? 1;
+    };
+}
+
+/** Pulls one book's files. `--overwrite`: a build of an earlier book may have rewritten a text file, which on the runner is simply put back to the pinned one. */
+function bookPuller(readKeys) {
+    return (stem, pairs) => {
+        const includes = includesFor(stem, pairs).flatMap((pattern) => ['--include', pattern]);
+        const result = spawnSync(process.execPath, [CONTENT_TOOL, 'pull', '--from-bucket', '--overwrite', '--dir', CONTENT_ROOT, ...includes],
+            { stdio: 'inherit', env: { ...toolEnv(process.env), ...readKeys } });
+        if (result.error) throw result.error;
+        if (result.status !== 0) throw new Error(`the content store pull of ${stem} failed (exit ${result.status})`);
+    };
+}
+
+function valueOf(args, flag) {
+    const at = args.indexOf(flag);
+    if (at === -1 || !args[at + 1]) throw new Error(`${flag} <value> is required with --by-book.`);
+    return args[at + 1];
+}
+
+/** Pure: whether no further book may start: `minutes` after `startedSeconds` (the job's start, epoch seconds). Throws on a value that is not a number, so a broken clock never means "no limit". */
+export function deadlineOf(startedSeconds, minutes, nowMs = Date.now) {
+    const end = (Number(startedSeconds) + Number(minutes) * 60) * 1000;
+    if (!(end > 0) || !(Number(startedSeconds) > 0)) throw new Error(`--started "${startedSeconds}" and --stop-after-minutes "${minutes}" must be numbers.`);
+    return () => nowMs() >= end;
+}
+
+/** Pure: the step outputs the workflow's later steps read. */
+export function byBookOutputs({ built, audioFailed, buildStatus, failed, left }) {
+    return ['ran=true', `built=${built}`, `audio_failed=${audioFailed.join(' ')}`, `build_status=${buildStatus}`, `failed=${failed.join(' ')}`, `left=${left.join(' ')}`].join('\n');
+}
+
+/** The paid books whose public files are cleaned every run although this run did not upload them. */
+async function cleanUnpublishedPaid(root, contentById, published, live, io) {
+    const rest = new Map([...contentById].filter(([id]) => !published.has(id)));
+    const paid = planPaidCleanup(root, [], { contentById: rest, live });
+    const { errors } = await deletePaidPublicFiles([...paid.targets.keys()], io.api, 'the next run retries it', (id) => paid.targets.get(id));
+    return errors;
+}
+
+/** `--by-book` (Slice 711 B): see the usage above. Delisting looks at every book; a book that was not built here is never written. */
+async function publishByBook(args, root) {
+    if (args.includes('--dry-run')) throw new Error('--dry-run is not supported with --by-book, so nothing was published or delisted.');
+    if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error('CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required, so no store book was published.');
+    const readKeys = takeReadKeys(process.env);
+    const outOfTime = deadlineOf(valueOf(args, '--started'), valueOf(args, '--stop-after-minutes'));
+    const behind = parseBehind(readFileSync(valueOf(args, '--behind'), 'utf8'));
+    const books = readContentBooks();
+    if (books.length === 0) throw new Error('No book was found in content/dino, so nothing was published or delisted.');
+    const bucketAudio = bucketAudioOf(args);
+    const live = withBucketListen(await fetchLive(args, process.env), books.map((book) => book.id), bucketAudio);
+    const contentById = readContentById();
+    const storeSafe = await storeSafeOf(args, process.env);
+    const ctx = { args, live, bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true) };
+    const io = bucketIo(root);
+    const deletions = args.includes('--delist') ? plannedDeletions([], live) : [];
+    checkDeletionLimit(deletions, live);
+    mkdirSync(root, { recursive: true });
+    const bookBuilder = bookBuilderRunner(valueOf(args, '--build-errors'));
+    const stageRoot = mkdtempSync(join(tmpdir(), 'audio-stage-'));
+    const published = new Set();
+    const steps = {
+        fetch: bookPuller(readKeys),
+        packs: (stem, pairs) => buildAudioPacks(stem, pairs, { bookBuilder, stageRoot, storeRoot: root }),
+        build: (stem) => bookBuilder(['build', stem, '--live', valueOf(args, '--bucket-state')]),
+        publish: async (book) => {
+            const outcome = await publishBuiltBook(String(book.id).toLowerCase(), root, ctx, io);
+            published.add(String(book.id).toLowerCase());
+            return outcome;
+        },
+        discard: (book) => rmSync(join(root, String(book.id).toLowerCase()), { recursive: true, force: true }),
+    };
+    const result = await runByBook(bookOrder(books, behind), behind, { publishOne: (book, pairs) => publishBook(book, pairs, steps), outOfTime });
+    await finishByBook(root, result, { contentById, published, live, deletions }, io);
+}
+
+/** After the last book: the other paid books' public files, the delistings, the summary and the outputs. */
+async function finishByBook(root, result, { contentById, published, live, deletions }, io) {
+    const errors = await cleanUnpublishedPaid(root, contentById, published, live, io);
+    const delist = await delistGone(deletions, io);
+    errors.push(...delist.errors);
+    errors.forEach((error) => console.log(`::error::${error.message}`));
+    if (errors.length > 0) result.failed.push('(public files or delisting)');
+    writeSummary(summaryText(result.plan, result.uploaded, result.refreshed, delist.delisted));
+    if (result.left.length > 0) writeSummary(`Out of time; not started in this run: ${result.left.join(', ')}. The daily run or a hand start continues.`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${byBookOutputs(result)}\n`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

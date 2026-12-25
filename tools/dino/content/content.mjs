@@ -41,6 +41,7 @@ import { runPublishText } from './publishtext.mjs';
 import { runShow } from './show.mjs';
 import { runPull } from './pull.mjs';
 import { runPush } from './push.mjs';
+import { assertNotShared, runShared } from './shared.mjs';
 import { gitOut, gitSucceeds, isSameFolder, normalizeFolderPath, repoNameOfUrl } from './repo.mjs';
 import { assertStorePackages, createR2Client } from './store.mjs';
 
@@ -57,13 +58,14 @@ const REPEATABLE = new Set(['from-ref', 'book', 'include']);
 export const COMMAND_OPTIONS = {
     import: { flags: ['dry-run', 'no-fetch'], values: ['from-ref', 'book', 'out', 'repo-dir'] },
     verify: { flags: ['deep'], values: ['dir', 'bucket'] },
-    pull: { flags: ['from-bucket', 'overwrite'], values: ['dir', 'include', 'book', 'commit', 'lock', 'bucket', 'repo-url'] },
+    pull: { flags: ['from-bucket', 'overwrite', 'own'], values: ['dir', 'include', 'book', 'commit', 'lock', 'bucket', 'repo-url'] },
     push: { flags: ['no-pr', 'dry-run'], values: ['dir', 'branch', 'title', 'lock', 'repo-url', 'slice'] },
     'publish-text': { flags: ['dry-run'], values: ['commit', 'dir', 'lock', 'repo-url'] },
     changed: { flags: ['books'], values: ['base', 'lock'] },
     show: { flags: [], values: ['base', 'path'] },
     bundle: { flags: ['dry-run'], values: ['commit', 'lock', 'repo-url'] },
     backup: { flags: ['dry-run'], values: ['lock', 'summary'] },
+    shared: { flags: ['prune'], values: [] },
 };
 
 export function parseArgs(argv) {
@@ -84,7 +86,7 @@ export function parseArgs(argv) {
  * `refuses` when every option in `when` is given and none in `without` is; the message names both options.
  */
 export const MODE_CONFLICTS = [
-    { command: 'pull', when: ['from-bucket'], refuses: ['repo-url', 'commit'] }, // the bucket route reads no repo and takes the commit from content.lock
+    { command: 'pull', when: ['from-bucket'], refuses: ['repo-url', 'commit', 'own'] }, // the bucket route reads no repo, takes the commit from content.lock and never links
     { command: 'pull', without: ['from-bucket'], refuses: ['bucket'] }, // the plain pull reads the source bucket and the private repo only
     { command: 'pull', when: ['commit'], without: ['from-bucket'], refuses: ['lock'] }, // the lock is read only for its commit
     { command: 'import', when: ['dry-run'], refuses: ['repo-dir'] },
@@ -264,7 +266,7 @@ export async function runVerify(options, deps = {}) {
 
 export const USAGE = `usage: content.mjs import --from-ref <ref> [--from-ref <ref2>] [--book <stem>]... (--dry-run [--out <folder>] | --repo-dir <clean clone of ${PRIVATE_REPO}>) [--no-fetch]
        content.mjs verify [--deep] [--bucket <name>] --dir <folder holding <book>/files.json>
-       content.mjs pull --dir <folder> [--include <glob>]... [--book <stem>]... [--commit <sha>] [--lock <file>] [--overwrite] [--repo-url <url>]
+       content.mjs pull --dir <folder> [--include <glob>]... [--book <stem>]... [--commit <sha>] [--lock <file>] [--own] [--overwrite] [--repo-url <url>]
        content.mjs pull --from-bucket [--bucket <name>] --dir <folder> [--include <glob>]... [--book <stem>]... [--lock <file>] [--overwrite]
        content.mjs push --dir <pulled folder> [--branch <name>] [--title <text>] [--lock <file>] [--slice <id>] [--no-pr] [--dry-run] [--repo-url <url>]
        content.mjs publish-text [--commit <sha>] [--dir <clone>] [--lock <file>] [--dry-run] [--repo-url <url>]
@@ -272,6 +274,7 @@ export const USAGE = `usage: content.mjs import --from-ref <ref> [--from-ref <re
        content.mjs show --base <ref> --path <book>/<file>
        content.mjs bundle [--commit <sha>] [--lock <file>] [--dry-run] [--repo-url <url>]
        content.mjs backup [--lock <file>] [--summary <file>] [--dry-run]
+       content.mjs shared [--prune]
 --bucket is dino-content-source (default) or dino-content-backup. Each command takes only the options on its own line above (--repo-url is a test hook for the private repo address); any other option, a repeated one, a --name=value form or a value that starts with - is refused before anything runs, and so is an option the chosen mode never reads (--out without --dry-run, --repo-dir with it, --repo-url or --commit with --from-bucket, --bucket without it, --lock with pull --commit or publish-text --dry-run --commit, and with push --dry-run: --lock --branch --title --no-pr --slice; backup --dry-run: --summary).
 bundle: mirror-clones the private repo, makes and verifies one git bundle of every ref and stores it in the source bucket under its
 fingerprint plus the entry bundle/<commit>.json (commit and text index default to content.lock). An entry already there is left alone
@@ -281,7 +284,11 @@ size, the counts differ, or the backup has no bundle for the commit in content.l
 the account id; the source is read with the read-only key. Never deletes. Every command that needs a bucket first checks that its packages are
 installed and says: npm ci --prefix tools/dino/content --ignore-scripts (changed and show check right after they read the base lock, so
 a base with no usable lock still exits 3 with no packages installed).
-pull: clones the private repo into an empty (or an already pulled, clean) folder at the commit in content.lock, then places every
+pull (Slice 727): content/dino of a worktree, when missing, empty or a link, becomes a link to the shared, read-only and always complete books
+of that commit (--include, --book and --overwrite change nothing there); a version no worktree links to is deleted. A worktree that changes books
+runs pull --own first: a full copy of its own, filled as described next, as is every other folder and a machine where no link can be made.
+shared: lists the shared versions, their size and the worktrees that use each; --prune deletes the unused ones first.
+pull --own: clones the private repo into an empty (or an already pulled, clean) folder at the commit in content.lock, then places every
 listed binary beside the text from the machine cache or the bucket; --include globs are <book>/<path> (all text always comes).
 It refuses a folder that holds tracked files of another repo (the content/dino of an old branch) and never deletes a file.
 An --include that matches only text files is fine (they always come); one that matches nothing at all is refused.
@@ -311,11 +318,19 @@ export function commandNeedsStore(options) {
     return ALWAYS_STORE.has(options.command) || (STORE_UNLESS_DRY.has(options.command) && !options.flags.has('dry-run'));
 }
 
+/** Slice 727: `push` and the plain `pull` check their folder themselves; the other commands that write book files into a folder are checked here. */
+export function assertWritesNoSharedBooks({ command, flags, values }) {
+    if (command === 'pull' && flags.has('from-bucket') && values.dir) assertNotShared(resolve(values.dir), 'pull --from-bucket');
+    if (command === 'import' && (values['repo-dir'] ?? values.out)) assertNotShared(resolve(values['repo-dir'] ?? values.out), 'import');
+}
+
 async function main(argv) {
     if (argv.length === 0 || ['--help', '-h', 'help'].includes(argv[0])) return console.log(USAGE);
     const options = parseArgs(argv);
+    assertWritesNoSharedBooks(options);
     if (commandNeedsStore(options)) assertStorePackages();
-    if (options.command === 'import') await runImport(options);
+    if (options.command === 'shared') await runShared(options);
+    else if (options.command === 'import') await runImport(options);
     else if (options.command === 'bundle') await runBundle(options);
     else if (options.command === 'backup') await runBackup(options, {}, undefined);
     else if (options.command === 'verify') await runVerify(options);

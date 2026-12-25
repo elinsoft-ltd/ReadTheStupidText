@@ -33,7 +33,7 @@ name: release-dino
 #
 # Flow: shared (release-shared.yml: version + ship-targets, shared + Dino tests, the draft release) -> build-dinoapp / build-dinoios /
 # build-dinowin (reusable workflows; they upload into the draft) -> release-publish-dino (only if every affected build succeeded; the
-# tag is created here, so a failed run leaves no tag) -> store-submit-dino / testflight-submit-dino / play-test-dino (Play internal + closed testing only, Slice 599).
+# tag is created here, so a failed run leaves no tag) -> [schema-packs-gate: every live sound pack is published for this ReaderSchema.Version, Slice 718] -> store-submit-dino / testflight-submit-dino / play-test-dino (Play internal + closed testing only, Slice 599).
 # The Dino store upload (Slice 158) lives in `dino-store.yml`, not here, so a story merge never queues behind this workflow's
 # concurrency group (Slice 239, "Changed after merge").
 
@@ -72,6 +72,7 @@ on:
       - '.github/scripts/check-ios-bundle.sh'
       - '.github/scripts/check-ios-icon.mjs'
       - '.github/scripts/check-ios-firebase-plist.mjs'
+      - '.github/scripts/retry.mjs'
       - 'tools/dino/icon/old-icon-hashes.txt'
       - 'tools/dino/icon/old-ipa-icon-digests.txt'
       - '.github/workflows/dinoreader-ios.yml'
@@ -198,7 +199,10 @@ jobs:
           exit 1
 
   # Publishes the Dino draft (creating the dino-v<x.y.z> tag at the merge commit) only when every platform this change
-  # touched built successfully; never marked "latest".
+  # touched built successfully; never marked "latest". One exception (Slice 733 part A, Decision 5): from run attempt 2 on, when the
+  # iPhone build is the job no Mac ever took (ios-no-runner.mjs), the release goes out without its .ipa; a build that ran and failed still stops it.
+  # The `dino-ios-v<x.y.z>` marker (ship-targets measures `dinoios` from it) goes on every published release that carries its own .ipa,
+  # and is seeded here, before a release goes out without one, when none exists yet.
   release-publish-dino:
     needs: [shared, build-dinowin, build-dinoapp, build-dinoios]
     if: >-
@@ -206,13 +210,34 @@ jobs:
       && needs.shared.outputs.proceed == 'true'
       && (needs.shared.outputs.dinowin != 'true' || needs.build-dinowin.result == 'success')
       && (needs.shared.outputs.dinoapp != 'true' || (needs.shared.outputs.android_signed != 'true' || needs.build-dinoapp.result == 'success'))
-      && (needs.shared.outputs.dinoios != 'true' || (needs.shared.outputs.ios_signed != 'true' || needs.build-dinoios.result == 'success'))
+      && (needs.shared.outputs.dinoios != 'true' || (needs.shared.outputs.ios_signed != 'true' || needs.build-dinoios.result == 'success' || (needs.build-dinoios.result == 'cancelled' && github.run_attempt >= 2)))
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read     # the jobs of this run attempt (ios-no-runner.mjs)
     outputs:
       released: ${{ steps.publish.outputs.released }}
+      ipa: ${{ steps.publish.outputs.ipa }}
     steps:
+      - name: Checkout (the no-runner script only)
+        if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            tools/dino/music
+
+      # Slice 733 A3: a cancelled run never gets here: the job's `if:` has !cancelled() and this step has no always(), so it is skipped after a cancel.
+      - name: The iPhone build got no Mac (a build that ran stops the release)
+        if: needs.build-dinoios.result == 'cancelled' && needs.shared.outputs.dinoios == 'true' && needs.shared.outputs.ios_signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: node .github/scripts/ios-no-runner.mjs
+
       - name: Publish dino-v${{ needs.shared.outputs.version }}
         id: publish
         env:
@@ -224,8 +249,38 @@ jobs:
           DINO_SIGNED: ${{ needs.shared.outputs.android_signed }}
           DINO_IOS: ${{ needs.shared.outputs.dinoios }}
           DINO_IOS_SIGNED: ${{ needs.shared.outputs.ios_signed }}
+          IOS_NO_RUNNER: ${{ needs.build-dinoios.result == 'cancelled' }}   # the step above already failed the job unless that is allowed
         run: |
           set -euo pipefail
+          # Slice 733 A4: a later run (a rerun of this run, an old run) never touches a release that is already published: no edit, no delete, no store or Play send.
+          if [ "$(gh release view "dino-v${VERSION}" --repo "$REPO" --json isDraft --jq .isDraft)" != "true" ]; then
+            echo "::warning::dino-v${VERSION} is already published; leaving it exactly as it is."
+            echo "released=false" >> "$GITHUB_OUTPUT"; echo "ipa=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Slice 733 A2: the iPhone marker tag goes on the release of version $1 (forward only, never moved; idempotent).
+          mark_ios() {
+            local v="$1" sha newest
+            sha=$(gh api "repos/${REPO}/git/ref/tags/dino-v${v}" --jq .object.sha)
+            newest=$(gh api --paginate "repos/${REPO}/git/matching-refs/tags/dino-ios-v" --jq '.[].ref' | sed 's#^refs/tags/dino-ios-v##' | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)
+            if [ -n "$newest" ] && [ "$(printf '%s\n%s\n' "$newest" "$v" | sort -V | tail -n 1)" = "$newest" ]; then echo "dino-ios-v${newest} is already at or past ${v}; not adding a marker."; return 0; fi
+            gh api "repos/${REPO}/git/refs" -f "ref=refs/tags/dino-ios-v${v}" -f "sha=${sha}" > /dev/null
+            echo "Marked dino-ios-v${v} at ${sha}"
+          }
+          # The first marker goes on the newest published release that has its own .ipa, before anything can go out without one.
+          seed_ios_marker() {
+            local existing releases v assets
+            existing=$(gh api "repos/${REPO}/git/matching-refs/tags/dino-ios-v" --jq '.[].ref')
+            if [ -n "$existing" ]; then return 0; fi
+            releases=$(gh release list --repo "$REPO" --limit 100 --exclude-drafts --json tagName --jq '.[].tagName' | { grep -E '^dino-v[0-9]+[.][0-9]+[.][0-9]+$' || true; } | sed 's/^dino-v//' | sort -Vr)
+            while IFS= read -r v; do
+              [ -n "$v" ] || continue
+              assets=$(gh release view "dino-v${v}" --repo "$REPO" --json assets --jq '.assets[].name')
+              if grep -qxF "DinoReader-${v}.ipa" <<< "$assets"; then mark_ios "$v"; return 0; fi
+            done <<< "$releases"
+            echo "::error::No published Dino release carries its own .ipa, so there is nothing to put the iPhone marker on; not publishing without the iPhone build."; return 1
+          }
+          ipa=true
           # A re-run of an old failed run must not publish its stale draft over a newer release: discard it instead.
           # Only dino-v<x.y.z> tags count (rtst-v and packs-<n> releases are never compared as Dino versions).
           newest=$(gh release list --repo "$REPO" --limit 100 --exclude-drafts --json tagName --jq '.[].tagName' |
@@ -253,20 +308,61 @@ jobs:
           fi
           if [ "$DINO_IOS" = "true" ] && [ "$DINO_IOS_SIGNED" = "true" ]; then
             if ! grep -qxF "DinoReader-${VERSION}.ipa" <<< "$names"; then
-              echo "::error::Expected the freshly built DinoReader-${VERSION}.ipa on the draft"; exit 1
+              if [ "$IOS_NO_RUNNER" != "true" ]; then
+                echo "::error::Expected the freshly built DinoReader-${VERSION}.ipa on the draft"; exit 1
+              fi
+              # Slice 733 Decision 5: no Mac came twice; Android and Windows go out, the iPhone version comes with a later release.
+              ipa=false
+              seed_ios_marker
+              gh release view "dino-v${VERSION}" --repo "$REPO" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+              printf '\nThe iPhone version of this release comes with a later release (no Mac was available to build it).\n' >> "$RUNNER_TEMP/notes.md"
+              gh release edit "dino-v${VERSION}" --repo "$REPO" --notes-file "$RUNNER_TEMP/notes.md"
             fi
           fi
           gh release edit "dino-v${VERSION}" --repo "$REPO" --draft=false --latest=false
-          echo "released=true" >> "$GITHUB_OUTPUT"
+          { echo "released=true"; echo "ipa=${ipa}"; } >> "$GITHUB_OUTPUT"
+          if [ "$DINO_IOS" = "true" ] && [ "$DINO_IOS_SIGNED" = "true" ] && [ "$ipa" = "true" ]; then
+            # A missed marker only keeps the iPhone due for longer, so it never fails a published release.
+            mark_ios "$VERSION" || echo "::warning::Could not mark dino-ios-v${VERSION}; the iPhone stays due until the next release carrying an .ipa."
+          fi
+
+  # Slice 718 item 1: a release that raises ReaderSchema.Version must not reach testers before the sound packs for that version are in the
+  # store (Dino 1.149.11 offered no book sound for about 6 hours). Reads the live story list the app reads and applies the app's own rule
+  # (check-schema-packs.mjs); every submit job needs it and tests its result, because they run under `!cancelled()`. After publishing the
+  # books (dino-store.yml), rerun the failed jobs of the same run.
+  schema-packs-gate:
+    needs: shared
+    if: >-
+      !cancelled()
+      && needs.shared.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (the released commit's schema file and the script)
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts/check-schema-packs.mjs
+            tools/dino/music/music-lib.mjs
+            src/Dino/DinoReader.Core/ReaderSchema.cs
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Every live sound pack is published for this reader
+        run: node .github/scripts/check-schema-packs.mjs
 
   # Dino Reader's Microsoft Store submission (Slice 67) - only when Dino Reader's MSIX were rebuilt AND
   # the Partner Center listing exists, i.e. the repository variable DINOREADER_STORE_APP_ID (its Store
   # id) is set. With the variable empty the job is skipped cleanly. Same store-submit.yml and the same
   # AZURE_AD_*/SELLER_ID secrets as Read The Stupid Text; only the package and product id differ.
   store-submit-dino:
-    needs: [shared, release-publish-dino]
+    needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
       !cancelled()
+      && needs.schema-packs-gate.result == 'success'
       && needs.release-publish-dino.outputs.released == 'true'
       && needs.shared.outputs.dinowin_store == 'true'
       && vars.DINOREADER_STORE_APP_ID != ''
@@ -325,9 +421,10 @@ jobs:
   # requires DINOREADER_PLAY_SERVICE_ACCOUNT_JSON). play-upload.mjs commits with ERROR_IF_IN_REVIEW and, when a submission is in
   # review, skips that track with a ::warning:: naming it (exit 0). The secret is set on the upload step only (Slice 521 review).
   play-test-dino:
-    needs: [shared, release-publish-dino]
+    needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
       !cancelled()
+      && needs.schema-packs-gate.result == 'success'
       && needs.release-publish-dino.outputs.released == 'true'
       && needs.shared.outputs.dinoapp == 'true'
       && needs.shared.outputs.android_signed == 'true'
@@ -356,13 +453,15 @@ jobs:
         run: node .github/scripts/play-upload.mjs uk.sirous.dinoreader "play/*.aab"
 
   # Slice 67: Dino Reader's own TestFlight upload (ASC app 6825053435, uk.sirous.dinoreader). Runs only when the
-  # release was published with its signed .ipa, which needs DINOREADER_IOS_PROVISIONING_PROFILE_BASE64: with that
+  # release was published with its signed .ipa (skipped, not failed, when it went out without one, Slice 733 A5), which needs DINOREADER_IOS_PROVISIONING_PROFILE_BASE64: with that
   # secret empty ios_signed is false, nothing is built signed and this job is skipped.
   testflight-submit-dino:
-    needs: [shared, release-publish-dino]
+    needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
       !cancelled()
+      && needs.schema-packs-gate.result == 'success'
       && needs.release-publish-dino.outputs.released == 'true'
+      && needs.release-publish-dino.outputs.ipa == 'true'
       && needs.shared.outputs.dinoios == 'true'
       && needs.shared.outputs.ios_signed == 'true'
     runs-on: macos-26

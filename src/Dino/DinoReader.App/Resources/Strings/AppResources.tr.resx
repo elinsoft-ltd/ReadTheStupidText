@@ -15,7 +15,7 @@
   <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>İnternet bekleniyor…</value></data>
   <data name="ShelfAudio_Preparing" xml:space="preserve"><value>Hazırlanıyor…</value></data>
   <data name="ShelfAudio_Failed" xml:space="preserve"><value>{0} sesinin bir kısmı henüz alınamadı. Dino daha sonra yeniden deneyecek.</value></data>
-  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>undefined</value></data>
+  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>Bu kitabın bu dilde henüz sesi yok.</value></data>
   <data name="Reading_NoSound" xml:space="preserve"><value>Bu bölümün sesi yok</value></data>
   <data name="Reading_GettingSound" xml:space="preserve"><value>Kitapların için {0} sesi indiriliyor</value></data>
   <data name="StoryLanguages_Retry" xml:space="preserve"><value>Yeniden dene</value></data>
@@ -91,35 +91,10 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Yedekleme başarısız oldu. Lütfen yeniden deneyin.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>Geri yüklemek için çok büyük</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} yedeğe eklenemedi.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Merhaba! Dino hangi dili kullansın?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Uygulamanın düğmeleri ve yazıları için. Daha sonra Ayarlar’dan değiştirebilirsiniz.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Devam</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>İlk kitaplarını seç</value></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>En az iki kitap seçin. İstediğiniz zaman Mağaza’dan daha fazlasını alabilirsiniz.</value></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>En az iki kitap seçin. Daha fazlası Mağaza’da.</value></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Başlamak için 2 kitap seç</value></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>1 kitap daha seç</value></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} seçildi · {1}</value></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} seçildi</value></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Kitapların indiriliyor…</value></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Kitap {0} / {1}</value></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>İlk kitaplarınızı seçmek için internete bağlanın</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Başlamadan önce Dino’nun iki kitaba ihtiyacı var. Wi-Fi veya mobil veriyi açıp yeniden deneyin.</value></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Kitapların yüklenmesi tamamlanmadı</value></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Liste hazır olmadan durdurdunuz. İlk kitaplarınızı seçmek için Yeniden dene’ye dokunun.</value></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Kitaplar yüklenemedi</value></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Sorun bizim tarafımızda, bağlantınızda değil. Biraz bekleyip yeniden deneyin.</value></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Adım {0} / {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Dil</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Kitaplar</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Dinle</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Aileniz hangi dillerde okuyor?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} her zaman açık. Çocuğunuzun duyduğu diğer dilleri ekleyin.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} her zaman açık.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Neden birden fazla dil?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Birçok çocuk evde bir dil, okulda veya büyükanne ve büyükbabasıyla başka bir dil duyar. Her kitap seçtiğiniz her dilde okunur ve çocuğunuz her sayfada dil değiştirebilir. En fazla üç dil seçin.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Uygulama dili · her zaman açık</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Bu kitapları al</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Dilinizi seçin</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Adım {0} / {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Hikâye dilleri</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} her zaman açık. İki dilliyseniz ve hikâyeleri farklı dillerde okumak istiyorsanız en fazla 2 dil daha seçin.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Dino’nun okuyuşunu dinle</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Her karakterin kendi sesi var ve Dino duygu katarak okuyor.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Bu adımı atla</value></data>
@@ -248,7 +223,7 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Henüz yok</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Yeniden denemek için dokunun</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:İngilizce,fa:Farsça,fr:Fransızca,es:İspanyolca,pt:Portekizce,zh:Çince,ar:Arapça,ru:Rusça,ja:Japonca,da:Danca,fi:Fince,sv:İsveççe,nb:Norveççe,nl:Felemenkçe,de:Almanca,it:İtalyanca,pl:Lehçe,uk:Ukraynaca,ro:Romence,tr:Türkçe</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:İngilizce,fa:Farsça,fr:Fransızca,es:İspanyolca,pt:Portekizce,zh:Çince,ar:Arapça,ru:Rusça,ja:Japonca,da:Danca,fi:Fince,sv:İsveççe,nb:Norveççe,nl:Felemenkçe,de:Almanca,it:İtalyanca,pl:Lehçe,uk:Ukraynaca,ko:Korece,ro:Romence,tr:Türkçe,hi:Hintçe</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: sözler alınamadı.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Kayda başla</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Uzun sayfalar bölümlere ayrılır, böylece sözler hep ekrana sığar.</value></data>
@@ -308,10 +283,8 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Yavaş okuma küçükler için daha kolay</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · yavaş</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <data name="Wizard_Next" xml:space="preserve"><value>İleri</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Çevriliyor…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>İnternet bekleniyor</value></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Kaydediliyor…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Kitap indiriliyor…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Kitaplar yedekleniyor…</value></data>
@@ -347,7 +320,7 @@
   <data name="Reading_ReadIn" xml:space="preserve"><value>Okuma dili: {0}</value></data>
   <data name="Reading_SoundFailed" xml:space="preserve"><value>{0} sesi alınamadı. Dino birazdan yeniden deneyecek.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>İnternet yok. Yazılar yine görünür, ses çevrimiçi olunca gelir.</value></data>
-  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ro:RO,tr:TR</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
   <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Kitaplarınız güncelleniyor…</value></data>
   <data name="BackCover_StoryBy" xml:space="preserve"><value>Yazan: {0}</value></data>
   <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>Özgün hikâye: {0}</value></data>

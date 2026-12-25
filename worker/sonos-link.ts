@@ -39,7 +39,7 @@ const D1_ERROR_LOG = "sonos link d1";
 const notLinkedDetail = (info: string, code: number): string => `<ExceptionInfo>${info}</ExceptionInfo><SonosError>${code}</SonosError>`;
 
 /** The fifteen story languages a home can choose (the apps' languages, the same codes as the catalogue's). */
-export const STORY_LANGUAGES: readonly string[] = ["en", "ar", "da", "de", "es", "fa", "fi", "fr", "it", "ja", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"];
+export const STORY_LANGUAGES: readonly string[] = ["en", "ar", "da", "de", "es", "fa", "fi", "fr", "hi", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"];
 
 /** Slice 438: what handleSonos needs to know about links. `db` is the STATS binding; a missing one means no link can be checked and every call faults. */
 export interface SonosLinks {
@@ -867,6 +867,8 @@ const WORDS: Readonly<Record<string, StoryLanguageWords>> = {
   ro: { row: "Limba poveștilor: {name}", tap: "Atinge pentru a schimba · salvată pentru casa ta", current: "actuală" },
   ru: { row: "Язык историй: {name}", tap: "Нажмите, чтобы изменить · сохранено для вашего дома", current: "текущий" },
   uk: { row: "Мова історій: {name}", tap: "Торкніться, щоб змінити · збережено для вашого дому", current: "поточна" },
+  ko: { row: "이야기 언어: {name}", tap: "눌러서 바꾸기 · 우리 집에 저장됨", current: "현재" },
+  hi: { row: "कहानियों की भाषा: {name}", tap: "बदलने के लिए दबाएँ · आपके घर के लिए सहेजी गई", current: "अभी यही" },
   sv: { row: "Berättelsernas språk: {name}", tap: "Tryck för att ändra · sparat för ditt hem", current: "nuvarande" },
   tr: { row: "Masal dili: {name}", tap: "Değiştirmek için dokunun · eviniz için kaydedilir", current: "seçili" },
   zh: { row: "故事语言：{name}", tap: "点按更改 · 已为你的家保存", current: "当前" },

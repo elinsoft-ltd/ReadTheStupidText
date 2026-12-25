@@ -1,10 +1,11 @@
 // Slice 641: the guard that makes a reading change raise ReaderSchema.Version. No network; the repository cases use a throwaway repo.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { CONSTANT_FILE, READER_SET, VERSIONS_FILE, check, hasOkLine, problems, versionIn } from './check-reader-schema.mjs';
 
 const READER = 'src/Dino/DinoReader.Core/SpeakerFirst.cs';
@@ -44,10 +45,43 @@ test('the line excuses only its own commit, and nothing uncommitted', () => {
 
 test('the split, clip-key and speaker files behind the listed ones are guarded too', () => {
   const names = ['SegmentTextLocator', 'RecordSplit', 'RecordSplitBook', 'RecordSplitWalk', 'NameExtractor', 'StoryNames', 'AttributionRun',
-    'CharacterAliases', 'GenderGuesser', 'NarrationSubjects', 'ScriptLanguageGuesser', 'SegmentKind', 'StoryClipKey', 'StoryPackage'];
+    'CharacterAliases', 'GenderGuesser', 'NarrationSubjects', 'SegmentKind', 'StoryClipKey', 'StoryPackage'];
   for (const name of names) {
     assert.equal(problems(change({ changed: [`src/Dino/DinoReader.Core/${name}.cs`] })).length, 1, name);
   }
+});
+
+// The *Names.cs and *Rules.cs files that are not about reading a story, each with why.
+const NOT_READING = {
+  AutoPlayRules: 'whether the read starts by itself',
+  LanguageNames: 'what a language is called on screen',
+  ReadingLayoutRules: 'how the reading screen is laid out',
+  RecordIntroRules: 'the introduction of the recording screen',
+  RecordStepRules: 'the steps of the recording screen',
+  ScrollAnchorRules: 'where the shelf scrolls to',
+  ShelfLockRules: 'which shelf books show a lock',
+  ShelfOrderLayoutRules: 'how the reordering grid is laid out',
+  ShelfTitleRules: 'how the shelf title is laid out',
+  StoreListingRules: 'when a failed store listing is tried again and reported',
+  StoreRestoreRules: 'the restore-purchases screen',
+  UiBoldRules: 'which font the screens use for bold',
+  'MusicDownloads/MusicRowRules': 'the music rows of the downloads screen',
+  'Playlists/LockScreenCardRules': 'what the lock screen card shows',
+  'Playlists/MusicPreviewRules': 'the music preview button',
+  'Playlists/PlaylistMusicRules': 'the music of a playlist',
+  'Playlists/PlaylistRules': 'which books a playlist holds and their order',
+  'Playlists/PlaylistScreenRules': 'the playlist screen',
+};
+
+test('every *Names.cs and *Rules.cs file of the core is in the reader set, or exempt with a reason', () => {
+  const core = fileURLToPath(new URL('../../src/Dino/DinoReader.Core/', import.meta.url));
+  const files = readdirSync(core, { recursive: true }).map((file) => file.replaceAll('\\', '/')).filter((file) => /(Names|Rules)\.cs$/.test(file) && !/^(bin|obj)\//.test(file));
+  const listed = (file) => READER_SET.includes(`src/Dino/DinoReader.Core/${file}`);
+  const exempt = (file) => Object.hasOwn(NOT_READING, file.slice(0, -'.cs'.length));
+  assert.ok(files.includes('KoreanNames.cs') && files.includes('KoreanRules.cs'), 'the folder was read');
+  assert.deepEqual(files.filter((file) => !listed(file) && !exempt(file)), [], 'add these to READER_SET, or to NOT_READING with a reason');
+  assert.deepEqual(files.filter((file) => listed(file) && exempt(file)), [], 'both listed and exempt');
+  assert.deepEqual(Object.keys(NOT_READING).filter((name) => !files.includes(`${name}.cs`)), [], 'exempt files that are gone');
 });
 
 test('files outside the reader set need nothing', () => {

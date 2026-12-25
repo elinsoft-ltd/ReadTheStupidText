@@ -5,7 +5,7 @@ namespace DinoReader.Tests;
 
 /// <summary>
 /// Slice 546 item 1: every clip file under <c>content/dino/&lt;book&gt;/audio/&lt;lang&gt;/</c> is named by an entry of that folder's manifest. The premade-audio tool drops a manifest entry when a line is
-/// re-worded (<c>drop_stale</c>) and now deletes the old clip file with it; orphans left by earlier runs remain until their book is cleaned. A manifest that is still a Git LFS pointer (a checkout without the audio) cannot be read: that folder is skipped.
+/// re-worded (<c>drop_stale</c>) and deletes the old clip file with it. A manifest that is still a Git LFS pointer (a checkout without the audio) cannot be read: that folder is skipped.
 /// </summary>
 public sealed class AudioClipManifestTests
 {
@@ -13,14 +13,6 @@ public sealed class AudioClipManifestTests
     private const string ListenPrefix = "listen-";
     private const string LfsPointerStart = "version https://git-lfs";
     private static string LfsHint => DinoReader.BookBuilder.ContentHints.PullManifests;
-
-    /// <summary>
-    /// Books that still hold orphan clips (found by Slice 546). Cause: <c>drop_stale</c> in <c>tools/dino/premade-audio/clip_manifest.py</c> used to leave the old clip file behind (fixed by Slice 546 part 2). Deleting an orphan is safe only
-    /// while the book's listen track needs no rebuild (<c>build-listen-all &lt;book&gt;</c>). Clean a book, then remove it here: the list may only shrink.
-    /// </summary>
-    private static readonly string[] BooksStillWithOrphans =
-    [
-    ];
 
     private static string ContentFolder => DinoReader.BookBuilder.Books.RequireContentRoot(); // Slice 675 part D: one line naming the pull command when the folder is missing
 
@@ -68,29 +60,11 @@ public sealed class AudioClipManifestTests
     }
 
     [Fact]
-    public void EveryClipFile_HasAManifestEntry_ExceptInTheBooksStillToClean()
+    public void EveryClipFile_HasAManifestEntry()
     {
-        List<string> report = OrphanReport(BooksIn().Where(b => !BooksStillWithOrphans.Contains(b)));
+        List<string> report = OrphanReport(BooksIn());
 
         Assert.True(report.Count == 0, "Orphan clips (delete them; the manifest names every clip a pack holds):\n" + string.Join('\n', report));
-    }
-
-    [Fact]
-    public void ABookInTheStillToCleanList_StillHasAnOrphan_SoTheListOnlyShrinks()
-    {
-        var unverifiable = new List<string>();
-        foreach (string book in BooksStillWithOrphans)
-        {
-            if (ClipFolders(book).Any(f => ManifestClips(f) is null))
-            {
-                unverifiable.Add(book);
-                continue;
-            }
-
-            Assert.True(OrphanReport([book]).Count > 0, $"{book} has no orphan clip any more: remove it from BooksStillWithOrphans.");
-        }
-
-        Assert.SkipWhen(unverifiable.Count > 0, $"Not verified (a manifest is a pointer here: {LfsHint}): {string.Join(", ", unverifiable)}");
     }
 
     [Fact]

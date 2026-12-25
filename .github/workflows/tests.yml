@@ -29,17 +29,12 @@ on:
       - 'src/Shared/SherpaOnnxVersion.props'
       - 'GitVersion.yml'
       - '.gitattributes'
-      - '.github/workflows/release-shared.yml'
-      - '.github/workflows/release-dino.yml'
       - '.github/workflows/tests.yml'
-      - '.github/scripts/find-release.sh'
-      - '.github/scripts/ship-targets.mjs'
       - '.github/scripts/check-sherpa-pins.mjs'
       - '.github/workflows/packs.yml'
       - 'tools/dino/sound-words-test/requirements.txt'
       - 'content.lock' # Slice 697: a new book pin starts the `dino-content` job (orphan clips)
       - 'src/Shared/Sirous.Reading.Infrastructure/**'
-      - '.github/workflows/store-submit.yml'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/**'
       - '!src/Shared/Sirous.Reading.Mobile.Shared/Platforms/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/**'
@@ -47,24 +42,12 @@ on:
       - 'src/Shared/AndroidSherpaPackaging.props'
       - 'src/Shared/AndroidRelease.props'
       - 'src/Shared/AndroidProguard.cfg'
-      - '.github/scripts/stage-android-package.sh'
-      - '.github/scripts/check-android-natives.sh'
-      - '.github/scripts/ios-signing.sh'
-      - '.github/scripts/testflight-upload.sh'
       # Slice 368: the Dino groups (dinoapp, dinoios, dinowin) also select the shared suite (its repo-wide guards scan all of src/),
       # so a Dino-only pull request must start this workflow too.
       - 'GitVersion.dino.yml'
       - 'src/Dino/DinoReader.App/**'
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**'
-      - '.github/scripts/check-ios-bundle.sh'
-      - '.github/scripts/check-ios-icon.mjs'
-      - '.github/scripts/check-ios-firebase-plist.mjs'
-      - 'tools/dino/icon/old-icon-hashes.txt'
-      - 'tools/dino/icon/old-ipa-icon-digests.txt'
-      - '.github/workflows/dinoreader-android.yml'
-      - '.github/workflows/dinoreader-ios.yml'
-      - '.github/workflows/dinoreader-windows.yml'
       - '!**/*.md'
   workflow_dispatch:
   workflow_call:
@@ -101,22 +84,40 @@ jobs:
         with:
           fetch-depth: 0 # test-map.mjs runs `git merge-base HEAD origin/main`, which needs the full history
 
-      # Slice 699 part C: the list .claude/test-map.json decides (the same program the PC runs); ship-targets.mjs only names the job of each picked group. A file the list does
-      # not know picks every group (fail closed). A step that fails leaves `select` red, and the jobs below then run anyway.
+      # Slice 699 part C: the list .claude/test-map.json decides (the same program the PC runs); ship-targets.mjs only names the job of each picked group. A file the list does not
+      # know picks every group (fail closed). A step that fails leaves `select` red, and the jobs below then run anyway.
+      # Slice 734 part C: each job asks the list about the files changed since THAT job last passed on this pull request (changed-since-pass.mjs), so one job's pass never skips another:
+      # `shared` (with its narrow groups), `shared-windows` and `dino-content` each get their own pick. `*` (no earlier pass, a failed newest run, a force-push, any doubt, or the list, this
+      # workflow or the picker changed since) asks about the whole pull request as before. Each job's outputs are taken from its own pick only.
       - name: Pick the suites
         id: pick
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         # A file, not a pipe: test-map.mjs ends with process.exit, which can cut a long piped stdout.
         run: |
-          node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick.json"
-          node .github/scripts/ship-targets.mjs --pick-outputs < "$RUNNER_TEMP/pick.json"
+          pick_for() { # $1 = the job as GitHub names it, $2 = the output keys of that job (an extended regex)
+            node .github/scripts/changed-since-pass.mjs .github/workflows/tests.yml "$1" --guard-lists > "$RUNNER_TEMP/since-$1.txt"
+            if [ "$(head -n 1 "$RUNNER_TEMP/since-$1.txt")" = '*' ]; then
+              node .github/scripts/test-map.mjs pick --base origin/main --json > "$RUNNER_TEMP/pick-$1.json"
+            else
+              node .github/scripts/test-map.mjs pick --base origin/main --json --files-from "$RUNNER_TEMP/since-$1.txt" > "$RUNNER_TEMP/pick-$1.json"
+            fi
+            GITHUB_OUTPUT="$RUNNER_TEMP/out-$1.txt" node .github/scripts/ship-targets.mjs --pick-outputs < "$RUNNER_TEMP/pick-$1.json" > /dev/null
+            grep -E "^($2)=" "$RUNNER_TEMP/out-$1.txt" >> "$GITHUB_OUTPUT"
+          }
+          pick_for shared 'shared|shared_groups'
+          pick_for shared-windows 'sharedwindows'
+          pick_for dino-content 'dinocontent'
 
       # Slice 641: a change to how a book is read must raise ReaderSchema.Version (.claude/skills/reader-schema-bump/SKILL.md).
       - name: Check the reader schema version
         run: node .github/scripts/check-reader-schema.mjs --base origin/main
 
-  # Slice 697: a pull request that changes content.lock (a book pin) runs only the Dino tests that read the pulled books, so an orphan clip fails the PR that
-  # makes it (it used to surface on an unrelated PR, 111 clips on 2026-12-21). No build of the apps and no full suite: the books' manifests come from the
+  # Slice 697: a pull request that changes content.lock (a book pin) runs only the Dino tests that read the pulled books, so an orphan clip or a forbidden Farsi word fails the PR that
+  # makes it (an orphan clip used to surface on an unrelated PR, 111 clips on 2026-12-21). No build of the apps and no full suite: the books' manifests come from the
   # content store (pointer stubs for the clips), then a filtered `dotnet test`. Pull requests only; a release run needs none of it.
   dino-content:
     needs: select
@@ -140,13 +141,13 @@ jobs:
           r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
 
-      # The tests that read content/dino and need no other pack: the clip folders against their manifests.
+      # The tests that read content/dino and need no other pack: the clip folders against their manifests, and the forbidden Farsi words in every book's translation.
       - name: Run the Dino tests that read the pulled books
         env:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
-        run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release --filter-class "DinoReader.Tests.AudioClipManifestTests"
+        run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release --filter-class "DinoReader.Tests.AudioClipManifestTests" --filter-class "DinoReader.Tests.FarsiGlossaryTests"
 
   # The shared engine's tests (Domain, Application, Documents, Infrastructure's engines, Mobile.Shared's pure logic):
   # both products ship this code, so release-shared.yml gates the RTST and the Dino Reader builds on it.
@@ -192,15 +193,6 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
-
-      # Slice 507: moved here from the `rtst` job; Dino's phone runs use these scripts too. (They are PowerShell, so they stay on Windows.)
-      - name: Phone script self-tests
-        timeout-minutes: 5
-        shell: pwsh
-        run: |
-          ./tools/phone/test-quoting.ps1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./tools/phone/test-timing.ps1
 
       - name: Run Windows-only shared unit tests
         run: dotnet test tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj --configuration Release

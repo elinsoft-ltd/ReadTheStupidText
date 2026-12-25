@@ -22,14 +22,14 @@ public static class AnimalGuess
     private const int MinGroup = 2;
     private const string PluralEndGroup = "end";
 
-    private static readonly Regex SentenceEnd = new(@"(?<=[.!?…。！？؟])\s*|\n+", RegexOptions.Compiled);
+    private static readonly Regex SentenceEnd = new(@"(?<=[.!?…。！？؟।॥])\s*|\n+", RegexOptions.Compiled);
     // What people say ("We must sell the cow, Jack,") is not the narrator describing them; the guess reads the narration only.
     private static readonly Regex Spoken = new("\"[^\"]*\"|“[^”]*”|«[^»]*»|「[^」]*」|„[^“”]*[“”]", RegexOptions.Compiled);
     private static readonly Regex Letters = new(@"[\p{L}\p{M}\p{N}]+", RegexOptions.Compiled);
 
     // The compiled patterns are built once per language and per name, not on every call (a long book is guessed over on each render).
     private static readonly ConcurrentDictionary<string, IReadOnlyList<AnimalPattern>> AnimalPatterns = new();
-    private static readonly ConcurrentDictionary<(string Name, bool Unspaced), Regex> NamePatterns = new();
+    private static readonly ConcurrentDictionary<(string Name, bool Unspaced, bool Attached), Regex> NamePatterns = new();
 
     // PluralOnly: the word can only be a plural ("pigs", "wolves"), so it cannot describe one name; "sheep" is plural and singular alike.
     private sealed record Mention(int Start, int End, bool Plural, bool PluralOnly = false);
@@ -50,7 +50,8 @@ public static class AnimalGuess
 
         bool unspaced = LanguageRules.For(language).Script == ScriptStyle.Unspaced;
         var reading = new Reading(unspaced, PatternsFor(language, unspaced), AnimalGuessWords.Links(language), AnimalGuessWords.Cues(language), AnimalGuessWords.Conjunctions(language), AnimalGuessWords.Prepositions(language));
-        var names = characters.Select(c => (Character: c, Pattern: NamePattern(c.Name.Trim(), unspaced))).ToList();
+        bool attached = HasAttachedSuffixes(language);
+        var names = characters.Select(c => (Character: c, Pattern: NamePattern(c.Name.Trim(), unspaced, attached))).ToList();
         string previous = string.Empty;
         foreach (string sentence in SentenceEnd.Split(WithoutSpeech(text)).Where(s => s.Length > 0))
         {
@@ -62,14 +63,14 @@ public static class AnimalGuess
     }
 
     // Names are arbitrary text, so their patterns are kept only while few (the cache is emptied rather than grown for the life of the process).
-    private static Regex NamePattern(string name, bool unspaced)
+    private static Regex NamePattern(string name, bool unspaced, bool attached)
     {
         if (NamePatterns.Count > MaxNamePatterns)
         {
             NamePatterns.Clear();
         }
 
-        return NamePatterns.GetOrAdd((name, unspaced), k => WholeWord(k.Name, k.Unspaced, string.Empty));
+        return NamePatterns.GetOrAdd((name, unspaced, attached), k => WholeWord(k.Name, k.Unspaced, string.Empty, k.Attached));
     }
 
     private static string WithoutSpeech(string text)
@@ -300,7 +301,7 @@ public static class AnimalGuess
     // A stop, a quote or a colon between two words: they are not one description.
     private static bool HasStop(string text)
     {
-        return text.Any(c => c is ';' or ':' or '.' or '!' or '?' or '"' or '“' or '”' or '«' or '»');
+        return text.Any(c => c is ';' or ':' or '.' or '!' or '?' or '।' or '॥' or '"' or '“' or '”' or '«' or '»');
     }
 
     private static List<(AnimalKind Kind, Mention Mention)> AnimalMentions(string sentence, IReadOnlyList<AnimalPattern> animals)
@@ -335,20 +336,25 @@ public static class AnimalGuess
     {
         string endings = string.Join('|', AnimalGuessWords.PluralEndings(language));
         var irregular = AnimalGuessWords.IrregularPlurals(language);
-        bool endingsOnlyPlural = AnimalGuessWords.EndingsAreOnlyPlural(language);
+        bool attached = HasAttachedSuffixes(language);
+        // The only Korean ending read as a plural is 들, which is never anything else.
+        bool endingsOnlyPlural = attached || AnimalGuessWords.EndingsAreOnlyPlural(language);
         var patterns = new List<AnimalPattern>();
         foreach (var entry in AnimalSoundWords.For(language).Entries)
         {
-            patterns.AddRange(entry.Names.Select(n => new AnimalPattern(entry.Kind, WholeWord(n, unspaced, endings), irregular.ContainsKey(n.Trim()), EndingOnlyPlural: endingsOnlyPlural)));
+            patterns.AddRange(entry.Names.Select(n => new AnimalPattern(entry.Kind, WholeWord(n, unspaced, endings, attached), irregular.ContainsKey(n.Trim()), EndingOnlyPlural: endingsOnlyPlural)));
             patterns.AddRange(irregular.Where(i => i.Value == entry.Kind && !entry.Names.Contains(i.Key, StringComparer.OrdinalIgnoreCase))
-                .Select(i => new AnimalPattern(entry.Kind, WholeWord(i.Key, unspaced, string.Empty), AlwaysPlural: true, FormOnlyPlural: true)));
+                .Select(i => new AnimalPattern(entry.Kind, WholeWord(i.Key, unspaced, string.Empty, attached), AlwaysPlural: true, FormOnlyPlural: true)));
         }
 
         return patterns;
     }
 
-    // A spaced language matches whole words (an animal word may carry a plural ending); a language without spaces matches the text as it stands.
-    private static Regex WholeWord(string word, bool unspaced, string endings)
+    // Korean sticks particles and copulas to a word (토끼가, 토끼였어요).
+    private static bool HasAttachedSuffixes(string? language) => LanguageRules.For(language).NameSuffix.Length > 0;
+
+    // A spaced language matches whole words (an animal word may carry a plural ending, Korean also its particles); a language without spaces matches the text as it stands.
+    private static Regex WholeWord(string word, bool unspaced, string endings, bool attached)
     {
         string escaped = Regex.Escape(word.Trim());
         if (unspaced)
@@ -357,6 +363,7 @@ public static class AnimalGuess
         }
 
         string ending = endings.Length > 0 ? "(?<" + PluralEndGroup + ">" + endings + ")?" : string.Empty;
-        return new Regex(@"(?<![\p{L}\p{M}\p{N}])" + escaped + ending + @"(?![\p{L}\p{M}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        string after = attached ? KoreanNames.AttachedEdge(PluralEndGroup) : ending + @"(?![\p{L}\p{M}\p{N}])";
+        return new Regex(@"(?<![\p{L}\p{M}\p{N}])" + escaped + after, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 }

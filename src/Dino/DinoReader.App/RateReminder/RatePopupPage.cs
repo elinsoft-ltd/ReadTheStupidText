@@ -48,7 +48,7 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 		SafeAreaEdges = SafeAreaEdges.None;
 		FlowDirection = UiFlow.Screen;
 		var scrim = new Grid { BackgroundColor = Token(DinoTokens.SheetScrim, DinoTokens.NightScrim), Padding = _desktop ? 24 : PhoneMargin };
-		Taps.AddTap(scrim, () => PressAsync(RateChoice.NotNow)); // no-tap-count: the reminder has no usage event (closed list); a tap outside is Not now
+		Taps.AddTap(scrim, () => PressAsync(RateChoice.NotNow), UiControls.NotNow); // Slice 724 part B: a tap outside is Not now
 		scrim.Add(Card(storeName));
 		Content = scrim;
 	}
@@ -58,8 +58,18 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 	/// <summary>Cancelled when the card leaves while the Windows hold is on (Not now, Back, a lock, removal): the wait for the Store's dialog stops then, and nothing it answers later may open a page. Never cancelled by a normal Rate close.</summary>
 	public CancellationToken Gone => _goneToken;
 
+	/// <summary>Slice 724 part B: the control a choice is counted as; a button is never <see cref="RateChoice.Dismissed"/> (the grown-up lock), which falls back to Not now.</summary>
+	internal static string ControlOf(RateChoice choice) => choice switch
+	{
+		RateChoice.Rate => UiControls.Rate,
+		RateChoice.NotNow => UiControls.NotNow,
+		RateChoice.Never => UiControls.Never,
+		_ => UiControls.NotNow, // Dismissed is never a button; it is only the host's lock, so it is never counted
+	};
+
 	protected override bool OnBackButtonPressed()
 	{
+		UiUsage.Tap(UiControls.NotNow); // Android Back is Not now
 		_ = PressAsync(RateChoice.NotNow);
 		return true;
 	}
@@ -80,6 +90,7 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 			return false;
 		}
 
+		UiUsage.Tap(UiControls.NotNow); // Esc is Not now
 		_ = PressAsync(RateChoice.NotNow);
 		return true;
 	}
@@ -234,7 +245,7 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 			Content = content,
 		};
 		SemanticProperties.SetDescription(button, description);
-		Taps.AddTap(button, () => PressAsync(choice)); // no-tap-count: the reminder has no usage event (closed list); the choice is kept in the schedule only
+		Taps.AddTap(button, () => PressAsync(choice), ControlOf(choice)); // Slice 724 part B: counted as the choice's control (a UiControls.* name), before it runs
 		return button;
 	}
 

@@ -40,7 +40,7 @@ internal static partial class LineClass
     internal const int MaxHeadingLength = 60;
     // A gap below this share of a line's height is box jitter, not a heading gap.
     internal const double MinHeadingGapHeightRatio = 0.5;
-    private const string TerminalPunctuation = ".!?…:;,。！？";
+    private const string TerminalPunctuation = ".!?…:;,।॥。！？";
     private const string TrailingClosers = "\"'”’)]»";
     private const string SymbolBullets = "•·▪○*☐☑";
     private const string HyphenChars = "-‐";

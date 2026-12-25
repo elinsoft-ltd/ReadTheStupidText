@@ -7,6 +7,7 @@
       "pl": "Książki z obrazkami, czytane na głos",
       "ro": "Cărți cu imagini, citite cu voce tare",
       "uk": "Книжки з картинками, які читають уголос",
+      "ko": "소리 내어 읽어 주는 그림책",
       "tr": "Sesli okunan resimli kitaplar",
       "es": "Libros ilustrados, leídos en voz alta",
       "fr": "Livres illustrés lus à voix haute",
@@ -20,7 +21,8 @@
       "ja": "声に出して読む絵本",
       "zh": "有声绘本，睡前故事",
       "ar": "كتب مصورة تُقرأ بصوت عالٍ",
-      "fa": "کتاب‌های تصویری با صدای بلند"
+      "fa": "کتاب‌های تصویری با صدای بلند",
+      "hi": "पढ़कर सुनाई जाने वाली चित्र-कथाएँ"
     },
     "2-voices": {
       "en": "A different voice for every character",
@@ -29,6 +31,7 @@
       "pl": "Inny głos dla każdej postaci",
       "ro": "O voce diferită pentru fiecare personaj",
       "uk": "Свій голос для кожного героя",
+      "ko": "등장인물마다 다른 목소리",
       "tr": "Her karakter için ayrı bir ses",
       "es": "Una voz distinta para cada personaje",
       "fr": "Une voix différente pour chaque personnage",
@@ -42,7 +45,8 @@
       "ja": "キャラクターごとに違う声",
       "zh": "每个角色都有自己的声音",
       "ar": "صوت مختلف لكل شخصية",
-      "fa": "برای هر شخصیت یک صدای جدا"
+      "fa": "برای هر شخصیت یک صدای جدا",
+      "hi": "हर किरदार की अलग आवाज़"
     },
     "3-record": {
       "en": "Record your voice. Be the wolf.",
@@ -51,6 +55,7 @@
       "pl": "Nagraj swój głos. Bądź wilkiem.",
       "ro": "Înregistrează-ți vocea. Fii lupul.",
       "uk": "Запишіть свій голос. Станьте вовком.",
+      "ko": "내 목소리를 녹음해 늑대가 돼 보세요",
       "tr": "Sesini kaydet. Kurt sen ol.",
       "es": "Graba tu voz. Sé el lobo.",
       "fr": "Enregistrez votre voix. Soyez le loup.",
@@ -64,29 +69,32 @@
       "ja": "あなたの声を録音。オオカミになろう",
       "zh": "录下你的声音，扮演大灰狼",
       "ar": "سجّل صوتك وكن الذئب",
-      "fa": "صدای خودتان را ضبط کنید. گرگ باشید"
+      "fa": "صدای خودتان را ضبط کنید. گرگ باشید",
+      "hi": "अपनी आवाज़ रिकॉर्ड करें। भेड़िया बनें।"
     },
     "4-language": {
-      "en": "Stories in 15 languages",
-      "de": "Geschichten in 15 Sprachen",
-      "it": "Storie in 15 lingue",
-      "pl": "Bajki w 15 językach",
-      "ro": "Povești în 15 limbi",
-      "uk": "Історії 15 мовами",
-      "tr": "15 dilde masallar",
-      "es": "Cuentos en 15 idiomas",
-      "fr": "Histoires en 15 langues",
-      "pt": "Histórias em 15 idiomas",
-      "nl": "Verhalen in 15 talen",
-      "da": "Historier på 15 sprog",
-      "sv": "Sagor på 15 språk",
-      "nb": "Historier på 15 språk",
-      "fi": "Tarinoita 15 kielellä",
-      "ru": "Сказки на 15 языках",
-      "ja": "15の言語で読めるお話",
-      "zh": "15种语言的故事",
-      "ar": "قصص بـ 15 لغة",
-      "fa": "قصه‌ها به ۱۵ زبان"
+      "en": "Stories in 22 languages",
+      "de": "Geschichten in 22 Sprachen",
+      "it": "Storie in 22 lingue",
+      "pl": "Bajki w 22 językach",
+      "ro": "Povești în 22 de limbi",
+      "uk": "Історії 22 мовами",
+      "ko": "22개 언어의 이야기",
+      "tr": "22 dilde masallar",
+      "es": "Cuentos en 22 idiomas",
+      "fr": "Histoires en 22 langues",
+      "pt": "Histórias em 22 idiomas",
+      "nl": "Verhalen in 22 talen",
+      "da": "Historier på 22 sprog",
+      "sv": "Sagor på 22 språk",
+      "nb": "Historier på 22 språk",
+      "fi": "Tarinoita 22 kielellä",
+      "ru": "Сказки на 22 языках",
+      "ja": "22の言語で読めるお話",
+      "zh": "22种语言的故事",
+      "ar": "قصص بـ 22 لغة",
+      "fa": "قصه‌ها به ۲۲ زبان",
+      "hi": "22 भाषाओं में कहानियाँ"
     },
     "5-shelf": {
       "en": "New books on the shelf",
@@ -95,6 +103,7 @@
       "pl": "Nowe książki na półce",
       "ro": "Cărți noi pe raft",
       "uk": "Нові книжки на полиці",
+      "ko": "책장에 새 책이 왔어요",
       "tr": "Rafta yeni kitaplar",
       "es": "Libros nuevos en la estantería",
       "fr": "De nouveaux livres sur l'étagère",
@@ -108,7 +117,8 @@
       "ja": "本棚に新しい絵本",
       "zh": "书架上有新书",
       "ar": "كتب جديدة على الرف",
-      "fa": "کتاب‌های تازه روی قفسه"
+      "fa": "کتاب‌های تازه روی قفسه",
+      "hi": "अलमारी में नई किताबें"
     },
     "6-ages": {
       "en": "For ages 1 to 9. No ads.",
@@ -117,6 +127,7 @@
       "pl": "Dla dzieci od 1 do 9 lat. Bez reklam.",
       "ro": "Pentru copii de la 1 la 9 ani. Fără reclame.",
       "uk": "Для дітей від 1 до 9 років. Без реклами.",
+      "ko": "1~9세를 위한 책. 광고 없음.",
       "tr": "1–9 yaş için. Reklam yok.",
       "es": "Para niños de 1 a 9 años. Sin anuncios.",
       "fr": "De 1 à 9 ans. Sans publicité.",
@@ -130,7 +141,8 @@
       "ja": "1〜9歳向け。広告なし",
       "zh": "适合1至9岁，没有广告",
       "ar": "للأطفال من 1 إلى 9 سنوات. بلا إعلانات",
-      "fa": "برای کودکان ۱ تا ۹ ساله. بدون تبلیغ"
+      "fa": "برای کودکان ۱ تا ۹ ساله. بدون تبلیغ",
+      "hi": "1 से 9 साल के लिए। कोई विज्ञापन नहीं।"
     }
   }
 }

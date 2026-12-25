@@ -30,28 +30,6 @@ public static class ShelfOrder
         return [.. unlisted, .. listed];
     }
 
-    /// <summary>The order with <paramref name="id"/> taken out and put just before <paramref name="targetId"/>; a null or unknown target puts it last. 1..6 with 5 before 3 gives 1,2,5,3,4,6.</summary>
-    public static List<string> MoveBefore(IReadOnlyList<string> order, string id, string? targetId)
-    {
-        if (targetId == id)
-        {
-            return [.. order];
-        }
-
-        List<string> result = [.. order.Where(other => other != id)];
-        int index = targetId is null ? -1 : result.IndexOf(targetId);
-        if (index < 0)
-        {
-            result.Add(id);
-        }
-        else
-        {
-            result.Insert(index, id);
-        }
-
-        return result;
-    }
-
     /// <summary>The order with <paramref name="id"/> taken out and put at <paramref name="slot"/> (0-based, clamped), as a drop or an arrow key does. 1..4 with 1 at slot 3 gives 2,3,4,1.</summary>
     public static List<string> MoveToSlot(IReadOnlyList<string> order, string id, int slot)
     {

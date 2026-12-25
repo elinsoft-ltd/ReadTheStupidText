@@ -1,4 +1,4 @@
-#if DEBUG
+#if DINO_STALL_SPANS
 using System.Diagnostics;
 using DinoReader.Core;
 #else
@@ -7,9 +7,9 @@ using System.Runtime.CompilerServices;
 
 namespace DinoReader.Testing;
 
-#if DEBUG
+#if DINO_STALL_SPANS
 /// <summary>
-/// Slice 601 (Debug builds only; a Release build compiles <c>Measure</c> to nothing): what filled a main-thread stall. <c>using (MainThreadSpans.Measure("Name"))</c> around a main-thread piece of work adds its own time (nested spans
+/// Slice 601 (Debug builds, and since Slice 672 a Release build made with <c>-p:DinoStallSpans=true</c>; otherwise <c>Measure</c> compiles to nothing): what filled a main-thread stall. <c>using (MainThreadSpans.Measure("Name"))</c> around a main-thread piece of work adds its own time (nested spans
 /// are taken off the outer one) and a call count to the current window; <see cref="MainThreadStallTrace"/> prints the window's top spans on every stall line. Calls from another thread are ignored.
 /// The arithmetic is <see cref="MainThreadSpanRecorder"/> (Core, unit-tested).
 /// </summary>
@@ -95,7 +95,7 @@ internal static class MainThreadSpans
 	}
 }
 #else
-/// <summary>Release build: <c>Measure</c> is nothing (see the Debug half of this file).</summary>
+/// <summary>A build without <c>DINO_STALL_SPANS</c>: <c>Measure</c> is nothing (see the other half of this file).</summary>
 internal static class MainThreadSpans
 {
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]

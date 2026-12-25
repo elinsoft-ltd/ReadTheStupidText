@@ -40,9 +40,9 @@ public static partial class AppResources
 
 	private static string Lookup(ResourceManager set, string key, CultureInfo culture) => set.GetString(key, culture) ?? key;
 
-	// On the Windows head a worded-for-desktop string is read from its twin: "...Click" for the tap hints, "...Windows" for a hint that names the keyboard (Slice 235 part C).
+	// On the Windows head a hint that names the keyboard is read from its "...Windows" twin (Slice 235 part C).
 	private static string DesktopKey(string key) =>
-		ClickWorded.Contains(key) ? key + ClickSuffix : KeyboardWorded.Contains(key) ? key + KeyboardSuffix : key;
+		KeyboardWorded.Contains(key) ? key + KeyboardSuffix : key;
 
 	private const string KeyboardSuffix = "Windows";
 
@@ -50,16 +50,10 @@ public static partial class AppResources
 	private static readonly HashSet<string> KeyboardWorded = [nameof(Speed_Sub)];
 
 	/// <summary>
-	/// True on the Windows head (set once at start-up, Slice 235 part B): a few hints say "Tap" on a phone and "Click" at a desktop window. Each has a second string named
-	/// <c>&lt;key&gt;Click</c>, written out in every language, which the plain property returns when this is on. False everywhere else, so phones and tablets read what they always did.
+	/// True on the Windows head (set once at start-up, Slice 235 part B): a hint that names the keyboard has a second string named <c>&lt;key&gt;Windows</c>, written out in every
+	/// language, which the plain property returns when this is on. False everywhere else, so phones and tablets read what they always did.
 	/// </summary>
 	public static bool UseClickWording { get; set; }
-
-	private const string ClickSuffix = "Click";
-
-	// The strings that say "Tap" and have a "...Click" twin; <see cref="Get"/> swaps to the twin when <see cref="UseClickWording"/> is on.
-	// Slice 418: none now (the corner's note went with the corner; the mock's Windows frames keep "Tap to lock").
-	private static readonly HashSet<string> ClickWorded = [];
 
 	/// <summary>The string for <paramref name="key"/> in <paramref name="culture"/> (a story's language, say), falling back to English.</summary>
 	public static string For(string key, CultureInfo culture) => Lookup(Manager, key, culture);
@@ -95,7 +89,6 @@ public static partial class AppResources
 	public static string Speed_Sub => Get();
 	public static string Speed_EndSlow => Get();
 	public static string Speed_Value => Get();
-	public static string Storyteller_Size => Get();
 	public static string Book_Title => Get();
 	public static string Book_Back => Get();
 	public static string Rec_Title => Get();
@@ -258,34 +251,9 @@ public static partial class AppResources
 	public static string Backup_TooLarge => Get();
 	public static string Backup_SaveSkipped => Get();
 	public static string FirstRun_Hello => Get();
-	public static string FirstRun_HelloBody => Get();
-	public static string FirstRun_Continue => Get();
-	public static string FirstBooks_Title => Get();
-	public static string FirstBooks_Body => Get();
-	public static string FirstBooks_BodyShort => Get();
-	public static string FirstBooks_PickTwo => Get();
-	public static string FirstBooks_PickOneMore => Get();
-	public static string FirstBooks_Picked => Get();
-	public static string FirstBooks_PickedNoSize => Get();
-	public static string FirstBooks_Getting => Get();
-	public static string FirstBooks_BookOf => Get();
-	public static string FirstBooks_OfflineTitle => Get();
-	public static string FirstBooks_OfflineBody => Get();
-	public static string FirstBooks_CancelledTitle => Get(); // Slice 453: the list load was cancelled or failed, not offline
-	public static string FirstBooks_CancelledBody => Get();
-	public static string FirstBooks_FailedTitle => Get();
-	public static string FirstBooks_FailedBody => Get();
-	public static string Onboarding_StepOf => Get(); // Slice 362 onboarding block: Onboarding_*, Tour_*, FirstBooks_GetThese, StoryLanguages_AppLanguageAlwaysOn
-	public static string Onboarding_Step_Language => Get();
-	public static string Onboarding_Step_Books => Get();
-	public static string Onboarding_Step_Listen => Get();
+	public static string Onboarding_StepOf => Get(); // Slice 362 onboarding block: Onboarding_*, Tour_*
 	public static string Onboarding_LanguagesTitle => Get();
 	public static string Onboarding_LanguagesBody => Get();
-	public static string Onboarding_LanguagesBodyShort => Get();
-	public static string Onboarding_WhyMoreTitle => Get();
-	public static string Onboarding_WhyMoreBody => Get();
-	public static string StoryLanguages_AppLanguageAlwaysOn => Get();
-	public static string FirstBooks_GetThese => Get();
 	public static string Onboarding_ListenTitle => Get();
 	public static string Onboarding_ListenBody => Get();
 	public static string Onboarding_SkipStep => Get();
@@ -391,7 +359,6 @@ public static partial class AppResources
 	public static string Story_TranslateUnsupportedPair => Get();
 	public static string Wizard_Next => Get();
 	public static string Wait_Translating => Get();
-	public static string Wait_WaitingInternet => Get();
 	public static string Wait_Saving => Get();
 	public static string Wait_GettingBook => Get();
 	public static string Wait_BackingUp => Get();

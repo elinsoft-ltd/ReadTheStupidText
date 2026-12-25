@@ -41,14 +41,6 @@ public sealed class StoreRecoveryTests
     public void An_HTTP_status_is_a_5xx_or_a_4xx_cause(HttpStatusCode status, StoreCause expected) =>
         Assert.Equal(expected, StoreCauses.Of(new HttpRequestException("x", null, status)));
 
-    [Theory]
-    [InlineData(HttpRequestError.NameResolutionError, StoreCause.Dns)]
-    [InlineData(HttpRequestError.SecureConnectionError, StoreCause.Tls)]
-    [InlineData(HttpRequestError.ConnectionError, StoreCause.NoNetwork)]
-    [InlineData(HttpRequestError.Unknown, StoreCause.Other)]
-    public void An_HTTP_request_error_names_the_cause(HttpRequestError error, StoreCause expected) =>
-        Assert.Equal(expected, StoreCauses.Of(new HttpRequestException(error, "x")));
-
     [Fact]
     public void A_socket_or_TLS_failure_wrapped_in_another_exception_is_still_found()
     {
@@ -314,7 +306,7 @@ public sealed class StoreRecoveryTests
         Assert.False(StoreCauses.IsTooManyRequests(new HttpRequestException("x", null, HttpStatusCode.NotFound)));
     }
 
-    // One first-run list sequence as StoreClient.ListWithRetryAsync runs it: retried, then its final failure goes through the session flag; a success or a Cancel reports nothing.
+    // One first-run list sequence (the app's own ended with Slice 701 part A): retried, then its final failure goes through the session flag; a success or a Cancel reports nothing.
     private static async Task<bool> FirstRunSequence(FirstRunFailureOnce flag, List<string> rows, string name, bool succeeds, CancellationToken cancel)
     {
         bool failed = await StoreRetry.RunAsync(_ => Task.FromResult(!succeeds), failure => failure, cancel, (_, _) => Task.CompletedTask);

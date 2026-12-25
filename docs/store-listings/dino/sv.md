@@ -18,7 +18,7 @@ Machine draft from the English `play.md` (live-payment version); Play only, the 
 
 I Dino har varje figur sin egen röst. Berättaren berättar sagan, vargen och de små grisarna låter var och en som sig själv, och en förälder eller en mor- eller farförälder kan spela in sin egen röst som vilken figur som helst: mormor kan vara vargen.
 
-Varje saga finns på 15 språk, för familjer som behåller ett hemspråk vid sidan av skolspråket: persiska, arabiska, svenska, norska, danska, finska och fler. En vuxen väljer två eller tre sagospråk, och barnet kan byta mellan dem under läsningen, höra samma saga och lära sig orden på båda språken.
+Varje saga finns på 22 språk, för familjer som behåller ett hemspråk vid sidan av skolspråket: persiska, arabiska, svenska, norska, danska, finska och fler. En vuxen väljer två eller tre sagospråk, och barnet kan byta mellan dem under läsningen, höra samma saga och lära sig orden på båda språken.
 
 Inga annonser. Inget konto. En nedladdad saga fungerar offline, och dina inspelningar stannar på din enhet.
 
@@ -38,7 +38,7 @@ MER ATT GLÄDJAS ÅT
 - Spela in vilken figur som helst, på vilken sida som helst, på vilket sagospråk som helst; säkerhetskopiera och återställ inspelningarna.
 
 SPRÅK
-Engelska, kinesiska, spanska, arabiska, franska, portugisiska, ryska, tyska, japanska, persiska, nederländska, svenska, danska, finska och norska: appen, sagorna och rösterna.
+Engelska, kinesiska, hindi, spanska, arabiska, franska, portugisiska, ryska, tyska, japanska, turkiska, persiska, koreanska, italienska, polska, ukrainska, nederländska, rumänska, svenska, danska, finska och norska: appen, sagorna och rösterna.
 
 TRYGGT OCH PRIVAT
 - Inga annonser och inget konto att skapa. Vi sparar inget om dig eller ditt köp; butikens bevis kontrolleras och glöms.
@@ -75,6 +75,13 @@ GJORD FÖR BARN
 - Dina inspelningar stannar på din enhet. Säkerhetskopiera och återställ dem från de vuxnas område.
 - Valfri anonym användningsstatistik utan namn eller identifierare, som kan stängas av i Inställningar (bakom de vuxnas spärr).
 
+## Description, 22 languages (waits for the owner's go)
+
+Slice 664 H1: replaces the "FEMTON SPRÅK" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
+
+TJUGOTVÅ SPRÅK
+Appen, sagorna och rösterna finns på engelska, kinesiska, hindi, spanska, arabiska, franska, portugisiska, ryska, tyska, japanska, turkiska, persiska, koreanska, italienska, polska, ukrainska, nederländska, rumänska, svenska, danska, finska och norska.
+
 ## App Store description (live since 2026-11-15, locale sv; read from App Store Connect 2026-11-27, equal to what was sent)
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
@@ -96,8 +103,8 @@ LÄS TILLSAMMANS
 SAGOR OCH PRISER
 Fyra illustrerade sagor är gratis: Lejonet och musen, Pepparkaksgubben, De tre små grisarna och X markerar skatten. Prenumerera för alla andra sagor, eller köp bara de sagor du vill ha och behåll dem. Prenumerationen är månadsvis eller årsvis, börjar med 7 dagars gratis provperiod för nya prenumeranter (en gång per Apple-ID) och förnyas automatiskt till det pris som visas i appen tills du säger upp den i dina Apple-ID-inställningar minst 24 timmar före periodens slut. Den öppnar alla betalsagor så länge den gäller; när den tar slut lämnar sagor du bara hade genom den barnets hylla, och att prenumerera igen eller köpa en för den direkt tillbaka. Sagor du köper är dina att behålla, med eller utan prenumeration. En vuxen prenumererar eller köper bakom de vuxnas spärr och kan återställa köp när som helst. Sagor du redan har stannar på din enhet.
 
-FEMTON SPRÅK
-Appen, sagorna och rösterna finns på engelska, arabiska, kinesiska, danska, nederländska, persiska, finska, franska, tyska, japanska, norska, portugisiska, ryska, spanska och svenska.
+TJUGOTVÅ SPRÅK
+Appen, sagorna och rösterna finns på engelska, kinesiska, hindi, spanska, arabiska, franska, portugisiska, ryska, tyska, japanska, turkiska, persiska, koreanska, italienska, polska, ukrainska, nederländska, rumänska, svenska, danska, finska och norska.
 
 GJORD FÖR BARN
 - Inga annonser.
@@ -119,3 +126,13 @@ Dino heter nu Dino: Barnböcker & Sagor.
 - Ny berättelse: Love from Seagull Island.
 - Skarpare bilder i åtta berättelser.
 - Fixar för krascher och små förbättringar i berättelsebutiken.
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Machine draft, not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+Dino talar nu 22 språk: italienska, polska, ukrainska, koreanska, turkiska, rumänska och hindi är nya.
+
+- Appen, sagorna och rösterna på de sju nya språken.
+- Välj sagospråk i vuxeninställningarna.
+- Små förbättringar.

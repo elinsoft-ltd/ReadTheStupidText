@@ -91,30 +91,10 @@
   <data name="Backup_Failed" xml:space="preserve"><value>Sikkerhetskopieringen fungerte ikke. Prøv igjen.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>For stor til å gjenopprettes</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} kunne ikke legges til i sikkerhetskopien.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>Hei! Hvilket språk skal Dino bruke?</value></data>
-  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Til knappene og ordene i appen. Du kan endre det senere i Innstillinger.</value></data>
-  <data name="FirstRun_Continue" xml:space="preserve"><value>Fortsett</value></data>
-  <data name="FirstBooks_Title" xml:space="preserve"><value>Velg de første bøkene dine</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Body" xml:space="preserve"><value>Velg minst to. Du kan hente flere fra butikken når som helst.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Velg minst to. Flere i butikken når som helst.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Velg 2 bøker for å starte</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Velg 1 til</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Picked" xml:space="preserve"><value>{0} valgt · {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>{0} valgt</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_Getting" xml:space="preserve"><value>Henter bøkene dine …</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Bok {0} av {1}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Koble til internett for å velge de første bøkene dine</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Onboarding_StepOf" xml:space="preserve"><value>Steg {0} av {1} · {2}</value></data>
-  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Språk</value></data>
-  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Bøker</value></data>
-  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Lytt</value></data>
-  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Hvilke språk leser familien din på?</value></data>
-  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} er alltid på. Legg til andre språk barnet ditt hører.</value></data>
-  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>{0} er alltid på.</value></data>
-  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Hvorfor mer enn ett?</value></data>
-  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Mange barn hører ett språk hjemme og et annet på skolen eller hos besteforeldrene. Hver bok blir lest opp på hvert språk du velger, og barnet ditt kan bytte på hver side. Velg opptil tre.</value></data>
-  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Appspråk · alltid på</value></data>
-  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Hent disse bøkene</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Velg språket ditt</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Steg {0} av {1}</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Historier på</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>{0} er alltid på. Velg opptil 2 til hvis dere er tospråklige og vil lese historiene på forskjellige språk.</value></data>
   <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Hør Dino lese</value></data>
   <data name="Onboarding_ListenBody" xml:space="preserve"><value>Hver figur har sin egen stemme, og Dino leser med følelse.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>Hopp over dette trinnet</value></data>
@@ -135,11 +115,6 @@
   <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · stemmen din</value></data>
   <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Spill av igjen</value></data>
   <data name="Tour_StartReading" xml:space="preserve"><value>Begynn å lese</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino trenger to bøker før du starter. Slå på Wi-Fi eller mobildata og prøv igjen.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Bøkene ble ikke ferdig lastet</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Du stoppet listen før den var klar. Trykk på Prøv igjen for å velge de første bøkene dine.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Vi kunne ikke laste bøkene</value><comment>Machine draft: needs native review</comment></data>
-  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Noe gikk galt hos oss, ikke med tilkoblingen din. Vent litt og prøv igjen.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Intro_Counter" xml:space="preserve"><value>{0} av {1}</value></data>
   <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Voksenmodus</value></data>
   <data name="Language_Title" xml:space="preserve"><value>Språk</value></data>
@@ -261,7 +236,7 @@
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} av {1}</value></data>
   <data name="Record_LanguageNone" xml:space="preserve"><value>Ingenting ennå</value></data>
   <data name="Record_LanguageRetry" xml:space="preserve"><value>Trykk for å prøve igjen</value></data>
-  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:engelsk,fa:persisk,fr:fransk,es:spansk,pt:portugisisk,zh:kinesisk,ar:arabisk,ru:russisk,ja:japansk,da:dansk,fi:finsk,sv:svensk,nb:norsk,nl:nederlandsk,de:tysk,it:italiensk,pl:polsk,ro:rumensk,tr:tyrkisk</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:engelsk,fa:persisk,fr:fransk,es:spansk,pt:portugisisk,zh:kinesisk,ar:arabisk,ru:russisk,ja:japansk,da:dansk,fi:finsk,sv:svensk,nb:norsk,nl:nederlandsk,de:tysk,it:italiensk,pl:polsk,ko:koreansk,ro:rumensk,tr:tyrkisk,hi:hindi</value></data>
   <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: ordene kunne ikke hentes.</value></data>
   <data name="Record_Start" xml:space="preserve"><value>Start opptaket</value></data>
   <data name="Record_LongPages" xml:space="preserve"><value>Lange sider kommer i deler, så ordene alltid får plass på skjermen.</value></data>
@@ -326,11 +301,9 @@
   <data name="Speed_Sub" xml:space="preserve"><value>Saktere er lettere for de små</value></data>
   <data name="Speed_EndSlow" xml:space="preserve"><value>0,8x · sakte</value></data>
   <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
-  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
   <!-- /Slice 115 -->
   <data name="Wizard_Next" xml:space="preserve"><value>Neste</value></data>
   <data name="Wait_Translating" xml:space="preserve"><value>Oversetter…</value></data>
-  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Venter på internett</value><comment>Machine draft: needs native review</comment></data>
   <data name="Wait_Saving" xml:space="preserve"><value>Lagrer…</value></data>
   <data name="Wait_GettingBook" xml:space="preserve"><value>Henter boken…</value></data>
   <data name="Wait_BackingUp" xml:space="preserve"><value>Sikkerhetskopierer bøkene…</value></data>

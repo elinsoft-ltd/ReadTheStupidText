@@ -1,6 +1,8 @@
 ### Slice 647 — Dino: store prices load reliably for new users (start-up read, retries, saved prices, honest counts)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-23: builds with part D are now live (App Store 1.149.1, Play production 1.148.0, Microsoft 1.149.11). The seven-day read in *After release* is due no earlier than 2026-12-28 and was not judged now (first launches of the last 3 days are only a handful).*
+
 *Built and merged: part A as PR #2048, parts B, C and D as PR #2260 (5b735b79a, 2026-12-19). Some checks are not yet verified (see the end).*
 
 *Part A merged 2026-12-14 as PR #2048 (cca19d6b0); parts B, C and D were built together and merged as PR #2260 (5b735b79a, 2026-12-19). Planned 2026-12-14. Owner's report: "the store is broken for new users. 3 of the 6 hit a store error on first launch ... If prices don't load, nobody can buy ... This is the first thing I'd fix." Owner, same day: "maybe 1% is acceptable, but for sure above 5% means that something was implemented wrong".*

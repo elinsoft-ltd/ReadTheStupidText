@@ -69,6 +69,7 @@ public partial class SonosLinkPage : ContentPage
 
 	private async void OnConnectClicked(object? sender, EventArgs e)
 	{
+		UiUsage.Tap(UiControls.Connect); // Slice 724 part D
 		if (_done || _code.Length == 0)
 		{
 			return;

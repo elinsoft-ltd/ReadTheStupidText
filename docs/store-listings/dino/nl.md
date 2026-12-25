@@ -18,7 +18,7 @@ Machine draft from the English `play.md` (live-payment version); Play only, the 
 
 In Dino heeft elk personage een eigen stem. De verteller vertelt het verhaal, de wolf en de biggetjes klinken elk als zichzelf, en een ouder of grootouder kan de eigen stem opnemen voor elk personage: oma kan de wolf zijn.
 
-Elk verhaal is er in 15 talen, voor gezinnen die naast de schooltaal een thuistaal willen houden: Perzisch, Arabisch, Zweeds, Noors, Deens, Fins en meer. Een volwassene kiest twee of drie verhaaltalen, en het kind kan tijdens het lezen wisselen, hoort hetzelfde verhaal en leert de woorden in beide talen.
+Elk verhaal is er in 22 talen, voor gezinnen die naast de schooltaal een thuistaal willen houden: Perzisch, Arabisch, Zweeds, Noors, Deens, Fins en meer. Een volwassene kiest twee of drie verhaaltalen, en het kind kan tijdens het lezen wisselen, hoort hetzelfde verhaal en leert de woorden in beide talen.
 
 Geen reclame. Geen account. Een gedownload verhaal werkt offline, en je opnames blijven op je apparaat.
 
@@ -38,7 +38,7 @@ NOG MEER
 - Neem elk personage op, op elke pagina, in elke verhaaltaal; maak een back-up en herstel je opnames.
 
 TALEN
-Engels, Chinees, Spaans, Arabisch, Frans, Portugees, Russisch, Duits, Japans, Perzisch, Nederlands, Zweeds, Deens, Fins en Noors: de app, de verhalen en de stemmen.
+Engels, Chinees, Hindi, Spaans, Arabisch, Frans, Portugees, Russisch, Duits, Japans, Turks, Perzisch, Koreaans, Italiaans, Pools, Oekraïens, Nederlands, Roemeens, Zweeds, Deens, Fins en Noors: de app, de verhalen en de stemmen.
 
 VEILIG EN PRIVÉ
 - Geen reclame en geen account. We bewaren niets over jou of je aankoop; het bewijs van de winkel wordt gecontroleerd en vergeten.
@@ -75,6 +75,13 @@ GEMAAKT VOOR KINDEREN
 - Je opnames blijven op je apparaat. Maak er een back-up van en herstel ze vanuit het volwassenengedeelte.
 - Optionele anonieme gebruikstellers zonder namen of identificatoren, uit te zetten in Instellingen (achter de volwassenenpoort).
 
+## Description, 22 languages (waits for the owner's go)
+
+Slice 664 H1: replaces the "VIJFTIEN TALEN" heading and the line under it in `## Description` above, which the Dino Windows release job sends to the Microsoft Store with nobody asked, so it stays as is until the owner's go. Everything else in the Description stays.
+
+TWEEËNTWINTIG TALEN
+De app, de verhalen en de stemmen zijn er in het Engels, Chinees, Hindi, Spaans, Arabisch, Frans, Portugees, Russisch, Duits, Japans, Turks, Perzisch, Koreaans, Italiaans, Pools, Oekraïens, Nederlands, Roemeens, Zweeds, Deens, Fins en Noors.
+
 ## App Store description (live since 2026-11-15, locale nl-NL; read from App Store Connect 2026-11-27, equal to what was sent)
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
@@ -96,8 +103,8 @@ SAMEN LEZEN
 VERHALEN EN PRIJZEN
 Vier geïllustreerde verhalen zijn gratis: De leeuw en de muis, Het peperkoekmannetje, De drie biggetjes en X markeert de schat. Neem een abonnement voor alle andere verhalen, of koop alleen de verhalen die je wilt en bewaar ze. Het abonnement is maandelijks of jaarlijks, begint voor nieuwe abonnees met een gratis proefperiode van 7 dagen (één keer per Apple ID) en wordt automatisch verlengd tegen de prijs die in de app staat, tot je het opzegt in je Apple ID-instellingen, minstens 24 uur voor het einde van de periode. Het opent alle betaalde verhalen zolang het loopt; als het afloopt, verdwijnen verhalen die je alleen daardoor had van de plank van het kind, en opnieuw abonneren of er een kopen brengt het meteen terug. Verhalen die je koopt, zijn van jou, met of zonder abonnement. Een volwassene neemt een abonnement of koopt achter de volwassenenpoort en kan aankopen op elk moment herstellen. Verhalen die je al hebt, blijven op je apparaat.
 
-VIJFTIEN TALEN
-De app, de verhalen en de stemmen zijn er in het Engels, Arabisch, Chinees, Deens, Nederlands, Perzisch, Fins, Frans, Duits, Japans, Noors, Portugees, Russisch, Spaans en Zweeds.
+TWEEËNTWINTIG TALEN
+De app, de verhalen en de stemmen zijn er in het Engels, Chinees, Hindi, Spaans, Arabisch, Frans, Portugees, Russisch, Duits, Japans, Turks, Perzisch, Koreaans, Italiaans, Pools, Oekraïens, Nederlands, Roemeens, Zweeds, Deens, Fins en Noors.
 
 GEMAAKT VOOR KINDEREN
 - Geen reclame.
@@ -119,3 +126,13 @@ Dino heet nu Dino: Kinderboeken & Verhalen.
 - Nieuw verhaal: Love from Seagull Island.
 - Scherpere plaatjes in acht verhalen.
 - Crashes opgelost en kleine verbeteringen in de verhalenwinkel.
+
+## What's new (App Store, Play, Microsoft release notes), the new-languages release
+
+Slice 664 H1 (2026-12-24). Machine draft, not pushed to any store; goes only with the release that ships all seven new languages in the app.
+
+Dino spreekt nu 22 talen: Italiaans, Pools, Oekraïens, Koreaans, Turks, Roemeens en Hindi zijn nieuw.
+
+- De app, de verhalen en de stemmen in de zeven nieuwe talen.
+- Kies de verhaaltalen in de instellingen voor volwassenen.
+- Kleine verbeteringen.

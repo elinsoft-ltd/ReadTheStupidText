@@ -26,8 +26,13 @@ public partial class StorePage
 	/// <summary>The Windows panel is docked at the right of All books: no sheet, no "Add filter" (Slice 648 F1, W5).</summary>
 	private bool PanelDocked => _allBooksOpen && _sizes.FilterPanel;
 
-	private void OnFilterPanelClearClicked(object? sender, EventArgs e) // no-tap-count: a filter is not a counted control
+	private void OnFilterPanelClearClicked(object? sender, EventArgs e)
 	{
+		if (!_selection.IsEmpty)
+		{
+			UiUsage.Tap(UiControls.FilterClear); // Slice 724 part C: "Clear all" counts only while a filter is on
+		}
+
 		ChangeSelection(_selection.Cleared());
 	}
 
@@ -107,14 +112,21 @@ public partial class StorePage
 		CloseFilterSheet();
 	}
 
-	private void OnFilterClearAllTapped(object? sender, TappedEventArgs e) // no-tap-count: a filter is not a counted control
+	private void OnFilterClearAllTapped(object? sender, TappedEventArgs e)
 	{
+		if (!_selection.IsEmpty)
+		{
+			UiUsage.Tap(UiControls.FilterClear);
+		}
+
 		ChangeSelection(_selection.Cleared());
 	}
 
+	private bool FilterSheetOpenable => _allBooksOpen && !_filterOpen && !PanelDocked;
+
 	private void OpenFilterSheet()
 	{
-		if (!_allBooksOpen || _filterOpen || PanelDocked)
+		if (!FilterSheetOpenable)
 		{
 			return;
 		}
@@ -122,7 +134,7 @@ public partial class StorePage
 		FillFilterGroups(FilterGroups, panel: false);
 		ShapeFilterSheet();
 		_filterOpen = true;
-		FilterSheetView.IsVisible = true;
+		ShowPage(FilterSheetView);
 		SyncCoveredPages();
 		RefreshFilterSheet();
 #if DEBUG

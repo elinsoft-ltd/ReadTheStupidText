@@ -26,8 +26,8 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       cmd: test-store
       mode: ok
 - extendedWaitUntil:
-    visible: "Continue" # Slice 606: both 2026-12-12 sim runs (48984648876, 48986423045) failed the wait for the id FirstRunLanguage (an empty Grid, likely not exposed by iOS) with the first-run page up; the Continue button's visible text is what iOS flows already wait on and tap (untested on this page)
-    timeout: 180000 # run 49663133621: the page was on screen (failure screenshot) and "Continue" is in the later hierarchy dump, yet this 60 s wait failed on a slow driver (its first hierarchy call took 37 s)
+    visible: "Choose your language" # Slice 606: both 2026-12-12 sim runs (48984648876, 48986423045) failed the wait for the id FirstRunLanguage (an empty Grid, likely not exposed by iOS) with the first-run page up, so wait on the page's heading (Slice 701 took the page's Continue button away)
+    timeout: 180000 # run 49663133621: the page was on screen (failure screenshot), yet this 60 s wait failed on a slow driver (its first hierarchy call took 37 s)
 # The fake store is on with no paid book, but the live shelf listing may still sell any of the four test books (Slice 666: a listed book with no purchase locks, an unlisted one never does); the 16 copies of the big shelf are listed by the hook (Debug), half of them sold.
 # The early links confirm the iOS 'Open in "Dino"?' dialog with an optional tapOn, which waits for the button (a `runFlow when: visible` is checked once, and the slow CI simulator showed the dialog after it: run 49619371824 stayed on first-run) and moves on when no dialog shows.
 - openLink: "dino-test://fake-purchases?mode=on&price=$0.99&buy=ok"

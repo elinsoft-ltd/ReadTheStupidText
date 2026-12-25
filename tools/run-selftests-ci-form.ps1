@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Runs every single-line `run:` of tools-selftests.yml's `selftests` job the way CI does (Slice 315 item 7), in each declared shell, and reports the exit codes.
+  Runs every single-line `run:` of tools-selftests.yml's `selftests` and `tool-tests` jobs the way CI does (Slice 315 item 7), in each declared shell, and reports the exit codes.
   Slice 284's builder ran a self-test in a form CI does not use (`-File`, which hides a stale $LASTEXITCODE) and CI went red.
   CI's `pwsh` / `powershell` shells run a temp script with `pwsh -command ". '{0}'"` / `powershell -command ". '{0}'"`, with `$ErrorActionPreference = 'stop'` put in front and
   `if ((Test-Path -LiteralPath variable:\LASTEXITCODE)) { exit $LASTEXITCODE }` added at the end (GitHub Actions workflow syntax, "Exit codes and error action preference").
@@ -38,8 +38,8 @@ function Get-StepSkipReason($Keys, [string]$Command) {
     return ''
 }
 
-# The `run:` steps of the job `selftests`: Name, Command and SkipReason ('' = runnable). A step with `uses:` has no run and is not listed.
-function Get-CiRunLines([string]$YamlText, [string]$Job = 'selftests') {
+# The `run:` steps of the jobs `selftests` and `tool-tests`: Name, Command and SkipReason ('' = runnable). A step with `uses:` has no run and is not listed.
+function Get-CiRunLines([string]$YamlText, [string[]]$Jobs = @('selftests', 'tool-tests')) {
     $steps = New-Object Collections.Generic.List[object]
     $inJob = $false
     $cur = @{ Name = ''; Command = $null; Keys = (New-Object Collections.Generic.List[string]) }   # a hashtable: the block below changes its members, not a copy of a variable
@@ -48,7 +48,7 @@ function Get-CiRunLines([string]$YamlText, [string]$Job = 'selftests') {
         $cur.Command = $null; $cur.Name = ''; $cur.Keys.Clear()
     }
     foreach ($line in ($YamlText -split "\r?\n")) {
-        if ($line -match '^  (\w[\w-]*):\s*$') { & $flush; $inJob = ($Matches[1] -eq $Job); continue }
+        if ($line -match '^  (\w[\w-]*):\s*$') { & $flush; $inJob = ($Jobs -contains $Matches[1]); continue }
         if (-not $inJob) { continue }
         if ($line -match '^      - (\w[\w-]*):\s*(.*?)\s*$') { & $flush; $key = $Matches[1]; $value = $Matches[2] }
         elseif ($line -match '^        (\w[\w-]*):\s*(.*?)\s*$') { $key = $Matches[1]; $value = $Matches[2] }
@@ -90,6 +90,12 @@ function Get-CiFormExitCode([int]$Failures, [int]$NotRun, [int]$Executed) {
     return 0
 }
 
+# Slice 705 A1: the result line of one step, with its wall-clock seconds.
+function Format-StepResult([string]$ShellName, [string]$Command, [int]$Code, [double]$Seconds) {
+    $verdict = if ($Code -eq 0) { 'PASS' } else { 'FAIL' }
+    return ('{0,-4} [{1}] {2} (exit {3}, {4} s)' -f $verdict, $ShellName, $Command, $Code, [int][Math]::Round($Seconds))
+}
+
 function Start-CiFormRun {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
     $steps = @(Get-CiRunLines ([IO.File]::ReadAllText($Workflow)) | Where-Object { -not $Only -or $_.Command.Contains($Only) -or $_.Name.Contains($Only) })
@@ -103,9 +109,10 @@ function Start-CiFormRun {
         foreach ($step in $steps) {
             if ($step.SkipReason) { Write-Host "SKIPPED [$shellName] $($step.Command) ($($step.Name)): $($step.SkipReason)"; $skipped++; continue }
             if ($List) { Write-Host "[$shellName] $($step.Command)   ($($step.Name))"; continue }
+            $watch = [Diagnostics.Stopwatch]::StartNew()
             $code = Invoke-CiStep $shellName $step.Command $repoRoot
             $executed++
-            Write-Host ("{0,-4} [{1}] {2} (exit {3})" -f $(if ($code -eq 0) { 'PASS' } else { 'FAIL' }), $shellName, $step.Command, $code)
+            Write-Host (Format-StepResult $shellName $step.Command $code $watch.Elapsed.TotalSeconds)
             if ($code -ne 0) { $failures++ }
         }
     }

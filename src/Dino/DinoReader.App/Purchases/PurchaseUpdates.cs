@@ -9,6 +9,22 @@ public static class PurchaseUpdates
     /// <summary>Raised on a thread-pool thread, never on the platform's native thread; subscribers must not throw (<see cref="Raise"/> catches anyway).</summary>
     public static event Action? StoreChanged;
 
+    /// <summary>Slice 721 (Android): Play did not confirm a finished purchase, with its code (<see cref="Sirous.Reading.Application.Usage.StoreCodes.OfPlay"/>). The next store read confirms it again.</summary>
+    public static event Action<int>? AcknowledgeFailed;
+
+    public static void RaiseAcknowledgeFailed(int storeCode)
+    {
+        try
+        {
+            AcknowledgeFailed?.Invoke(storeCode);
+        }
+        catch (Exception ex)
+        {
+            // no-fallback: this is the report itself failing; the acknowledge is retried at the next store read either way
+            PurchaseTrace.Line($"acknowledge report failed: {ex.GetType().Name}");
+        }
+    }
+
     private static int s_missed;
 
     /// <summary>True once when an update was raised while nobody listened yet (the listener runs from launch, the first read subscribes later); the new subscriber then marks its last read stale.</summary>

@@ -1,0 +1,32 @@
+# Slice 664 part G: Hindi picked on the first-run language page: the screens turn Hindi (Noto Sans Devanagari), the Hindi flag shows.
+# expect-log: HOOK test-store ok ok
+appId: uk.sirous.dinoreader.dbg
+name: Hindi picked in onboarding shows Hindi text and flag
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books, onboarding step), on purpose: the flow is a fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      id: "FirstRunLanguage-hi"
+    timeout: 20000
+- tapOn:
+    id: "FirstRunLanguage-hi"
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000

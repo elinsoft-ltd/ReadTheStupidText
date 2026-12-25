@@ -1,6 +1,9 @@
 # Slice 504 — Dino: for ages 1 to 9, in Apple's Kids category, and the iOS resubmission
 **Product:** Dino
-**Status:** in progress (Part B), reopened 2026-12-21: Part B was run on 2026-12-22 and no item of B1-B6 meets its Verify yet (see *Part B results*). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
+
+*Plan-cleanup check 2026-12-23 21:10: verdict **keep open**, own work left = B1 (iPad 13; Duo hook line), B2 (iPad 13), B3 (iPad 13), B4 (iOS simulator), B6, and merging dino-marketing PR 8 (still OPEN). Live reads: App Store Connect GET: 1.149.1 READY_FOR_SALE (1.137.3 and 1.140.4 too), every review submission COMPLETE, no editable version, `kidsAgeBand` FIVE_AND_UNDER. **The live en-US shot 6 of 1.149.1 still says "For ages 3 to 9. No ads." and shows the "Unlocked" countdown, on iPhone 6.9 and iPad 13** (both images viewed). The public Microsoft listing still says "3 to 9" (displaycatalog, 2026-12-23); the public Play text says "1 TO 9". The owner's read of the store text is not a step: `CLAUDE.md:49` says listing text is "never shown to the user for a yes, 2026-11-15". The store-screenshots run ids below can no longer be read (`gh run view 50968862158` gives HTTP 404). Play tracks not read.*
+
+**Status:** in progress (Part B), reopened 2026-12-21: Part B was run on 2026-12-22 (merged as PR #2365, 2d846bde1) and no item of B1-B6 meets its Verify yet (see *Part B results*). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
 
 resume: rerun `store-screenshots.yml -f app=dino -f device=ipad-13 -f media=shots`, then render the iPad captions, then close the review finding about the missing iPad shot and merge https://github.com/elinsoft-ltd/dino-marketing/pull/8; fix the iOS Sonos link flow (error 115).
 
@@ -15,7 +18,7 @@ resume: rerun `store-screenshots.yml -f app=dino -f device=ipad-13 -f media=shot
 
 *Plan-cleanup check 2026-12-09 (22:12 run): verdict **keep open**, own work left = item 7b only. Live reads: `git grep LockChip origin/main -- src/Dino` still finds only the `LockBar.cs` id (no hook hiding the countdown), so 7b is not built; Slice 549 exists on `origin/main` for the 1.137.3 rejection (planned); plan.md shows Microsoft certification 1152921505702640925 Published (read 2026-12-09) and the open draft is not API-readable, so 8c stays an owner-ask line; `user-says` finds no owner report of the 8d steps or the privacy line; `site/dino/privacy.html` has no Kids-category sentence yet. The *Screenshots* Outstanding line is this slice's own 7b.*
 
-**Touches:** `src/Dino/DinoReader.Core/StoreFilter.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/CLAUDE.md`, `tests/Dino/DinoReader.Tests/StoreFilterTests.cs`, `worker/sonos.ts`, `worker/sonos-labels.ts`, `worker/sonos.test.mjs`, `worker/sonos-shelves.test.mjs`, `worker/catalogue.test.mjs`, `worker/entitlements.test.mjs`, `site/dino/index.html`, `site/dino/privacy.html`, `docs/store-listings/dino/`, `docs/store-listings/screenshots/captions.json`, `docs/store-listings/screenshots/dino/`, `tools/emulator/test-store-captions.ps1`, `.maestro/dino/needs-file/store-shot-phone.yaml`, `.claude/agents/dino-story-writer.md`, `.claude/agents/dino-story-reviewer.md`, `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/create-dino-story/prompts.md`, `.claude/skills/dino-storytelling/SKILL.md`, `.claude/skills/store-listing/SKILL.md`, `tools/dino/promo/linkedin/b-bedtime/POST.md`, `docs/plan/slices/283-dino-sonos-music-service.md`, `docs/plan/slices/437-dino-sonos-browse-shelves.md`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `.maestro/dino/store-age-chips.yaml`, `.maestro/dino/store-age-chips-all-taps.yaml`, `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs`, `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs`, `src/Dino/DinoReader.App/App.xaml.cs` (widened by the coordinator after the 2026-12-05 premise check: chip keys `Store_AgeUpTo5`/`Store_Age6To8` change text, `Store_Age9To12` is dropped in the 15 resx and `AppResources.cs`; `worker/sonos-labels.ts` `Shelf.Ages35` and `ages(3, 5)` are renamed), `.maestro/dino/store-shot-phone.yaml`, `.maestro/dino/store-shot-tablet.yaml`, `.maestro/dino/store-shot-ios-6-ages.yaml`, `.maestro/dino/store-shot-ios-duo-6-ages.yaml`, `tools/emulator/store-screenshots.ps1`, `tools/emulator/store-size-check.ps1`, `.github/workflows/store-screenshots.yml`, `docs/store-listings/screenshots/dino/` (Part B retakes)
+**Touches:** `src/Dino/DinoReader.Core/StoreFilter.cs` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreFilterTests.cs` (under 20 lines), `worker/sonos.ts` (under 20 lines), `worker/sonos-labels.ts` (under 20 lines), `worker/sonos.test.mjs` (under 20 lines), `worker/sonos-shelves.test.mjs` (under 20 lines), `worker/catalogue.test.mjs` (under 20 lines), `worker/entitlements.test.mjs` (under 20 lines), `site/dino/index.html` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `docs/store-listings/dino/` (whole folder: the listing text of every language), `docs/store-listings/screenshots/captions.json` (under 20 lines), `docs/store-listings/screenshots/dino/` (whole folder: the retaken screenshots), `tools/emulator/test-store-captions.ps1` (under 20 lines), `.maestro/dino/needs-file/store-shot-phone.yaml` (under 20 lines), `.claude/agents/dino-story-writer.md` (under 20 lines), `.claude/agents/dino-story-reviewer.md` (under 20 lines), `.claude/skills/create-dino-story/SKILL.md` (under 20 lines), `.claude/skills/create-dino-story/prompts.md` (under 20 lines), `.claude/skills/dino-storytelling/SKILL.md` (under 20 lines), `.claude/skills/store-listing/SKILL.md` (under 20 lines), `tools/dino/promo/linkedin/b-bedtime/POST.md` (under 20 lines), `docs/plan/slices/283-dino-sonos-music-service.md` (under 20 lines), `docs/plan/slices/437-dino-sonos-browse-shelves.md` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs` (under 20 lines), `.maestro/dino/store-age-chips.yaml` (under 20 lines), `.maestro/dino/store-age-chips-all-taps.yaml` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines) (widened by the coordinator after the 2026-12-05 premise check: chip keys Store_AgeUpTo5/Store_Age6To8 change text, Store_Age9To12 is dropped in the 15 resx and `AppResources.cs` (under 20 lines); `worker/sonos-labels.ts` (under 20 lines) Shelf.Ages35 and ages(3, 5) are renamed), `.maestro/dino/store-shot-phone.yaml` (under 20 lines), `.maestro/dino/store-shot-tablet.yaml` (under 20 lines), `.maestro/dino/store-shot-ios-6-ages.yaml` (under 20 lines), `.maestro/dino/store-shot-ios-duo-6-ages.yaml` (under 20 lines), `tools/emulator/store-screenshots.ps1` (under 20 lines), `tools/emulator/store-size-check.ps1` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `docs/store-listings/screenshots/dino/` (whole folder: the retaken screenshots) (Part B retakes)
 
 ## Why
 
@@ -72,7 +75,7 @@ Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply, owne
 - [ ] B2. Retake shot 6 for phone, tablet, iphone-6.9 and ipad-13 and look at each PNG. **Verify:** every file viewed; no "Unlocked" seconds anywhere in it (one line per file in this slice).
 - [ ] B3. Re-render the captioned sets with the caption "For ages 1 to 9. No ads.": `store-captions.ps1` for phone, iphone-6.9 and ipad-13 in all 15 languages, then the media check. **Verify:** `store-size-check.ps1` and `test-store-captions.ps1` print their pass counts (quote them) with 0 failures, and a contact sheet of shot 6 in 3 languages was viewed.
 - [ ] B4. Sonos link page gate on the S21 and the iOS simulator flow: refused gate, then "Try again", then the passing case. **Verify:** the device-test table with pass/fail per case and the logcat or flow log lines.
-- [ ] B5. Store tab chips "1-5" and "6-9" with every book on its shelf. **Verify:** a screenshot of each chip's shelf, the book counts per chip written here (their sum equals the store book count read from the catalogue).
+- [x] B5. (superseded by Slice 648 part D, commit 7502945f3; counts 13 + 9 + 1 = 23 equal the catalogue, see *Part B results*; 2026-12-23) Store tab chips "1-5" and "6-9" with every book on its shelf. **Verify:** a screenshot of each chip's shelf, the book counts per chip written here (their sum equals the store book count read from the catalogue).
 - [ ] B6. Push the retaken screenshots to the stores. Prepare fully and **stop before the write**: tell the owner in one line what would be sent, to which store and track (App Store iPhone 6.9" and iPad 13" sets, Google Play phone and tablet), what is already in review there, with the App Store Connect and Play Console deep links; the push through the `store-listing` agent happens only when the owner's own message that turn asks for it (`home/rules/store-publishing.md`). **Verify:** after the go, a read-back per store lists the new files' names and counts, written here.
 
 ### Part B results (2026-12-22)
@@ -100,7 +103,7 @@ Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply, owne
 | Link screen | iOS simulator, run 50943218129 | not run, no runner |
 | Link screen | iOS simulator, run 50994219695 | FAIL: `openLink dinoreader://sonos-link` gave `LSApplicationWorkspaceErrorDomain` 115, the link screen was never reached |
 
-The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidText-worktrees/reviews/s504-b4b5/`. Side effects: Dino is now linked to the owner's Sonos household; the gate test used the store app, so it may count in production usage; one blind retry tap landed where "Remove from Sonos" sits (still connected); the agent force-stopped the Sonos app once.
+The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidText-worktrees/reviews/s504-b4b5/`. Side effects: Dino is now linked to the owner's Sonos household; the gate test used the store app, which could count in production usage; answer (read from `dino_usage` 2026-12-24, Slice 718): for the test window 2026-12-22 01:09-01:20Z no Android 1.147.0 screen, tap or read row arrived; one `sonos_link confirm_ok` row (01:17:49Z) and 24 Sonos rows without a version (`sonos_link`, `sonos_fault`, 01:16:44-01:18:58Z) did and are likely the test's, though the owner's own tap cannot be ruled out because the rows carry no phone model; the phone scripts already refuse the store package (`Assert-DevPackage`), Debug builds never report, and the `no-usage` marker file silences a Release build, so the rule is: device checks drive only `uk.sirous.dinoreader.dbg`, and a check that can only run on the store app writes the `no-usage` marker for that package first; one blind retry tap landed where "Remove from Sonos" sits (still connected); the agent force-stopped the Sonos app once.
 
 **B5 (superseded, not ticked as written).** The "1-5" and "6-9" chips no longer exist: Slice 648 part D (commit 7502945f3) made the AGE filter 2-5, 3-5, 6-8, 6-9, 8-10. Counts: 2-5 and 3-5 together 13, 6-8 and 6-9 together 9, 8-10 1 (Ali Baba, outside the 1 to 9 claim); total 23, equal to `catalogue.json`. Screenshots and lists are in `D:/ReadTheStupidText-worktrees/reviews/s504-b4b5/`.
 
@@ -109,10 +112,11 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 **Open items found in the run**
 
 - [ ] iOS: fix the Sonos link flow (error 115 on `openLink`).
-- [ ] After the first gate pass Sonos said Dino "wasn't added. Something went wrong" while the service page showed connected (cause unknown).
-- [ ] A Debug sideload's Store showed "Prices couldn't load" (not traced).
-- [ ] Duo shots: titles truncated, the menu dots overlap the covers.
-- [ ] Captioned phone shot 6: the top of the Dino icon is clipped by the caption band.
+- Moved out 2026-12-23 to *Outstanding work* (Sonos linking is Slice 479's subject): after the first gate pass Sonos said Dino "wasn't added. Something went wrong" while the service page showed connected (cause unknown).
+- Moved out 2026-12-23 to *Outstanding work*: a Debug sideload's Store showed "Prices couldn't load" (not traced).
+- Moved out 2026-12-23 to Slice 714 (store-shot layout defects): Duo shots, titles truncated and menu dots overlapping the covers.
+- Moved out 2026-12-23 to Slice 714: captioned phone shot 6, the top of the Dino icon is clipped by the caption band.
+- Moved out 2026-12-23 to Slice 444 (its B-part already tracks it): the Duo video step `RECORDING_FAILED exit_code=22`.
 
 ## Built notes (2026-12-05)
 
@@ -160,11 +164,7 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 
 #### Small review findings (not fixed)
 
-- .github/scripts/ios-sim-boot.sh:93 a fall back to an older iOS runtime raises no `::warning::` (reviews/s504d-medium.md #1)
-- .github/scripts/ios-sim-boot.sh:8 the header does not mention the runtime fallback (reviews/s504d-medium.md #2)
-- .github/scripts/ios-sim-boot.test.mjs:25 plain `bash` fails from PowerShell on this PC (reviews/s504d-medium.md #3)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.FullShelf.cs:47 the `ok already` path does not redraw a shelf on screen (reviews/s504d-medium.md #4)
-- docs/store-listings/screenshots/dino/phone/frame-info.json:2 both `frame-info.json` files changed in key order only (reviews/s504d-medium.md #5)
+- 5 lines, moved to docs/plan/small-findings.md
 
 ## Review
 
@@ -188,6 +188,8 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 
 #### Not yet verified
 
+*2026-12-23: the lines below that are settled or moved: (a) the rejection-thread reply is obsolete (1.137.3 and later versions are READY_FOR_SALE, submission 86dc1e04 and b4e2d2c3 COMPLETE); the privacy Kids-category sentence was built by Slice 573 item 1; the `ja`, `ar`, `fa` hand read is not an owner step (`CLAUDE.md:49`); "Microsoft not written" still holds (public listing says 3 to 9); "WAITING_FOR_REVIEW" is history; the Duo video step is Slice 444's.*
+
 - The shot 6 retake, the four flows, the caption re-render, the Sonos gate and the Store chips moved into Part B (2026-12-21), items B1-B6.
 
 - [session] iPad 13 shot 6 retake and iPad 13 captions (`store-screenshots.yml -f app=dino -f device=ipad-13 -f media=shots`).
@@ -206,4 +208,4 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 
 #### Watch
 
-- Microsoft draft 1152921505702585470 is in Certification: once it ends, push the 1-to-9 text to Partner Center (item 8c).
+- Microsoft draft 1152921505702585470 is in Certification: once it ends, push the 1-to-9 text to Partner Center (item 8c). *Replaced 2026-12-23: the public listing was read and still says "3 to 9"; the push is now an *Outstanding work* owner line (only on the owner's ask).*

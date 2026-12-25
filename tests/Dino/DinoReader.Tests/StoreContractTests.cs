@@ -93,8 +93,8 @@ public sealed class StoreContractTests
         Assert.Equal(12_000_000, item.HdBytes);
         Assert.Equal($"/api/stories/{PaidId}/download?v=3&size=quick", item.QuickDownloadUrl);
         Assert.Equal(1_500_000, item.QuickBytes);
-        Assert.Equal(new AudioPackInfo(2, 2_500_000, $"/api/stories/{PaidId}/audio/fa?v=2"),item.AudioIn("fa"));
-        Assert.Equal(new AudioPackInfo(1, 2_100_000, $"/api/stories/{PaidId}/audio/de?v=1"), item.AudioIn("de"));
+        Assert.Equal(new AudioPackInfo(2, 2_500_000, $"/api/stories/{PaidId}/audio/fa?v=2"), item.ListedAudioIn("fa")); // the fixture's packs say no reader (version 1), so AudioIn offers them to a version 1 app only
+        Assert.Equal(new AudioPackInfo(1, 2_100_000, $"/api/stories/{PaidId}/audio/de?v=1"), item.ListedAudioIn("de"));
     }
 
     [Fact]

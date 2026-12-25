@@ -205,6 +205,7 @@ internal static class ShelfReorderTiles
 	public const uint WiggleFrameMs = 33; // Slice 624: a 1.6 degree turn needs no more than 30 steps a second; 16 ms made every wiggling tile set its rotation (and so re-draw its clipped cover) 60 times a second
 	public const string WiggleAnimation = "reorder-wiggle";
 	public const string TileId = "ReorderTile"; // the Slice 625 hook finds the tiles by it
+	private const string TitleId = "ReorderTileTitle";
 	private const double CoverCorner = 16;
 	private const double OutlineStroke = 2;
 	private const double TitleSize = 12.5;
@@ -217,13 +218,13 @@ internal static class ShelfReorderTiles
 	private static readonly Color ShadowInk = Color.FromArgb("#2b2540");
 
 	/// <summary>A tile: the cover (as on the shelf), its title under it, and, with reduced motion, a dashed outline in place of the wiggle.</summary>
-	public static Grid Build(StoryTile tile, ShelfOrderGrid grid, double titleHeight, double titleSpacing, bool outline)
+	public static Grid Build(StoryTile tile, ShelfOrderGrid grid, double titleHeight, int titleLines, double titleSpacing, bool outline)
 	{
 		var cover = new StoryCover { BindingContext = tile, InputTransparent = true, AutomationId = "ReorderCover", Opacity = tile.TileOpacity }; // Slice 398: a locked book keeps its 55% here, so it does not look like a normal draggable book
 		var title = new Label
 		{
-			Text = tile.Title, FontFamily = tile.TitleFont, FontSize = TitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.25, MaxLines = 2,
-			LineBreakMode = LineBreakMode.TailTruncation, HeightRequest = titleHeight, InputTransparent = true, AutomationId = "ReorderTileTitle",
+			Text = tile.Title, FontFamily = tile.TitleFont, FontSize = TitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.25, MaxLines = titleLines,
+			LineBreakMode = LineBreakMode.TailTruncation, HeightRequest = titleHeight, InputTransparent = true, AutomationId = TitleId,
 		};
 		var view = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)], RowSpacing = titleSpacing, AutomationId = TileId, FlowDirection = FlowDirection.LeftToRight };
 		ReorderPerfSwitches perf = ReorderPerfSwitches.Current; // Slice 624 item 1: all on in a Release build; the Debug hook reorder-perf switches a cost off to measure it
@@ -244,6 +245,16 @@ internal static class ShelfReorderTiles
 		view.WidthRequest = grid.TileWidth;
 		view.HeightRequest = grid.TileHeight;
 		return view;
+	}
+
+	/// <summary>Gives an open tile's title the shelf's new height and line count (Slice 714: a fold or unfold while the mode is open).</summary>
+	public static void ResizeTitle(ReorderEntry entry, double titleHeight, int titleLines)
+	{
+		if (entry.View.Children.OfType<Label>().FirstOrDefault(l => l.AutomationId == TitleId) is { } title)
+		{
+			title.MaxLines = titleLines;
+			title.HeightRequest = titleHeight;
+		}
 	}
 
 	/// <summary>Loads the tile's cover picture again at the size the cover has now.</summary>

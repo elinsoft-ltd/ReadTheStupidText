@@ -96,9 +96,48 @@ test("a valid report is kept whole in R2 under crashes/<app>/<day>/<random id> a
   assert.equal(env.points.length, 1);
   assert.deepEqual(env.points[0], {
     indexes: ["managed"],
-    blobs: ["dino", "ios", "1.83.0", "testflight", "managed", "System.NullReferenceException", "none", "26", "phone", "arm64", "5-8", "4-6"],
-    doubles: [1, 5, 4],
+    blobs: ["dino", "ios", "1.83.0", "testflight", "managed", "System.NullReferenceException", "none", "26", "phone", "arm64", "5-8", "4-6", "", ""],
+    doubles: [1, 5, 4, -1],
   });
+});
+
+// Slice 720 E1: what the launch that died was doing.
+const lastLaunch = { lastScreen: "ReadingPage", minutesInUse: 0, memoryWarning: false };
+
+test("the last screen, the minutes in use and the memory warning are kept, 0 and false included, and a malformed one is dropped alone (Slice 720)", () => {
+  const parsed = parseCrash({ ...report, ...lastLaunch }, "dino");
+  for (const [name, value] of Object.entries(lastLaunch)) assert.equal(parsed?.[name], value, name);
+  const bad = {
+    lastScreen: ["", "my child's name", "Reading Page", "9Page", "P".repeat(65), "Page\n", 5, null, ["ReadingPage"]],
+    minutesInUse: [-1, 1.5, 7 * 24 * 60 + 1, "12", null, true],
+    memoryWarning: ["true", 1, 0, null],
+  };
+  for (const [name, values] of Object.entries(bad)) {
+    for (const value of values) {
+      const dropped = parseCrash({ ...report, ...lastLaunch, [name]: value }, "dino");
+      const { [name]: _dropped, ...others } = lastLaunch;
+      assert.ok(dropped, `${name} ${value}`);
+      assert.equal(Object.hasOwn(dropped, name), false, `${name} ${JSON.stringify(value)}`);
+      for (const other of Object.keys(others)) assert.equal(dropped[other], others[other], other);
+    }
+  }
+});
+
+test("the Slice 720 fields reach the stored object and the end of the point; every older position stays, and unknown is not 0 or false", async () => {
+  const env = bindings();
+  await handleCrash(post({ ...report, ...lastLaunch }), env, on, "dino");
+  await handleCrash(post({ ...report, lastScreen: "GalleryPage", minutesInUse: 42, memoryWarning: true }), env, on, "dino");
+  await handleCrash(post(report), env, on, "dino");
+  const stored = JSON.parse([...env.objects.values()][0].value);
+  for (const [name, value] of Object.entries(lastLaunch)) assert.equal(stored[name], value, name);
+  const [zero, some, unknown] = env.points;
+  assert.deepEqual([zero.blobs.slice(12), zero.doubles.slice(3)], [["ReadingPage", "false"], [0]]);
+  assert.deepEqual([some.blobs.slice(12), some.doubles.slice(3)], [["GalleryPage", "true"], [42]]);
+  assert.deepEqual([unknown.blobs.slice(12), unknown.doubles.slice(3)], [["", ""], [-1]]);
+  for (const point of env.points) {
+    assert.deepEqual(point.blobs.slice(0, 12), ["dino", "ios", "1.83.0", "testflight", "managed", "System.NullReferenceException", "none", "26", "phone", "arm64", "5-8", "4-6"]);
+    assert.deepEqual(point.doubles.slice(0, 3), [1, 5, 4]);
+  }
 });
 
 test("two reports get two different random names, and nothing in the key or the stored object is an id of the sender", async () => {
@@ -147,7 +186,7 @@ test("only POST is answered", async () => {
 
 test("the app must be the one whose host it arrived on, and every list is closed", async () => {
   assert.equal((await handleCrash(post({ ...report, app: "rtst" }), bindings(), on, "dino")).status, 400);
-  for (const change of [{ platform: "windows" }, { kind: "boom" }, { channel: "dev" }, { version: "v1" }, { schemaVersion: 2 }, { app: undefined }]) {
+  for (const change of [{ platform: "macos" },{ kind: "boom" }, { channel: "dev" }, { version: "v1" }, { schemaVersion: 2 }, { app: undefined }]) {
     assert.equal((await handleCrash(post({ ...report, ...change }), bindings(), on, "dino")).status, 400, JSON.stringify(change));
   }
   assert.equal((await handleCrash(post([report]), bindings(), on, "dino")).status, 400);
@@ -162,6 +201,23 @@ test("the testflight channel is accepted only for ios", async () => {
   assert.equal(parseCrash(android, "dino"), null);
   assert.equal((await handleCrash(post({ ...android, channel: "store" }), bindings(), on, "dino")).status, 204);
   assert.equal((await handleCrash(post(report), bindings(), on, "dino")).status, 204);
+});
+
+// Slice 720b: an ordinary Windows PC is x64, which is a robot's mark only on a phone platform.
+test("a Windows unclean exit from a Store install is stored with its last screen, minutes in use and memory warning and counted once; Windows has no testflight", async () => {
+  const device = { osMajor: 11, formFactor: "desktop", arch: "x64", cores: "9+", ram: "8+" };
+  const message = "The run marker was left behind; last page ReaderPage";
+  const launch = { lastScreen: "ReaderPage", minutesInUse: 25, memoryWarning: true }; // Slice 720 E1
+  const windows = { ...report, ...launch, platform: "windows", channel: "store", kind: "unclean_exit", exceptionType: "unclean_exit", message, stack: "", device };
+  const env = bindings();
+  assert.equal((await handleCrash(post(windows), env, on, "dino")).status, 204);
+  const [stored, ...more] = [...env.objects.values()].map((object) => JSON.parse(object.value));
+  assert.equal(more.length, 0);
+  assert.equal(stored.message, message);
+  for (const [name, value] of Object.entries(launch)) assert.equal(stored[name], value, name);
+  assert.deepEqual(env.points.map((point) => point.blobs), [["dino", "windows", "1.83.0", "store", "unclean_exit", "unclean_exit", "none", "11", "desktop", "x64", "9+", "8+", "ReaderPage", "true"]]);
+  assert.equal(env.points[0].doubles[3], 25);
+  assert.equal((await handleCrash(post({ ...windows, channel: "testflight" }), bindings(), on, "dino")).status, 400);
 });
 
 test("an unstamped version and an Intel android or ios device are answered 204 and dropped", async () => {

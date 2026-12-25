@@ -43,6 +43,8 @@ internal sealed class NameExtractor
     // name list or a speech tag vouches for it. A title may lead ("Mr Rabbit") unless a verb follows it.
     private static string CaselessPattern(LanguageRules rules)
     {
+        // Korean particles stick to the name (토끼가), so its names are read their own way.
+        if (rules.NameSuffix.Length > 0) return KoreanNames.Pattern(rules);
         const string word = @"[\p{L}‌]+";
         var titles = TagPatterns.Alternation(rules.MaleTitles.Concat(rules.FemaleTitles));
         if (titles.Length == 0) return $@"\b{word}";
@@ -86,21 +88,33 @@ internal sealed class NameExtractor
     /// </summary>
     public StoryNames ForStory(string story)
     {
+        if (_rules.MarkedSubjects)
+            return new StoryNames(story, [], [], TagPatterns.Boundary(_rules), TagPatterns.NameEnd(_rules)) { Hindi = new HindiNames(story) };
         var candidates = new List<NameMatch>();
         var known = TableWords();
+        var stems = Stems(story);
         foreach (Match m in _run.Matches(story))
         {
-            var (name, stripped) = Trim(m.Value);
+            var (name, stripped) = Trim(m.Value, stems);
             if (name is null) continue;
             bool initial = IsInitial(story, m.Index, stripped);
             if (!initial) known.Add(name.ToLowerInvariant());
             candidates.Add(new NameMatch(name, m.Index, m.Index + m.Length));
         }
-        AddTagged(story, known);
+        AddTagged(story, known, stems);
         var accepted = candidates
             .Where(c => c.Name.Contains(' ') || known.Contains(c.Name.ToLowerInvariant()))
             .ToList();
-        return new StoryNames(story, accepted, known, TagPatterns.Boundary(_rules));
+        return new StoryNames(story, accepted, known, TagPatterns.Boundary(_rules), TagPatterns.NameEnd(_rules), run => Trim(run, stems).Name);
+    }
+
+    // Korean only: the words a colloquial 이 may hang on (민준이가), being the name tables and every word the story holds.
+    private HashSet<string>? Stems(string story)
+    {
+        if (_rules.NameSuffix.Length == 0) return null;
+        var stems = TableWords();
+        stems.UnionWith(Find(story).Select(n => n.Name));
+        return stems;
     }
 
     // Without capitals every word looks like a name, so a caseless run only counts through the name tables or a speech tag.
@@ -115,14 +129,19 @@ internal sealed class NameExtractor
         _rules.MaleNames.Concat(_rules.FemaleNames).Concat(_rules.MaleTitles).Concat(_rules.FemaleTitles)
             .Select(w => w.ToLowerInvariant()).ToHashSet();
 
-    private void AddTagged(string story, HashSet<string> known)
+    private void AddTagged(string story, HashSet<string> known, HashSet<string>? stems)
     {
         foreach (Match m in _tagged.Matches(story))
         {
-            var name = Trim(m.Groups["n"].Value).Name;
-            if (name is not null) known.Add(name.ToLowerInvariant());
+            var group = m.Groups["n"];
+            var name = Trim(group.Value, stems).Name;
+            if (name is not null && LooksNamed(name, story)) known.Add(name.ToLowerInvariant());
         }
     }
+
+    // Korean adverbials stand before a speech verb as a name would (큰 소리로 말했어요), so a tag alone does not vouch for a word.
+    private bool LooksNamed(string name, string story) =>
+        _rules.NameSuffix.Length == 0 || KoreanNames.IsName(name, story, _rules);
 
     private bool StartsSentence(string story, int index)
     {
@@ -140,13 +159,17 @@ internal sealed class NameExtractor
         return _rules.SentenceTerminators.Contains(story[quote - 1]);
     }
 
-    private (string? Name, int Stripped) Trim(string run)
+    private (string? Name, int Stripped) Trim(string run, IReadOnlySet<string>? stems = null)
     {
         var words = run.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         int first = 0;
         while (first < words.Length && IsNonName(words[first])) first++;
         if (first == words.Length || IsOnlyTitle(words[first..])) return (null, first);
-        return (string.Join(' ', words[first..]), first);
+        var kept = words[first..];
+        if (_rules.NameSuffix.Length > 0) kept = KoreanNames.Shape(kept, _rules, stems);
+        // A shaped name can turn out to be a filler word (같 of 같이).
+        if (kept is null || IsNonName(kept[^1])) return (null, first);
+        return (string.Join(' ', kept), first);
     }
 
     private bool IsNonName(string word)

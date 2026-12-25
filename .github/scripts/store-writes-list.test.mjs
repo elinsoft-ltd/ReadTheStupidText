@@ -17,13 +17,14 @@ const LIST = JSON.parse(readFileSync(path.join(REPO, '.claude', 'store-writes.js
 
 // The checker reads code with patterns: it follows imports (a script that only imports a module holding a write looks like a writer) and
 // does not see a write built from a template (`${editUrl}:commit`) or one made by calling a listed script from a workflow. Each file it
-// reports wrongly is named here with the reason, after reading its code (2026-12-18).
+// reports that needs no guarding is named here with the reason, after reading its code (2026-12-18).
 const NOT_WRITERS = {
   '.github/scripts/asc-confirm-build.mjs': 'only lists builds (GET) through the shared App Store Connect client',
   '.github/scripts/book-store-ready.mjs': 'read-only check that a new book can be bought',
   '.github/scripts/publish-store-books.mjs': 'uploads free story packs to the downloads R2 bucket, not to a store',
   '.github/scripts/upload-worker-secrets.mjs': 'sends Worker secrets to Cloudflare, not to a store',
   'tools/dino/new-books-push/send.mjs': 'sends a push notification to our own users, not a store change',
+  'tools/dino/offer-codes/create-ios.mjs': 'only creates offer codes in App Store Connect; submits nothing to review or production',
 };
 const WRITES_BY_CALL = {
   '.github/scripts/play-alpha-catch-up.mjs': 'commits a Play edit through a template URL (`${editUrl}:commit`) the pattern does not match',
