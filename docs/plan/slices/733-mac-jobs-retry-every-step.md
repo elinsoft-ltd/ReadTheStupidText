@@ -185,8 +185,10 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733e-high.md findings 4/4 "
 
 *Analytics:* none, build pipeline only.
 
+*Real rerun on GitHub (part E, 2026-12-25, after the merge of PR #2509):* a throwaway branch (deleted afterwards) replaced `store-screenshots.yml` with an `ubuntu-latest` job that fails on purpose. Forced build failure, run 51706184982: not rerun (`rerun-no-runner` run 51706209707). Forced outside failure, run 51706180629: attempt 1 at 02:02:21Z was rerun by run 51706247016, attempt 2 started 02:33:06Z and failed the same way, and run 51710161845 did not rerun it again. This forced a single ubuntu job, so a failed `preflight` bringing its Mac job back with it was not shown.
+
 *Not yet verified (part E):*
-- `[cloud]` the real rerun on GitHub: `workflow_run` uses the workflow file on `main`, so it can only be shown after the merge (a throwaway-branch run with a forced outside failure shows exactly one rerun about 30 minutes later, one with a forced build failure shows none).
+- `[cloud]` a rerun of a failed `preflight` job bringing the Mac job with it, on a real run.
 - `[cloud]` `pr-gate` reading the job of a failed check run (`actions/jobs/<check run id>`) on a real pull request.
 
 **F. Store pictures and videos**
