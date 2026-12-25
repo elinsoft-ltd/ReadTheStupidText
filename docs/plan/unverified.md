@@ -64,7 +64,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
 - [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
 - [session] The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.
-- [owner] **You:** top up Gemini credits | https://aistudio.google.com/projects , then the finish steps in `D:/ReadTheStupidText-worktrees/korean-clips-719/README.md` can run
+- [session] The new Korean audio of #2532 is not yet live: check /api/stories after the next dino-store run (live ko pack versions before it: goldilocks 2, little-red-hen 2, red-riding-hood 3, x-marks-the-treasure 2, destination-seagull-island 2, three-little-pigs 2, good-enough 2).
 
 ### Slice 724: Dino: count the screens and presses that send nothing today ([slice](slices/724-dino-count-uncounted-screens-and-presses.md))
 - [phone] Part A: on-screen Back and Android Back again after the later `BackgroundWork` change (the check ran before it), the "+N" tap, `book_page_opened` detail `new_books` after a cover press (the flow opens no book page), and all of it on iOS.
@@ -105,8 +105,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 5: the lock was tested with unit tests only, not with a real parallel all-books rebuild on the PC.
 
 ### Slice 716: Dino: the new logo on Sonos, and Sonos opens the link page by itself ([slice](slices/716-dino-sonos-new-logo-and-link-page.md))
-- [owner] **You:** sign in to the Sonos developer portal in Chrome (read 2026-12-24: signed out) | open https://developer.sonos.com/s/detail/a6BPs000000qWNBMA2 and sign in; a session then uploads the four files at https://developer.sonos.com/s/new-sandbox-content-integration?applicationId=a6BPs000000qWNBMA2&page=brandAssets and presses Send on Service Configuration (Slice 716 item 2b).
-- [chrome] Item 2b's upload and Send, once signed in.
+- [owner] ~~Sign in to the Sonos developer portal in Chrome~~ Done 2026-12-25: owner, "sonos is logged i"; the four logos were uploaded and sent the same day.
 - [phone] After the Send: the Sonos app on the S21 shows the new logo.
 
 ### Slice 714: Dino: store screenshot layout defects ([slice](slices/714-dino-store-screenshot-layout-defects.md))
