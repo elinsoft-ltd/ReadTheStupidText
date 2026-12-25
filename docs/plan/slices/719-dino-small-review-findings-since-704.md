@@ -326,6 +326,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 
 #### Not yet verified
 - [session] iOS was not compiled or run.
+- [session] The Linux/macOS time-out kill path of `.github/scripts/test-map.mjs` (`killTree`, line 583) has not been run anywhere.
 - [phone] Cancel on the first-books page was not tapped.
 - [phone] The shelf redraw after `full-shelf ok already` was not seen on a device (it needs the paid books' packages, fetched by `tools/emulator/store-screenshots.ps1`).
 - [session] The changed workflows, `.github/workflows/dino-store.yml` and `.github/workflows/tests.yml` (the `dino-content` job), have not run on GitHub since the change.
@@ -338,3 +339,5 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - `D:\ReadTheStupidText-worktrees\reviews\s719-high.md` (review 1): 1 important, fixed; 6 small, not fixed.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-medium.md` (review 2, of the fix): 0 important, 1 small, fixed by giving Slice 719's own findings their own heading.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check.md` (check pass over the two merges of main): 0 important, 0 small; both hand-resolved files kept both sides.
+- `D:\ReadTheStupidText-worktrees\reviews\s719-check-2.md` (check pass over `a77b7be38..a9b2c7b65`): 0 important, 0 small.
+- `D:\ReadTheStupidText-worktrees\reviews\s719-check-3.md` (check pass over the merge of main `8d72fcf5f` and the script refresh `af5a15377`): 0 important, 0 small.
