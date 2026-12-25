@@ -1,7 +1,7 @@
 ### Slice 724 — Dino: count the screens and presses that send nothing today
 **Product:** Dino
 
-*In progress: part B built 2026-12-24.*
+*In progress: part B merged as PR #2503 (b2e262daf, 2026-12-25); parts A, C, D and E left.*
 
 *Planned 2026-12-24 (owner's ask; no outside waits). The owner was asleep and said to plan and merge without waiting for approval, so every decision below is this session's, and each can be changed by editing this file before it is built.*
 
@@ -146,13 +146,10 @@
 - The public `/stats` page, and a page that shows the takeover numbers: after the data exists, as its own request.
 - Counts on live users (Ninjalog `name=tap detail="new_books:book"`) can only be read after a release reaches users; that is a *Watch* line for the index pass, not an item here.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-25)
 
 - In `src/Dino/DinoReader.App/CLAUDE.md`: the grown-up lock's rules read `UiScreen.ForLock`, not `UiScreen.Current`. With the rate popup up, `Current` is `rate_popup` (a name for the usage counts) and `ForLock` is the screen beneath (`UiScreenTracker.LockScreen`). (Slice 724: docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md)
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs:72 Android Back (and Esc at :93) count `tap rate_popup:not_now` even when the press is ignored (card closing, or held by the Store dialog) (reviews/s724b-medium.md #1)
-- tests/Dino/DinoReader.Tests/UiUsageTests.cs:293 one test greps the source of `RatePopupPage.cs` instead of pressing (reviews/s724b-medium.md #2)
-- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md B1-B3 are ticked while the device check is open (reviews/s724b-medium.md #3)
-- src/Dino/DinoReader.App/GrownUpMode.cs:107 `SetPreviewOnTop` still reads `UiScreen.Current`, not `UiScreen.ForLock` (reviews/s724b-check.md #1)
+- 4 lines (part B), moved to docs/plan/small-findings.md.
