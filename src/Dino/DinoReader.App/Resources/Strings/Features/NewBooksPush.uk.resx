@@ -17,6 +17,5 @@
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>щойно</value></data>
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Нова книжка: «{0}» уже в Крамниці.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Руда курочка</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Вмикаю сповіщення</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Нові книжки</value></data>
 </root>
