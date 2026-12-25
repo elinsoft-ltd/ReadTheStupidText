@@ -68,6 +68,8 @@ Cloud review, high, on PR #2553: 1 important finding (a dismissed leaving dialog
 4. `RecordPage.cs`: Undo of "Use Dino's voice" drops a held new take on another line and leaves its temp file (older than this slice; needs record, stop and Undo within 4 seconds).
 5. `RecordPage.cs`: the edge swipe can turn on again if the page redraws while a save is in flight. The other redesign-review notes are in `s735-check-redesign.md`.
 6. `RecordSplitTests.cs`: the source check of the saving rule would still pass if the condition were inverted.
+7. `RecordPage.cs`: during a save from Next or Finish the recorder state stays idle and the wait overlay only shows after 500 ms, so Skip and Record again stay live for that time (`SkipAsync` and `StartRecordingAsync` do not look at `_busy`). Read in the code, not run.
+8. `RecordPage.cs`: when a first take does not save, the dialog opens while the state is still `Stopping`, so the recording layout is what shows behind it. Read in the code, not run.
 
 #### For CLAUDE.md
 
@@ -85,3 +87,10 @@ None.
 - [phone] The Windows head: Esc on the leaving dialog was not run.
 - [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow.
 - [cloud] The Worker rule for `record_save_failed` goes live with the Worker release; it must be live before an app version sends the event.
+
+## Release order (read 2026-12-25, not run)
+
+- PR #2553 merged with the skip-CI marker: no `release-dino.yml`, `dino-store.yml`, `privacy-in-step.yml`, `public-name.yml` run, and its Workers Builds check is `skipped`.
+- A Worker without the rule drops `record_save_failed` and nothing else: `parseEvent` returns null (`worker/events/dino.ts:360`), the batch's other counts are written and the answer is 204 (`worker/events/batch.ts:139-141`), so the app removes the batch (`UsageQueueSender.cs:255`) and those counts are lost for good.
+- The batch release does not deploy the Worker first: ClaudeSkills `skills/run-wave/batch-release.mjs` dispatches the workflows (line 693), then calls the Workers Builds deploy hook (line 719), and nothing waits for the deployment or stops the release when the hook fails. `release-dino.yml` dispatched by hand calls no hook.
+- A merge to `main` without the marker also deploys the Worker through Workers Builds (seen on the docs merge `2a323f820`).
