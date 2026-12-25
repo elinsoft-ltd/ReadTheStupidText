@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-25: items 3 to 5, mock F on the outer Duo (PR #2534), not verified on a real iPhone Duo or a closed Android foldable. Items 1 and 2 were merged 2026-12-24 as PR #2477 (4e9e8e0d7).*
+*Built: items 3 to 5 (mock F on the outer Duo) merged 2026-12-25 as PR #2534 (ec829d166), items 1 and 2 merged 2026-12-24 as PR #2477 (4e9e8e0d7). Not verified on a real iPhone Duo or a closed Android foldable.*
 
 **Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/StoryLanguageButton.cs`, `src/Dino/DinoReader.App/ShelfEdges.cs`, `src/Dino/DinoReader.App/ShelfHeader.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Folding/IosFoldAdapter.cs`, `docs/design/dino-reader/2026-12-25-duo-outer-shelf/**`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
 
@@ -87,6 +87,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s714-dm-high.md findings 5/5
 review read: D:/ReadTheStupidText-worktrees/reviews/s714-check2.md findings 1/1 "The help text still says the Play phone band is 15% and the status bar is cut off"
 review read: D:/ReadTheStupidText-worktrees/reviews/s714-full-high.md findings 4/4 "A Split View half on the inner iPhone Duo gets the closed-Duo full-width layout."
 review read: D:/ReadTheStupidText-worktrees/reviews/s714-full-check.md findings 2/2 "A Split View half of the inner iPhone Duo still gets the closed-Duo layout"
+review read: D:/ReadTheStupidText-worktrees/reviews/s714-full-check2.md findings 3/3 "The window is compared with the app's main display, not with the screen the scene is on."
 
 The reviews of items 3 to 5 (`s714-full-high.md`, `s714-full-check.md`) found one important finding each, both applied. No review of items 1 and 2 found an important finding. In the picture review at level high, the review's own fork had rated the two caption findings (#1 and #2) important; the reviewer lowered them to small.
 
@@ -109,6 +110,9 @@ The reviews of items 3 to 5 (`s714-full-high.md`, `s714-full-check.md`) found on
 - Skipped #4 (`reviews/s714-full-high.md`): "clears any layout equal to None, not only the ones it set" - small, so it is listed here and not fixed; no layout in those trees declares None today.
 - Applied #1 (`reviews/s714-full-check.md`): the minimum width is replaced by "the window fills its display".
 - Skipped #2 (`reviews/s714-full-check.md`): "The flag pill differs from mock F in two strokes." - small, so it is listed here and not fixed.
+- Skipped #1 (`reviews/s714-full-check2.md`): "The window is compared with the app's main display, not with the screen the scene is on." - small, so it is listed here and not fixed.
+- Skipped #2 (`reviews/s714-full-check2.md`): "A window that turns into a non-foldable shape keeps the last published" - small, so it is listed here and not fixed.
+- Skipped #3 (`reviews/s714-full-check2.md`): "line lost the space before" - small, so it is listed here and not fixed.
 
 ## Follow-ups
 
@@ -129,7 +133,4 @@ Each is older than this slice or outside it.
 
 #### Small review findings (not fixed)
 
-- 13 lines, moved to docs/plan/small-findings.md
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1302 every tab switch on the closed Duo resizes the hidden covers list by about 84 pt (reviews/s714-full-high.md #3)
-- src/Dino/DinoReader.App/ShelfEdges.cs:19 `Apply(root, false)` clears any layout equal to None, not only the ones it set (reviews/s714-full-high.md #4)
-- src/Dino/DinoReader.App/StoryLanguageButton.cs:364 the flag pill's chevron stroke and ring strength differ from mock F (reviews/s714-full-check.md #2)
+- 19 lines, moved to docs/plan/small-findings.md
