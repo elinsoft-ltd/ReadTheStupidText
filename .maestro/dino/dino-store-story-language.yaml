@@ -3,7 +3,8 @@
 # titles (home, All books, the book page) turn Arabic script while the tab names and headings stay English; the book page shows its flags line (StoreBookLanguages). The preview (when the book has one) is switched to
 # English with its two-way switch (ReadingPreviewLanguage_en), closing it returns to an English shop, and the shelf shows the last choice. A restart keeps it. With one story language (story-sides none) the shop has no
 # button. The shop needs the LIVE catalogue: test-store is offline only to install the small fixture pack, then `test-store mode=off` puts the live store back (DinoTestCommands.FirstBooks.cs). An Arabic-script title is
-# matched by the character range, as the live titles are not fixed here; the preview part is skipped when the live book has no preview button.
+# matched by the character range on the home. The book opened is Goldilocks and the Three Bears (Farsi title matched by "سه خرس", "three bears", in no other title): paid live with a free preview in en and fa, and not one of
+# the four test books skip-first-run puts on the shelf (a free book, or one on the shelf, has no preview button), so the preview button is required.
 # Not yet run on a device (the device stage runs it after the reviews). Screenshots: store home, the book page, All books.
 # expect-log: HOOK test-store ok offline
 # expect-log: HOOK skip-first-run ok
@@ -101,20 +102,25 @@ onFlowComplete:
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
-      TITLE: "(?!Story language).*[\u0600-\u06FF]+.*"
+      TITLE: ".*سه خرس.*"
 - extendedWaitUntil:
     visible:
-      text: "(?!Story language).*[\u0600-\u06FF]+.*"
+      text: ".*سه خرس.*"
       id: StoreBookTitle
     timeout: 30000
 - assertNotVisible: ".*Three Little Pigs.*"
+- assertNotVisible: ".*Goldilocks.*"
 # The book page's Languages line is flags only (no names), and its own language button is there.
 - assertVisible:
     id: StoreBookLanguages
 - assertVisible:
     id: StoreLanguageBookPage
 - takeScreenshot: store-story-language-book-page
-# The preview (when this book has one) is switched to English with its two-way switch; the pick is saved once the sound loaded. Without a preview the book page's own button does the same switch.
+# The preview is switched to English with its two-way switch; the pick is saved once the sound loaded. If the title is still Farsi after it, the book page's own button does the same switch.
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPreview
+    timeout: 30000
 - runFlow:
     when:
       visible:
@@ -157,7 +163,7 @@ onFlowComplete:
           waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      text: ".*Three Little Pigs.*"
+      text: ".*Goldilocks.*"
       id: StoreBookTitle
     timeout: 30000
 # Back out to the shop, now in English, and the shelf shows the last choice.

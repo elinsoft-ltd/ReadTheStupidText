@@ -545,6 +545,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		CountShopStoryLanguage();
 		ApplyShopLanguageButtons();
 		RenderHome();
+		DinoFonts.ApplyBoldTree(HomeStack); // as in RenderStore: the rebuilt headings and "See all" take the SemiBold face (All books and the book page bold their own)
 		RenderAllBooksIfOpen();
 		if (_bookOpen && _bookRow is { } row)
 		{

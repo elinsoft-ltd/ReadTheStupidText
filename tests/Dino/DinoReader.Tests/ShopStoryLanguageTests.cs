@@ -257,6 +257,17 @@ public class ShopStoryLanguageTests
         Assert.True(counted.ShouldCount(Farsi, English, true));
     }
 
+    // Slice 698 B device finding: the story-language redraw rebuilds the home's rows, so it gives their headings and "See all" the bold face again, as RenderStore does.
+    [Fact]
+    public void The_story_language_redraw_bolds_the_rebuilt_home_as_RenderStore_does()
+    {
+        string page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "StorePage.xaml.cs"));
+        int start = page.IndexOf("private void RedrawForStoryLanguage()", StringComparison.Ordinal);
+        string redraw = page[start..page.IndexOf("private void CountShopStoryLanguage()", start, StringComparison.Ordinal)];
+
+        Assert.Matches(@"RenderHome\(\);\s*DinoFonts\.ApplyBoldTree\(HomeStack\);", redraw);
+    }
+
     [Fact]
     public void The_Worker_takes_store_story_language_about_no_book()
     {
