@@ -1,7 +1,7 @@
 ### Slice 739 — Dino: book downloads are not held back by the store page, and carry on after a dropped connection
 **Product:** Dino
 
-*In progress: part A built, measured on a phone 2026-12-25 (A6) and merged as PR #2546 (8e947a884), not verified on Windows or iOS; parts B and C not built. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
+*In progress: part A built, measured on a phone 2026-12-25 (A6) and merged as PR #2546 (8e947a884), verified on the iPhone simulator 2026-12-25 (iPad not run), not verified on Windows; parts B and C not built. Planned 2026-12-25, owner ask. **Priority: 7** (owner: "priority 6 or 7, depending on what do you think it is worth"; 7 chosen by the planning session, read as 10 = most important: every store download on Android passes through part A, and part B is for families on weak connections, who today start again from zero). No outside waits.* Part A ships on its own, before part B.
 
 **Untried:** that the redraws are the cause of the slow Android download. It is read from the code and fits the usage counts, but was not profiled on a phone; A1 settles it. Whether parallel ranges help on slow or filtered networks (part C).
 
@@ -78,6 +78,8 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 *Changed while building:* part A was built and reviewed in the cloud.
 
+*iOS, 2026-12-25:* part A is verified on the iPhone simulator, [run 51823557888](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51823557888) (main a62379960, one batch): `ios-two-picture-sizes` PASS (131 s: first-run page on a fresh install, a live-store book downloaded to "On the shelf") and `ios-store-server-errors` PASS (572 s), 0 crash reports. The run was dispatched directly on the workflow, outside the iOS queue, because the shared queue was stuck on batch 95b9b3ca. The earlier failure (run 51806514614) did not happen again; its cause is not proved (a slow simulator is likely). iPad and a physical iPhone were not run.
+
 #### From review
 
 - review read: `reviews/s739a-high.md` findings 3/3 "`CountStage` counts every stage of every `DownloadAsync` run"
@@ -112,7 +114,7 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
 
 - [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch.
 - [windows] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped before any store download ("no book in All books has both a free preview and cards in its 'If you like this one' row"), so the book page's download, ring and Buy are not verified on Windows; not run on origin/main. Evidence: `reviews/s739a-dino-store`.
-- [ios] Part A on iPhone and iPad: not verified. `ios-store-server-errors` (run 51806514614) FAILED before any download: the first-run page did not show to the test tool within its 5-minute wait (the simulator was slow; the screen dump later shows that page); cause not known.
+- [ios] Part A on iPad: not run (the iPhone simulator passed, run 51823557888).
 
 #### Small review findings (not fixed)
 

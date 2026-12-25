@@ -60,8 +60,8 @@ $runnable = @($real | Where-Object { -not $_.SkipReason })
 Assert-Equal 'the real workflow has self-test steps' $true ($runnable.Count -gt 10)
 Assert-Equal 'every runnable real step is a ./tools script' 0 @($runnable | Where-Object { $_.Command -notmatch '^\./tools/\S+\.ps1(\s.*)?$' }).Count
 Assert-Equal 'the PSScriptAnalyzer lint block is listed as skipped, not dropped' $true (@($real | Where-Object { $_.SkipReason -like '*multi-line*' }).Count -ge 1)
-# Slice 703 part A: the second job (`tool-tests`) is read too.
-foreach ($script in @('./tools/emulator/test-store-captions.ps1', './tools/emulator/test-download-hold.ps1')) {
+# Slice 703 part A: the second job (`tool-tests`) is read too. Slice 633 item 17: so is the third (`selftests-slow`, the build-key step).
+foreach ($script in @('./tools/emulator/test-store-captions.ps1', './tools/emulator/test-download-hold.ps1', './tools/emulator/test-build-key.ps1')) {
     Assert-Equal "$script is a runnable step, once" 1 @($runnable | Where-Object { $_.Command -eq $script }).Count
 }
 
