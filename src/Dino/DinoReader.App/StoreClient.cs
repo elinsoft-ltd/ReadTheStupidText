@@ -525,7 +525,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private async Task<DownloadOutcome> RunDownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick, bool userStarted)
 	{
 		Action<StoreDownloadStage, TimeSpan> stageSink = StoreDownloadStages.SinkFor(userStarted, LogStage, CountOnly);
-		_resumeContexts[item.Id] = new ResumeContext(new ResumeTally(userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Book, resumeOutcome) : null), waitingForStore);
+		_resumeContexts[item.Id] = new ResumeContext(new ResumeTally(userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Book, resumeOutcome) : null));
 		bool keepParts = false; // Slice 739 B4: only a drop, a stall or a killed app keeps the part; the grown-up's Cancel, a bad package and a finished download delete it
 		_downloadErrors.TryRemove(item.Id, out _);
 		_switchedToQuick.TryRemove(item.Id, out _); // review #6: a retry on a faster link is its own download, counted as what it is
@@ -580,6 +580,10 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			{
 				DeleteBookParts(item.Id);
 			}
+			else
+			{
+				DeleteSidecarlessParts(item.Id); // Slice 739b review 2: a whole fetch whose import failed leaves a part nothing could continue
+			}
 		}
 	}
 
@@ -601,6 +605,32 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		{
 			TryDelete(path);
 		}
+	}
+
+	private static void DeleteSidecarlessParts(string bookId)
+	{
+		string folder = Path.Combine(FileSystem.CacheDirectory, DownloadFolder);
+		if (!Directory.Exists(folder))
+		{
+			return;
+		}
+
+		foreach (string path in Directory.EnumerateFiles(folder, $"{bookId}-*").Where(path => PartFiles.IsBookPart(Path.GetFileName(path), bookId) && !path.EndsWith(ResumableDownload.MetaExtension, StringComparison.OrdinalIgnoreCase) && !File.Exists(ResumableDownload.MetaPathOf(path))).ToList())
+		{
+			TryDelete(path);
+		}
+	}
+
+	/// <summary>Slice 739b review 2: at app start, sweeps the book download folder (parts over 7 days, of old versions, with no usable sidecar, of the old naming); never a book whose download runs.</summary>
+	public void SweepDownloadParts()
+	{
+		PartFiles.SweepBookFolder(Path.Combine(FileSystem.CacheDirectory, DownloadFolder), id => ListedItem(id)?.Version, id =>
+		{
+			lock (_inFlight)
+			{
+				return _inFlight.ContainsKey(id);
+			}
+		}, DateTime.UtcNow);
 	}
 
 	/// <summary>
@@ -971,7 +1001,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	{
 		try
 		{
-			await FetchPackageAsync(url, toPath, new Progress<double>(), cancel, (done, _) => bytesSoFar.Report(done), MaxPackBytes, resume: tally is null ? null : new ResumeContext(tally, null));
+			await FetchPackageAsync(url, toPath, new Progress<double>(), cancel, (done, _) => bytesSoFar.Report(done), MaxPackBytes, resume: tally is null ? null : new ResumeContext(tally));
 		}
 		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
 		{
@@ -1025,8 +1055,8 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private ResumeContext? ResumeOf(StoreItem item) => _resumeContexts.TryGetValue(item.Id, out ResumeContext? context) ? context : null;
 
 	/// <summary>
-	/// Slice 739 B1-B3: the package into its fixed part file, carrying on from the bytes on disk (Range with If-Range). A drop or stall is tried again after growing waits, or at once when the phone is back online, while
-	/// <see cref="ResumeContext.Waiting"/> keeps the row's loading state and Cancel; a refusal (402, 403, 404) is never retried here.
+	/// Slice 739 B1-B3: the package into its fixed part file, carrying on from the bytes on disk (Range with If-Range). A drop or stall is tried again after growing waits, or at once when the phone is back online, with no
+	/// state of its own (the row keeps its downloading look and Cancel ends the wait); a refusal (402, 403, 404) is never retried here.
 	/// </summary>
 	private static Task FetchResumableAsync(string url, string part, CancellationToken cancel, Action<long, long?>? bytes, long cap, bool refusalCodes, ResumeContext resume)
 	{
@@ -1043,7 +1073,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			Write = WriteLocalAsync,
 			Tally = resume.Tally,
 		};
-		return ResumeRetry.RunAsync(() => ResumableDownload.FetchAsync(fetch, cancel), ex => ResumeRetry.IsDrop(ex, cancel.IsCancellationRequested), Task.Delay, BackOnline.WaitAsync, waiting => resume.Waiting?.Report(waiting), resume.Tally, cancel);
+		return ResumeRetry.RunAsync(() => ResumableDownload.FetchAsync(fetch, cancel), ex => ResumeRetry.IsDrop(ex, cancel.IsCancellationRequested), Task.Delay, BackOnline.WaitAsync, resume.Tally, cancel);
 	}
 
 	private static HttpRequestMessage DecoratedRequest(string url, Action<HttpRequestMessage> decorate)
@@ -1308,7 +1338,7 @@ public sealed class StoreAudioPackFetcher : IAudioPackFetcher
 }
 
 /// <summary>Slice 739 B1: one file's resume bookkeeping for a run: what its attempts did (reported once) and the row's wait state, which is null for audio (the bar and the pack's own state show it).</summary>
-internal sealed record ResumeContext(ResumeTally Tally, IProgress<bool>? Waiting);
+internal sealed record ResumeContext(ResumeTally Tally);
 
 /// <summary>Slice 739 B3: completes when the phone is back online (a connectivity change that reaches the internet), so a download waiting out its pause tries at once.</summary>
 internal static class BackOnline

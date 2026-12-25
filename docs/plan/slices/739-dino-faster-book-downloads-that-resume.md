@@ -103,6 +103,8 @@ Sizes (dino-content `files.json`): standard pictures about 2 to 5 MB a book, aud
   - *Changed while building:* the part name no longer has a random part, so a part of the old naming is deleted at the next start. The first-books prefetch comment on `DeleteLeftoverParts` was updated. `.claude/test-map.json` lists the three new test classes in `dino-packs`.
   - Files outside the Touches line: none except `AudioPackStore.cs` and the listed ones; `FirstBookPrefetch.cs` got a comment only.
 
+  **Review findings 1-3 fixed (cloud, not compiled for the app):** the network wait has no row state of its own (no `waitingForStore`, no new words; Cancel ends it at once and deletes the part; `ResumeRetry.RunAsync` lost its `waiting` argument); `PartFiles.SweepBookFolder` runs at app start through `StoreClient.SweepDownloadParts` (over 7 days, other version, no sidecar, old naming; never a running book) and a drop-kept run also deletes sidecar-less parts at its end; a 200 deletes the old part before the new sidecar is written.
+
 ### Part C: more than one connection (only if the numbers say so)
 
 - [ ] C1. After part A, compare one connection with the book and its audio side by side, and with one file in 2 and 4 ranges: on normal Wi-Fi, on a slow link, and on a link with long delay and lost packets. Write the times here.

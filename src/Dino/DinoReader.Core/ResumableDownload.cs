@@ -202,6 +202,7 @@ public static class ResumableDownload
         StoreDownloadRun.ThrowIfOverCap(total, fetch.Cap);
         if (!partial)
         {
+            DeletePart(fetch.PartPath); // Slice 739b review 3: old bytes never sit beside the new ETag, even if the app is killed before the part is opened
             WriteMeta(fetch, response.Message, total);
         }
 
@@ -313,10 +314,10 @@ public static class ResumeRetry
     };
 
     /// <summary>
-    /// Runs <paramref name="attempt"/>; a drop is retried after <see cref="Waits"/> (while <paramref name="waiting"/> says true, so the row keeps its loading state and Cancel) or at once when
+    /// Runs <paramref name="attempt"/>; a drop is retried after <see cref="Waits"/> or at once when
     /// <paramref name="backOnline"/> completes. Reports the file's one outcome through <paramref name="tally"/>.
     /// </summary>
-    public static async Task RunAsync(Func<Task> attempt, Func<Exception, bool> isDrop, Func<TimeSpan, CancellationToken, Task> delay, Func<CancellationToken, Task> backOnline, Action<bool> waiting, ResumeTally tally, CancellationToken cancel)
+    public static async Task RunAsync(Func<Task> attempt, Func<Exception, bool> isDrop, Func<TimeSpan, CancellationToken, Task> delay, Func<CancellationToken, Task> backOnline, ResumeTally tally, CancellationToken cancel)
     {
         for (int retries = 0; ; retries++)
         {
@@ -339,15 +340,7 @@ public static class ResumeRetry
                 wait = next;
             }
 
-            waiting(true);
-            try
-            {
-                await WaitAsync(wait, delay, backOnline, cancel);
-            }
-            finally
-            {
-                waiting(false);
-            }
+            await WaitAsync(wait, delay, backOnline, cancel); // no UI state of its own: the row keeps its normal downloading look and Cancel ends this wait at once
         }
     }
 
@@ -425,6 +418,52 @@ public static partial class PartFiles
         return installedVersionOf(match.Groups["book"].Value, match.Groups["language"].Value) is { } installed && installed >= version ? PartVerdict.Delete : PartVerdict.Keep;
     }
 
+    /// <summary>
+    /// Slice 739b review 2: the start-of-app sweep of the book download folder. Deletes a file that is not a part of the current naming, a part older than <see cref="MaxAge"/>, a part of another version than the listing's
+    /// (when <paramref name="listedVersionOf"/> knows it), a part with no sidecar and a sidecar with no part; never a file of a book <paramref name="isRunning"/> says a download holds. Returns how many files it deleted.
+    /// </summary>
+    public static int SweepBookFolder(string folder, Func<string, int?> listedVersionOf, Func<string, bool> isRunning, DateTime nowUtc)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return 0;
+        }
+
+        int removed = 0;
+        foreach (string path in Directory.EnumerateFiles(folder).ToList())
+        {
+            if (File.Exists(path) && SweepVerdict(path, listedVersionOf, isRunning, nowUtc) == PartVerdict.Delete)
+            {
+                ResumableDownload.DeletePart(PartNameOfPath(path));
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
+    private static string PartNameOfPath(string path) => path.EndsWith(ResumableDownload.MetaExtension, StringComparison.OrdinalIgnoreCase) ? path[..^ResumableDownload.MetaExtension.Length] : path;
+
+    private static PartVerdict SweepVerdict(string path, Func<string, int?> listedVersionOf, Func<string, bool> isRunning, DateTime nowUtc)
+    {
+        string part = PartNameOfPath(path);
+        Match match = BookPartAny().Match(Path.GetFileName(part));
+        if (!match.Success)
+        {
+            return PartVerdict.Delete; // the old random naming (or anything else) can never be continued
+        }
+
+        string book = match.Groups["book"].Value;
+        if (isRunning(book))
+        {
+            return PartVerdict.Keep;
+        }
+
+        bool paired = File.Exists(part) && File.Exists(ResumableDownload.MetaPathOf(part));
+        bool otherVersion = listedVersionOf(book) is { } current && current != int.Parse(match.Groups["version"].Value);
+        return !paired || otherVersion || nowUtc - File.GetLastWriteTimeUtc(path) > MaxAge ? PartVerdict.Delete : PartVerdict.Keep;
+    }
+
     /// <summary>The book id and language an audio pack part name carries, or null.</summary>
     public static (string Book, string Language, int Version)? PackPartOf(string fileName)
     {
@@ -450,6 +489,9 @@ public static partial class PartFiles
         PictureSize.High => "high",
         _ => "standard",
     };
+
+    [GeneratedRegex(@"^(?<book>.+)-v(?<version>\d+)-(standard|high|quick)\.part$", RegexOptions.IgnoreCase)]
+    private static partial Regex BookPartAny();
 
     [GeneratedRegex(@"^v(?<version>\d+)-(standard|high|quick)\.part$", RegexOptions.IgnoreCase)]
     private static partial Regex BookPartRest();

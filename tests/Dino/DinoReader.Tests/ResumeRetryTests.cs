@@ -8,10 +8,9 @@ public class ResumeRetryTests
 {
     private static Task NoOnline(CancellationToken token) => Task.Delay(Timeout.Infinite, token);
 
-    private static async Task<(List<TimeSpan> Waits, List<bool> Waiting, List<ResumeOutcome> Reported)> RunAsync(Func<int, Task> attempt, Func<CancellationToken, Task>? online = null, CancellationToken cancel = default)
+    private static async Task<(List<TimeSpan> Waits, List<ResumeOutcome> Reported)> RunAsync(Func<int, Task> attempt, Func<CancellationToken, Task>? online = null, CancellationToken cancel = default)
     {
         var waits = new List<TimeSpan>();
-        var waiting = new List<bool>();
         var reported = new List<ResumeOutcome>();
         int calls = 0;
         try
@@ -20,7 +19,7 @@ public class ResumeRetryTests
             {
                 waits.Add(wait);
                 return Task.CompletedTask;
-            }, online ?? NoOnline, waiting.Add, new ResumeTally(reported.Add), cancel);
+            }, online ?? NoOnline, new ResumeTally(reported.Add), cancel);
         }
         catch (Exception ex) when (ex is IOException or HttpRequestException or OperationCanceledException)
         {
@@ -28,23 +27,23 @@ public class ResumeRetryTests
             waits.Add(TimeSpan.MinValue);
         }
 
-        return (waits, waiting, reported);
+        return (waits, reported);
     }
 
     [Fact]
-    public async Task A_drop_is_tried_again_with_growing_waits_and_the_row_keeps_its_wait_state()
+    public async Task A_drop_is_tried_again_with_growing_waits()
     {
-        (List<TimeSpan> waits, List<bool> waiting, _) = await RunAsync(call => call < 3 ? throw new IOException("drop") : Task.CompletedTask, cancel: TestContext.Current.CancellationToken);
+        (List<TimeSpan> waits, _) = await RunAsync(call => call < 3 ? throw new IOException("drop") : Task.CompletedTask, cancel: TestContext.Current.CancellationToken);
 
         Assert.Equal([TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)], waits);
-        Assert.Equal([true, false, true, false, true, false], waiting);
+        Assert.Equal(3, waits.Count);
         Assert.True(ResumeRetry.Waits.Zip(ResumeRetry.Waits.Skip(1), (a, b) => b > a).All(grew => grew));
     }
 
     [Fact]
     public async Task After_the_last_retry_it_gives_up_and_counts_it_once()
     {
-        (List<TimeSpan> waits, _, List<ResumeOutcome> reported) = await RunAsync(_ => throw new HttpRequestException("no network"), cancel: TestContext.Current.CancellationToken);
+        (List<TimeSpan> waits, List<ResumeOutcome> reported) = await RunAsync(_ => throw new HttpRequestException("no network"), cancel: TestContext.Current.CancellationToken);
 
         Assert.Equal(ResumeRetry.Waits.Count + 1, waits.Count); // every wait, then the failure that reached the caller (the marker)
         Assert.Equal([ResumeOutcome.GaveUp], reported);
@@ -65,7 +64,6 @@ public class ResumeRetryTests
                 return Task.Delay(Timeout.Infinite, token);
             },
             _ => Task.CompletedTask,
-            _ => { },
             tally,
             TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
@@ -86,7 +84,6 @@ public class ResumeRetryTests
             ex => ResumeRetry.IsDrop(ex, false),
             (_, token) => Task.Delay(Timeout.Infinite, token),
             NoOnline,
-            _ => { },
             new ResumeTally(),
             TestContext.Current.CancellationToken));
 
@@ -123,7 +120,6 @@ public class ResumeRetryTests
             ex => ResumeRetry.IsDrop(ex, cancel.IsCancellationRequested),
             (_, token) => Task.Delay(Timeout.Infinite, token),
             NoOnline,
-            _ => { },
             new ResumeTally(),
             cancel.Token));
 
@@ -135,7 +131,7 @@ public class ResumeRetryTests
     {
         var reported = new List<ResumeOutcome>();
         var clean = new ResumeTally(reported.Add);
-        await ResumeRetry.RunAsync(() => Task.CompletedTask, _ => false, (_, _) => Task.CompletedTask, NoOnline, _ => { }, clean, TestContext.Current.CancellationToken);
+        await ResumeRetry.RunAsync(() => Task.CompletedTask, _ => false, (_, _) => Task.CompletedTask, NoOnline, clean, TestContext.Current.CancellationToken);
         Assert.Empty(reported);
 
         Assert.Equal(["resumed", "restarted", "gave_up"], new[] { ResumeOutcome.Resumed, ResumeOutcome.Restarted, ResumeOutcome.GaveUp }.Select(ResumeWire.NameOf));

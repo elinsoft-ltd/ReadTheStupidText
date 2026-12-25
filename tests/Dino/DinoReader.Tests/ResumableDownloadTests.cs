@@ -1,3 +1,4 @@
+using DinoReader.BookBuilder;
 using System.Net;
 using System.Net.Http.Headers;
 using DinoReader.Core;
@@ -52,7 +53,7 @@ public sealed class ResumableDownloadTests : IDisposable
         return response;
     }
 
-    private ResumeFetch FetchFor(Server server, string part, ResumeTally tally, List<long>? seen = null) => new()
+    private ResumeFetch FetchFor(Server server, string part, ResumeTally tally, List<long>? seen = null, Func<string, bool, Stream>? open = null) => new()
     {
         Send = (decorate, token) => StallGuardedRead.SendAsync(
             new HttpClient(new Handler(server)),
@@ -70,6 +71,7 @@ public sealed class ResumableDownloadTests : IDisposable
         BufferBytes = 512,
         OnBytes = (done, _) => seen?.Add(done),
         Tally = tally,
+        OpenPart = open ?? ((path, append) => new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write)),
     };
 
     private sealed class Handler(Server server) : HttpMessageHandler
@@ -142,7 +144,7 @@ public sealed class ResumableDownloadTests : IDisposable
         var reported = new List<ResumeOutcome>();
         var tally = new ResumeTally(reported.Add);
 
-        await ResumeRetry.RunAsync(() => ResumableDownload.FetchAsync(FetchFor(server, Part(), tally), TestContext.Current.CancellationToken), _ => false, (_, _) => Task.CompletedTask, _ => new TaskCompletionSource().Task, _ => { }, tally, TestContext.Current.CancellationToken);
+        await ResumeRetry.RunAsync(() => ResumableDownload.FetchAsync(FetchFor(server, Part(), tally), TestContext.Current.CancellationToken), _ => false, (_, _) => Task.CompletedTask, _ => new TaskCompletionSource().Task, tally, TestContext.Current.CancellationToken);
 
         Assert.Equal(_content, await File.ReadAllBytesAsync(Part(), TestContext.Current.CancellationToken));
         Assert.False(File.Exists(ResumableDownload.MetaPathOf(Part())));
@@ -286,5 +288,75 @@ public sealed class ResumableDownloadTests : IDisposable
 
         Assert.Equal(HttpStatusCode.PaymentRequired, refused.StatusCode);
         Assert.False(File.Exists(Part()));
+    }
+
+    [Fact]
+    public async Task A_200_never_leaves_the_old_bytes_beside_the_new_etag_when_the_open_fails()
+    {
+        (Server server, string part) = await DroppedAsync();
+        server.Answer = _ => Whole("\"v2\"");
+
+        await Assert.ThrowsAsync<IOException>(() => ResumableDownload.FetchAsync(FetchFor(server, part, new ResumeTally(), open: (_, _) => throw new IOException("disk")), TestContext.Current.CancellationToken));
+
+        Assert.False(File.Exists(part), "the old bytes are gone before the new sidecar can exist");
+    }
+
+    [Fact]
+    public void The_start_sweep_keeps_a_usable_part_and_deletes_the_rest_but_never_a_running_book()
+    {
+        string Make(string name, int bytes = 10, int ageDays = 0, bool sidecar = true)
+        {
+            string path = Part(name);
+            File.WriteAllBytes(path, new byte[bytes]);
+            if (sidecar)
+            {
+                File.WriteAllText(ResumableDownload.MetaPathOf(path), "{}");
+            }
+
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-ageDays));
+            return path;
+        }
+
+        string usable = Make("good-v2-standard.part");
+        string old = Make("oldbook-v2-standard.part", ageDays: 8);
+        string otherVersion = Make("verbook-v1-standard.part");
+        string noSidecar = Make("nosidecar-v2-standard.part", sidecar: false);
+        string running = Make("running-v2-standard.part", ageDays: 30, sidecar: false);
+        string randomName = Make("5f3a9c0e11.part");
+
+        int removed = PartFiles.SweepBookFolder(_folder, id => id == "verbook" ? 2 : 2, id => id == "running", DateTime.UtcNow);
+
+        Assert.True(File.Exists(usable));
+        Assert.True(File.Exists(running));
+        Assert.False(File.Exists(old));
+        Assert.False(File.Exists(otherVersion));
+        Assert.False(File.Exists(noSidecar));
+        Assert.False(File.Exists(randomName));
+        Assert.False(File.Exists(ResumableDownload.MetaPathOf(old)));
+        Assert.Equal(4, removed);
+    }
+
+    [Fact]
+    public void A_sidecar_with_no_part_is_swept()
+    {
+        string meta = ResumableDownload.MetaPathOf(Part("lonely-v1-standard.part"));
+        File.WriteAllText(meta, "{}");
+
+        PartFiles.SweepBookFolder(_folder, _ => null, _ => false, DateTime.UtcNow);
+
+        Assert.False(File.Exists(meta));
+    }
+
+    [Fact]
+    public void The_network_wait_shows_no_store_state_and_the_app_sweeps_the_book_folder_at_start()
+    {
+        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+        string client = File.ReadAllText(Path.Combine(app, "StoreClient.cs"));
+        string resumeCall = client[client.IndexOf("private static Task FetchResumableAsync", StringComparison.Ordinal)..];
+        resumeCall = resumeCall[..resumeCall.IndexOf("private static HttpRequestMessage DecoratedRequest", StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("waitingForStore", resumeCall);
+        Assert.DoesNotContain("Waiting", resumeCall);
+        Assert.Contains("SweepDownloadParts", File.ReadAllText(Path.Combine(app, "App.xaml.cs")));
     }
 }
