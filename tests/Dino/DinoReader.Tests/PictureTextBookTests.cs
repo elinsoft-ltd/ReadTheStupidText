@@ -549,6 +549,78 @@ public class PictureTextBookTests
         Assert.True(fingers.AnyIn(0, 0, 100, 100));
     }
 
+    // Slice 731: slop 8, a swipe over 100. Left is next for every book (the page layout never mirrors); slanted like a child's thumb counts too.
+    [Theory]
+    [InlineData(-150, 0, CaptionTurn.Next)]
+    [InlineData(150, 0, CaptionTurn.Previous)]
+    [InlineData(-150, 90, CaptionTurn.Next)]
+    [InlineData(150, -90, CaptionTurn.Previous)]
+    [InlineData(-60, 0, CaptionTurn.None)] // too short
+    [InlineData(20, 150, CaptionTurn.None)] // a scroll
+    [InlineData(-120, 121, CaptionTurn.None)]
+    [InlineData(5, 5, CaptionTurn.None)] // a tap
+    public void Drag_TurnsOnlyForASidewaysSwipe(double x, double y, CaptionTurn expected)
+    {
+        CaptionDrag drag = Pressed();
+        for (int step = 1; step <= 10; step++)
+        {
+            drag.Move(200 + x * step / 10, 300 + y * step / 10);
+        }
+
+        Assert.Equal(expected, drag.Lift(200 + x));
+        Assert.Equal(CaptionTurn.None, drag.Lift(200 + x)); // one lift, one turn
+    }
+
+    [Fact]
+    public void Drag_IsDecidedOnce()
+    {
+        CaptionDrag scroll = Pressed();
+        Assert.False(scroll.Move(200, 308)); // still inside the tap area
+        Assert.Equal(CaptionDragKind.Undecided, scroll.Kind);
+        Assert.False(scroll.Move(203, 312));
+        Assert.False(scroll.Move(20, 312));
+        Assert.Equal(CaptionTurn.None, scroll.Lift(20));
+
+        CaptionDrag swipe = Pressed();
+        Assert.True(swipe.Move(188, 303));
+        Assert.False(swipe.Move(180, 400)); // said once, and later drift does not make it a scroll
+        Assert.Equal(CaptionDragKind.Sideways, swipe.Kind);
+        Assert.Equal(CaptionTurn.Next, swipe.Lift(50));
+    }
+
+    [Fact]
+    public void Drag_BroughtBack_TurnsNothing()
+    {
+        CaptionDrag drag = Pressed();
+        drag.Move(20, 300);
+        drag.Move(190, 300);
+
+        Assert.Equal(CaptionTurn.None, drag.Lift(190));
+    }
+
+    // A second finger or a gesture the system takes: nothing more comes of this touch, whatever moves after it.
+    [Fact]
+    public void Drag_Cancelled_TurnsNothing()
+    {
+        CaptionDrag drag = Pressed();
+        drag.Move(150, 300);
+        drag.Cancel();
+
+        Assert.False(drag.Move(20, 300));
+        Assert.Equal(CaptionTurn.None, drag.Lift(20));
+    }
+
+    // The slow emulator lifted a finger far away with no move in between: the text took it as a tap and read, so the page must not turn as well.
+    [Fact]
+    public void Drag_LiftedWithoutAMove_IsTheTextsTap() => Assert.Equal(CaptionTurn.None, Pressed().Lift(20));
+
+    private static CaptionDrag Pressed()
+    {
+        var drag = new CaptionDrag(slop: 8, leastTravel: 100);
+        drag.Down(200, 300);
+        return drag;
+    }
+
     // A card whose settling scroll started at 300 ms.
     private static CaptionSettle Moving()
     {

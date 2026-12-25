@@ -122,6 +122,11 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 
 	public void DrawPage(PageLayers layers, int page)
 	{
+		if (_scroll is { } old)
+		{
+			EndSettle(old); // Slice 731: a page turned while its card still settles leaves no scroll running behind it
+		}
+
 		layers.Boxes.Children.Clear();
 		layers.Text.Children.Clear();
 		_label = null;
@@ -934,9 +939,29 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		}
 
 		_label.SizeChanged += (_, _) => QueueMeasure();
-		panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Left));
-		panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Right));
+		ScrollView words = _scroll!;
+		CardScrolls.Platform.WatchSwipe(words, turn => OnCardSwiped(words, turn));
+		if (CardScrolls.Platform.BorderTakesSwipes)
+		{
+			panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Left));
+			panel.GestureRecognizers.Add(PanelSwipe(SwipeDirection.Right));
+		}
+
 		return panel;
+	}
+
+	// Slice 731: a swipe that started on the words; the surface turns the page as for a swipe on the picture. At the first or last page nothing turns, so a settle the card still needs goes on.
+	private void OnCardSwiped(ScrollView scroll, CaptionTurn turn)
+	{
+		if (!ReferenceEquals(scroll, _scroll))
+		{
+			return; // the page was drawn again in between
+		}
+
+#if DEBUG
+		TestHookLog.Write($"[Reading] text-card swipe turns next={turn == CaptionTurn.Next} page={_drawnPage + 1}");
+#endif
+		onSwipe(new SwipedEventArgs(null, turn == CaptionTurn.Next ? SwipeDirection.Left : SwipeDirection.Right));
 	}
 
 	// The upright panel: short text sits at the bottom, and a soft fade in the panel's own colour covers its top edge while

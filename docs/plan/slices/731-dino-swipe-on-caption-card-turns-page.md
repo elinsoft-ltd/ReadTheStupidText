@@ -4,8 +4,6 @@
 
 *In progress. Planned 2026-12-24, found by the device check of [Slice 706](706-dino-reading-page-caption-card-cuts-next-line.md). No outside waits.*
 
-**resume:** nothing is built (2026-12-25). The builder stopped before writing platform code: context7 answered "Monthly quota reached" (20 bonus requests from 2026-12-26), and the global rule allows no library code without that query. Query context7 (MAUI `SwipeGestureRecognizer`, Android `MotionEvent` and `requestDisallowInterceptTouchEvent`, the iOS and Windows gesture APIs), then build from *Findings so far*.
-
 **Untried:** none
 
 **Analytics:** none: the swipe is an existing way to turn the page, made to work where it already should; no new screen, button or choice.
