@@ -183,6 +183,13 @@ test('the Duo record shot waits for the line counts, which are in the row\'s own
     assert.match(page, /SemanticProperties\.SetDescription\(row, .*\{count\.Text\}/, 'iOS reaches no child label of the row');
 });
 
+test('the Duo record shot reaches the intro by the open-record hook, with no tap on the shelf (Slice 444: run 51752863580 tapped the tab bar over the tile\'s menu button)', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+    const body = readFileSync(join(root, '.maestro', 'dino', 'store-shot-ios-duo-3-record.yaml'), 'utf8').split(/\r?\n---\r?\n/)[1] ?? '';
+    assert.match(body, /- openLink: "dino-test:\/\/open-record\?id=three-little-pigs"[\s\S]*id: RecordIntroStart\s+timeout: 60000/);
+    assert.doesNotMatch(body, /TileMore|scrollUntilVisible/);
+});
+
 test('the Duo stills are the four screens that have a preview caption, named as the workflow uploads them', () => {
     assert.deepEqual(DUO_STILLS, ['2-voices', '3-record', '4-language', '5-shelf']);
     assert.equal(duoStillName('outer', '2-voices'), 'store-dino-iphone-duo-outer-2-voices.png');

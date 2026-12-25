@@ -152,6 +152,8 @@ Moved from Slice 433 item 8 and Slice 404 item 6. Duo screenshot sets (outer 139
 - Skipped #4 (`reviews/s444-4-counts-medium.md`): "the other record pictures do not wait for the counts." - accepted: rated small, and only important findings are fixed before a merge.
 - review read: D:/ReadTheStupidText-worktrees/reviews/s444-4-marketing-medium.md findings 1/1 "the App Store listing shows an unfinished screen in every language"
 - Fixed #1 (`reviews/s444-4-marketing-medium.md`): the outer record flow now waits for a line count before the picture; the retake of outer shot 3 and its captioned pictures is pending (see B3, B4).
+- Fixed (outer run 51752863580 attempt 2: the tap on the tile's menu button landed on the Playlists tab): the outer record flow now opens the intro with `dino-test://open-record`. Its waits for `LockChip` and `BookSheetRemove` are removed with the taps they guarded, because the flow no longer goes through the shelf or the book sheet; the wait for `RecordIntroStart` stays (now 60 s). Not run on a Mac.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s444-4-openrecord-medium.md findings 0/0 "No findings (0 important, 0 small)"
 
 third review: the Java setup step changed after the last review because the download service it used (api.adoptium.net) went offline
 
