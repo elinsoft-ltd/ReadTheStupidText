@@ -51,6 +51,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 747 | Dino: the store book job retries a failed upload | planned (new 2026-12-25, moved out of Slice 711 by the plan cleanup) | | | [747](docs/plan/slices/747-dino-store-book-job-retries-a-failed-upload.md) |
 | 748 | Dino: an iOS simulator run survives a simulator that dies mid-batch | planned (new 2026-12-25, was a Watch line of Slice 660) | | | [748](docs/plan/slices/748-dino-ios-sim-run-survives-a-dead-simulator.md) |
 | 749 | Dino Sonos: Sonos calls a method the service does not support | planned (new 2026-12-25, moved out of Slices 438 and 479 by the plan cleanup) | | | [749](docs/plan/slices/749-dino-sonos-calls-an-unsupported-method.md) |
+| 750 | Dino: leftovers of the 2026-12-24-0033 night | planned (new 2026-12-25, from the feedback loop) | | | [750](docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md) |
 
 ### Notes
 
@@ -72,6 +73,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - [Older outstanding work](docs/plan/notes/2026-10-25-outstanding-older.md): Slice 43-95 unverified items moved out of plan.md (2026-10-25).
 - [2026-10-28 Download stall](docs/plan/notes/2026-10-28-download-stall.md): why a pack download hung on the phone and the fix (PR #537; Slices 182/183 follow).
 - [Earlier feedback-loop notes](docs/plan/notes/feedback-loop-notes-index.md): the index lines of every feedback loop from 2026-10-30 to 2026-12-08 (moved verbatim, 2026-12-06 and 2026-12-10).
+- [Feedback loop, night 2026-12-24-0033](docs/plan/notes/2026-12-24-0033-feedback-loop.md): new Slice 750 and ClaudeSkills Slice 595; the night stopped on slice-picker timeouts.
 - [Outstanding work, full text](docs/plan/notes/2026-10-30-outstanding-detail.md): the verbatim per-slice unverified items that plan.md's Outstanding work now shortens (2026-10-30).
 - [Feedback loop, night 2026-12-21-2247](docs/plan/notes/2026-12-21-2247-feedback-loop.md): new Slices 718, 719 and ClaudeSkills Slice 576.
 - [Dino copy for the 2026-11-13 mocks](docs/plan/notes/2026-11-13-dino-copy.md): final English text and string key for every screen of the Onboarding and Missing States mocks (Slices 357-360, 362, 363) (2026-11-13).
