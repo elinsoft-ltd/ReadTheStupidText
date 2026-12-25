@@ -19,9 +19,9 @@
 ## Work items
 
 - [ ] 1. In `elinsoft-ltd/elinsoft-site`, a PR that puts the current text of `site/dino/privacy.html` into `src/pages/dino/privacy.astro` (that site's layout kept), merged; its pipeline deploys it (never from a shell). Leave PR 17's sentence to PR 17, and say on that PR that `site/dino/privacy.html` here needs the same number when it merges.
-- [ ] 2. A check here that compares the effective date and the visible body text of `site/dino/privacy.html` with the live elinsoft page, and names the first paragraph that differs. Tested with two fixed texts, no network.
-- [ ] 3. A workflow that runs it after a merge to `main` that changes `site/dino/privacy.html`, and once a week. It goes red while the elinsoft page is behind; that is the reminder.
-- [ ] 4. A rule in `worker/CLAUDE.md`: a slice that changes `site/dino/privacy.html` also updates the elinsoft-site page in the same slice.
+- [x] 2. A check here that compares the effective date and the visible body text of `site/dino/privacy.html` with the live elinsoft page, and names the first paragraph that differs. Tested with two fixed texts, no network.
+- [x] 3. A workflow that runs it after a merge to `main` that changes `site/dino/privacy.html`, and once a week. It goes red while the elinsoft page is behind; that is the reminder.
+- [x] 4. A rule in `worker/CLAUDE.md`: a slice that changes `site/dino/privacy.html` also updates the elinsoft-site page in the same slice.
 - [ ] 5. After the deploy, run the check against the live page and write the result here.
 - [x] 6. (Do before item 1; found by the 2026-12-25 index pass.) `PRIVACY.md` and `site/dino/privacy.html` say the app "sends no count about the switch in Settings" for new-books notifications, but Slice 724 part D sends `setting_changed` `new_books_notification` with on or off (`src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs:34`). Fix the sentence and the effective date in both files. *Done 2026-12-25, both files dated 25 December 2026. The sentence now says the switch is counted, on or off. Also corrected in `site/dino/privacy.html`: the list of counted settings is marked "for example" (Slice 724 part D added the music, playlist lock-screen and notification settings). Items 1 to 5 carry this text to the elinsoft page.*
 
