@@ -148,6 +148,28 @@ public sealed class UiUsageTests
     }
 
     [Fact]
+    public void The_listen_step_counts_which_language_a_flag_picked_by_tap_or_key()
+    {
+        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+        string listen = File.ReadAllText(Path.Combine(app, "OnboardingListenPage.cs"));
+
+        // ReadIn is what both the tap and the Space press run, so the one record covers both; a press on the flag already read is no switch
+        Assert.Matches(@"void ReadIn\(string code\)[^}]*if \(_language != before\)\s*\{\s*_usage\.RecordGeneral\(UsageEventName\.StoryLanguageSwitched, _language\);", listen);
+        Assert.Contains("services.GetRequiredService<UsageCounter>(), [.. StoryLanguages.Current().All]", File.ReadAllText(Path.Combine(app, "OnboardingSteps.Route.cs")));
+    }
+
+    [Fact]
+    public void Skip_on_the_voice_step_is_a_plain_text_link_not_a_filled_pill()
+    {
+        string steps = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "OnboardingSteps.cs"));
+        int start = steps.IndexOf("public static Button SkipStepButton", StringComparison.Ordinal);
+        string skip = steps[start..steps.IndexOf("return UiUsage.Press(skip", start, StringComparison.Ordinal)];
+
+        Assert.Contains("TextColor = DinoTokens.Get(DinoTokens.Brand)", skip);
+        Assert.Contains("BackgroundColor = Colors.Transparent", skip);
+    }
+
+    [Fact]
     public void The_voice_step_counts_record_stop_skip_and_how_it_ended()
     {
         string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");

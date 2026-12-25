@@ -45,7 +45,7 @@
 | `notify_ask` | detail `<where>:<answer>` (where `onboarding`, `unlock`; answer `yes_allowed`, `yes_blocked`, `not_now`), no book | the new-book news page is answered | do grown-ups allow new-book news | 692 |
 | `story_languages_set` | language (the app language), detail `<how many>:<intro or settings>` | Continue on the setup's story languages step, and leaving the Settings page after a change (each added language also counts one `story_language_added`) | how many families read in more than one language | 173, 701 |
 | `story_language_added` | language (the one added), no book | one count per story language added when the set is saved | which story languages are added | 173 |
-| `story_language_switched` | book (or none), language (the one switched to) | a story language is picked while reading or on the gallery | do families read in more than one language | 173 |
+| `story_language_switched` | book (or none), language (the one switched to) | a story language is picked while reading or on the gallery, or with a flag on the first run's listen step (no book, screen `reading`) | do families read in more than one language | 173, 701 |
 | `read_started` | detail (read origin), book, source, language | playback of a book starts | how many reads start and from where | 250, 352 |
 | `read_paused` | book, source, seconds (audio played since the last paused or stopped row) | playback is paused | how long people listen before a pause | 250, 288 |
 | `read_resumed` | book, source | playback resumes after a pause | do people come back after a pause | 250 |

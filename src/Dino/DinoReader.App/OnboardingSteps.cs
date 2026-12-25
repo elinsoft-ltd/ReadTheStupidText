@@ -131,19 +131,19 @@ internal static class OnboardingText
 		: DeviceInfo.Idiom == DeviceIdiom.Phone ? AppResources.Onboarding_StaysTitle_Phone
 		: AppResources.Onboarding_StaysTitle_Device;
 
-	/// <summary>"Skip" beside the record button (board i8_O5): a filled brand pill. <paramref name="skipped"/> runs after the press is counted.</summary>
+	/// <summary>"Skip" beside the record button (board i8_O5): a plain text link in the brand colour, with a button's press target. <paramref name="skipped"/> runs after the press is counted.</summary>
 	public static Button SkipStepButton(Action skipped)
 	{
 		var skip = new Button
 		{
-			AutomationId = "OnboardingSkipStep", Text = AppResources.Onboarding_SkipStep, FontAttributes = FontAttributes.Bold, TextColor = Colors.White,
-			BackgroundColor = DinoTokens.Get(DinoTokens.Brand), BorderWidth = 0, LineBreakMode = LineBreakMode.NoWrap,
+			AutomationId = "OnboardingSkipStep", Text = AppResources.Onboarding_SkipStep, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Brand),
+			BackgroundColor = Colors.Transparent, BorderWidth = 0, LineBreakMode = LineBreakMode.NoWrap,
 		};
 		SizeSkip(skip, wide: false);
 		return UiUsage.Press(skip, UiControls.Skip, skipped);
 	}
 
-	/// <summary>The pill's phone size, or the tablet's (board pad_O5) when <paramref name="wide"/>. On a phone a long word is set smaller, so it still fits beside the record button on a 375 wide screen.</summary>
+	/// <summary>The link's phone size, or the tablet's (board pad_O5) when <paramref name="wide"/>. On a phone a long word is set smaller, so it still fits beside the record button on a 375 wide screen.</summary>
 	public static void SizeSkip(Button skip, bool wide)
 	{
 		bool longWord = !wide && skip.Text.Length > LongWord;

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
@@ -81,9 +83,47 @@ public class OnboardingSampleTests
             Assert.Equal(Words(string.Concat(published.Select(e => e.Text))), Words(lines[i].Text));
             Assert.Equal(published.Length, lines[i].Clips.Count);
             Assert.All(published.Zip(lines[i].Clips), pair =>
-                Assert.True(File.ReadAllBytes(Path.Combine(book, "audio", language, pair.First.Clip)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(SampleFolder, pair.Second))), $"{pair.Second} is not the published clip"));
+                Assert.True(SameClip(Path.Combine(book, "audio", language, pair.First.Clip), Path.Combine(SampleFolder, pair.Second)), $"{pair.Second} is not the published clip"));
         }
     }
+
+    [Fact]
+    public void A_clip_is_compared_by_its_bytes_or_by_what_its_git_lfs_pointer_records()
+    {
+        string folder = Directory.CreateTempSubdirectory("onboarding-clip-").FullName;
+        try
+        {
+            byte[] clip = [1, 2, 3, 4];
+            byte[] other = [1, 2, 3, 5];
+            string Write(string name, byte[] content)
+            {
+                string path = Path.Combine(folder, name);
+                File.WriteAllBytes(path, content);
+                return path;
+            }
+
+            string Pointer(string name, byte[] of, int size) =>
+                Write(name, Encoding.ASCII.GetBytes($"version https://git-lfs.github.com/spec/v1\noid sha256:{Convert.ToHexStringLower(SHA256.HashData(of))}\nsize {size}\n"));
+
+            string bundled = Write("bundled.m4a", clip);
+
+            Assert.True(SameClip(Write("real.m4a", clip), bundled));
+            Assert.False(SameClip(Write("real-other.m4a", other), bundled));
+            Assert.True(SameClip(Pointer("pointer.m4a", clip, clip.Length), bundled));
+            Assert.False(SameClip(Pointer("pointer-other.m4a", other, other.Length), bundled));
+            Assert.False(SameClip(Pointer("pointer-other-size.m4a", clip, clip.Length + 1), bundled));
+            Assert.False(SameClip(Path.Combine(folder, "missing.m4a"), bundled));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // On GitHub the book's audio is not pulled: each clip is a Git LFS pointer that records the sha256 and size of the real file (.github/actions/dino-content).
+    private static bool SameClip(string published, string bundled) =>
+        AudioCoverage.SizeInFolder(Path.GetDirectoryName(published)!, Path.GetFileName(published)) == new FileInfo(bundled).Length
+        && HighResPack.TryOid(published) == HighResPack.Oid(bundled);
 
     private static string BookFolderOrSkip()
     {

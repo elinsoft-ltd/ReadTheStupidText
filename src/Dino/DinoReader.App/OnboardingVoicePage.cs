@@ -60,7 +60,7 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_skip = OnboardingText.SkipStepButton(() => BackgroundWork.Run(FallbackArea.Ui, SkipAsync, FallbackReason.TapFailed));
 		_lock = new IconView { Kind = IconKind.Lock, Color = Color.FromArgb(PrivacyInk), StrokeWidth = 2, VerticalOptions = LayoutOptions.Center };
 		_privacy = new Label { Text = OnboardingText.StaysTitle(), TextColor = Color.FromArgb(PrivacyInk), FontFamily = DinoFonts.Ui, VerticalOptions = LayoutOptions.Center };
-		_record.Clicked += (_, _) => PressRecord();
+		_record.Clicked += (_, _) => PressRecord(); // no-tap-count: PressRecord counts Record or Stop through UiUsage.CountThenRun
 		_wait = new WaitController(_waitOverlay);
 		Content = new Grid { Children = { Build(new OnboardingPicture(picturePath), BuildFoot(), OnboardingStep.Voice), _waitOverlay } };
 		ShowState(RecorderState.Idle);

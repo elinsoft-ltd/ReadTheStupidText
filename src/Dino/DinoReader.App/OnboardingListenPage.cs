@@ -5,6 +5,7 @@ using Microsoft.Maui.Controls.Shapes;
 using Sirous.Reading.Application;
 using Sirous.Reading.Application.Usage;
 using Sirous.Reading.Mobile.Shared.Waiting;
+using UsageEventName = DinoReader.Core.UsageEventName;
 
 namespace DinoReader;
 
@@ -348,7 +349,9 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 	private readonly OnboardingLanguageSwitch? _switch;
 	private readonly Label _speaker = new() { FontSize = TagSize, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb(TagInk), VerticalOptions = LayoutOptions.Center };
 	private readonly Border _tag;
-	private readonly Label _text = new() { LineHeight = 1.5, FontSize = TextSize, AutomationId = "OnboardingPageText" };
+	private readonly Label _text = new() { LineHeight = 1.5, FontSize = TextSize, AutomationId = "OnboardingPageText", Margin = new Thickness(SentenceMarker.Halo) };
+	private readonly SentenceMarkerView _marker;
+	private readonly UsageCounter _usage;
 	private readonly ScrollView _textScroll;
 	private readonly Border _panel;
 	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingContinue", TextSize = ContinueTextSize, EdgeDepth = ContinueEdge };
@@ -357,16 +360,18 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 	private bool _left;
 
 	/// <summary><paramref name="languages"/> are the family's story languages, the first one read first; <paramref name="continued"/> runs once, when the grown-up presses Continue.</summary>
-	public OnboardingListenPage(OnboardingSample sample, string picturePath, IRecordingPlayer player, IReadOnlyList<string> languages, Func<Task> continued)
+	public OnboardingListenPage(OnboardingSample sample, string picturePath, IRecordingPlayer player, UsageCounter usage, IReadOnlyList<string> languages, Func<Task> continued)
 		: base("OnboardingListen", "listen", AppResources.Onboarding_ListenTitle)
 	{
 		_sample = sample;
 		_player = player;
+		_usage = usage;
 		_continued = continued;
 		_language = sample.Held(languages[0]);
 		_picture = new OnboardingPicture(picturePath);
 		_tag = BuildTag(_speaker);
-		_textScroll = new ScrollView { Content = _text };
+		_marker = new SentenceMarkerView(_text, Color.FromArgb(Highlight));
+		_textScroll = new ScrollView { Content = new Grid { Children = { _marker, _text } } }; // the marker lies under the words
 		_panel = BuildPanel(_textScroll);
 		_picture.Over.Children.Add(_tag);
 		_picture.Over.Children.Add(_panel);
@@ -402,7 +407,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 	{
 		StrokeThickness = 0,
 		StrokeShape = new RoundRectangle { CornerRadius = PanelCorner },
-		Padding = new Thickness(12, 10),
+		Padding = new Thickness(12 - SentenceMarker.Halo, 10 - SentenceMarker.Halo), // the words keep the marker's halo of room inside
 		Margin = new Thickness(PanelInset),
 		BackgroundColor = Colors.White.WithAlpha(0.95f),
 		VerticalOptions = LayoutOptions.End,
@@ -529,7 +534,13 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 
 	private void ReadIn(string code)
 	{
+		string before = _language;
 		_language = _sample.Held(code);
+		if (_language != before)
+		{
+			_usage.RecordGeneral(UsageEventName.StoryLanguageSwitched, _language); // a tap or a Space press on another flag
+		}
+
 		Log($"language={_language}");
 		_player.Stop();
 		ShowLanguage();
@@ -550,17 +561,26 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 		IReadOnlyList<OnboardingSampleLine> lines = _sample.LinesOf(_language);
 		int? now = _read.Line;
 		var words = new FormattedString();
+		(int markStart, int markLength, int length) = (0, 0, 0);
 		for (int i = 0; i < lines.Count; i++)
 		{
 			if (i > 0)
 			{
 				words.Spans.Add(new Span { Text = " " });
+				length++;
+			}
+
+			if (i == now)
+			{
+				(markStart, markLength) = (length, lines[i].Text.Length);
 			}
 
 			words.Spans.Add(LineSpan(lines[i].Text, i == now));
+			length += lines[i].Text.Length;
 		}
 
 		_text.FormattedText = words;
+		_marker.Mark(markStart, markLength);
 		string? speaker = now is { } line ? lines[line].Speaker : null;
 		_speaker.Text = speaker ?? string.Empty;
 		_tag.IsVisible = speaker is not null; // the storyteller has no tag
@@ -571,21 +591,13 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 		}
 	}
 
-	private Span LineSpan(string text, bool now)
-	{
-		var span = new Span { Text = text, FontFamily = DinoFonts.ReadingFor(_language), TextColor = now ? DinoTokens.Get(DinoTokens.Ink) : Color.FromArgb(OtherInk) };
-		if (now)
-		{
-			span.BackgroundColor = Color.FromArgb(Highlight);
-		}
-
-		return span;
-	}
+	private Span LineSpan(string text, bool now) =>
+		new() { Text = text, FontFamily = DinoFonts.ReadingFor(_language), TextColor = now ? DinoTokens.Get(DinoTokens.Ink) : Color.FromArgb(OtherInk) };
 
 	// Only when the words are taller than the panel: the line being read is brought up by its share of the text.
 	private Task ShowInPanelAsync(IReadOnlyList<OnboardingSampleLine> lines, int line)
 	{
-		double spare = _text.Height - _textScroll.Height;
+		double spare = _text.Height + (2 * SentenceMarker.Halo) - _textScroll.Height; // the words and the marker's room round them
 		if (spare <= 0 || _textScroll.Height <= 0)
 		{
 			return Task.CompletedTask;

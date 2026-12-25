@@ -204,7 +204,7 @@ internal static class OnboardingRoute
 
 	private static void ShowListen(IServiceProvider services, OnboardingSample sample, string picturePath)
 	{
-		var page = new OnboardingListenPage(sample, picturePath, services.GetRequiredService<IRecordingPlayer>(), [.. StoryLanguages.Current().All], () => ListenDoneAsync(services));
+		var page = new OnboardingListenPage(sample, picturePath, services.GetRequiredService<IRecordingPlayer>(), services.GetRequiredService<UsageCounter>(), [.. StoryLanguages.Current().All], () => ListenDoneAsync(services));
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(page);
 	}
 
