@@ -930,9 +930,9 @@ function reportRun(opts, run, file, io) {
 const howStarted = (argv) => ['--group', '--base'].find((flag) => argv.includes(flag)) ?? 'plain';
 
 // ---- GitHub's finished jobs (Slice 567b B2 to B4; what a job looks like: the slice file, part A1) ----
-// One budget for every call of one command, under the merge gate's 15 s, so an unreachable GitHub is answered here as
+// One budget for every call of one command, under the merge gate's 60 s, so an unreachable GitHub is answered here as
 // "can't be read" rather than cut off by the gate.
-export const GH_BUDGET_MS = 9000;
+export const GH_BUDGET_MS = 45_000;
 const FAILED_CONCLUSIONS = ['failure', 'timed_out'];
 const COMPLETED = 'completed';
 
@@ -948,7 +948,9 @@ function budgetedGh(root, gh) {
 }
 
 // Every page of a list endpoint; --jq prints one JSON object per line. gh fills {owner}/{repo} from the cwd's repository.
-const ghItems = (call, route, jq) => call(['api', '--paginate', `repos/{owner}/{repo}/${route}`, '--jq', jq]).split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+const ghRead = (call, route, jq, flags) => call(['api', ...flags, `repos/{owner}/{repo}/${route}`, '--jq', jq]).split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+const ghItems = (call, route, jq) => ghRead(call, route, jq, ['--paginate']);
+const ghPage = (call, route, jq) => ghRead(call, route, jq, []); // the first page only
 
 const ghError = (e) => String(e.stderr || e.message).trim().split(/\r?\n/)[0];
 
@@ -984,11 +986,13 @@ function isAnswered(read, run, lines) {
   return lines.filter((l) => l.workflow === run.path).every((l) => verdicts(newer.flatMap((r) => namedJobs(r, l.job))).length > 0);
 }
 
+const withPlainPath = (run) => ({ ...run, path: String(run.path).split('@')[0] });
+
 // The head's runs of the named workflows, newest first, each with its jobs. One `gh` call per run shares the time
 // budget, so a run that cannot change the answer is not read.
 function headRuns(call, sha, lines) {
-  const runs = ghItems(call, `actions/runs?head_sha=${sha}&per_page=100`, '.workflow_runs[] | {id, path, event, status, run_attempt}')
-    .map((r) => ({ ...r, path: String(r.path).split('@')[0] }))
+  const runs = ghItems(call, `actions/runs?head_sha=${sha}&per_page=100`, '.workflow_runs[] | {id, path, event, status, conclusion, run_attempt}')
+    .map(withPlainPath)
     .filter((r) => lines.some((l) => l.workflow === r.path))
     .sort((a, b) => b.id - a.id);
   const read = [];
@@ -1016,21 +1020,143 @@ export function jobState(runs, { workflow, job }) {
   return last ? { state: last.conclusion ?? 'missing', url: last.html_url } : { state: 'missing' };
 }
 
-// group name -> {state, url, ...the github line}; {state: 'unreadable', error} when GitHub does not answer.
-export function githubStates(list, names, sha, root, gh = runGh) {
+// ---- a skipped job that passed earlier on the same pull request (Slice 588) ----
+// A repo's jobs may skip themselves when they passed on an earlier commit and nothing on their list changed since. Such a
+// job counts as passed only when all of it can be proven here again; any doubt leaves the head's state as it was.
+const SKIPPED = 'skipped';
+const PULL_REQUEST = 'pull_request';
+const QUIET = ['success', SKIPPED]; // a run or job that ended in anything else speaks against the job
+const RUN_FIELDS = '{id, path, event, status, conclusion, run_attempt, head_sha, pulls: [.pull_requests[]?.number]}';
+
+// Reads each key once; a key that could not be read throws the same error each time, without another try.
+function remember(read) {
+  const kept = new Map();
+  const attempt = (key) => { try { return { value: read(key) }; } catch (error) { return { error }; } };
+  return (key) => {
+    if (!kept.has(key)) kept.set(key, attempt(key));
+    const { value, error } = kept.get(key);
+    if (error) throw error;
+    return value;
+  };
+}
+
+// GitHub lists a skipped matrix job without its leg: `selftests` for `selftests (pwsh)`.
+const matrixName = (job) => /^(.+) \([^()]*\)$/.exec(job)?.[1];
+const jobsAbout = (run, job) => [...namedJobs(run, job), ...namedJobs(run, matrixName(job))];
+
+// GitHub also lists a job as skipped when a job it needs failed or the run was cancelled first, so only a skip in a run
+// that ended well counts.
+const CALM_RUNS = [...QUIET, 'neutral'];
+const skippedInBadRun = (run, jobs) => jobs.some((j) => j.conclusion === SKIPPED) && !CALM_RUNS.includes(run.conclusion);
+
+function isSkippedOnHead(runs, { state, workflow, job }) {
+  if (state !== SKIPPED && state !== 'missing') return false;
+  const listing = runs.filter((r) => r.path === workflow).map((run) => ({ run, jobs: jobsAbout(run, job) }));
+  const jobs = listing.flatMap((l) => l.jobs);
+  if (listing.some((l) => skippedInBadRun(l.run, l.jobs))) return false;
+  return jobs.length > 0 && jobs.every((j) => j.conclusion === SKIPPED);
+}
+
+// What one run says about the job, its newest attempt first: the job that passed, null for a refusal, undefined for nothing.
+function runVerdict(run, job) {
+  if (run.status !== COMPLETED) return null;
+  const jobs = newestFirst(jobsAbout(run, job));
+  if (!jobs.length) return QUIET.includes(run.conclusion) ? undefined : null;
+  for (const attempt of new Set(jobs.map((j) => j.attempt))) {
+    const own = jobs.filter((j) => j.attempt === attempt);
+    if (!own.every((j) => QUIET.includes(j.conclusion)) || skippedInBadRun(run, own)) return null;
+    const named = own.filter((j) => j.name === job);
+    if (named.some((j) => j.conclusion === 'success')) return attemptVerdict(named) ?? null;
+  }
+  return undefined;
+}
+
+// The one open pull request whose head is `sha`, with its branch's runs, newest first; null when there is not exactly one.
+// Only one page of runs: a pass further back is not found, so it does not count.
+function pullRequestRuns(call, sha) {
+  const pulls = ghItems(call, `commits/${sha}/pulls`, '.[] | {number, state, sha: .head.sha, branch: .head.ref}');
+  const open = pulls.filter((p) => p.state === 'open' && p.sha === sha);
+  if (open.length !== 1) return null;
+  const route = `actions/runs?branch=${encodeURIComponent(open[0].branch)}&event=${PULL_REQUEST}&per_page=100`;
+  const runs = ghPage(call, route, `.workflow_runs[] | ${RUN_FIELDS}`).map(withPlainPath);
+  return { number: open[0].number, runs: runs.sort((a, b) => b.id - a.id) };
+}
+
+// { sha, url } of the pass the newest run that says anything about the job holds, else null. A run of a commit no longer on
+// the branch, of another pull request, or of a commit where the job's work differs from the head's (`sameAt`) ends the walk;
+// that is asked of git before the run's jobs are asked of GitHub, as one `gh` call takes over half a second.
+function earlierPass({ pull, commits, jobsOf }, { workflow, job }, sameAt) {
+  for (const run of pull.runs.filter((r) => r.path === workflow)) {
+    if (run.event !== PULL_REQUEST || !run.pulls.includes(pull.number) || !commits.has(run.head_sha)) return null;
+    if (!sameAt(run.head_sha)) return null;
+    const verdict = runVerdict({ ...run, jobs: jobsOf(run) }, job);
+    if (verdict !== undefined) return verdict && { sha: run.head_sha, url: verdict.html_url };
+  }
+  return null;
+}
+
+// The head's own jobs were read already; they are read again only when their run was still going then.
+function jobReader(call, headRead) {
+  const done = new Map(headRead.filter((r) => r.status === COMPLETED).map((r) => [`${r.id}/${r.run_attempt}`, r.jobs]));
+  const read = remember((key) => runJobs(call, JSON.parse(key)));
+  return ({ id, run_attempt }) => done.get(`${id}/${run_attempt}`) ?? read(JSON.stringify({ id, run_attempt }));
+}
+
+const listAt = (root, sha) => JSON.stringify(JSON.parse(git(root, 'show', `${sha}:${LIST_PATH}`).join('\n')));
+// A changed list, workflow or runner can make the same job do something else.
+const steersJobs = (file) => file === LIST_PATH || (file.startsWith('.github/') && !file.endsWith('.md'));
+
+// (group, commit) -> whether the group's job would do the same work at that commit as at the head. Only the files that
+// differ are looked at (deleted ones too): git's work counts against the time budget, so whole trees are not read.
+function sameWork(list, root, sha) {
+  const changedSince = remember((commit) => changedBetween(root, commit, sha));
+  return (name, commit) => {
+    const files = changedSince(commit);
+    return !files.some(steersJobs) && !feeding(list, name, files).length;
+  };
+}
+
+// The skipped groups that count as passed: group name -> { state, url, passedOn }.
+function carriedPasses(call, headRead, skipped, { list, sha, root, base }) {
+  const carried = new Map();
+  if (!base || !skipped.length || listAt(root, sha) !== JSON.stringify(list)) return carried;
+  const commits = new Set(git(root, 'rev-list', `${base}..${sha}`));
+  const pull = pullRequestRuns(call, sha);
+  if (!pull) return carried;
+  const history = { pull, commits, jobsOf: jobReader(call, headRead) };
+  const same = sameWork(list, root, sha);
+  for (const [name, s] of skipped) {
+    const pass = unlessUnread(() => earlierPass(history, s, (commit) => same(name, commit)));
+    if (pass) carried.set(name, { ...s, state: 'success', url: pass.url, passedOn: pass.sha });
+  }
+  return carried;
+}
+
+// Whatever GitHub or git does not answer, or not in time, proves nothing.
+function unlessUnread(read) {
+  try { return read(); } catch { return null; }
+}
+
+// group name -> {state, url, ...the github line}; {state: 'unreadable', error} when GitHub does not answer. `passedOn`: the
+// earlier commit whose pass counts for a job skipped on this one; needs `base`, the ref the branch is compared with.
+export function githubStates(list, names, sha, root, gh = runGh, base = null) {
   const named = names.filter((n) => list.groups?.[n]?.github);
   if (!named.length) return new Map();
   const line = (n) => list.groups[n].github;
+  const call = budgetedGh(root, gh);
   try {
-    const runs = headRuns(budgetedGh(root, gh), sha, named.map(line));
-    return new Map(named.map((n) => [n, { ...line(n), ...jobState(runs, line(n)) }]));
+    const runs = headRuns(call, sha, named.map(line));
+    const states = new Map(named.map((n) => [n, { ...line(n), ...jobState(runs, line(n)) }]));
+    const skipped = [...states].filter(([, s]) => isSkippedOnHead(runs, s));
+    const carried = unlessUnread(() => carriedPasses(call, runs, skipped, { list, sha, root, base }));
+    return new Map([...states, ...(carried ?? [])]);
   } catch (e) {
     return new Map(named.map((n) => [n, { ...line(n), state: 'unreadable', error: ghError(e) }]));
   }
 }
 
 const jobLabel = (s) => `GitHub job "${s.job}" (${s.workflow})`;
-const jobLink = (s) => (s.url ? ` ${s.url}` : '');
+const jobLink = (s) => `${s.passedOn ? ` (skipped on this commit, passed on commit ${short(s.passedOn)}, its files unchanged since)` : ''}${s.url ? ` ${s.url}` : ''}`;
 
 // Starts the line printed before a wait on `gh`; the merge gate leaves that line out of its refusal.
 export const ASKING_GITHUB = 'asking GitHub';
@@ -1074,7 +1200,7 @@ function askGitHub(opts, list, groups, hashes, io) {
   if (!pull) return nothing;
   const waits = waitingForPush(list, opts.root, named, hashes, pull);
   const pushed = named.map((g) => g.group).filter((name) => !waits.has(name));
-  const states = githubStates(list, pushed, headSha(opts.root), opts.root, gh);
+  const states = githubStates(list, pushed, headSha(opts.root), opts.root, gh, opts.base);
   for (const [name, s] of states) if (s.state === 'unreadable') io.out(`${name}: GitHub can't be read (${s.error}): it runs here`);
   return { onGitHub: new Map([...states].filter(([, s]) => GITHUB_HAS_IT.includes(s.state))), waits, pull };
 }
@@ -1688,7 +1814,7 @@ function refusedPasses(opts, list, io, entries, record) {
   const names = found.map((f) => f.name);
   const head = headSha(opts.root);
   if (names.some((n) => list.groups[n].github)) io.out(`${ASKING_GITHUB} about the jobs of ${head}...`);
-  const states = githubStates(list, names, head, opts.root, io.gh ?? runGh);
+  const states = githubStates(list, names, head, opts.root, io.gh ?? runGh, opts.base);
   return found.filter((f) => states.get(f.name)?.state !== 'success').map((f) => passedWith(f.name, f.cause));
 }
 
@@ -1977,7 +2103,8 @@ function mergeLines(cover) {
 }
 
 // What GitHub's state says about a required group: `passed` covers it, `blocked` refuses it whatever the PC record holds,
-// neither leaves it to the PC record (no job line, or the job did not run here: missing, skipped, cancelled, neutral).
+// neither leaves it to the PC record (no job line, or the job did not run here: missing, cancelled, neutral, or skipped with
+// no earlier pass that still counts).
 function githubVerdict(name, s) {
   if (!s) return {};
   if (s.state === 'success') return { passed: true, note: `${name}: passed on GitHub, ${jobLabel(s)}${jobLink(s)}` };
@@ -2113,7 +2240,7 @@ function cmdVerify(argv, io) {
   // GitHub matches full commit ids only: a short id or HEAD would read every job as missing.
   const head = git(opts.root, 'rev-parse', '--verify', `${opts.head}^{commit}`)[0];
   if (required.some((g) => list.groups[g.group].github)) io.out(`${ASKING_GITHUB} about the jobs of ${head}...`);
-  const states = githubStates(list, required.map((g) => g.group), head, opts.root, io.gh ?? runGh);
+  const states = githubStates(list, required.map((g) => g.group), head, opts.root, io.gh ?? runGh, opts.base);
   const verdict = new Map(required.map((g) => [g.group, githubVerdict(g.group, states.get(g.group))]));
   const committed = commitBlobs(opts.root, opts.head);
   const hashes = hashesFor(list, required, committed);
