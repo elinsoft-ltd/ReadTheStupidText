@@ -146,7 +146,7 @@ internal sealed class ShelfHeader : Grid
 		ApplyIcon();
 		SetTitleFont(sizes.Title);
 		_raisePending = true; // the chrome changed: the log line carries it even when the title state is the same
-		_flag.SetRound(sizes.FlagButton, sizes.Flag);
+		ApplyFlagShape();
 		_flag.IsVisible = flagShown;
 		if (_isRail)
 		{
@@ -159,6 +159,44 @@ internal sealed class ShelfHeader : Grid
 
 		_lastWidth = 0;
 		Fit();
+	}
+
+	/// <summary>
+	/// Slice 714: under a bar the open tab can have other header sizes (<see cref="ShelfTitleRules.HeaderSizesOf"/>, the closed iPhone Duo); the row's parts keep their places. A no-op for the same sizes and in a rail
+	/// (<see cref="Apply"/> sizes a rail).
+	/// </summary>
+	public void SetSizes(ShelfSizes sizes)
+	{
+		if (_isRail || sizes == _sizes)
+		{
+			return;
+		}
+
+		_sizes = sizes;
+		ApplyIcon();
+		SetTitleFont(sizes.Title);
+		ApplyFlagShape();
+		ApplyBarSpacing();
+		_raisePending = true;
+		Fit();
+	}
+
+	private void ApplyFlagShape()
+	{
+		if (_sizes.FlagButtonWidth > 0)
+		{
+			_flag.SetPill(_sizes.FlagButtonWidth, _sizes.FlagButton, _sizes.Flag);
+		}
+		else
+		{
+			_flag.SetRound(_sizes.FlagButton, _sizes.Flag);
+		}
+	}
+
+	private void ApplyBarSpacing()
+	{
+		_row.ColumnSpacing = _sizes.HeaderGap;
+		_row.Padding = new Thickness(_sizes.Header.Left, _sizes.Header.Top, _sizes.Header.Right, _sizes.Header.Bottom);
 	}
 
 	/// <summary>The language button appeared or went: the title has less or more room, so it fits again.</summary>
@@ -203,10 +241,9 @@ internal sealed class ShelfHeader : Grid
 	private void ApplyBar()
 	{
 		ClearHosts();
-		_row.ColumnSpacing = _sizes.HeaderGap;
+		ApplyBarSpacing();
 		_row.RowSpacing = 0;
 		_row.RowDefinitions = [];
-		_row.Padding = new Thickness(_sizes.Header.Left, _sizes.Header.Top, _sizes.Header.Right, _sizes.Header.Bottom);
 		// Mock L4: the chip sits right after the title (the title column is as wide as the words that fit, Fit sets it), the flag at the far end.
 		_row.ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)];
 		_row.Add(_iconFrame, 0, 0);
@@ -302,7 +339,7 @@ internal sealed class ShelfHeader : Grid
 		// Each title label measures its own fixed words (no Text swap, no probe): its desired width with no limit.
 		double full = _titleFull.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
 		double shortWidth = _titleShort.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + ShelfTitleRules.TitleSlack;
-		double flag = _isRail ? 0 : _flagShown ? _sizes.FlagButton : 0;
+		double flag = _isRail ? 0 : _flagShown ? _sizes.FlagWidth : 0;
 		_lastChip = ChipRoom();
 		double iconWidth = ShowsIcon ? _iconFrame.WidthRequest : 0;
 		double available = _isRail ? RailRoom(0) : ShelfTitleRules.AvailableForTitle(RowWidth, _sizes.Header.Left + _sizes.Header.Right, iconWidth, flag, _lastChip, _sizes.HeaderGap);

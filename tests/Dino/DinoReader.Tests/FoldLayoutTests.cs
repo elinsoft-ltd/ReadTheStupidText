@@ -235,9 +235,23 @@ public class FoldLayoutTests
     {
         const double ringBottom = 151; // measured, see FoldLayout.OuterDuoHeaderReach
 
-        Assert.True(FoldLayout.ShelfIsFullWidth(DuoOuter, rail: false));
-        Assert.Equal(160, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, CornerTab.Books));
+        Assert.True(FoldLayout.ShelfIsFullWidth(DuoOuter, rail: false, ClosedDuoWidth));
+        Assert.Equal(160, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, ClosedDuoWidth, CornerTab.Books));
         Assert.True(FoldLayout.OuterDuoHeaderReach > ringBottom);
+    }
+
+    private const double ClosedDuoWidth = 466; // measured
+    private const double HalfInnerDuoWidth = 433.5; // 867 / 2
+
+    [Fact] // Slice 714: iOS reports a Split View half of the inner Duo as the outer screen, so the width decides
+    public void A_split_view_half_of_the_inner_Duo_does_not_go_full_width()
+    {
+        FoldScreen half = FoldLayout.IosScreenOf(HalfInnerDuoWidth, 613);
+
+        Assert.Equal(DuoOuter, half);
+        Assert.False(FoldLayout.ShelfIsFullWidth(half, rail: false, HalfInnerDuoWidth));
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(half, rail: false, HalfInnerDuoWidth, CornerTab.Books));
+        Assert.True(FoldLayout.ShelfIsFullWidth(FoldLayout.IosScreenOf(ClosedDuoWidth, 678), rail: false, ClosedDuoWidth));
     }
 
     [Theory]
@@ -245,14 +259,14 @@ public class FoldLayoutTests
     [InlineData(CornerTab.Store)]
     [InlineData(CornerTab.Settings)]
     public void The_outer_Duos_other_tabs_keep_the_headers_own_height(CornerTab tab) =>
-        Assert.Equal(0, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, tab));
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(DuoOuter, rail: false, ClosedDuoWidth, tab));
 
     [Theory]
     [MemberData(nameof(NotTheOuterDuo))]
     public void No_other_screen_goes_full_width(FoldScreen screen, bool rail)
     {
-        Assert.False(FoldLayout.ShelfIsFullWidth(screen, rail));
-        Assert.Equal(0, FoldLayout.ShelfHeaderReach(screen, rail, CornerTab.Books));
+        Assert.False(FoldLayout.ShelfIsFullWidth(screen, rail, ClosedDuoWidth));
+        Assert.Equal(0, FoldLayout.ShelfHeaderReach(screen, rail, ClosedDuoWidth, CornerTab.Books));
     }
 
     public static TheoryData<FoldScreen, bool> NotTheOuterDuo() => new()

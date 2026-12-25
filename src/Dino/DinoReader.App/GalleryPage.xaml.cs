@@ -1137,10 +1137,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		bool rail = chrome.IsRail;
 		int columns = ShelfColumns(chrome, grownUp, fold);
-		string key = $"{chrome}|{columns}|{fold}";
-		_fullWidth = FoldLayout.ShelfIsFullWidth(fold, rail);
-		_reorder.SetReach(FoldLayout.ShelfHeaderReach(fold, rail, CornerTab.Books));
-		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns, fold);
+		_fullWidth = FoldLayout.ShelfIsFullWidth(fold, rail, _windowSize.Width);
+		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}"; // Slice 714: the closed Duo and a half of its inner screen differ only in the width
+		_reorder.SetReach(FoldLayout.ShelfHeaderReach(fold, rail, _windowSize.Width, CornerTab.Books));
+		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns, fold, _windowSize.Width);
 		if (rail)
 		{
 			_shelfGeometry = _shelfGeometry with { Top = 0 }; // beside a rail the title row (ContentHeader) carries the space above the grid
@@ -1270,7 +1270,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyBarHeaderRow(rail);
 		PlaceLockOverlay(rail);
 		MoveFlagAndChip(rail);
-		_shelfHeader.Apply(chrome, ShelfTitleRules.SizesOf(chrome), _languageButton.IsVisible);
+		_shelfHeader.Apply(chrome, ShelfTitleRules.HeaderSizesOf(chrome, FoldState.Screen, _windowSize.Width, ShownTab), _languageButton.IsVisible);
 		ApplyMenu(chrome);
 		if (rail)
 		{
@@ -1299,7 +1299,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_shelfHeader.IsVisible = shown;
 		}
 
-		_shelfHeader.SetReach(FoldLayout.ShelfHeaderReach(FoldState.Screen, rail, ShownTab)); // Slice 714: over the outer Duo's covers the header area reaches below the clock and the camera ring
+		if (!rail)
+		{
+			_shelfHeader.SetSizes(ShelfTitleRules.HeaderSizesOf(_chrome, FoldState.Screen, _windowSize.Width, ShownTab)); // Slice 714: the closed Duo's Books header is mock F's, its other tabs' the phone's
+		}
+
+		_shelfHeader.SetReach(FoldLayout.ShelfHeaderReach(FoldState.Screen, rail, _windowSize.Width, ShownTab)); // Slice 714: over the outer Duo's covers the header area reaches below the clock and the camera ring
 		SafeAreaEdges edges = ContentSafeArea(ShelfPageRules.ContentKeepsTopInset(rail, shown), _fullWidth);
 		if (!ContentHost.SafeAreaEdges.Equals(edges))
 		{
@@ -1432,8 +1437,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void ApplyTileSizes(ChromeShape chrome, int columns, FoldScreen fold)
 	{
 		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
-		ShelfSizes s = ShelfTitleRules.SizesOf(chrome, fold);
-		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns, fold);
+		ShelfSizes s = ShelfTitleRules.SizesOf(chrome, fold, _windowSize.Width);
+		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns, fold, _windowSize.Width);
 		SetResourceIfChanged(TileCoverRadiusKey, new CornerRadius(s.CoverRadius));
 		SetResourceIfChanged(TileTitleSizeKey, _tileSizes.TitleSize);
 		SetResourceIfChanged(TileTitleLinesKey, _tileSizes.TitleLines);

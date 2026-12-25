@@ -64,9 +64,9 @@ public static class ShelfTitleRules
     }
 
     /// <summary>The shelf list's margins, columns and gaps inside its own column (the rail is not part of it): the sides and top of the content padding, no top under a bar.</summary>
-    public static WindowShapeSeam.ShelfGeometry Geometry(ChromeShape shape, int columns, FoldScreen screen = default)
+    public static WindowShapeSeam.ShelfGeometry Geometry(ChromeShape shape, int columns, FoldScreen screen = default, double windowWidth = 0)
     {
-        ShelfSizes sizes = SizesOf(shape, screen);
+        ShelfSizes sizes = SizesOf(shape, screen, windowWidth);
         return new WindowShapeSeam.ShelfGeometry(sizes.Content.Left, sizes.Content.Top, sizes.Content.Right, columns, sizes.GapX, sizes.GapY);
     }
 
@@ -75,16 +75,28 @@ public static class ShelfTitleRules
     /// <summary>
     /// The title and menu button of one shelf tile (Slice 714 decision 3), the only place these numbers live: a phone-width shelf of 3 or more columns has narrow covers, so its titles are
     /// smaller with a third line and its menu circle is smaller and nearer the corner; every other shelf keeps two lines at its own title size and Slice 618's circle. Narrow are the closed Galaxy Z Fold8 and
-    /// a half-width split on an inner screen; the outer Duo's covers use the full width, so they are not (decision 5).
+    /// a half-width split on an inner screen; the closed Duo's covers use the full width, so they are not (decision 5).
     /// </summary>
-    public static ShelfTileSizes TileSizesOf(ChromeShape shape, int columns, FoldScreen screen = default) =>
-        shape.Family == ChromeFamily.Phone && columns >= NarrowCoverColumns && !FoldLayout.IsOuterDuo(screen)
+    public static ShelfTileSizes TileSizesOf(ChromeShape shape, int columns, FoldScreen screen = default, double windowWidth = 0) =>
+        shape.Family == ChromeFamily.Phone && columns >= NarrowCoverColumns && !FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, windowWidth)
             ? new ShelfTileSizes { TitleLines = 3, TitleSize = 13, MenuCircle = 26, MenuInset = 4, MenuGlyph = 14 }
-            : new ShelfTileSizes { TitleSize = SizesOf(shape, screen).TileTitle };
+            : new ShelfTileSizes { TitleSize = SizesOf(shape, screen, windowWidth).TileTitle };
 
-    /// <summary>The sizes of <paramref name="shape"/> on a foldable's screen: the outer Duo's grid is mock F's (Slice 714); its header and every other screen are <see cref="SizesOf(ChromeShape)"/>.</summary>
-    public static ShelfSizes SizesOf(ChromeShape shape, FoldScreen screen) =>
-        FoldLayout.ShelfIsFullWidth(screen, shape.IsRail) ? OuterDuoGrid(SizesOf(shape)) : SizesOf(shape);
+    /// <summary>The grid sizes of <paramref name="shape"/> on a foldable's screen: the closed Duo's are mock F's (Slice 714), every other screen's <see cref="SizesOf(ChromeShape)"/>. The header's sizes are <see cref="HeaderSizesOf"/>.</summary>
+    public static ShelfSizes SizesOf(ChromeShape shape, FoldScreen screen, double windowWidth) =>
+        FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, windowWidth) ? OuterDuoGrid(SizesOf(shape)) : SizesOf(shape);
+
+    /// <summary>
+    /// The sizes the header is drawn with while <paramref name="shownTab"/> is open: mock F's header over the closed Duo's covers (Slice 714); the other tabs there, and every other screen, keep <see cref="SizesOf(ChromeShape)"/>.
+    /// </summary>
+    public static ShelfSizes HeaderSizesOf(ChromeShape shape, FoldScreen screen, double windowWidth, CornerTab shownTab) =>
+        FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, windowWidth) && shownTab == CornerTab.Books ? OuterDuoHeader(SizesOf(shape)) : SizesOf(shape);
+
+    // Slice 714, mock F: 16 at the left and nothing beyond the system's 84 pt at the right, 14 above, 10 below, gap 10, the icon 36 (radius 10), the title 21, a flag pill 44 tall (6 + 30 flag + 6 + 14 chevron + 10 wide).
+    private static ShelfSizes OuterDuoHeader(ShelfSizes phone) => phone with
+    {
+        Header = new Edges(16, 14, 0, 10), HeaderGap = 10, Icon = 36, IconRadius = 10, Title = 21, FlagButton = 44, Flag = 30, FlagButtonWidth = 66,
+    };
 
     // Slice 714, mock F (docs/design/dino-reader/2026-12-25-duo-outer-shelf/project/OptF.dc.html): 16 at the sides, 14 between columns, 16 between rows, covers of radius 14 with a 3 dp shadow, 14 dp titles 6 under them.
     private static ShelfSizes OuterDuoGrid(ShelfSizes phone) => phone with
@@ -185,6 +197,12 @@ public sealed record ShelfSizes
     public double Title { get; init; }
     public double FlagButton { get; init; }
     public double Flag { get; init; }
+
+    /// <summary>0: the flag button is round, <see cref="FlagButton"/> across; else it is a pill this wide with a chevron, <see cref="FlagButton"/> tall (Slice 714, mock F).</summary>
+    public double FlagButtonWidth { get; init; }
+
+    /// <summary>The width the flag button takes in the header row.</summary>
+    public double FlagWidth => FlagButtonWidth > 0 ? FlagButtonWidth : FlagButton;
 
     public double PillHeight { get; init; }
     public double PillLabel { get; init; }

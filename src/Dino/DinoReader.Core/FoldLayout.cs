@@ -357,14 +357,18 @@ public static class FoldLayout
     /// </summary>
     public static double ContentLeftInset(FoldScreen screen) => screen is { Device: FoldDevice.Duo, Inner: true } ? DuoIslandStrip : 0;
 
-    /// <summary>The closed (outer) iPhone Duo, as the adapter reported it. The inner screen's half-width split is not it (<see cref="EffectiveScreen"/> is not asked here).</summary>
-    public static bool IsOuterDuo(FoldScreen screen) => screen is { Device: FoldDevice.Duo, Inner: false };
+    /// <summary>
+    /// The least window width of the closed iPhone Duo (it measures 466). iOS tells the fold screen from the window's shape alone, so a Split View half of the inner screen (433.5 wide) is reported as the outer
+    /// screen too (<see cref="IosScreenOf"/>): only the width tells the two apart.
+    /// </summary>
+    public const double ClosedDuoMinWidth = 450;
 
     /// <summary>
-    /// Whether the shelf's covers and the menu bar run the window's full width (Slice 714 decision 5): only on the outer Duo under a bar, where the system keeps 84 pt free on the right for the full height
-    /// but draws only the clock and the camera ring there. Everywhere else they keep the system's side insets.
+    /// Whether the shelf's covers and the menu bar run the window's full width (Slice 714 decision 5): only on the closed (outer) iPhone Duo under a bar, where the system keeps 84 pt free on the right for the full height
+    /// but draws only the clock and the camera ring there. Everywhere else, a half-width split of the inner screen included, they keep the system's side insets.
     /// </summary>
-    public static bool ShelfIsFullWidth(FoldScreen screen, bool rail) => IsOuterDuo(screen) && !rail;
+    public static bool ShelfIsFullWidth(FoldScreen screen, bool rail, double windowWidth) =>
+        screen is { Device: FoldDevice.Duo, Inner: false } && !rail && windowWidth >= ClosedDuoMinWidth;
 
     /// <summary>
     /// How far down the outer Duo's header area reaches, from the window's top (Slice 714 decision 6): just below the clock and the camera ring, so covers scroll out of sight before they pass under them.
@@ -374,8 +378,8 @@ public static class FoldLayout
     public const double OuterDuoHeaderReach = 160;
 
     /// <summary>The least height of the shelf's header under a bar: <see cref="OuterDuoHeaderReach"/> over the outer Duo's covers; 0 (the header's own height) on every other tab and screen.</summary>
-    public static double ShelfHeaderReach(FoldScreen screen, bool rail, CornerTab shownTab) =>
-        ShelfIsFullWidth(screen, rail) && shownTab == CornerTab.Books ? OuterDuoHeaderReach : 0;
+    public static double ShelfHeaderReach(FoldScreen screen, bool rail, double windowWidth, CornerTab shownTab) =>
+        ShelfIsFullWidth(screen, rail, windowWidth) && shownTab == CornerTab.Books ? OuterDuoHeaderReach : 0;
 
     public const double DuoIslandStrip = 40;
     public const double DuoHomeBarInset = 20;

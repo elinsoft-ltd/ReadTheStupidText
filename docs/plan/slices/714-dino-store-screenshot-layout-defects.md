@@ -4,7 +4,7 @@
 
 *In progress: reopened 2026-12-25 by the owner's choice of mock F (items 3 to 5). Items 1 and 2 were merged 2026-12-24 as PR #2477 (4e9e8e0d7). Not yet verified on a real iPhone Duo or a closed Android foldable.*
 
-**Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `docs/design/dino-reader/2026-12-25-duo-outer-shelf/**`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
+**Touches:** `src/Dino/DinoReader.App/**/*Shelf*` (shelf layout on iPhone Duo), `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/StoryLanguageButton.cs`, `docs/design/dino-reader/2026-12-25-duo-outer-shelf/**`, `src/Dino/DinoReader.Core/ShelfTitleRules.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/**`, `tools/dino/promo/store/*`, `tools/emulator/*.ps1` (caption rendering), `docs/store-listings/screenshots/dino/*`
 
 **Untried:** none
 
@@ -55,7 +55,7 @@ From shots 5 and 6 of draft release `store-shots-dino-iphone-duo-outer-516411057
   - The column count, the Reorder layer and the title height probe use the new width.
   - Core tests for the outer Duo's sides, first row and tile sizes, and that the inner Duo, phones, tablets and Windows do not change.
 - [ ] 4. Decision 3's narrow-cover rule: list every screen that still has `ChromeFamily.Phone` with 3 or more columns (the closed Android foldables too). If none is left, remove the rule and its tests. If one is, keep the rule for it only. Write the answer here.
-  - Answer (read in the code 2026-12-25): the rule stays, for the closed Galaxy Z Fold8. An ordinary phone's shelf has 2 columns (`ShelfTitleRules.Columns`) and so has the closed Fold8 Ultra (`FoldLayout.OuterShelfColumnsUltra`); the closed Fold8 has 3 (`OuterShelfColumns`) on a 411 wide phone bar. Any closed Android foldable whose size is nearer the Fold8's than the Ultra's counts as one (`AndroidScreenOf`), and so does a half-width split (under 600) on the inner Fold8 or inner Duo (`EffectiveScreen`). The outer Duo is left out by name (`ShelfTitleRules.TileSizesOf`).
+  - Answer (read in the code 2026-12-25): the rule stays, for the closed Galaxy Z Fold8. An ordinary phone's shelf has 2 columns (`ShelfTitleRules.Columns`) and so has the closed Fold8 Ultra (`FoldLayout.OuterShelfColumnsUltra`); the closed Fold8 has 3 (`OuterShelfColumns`) on a 411 wide phone bar. Any closed Android foldable whose size is nearer the Fold8's than the Ultra's counts as one (`AndroidScreenOf`), and so does a half-width split (under 600) on the inner Fold8 or inner Duo (`EffectiveScreen`). The closed Duo is left out (`ShelfTitleRules.TileSizesOf`). A Split View half of the inner Duo keeps the narrow values: iOS reports its 433.5 x 613 window as the outer screen, so the full-width rule also asks for a window at least 450 wide (`FoldLayout.ClosedDuoMinWidth`; the closed screen is 466).
 - [ ] 5. Retake the outer Duo stills (`dinoreader-ios-sim.yml`, `duo_store_shots=true`, `duo_display=outer`) and view all six: every title whole, the circle at the top right, nothing under the clock or the ring, reader and record pages intact. Write the run, the draft release and the measured numbers here.
 
 ## Open point for the owner
@@ -64,7 +64,7 @@ From shots 5 and 6 of draft release `store-shots-dino-iphone-duo-outer-516411057
 
 #### Design
 
-`docs/design/dino-reader/2026-12-25-duo-outer-shelf/project/OptF.dc.html` (board F; its README holds the owner's prompt). From the board: covers 134 x 179, 14 between columns, 16 between rows, 16 at the sides; circle 34, 8 in, glyph 18; titles 14, 2 lines. The board does not draw the clock (Decision 6).
+`docs/design/dino-reader/2026-12-25-duo-outer-shelf/project/OptF.dc.html` (board F; its README holds the owner's prompt). From the board: covers 134 x 179, 14 between columns, 16 between rows, 16 at the sides; circle 34, 8 in, glyph 18; titles 14, 2 lines. Header, on the closed Duo's Books tab only: padding 16 left, 14 top, 10 bottom, nothing at the right beyond the system's 84 pt; gap 10; icon 36, radius 10; title 21; a flag pill 44 tall (flag 30, chevron 14, 66 wide). The other tabs keep the phone's header. The board does not draw the clock (Decision 6).
 
 ## Tests
 
@@ -94,6 +94,9 @@ No review found an important finding. In the picture review at level high, the r
 - Skipped #3 (`reviews/s714-dm-high.md`): "Older than this change and already tracked" - small; follow-up 1 covers the re-render after Slice 718.
 - Skipped #4 (`reviews/s714-dm-high.md`): "The white menu circles cover the ends of printed titles on the book covers" - small; Decision 3 says "Every other shelf keeps 2 lines, its title size, and 34 / 8 / 18 dp (Slice 618)".
 - Skipped #5 (`reviews/s714-dm-high.md`): "the Debug countdown-hide hook empties the label but keeps the chip" - small, so the merge gate records it here and does not fix it.
+- Applied #1 and #2 (`reviews/s714-full-high.md`): the Split View half and mock F's header.
+- Skipped #3 (`reviews/s714-full-high.md`): "Every tab switch on the closed Duo resizes the hidden covers list by about 84 pt" - small, so it is listed here and not fixed; look for a stall or a lost scroll position in the simulator.
+- Skipped #4 (`reviews/s714-full-high.md`): "clears any layout equal to None, not only the ones it set" - small, so it is listed here and not fixed; no layout in those trees declares None today.
 
 ## Follow-ups
 
