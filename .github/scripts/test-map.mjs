@@ -937,12 +937,15 @@ function onStopSignal(stop) {
   return () => listening.forEach(([signal, listener]) => process.off(signal, listener));
 }
 
+// Seconds this run has waited for its turn, a wait still going included, so a run stopped while waiting keeps it.
+export const queuedSeconds = (run, now = Date.now()) => Math.round((run.queuedMs + (run.askedAt ? now - run.askedAt : 0)) / 100) / 10;
+
 // `finished` stays false in the line of a run that was stopped or threw.
 function logRun(opts, run, file, io, finished) {
   const entry = {
     id: run.id, at: new Date(run.started).toISOString(), head: headSha(opts.root), how: run.how,
     pid: process.pid, processStart: recentStartTime(process.pid), finished, running: run.running, ended: run.ended,
-    load: run.load, waiting: run.waiting, changed: run.changed, hashes: run.hashes, groups: run.rows,
+    load: run.load, waiting: run.waiting, queued: queuedSeconds(run),changed: run.changed, hashes: run.hashes, groups: run.rows,
   };
   run.logged = true;
   return writeRunLog(runLogPath(file), entry, io.err);
@@ -984,12 +987,16 @@ const COMPLETED = 'completed';
 
 const runGh = (args, { cwd, timeout }) => execFileSync('gh', args, { cwd, encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
 
+// Every call is a read, so one that failed is asked once more, within the same budget.
 function budgetedGh(root, gh) {
   const end = Date.now() + GH_BUDGET_MS;
-  return (args) => {
+  const ask = (args) => {
     const left = end - Date.now();
     if (left <= 0) throw new Error(`no answer within ${GH_BUDGET_MS} ms`);
     return gh(args, { cwd: root, timeout: left });
+  };
+  return (args) => {
+    try { return ask(args); } catch { return ask(args); }
   };
 }
 
@@ -1162,29 +1169,62 @@ function sameWork(list, root, sha) {
   };
 }
 
-// The skipped groups that count as passed: group name -> { state, url, passedOn }.
-function carriedPasses(call, headRead, skipped, { list, sha, root, base }) {
-  const carried = new Map();
-  if (!base || !skipped.length || listAt(root, sha) !== JSON.stringify(list)) return carried;
-  const commits = new Set(git(root, 'rev-list', `${base}..${sha}`));
-  const pull = pullRequestRuns(call, sha);
-  if (!pull) return carried;
-  const history = { pull, commits, jobsOf: jobReader(call, headRead) };
-  const same = sameWork(list, root, sha);
-  for (const [name, s] of skipped) {
-    const pass = unlessUnread(() => earlierPass(history, s, (commit) => same(name, commit)));
-    if (pass) carried.set(name, { ...s, state: 'success', url: pass.url, passedOn: pass.sha });
+// The names among `names` that no merge of base..sha asks to be tested again, by the rule a kept pass obeys (Slice 564g):
+// a job may run a narrowed set of groups, so its pass does not prove a group ran on what a merge brought in before it. A
+// merge after the pass counts too: files equal to those of the pass do not undo a resolution by hand.
+function keptAcrossMerges(list, root, base, sha, names) {
+  const merges = git(root, 'rev-list', '--merges', '--parents', `${base}..${sha}`);
+  if (!merges.length) return new Set(names);
+  const state = { list, root, gateOff: checksGateOff(root, base), pending: new Set(names), asked: new Map() };
+  for (const [merge, first, second, third] of merges.map((line) => line.split(' '))) {
+    if (third || !isAncestor(root, second, base)) return new Set();
+    askForMerge(state, merge, first, second);
   }
-  return carried;
+  return state.pending;
 }
 
-// Whatever GitHub or git does not answer, or not in time, proves nothing.
-function unlessUnread(read) {
-  try { return read(); } catch { return null; }
+// The skipped groups a merge leaves open to an earlier pass, and what the walk for it needs; null when none can have one.
+function passWalk(call, headRead, skipped, { list, sha, root, base }) {
+  if (listAt(root, sha) !== JSON.stringify(list)) return null;
+  const commits = new Set(git(root, 'rev-list', `${base}..${sha}`));
+  const kept = keptAcrossMerges(list, root, base, sha, skipped.map(([name]) => name));
+  const open = skipped.filter(([name]) => kept.has(name));
+  const pull = open.length ? pullRequestRuns(call, sha) : null;
+  if (!pull) return null;
+  return { open, history: { pull, commits, jobsOf: jobReader(call, headRead) }, same: sameWork(list, root, sha) };
 }
+
+// Whatever GitHub or git does not answer, or not in time, proves nothing: the head's state stays, with the error.
+const unreadPass = (s, error) => ({ ...s, unread: ghError(error) });
+
+// The group's state with the earlier pass, or with `unread`; null when there is no pass that counts.
+function carriedPass({ history, same }, name, s) {
+  try {
+    const pass = earlierPass(history, s, (commit) => same(name, commit));
+    return pass && { ...s, state: 'success', url: pass.url, passedOn: pass.sha };
+  } catch (error) {
+    return unreadPass(s, error);
+  }
+}
+
+// group name -> the new state of a skipped group: passed earlier, or not to be read. No entry: the head's state stands.
+function carriedPasses(call, headRead, skipped, at) {
+  if (!at.base || !skipped.length) return new Map();
+  let walk;
+  try {
+    walk = passWalk(call, headRead, skipped, at);
+  } catch (error) {
+    return new Map(skipped.map(([name, s]) => [name, unreadPass(s, error)]));
+  }
+  const found = (walk?.open ?? []).map(([name, s]) => [name, carriedPass(walk, name, s)]);
+  return new Map(found.filter(([, state]) => state));
+}
+
+const unreadLine = (name, s) => `${name}: GitHub can't be read (${s.unread}): ${jobLabel(s)} is skipped on this commit and its earlier pass is not proven, so it is not a pass`;
 
 // group name -> {state, url, ...the github line}; {state: 'unreadable', error} when GitHub does not answer. `passedOn`: the
 // earlier commit whose pass counts for a job skipped on this one; needs `base`, the ref the branch is compared with.
+// `unread`: the job is skipped on this commit and whether it passed earlier could not be read.
 export function githubStates(list, names, sha, root, gh = runGh, base = null) {
   const named = names.filter((n) => list.groups?.[n]?.github);
   if (!named.length) return new Map();
@@ -1194,8 +1234,7 @@ export function githubStates(list, names, sha, root, gh = runGh, base = null) {
     const runs = headRuns(call, sha, named.map(line));
     const states = new Map(named.map((n) => [n, { ...line(n), ...jobState(runs, line(n)) }]));
     const skipped = [...states].filter(([, s]) => isSkippedOnHead(runs, s));
-    const carried = unlessUnread(() => carriedPasses(call, runs, skipped, { list, sha, root, base }));
-    return new Map([...states, ...(carried ?? [])]);
+    return new Map([...states, ...carriedPasses(call, runs, skipped, { list, sha, root, base })]);
   } catch (e) {
     return new Map(named.map((n) => [n, { ...line(n), state: 'unreadable', error: ghError(e) }]));
   }
@@ -1248,6 +1287,7 @@ function askGitHub(opts, list, groups, hashes, io) {
   const pushed = named.map((g) => g.group).filter((name) => !waits.has(name));
   const states = githubStates(list, pushed, headSha(opts.root), opts.root, gh, opts.base);
   for (const [name, s] of states) if (s.state === 'unreadable') io.out(`${name}: GitHub can't be read (${s.error}): it runs here`);
+  for (const [name, s] of states) if (s.unread) io.out(`${unreadLine(name, s)}: it runs here`);
   return { onGitHub: new Map([...states].filter(([, s]) => GITHUB_HAS_IT.includes(s.state))), waits, pull };
 }
 
@@ -1324,7 +1364,7 @@ const recentProgramName = keptForAWhile(programName);
 // start time is unknown, the pid refuses to be opened and its program is read and is not node (a reused pid too: a
 // protected process). An elevated run also refuses, but is named node, so it stays live; so does an unreadable name.
 // `probe` is a test seam.
-function lockIsLive(holder, startOf, { answer = pidAnswer, name = recentProgramName } = {}) {
+export function lockIsLive(holder, startOf, { answer = pidAnswer, name = recentProgramName } = {}) {
   // pid 0 (an unparsable file) would answer as alive: it names this process group.
   if (!holder || !Number.isInteger(holder.pid) || holder.pid <= 0) return false;
   const answered = answer(holder.pid);
@@ -1762,7 +1802,7 @@ function readTree(opts, list) {
 
 // stale: a group has waited or run since `files` and the hashes were read, so later groups read the tree again.
 // tested and github: what a waiting run compares with its own reading. saved: whether the last save of the record worked.
-const newRun = (how) => ({ id: randomUUID(), started: Date.now(), how, rows: [], stale: false, tested: {}, github: [], halves: new Map(), saved: undefined });
+const newRun = (how) => ({ id: randomUUID(), started: Date.now(), how, rows: [], queuedMs: 0, stale: false, tested: {}, github: [], halves: new Map(), saved: undefined });
 
 // `io` that also keeps its lines, for a waiting run to print again.
 function keepingLines(io) {
@@ -1866,6 +1906,7 @@ function refusedPasses(opts, list, io, entries, record) {
   const head = headSha(opts.root);
   if (names.some((n) => list.groups[n].github)) io.out(`${ASKING_GITHUB} about the jobs of ${head}...`);
   const states = githubStates(list, names, head, opts.root, io.gh ?? runGh, opts.base);
+  for (const [name, s] of states) if (s.unread) io.out(unreadLine(name, s));
   return found.filter((f) => states.get(f.name)?.state !== 'success').map((f) => passedWith(f.name, f.cause));
 }
 
@@ -2013,7 +2054,10 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
   // A manual group (a VM, a device) keeps its own lock. Every other group takes the host lock for its own run only, so
   // a waiting run gets its turn between two groups; the group's time limit starts after the wait.
   if (!isManual(list, name)) run.noteDoing(`waiting for the host test lock before group ${name}`);
+  run.askedAt = Date.now();
   const lock = isManual(list, name) ? null : await waitForLock({ root: resolve(opts.root), what: `group ${name}` }, { log: io.out });
+  run.queuedMs += Date.now() - run.askedAt;
+  run.askedAt = undefined;
   // The load is the one just before the first test; after a wait, the one measured before it is old.
   if (!run.testing && lock?.waited) await measureLoad(run);
   run.testing = true;
@@ -2115,14 +2159,20 @@ function askAgain(state, files, why) {
   }
 }
 
+// What one merge of the base branch asks to be tested again: what was resolved by hand in it and, where merges do not
+// wait for GitHub, what both sides changed.
+function askForMerge(state, commit, first, second) {
+  const { root, gateOff } = state;
+  askAgain(state, handResolved(root, commit, first, second), `resolved by hand in merge ${short(commit)}`);
+  if (!gateOff || !state.pending.size) return;
+  const own = new Set(changedBetween(root, git(root, 'merge-base', first, second)[0], first));
+  askAgain(state, changedBetween(root, first, commit).filter((f) => own.has(f)), `changed by both the branch and merge ${short(commit)}, and merges here do not wait for GitHub`);
+}
+
 // Across one merge of the base branch: what it asks for again, then what passed just before it.
 function stepOverMerge(state, commit, first, second) {
-  const { list, root, base, record, gateOff } = state;
-  askAgain(state, handResolved(root, commit, first, second), `resolved by hand in merge ${short(commit)}`);
-  if (gateOff && state.pending.size) {
-    const own = new Set(changedBetween(root, git(root, 'merge-base', first, second)[0], first));
-    askAgain(state, changedBetween(root, first, commit).filter((f) => own.has(f)), `changed by both the branch and merge ${short(commit)}, and merges here do not wait for GitHub`);
-  }
+  const { list, root, base, record } = state;
+  askForMerge(state, commit, first, second);
   if (!state.pending.size) return;
   const filesThen = new Map(pick(list, headFiles(root, base, first)).groups.map((g) => [g.group, g.files]));
   const hashes = hashesFor(list, [...state.pending].map((group) => ({ group })), commitBlobs(root, first));
@@ -2183,6 +2233,7 @@ function githubVerdict(name, s) {
   if (s.state === 'failed') return { blocked: true, note: `${name}: ${jobLabel(s)} failed:${jobLink(s)} (a PC pass does not replace it)` };
   if (s.state === 'running') return { blocked: true, note: `${name}: ${jobLabel(s)} is still running, not a pass${jobLink(s)}` };
   if (s.state === 'unreadable') return { blocked: true, note: `${name}: GitHub can't be read (${s.error}), so ${jobLabel(s)} is not counted as covered` };
+  if (s.unread) return { note: unreadLine(name, s) }; // not blocked: a PC pass covers a skipped job
   return { note: `${name}: ${jobLabel(s)} is ${s.state}, not a pass` };
 }
 
