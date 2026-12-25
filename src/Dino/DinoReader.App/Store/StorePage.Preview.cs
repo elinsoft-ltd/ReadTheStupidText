@@ -245,7 +245,7 @@ public partial class StorePage
 	}
 
 	private void RecordBookPageOpened(StoreItem item) =>
-		_usage.RecordShelfBook(UsageEventName.BookPageOpened, item.Id, item.Language, string.Empty); // Slice 648 E5b
+		_usage.RecordShelfBook(UsageEventName.BookPageOpened, item.Id, item.Language, StoreOrigin.Hold.TakeForBookPage(_justArrivedIds.Contains(item.Id))); // Slice 648 E5b; Slice 724 part A: the origin of a visit that began on the new-books pop-up
 
 	private void RecordPlusOpened(string from) =>
 		_usage.RecordGeneral(UsageEventName.DinoPlusOpened, UsageEvent.NoLanguage, from); // Slice 648 E5b: where from is one of StoreUsage.PlusOpenedFrom

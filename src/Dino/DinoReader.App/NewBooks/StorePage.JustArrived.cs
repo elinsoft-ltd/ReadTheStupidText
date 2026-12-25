@@ -47,6 +47,7 @@ public partial class StorePage
 		}
 
 		_justArrivedIds = [];
+		StoreOrigin.Hold.Clear(); // Slice 724 part A: the origin never outlives the group
 		RenderStore();
 		NewBooksFlow.Log("store group cleared");
 	}

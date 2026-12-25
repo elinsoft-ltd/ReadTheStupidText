@@ -158,13 +158,13 @@ export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "languag
 export const SCREENS = [
   "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "corner_playlists", "gate", "story_languages", "language", "reading_speed", "animal_sounds", "music",
   "record_intro", "record", "backup", "usage_counts", "about", "report_problem", "update", "close_question", "drop_language",
-  "rate_popup",
+  "rate_popup", "new_books",
 ] as const;
 export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
   "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "tab_playlists", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",
-  "rate", "not_now", "never",
+  "rate", "not_now", "never", "more", "main",
 ] as const;
 export const SETTINGS = ["usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language"] as const;
 export const SETTING_SWITCH = ["on", "off"] as const;
@@ -178,6 +178,8 @@ export const SETTING_VALUES: Readonly<Record<string, readonly string[]>> = {
   reading_mode: READING_MODES,
   app_language: READING_LANGUAGES,
 };
+// Slice 724 part A: where a store visit came from (book_page_opened's detail; the app's StoreOrigins).
+export const BOOK_PAGE_ORIGINS = ["new_books"] as const;
 export const NO_SCREEN = "none";
 
 // ---- Session id (Slice 250) ----------------------------------------------------------------------------------------------

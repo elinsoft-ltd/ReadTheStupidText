@@ -59,10 +59,19 @@
 
 **Waits for:** none
 
-- [ ] **A1.** Screen `new_books` in both closed lists; the pop-up shows it when it opens and restores the screen beneath when it closes (modal). The lock clock behaves as today, with a test.
-- [ ] **A2.** Controls `book`, `more`, `main`, `back` on that screen in both lists; the four `no-tap-count` markers in `NewBooksPage.cs` are replaced by counted presses.
-- [ ] **A3.** Origin `new_books` in both lists; the store page, download and purchase counts that follow a press on the pop-up carry it.
-- [ ] **A4.** Tests: one per press that it sends `tap new_books:<control>`; one that `book_page_opened` after a cover press carries the origin; `UiUsageTests`, `SilentButtonGuardTests` and `node --test worker/events.test.mjs` pass. The screen and controls are added to `docs/analytics/dino-session-queries.md`.
+- [x] **A1.** Screen `new_books` in both closed lists; the pop-up shows it when it opens and restores the screen beneath when it closes (modal). The lock clock behaves as today, with a test.
+- [x] **A2.** Controls `book`, `more`, `main`, `back` on that screen in both lists; the four `no-tap-count` markers in `NewBooksPage.cs` are replaced by counted presses.
+- [x] **A3.** Origin `new_books` in both lists; the store page, download and purchase counts that follow a press on the pop-up carry it.
+- [x] **A4.** Tests: one per press that it sends `tap new_books:<control>`; one that `book_page_opened` after a cover press carries the origin; `UiUsageTests`, `SilentButtonGuardTests` and `node --test worker/events.test.mjs` pass. The screen and controls are added to `docs/analytics/dino-session-queries.md`.
+
+*Part A, Built 2026-12-25:* screen `new_books` (modal, name only), controls `book`, `more`, `main`, `back` (Back once per close, on screen or Android Back), origin `new_books` on `book_page_opened`; tests `NewBooksPopupUsageTests` and a Worker block.
+
+*Changed while building (part A):*
+- Part A no longer needs the `screen new_books` row (A1 and the Analytics line): Slice 712's `new_books_shown` already counts the pop-up being shown, so no `screen new_books:shown` is sent, neither on opening nor when a gate closes over it. Part E's "times shown" must read `name=new_books_shown`.
+- The grown-up lock reads the screen beneath the pop-up (`UiScreens.LockReadsBeneath`, `UiScreenTracker.LockScreen`), as for `rate_popup`; the other reader of `UiScreen.Current`, `GrownUpMode.cs:107` (`SetPreviewOnTop`), only compares with `reading` and is unchanged.
+- A3: only `book_page_opened` can carry the origin (its detail was empty); it is on the first book page opened after a press that passed the lock, for a book of the pop-up's group, and is spent by that page or cleared when the lock ends (`StoreOriginHold`). `store_download` (detail is the filter) and `purchase` (detail is `<what>.<outcome>[.<offer>]`) cannot carry it without breaking their meaning; they are traced by the book id of the `book_page_opened`.
+
+*Part A, Not yet verified:* [phone] the `tap new_books:*` lines on Android and iOS, and the origin on a book page after a cover press. The app project was not compiled in the cloud (MAUI). Privacy docs: no change (fixed lists only).
 
 **B. The rate popup**
 

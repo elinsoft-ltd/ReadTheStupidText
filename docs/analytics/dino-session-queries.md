@@ -107,3 +107,7 @@ The first-run `first_books` screen waits only for the first book (prefetched dur
 ## Shelf Play after the intro (Slice 461)
 
 After the intro the shelf shows its first readable book with a large Play button until a book is opened. The Play press is the existing `tap` event, detail `shelf:play` (screen `shelf`, control `play`), or `corner_books:play` when a grown-up has unlocked the shelf (the screen is then `corner_books`); the read it starts is a `book_opened` / `read_started` with origin `shelf`. Ninjalog: `index=dino_usage event=tap (detail=shelf:play OR detail=corner_books:play) | stats dc(session) by version`, and for the share of first launches that open a book within 2 minutes of `intro_ended`: `index=dino_usage event=intro_ended OR event=book_opened | transaction session maxspan=120s`. The `intro_ended` denominator is approximate: it also counts sessions where no readable book existed, so no highlight showed. No event for "highlight shown" exists (that needs a new `ui` event in `worker/events.ts` and `UiUsage.cs`, see Slice 461 follow-ups).
+
+## The new-books pop-up (Slice 724 part A)
+
+Screen `new_books` is only the screen name of its presses (and `blob20` of counts made on it); it sends no `screen` row. Times shown and book count: `name=new_books_shown` (Slice 712). Presses: `index=dino_usage name=tap detail="new_books:book"` (also `new_books:more`, `new_books:main`, `new_books:back`). Store visits that began on it: `name=book_page_opened detail=new_books`.
