@@ -89,6 +89,8 @@ const READERS = {
     'PSScriptAnalyzerSettings.psd1': { phone: 'tools/phone/test-phone-leftovers.ps1:657' },
     '.github/workflows/tools-selftests.yml': { root: 'tools/test-run-selftests-ci-form.ps1:58', scan: 'tools/test-switch-param-assign.ps1:87' },
     '.github/scripts/ship-targets.mjs': { root: 'tools/test-targets.ps1:61' },
+    '.github/scripts/test-map.mjs': { root: 'tools/test-targets.ps1:153' },
+    '.claude/test-map.json': { root: 'tools/test-test-targets.ps1:36' },
 
     'tools/run-selftests-ci-form.ps1': everyGroup(RUNNER),
     'tools/detached-process.ps1': everyGroup('tools/emulator/speed.ps1:2'),
