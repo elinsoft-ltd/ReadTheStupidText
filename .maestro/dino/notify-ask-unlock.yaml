@@ -1,4 +1,4 @@
-# Slice 629 (mock NotifyAskUnlock, frame 13b): an install that never answered is asked at the first unlock, before the menu tip. "Yes, tell me" saves the answer and the tip follows once the page is closed.
+# Slice 629 (Slice 701, boards i8_O6, px_O6 and pad_O6, without the step bar): an install that never answered is asked at the first unlock, before the menu tip. "Yes, tell me" saves the answer and the tip follows once the page is closed.
 # The push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing. Unlock through the real grown-up gate.
 # Scripted only. Against a build without the page the NotifyAskPage id never shows, so this flow fails there.
 # layout-check
@@ -38,6 +38,8 @@ name: First unlock asks about new book notifications before the menu tip
     timeout: 30000
 - assertNotVisible:
     id: ShelfMenuTipGotIt
+- assertVisible: "Tell you about new books\\?"
+- assertVisible: "At most one alert a week, on Saturday evening.*"
 - takeScreenshot: shot-notify-ask-unlock
 - tapOn:
     id: NotifyAskYes

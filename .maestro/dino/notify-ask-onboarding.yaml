@@ -1,4 +1,4 @@
-# Slice 629 (mock NotifyAsk, frame 13a): the last onboarding step asks about new book notifications. The push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing.
+# Slice 629 (Slice 701, boards i8_O6, px_O6 and pad_O6): the last onboarding step asks about new book notifications and says when the alert comes. The push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing.
 # "Not now" saves the answer: setup ends on the locked shelf, the first unlock asks nothing, and the Settings switch "New book notifications" is off.
 # The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out), so setup ends on the shelf and the book is there to open.
 # Scripted only. Against a build without the step the NotifyAskPage id never shows, so this flow fails there.
@@ -63,6 +63,10 @@ name: First run, the notification question is the last step and Not now is kept
     timeout: 15000
 - assertVisible:
     id: NotifyAskYes
+- assertVisible: "Tell you about new books\\?"
+- assertVisible: "New this week: .*"
+- assertVisible: "At most one alert a week, on Saturday evening.*"
+- takeScreenshot: shot-notify-ask-onboarding
 - tapOn:
     id: NotifyAskNotNow
     waitToSettleTimeoutMs: 800

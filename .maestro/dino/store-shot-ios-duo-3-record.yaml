@@ -1,5 +1,5 @@
 # Slice 444: iPhone Duo App Store shot 3 of 6, "record": the "Record your voice" intro of Three Little Pigs, grown-up mode. English, full 12-book shelf.
-# Same steps as store-shot-ios-3-record.yaml (Slice 433), except that its second explicit set-language (English, after the shelf assertion) is left out: this flow sets English once, right after the relaunch; and the shot name differs. Runs after Duo shot 1.
+# The screen of store-shot-ios-3-record.yaml (Slice 433), reached by the debug hook open-record instead of taps on the shelf; English is set once, right after the relaunch. Runs after Duo shot 1.
 appId: uk.sirous.dinoreader.dbg
 name: Store screenshot Duo 3 of 6, record, Dino Reader, iOS
 ---
@@ -34,7 +34,8 @@ name: Store screenshot Duo 3 of 6, record, Dino Reader, iOS
     visible:
       id: StoryTile
     timeout: 30000
-- openLink: "dino-test://enter-grown-up"
+# No tap on the shelf: the hook unlocks it and opens the intro as a tap on Record would. Outer run 51752863580 (attempt 2) tapped the tile's menu button while it lay under the bottom tab bar and landed on Playlists.
+- openLink: "dino-test://open-record?id=three-little-pigs"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 30000
@@ -47,37 +48,17 @@ name: Store screenshot Duo 3 of 6, record, Dino Reader, iOS
           text: Open
 - extendedWaitUntil:
     visible:
-      id: LockChip
-    timeout: 30000
-# The tile's button is the target, not the whole tile: the search for the whole tile found nothing in 30 s on the outer display (run 51595593002). Likely, not proven: the tile is too tall there to be wholly in view.
-# Down first (it may find nothing), then back up.
-- scrollUntilVisible:
-    element:
-      id: TileMore
-      text: ".*Three Little Pigs.*"
-    timeout: 90000
-    optional: true
-- scrollUntilVisible:
-    element:
-      id: TileMore
-      text: ".*Three Little Pigs.*"
-    direction: UP
-    timeout: 90000
-- tapOn:
-    id: TileMore
-    text: ".*Three Little Pigs.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: BookSheetRemove
-    timeout: 10000
-- tapOn:
-    text: "Record your voice"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
       id: RecordIntroStart
-    timeout: 20000
+    timeout: 60000
+# The line counts are cut in the background after the page shows; outer run 51670664799 was photographed with "…" for all five speakers. iOS does not reach a row's child labels (MAUI docs: a row with a Description), so the count is read from the row's own name.
+# All rows are drawn from the same cut: one real number, then no pending mark left. A cut that failed shows no number, and this wait fails the flow.
+- extendedWaitUntil:
+    visible:
+      id: RecordSpeaker-storyteller
+      text: ".*[0-9]+ lines"
+    timeout: 120000
+- assertNotVisible:
+    text: ".*…"
 - waitForAnimationToEnd:
     timeout: 5000
 - assertNotVisible:

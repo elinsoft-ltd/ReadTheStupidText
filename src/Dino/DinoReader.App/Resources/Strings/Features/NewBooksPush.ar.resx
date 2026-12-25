@@ -4,8 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>هل تريد أن تعرف عند وصول كتاب جديد؟</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>سنعرض إشعاراً على هاتفك عند وصول كتاب جديد. يمكنك إيقاف ذلك في أي وقت من الإعدادات.</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>هل نخبرك عند وصول كتب جديدة؟</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>تنبيه واحد في الأسبوع على الأكثر، مساء السبت، وفقط عند وجود كتب جديدة. يمكنك إيقافه في أي وقت من الإعدادات.</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>نعم، أخبروني</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>ليس الآن</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>إشعارات الكتب الجديدة</value></data>
@@ -13,9 +13,9 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>الإشعارات متوقفة</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>إشعارات داينو متوقفة في إعدادات هاتفك. شغّلها هناك لتعرف بالكتب الجديدة.</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>فتح إعدادات الهاتف</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>مثال</value></data>
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>داينو</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>الآن</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>كتاب جديد: {0} في المتجر الآن.</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>جديد هذا الأسبوع: {0}</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>الدجاجة الحمراء الصغيرة</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>كتب جديدة</value></data>
 </root>

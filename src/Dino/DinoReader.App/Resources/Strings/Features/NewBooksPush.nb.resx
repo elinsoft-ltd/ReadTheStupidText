@@ -4,8 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Vil du vite når det kommer en ny bok?</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Vi viser et varsel på telefonen din når det kommer en ny bok. Du kan slå det av når som helst i Innstillinger.</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Vil du høre om nye bøker?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Høyst ett varsel i uken, lørdag kveld, og bare når det er nye bøker. Du kan slå det av når som helst i Innstillinger.</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Ja takk</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Ikke nå</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Varsler om nye bøker</value></data>
@@ -13,9 +13,9 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Varsler er slått av</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Varsler for Dino er slått av i telefonens innstillinger. Slå dem på der for å høre om nye bøker.</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>Åpne telefoninnstillingene</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>Eksempel</value></data>
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>Dino</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>nå</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Ny bok: {0} er i butikken.</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Nytt denne uken: {0}</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Den lille røde høna</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Nye bøker</value></data>
 </root>

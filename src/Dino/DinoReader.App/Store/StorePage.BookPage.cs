@@ -25,6 +25,7 @@ public partial class StorePage
 	private bool _bookOpen;
 	private int _bookVisit; // bumped per open: a picture or timer from an earlier open is ignored
 	private bool _bookRefreshQueued;
+	private bool _bookProgressQueued;
 	private CancellationTokenSource? _bookCancel;
 
 	// no-tap-count (the book page's navigation): opening a card and going back are not counted controls; the actions on the page (Get, Buy) count as the card's pill did
@@ -136,6 +137,12 @@ public partial class StorePage
 	// A row's state changed (a download step, a replan): redraw once on the main thread, however many names the row raised.
 	private void OnBookRowChanged(object? sender, PropertyChangedEventArgs e)
 	{
+		if (StoreRowChange.IsProgressOnly(e.PropertyName))
+		{
+			QueueBookProgress(); // Slice 739 A3: a download step moves only the ring, the percentage and its spoken description
+			return;
+		}
+
 		if (_bookRefreshQueued)
 		{
 			return;
@@ -149,6 +156,32 @@ public partial class StorePage
 		});
 	}
 
+	// Slice 739 A3: one small update per main-thread turn, however many steps arrived; a full redraw queued after it covers the same fields.
+	private void QueueBookProgress()
+	{
+		if (_bookProgressQueued || _bookRefreshQueued)
+		{
+			return;
+		}
+
+		_bookProgressQueued = true;
+		Dispatcher.Dispatch(() =>
+		{
+			_bookProgressQueued = false;
+			if (_bookOpen && _bookRow is { } row)
+			{
+				DrawBookProgress(row);
+			}
+		});
+	}
+
+	private void DrawBookProgress(StoreRow row)
+	{
+		BookRing.Progress = row.Progress;
+		BookProgressText.Text = row.ProgressText;
+		SemanticProperties.SetDescription(BookDownloading, row.ProgressHint);
+	}
+
 	private void FillBookHeader(StoreRow row)
 	{
 		StoreItem item = row.Item;
@@ -156,12 +189,23 @@ public partial class StorePage
 		BookTitle.FontFamily = row.TitleFont;
 		BookTitle.FlowDirection = UiFlow.ForText(row.Title); // Slice 698 A3: a right-to-left title sits at the right edge (its own Start)
 		DinoFonts.ApplyBold(BookTitle); // the family write above drops the SemiBold face an earlier walk gave, so the bold rule runs again here (board: 600)
+		FillBookAuthor(row);
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
 		BookLanguages.Text = BookPageText.Languages(item);
 		BookLanguages.IsVisible = BookLanguages.Text.Length > 0;
 		FillBookBlurb(item);
+	}
+
+	// Slice 698 A2 (board 5): the author line under the title, in the story language, muted; hidden when empty. Direction and font follow its own text, Start alignment as the title.
+	private void FillBookAuthor(StoreRow row)
+	{
+		string credits = row.Item.CreditsIn(StoryLanguages.ShopContentLanguage()) ?? string.Empty;
+		BookAuthor.Text = credits;
+		BookAuthor.IsVisible = credits.Length > 0;
+		BookAuthor.FlowDirection = UiFlow.ForText(credits);
+		BookAuthor.FontFamily = DinoFonts.ForText(credits, DinoFonts.Ui);
 	}
 
 	// The story language (Slice 698 A2), English when the book has none in it; a book with no blurb shows none. Its direction, font and line height follow its own text (A3).
@@ -250,10 +294,8 @@ public partial class StorePage
 		BookTryAgainButton.IsVisible = plan.Main == BookMain.TryAgain;
 		SemanticProperties.SetDescription(BookTryAgainPress, StoreText.GetHint(row.Title)); // the card's old Try again pill said "Get <title>" to VoiceOver too (Slice 630)
 		BookDownloading.IsVisible = plan.Main == BookMain.Downloading;
-		BookRing.Progress = row.Progress;
-		BookProgressText.Text = row.ProgressText;
+		DrawBookProgress(row);
 		BookCancelWait.IsVisible = row.IsWaitingForStore;
-		SemanticProperties.SetDescription(BookDownloading, row.ProgressHint);
 		BookOnShelf.IsVisible = plan.Main == BookMain.OnShelf;
 		BookWaiting.IsVisible = plan.Main == BookMain.Waiting;
 		BookPricesFailed.IsVisible = plan.Main == BookMain.PricesFailed; // PricesLoading, ConnectToBuy and NotForSaleNow show the row's own strips (BookStrips)

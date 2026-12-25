@@ -297,3 +297,14 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - (part E) `reviews/s733e-high.md` finding 3: `.github/scripts/rerun-no-runner.mjs:100` `readEarlierJobs` has no test with a partial-rerun job list (only the rerun jobs, or carried-over jobs); the real rerun is on the not-yet-verified list.
 - (part E) `reviews/s733e-high.md` finding 4: `.github/scripts/pr-gate.test.mjs:1` the tests cover the pure functions only; nothing runs `main()`, so the wiring of `standMinutesFor` into `failureHasStood` (45 against 10) is untested.
 - (fix/pigs-cast-ko) `.claude/test-map.json:171` `content/dino/**` picks no tests, so a `content.lock` change never picks `tools-python` although `tools/dino/premade-audio/test_premade_audio.py` reads the real `audio-cast.json` files: PR #2532 merged with that test failing (`tool-tests` skipped). Fix: a line `content/dino/*/audio-cast.json` that picks `tools-python` (and the same for every other book file those Python tests read), so `tools-selftests.yml`'s scope job starts `tool-tests` for a pin that moves them.
+
+### Slice 731: Dino: a sideways swipe on the caption card does not turn the page
+
+- src/Dino/DinoReader.App/ReadingSurface.cs:615 The open book's right-page words probably have the same dead swipe (older than this change). (reviews/s731-high.md #2)
+- src/Dino/DinoReader.Core/CaptionDrag.cs:54 A curved swipe that starts upward turns nothing on the card but turns on the picture. (reviews/s731-high.md #3)
+- src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:57 Unconfirmed: the iOS pan decides from `TranslationInView` inside `ShouldBegin`; on the iOS simulator (2026-12-25, run 51804350929) card swipes turned one page, but the log line `text-card swipe holds the scroll` was not obtained. (reviews/s731-high.md #4)
+- docs/plan/slices/731-dino-swipe-on-caption-card-turns-page.md:33 Work item 1's iOS and Windows answer is not recorded; what is known is now under *Findings so far*; the iOS simulator swipe ran on 2026-12-25 on the built code, and the Windows head is still not run. (reviews/s731-high.md #6)
+- src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 Unconfirmed: iOS card swipe now needs 100 pt; the picture likely turns on a shorter flick. (reviews/s731-check.md #1)
+- src/Dino/DinoReader.App/PictureTextPages.cs:946 A second finger can likely still turn the page through the card's padding or the picture (older than this change). (reviews/s731-check.md #2)
+- src/Dino/DinoReader.App/AndroidCardScroll.cs:101 With a thumb resting elsewhere, a one-finger card swipe is ignored on Android but turns on iOS. (reviews/s731-check.md #3)
+- src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 No space between the statement and its trailing comment. (reviews/s731-check.md #4)

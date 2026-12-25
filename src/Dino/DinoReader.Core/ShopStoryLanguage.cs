@@ -13,8 +13,15 @@ public static class ShopStoryLanguage
     /// <summary>The language of the shop home's and All books' title caches: the story language, so a switch refreshes them and each language has its own key.</summary>
     public static string TitleCacheLanguage(string? pick, string appLanguage) => ContentLanguage(pick, appLanguage);
 
-    /// <summary>The language of the filter names' cache key: always the app language, because filter names are app text (Decision 9).</summary>
-    public static string FilterCacheLanguage(string appLanguage) => appLanguage;
+    /// <summary>The words of one book in the shop's content language: its title (the listing's own when it has none in that language), the credit line and the "about this book" text (null when the listing has none). Buttons and prices are not here: they are app text.</summary>
+    public sealed record BookText(string Title, string? Credits, string? Blurb);
+
+    /// <summary>The book's shop words in <see cref="ContentLanguage"/> of the pick and the app language.</summary>
+    public static BookText TextOf(StoreItem item, string? pick, string appLanguage)
+    {
+        string language = ContentLanguage(pick, appLanguage);
+        return new BookText(item.TitleIn(language) ?? item.Title, item.CreditsIn(language), item.BlurbIn(language));
+    }
 
     /// <summary>Whether a title or credit line is set right to left and so aligns to the right edge of its card (only the text and the pill under it; the card itself never mirrors).</summary>
     public static bool AlignsEnd(string? text) => TextDirection.StartsRightToLeft(text);

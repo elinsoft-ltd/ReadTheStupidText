@@ -4,8 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>新しい本が届いたら知りたいですか？</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>新しい本が届いたら、スマートフォンに通知を表示します。設定からいつでもオフにできます。</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>新しい本をお知らせしましょうか？</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>お知らせは多くても週に1回、土曜日の夕方に、新しい本があるときだけ届きます。設定からいつでもオフにできます。</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>はい、知らせてください</value></data>
   <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>今はしない</value></data>
   <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>新しい本の通知</value></data>
@@ -13,9 +13,9 @@
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>通知がオフです</value></data>
   <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>端末の設定で Dino の通知がオフになっています。そこでオンにすると、新しい本のお知らせが届きます。</value></data>
   <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>端末の設定を開く</value></data>
-  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>例</value></data>
+  <data name="NewBooksPush_AskApp" xml:space="preserve"><value>Dino</value></data>
   <data name="NewBooksPush_AskNow" xml:space="preserve"><value>今</value></data>
-  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>新しい本：「{0}」がストアに登場しました。</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>今週の新しい本：「{0}」</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>あかいめんどりさん</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>新しい本</value></data>
 </root>

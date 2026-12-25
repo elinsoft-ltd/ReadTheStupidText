@@ -93,15 +93,16 @@ New strings that need both locales: none. Every word drawn on the boards already
 
 *Built (part A, 2026-12-25, in the cloud):* titles, credits, the "about this book" text and the book-page text follow the story language; a story-language pick redraws the shop only while the shop is on screen; right-to-left text sits at the right edge (`FlowDirection` from the text, Start alignment); the analytics event `store_story_language`.
 
+*Added by Slice 698a2 (2026-12-25, in the cloud):* the book page author line (`BookAuthor`, story-language credits, muted, hidden when empty, direction and font from its own text); `ShopStoryLanguage.TextOf` with tests of Farsi title, credits and about text under an English app, the switch back, the English fallback, and source checks that the filter key and app text stay in the app language; unused `FilterCacheLanguage` removed; `store_story_language` counts only when the shop has books (and again when they load); a shelf pick now rebuilds the shelf once (the `PickChanged` handler does it). Not done: `ShopContentLanguage` still reads `Preferences` per call.
+
 *Changed while building:*
 - The shop redraws (and counts) on a pick only while it is on screen (a review fix); a hidden shop does both at its next appearance.
 - A3's right alignment comes from `FlowDirection` set from the text with Start alignment, not from End alignment. The shelf tile title binds it through `TextFlowConverter`.
-- The book page has no author line, so A2's credits follow the story language on the cards only.
 - context7: the monthly quota was reached on 2026-12-25; the MAUI alignment behaviour was read in the `dotnet/maui` main source (`AlignmentExtensions.cs`, `TextViewExtensions.cs`, `TextAlignmentExtensions.cs`, `LabelExtensions.cs`) by `library-docs`.
 
 *Reviews:* built and reviewed in the cloud. Cloud high at `569b10782` (2 important, fixed), cloud medium at `f680e4de1` (0 important), cloud check pass at `750a5eb5f` (0 important).
 
-*Device results (2026-12-25):* S21 flow `dino-store-story-language` PASS (Farsi title and description at the right edge, app text English). Android emulator PASS. iOS simulator run on the final code: see PR #2529 (still running when this was written).
+*Device results (2026-12-25):* S21 flow `dino-store-story-language` PASS (Farsi title and description at the right edge, app text English). Android emulator PASS. iOS simulator run on the final code: PASS (run 51782335957). 698a2: Android emulator `dino-store-story-language` PASS, the Farsi author line under the title on the book page; cloud medium review at `55781002b` (0 important).
 
 #### Part B: the language button and the preview (phone shape; Android, iOS and Windows)
 
@@ -142,17 +143,16 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - review read: `reviews/s698a-high.md` findings 7/7 "the test hides the gap above"
 - review read: `reviews/s698a-medium.md` findings 2/2 "the three new frames name boards Home_fa, All_fa and Book_fa"
 - review read: `reviews/s698a-check.md` findings 1/1 "they are not covered by the new source test"
+- review read: `reviews/s698a2-medium.md` findings 3/3 "card and page can disagree"
 
 #### Small review findings (not fixed)
-- docs/plan/slices/698-dino-shop-story-language.md:127 the book page has no author line, so A2's credits show only on cards (reviews/s698a-high.md #7)
-- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:1 A4's tests for titles, credits, the about text and app-language strings are not written (reviews/s698a-high.md #4)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:410-415 a shelf pick can rebuild the shelf request twice (reviews/s698a-high.md #5)
 - src/Dino/DinoReader.App/StorePage.xaml.cs:83 `ShopContentLanguage` reads `Preferences` on each property read (reviews/s698a-high.md #6)
-- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:36-41 the filter-key test cannot fail and `FilterCacheLanguage` is unused (reviews/s698a-high.md #3)
 - src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:158 `BookInfo` and `BookLanguages` take direction only from the global handler (reviews/s698a-check.md #1)
 - tools/emulator/screenshot-frames.json:136 the three new frames' board names (Home_fa, All_fa, Book_fa) were not checked against the mock file names (reviews/s698a-medium.md #1)
 - .maestro/dino/dino-store-story-language.yaml:103 the final English check assumes the live catalogue still lists the three pigs title (reviews/s698a-medium.md #2)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:552 `store_story_language` also fires while the shop is offline with no books (part A brief, no findings file)
+- src/Dino/DinoReader.App/Store/StorePage.Shape.cs:144 the author line keeps 13.5 on every size class, while the lines under it are resized (reviews/s698a2-medium.md #1)
+- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:34 `ShopStoryLanguage.TextOf` is used by tests only, so the Farsi title, credits and about tests do not run the code the app reads them with, and "button and price labels stay English" is checked by source lines only (reviews/s698a2-medium.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:170 the book page author line hides when the story language has no credits, while the card falls back to the book's own language (reviews/s698a2-medium.md #3)
 - .maestro/dino/dino-store-story-language.yaml:1 and .maestro/dino/ios-store-story-language.yaml:1 the flow header says the shop has no language button, although the header shows a flag button (part A brief, no findings file)
 - "Prices couldn't load" shows on the dev app (no store products; not checked) (part A brief, no findings file)
 
@@ -163,6 +163,6 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 #### Not yet verified
 - [session] Windows head of the right-to-left alignment (a one-line description beside the cover may sit at the left of its column): not looked at.
 - [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
-- [session] iOS simulator run of the story language flow on the final code: see PR #2529 (still running on 2026-12-25).
+- [session] The author line (698a2) on an iPhone: seen on the Android emulator only.
 
 Surface Duo is part C's.
