@@ -76,12 +76,49 @@ review read: reviews/728a-check2.md findings 2/2 "A jobless view that already sa
 - 12 lines, moved to docs/plan/small-findings.md
 
 **B. Shorter setup**
-**Touches, part B:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines)
+**Touches, part B:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-bg-boot.test.mjs` (new) (over 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** Time every setup step of at least 5 runs and write the table here.
+- [x] **B1.** Time every setup step of at least 5 runs and write the table here.
+
+*B1 measured (2026-12-25, seconds, read from the Actions jobs API: 21 normal, non-Duo `simulator` jobs that reached the flow step):*
+
+Job start to the first flow: median 766 s (12.8 min), min 604, max 1122. Step medians: .NET 14, workload 27, StoreKit 34, Java 8, restore 12, build 90, boot 218, show device 47, Maestro install 55, app install 22, cold start 44, warm-up 133.
+
+| run (attempt) | .NET | workload | StoreKit | Java | restore | build | boot | show device | Maestro | app install | cold start | warm-up | other | to first flow |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 51826862306 (2) | 13 | 29 | 36 | 10 | 14 | 98 | 260 | 23 | 38 | 26 | 157 | 195 | 20 | 919 |
+| 51826557543 (1) | 24 | 27 | 40 | 7 | 12 | 110 | 235 | 27 | 101 | 27 | 205 | 106 | 18 | 939 |
+| 51823557888 (3) | 14 | 25 | 28 | 6 | 10 | 73 | 292 | 4 | 28 | 25 | 40 | 356 | 17 | 918 |
+| 51823500715 (1) | 11 | 23 | 20 | 6 | 8 | 65 | 164 | 4 | 127 | 18 | 41 | 104 | 13 | 604 |
+| 51818881032 (1) | 6 | 26 | 30 | 0 | 11 | 84 | 160 | 101 | 72 | 22 | 45 | 116 | 112 | 785 |
+| 51806514614 (3) | 12 | 28 | 34 | 10 | 15 | 89 | 201 | 52 | 55 | 22 | 37 | 123 | 16 | 694 |
+| 51804350929 (1) | 16 | 27 | 31 | 14 | 11 | 82 | 187 | 60 | 43 | 23 | 62 | 98 | 23 | 677 |
+| 51798799851 (3) | 14 | 36 | 39 | 7 | 15 | 101 | 282 | 26 | 38 | 23 | 36 | 326 | 22 | 965 |
+| 51795126523 (1) | 17 | 34 | 30 | 6 | 18 | 81 | 175 | 44 | 80 | 15 | 60 | 133 | 18 | 711 |
+| 51793325749 (1) | 13 | 27 | 35 | 7 | 12 | 94 | 235 | 58 | 45 | 25 | 47 | 103 | 23 | 724 |
+| 51783543577 (1) | 14 | 33 | 34 | 7 | 13 | 88 | 198 | 99 | 49 | 22 | 44 | 92 | 19 | 712 |
+| 51782335957 (1) | 11 | 29 | 34 | 7 | 11 | 109 | 255 | 86 | 56 | 20 | 45 | 112 | 35 | 810 |
+| 51779516430 (1) | 12 | 28 | 25 | 9 | 12 | 81 | 218 | 15 | 33 | 19 | 42 | 199 | 16 | 709 |
+| 51776817379 (1) | 10 | 34 | 22 | 6 | 13 | 70 | 184 | 13 | 30 | 13 | 120 | 84 | 18 | 617 |
+| 51772914069 (3) | 10 | 29 | 48 | 8 | 12 | 108 | 209 | 92 | 59 | 21 | 37 | 325 | 20 | 978 |
+| 51772381537 (1) | 9 | 23 | 33 | 11 | 12 | 90 | 257 | 52 | 67 | 22 | 45 | 116 | 19 | 756 |
+| 51759903146 (1) | 17 | 25 | 43 | 9 | 14 | 98 | 220 | 20 | 103 | 25 | 41 | 135 | 16 | 766 |
+| 51702127803 (1) | 19 | 38 | 41 | 18 | 12 | 111 | 241 | 44 | 63 | 24 | 43 | 349 | 21 | 1024 |
+| 51698563819 (1) | 21 | 27 | 25 | 10 | 14 | 79 | 189 | 47 | 35 | 19 | 50 | 225 | 16 | 757 |
+| 51682327526 (1) | 15 | 26 | 36 | 17 | 0 | 323 | 166 | 142 | 69 | 20 | 39 | 177 | 20 | 1050 |
+| 51676846631 (2) | 20 | 27 | 34 | 8 | 11 | 111 | 244 | 79 | 50 | 24 | 40 | 457 | 17 | 1122 |
 - [ ] **B2.** Shorten the largest ones (on today's two runs: simulator boot, Maestro warm-up and install, the device type step). Do steps side by side where they do not depend on each other. Report minutes to the first flow before and after.
-- [ ] **B3.** Reusing the built app saves at most the build's 2 minutes, and the Actions cache is nearly full (9.7 of 10 GB, mostly Windows NuGet): build nothing for it unless B1 shows a build far longer than that. No Actions artifacts either way (zero-artifacts rule).
+- [x] **B3.** Reusing the built app saves at most the build's 2 minutes, and the Actions cache is nearly full (9.7 of 10 GB, mostly Windows NuGet): build nothing for it unless B1 shows a build far longer than that. No Actions artifacts either way (zero-artifacts rule). Settled by B1: the build's median is 90 s (max 323 s, in one run), not far longer than 2 minutes, so no cache and no artifacts.
+
+*Built (part B, 2026-12-25), B2 not yet ticked (its after number needs real runs):* in normal runs (not `duo_store_shots`, not `release_spans`; job env `BG_BOOT`) the new step "Start the simulator boot (background)" runs right after "Select Xcode 27.2": `retry.mjs --label "simulator boot" --tries 2 --limit 600` around `ios-sim-boot.sh` with `SIM_SETTLE_SECONDS=20`, in the background, all output and its own `GITHUB_ENV` and `GITHUB_STEP_SUMMARY` files and the exit code (`rc`) under `$RUNNER_TEMP/simboot`. "Install Maestro" moved to right after the Java setup. "Boot an iPhone simulator" (same name, for `queue.mjs`) is now the wait where the boot used to be: it notices a background process that died without an exit code, prints the whole log, appends the env and summary files (`SIM_UDID`, `OUTSIDE_CAUSE`, retry lines) to the real ones, fails when the boot failed, keeps `timeout-minutes: 22` and the "load average after boot" line. Duo and `release_spans` runs keep the old boot step and order. "Show the booted device type and runtime" is removed (`ios-sim-boot.sh` logs both). Cold start and the driver warm-up are unchanged. `ios-sim-bg-boot.test.mjs` runs both new steps in bash against stub scripts and checks the order. `ios-sim-boot.sh` is unchanged.
+
+For CLAUDE.md: a normal `dinoreader-ios-sim` run boots the simulator in the background (`BG_BOOT`); a step that needs the simulator comes after "Boot an iPhone simulator", which is the wait.
+
+#### Not yet verified (part B)
+
+- [session] B2's after number: minutes from job start to the first flow on real runs, against the before median of 766 s (the PC runs them).
+- [session] A real run on a Mac: the background process survives the end of its starting step, and the wait step reads it. Tested only in bash on Linux with stubs; actionlint was not available.
 
 **C. Draft pull requests stop building on the Mac**
 **Touches, part C:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)

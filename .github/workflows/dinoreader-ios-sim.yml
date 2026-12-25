@@ -82,6 +82,7 @@ jobs:
       contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the steps that call gh get GH_TOKEN, and a Duo run uses it in the draft release step and "Run the flow"
     env:
       DUO: ${{ inputs.duo_store_shots && 'yes' || 'no' }}
+      BG_BOOT: ${{ (inputs.duo_store_shots || inputs.release_spans) && 'no' || 'yes' }}   # Slice 728 B2: a normal run boots the simulator in the background from "Start the simulator boot" on; Duo and release_spans keep the old order (wrangler timed out right after a boot; release_spans measures stalls)
       DUO_DISPLAY: ${{ inputs.duo_display }}
       PROJECT: src/Dino/DinoReader.App/DinoReader.App.csproj
       CONFIG: ${{ inputs.release_spans && 'Release' || 'Debug' }}   # Slice 672
@@ -241,6 +242,26 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
           xcodebuild -version
 
+      # Slice 728 B2 (normal runs only): the simulator boot starts here, right after Xcode is selected, and runs beside the workload, StoreKit, Java, restore, build and the Maestro install.
+      # $GITHUB_ENV and $GITHUB_STEP_SUMMARY are per step, so the background process writes its own files under $RUNNER_TEMP/simboot (env, summary, log, rc); "Boot an iPhone simulator" below waits for it and hands them over.
+      # All output of the background process goes to the log file, so this step ends at once. macOS bash 3.2: no `timeout`.
+      - name: Start the simulator boot (background)
+        if: ${{ env.BG_BOOT == 'yes' }}
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/simboot"
+          rm -rf "$dir"; mkdir -p "$dir"
+          : > "$dir/env"; : > "$dir/summary"; : > "$dir/log"
+          (
+            set +e
+            GITHUB_ENV="$dir/env" GITHUB_STEP_SUMMARY="$dir/summary" SIM_SETTLE_SECONDS=20 node .github/scripts/retry.mjs --label "simulator boot" --tries 2 --limit 600 -- bash .github/scripts/ios-sim-boot.sh
+            echo "$?" > "$dir/rc.tmp"
+            mv "$dir/rc.tmp" "$dir/rc"
+          ) > "$dir/log" 2>&1 < /dev/null &
+          echo "$!" > "$dir/pid"
+          echo "simulator boot started in the background (pid $(cat "$dir/pid"))"
+
       - name: Install the .NET MAUI iOS workload (pinned)
         timeout-minutes: 8
         run: |
@@ -316,6 +337,11 @@ jobs:
           echo "- retry: setup-java failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
           echo "::error::setup-java failed after 3 tries"
           exit 1
+
+      # Slice 728 B2: Maestro needs only Java, so it installs while the simulator boots in the background (normal runs); the other runs install it here too.
+      - name: Install Maestro
+        timeout-minutes: 12   # Slice 733 B3: 3 tries x 150 s (slowest seen 74 s) + waits 60 s + the release zip 150 s = 11 min
+        run: bash .github/scripts/ios-sim-install-maestro.sh
 
       # A test-only Debug build must clear the live remote config minVersion gate: the csproj default 1.0 is below it,
       # so the app opened the "Dino needs an update" page (run 43639865693). Same property form as dinoreader-ios.yml.
@@ -419,6 +445,7 @@ jobs:
         run: bash .github/scripts/ios-sim-duo-unfold.sh --build-mouse "$RUNNER_TEMP/duo-mouse"
 
       - name: Boot an iPhone simulator
+        if: ${{ env.BG_BOOT == 'no' }}
         timeout-minutes: 22   # Slice 733 B3: 2 tries x 600 s (slowest seen 308 s) + 20 s wait
         # Slice 442: the 20 s settle is for the Maestro driver start that follows (the script default is 0).
         # Slice 444 (Duo store shots only): the URL-scheme approval and Reduce Motion are written before the first boot, as the store path does (ios-sim-store-prefs.sh through SIM_BEFORE_BOOT_SCRIPT),
@@ -434,12 +461,34 @@ jobs:
           # Only a log line (also before each Duo flow): this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
           echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
 
-      - name: Show the booted device type and runtime
-        run: xcrun simctl list devices booted
-
-      - name: Install Maestro
-        timeout-minutes: 12   # Slice 733 B3: 3 tries x 150 s (slowest seen 74 s) + waits 60 s + the release zip 150 s = 11 min
-        run: bash .github/scripts/ios-sim-install-maestro.sh
+      # Slice 728 B2: the wait for the background boot. It prints the boot's whole log, hands the env and summary lines over (SIM_UDID, OUTSIDE_CAUSE, retry lines) and fails when the boot failed, or when the background process died without writing its exit code. The step has the old name, so the queue reads a failure the same way.
+      - name: Boot an iPhone simulator
+        if: ${{ env.BG_BOOT == 'yes' }}
+        timeout-minutes: 22   # the same as the boot itself: 2 tries x 600 s + 20 s wait
+        run: |
+          dir="$RUNNER_TEMP/simboot"
+          pid="$(cat "$dir/pid" 2>/dev/null || echo 0)"
+          while [ ! -f "$dir/rc" ]; do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              sleep 2
+              [ -f "$dir/rc" ] || break
+            fi
+            sleep 3
+          done
+          echo "::group::simulator boot log (background)"; cat "$dir/log"; echo "::endgroup::"
+          cat "$dir/env" >> "$GITHUB_ENV"
+          cat "$dir/summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ ! -f "$dir/rc" ]; then
+            echo "::error::the background simulator boot ended without an exit code"
+            exit 1
+          fi
+          rc="$(cat "$dir/rc")"
+          if [ "$rc" != "0" ]; then
+            echo "::error::the simulator boot failed (exit $rc), see the log above"
+            exit 1
+          fi
+          # Only a log line: this image has shown loads over 400 (actions/runner-images issue 15553), which would explain slow flows.
+          echo "load average after boot: $(sysctl -n vm.loadavg 2>&1 || true)"
 
       - name: Install the app
         run: |
