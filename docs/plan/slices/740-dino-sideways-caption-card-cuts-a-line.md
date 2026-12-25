@@ -23,8 +23,8 @@ In the code (`PictureTextPages.cs`, read on origin/main `4d5f34150`, not run): t
 ## Work items
 
 - [ ] 1. Reproduce it on the sideways reading page, and check whether the stacked card (a tablet held upright) does the same.
-- [ ] 2. The sideways card, and the stacked card where it does the same, rest on whole lines like the upright card: at first draw and after a hand drag or fling, on Android and iOS. Windows too where line positions are known (today it gives none: Slice 706, item 3).
-- [ ] 3. A test of the rule in `PictureTextBookTests.cs`, and the check in `text-card-cut-lines.yaml` extended to the sideways page.
+- [x] 2. The sideways card, and the stacked card where it does the same, rest on whole lines like the upright card: at first draw and after a hand drag or fling, on Android and iOS. Windows too where line positions are known (today it gives none: Slice 706, item 3).
+- [x] 3. A test of the rule in `PictureTextBookTests.cs`, and the check in `text-card-cut-lines.yaml` extended to the sideways page.
 - [ ] 4. Device check sideways on the S21, with a picture.
 
 ## Verification
@@ -32,3 +32,9 @@ In the code (`PictureTextPages.cs`, read on origin/main `4d5f34150`, not run): t
 - [ ] `node .github/scripts/test-map.mjs run`.
 - [ ] `[phone]` S21, dev app only: on the sideways reading page the card ends on a whole line, at first draw and after a hand drag; keep a picture.
 - [ ] `[cloud]` iPhone simulator: the sideways card ends on a whole line at first draw. A scripted drag there is untried: Maestro's swipe did turn pages on iOS 27.2 in Slice 731's run of 2026-12-25, but no card scroll was seen.
+
+## Not yet verified
+
+- Item 1 (reproduce on the device, and check the stacked card) and item 4 (S21 device check with a picture): need a device.
+- The two device and simulator checks under Verification, and the new sideways section of `text-card-cut-lines.yaml` (written, never run).
+- Item 2 on Windows: it gives no line positions, so the card stays where the hand leaves it, as for the upright card.
