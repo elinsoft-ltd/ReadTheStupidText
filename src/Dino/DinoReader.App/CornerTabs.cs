@@ -72,9 +72,29 @@ internal sealed class CornerTabs : Grid
 		for (int i = 0; i <= LockIndex; i++)
 		{
 			_roots[i] = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent };
+			int index = i;
+			_roots[i].SizeChanged += (_, _) => FitBarLabel(index); // the column's width is known only after layout
 		}
 
 		Rebuild();
+	}
+
+	// Slice 704e E4: a bar label wider than its column ("Çalma listeleri") shrinks to fit on its one line; one that fits keeps the mock's size.
+	private void FitBarLabel(int i)
+	{
+		double room = _roots[i].Width;
+		if (_rail || room <= 0 || _roots[i].Content is not Grid content || content.Children[0] is not VerticalStackLayout column)
+		{
+			return;
+		}
+
+		var label = (Label)column.Children[1];
+		label.FontSize = _sizes.TabLabel; // measured at full size each time, so a wider column or a shorter word grows it back
+		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		if (natural > room)
+		{
+			label.FontSize = Math.Floor(_sizes.TabLabel * (room - 1) / natural * 10) / 10; // 1 dp spare: glyph widths do not scale exactly
+		}
 	}
 
 	private static Button NewHit(string automationId) =>
@@ -455,6 +475,7 @@ internal sealed class CornerTabs : Grid
 		pill.BackgroundColor = selected ? DinoTokens.Get(DinoTokens.BrandTint) : Colors.Transparent;
 		((IconView)pill.Content!).Color = ink;
 		((Label)column.Children[1]).TextColor = ink;
+		FitBarLabel(i); // new words (language change) in a column of the same width raise no SizeChanged
 	}
 
 	// Mock WL1: the selected row is the light purple one with purple words; a plain row is ink 3a3450.
@@ -500,6 +521,7 @@ internal sealed class CornerTabs : Grid
 		_lockLabel.TextColor = colour;
 		_hits[LockIndex].Text = _lockLabel.Text;
 		SemanticProperties.SetDescription(_hits[LockIndex], open ? AppResources.Lock_UnlockedA11y : AppResources.Lock_LockedA11y);
+		FitBarLabel(LockIndex); // "Locked" and the bold "Unlocked" differ in width
 	}
 
 	private void RestyleLockLayout(bool open)
