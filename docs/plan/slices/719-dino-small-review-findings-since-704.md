@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress: built 2026-12-25 in PR #2501, not merged. 68 of 130 lines ticked; 6 Korean book lines of this slice wait for their clips (Gemini credits), 47 lines wait for Slice 704 and 9 for ClaudeSkills Slice 586.*
+*In progress: built 2026-12-25 in PR #2501, not merged. 77 of 130 lines ticked; 6 Korean book lines of this slice wait for their clips (Gemini credits) and 47 lines wait for Slice 704.*
 
 **Untried:** none
 
@@ -147,10 +147,10 @@
 - [x] `src/Dino/DinoReader.Core/VoiceFlavour.cs:61` `VoiceFlavours.ShapeOf` and `FlavourShape` have no caller in `src`; only tests use them (`reviews/702a-high.md` #5)
 - [x] `src/Dino/DinoReader.Core/Story.cs:113` `Story.NewOwnBook` has no caller and no test (`reviews/702a-high.md` #6)
 - [x] `.github/scripts/check-reader-schema.mjs:24` Missing space where `ScriptLanguageGuesser` was removed; same at `check-reader-schema.test.mjs:47` (`reviews/702a-high.md` #7)
-- [ ] `.github/scripts/test-map.mjs:420` `run` can exit 0 and print the record path although the record was not saved (`reviews/702a-check.md` #1)
-  - Waits for ClaudeSkills Slice 586 (see *Shared test picker*).
-- [ ] `.github/scripts/test-map.mjs:464` `runGroups` is 31 lines, over the 3-30 line method rule (`reviews/702a-check.md` #2)
-  - Waits for ClaudeSkills Slice 586.
+- [x] `.github/scripts/test-map.mjs:420` `run` can exit 0 and print the record path although the record was not saved (`reviews/702a-check.md` #1)
+  - Fixed in ClaudeSkills PR #963 (see *Shared test picker*): `run` exits 1 and says the record was not saved.
+- [x] `.github/scripts/test-map.mjs:464` `runGroups` is 31 lines, over the 3-30 line method rule (`reviews/702a-check.md` #2)
+  - Fixed in ClaudeSkills PR #963: it is 25 lines.
 - [x] src/Dino/DinoReader.App/App.xaml.cs:36 this comment and the older comments in `AppResources*.resx` still describe the removed `...Click` twins (reviews/s702b-high.md #2)
 
 ### Slice 708: A changed Maestro flow runs only the self-tests that read it
@@ -230,18 +230,18 @@
   - Waits for Slice 704.
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 (part A)
-- [ ] .github/scripts/test-map.mjs:1002 After a group times out the lock is released, but on Windows only the `cmd.exe` shell was killed, so `dotnet test` can keep running beside the next run. (reviews/s707a-high.md #2)
-  - Waits for ClaudeSkills Slice 586.
-- [ ] .github/scripts/test-map.mjs:993 A run that waited in line does not check again whether the group already passed, so it can repeat it. (reviews/s707a-high.md #3)
-  - Waits for ClaudeSkills Slice 586.
-- [ ] .github/scripts/test-map.mjs:925 A record that cannot be read at the moment of a save is treated as empty, so earlier passes can be erased. (reviews/s707a-high.md #4)
-  - Waits for ClaudeSkills Slice 586.
-- [ ] .github/scripts/test-map.mjs:814 Each waiting run lists the whole temp folder every 500 ms to find the tickets. (reviews/s707a-high.md #5)
-  - Waits for ClaudeSkills Slice 586.
-- [ ] .github/scripts/test-map.mjs:911 `runGroups` is about 50 lines; the root CLAUDE.md says a method is 3-30 lines. (reviews/s707a-high.md #6)
-  - Waits for ClaudeSkills Slice 586.
-- [ ] .github/scripts/test-map.mjs:784 Taking over this process's own left-over lock keeps the old `what` and `started`, so waiters are told the wrong group and hold time. (reviews/s707a-high.md #7)
-  - Waits for ClaudeSkills Slice 586.
+- [x] .github/scripts/test-map.mjs:1002 After a group times out the lock is released, but on Windows only the `cmd.exe` shell was killed, so `dotnet test` can keep running beside the next run. (reviews/s707a-high.md #2)
+  - Fixed in ClaudeSkills PR #963: `killTree` stops the shell and everything it started.
+- [x] .github/scripts/test-map.mjs:993 A run that waited in line does not check again whether the group already passed, so it can repeat it. (reviews/s707a-high.md #3)
+  - Fixed in ClaudeSkills PR #963: the record is read again after the wait.
+- [x] .github/scripts/test-map.mjs:925 A record that cannot be read at the moment of a save is treated as empty, so earlier passes can be erased. (reviews/s707a-high.md #4)
+  - Fixed in ClaudeSkills PR #963: such a record is tried again, then left as it is and the run fails.
+- [x] .github/scripts/test-map.mjs:814 Each waiting run lists the whole temp folder every 500 ms to find the tickets. (reviews/s707a-high.md #5)
+  - Fixed in ClaudeSkills PR #963: the folder is listed only when the lock is free, its holder changes or a progress line is due.
+- [x] .github/scripts/test-map.mjs:911 `runGroups` is about 50 lines; the root CLAUDE.md says a method is 3-30 lines. (reviews/s707a-high.md #6)
+  - Fixed in ClaudeSkills PR #963: it is 25 lines.
+- [x] .github/scripts/test-map.mjs:784 Taking over this process's own left-over lock keeps the old `what` and `started`, so waiters are told the wrong group and hold time. (reviews/s707a-high.md #7)
+  - Fixed in ClaudeSkills PR #963: `renewLock` writes the new ones.
 - [x] tests/CLAUDE.md:21 The new line says never to stop a waiting run, but not to start it in the background; a foreground tool call is stopped at its time limit (fixable in this repo). (reviews/s707a-high.md #8)
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 (part B)
@@ -249,8 +249,8 @@
   - Closed: *Verification* in that file records both runs.
 - [ ] .claude/test-map.json:202 A change to only the test list runs none of the tests that read it; there before this change (reviews/s707b-high.md #2)
   - Waits for Slice 704.
-- [ ] .github/scripts/test-map.mjs:110 Any folder whose name contains `Cache` runs no tests; belongs to the shared program (ClaudeSkills Slice 564): fix there, then copy (reviews/s707b-high.md #3)
-  - Waits for ClaudeSkills Slice 586.
+- [x] .github/scripts/test-map.mjs:110 Any folder whose name contains `Cache` runs no tests; belongs to the shared program (ClaudeSkills Slice 564): fix there, then copy (reviews/s707b-high.md #3)
+  - Fixed in ClaudeSkills PR #963: only folders named exactly as a known cache folder are left out.
 - [x] tests/CLAUDE.md:31 Repeating the baseline with `run --group` can reuse an old pass without running (reviews/s707b-high.md #4)
 - [ ] tools/test-test-targets.ps1:53 No assertion checks that a changed `SKILL.md` picks only `skill-size` (reviews/s707b-high.md #5)
   - Waits for Slice 704.
@@ -305,7 +305,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - The two Korean reading fixes (아직, 굳 and 곧) were built, then taken out with their tests: each can change how a Korean text is split, and a `ReaderSchema.Version` bump alone means republishing every store book.
 
 #### Shared test picker
-- `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs`. Its 9 lines are being fixed there in ClaudeSkills Slice 586 (draft PR 963, not merged); the copy here is refreshed after that merges.
+- `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs`. Its 9 lines were fixed there in ClaudeSkills Slice 586 (PR #963, merged), and the copy here was refreshed from ClaudeSkills `origin/main` on 2026-12-25.
 
 #### Korean clips
 - The text and cast edits for five books are saved, not published: `D:\ReadTheStupidText-worktrees\korean-clips-719\` (`text-and-cast.patch`, against `content.lock` commit a4d5588, and `README.md` with the finish steps). Keep that folder.
