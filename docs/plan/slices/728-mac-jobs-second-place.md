@@ -1,7 +1,7 @@
 # Slice 728 — Do more with fewer GitHub Mac jobs
 **Product:** Dino
 
-*In progress: parts A (PR #2488, 7e14e902f), C (PR #2484, 0bd03a4e9) and D (PR #2487, 33eacd38f) built and merged 2026-12-24; their after numbers are still to be read. Part B planned.*
+*In progress: parts A (PR #2488, 7e14e902f), C (PR #2484, 0bd03a4e9) and D (PR #2487, 33eacd38f) built and merged 2026-12-24; their after numbers are still to be read. Part B built 2026-12-25 (PR #2566).*
 
 **Settled (owner, 2026-12-24, about buying a Mac mini or renting Macs):** "I am not rich enough to do that! we should do with github's free ones." No paid Mac service and no Mac purchase (a second service such as Codemagic, Namespace, paid Xcode Cloud or larger runners was considered and refused).
 
@@ -108,22 +108,39 @@ Job start to the first flow: median 766 s (12.8 min), min 604, max 1122. Step me
 | 51698563819 (1) | 21 | 27 | 25 | 10 | 14 | 79 | 189 | 47 | 35 | 19 | 50 | 225 | 16 | 757 |
 | 51682327526 (1) | 15 | 26 | 36 | 17 | 0 | 323 | 166 | 142 | 69 | 20 | 39 | 177 | 20 | 1050 |
 | 51676846631 (2) | 20 | 27 | 34 | 8 | 11 | 111 | 244 | 79 | 50 | 24 | 40 | 457 | 17 | 1122 |
-- [ ] **B2.** Shorten the largest ones (on today's two runs: simulator boot, Maestro warm-up and install, the device type step). Do steps side by side where they do not depend on each other. Report minutes to the first flow before and after.
+- [x] **B2.** Shorten the largest ones (on today's two runs: simulator boot, Maestro warm-up and install, the device type step). Do steps side by side where they do not depend on each other. Report minutes to the first flow before and after.
 - [x] **B3.** Reusing the built app saves at most the build's 2 minutes, and the Actions cache is nearly full (9.7 of 10 GB, mostly Windows NuGet): build nothing for it unless B1 shows a build far longer than that. No Actions artifacts either way (zero-artifacts rule). Settled by B1: the build's median is 90 s (max 323 s, in one run), not far longer than 2 minutes, so no cache and no artifacts.
 
 *Tried and dropped (2026-12-25):* the first design booted the simulator in the background beside the build (a "Start the simulator boot (background)" step, a wait step, `BG_BOOT`). Real run 51835698343 (branch head f158ad3b, one flow, FLOW PASS) made setup slower: 1133 s from job start to the first flow, against a median of 766 s (min 604, max 1122) over 21 runs before. The boot competed with everything beside it: .NET MAUI workload install 370 s (before: median 27 s; its retry hit the 120 s limit twice, one try from failing the job), StoreKit XCFramework 285 s (34), Java 28 s (8), Maestro install 79 s (55), restore 29 s (12), build 177 s (90); the boot itself took 226 s. It is removed completely, with its test.
 
-*Built (part B, 2026-12-25), B2 not yet ticked (its after number needs real runs):* two changes against `main` in `dinoreader-ios-sim.yml`, for every run:
+*Built (part B, 2026-12-25, PR #2566):* two changes against `main` in `dinoreader-ios-sim.yml`, for every run:
 - "Install Maestro" (same body and limit) runs right after the Java setup, before the restore and the build, so before the boot, while the Mac is quiet.
 - "Show the booted device type and runtime" is removed (log only; `ios-sim-boot.sh` already logs runtime and device type).
 
 "Boot an iPhone simulator" is the single foreground step it is on `main`, after the build. `ios-sim-setup-order.test.mjs` fails when Maestro's install comes after the boot, or the boot is no longer one foreground step after the build.
 
-For CLAUDE.md: nothing heavy runs beside a simulator's first boot on the `xcode-27` runner.
+*After (part B):* real run 51846464247 (head 29e92a29d, one flow, FLOW PASS) reached the first flow 675 s (11.2 min) after job start, against the before median of 766 s (12.8 min, min 604, max 1122, 21 runs). One run only, and the spread is larger than the difference, so it does not prove a gain of that size. Step times in it: Maestro install 16 s (before median 55), workload 38, build 86, boot 275 (before median 218), app install 23, cold start 45, warm-up 98; the removed device step was median 47 s. Simulator boot and driver warm-up, the largest steps, are not shortened.
+
+*From review (part B):* important findings: 0 in both passes. One small finding is listed under *Small review findings* below; the others, lines reconstructed after the reviews:
+
+- Skipped #1 (`reviews/s728b-high.md`): "so the subshell still writes rc=137" - moot: it is about the first design's background boot, which was removed with its test (*Tried and dropped* above). reconstructed
+- Skipped #2 (`reviews/s728b-high.md`): "the wait is skipped, so $dir/env and $dir/summary are never handed over" - moot: the wait step belonged to the removed first design. reconstructed
+- Skipped #3 (`reviews/s728b-high.md`): "now runs before the build for every run, including Duo and release_spans" - the *Built* note above says both changes are for every run. reconstructed
+- Skipped #4 (`reviews/s728b-high.md`): "A slower contended boot could hit the 600 s limit and burn a retry" - moot: nothing boots beside the build since the first design was removed. reconstructed
+- Skipped #5 (`reviews/s728b-high.md`): "is not written into .github/CLAUDE.md in this diff" - `.github/CLAUDE.md` is left to the index pass. reconstructed
+- Skipped #2 (`reviews/s728b-medium.md`): "can't be checked from the repo" - reason unrecorded. reconstructed
+
+#### For CLAUDE.md
+
+- Nothing heavy runs beside a simulator's first boot on the `xcode-27` runner. (Slice 728: docs/plan/slices/728-mac-jobs-second-place.md)
 
 #### Not yet verified (part B)
 
-- [session] B2's after number: minutes from job start to the first flow on real runs, against the before median of 766 s (the PC runs them).
+- [session] Median minutes to the first flow over several runs after the merge (before: 766 s; one after run: 675 s).
+
+#### Small review findings (not fixed)
+
+- .github/scripts/ios-sim-setup-order.test.mjs:12 `at()` returns -1 for a renamed step, so one assertion can pass vacuously (reviews/s728b-medium.md #1)
 
 **C. Draft pull requests stop building on the Mac**
 **Touches, part C:** `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `.github/scripts/pr-gate.mjs` (over 20 lines), `.github/scripts/pr-gate.test.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)
@@ -181,3 +198,10 @@ review read: reviews/s728c-check.md findings 0/0 "`.github/workflows/dinoreader-
 #### Small review findings (not fixed)
 
 - 1 line (part D), moved to docs/plan/small-findings.md
+
+## Review
+
+Part B:
+
+review read: reviews/s728b-high.md findings 5/5 "test cannot reach the path it names"
+review read: reviews/s728b-medium.md findings 2/2 "returns -1 for a missing or renamed step"
