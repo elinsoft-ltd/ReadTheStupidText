@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-25; checked sideways on the S21 and the Android emulator, not yet on the iPhone simulator.*
+*Built 2026-12-25, merged as PR #2555 (a7c8568f8); checked sideways on the S21 and the Android emulator, not yet on the iPhone simulator.*
 
 **Untried:** none
 
@@ -63,11 +63,4 @@ In the code (`PictureTextPages.cs`, read on origin/main `4d5f34150`, not run): t
 
 #### Small review findings (not fixed)
 
-- .maestro/dino/text-card-cut-lines.yaml:461 the flow never swipes sideways on the card, or on the blank area below the last whole line (reviews/s740-high.md #2)
-- src/Dino/DinoReader.App/PictureTextPages.cs:977 Windows sizes these cards from the estimated line height only, so a blank strip or a cut line is possible (reviews/s740-high.md #3)
-- src/Dino/DinoReader.Core/PictureTextBook.cs:85 `WholeLinesHeight` repeats the rule of `UprightCardHeight`, and the wiring is untested (reviews/s740-high.md #5)
-- src/Dino/DinoReader.App/PictureTextPages.cs:1006 the free card and `PanelContent` now set `_scrollPad` differently with no comment there (reviews/s740-medium.md #1)
-- src/Dino/DinoReader.App/PictureTextPages.cs:976 with lines of different heights (fallback glyphs) the top line can show cut on the sideways and stacked cards (reviews/s740-check.md #1)
-- src/Dino/DinoReader.Core/PictureTextBook.cs:85 no test covers the padding wiring: the padding back on the label margin would keep every test green (reviews/s740-check.md #2)
-- src/Dino/DinoReader.App/PictureTextPages.cs:976 seen on the S21 after a slow drag: a 1 dp sliver of the highlight of the line above can show at the card's top edge, with no letters cut (`s21-2-after-drag.png`)
-- src/Dino/DinoReader.App/PictureTextPages.cs:976 seen on the emulator: a "Reading page 5" pill lies over the card's first line (`card-26`, `card-27`); not checked whether it predates this slice
+- 8 lines, moved to docs/plan/small-findings.md.
