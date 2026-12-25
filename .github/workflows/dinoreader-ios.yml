@@ -93,11 +93,29 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node .github/scripts/changed-since-pass.mjs .github/workflows/dinoreader-ios.yml build --decide
 
-  build:
+  # Slice 733 D1: the services the build job uses are asked on a Linux runner first; when one is down no Mac is asked for. Its last step marks the outside cause (part E reads it).
+  preflight:
     needs: changed
-    # A release call carries the caller's event (never pull_request), so it always runs.
-    # Slice 734 B3: also skipped on an explicit `build=false` from `changed`; the iPhone build never asks for a Mac before that is decided.
+    # `!cancelled()`: release calls and hand runs skip `changed`.
     if: ${{ !cancelled() && needs.changed.outputs.build != 'false' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - run: node .github/scripts/mac-preflight.mjs ios
+      - name: "Outside cause"
+        if: ${{ failure() && env.OUTSIDE_CAUSE == '1' }}
+        run: echo "::warning::a service the Mac job needs is down (see the preflight lines above)"
+
+  build:
+    needs: [changed, preflight]
+    # A release call carries the caller's event (never pull_request), so `changed` and the draft condition never stop it.
+    # Slice 734 B3: also skipped on an explicit `build=false` from `changed`; the iPhone build never asks for a Mac before that is decided, nor when `preflight` found a service down.
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.changed.outputs.build != 'false' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     # Slice 733 B3: raised from 90 to hold every try: normal build 60 + workload 8 + restore 17 + dSYM upload 16 + .ipa upload 26 = 127 (the extra tries never all happen), so 150. A stuck build still ends at 150 min.
     timeout-minutes: 150
     runs-on: xcode-27   # macOS 27 image with Xcode 27.x (public preview; the .NET 11 iOS SDK 27.x needs it)
