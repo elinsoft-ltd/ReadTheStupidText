@@ -3,7 +3,7 @@
 
 *Plan cleanup 2026-12-23: not started (no PR, no branch), keep open. The code facts were re-read on `origin/main` f79253957 and hold; the dashboard `new-book-notifications` was read live (6 widgets, its first tile counts `notify_ask`). Item 8 no longer waits on the release, and the after-release data check moved out to a plan* Watch *line.*
 
-*In progress (claimed).*
+*In progress: items 1-6 and 8 built and merged as PR #2497 (81d5966b5, 2026-12-25); left: item 7 (the Worker with the new rules confirmed live before the app version) and the iOS verification box.*
 
 **Untried:** none
 
@@ -63,8 +63,7 @@ third review: code conflict with main (Slice 486) in worker/events.test.mjs and 
 
 #### Small review findings (not fixed)
 
-- `NewBooksPushRouter.cs:42`: the tests cover `NewBooksTapCount` alone, so the wiring (`Receive`, `AttachUsage` in `App.xaml.cs`) has only the device check.
-- `NewBooksFlow.cs:127`: if `RecordShown` throws after a successful push, the pop-up is on screen and uncounted (as before this change).
+- 2 lines, moved to docs/plan/small-findings.md.
 
 #### For CLAUDE.md
 

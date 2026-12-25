@@ -1,7 +1,7 @@
 ### Slice 672 — Dino: name the 700 to 1600 ms main-thread stalls on the Store page and after a background return, in a Release build
 **Product:** Dino
 
-*Built 2026-12-24: all three items done (item 1 and 3 merged as PR #2372; item 2, the Store pages joining the tree only when first shown, is in PR #2504). Measured on the CI iOS simulator and the S21; cloud review high, 0 important findings. Open: the three `Not yet verified` lines.*
+*Built 2026-12-24: all three items done (item 1 and 3 merged as PR #2372; item 2, the Store pages joining the tree only when first shown, merged as PR #2504 (f7507c29d, 2026-12-25)). Measured on the CI iOS simulator and the S21; cloud review high, 0 important findings. Open: the three `Not yet verified` lines.*
 
 **Unparked 2026-12-22.** Owner, about 21:05Z: "unpark 672". A session may start it again. It goes on from `feat/s672` (draft PR #2372), not from scratch.
 
@@ -39,10 +39,7 @@
 **Review.** Cloud review, level high, `reviews/s672-2-high.md`, important findings 0.
 
 #### Small review findings (not fixed)
-1. `StorePage.xaml.cs:487`: the handler cost now falls on the main thread at the first tap of All books, the book page, the filter sheet or Plus, with no loading state; fine only if each page stays under 500 ms, unmeasured (`StorePage.AttachPage` was not named by any stall).
-2. `StorePage.xaml.cs:451`: `ApplyBoldTree(this)` runs before `DeferHiddenPages`; the show paths re-apply it only to PlusPage, MemberSheetView, BookPage, FilterSheetCard, FilterPanelView and AllBooksChips, so static bold words elsewhere (e.g. AllBooksPage's Back button and count label) may keep their first-pass font; not confirmed.
-3. `DeferredChildrenTests.cs:30`: the tests cover only the pure index rule, not where a page lands next to the wait overlay or PaneLine (correct today by hand check).
-4. Slice file line 32: item 2 stayed unticked until both measurements were done (now done).
+- 3 lines, moved to docs/plan/small-findings.md (the fourth, item 2 unticked until both measurements were done, is settled).
 
 **For CLAUDE.md.** Nothing.
 
