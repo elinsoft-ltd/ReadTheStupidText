@@ -18,6 +18,5 @@
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Nieuw boek: {0} staat in de Winkel.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Het kleine rode hennetje</value></data>
   <data name="NewBooksPush_StepName" xml:space="preserve"><value>Meldingen</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Meldingen aanzetten</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Nieuwe boeken</value></data>
 </root>

@@ -18,6 +18,5 @@
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>New book: {0} is in the Store.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>The Little Red Hen</value></data>
   <data name="NewBooksPush_StepName" xml:space="preserve"><value>Notifications</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Turning on notifications</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>New books</value></data>
 </root>

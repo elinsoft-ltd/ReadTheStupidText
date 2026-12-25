@@ -19,6 +19,5 @@
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Yeni kitap: {0} Mağaza’da.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Küçük Kırmızı Tavuk</value></data>
   <data name="NewBooksPush_StepName" xml:space="preserve"><value>Bildirimler</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Bildirimler açılıyor</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Yeni kitaplar</value></data>
 </root>

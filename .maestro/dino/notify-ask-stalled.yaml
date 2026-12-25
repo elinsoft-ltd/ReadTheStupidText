@@ -1,0 +1,102 @@
+# Slice 709: "Yes, tell me" on the last onboarding step never waits for the push service. The push stand-in's stalled mode (new-books mode=push-stall) makes joining the topic never finish and reaches nothing.
+# The shelf must show within 3 s of the Yes with no wait overlay; after the stand-in answers again (push-allow-keep keeps the saved yes) the next app start joins the topic by itself.
+# Scripted only. Against a build that waits for the join the ask page stays up under the wait overlay, so the 3 s wait for the shelf fails there.
+# layout-check
+# expect-log: [NotifyAsk] shown onboarding=True
+# expect-log: [NotifyAsk] yes state=On
+# expect-log: HOOK new-books ok push stand-in allow, choice kept Yes
+# expect-log: [NewBooksPush] start joined
+appId: uk.sirous.dinoreader.dbg
+name: First run, Yes to notifications moves on at once while the push service never answers
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step, the saved push answer), on purpose: the flow is the fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-stall
+- tapOn:
+    text: "Continue"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: FirstBooksPicker
+    timeout: 30000
+- tapOn:
+    id: FirstBookCard-1
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: FirstBooksContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- repeat:
+    times: 45
+    while:
+      notVisible:
+        id: OnboardingVoice
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          optional: true
+          waitToSettleTimeoutMs: 1500
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskPage
+    timeout: 15000
+- tapOn:
+    id: NotifyAskYes
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 3000
+- assertNotVisible:
+    id: WaitLine
+- assertNotVisible:
+    id: NotifyAskPage
+# The push service answers again; the saved yes stays, still with no topic joined.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-allow-keep
+# launchApp-restart: a new app start is the point of this half: the yes whose join never finished is joined by it, with nothing shown.
+- launchApp:
+    stopApp: true
+    permissions:
+      all: allow
+    arguments: {}
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- assertNotVisible:
+    id: NotifyAskPage

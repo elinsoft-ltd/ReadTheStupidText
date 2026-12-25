@@ -4,7 +4,6 @@ using Microsoft.Maui.Controls.Shapes;
 using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
 using Sirous.Reading.Application.Usage;
-using Sirous.Reading.Mobile.Shared.Waiting;
 using Path = Microsoft.Maui.Controls.Shapes.Path;
 
 namespace DinoReader;
@@ -35,8 +34,6 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	private readonly ExternalActivityGuard _external;
 	private bool _saidYes; // a yes was tapped: it is saved (or being saved), so closing the page now is an answer
 	private readonly BusyGuard _busy = new();
-	private readonly WaitOverlay _waitOverlay = DinoWait.OverPage();
-	private readonly WaitController _wait;
 	private readonly Label _cardLine = Text(14, Ink, bold: false, AppResources.Format(AppResources.NewBooksPush_AskCard, AppResources.NewBooksPush_AskSampleTitle), centred: false);
 	private readonly Image _cover = new() { Aspect = Aspect.AspectFill };
 	private readonly VerticalStackLayout _centre = new() { Spacing = 18, Padding = new Thickness(28, 0), VerticalOptions = LayoutOptions.Center };
@@ -48,7 +45,6 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		_external = external;
 		_onboarding = onboarding;
 		_answered = answered;
-		_wait = new WaitController(_waitOverlay, counted: false); // only a Yes waits here: a wait count would tell it from "Not now"
 		NavigationPage.SetHasNavigationBar(this, false);
 		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
 		BackgroundColor = DinoTokens.Get(DinoTokens.Cream);
@@ -88,7 +84,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 
 		page.Add(new ScrollView { Content = new Grid { Children = { _centre } } }, 0, 1);
 		page.Add(_foot, 0, 2);
-		var root = new Grid { Children = { page, _waitOverlay } };
+		var root = new Grid { Children = { page } };
 		return root;
 	}
 
@@ -136,12 +132,8 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	{
 		_saidYes = true;
 		PushSwitchState state = PushSwitchState.Off;
-		await _wait.RunAsync(WaitStage.Saving, AppResources.NewBooksPush_Waiting, canCancel: false, async _ =>
-		{
-			// The phone's own permission dialog must not let the grown-up lock close under it.
-			await LockHolds.WhileAsync("notify-permission", async () => state = await NewBooksPushController.TurnOnAsync());
-			return true;
-		});
+		// The phone's own permission dialog must not let the grown-up lock close under it. Slice 709: that dialog is all that is waited for; the topic is joined behind the scenes, so no wait shows here.
+		await LockHolds.WhileAsync("notify-permission", async () => state = await NewBooksPushController.TurnOnAsync());
 		Log($"yes state={state}");
 		CountAnswer(UsageDetail.NotifyYesAnswer(state)); // the one place a yes is counted: DoneBlockedAsync (back from the phone's settings) does not count again
 		if (state == PushSwitchState.BlockedByPhone)
@@ -156,7 +148,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	private async Task NotNowAsync()
 	{
 		// The no is saved before this call returns. Leaving the topic and deleting the token can take many seconds and is retried at every start, so the page does not wait.
-		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.TurnOffAsync, FallbackReason.StoreFailed);
+		NewBooksPushController.TurnOff();
 		Log("not now");
 		CountAnswer(UsageDetail.NotifyNotNow);
 		await _answered(false);

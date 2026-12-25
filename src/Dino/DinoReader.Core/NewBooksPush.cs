@@ -18,7 +18,7 @@ public interface INewBooksPushPrefs
     /// <summary>The topic this phone is subscribed to now, or null when it is subscribed to none.</summary>
     string? Topic { get; set; }
 
-    /// <summary>True from a "no" until the topic was left and the token deleted at the push service (Slice 470 review 1 #4).</summary>
+    /// <summary>True from a "no" until the topic was left and the token deleted at the push service (Slice 470 review 1 #4). Together with a yes: that clean-up may have run in part, so the topic must really be joined again (Slice 709).</summary>
     bool CleanupPending { get; set; }
 
     /// <summary>Slice 692: the old play-time pop-up's "asked" mark. Only read by the app; never set in production code (the Debug hook sets and clears it).</summary>
@@ -159,18 +159,19 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
     // Review 2 #2: a start-up subscribe, a yes and a no never interleave; each re-reads the saved choice after taking the lock, so a subscribe that stalled cannot re-join after a no.
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    // Review 4 #1: the last request wins. One generation counter, bumped by every yes and no request before it waits for the gate; the counter and the saved choice change together under _state,
-    // so a yes that checked "still the latest" can never write Yes over a later no.
+    // Review 4 #1: the last request wins. One generation counter, bumped by every yes and no request before it waits for the gate; the counter and the saved choice change together under _state.
+    // Slice 709: a yes is saved here too, like a no, so neither ever waits for a push call that is still running.
     private readonly object _state = new();
     private int _generation;
 
-    private int Request(PushChoice? choiceNow)
+    private int Request(PushChoice choice)
     {
         lock (_state)
         {
-            if (choiceNow is { } choice)
+            prefs.Choice = choice; // final at once: whatever waits behind a stalled call sees it as soon as it gets in
+            if (choice == PushChoice.No)
             {
-                prefs.Choice = choice; // a no is final at once: a start waiting behind a stalled call then sees "no" as soon as it gets in
+                prefs.CleanupPending = true; // a yes does not clear it: only a finished join (ConfirmJoined) or a finished clean-up does
             }
 
             return ++_generation;
@@ -185,19 +186,41 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
         }
     }
 
-    /// <summary>Writes Yes only when this yes is still the latest request; false means a later request superseded it and nothing was written.</summary>
-    private bool TryWriteYes(int generation)
+    /// <summary>Marks a clean-up as begun, unless a yes was given meanwhile: cleaning up then would tear down the yes's topic.</summary>
+    private bool TryBeginCleanUp()
     {
         lock (_state)
         {
-            if (generation != _generation)
+            if (prefs.Choice == PushChoice.Yes)
             {
                 return false;
             }
 
-            prefs.Choice = PushChoice.Yes;
-            prefs.CleanupPending = false;
+            prefs.CleanupPending = true;
             return true;
+        }
+    }
+
+    // Slice 709: a yes with a clean-up still pending. That clean-up may have deleted the token (the subscription goes with it) while leaving the topic failed, so the saved topic proves nothing: forget it and really join.
+    private void ForgetDoubtfulTopic(string wanted)
+    {
+        lock (_state)
+        {
+            if (prefs.CleanupPending && prefs.Topic == wanted)
+            {
+                prefs.Topic = null;
+            }
+        }
+    }
+
+    private void ConfirmJoined()
+    {
+        lock (_state)
+        {
+            if (prefs.Choice == PushChoice.Yes) // a no that came during the join keeps its clean-up pending
+            {
+                prefs.CleanupPending = false;
+            }
         }
     }
 
@@ -235,19 +258,19 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
 
         if (await TryAsync(service.EnableAsync, "enable") && prefs.Choice == PushChoice.Yes)
         {
-            await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), "start");
+            await JoinAsync(wanted, "start");
         }
     }
 
-    /// <summary>A yes the phone accepted: the choice is saved, the service turned on and the wanted topic joined.</summary>
+    /// <summary>A yes the phone accepted. The choice is saved before the first await, so a caller that does not wait for the task has it saved (Slice 709); then the service is turned on and the wanted topic joined.</summary>
     public async Task TurnOnAsync(string wanted)
     {
-        int generation = Request(choiceNow: null);
+        int generation = Request(PushChoice.Yes);
         await _gate.WaitAsync();
         try
         {
-            // the semaphore is not first-in-first-out; the last request wins, so a superseded yes writes and subscribes nothing
-            if (!TryWriteYes(generation))
+            // the semaphore is not first-in-first-out; the last request wins, so a superseded yes subscribes nothing
+            if (!IsLatest(generation))
             {
                 _log("turn-on skipped, a later request came");
                 return;
@@ -255,7 +278,7 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
 
             if (await TryAsync(service.EnableAsync, "enable") && IsLatest(generation))
             {
-                await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), "turn-on");
+                await JoinAsync(wanted, "turn-on");
             }
         }
         finally
@@ -264,38 +287,16 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
         }
     }
 
-    /// <summary>A yes the phone blocks (Slice 629): the choice is saved as asked and nothing is called; a later start joins the topic once the phone allows notifications.</summary>
-    public async Task SaveBlockedYesAsync()
-    {
-        int generation = Request(choiceNow: null);
-        await _gate.WaitAsync();
-        try
-        {
-            if (!TryWriteYes(generation))
-            {
-                _log("blocked yes skipped, a later request came");
-            }
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
+    /// <summary>A yes the phone blocks (Slice 629): the choice is saved as asked, at once, and nothing is called; a later start joins the topic once the phone allows notifications.</summary>
+    public void SaveBlockedYes() => Request(PushChoice.Yes);
 
-    /// <summary>A no, or the switch off: the choice is final at once; the topic is left and the token deleted, retried at each start until both worked.</summary>
+    /// <summary>A no, or the switch off: the choice is saved before the first await and final at once; the topic is left and the token deleted, retried at each start until both worked.</summary>
     public async Task TurnOffAsync()
     {
-        int generation = Request(PushChoice.No);
+        Request(PushChoice.No);
         await _gate.WaitAsync();
         try
         {
-            if (!IsLatest(generation) && prefs.Choice == PushChoice.Yes)
-            {
-                _log("turn-off skipped, a later yes came"); // cleaning up now would tear down the later yes's topic
-                return;
-            }
-
-            prefs.CleanupPending = true;
             await CleanUpAsync();
         }
         finally
@@ -304,8 +305,23 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
         }
     }
 
+    private async Task JoinAsync(string wanted, string why)
+    {
+        ForgetDoubtfulTopic(wanted);
+        if (await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), why))
+        {
+            ConfirmJoined();
+        }
+    }
+
     private async Task CleanUpAsync()
     {
+        if (!TryBeginCleanUp())
+        {
+            _log("clean-up skipped, a later yes came");
+            return;
+        }
+
         bool left = prefs.Topic is not { } topic || await ApplyAsync(new TopicChange(topic, null), "clean-up");
         bool deleted = await TryAsync(service.DeleteTokenAsync, "delete-token");
         service.Disable();

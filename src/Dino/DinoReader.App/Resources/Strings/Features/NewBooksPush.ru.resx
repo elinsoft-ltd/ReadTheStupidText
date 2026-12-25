@@ -18,6 +18,5 @@
   <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Новая книга: «{0}» уже в Магазине.</value></data>
   <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>Маленькая красная курочка</value></data>
   <data name="NewBooksPush_StepName" xml:space="preserve"><value>Уведомления</value></data>
-  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Включаем уведомления</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Новые книги</value></data>
 </root>
