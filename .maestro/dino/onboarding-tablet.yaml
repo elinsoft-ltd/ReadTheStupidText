@@ -4,12 +4,15 @@
 # layout-check
 # expect-log: [Redesign] onboarding page=language shape=centred
 # expect-log: [Redesign] onboarding page=languages shape=centred
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: First run on a tablet held upright, one centred column
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step), on purpose: the flow needs the fresh install's first-run language page.
     clearState: true
+- runFlow:
+    file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

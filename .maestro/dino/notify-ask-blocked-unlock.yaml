@@ -1,20 +1,19 @@
 # Slice 709: "Yes, tell me" at the first unlock when the phone blocks notifications. The push stand-in's deny mode (new-books mode=push-deny) answers the permission with a no and reaches nothing.
 # The page changes to "off in your phone's settings". Before OK the stand-in is switched to push-stall-keep (allowed now, the saved yes kept, joining the topic never ends), so OK starts a join that never finishes:
-# OK closes the page, and the menu tip that follows the first unlock must show within 3 s with no wait overlay. Unlock through the real grown-up gate.
-# Scripted only. A build that skips the blocked page fails at NotifyAskBlocked; one whose OK waits for the join fails the 3 s wait for the tip.
+# OK closes the page with no wait overlay (Slice 701 part D removed the menu tip that used to follow). Unlock through the real grown-up gate.
+# Scripted only. A build that skips the blocked page fails at NotifyAskBlocked; one whose OK waits for the join shows a wait line.
 # layout-check
 # expect-log: HOOK new-books ok push stand-in deny
-# expect-log: HOOK shelf-tip ok on
 # expect-log: [NotifyAsk] shown onboarding=False
 # expect-log: [NotifyAsk] yes state=BlockedByPhone
 # expect-log: HOOK new-books ok push stand-in stall, choice kept Yes
 # expect-log: [NewBooksPush] switch read joins the topic
 # expect-log: [NotifyAsk] blocked ok
 appId: uk.sirous.dinoreader.dbg
-name: First unlock, Yes to notifications on a phone that blocks them shows the way to its settings and OK goes on to the menu tip
+name: First unlock, Yes to notifications on a phone that blocks them shows the way to its settings and OK closes the page
 ---
 - launchApp:
-    # clearState: wipes the dev app's data (settings, own books, the saved push answer and the shown menu tip); fine here: the flow uses the starter shelf only.
+    # clearState: wipes the dev app's data (settings, own books, the saved push answer); fine here: the flow uses the starter shelf only.
     clearState: true
     permissions:
       all: allow
@@ -30,11 +29,6 @@ name: First unlock, Yes to notifications on a phone that blocks them shows the w
     arguments:
       cmd: new-books
       mode: push-deny
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: shelf-tip
-      mode: "on"
 - runFlow:
     file: helpers/pass-grown-up-gate.yaml
 - extendedWaitUntil:
@@ -52,8 +46,6 @@ name: First unlock, Yes to notifications on a phone that blocks them shows the w
     id: WaitLine
 - assertVisible:
     id: NotifyAskOpenSettings
-- assertNotVisible:
-    id: ShelfMenuTipGotIt
 # The phone's settings now allow notifications but the push service never answers: OK reads the switch, starts the join and must not wait for it.
 - launchApp:
     stopApp: false
@@ -67,19 +59,8 @@ name: First unlock, Yes to notifications on a phone that blocks them shows the w
 - tapOn:
     id: NotifyAskOk
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: ShelfMenuTipGotIt
-    timeout: 3000
 - assertNotVisible:
     id: WaitLine
 - assertNotVisible:
     id: NotifyAskPage
 # The flow ends by closing the tip: it floats over a tile on purpose, and the layout check reads the screen the flow ends on.
-- tapOn:
-    id: ShelfMenuTipGotIt
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    notVisible:
-      id: ShelfMenuTipGotIt
-    timeout: 10000

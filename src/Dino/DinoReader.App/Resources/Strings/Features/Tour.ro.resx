@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>Începe cu o carte gratuită</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>Atinge una ca s-o pui pe raftul tău.</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>Mai mult la fiecare carte</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>Atinge ⋮ ca să înregistrezi voci, să muți sau să ștergi o carte.</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>Pentru culcare și drumuri cu mașina. Dino citește alegerile tale una după alta.</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>Atinge Liste de redare ca să încerci.</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>Voci, limbi și planul tău.</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>Atinge Setări ca să arunci o privire.</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>Blochează înainte să-l dai</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>Apoi copilul tău poate doar să citească. Se blochează singur după 30 de secunde. Cronometrul de sus arată timpul rămas.</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>Atinge ca să-l pregătești pentru copilul tău.</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>Se aduce cartea ta…</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Se blochează în {0} secunde</value></data>
+</root>

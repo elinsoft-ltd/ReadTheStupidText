@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tour_T1_Title" xml:space="preserve"><value>Starte mit einem kostenlosen Buch</value></data>
+  <data name="Tour_T1_Body" xml:space="preserve"><value>Tippe auf eins, um es in dein Regal zu stellen.</value></data>
+  <data name="Tour_T2_Title" xml:space="preserve"><value>Mehr zu jedem Buch</value></data>
+  <data name="Tour_T2_Body" xml:space="preserve"><value>Tippe auf ⋮, um Stimmen aufzunehmen, ein Buch zu verschieben oder zu entfernen.</value></data>
+  <data name="Tour_T3_Body" xml:space="preserve"><value>Für die Schlafenszeit und Autofahrten. Dino liest deine Auswahl nacheinander vor.</value></data>
+  <data name="Tour_T3_Hint" xml:space="preserve"><value>Tippe auf Playlists, um es auszuprobieren.</value></data>
+  <data name="Tour_T4_Body" xml:space="preserve"><value>Stimmen, Sprachen und dein Abo.</value></data>
+  <data name="Tour_T4_Hint" xml:space="preserve"><value>Tippe auf Einstellungen, um dich umzusehen.</value></data>
+  <data name="Tour_T5_Title" xml:space="preserve"><value>Sperren, bevor du es weitergibst</value></data>
+  <data name="Tour_T5_Body" xml:space="preserve"><value>Dann kann dein Kind nur lesen. Es sperrt sich nach 30 Sekunden von selbst. Der Timer oben zeigt die verbleibende Zeit.</value></data>
+  <data name="Tour_T5_Hint" xml:space="preserve"><value>Tippe, um es für dein Kind bereit zu machen.</value></data>
+  <data name="Tour_Loading" xml:space="preserve"><value>Dein Buch wird geholt …</value></data>
+  <data name="Tour_ChipLocksIn" xml:space="preserve"><value>Sperrt in {0} Sekunden</value></data>
+</root>

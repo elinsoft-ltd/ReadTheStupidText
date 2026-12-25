@@ -50,32 +50,8 @@ internal sealed class OnboardingResumePage : ContentPage
 }
 
 /// <summary>
-/// Slice 461: whether the shelf still highlights its first book with a large Play button because the intro just ended. In memory only (never saved): a restart is an ordinary shelf. Armed by
-/// <see cref="OnboardingRoute"/> when setup ends on the shelf, cleared by <see cref="GalleryPage"/> when any book is opened.
-/// </summary>
-internal static class OnboardingShelfHighlight
-{
-	public static bool Pending { get; private set; }
-
-	public static void Arm() => Pending = true;
-
-	/// <summary>Raised when the highlight ends (any book opened, from the shelf or not), so a shelf that is still alive hides its banner without waiting for its next Appearing.</summary>
-	public static event Action? Ended;
-
-	public static void Clear()
-	{
-		bool wasPending = Pending;
-		Pending = false;
-		if (wasPending)
-		{
-			Ended?.Invoke();
-		}
-	}
-}
-
-/// <summary>
 /// The path from the languages to the shelf (Slice 362, Slice 701): which screen follows which, each one a root of its own so nothing can return to an earlier step. Listen and voice always show: they play the one page that ships in the app.
-/// With no book on the shelf setup ends in the Store, so the grown-up can choose the first one; with a book it ends on the locked shelf (Slice 418: there is no tour any more). A step that throws is reported and passed over too: onboarding never traps a person on a broken screen.
+/// Setup ends in the Store, unlocked, where the five-step tour begins (Slice 701 part D); only when the tour is already done does it end as before: the locked shelf, or the Store when the shelf holds no book. A step that throws is reported and passed over too: onboarding never traps a person on a broken screen.
 /// </summary>
 internal static class OnboardingRoute
 {
@@ -101,6 +77,7 @@ internal static class OnboardingRoute
 	public static async Task ShowStepAsync(IServiceProvider services, OnboardingStep step)
 	{
 		OnboardingState.Begin(step); // saved before any async read, so a kill while the library loads still resumes at this step
+		TourSession.EnterSetup(); // Slice 701 part D4: the lock's clock is held from the first setup page (it matters once the Store is open)
 		try
 		{
 			await DeleteAbandonedTryAsync(services);
@@ -159,17 +136,15 @@ internal static class OnboardingRoute
 	}
 
 	/// <summary>
-	/// Setup is over: onboarding is saved as finished. With a book on the shelf the locked shelf is the root, with no card (Slice 418, mock NO8); with none the Store is open as a grown-up, since a child's empty shelf offers nothing (Slice 701).
+	/// Setup is over: onboarding is saved as finished and the tour begins (Slice 701 part D1): the Store is open as a grown-up, with T1 on the "Free books" row. A tour that is already done (a test build, or a saved tour that
+	/// ended) ends setup as before: the locked shelf with a book on it, the Store with none.
 	/// </summary>
 	private static async Task FinishSetupAsync(IServiceProvider services)
 	{
 		bool hasBooks = await ShelfHasBooksAsync(services);
 		Finish(services);
-		if (hasBooks)
-		{
-			OnboardingShelfHighlight.Arm(); // Slice 461: the shelf offers the first book with a large Play button until a book is opened
-		}
-		else
+		bool tour = TourSession.BeginAfterSetup();
+		if (tour || !hasBooks)
 		{
 			GrownUpMode mode = services.GetRequiredService<GrownUpMode>();
 			mode.Enter();
@@ -177,7 +152,7 @@ internal static class OnboardingRoute
 		}
 
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(services.GetRequiredService<GalleryPage>());
-		OnboardingLog($"finish {(hasBooks ? "shelf" : "store")}");
+		OnboardingLog($"finish {(tour ? "tour" : hasBooks ? "shelf" : "store")}");
 	}
 
 	private static async Task<bool> ShelfHasBooksAsync(IServiceProvider services)

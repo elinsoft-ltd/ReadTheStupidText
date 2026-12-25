@@ -37,7 +37,6 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 		beforeLoad?.Invoke(reading); // Slice 593 (item 9): the test hook hands its per-page setting to this one page, never through a static
 		reading.Load(story);
 		await navigation.PushAsync(reading);
-		OnboardingShelfHighlight.Clear(); // Slice 461: any book opened (cover, Play, resume, link, keyboard) ends the first-book highlight; the shelf hides its banner when it shows again
 		return true;
 	}
 
