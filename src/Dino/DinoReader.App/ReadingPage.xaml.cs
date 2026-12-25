@@ -728,6 +728,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private void LeavePage()
 	{
 		_onStack = false;
+		RecordSwipeBack.HoldContent(this, false); // review 4 #1: a page replaced as the root never reaches OnDisappearing
 		UnsubscribePreviewLock(); // Slice 648 F1: the preview's rail stops watching the corner's lock with the page
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page

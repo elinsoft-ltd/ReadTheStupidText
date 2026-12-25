@@ -30,4 +30,13 @@ public sealed class SwipeBackHolds
 
     /// <summary>True when the swipe from anywhere has to be off.</summary>
     public bool ContentOff => _full || _contentOwner is not null;
+
+    /// <summary>True while any gesture is held.</summary>
+    public bool AnyHeld => EdgeOff || ContentOff;
+
+    /// <summary>The controller a sync works on. With something held the one on top (<paramref name="current"/>), so a replaced root is followed; with nothing held the one the gestures were switched off on, so giving back never depends on what is on top.</summary>
+    public static T? Target<T>(T? disabledOn, T? current, bool anyHeld) where T : class => anyHeld ? current ?? disabledOn : disabledOn ?? current;
+
+    /// <summary>True when the gestures switched off on <paramref name="disabledOn"/> must be given back there because a hold is still on and another controller is now on top (the root was replaced).</summary>
+    public static bool MovedAway<T>(T? disabledOn, T? current, bool anyHeld) where T : class => anyHeld && disabledOn is not null && current is not null && !ReferenceEquals(disabledOn, current);
 }

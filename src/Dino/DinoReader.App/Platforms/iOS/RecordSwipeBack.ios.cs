@@ -24,16 +24,27 @@ internal static partial class RecordSwipeBack
 
 	private static void Sync()
 	{
-		UINavigationController? nav = _disabledOn ?? FindNavigationController();
+		UINavigationController? current = FindNavigationController();
+		if (SwipeBackHolds.MovedAway(_disabledOn, current, _holds.AnyHeld))
+		{
+			ApplyTo(_disabledOn!, allowEdge: true, allowContent: true); // review 4 #1: the root was replaced, the old controller gets its values back
+		}
+
+		UINavigationController? nav = SwipeBackHolds.Target(_disabledOn, current, _holds.AnyHeld);
 		if (nav is null)
 		{
 			return;
 		}
 
-		Apply(nav.InteractivePopGestureRecognizer, ref _edgeBefore, !_holds.EdgeOff);
+		ApplyTo(nav, !_holds.EdgeOff, !_holds.ContentOff);
+	}
+
+	private static void ApplyTo(UINavigationController nav, bool allowEdge, bool allowContent)
+	{
+		Apply(nav.InteractivePopGestureRecognizer, ref _edgeBefore, allowEdge);
 		if (OperatingSystem.IsIOSVersionAtLeast(26) || OperatingSystem.IsMacCatalystVersionAtLeast(26))
 		{
-			Apply(nav.InteractiveContentPopGestureRecognizer, ref _contentBefore, !_holds.ContentOff); // iOS 26 also pops on a swipe from the middle of the screen
+			Apply(nav.InteractiveContentPopGestureRecognizer, ref _contentBefore, allowContent); // iOS 26 also pops on a swipe from the middle of the screen
 		}
 
 		_disabledOn = _edgeBefore is null && _contentBefore is null ? null : nav;
