@@ -37,6 +37,7 @@ const WRITES_BY_CALL = {
   '.github/workflows/release-dino.yml': 'calls store-submit.yml, testflight-upload.sh and play-upload.mjs',
   '.github/workflows/release-rtst.yml': 'calls store-submit.yml and testflight-upload.sh',
   '.github/workflows/testflight-external.yml': 'runs ios-review-cadence.mjs testflight',
+  '.github/workflows/testflight-probe.yml': 'runs testflight-upload-api.mjs (temporary, Slice 710)',
 };
 
 const entryFile = (entry) => (typeof entry === 'string' ? entry : entry.path ?? entry.file);

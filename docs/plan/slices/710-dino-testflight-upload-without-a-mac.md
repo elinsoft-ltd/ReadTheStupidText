@@ -3,13 +3,19 @@
 
 *Cleanup check 2026-12-23: keep open, work items 1-4 not built (on `origin/main` there is no `testflight-upload-api.mjs` and `testflight-submit-dino` still says `runs-on: macos-26`). App Store Connect read live: the newest Dino build is 1.149.9 (20261222.142844, VALID); 1.149.10 and 1.149.11 are not there. Slice 711 has since published the reader 2 book sounds, so the order condition under "Getting the newest build up now" is met: `gh run rerun 51345318685 --failed` is due, when the owner asks.*
 
-*Planned (new 2026-12-23).*
+*In progress, stopped by the owner 2026-12-24 (not failed, not done; priority 5).* Relayed by another session: "yeah stop it and gieve it priority 5".
+
+**resume:** nothing was uploaded to Apple; the probe never ran. Branch `feat/s710`, draft PR #2492, worktree `s710`.
+- Written, not reviewed: `testflight-upload-api.mjs` and its 18 tests (`scripts-node` passed locally, 882 cases), its entries in `.claude/test-map.json` and `.claude/store-writes.json`, and the temporary `.github/workflows/testflight-probe.yml`. **The probe file is not committed:** it exists only in the worktree `D:\ReadTheStupidText-worktrees\s710` (keep that worktree), because it still has its push trigger. Until it is committed, the entries that name it in `store-writes.json` and `store-writes-list.test.mjs` point at a file the branch lacks.
+- Next: run the probe (item 1) by committing that file. **Pushing it to `feat/s710` is the upload** of the newest published `.ipa`, so never add it with "all files" by accident. It proves nothing when that build is already in App Store Connect (1.149.13 went up through the Mac job on 2026-12-24), so do it for a release whose upload is missing.
+- Guesses the probe settles: the MD5 goes as hex, `sourceFileChecksums.file` is enough without `composite`, no `ASSET_DESCRIPTION` file, the key's role may upload. If Apple refuses the checksum, leave that optional field out first.
+- Then items 3 and 4. `testflight-submit-dino` also needs `tools/dino/music` in its sparse checkout (the script imports `music-lib.mjs`). Before the merge delete the probe and its entries in `store-writes.json` and `store-writes-list.test.mjs`, then review.
 
 **Unparked 2026-12-23** (owner: "unpark 710 and 711"). It was parked the same day for the freeze on new work in the night run. Ready to start.
 
 **Untried:** uploading an `.ipa` with the App Store Connect API "build uploads" resources from an `ubuntu-latest` runner with this repo's API key. The repo has only uploaded with `altool` on a Mac.
 
-**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/testflight-upload-api.mjs` (new) (over 20 lines), `.github/scripts/testflight-upload-api.test.mjs` (new) (over 20 lines), `.github/scripts/asc-confirm-build.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Touches:** `.github/workflows/release-dino.yml` (over 20 lines), `.github/scripts/testflight-upload-api.mjs` (new) (over 20 lines), `.github/scripts/testflight-upload-api.test.mjs` (new) (over 20 lines), `.github/scripts/asc-confirm-build.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.claude/store-writes.json` (under 20 lines), `.github/scripts/store-writes-list.test.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 
 **Owner, 2026-12-24:** "I dont really care that it gets to test flight. its a fire and forget for me"; "I only care about app store itself. Failing to upload to test flight is not important. I just need to have an update every now and then on test flight".
 
