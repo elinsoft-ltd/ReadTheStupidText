@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Planned (new 2026-12-25, passed on by the ClaudeSkills Slice 588 session; no outside waits).*
+*Built 2026-12-25 (new that day, passed on by the ClaudeSkills Slice 588 session); not yet verified on what GitHub runs for pull requests that push after the merge.*
 
 **Untried:** `git merge-tree --write-tree` in a pull request job on GitHub's Ubuntu runner (it needs git 2.38 or newer)
 
@@ -52,3 +52,35 @@ So the merge rule alone would leave this test case broken; all three rows are in
 **Rule to lift (index pass):** `.github/CLAUDE.md`, the Slice 734 C line: a cancelled run is no pass, and files resolved by hand in a merge of `main` count as changed, for the calls with `--guard-lists`.
 
 **Verification:** `node --test .github/scripts/changed-since-pass.test.mjs`; `node .github/scripts/test-map.mjs run`; then, read-only against the live API with PR #2523's number and head, `changed-since-pass.mjs .github/workflows/dinoreader.yml "test,test-windows,suite" --guard-lists` prints `*`.
+
+*Note on that last step:* run live with PR #2523's number, it would print `*` for an empty reason: GitHub returns no `pull_requests` on a merged pull request's runs. The replay under *Changed while building* restores the number.
+
+*Changed while building:*
+
+- Built in the cloud (run `cse_012UYzYR4HhP7vyvssouQMqu`), commit 09f329a83. The GitHub checks on it all passed: `select`, `test`, `test-windows`, `suite`, the release-scripts `test`, `actionlint`, `public-name`.
+- Proof with PR #2523's real history (head bc5d37a78, read on the PC 2026-12-25): the old script lists only the notes file, so GitHub skipped the jobs; the new one, asked about `test,test-windows,suite`, prints `*`. The `suite` job of run 51817343250 was rerun at 18:39Z (attempt 2 passed), so the replay reads attempt 1.
+- A fourth difference from `verify` is left as is: `verify` asks again after any non-Markdown change under `.github/`, while the picker's list guard covers only the listed files, the workflow and `.github/actions/`. It costs a PC run, never an untested merge.
+
+*From review:* `reviews/742-high.md` (cloud, high, 0 important; four small findings).
+
+- review read: `reviews/742-high.md` findings 4/4 "I found no input that lists too little."
+- Skipped #1 (`reviews/742-high.md`): "The picker never reads that flag" - small, so listed and not fixed under the implementation gate; `merge-gate.json` has no `checksGate` key today.
+- Skipped #2 (`reviews/742-high.md`): "sees only the latest attempt" - small, so listed and not fixed under the implementation gate.
+- Skipped #3 (`reviews/742-high.md`): "does not map a skipped matrix leg back to its plain job name" - small, so listed and not fixed under the implementation gate; no caller asks for a leg.
+- #4 is not a fault: the reviewer's note that four guard cases were found sound.
+
+#### For CLAUDE.md
+
+For `.github/CLAUDE.md`, added to the Slice 734 C rule on `changed-since-pass.mjs`:
+
+- With `--guard-lists`, an earlier pass counts by the merge check's rule: a run in which the job was cancelled, or listed as skipped while the run itself did not end well, is no pass and ends the search (`*`), and files resolved by hand in a merge of `main` count as changed. Calls with `--decide` alone keep the old rule. (Slice 742: docs/plan/slices/742-github-job-picker-same-rule-as-the-merge-check.md)
+
+#### Small review findings (not fixed)
+
+- .github/scripts/changed-since-pass.mjs:151 `handResolvedSince` does not read `merge-gate.json` `"checksGate": false` as `verify` does (no such key today) (reviews/742-high.md #1)
+- .github/scripts/changed-since-pass.mjs:80 `speaksAgainst` sees only the latest attempt of a run; `verify` walks every attempt (reviews/742-high.md #2)
+- .github/scripts/changed-since-pass.mjs:82 a skipped matrix leg is not mapped to its plain job name (no caller asks for a leg) (reviews/742-high.md #3)
+
+#### Not yet verified
+
+- [cloud] What GitHub runs on the next two pull requests that push after the merge.
