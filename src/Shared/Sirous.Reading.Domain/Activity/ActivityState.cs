@@ -5,7 +5,8 @@ namespace Sirous.Reading.Domain.Activity;
 /// log. A single entry moves through these states in place.
 /// </summary>
 public enum ActivityState
-{    /// <summary>Captured; waiting out the debounce before it is read.</summary>
+{
+    /// <summary>Captured; waiting out the debounce before it is read.</summary>
     Pending,
 
     /// <summary>Synthesizing the audio; nothing is playing yet.</summary>
