@@ -343,7 +343,7 @@ public sealed class BackgroundBooks(StoreClient store)
 
 	private async Task<BackgroundResult> RunPackageAsync(StoreItem item, string mainLanguage, CancellationToken cancel)
 	{
-		store.DeleteLeftoverParts(item.Id); // Slice 459 (review pass 2 #10): a kill mid-book leaves its .part; every resumed package job starts from zero (skipped while that book's download runs)
+		store.DeleteLeftoverParts(item.Id); // Slice 459 (review pass 2 #10), Slice 739 B4: a kill mid-book leaves its .part; one that can be continued is kept, an old one is deleted (skipped while that book's download runs)
 		DownloadOutcome outcome = await store.DownloadAsync(item, new Progress<double>(), cancel, packLanguages: [mainLanguage]);
 		if (outcome != DownloadOutcome.Done)
 		{
