@@ -68,8 +68,26 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
   - `concurrency`, the retry steps of Slice 733 and `release-dino.yml` stay as they are.
 - [x] **B2.** `changed-since-pass.mjs <workflow> <job>`: finds the newest run of this pull request in which that job **really ran and passed** (never a skipped, cancelled or failed one), and prints the pull request's own files that differ between that commit and now. "Own files" are the pull request's changes against its merge base with `main`, by content, deletions included, so work merged in from `main` does not count (Decision 2), while a file both sides changed does. No earlier pass, an unreadable commit (force-push) or an API error prints "everything". Tests for each case, and for: fail, then a notes-only push (must run).
 - [x] **B3.** In the three app builds a small `ubuntu-latest` job runs it before the platform job and matches the result with that app's list; nothing relevant means the job is skipped, which `pr-gate` already counts as passed. If that small job does not succeed, the build runs. Release calls and hand runs always build. The iPhone job never asks for a Mac before this is decided. The run summary says why it was skipped and names the earlier run.
-- [ ] **B4.** Show it on the part's own pull request: a notes-only push skips all three; an Android-only edit builds Android only (needs part A's lists; without them, show it once both are on `main`); a shared code edit builds all three.
-  **Shown so far (PR #2507):** with no earlier pass the iPhone job built everything at ready (run 51698986677, `xcode-27`).
+- [x] **B4.** Show it on the part's own pull request: a notes-only push skips all three; an Android-only edit builds Android only (needs part A's lists; without them, show it once both are on `main`); a shared code edit builds all three.
+  **Shown (PR #2507, GitHub run ids):**
+  - No earlier pass: at ready the iPhone job built (51698986677).
+  - Notes-only push (41983f152): all three skipped (iOS 51699783559, Windows 51699783617, Android 51699783295).
+  - Android-only edit (2622e15b9): Android only built (Android 51700021036 built; iOS 51700021067 and Windows 51700021166 skipped).
+  - Shared code edit (the probe line removed again, a1a409d0e): all three built and passed (iOS 51701424099, Windows 51701423987, Android 51701424004).
+  - A push changing only the script and its test (78225f3c6): Android (51697508781) and Windows (51697508817) skipped.
+  - Merge of `main` (a66aee147): Android (51703808028) and Windows (51703808108) skipped although `main` brought app code (Decision 2); iOS (51703808080) built because both sides had changed `dinoreader-ios.yml`.
+
+*Changed while building (part B, 2026-12-25):*
+- Built: a `changed` job in the three Dino app workflows plus `.github/scripts/changed-since-pass.mjs`. In `dinoreader-ios.yml`, `preflight` (Slice 733 part D) now needs `changed`, and `build` needs both.
+- The rule line is in `.github/CLAUDE.md`, in this branch.
+
+*From review (part B):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s734b-high.md` findings 3/3 "A comment line, a double-quoted or unquoted item inside the list truncates it"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s734b-check.md` findings 0/0 "readPullRequestPaths never returns a partial list"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s734b-check2.md` findings 0/0 "Code merged from main was not reviewed."
+- #1 (marked small in the file, judged important on the PC): fixed in 78225f3c6.
+- #2 (small), left as it is: no end-to-end test of the skip decision.
+- #3 (small), left as it is: a merge of `main` alone never re-checks the merged result; accepted, Decision 2.
 
 **C. The same rule for every other check**
 **Touches, part C:** `.github/workflows/dinoreader.yml` (over 20 lines), `.github/workflows/tests.yml` (over 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.github/workflows/shared-debug-hooks.yml` (over 20 lines), `.github/workflows/release-scripts.yml` (over 20 lines), `.github/workflows/site-checks.yml` (over 20 lines), `.github/workflows/public-name.yml` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
@@ -81,3 +99,20 @@ GitHub's `paths:` looks at the whole pull request on every push, so a notes-only
 - [ ] **C4.** The rule goes into `.github/CLAUDE.md`: a new check, or a new entry on a list, says what in that file can change the result.
 
 **Verification.** The script tests; the runs of B4 and the same three pushes for part C, with run ids here; the first release after part A builds only the apps that changed. A *Watch* line in `plan.md` after the last merge: count again after two weeks with the two rows of the table above.
+
+#### Small review findings (not fixed)
+
+- `.github/scripts/changed-since-pass.test.mjs:134` no end-to-end test of the skip decision (the success path of `filesSincePass` and the `build=` output) (reviews/s734b-high.md #2)
+- `.github/scripts/changed-since-pass.mjs:174` a merge of `main` alone never re-checks the merged result (accepted, Decision 2) (reviews/s734b-high.md #3)
+
+#### Not yet verified
+
+- [session] Part B: "a failed build, then a notes-only push, must build" is shown by unit test only, not by a live run.
+
+## Review
+
+Part B.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s734b-high.md` (level high): 0 important as marked, 3 small; finding 1 was judged important on the PC and fixed in 78225f3c6; 2 small not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s734b-check.md` (level medium, the fix): 0 important, no findings.
+- `D:/ReadTheStupidText-worktrees/reviews/s734b-check2.md` (level medium, the merge resolution): 0 important, no findings.
