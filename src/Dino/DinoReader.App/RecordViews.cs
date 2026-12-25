@@ -24,6 +24,9 @@ internal enum RecordChip
 /// <summary>What the words card shows: the "Rex says:" line (null for a whole page), the words, their font and size, the chip, and whether a recording is running (a red ring).</summary>
 internal sealed record RecordCardView(string? Says, string Words, string Language, double FontSize, RecordChip Chip, bool Recording, bool ReplacesRest = false, bool WiderClipPlays = false);
 
+/// <summary>What the card of the title or ending step shows (Slice 486, mock RC2 and RC3): which line, its words and their language, the chip with the kept take's <paramref name="Length"/>, and whether a recording is running.</summary>
+internal sealed record RecordLineView(SpokenLine Line, string Words, string Language, RecordChip Chip, TimeSpan Length, bool Recording);
+
 /// <summary>What the button row shows and does. <see cref="Clock"/> is the running time, drawn under the stop square while recording.</summary>
 internal sealed record RecordButtons(
 	RecordStep Step, bool Playing, bool IsLast, bool Listening, bool Windows, Label? Clock,
@@ -35,6 +38,8 @@ internal static class RecordViews
 	private const double PictureRadius = 18;
 	private const double CardRadius = 16;
 	private const double SmallButton = 56;
+	private const double LabelledWidth = 84;
+	private const double RecordAgainWidth = 140;
 	private const double BigButton = 80;
 	private const double WindowsBigButton = 76;
 	private const double MicShare = 34.0 / BigButton;
@@ -58,7 +63,9 @@ internal static class RecordViews
 	private static readonly Color RecordedInk = Color.FromArgb("#2E7D32");
 	private static readonly Color NewTakeFill = Color.FromArgb("#FFF0C2");
 	private static readonly Color NewTakeInk = Color.FromArgb("#8A5A00");
-	private static readonly Color UseDinoInk = Color.FromArgb("#C8402A");
+	private static readonly Color LineTagFill = Color.FromArgb("#DFF7E4"); // Slice 486, mock RC3
+	private static readonly Color LineTagInk = Color.FromArgb("#1F7A3A");
+	private static readonly Color UseDinoInk= Color.FromArgb("#C8402A");
 	private static readonly Color QuietFill = Color.FromArgb("#F3EFE6");
 	private static readonly Color QuietInk = Color.FromArgb("#5a5470");
 	private static readonly Color CardShadow = Color.FromArgb("#2B2540");
@@ -158,17 +165,97 @@ internal static class RecordViews
 			column.Add(TakeButtons(oldTake, keepOld));
 		}
 
+		return CardAround(column, view.Recording, new Thickness(RecordCard.CardPaddingX, RecordCard.CardPaddingY));
+	}
+
+	private static Border CardAround(View content, bool recording, Thickness padding) => new()
+	{
+		StrokeThickness = recording ? RingThickness : 0,
+		Stroke = DinoTokens.Get(DinoTokens.Danger),
+		BackgroundColor = Colors.White.WithAlpha(CardAlpha),
+		Padding = padding,
+		StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
+		Shadow = new Shadow { Brush = new SolidColorBrush(CardShadow), Offset = new Point(0, 4), Radius = 12, Opacity = 0.16f },
+		Content = content,
+	};
+
+	// ---- the card of the title and ending steps (Slice 486, mock RC2 and RC3) ----
+
+	private const double LinePromptSize = 13.5;
+	private const double LineTagHeight = 22;
+	private const double TitleSize = 26;
+	private const double TitleLineHeight = 1.3;
+	private const double EndingSize = 23;
+	private const double EndingLineHeight = 1.4;
+
+	/// <summary>The card of the title or ending step: the prompt with the chip beside it, then the words, all centred. The title is big and bold, the ending a sentence.</summary>
+	public static Border LineCard(RecordLineView view, Func<Task> oldTake, Func<Task> keepOld)
+	{
+		var column = new VerticalStackLayout { Spacing = 6 };
+		column.Add(LinePrompt(view));
+		column.Add(LineWords(view));
+		if (view.Chip == RecordChip.NewTake)
+		{
+			HorizontalStackLayout takes = TakeButtons(oldTake, keepOld);
+			takes.HorizontalOptions = LayoutOptions.Center;
+			column.Add(takes);
+		}
+
+		return CardAround(column, view.Recording, new Thickness(16, 14, 16, 16));
+	}
+
+	private static HorizontalStackLayout LinePrompt(RecordLineView view)
+	{
+		var row = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.Center };
+		row.Add(new Label
+		{
+			AutomationId = SaysId, Text = view.Line == SpokenLine.Ending ? AppResources.RecordLines_SayEnding : AppResources.RecordLines_SayTitle, FontSize = LinePromptSize, FontAttributes = FontAttributes.Bold,
+			TextColor = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center,
+		});
+		if (view.Chip != RecordChip.None)
+		{
+			row.Add(LineTag(view));
+		}
+
+		return row;
+	}
+
+	// "Recorded · 0:03" on green once the line is recorded; a new take over a kept one has the amber "New take" of any piece.
+	private static Border LineTag(RecordLineView view)
+	{
+		bool recorded = view.Chip == RecordChip.Recorded;
 		return new Border
 		{
-			StrokeThickness = view.Recording ? RingThickness : 0,
-			Stroke = DinoTokens.Get(DinoTokens.Danger),
-			BackgroundColor = Colors.White.WithAlpha(CardAlpha),
-			Padding = new Thickness(RecordCard.CardPaddingX, RecordCard.CardPaddingY),
-			StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
-			Shadow = new Shadow { Brush = new SolidColorBrush(CardShadow), Offset = new Point(0, 4), Radius = 12, Opacity = 0.16f },
-			Content = column,
+			AutomationId = ChipId, HeightRequest = LineTagHeight, Padding = new Thickness(8, 0), StrokeThickness = 0, BackgroundColor = recorded ? LineTagFill : NewTakeFill, VerticalOptions = LayoutOptions.Center,
+			StrokeShape = new RoundRectangle { CornerRadius = LineTagHeight / 2 },
+			Content = new Label
+			{
+				Text = recorded ? AppResources.Format(AppResources.RecordLines_RecordedFor, StoryRecordings.Clock(view.Length)) : AppResources.Record_NewTake,
+				FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = recorded ? LineTagInk : NewTakeInk, VerticalOptions = LayoutOptions.Center,
+			},
 		};
 	}
+
+	private static Label LineWords(RecordLineView view)
+	{
+		bool ending = view.Line == SpokenLine.Ending;
+		string font = DinoFonts.ReadingFor(view.Language);
+		double lineHeight = BoardLineHeight.Multiplier(ending ? EndingLineHeight : TitleLineHeight, OwnLineHeightOf(font), DeviceInfo.Platform == DevicePlatform.WinUI);
+		return new Label
+		{
+			AutomationId = PageWordsId, Text = view.Words, FontFamily = font, FontSize = ending ? EndingSize : TitleSize, LineHeight = lineHeight,
+			FontAttributes = ending ? FontAttributes.None : FontAttributes.Bold, FontAutoScalingEnabled = false, TextColor = DinoTokens.Get(DinoTokens.Ink), HorizontalTextAlignment = TextAlignment.Center,
+			FlowDirection = DinoFonts.IsRightToLeft(view.Language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+		};
+	}
+
+	private static double OwnLineHeightOf(string readingFont) => readingFont switch
+	{
+		DinoFonts.Persian => BoardLineHeight.VazirmatnOwn,
+		DinoFonts.Korean => BoardLineHeight.NotoSansKoreanOwn,
+		DinoFonts.Hindi => BoardLineHeight.NotoSansDevanagariOwn,
+		_ => BoardLineHeight.AndikaOwn,
+	};
 
 	// One quiet line (Slice 279): the new take is narrower than the old clip, so the old clip's other sentences lose their recording when the take is kept.
 	private static Label ReplacesRestNote() => new()
@@ -266,7 +353,8 @@ internal static class RecordViews
 
 	// ---- the buttons (frames 180 to 182, 184) ----
 
-	/// <summary>The row under the stage: Skip and Record while nothing is recorded; only Stop while recording; Re-record, Play, Next once recorded (Slice 481, RecordStepRules); a hidden button keeps its space. Every button has its label under it.</summary>
+	/// <summary>The row under the stage: Skip and Record while nothing is recorded; only Stop while recording; Re-record, Play, Next once recorded (Slice 481, RecordStepRules); on the title and ending steps (Slice 486), once the take is saved, an empty slot, the big
+	/// "Record again" and Next; a hidden button keeps its space. Every button has its label under it.</summary>
 	public static Grid Controls(RecordButtons b)
 	{
 		var row = new Grid
@@ -283,12 +371,15 @@ internal static class RecordViews
 	// Slice 362 (mock N6a): the onboarding's recording has no Skip, so Record is the only way on; an empty slot keeps Record in the middle.
 	private static View LeftButton(RecordButtons b) => b.Shown.Redo
 		? Labelled(RoundIcon(RedoId, IconKind.Mic, SmallButton, DinoTokens.Get(DinoTokens.BrandTint), DinoTokens.Get(DinoTokens.Brand), AppResources.Rec_Redo, b.Redo, enabled: true), Caption(AppResources.Rec_Redo), SmallButton)
-		: !b.Shown.Skip ? KeptSpace()
+		: !b.Shown.Skip ? KeptSpace(IsRecordAgain(b) ? LabelledWidth : SmallButton) // Slice 486 (mock RC3): as wide as Next's column, so "Record again" sits in the middle
 		: Labelled(RoundIcon(SkipId, IconKind.SkipForward, SmallButton, DinoTokens.Get(DinoTokens.BrandTint), DinoTokens.Get(DinoTokens.Brand), AppResources.Record_Skip, b.Skip, enabled: true),
 			Caption(b.Windows ? AppResources.Record_SkipKey : AppResources.Record_Skip), SmallButton);
 
+	// Slice 486: the big Record button over a recorded line (the title and ending steps): it records the line again.
+	private static bool IsRecordAgain(RecordButtons b) => b.Step == RecordStep.Recorded && b.Shown.Record;
+
 	/// <summary>The space of a hidden small button (Slice 481): nothing drawn, nothing to tap, so Record and Stop do not move.</summary>
-	private static BoxView KeptSpace() => new() { WidthRequest = SmallButton, HeightRequest = SmallButton, Color = Colors.Transparent };
+	private static BoxView KeptSpace(double width = SmallButton) => new() { WidthRequest = width, HeightRequest = SmallButton, Color = Colors.Transparent };
 
 	private static View MiddleButton(RecordButtons b)
 	{
@@ -298,12 +389,26 @@ internal static class RecordViews
 			return Labelled(StopButton(size, b.Stop), b.Clock ?? Caption(string.Empty), size); // review 3 #5: Starting shows Stop too, whatever the step is
 		}
 
+		if (IsRecordAgain(b))
+		{
+			return RecordAgainColumn(size, b.Record);
+		}
+
 		return b.Step switch
 		{
 			RecordStep.Recording => Labelled(StopButton(size, b.Stop), b.Clock ?? Caption(string.Empty), size),
 			RecordStep.Recorded => Labelled(PlayButton(size, b.Playing, b.Play), Caption(b.Playing ? AppResources.Record_Playing : AppResources.Record_Play), size),
-			_ => Labelled(RecordButton(size, b.Record), Caption(b.Windows ? AppResources.Record_RecordKey : AppResources.Rec_Start), size),
+			_ => Labelled(RecordButton(size, AppResources.Rec_Start, b.Record), Caption(b.Windows ? AppResources.Record_RecordKey : AppResources.Rec_Start), size),
 		};
+	}
+
+	// The words are longer than "Record" in most languages: a wider column, and a second line before anything is cut off.
+	private static VerticalStackLayout RecordAgainColumn(double size, Func<Task> tapped)
+	{
+		Label caption = Caption(AppResources.RecordLines_RecordAgain);
+		caption.MaxLines = 2;
+		caption.LineBreakMode = LineBreakMode.WordWrap;
+		return Labelled(RecordButton(size, AppResources.RecordLines_RecordAgain, tapped), caption, RecordAgainWidth);
 	}
 
 	private static View RightButton(RecordButtons b)
@@ -333,7 +438,7 @@ internal static class RecordViews
 
 	private static VerticalStackLayout Labelled(View button, View label, double width) => new()
 	{
-		Spacing = 6, WidthRequest = Math.Max(width, 84), HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+		Spacing = 6, WidthRequest = Math.Max(width, LabelledWidth), HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
 		Children = { Centred(button), label },
 	};
 
@@ -356,13 +461,13 @@ internal static class RecordViews
 		return button;
 	}
 
-	private static View RecordButton(double size, Func<Task> tapped)
+	private static View RecordButton(double size, string description, Func<Task> tapped)
 	{
 		Border button = Circle(size, DinoTokens.Get(DinoTokens.Danger));
 		button.AutomationId = RecordButtonId;
 		button.Shadow = new Shadow { Brush = new SolidColorBrush(DinoTokens.Get(DinoTokens.RecordEdge)), Offset = new Point(0, 5), Radius = 0, Opacity = 1f };
 		button.Content = new IconView { Kind = IconKind.Mic, Color = Colors.White, Size = size * MicShare, StrokeWidth = 2.4, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-		SemanticProperties.SetDescription(button, AppResources.Rec_Start);
+		SemanticProperties.SetDescription(button, description);
 		Taps.AddTap(button, tapped, UiControls.Record);
 		DesktopTips.Hover(button);
 		return button;

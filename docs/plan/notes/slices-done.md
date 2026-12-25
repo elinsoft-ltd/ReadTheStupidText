@@ -490,6 +490,13 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 727 | Dino: book content is shared and linked into a worktree, copied only to change books | built, merged #2457 (6ab77e015, 2026-12-24); developer tooling only, no device test; checks in unverified.md | #2457 | | [727](../slices/727-dino-shared-book-content-linked-into-worktrees.md) |
 | 706 | Dino: the caption card on the upright reading page cuts the next line in half | built, merged #2461 (c9e1030dd, 2026-12-24); checks in unverified.md | #2461 | | [706](../slices/706-dino-reading-page-caption-card-cuts-next-line.md) |
 | 664 | Dino: 7 new languages (app, books, stores, sites) | built, merged #2200, #2212, #2211, #2291, #2292, #2339, #2459, #2481 (66c891b, 2026-12-24); not fully verified (unverified.md); nothing sent to a store; the site lines wait for a release with Hindi (Watch line) | #2200, #2211, #2212, #2291, #2292, #2339, #2459, #2481 | | [664](../slices/664-dino-seven-new-languages.md) |
+| 662 | Dino: a new book's store products are made when its text is approved | built, merged #2101 (42e62c4b8, 2026-12-16); checks in unverified.md | #2101 | | [662](../slices/662-book-store-products-at-text-approval.md) |
+| 685 | Dino: remove the old icon copies | built, merged #2219 (6d5a8e506, 2026-12-18) | #2219 | | [685](../slices/685-dino-remove-old-icon-copies.md) |
+| 718 | Dino: release order and leftovers from night 2026-12-21-2247 | built, merged #2480 (47cffe647, 2026-12-24); released in the 2026-12-24 20:00Z batch; one check in unverified.md | #2480 | | [718](../slices/718-dino-night-2247-leftovers.md) |
+| 714 | Dino: store screenshot layout defects (Duo titles and menu dots, caption clips the icon) | built, merged #2477 (4e9e8e0d7, 2026-12-24); not yet released; owner decision and checks in unverified.md | #2477 | | [714](../slices/714-dino-store-screenshot-layout-defects.md) |
+| 730 | Dino: a string that reads `undefined`, and six languages that get no new-books notification | built, merged #2498 (381cba6e7, 2026-12-24); the push dry run is in unverified.md | #2498 | | [730](../slices/730-dino-undefined-string-and-missing-push-languages.md) |
+| 486 | Dino: families record the title and the ending line too | built, merged #2491 (8859cdbb9, 2026-12-24); iPhone, Windows head and Farsi checks in unverified.md | #2491 | | [486](../slices/486-dino-family-records-title-and-ending.md) |
+| 672 | Dino: name the 700 to 1600 ms main-thread stalls on the Store page and after a background return, in a Release build | built, merged #2372, #2504 (f7507c29d, 2026-12-25); checks in unverified.md | #2372, #2504 | | [672](../slices/672-dino-name-store-page-and-background-return-stalls.md) |
 
 ## Shared
 

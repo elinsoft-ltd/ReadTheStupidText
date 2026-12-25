@@ -62,6 +62,17 @@ public class NewBooksPushTests
     }
 
     [Fact]
+    public void New_books_pop_up_and_tap_counts_use_the_names_and_details_the_Worker_takes()
+    {
+        Assert.Equal("new_books_shown", UsageEventName.NewBooksShown);
+        Assert.Equal("new_books_notification_opened", UsageEventName.NewBooksNotificationOpened);
+        string source = WorkerEventsSource.Read(RepoRoot());
+        Assert.Contains($"NEW_BOOKS_SOURCES = [\"{UsageDetail.NewBooksFromStart}\", \"{UsageDetail.NewBooksFromNotification}\"]", source);
+        Assert.Contains($"  {UsageEventName.NewBooksShown}: {{", source);
+        Assert.Contains($"  {UsageEventName.NewBooksNotificationOpened}: {{", source);
+    }
+
+    [Fact]
     public void Only_the_new_books_push_platform_code_requests_the_notification_permission()
     {
         string root = RepoRoot();

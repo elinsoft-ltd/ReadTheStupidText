@@ -49,7 +49,7 @@ public partial class StorePage
 			CloseBookPage(); // Slice 648 F3 review 4 (D5): All books opened from the home closes the right pane's book and its trail so the filters show; Back returns to the home with its first book
 		}
 
-		AllBooksPage.IsVisible = true;
+		ShowPage(AllBooksPage);
 		SyncCoveredPages();
 		_chipsKey = string.Empty;
 		RenderAllBooks();

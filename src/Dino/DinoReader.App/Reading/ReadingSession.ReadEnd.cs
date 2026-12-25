@@ -16,7 +16,7 @@ public sealed partial class ReadingSession
 		if (_continueRead is { } cut && cut.ReadId == id)
 		{
 			_continueRead = null;
-			_ = ContinueAtAsync(cut.Sentence);
+			_ = ContinueAtAsync(cut.Sentence, cut.OpeningSaid);
 			return;
 		}
 

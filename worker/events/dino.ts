@@ -6,11 +6,12 @@ import {
   AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAILS,
   PRICES_MAX_CODE, PRICES_MAX_TRY, PRICES_SHOWN_SOURCES,
   INSTALL_AGES, INTRO_ACTIONS, INTRO_ENDS, INTRO_STARTS, INTRO_STEPS, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_COUNT, MAX_SECONDS, MAX_SEQ, MAX_SINCE_LAUNCH, MIN_SAMPLE_RATE,
-  NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_OUTCOMES, PACK_WAIT_ENDS, PAGE_BUCKETS,
+  NEW_BOOKS_SOURCES, NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_WAIT_ENDS, PAGE_BUCKETS,
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_FAILED, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
-  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, VOICE_CHANGES, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
+  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
+  RECORD_LINES, RECORD_LINE_ACTIONS, SPOKEN_LINES, SPOKEN_LINE_VOICES,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 
@@ -60,6 +61,16 @@ const introStepDetail = (value: unknown): boolean => {
 const notifyAskDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 2 && oneOf(NOTIFY_ASK_WHERE, parts[0]) && oneOf(NOTIFY_ASK_ANSWERS, parts[1]);
+};
+
+// Slice 486: a record_line count's detail is "<line>:<action>", like "title:skip", and a spoken_line's is "<line>:<voice>", like "ending:family": all from closed lists.
+const recordLineDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(RECORD_LINES, parts[0]) && oneOf(RECORD_LINE_ACTIONS, parts[1]);
+};
+const spokenLineDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(SPOKEN_LINES, parts[0]) && oneOf(SPOKEN_LINE_VOICES, parts[1]);
 };
 
 // A story-languages count's detail is "<count>:<where>", like "2:settings" (Slice 173): both halves come from closed lists.
@@ -152,7 +163,6 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   store_download: { sources: [SHELF_SOURCE], detail: detailIn(STORE_FILTERS) },
   own_book_added: { sources: [OWN_BOOK], detail: ownBookDetail },
   recording_made: { sources: BOOK_SOURCES, detail: detailIn(PAGE_BUCKETS) },
-  voice_changed: { sources: [NO_BOOK], detail: detailIn(VOICE_CHANGES) },
   reading_language_changed: { sources: [NO_BOOK], detail: detailIn(READING_LANGUAGES) },
   app_opened: { sources: [NO_BOOK], detail: emptyDetail },
   wait_shown: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
@@ -161,10 +171,11 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   intro_step: { sources: [NO_BOOK], detail: introStepDetail },
   intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
   notify_ask: { sources: [NO_BOOK], detail: notifyAskDetail },
+  new_books_shown: { sources: [NO_BOOK], detail: detailIn(NEW_BOOKS_SOURCES), counts: true, deviceCount: false }, // Slice 712: `count` is how many books the pop-up held
+  new_books_notification_opened: { sources: [NO_BOOK], detail: emptyDetail },
   story_languages_set: { sources: [NO_BOOK], detail: storyLanguagesDetail },
   story_language_added: { sources: [NO_BOOK], detail: emptyDetail },
   story_language_switched: { sources: [...BOOK_SOURCES, NO_BOOK], detail: emptyDetail },
-  voice_pack_download: { sources: [NO_BOOK], detail: detailIn(PACK_OUTCOMES) },
   // Slice 250: playback events, each about a book (a shelf book or the grown-up's own); only read_stopped has a detail.
   read_started: { sources: BOOK_SOURCES, detail: originDetail },
   read_paused: { sources: BOOK_SOURCES, detail: emptyDetail, seconds: true },
@@ -176,6 +187,9 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   book_listened: { sources: BOOK_SOURCES, detail: emptyDetail },
   // Slice 267: which voice a read used, and how one pre-made audio pack download went; closed lists only (docs/analytics/dino-voice-queries.md).
   read_voice: { sources: BOOK_SOURCES, detail: detailIn(READ_VOICES), counts: true },
+  // Slice 486: the book's name and its ending line: the two steps on the Record screen, and whose voice said each in a read.
+  record_line: { sources: BOOK_SOURCES, detail: recordLineDetail },
+  spoken_line: { sources: BOOK_SOURCES, detail: spokenLineDetail },
   // Slice 376 item 5: `count` is the pack version the download asked for (double3), so a `failed:missing` says which version the store did not have; no `deviceCount`.
   audio_pack_download: { sources: [SHELF_SOURCE], detail: detailIn(AUDIO_PACK_OUTCOMES), counts: true, deviceCount: false },
   // Slice 720: a read stopped waiting for its sound pack; `count` is the whole seconds it waited (double3); no `deviceCount`.

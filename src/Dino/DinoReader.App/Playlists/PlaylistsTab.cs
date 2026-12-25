@@ -272,7 +272,11 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 		row.Add(new IconView { Kind = IconKind.Phone, Size = 22, Color = DinoTokens.Get(DinoTokens.Ink), VerticalOptions = LayoutOptions.Center }, 0);
 		row.Add(Stack(AppResources.Playlists_LockScreenTitle, AppResources.Playlists_LockScreenSub), 1);
 		var toggle = new Switch { IsToggled = Preferences.Default.Get(LockScreenCardKey, true), OnColor = Color.FromArgb(BrandPurple), VerticalOptions = LayoutOptions.Center, AutomationId = "PlaylistsLockScreenSwitch" };
-		toggle.Toggled += (_, e) => ApplyLockScreenCard(e.Value); // no-tap-count: a Switch, not a Button; the closed setting list has no lock-screen setting
+		toggle.Toggled += (_, e) =>
+		{
+			UiUsage.Setting(UiSettings.PlaylistLockScreen, UiSettings.OnOff(e.Value)); // Slice 724 part D
+			ApplyLockScreenCard(e.Value);
+		};
 		SemanticProperties.SetDescription(toggle, AppResources.Playlists_LockScreenTitle);
 		row.Add(toggle, 2);
 		return Card(row);
@@ -300,10 +304,18 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 	private void AllowReorder(Grid card, string id)
 	{
 		var drag = new DragGestureRecognizer { CanDrag = true };
-		drag.DragStarting += (_, _) => _dragging = id; // no-tap-count: a drag, not a tap
+		drag.DragStarting += (_, _) => _dragging = id;
 		card.GestureRecognizers.Add(drag);
 		var drop = new DropGestureRecognizer { AllowDrop = true };
-		drop.Drop += (_, _) => BackgroundWork.Run(FallbackArea.Ui, () => DropOnAsync(id), FallbackReason.TapFailed); // no-tap-count: a drop, not a tap
+		drop.Drop += (_, _) =>
+		{
+			if (_dragging is { } moved && moved != id)
+			{
+				UiUsage.Tap(UiControls.Reorder); // Slice 724 part D: once when a drag lands on another card
+			}
+
+			BackgroundWork.Run(FallbackArea.Ui, () => DropOnAsync(id), FallbackReason.TapFailed);
+		};
 		card.GestureRecognizers.Add(drop);
 	}
 

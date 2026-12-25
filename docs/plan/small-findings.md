@@ -128,3 +128,104 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - plugin/scripts/report-progress.mjs:841 on a board with no projects list, the raw key prefix is sent as the project (reviews/s715-check.md #3)
 - src/domain/steps.ts:638 there before this slice: a report under a step replaces other helpers' rows there (reviews/s715-high.md #1)
 - plugin/scripts/report-progress.mjs:839 `--key` still needs a git folder and the docs do not say so (reviews/s715-high.md #2)
+
+### Slice 714: Dino: store screenshot layout defects
+
+- src/Dino/DinoReader.App/TileOverlay.xaml:38 The four menu-circle resources have no default in XAML (reviews/s714-high.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1128 Comment still says "Duo's 40 pt island strip" (reviews/s714-high.md #3)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:167 A space was lost in the `ShelfSizes` doc comment (reviews/s714-high.md #4)
+- tools/emulator/test-store-captions.ps1:145 A caption that shrinks is printed but does not fail the test (reviews/s714-check.md #1)
+- tools/emulator/store-captions.ps1:8 The help text still says the Play phone band is 15% and the status bar is cut off; the comment at line 58 is out of date too (reviews/s714-check2.md #1)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/ko/store-dino-phone-2-voices.png:1 Korean captions wrap inside a word; Chinese shot 3 leaves one character alone (reviews/s714-dm-medium.md #1)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/uk/store-dino-phone-1-picture.png:1 Small one-line captions in pl, ro, uk, ru, ar, fa (reviews/s714-dm-medium.md #2)
+- dino-marketing store-listings/screenshots/dino/phone/store-dino-phone-6-ages.png:1 Menu dots cover part of two book titles on the two column phone shelf (reviews/s714-dm-medium.md #3)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/ko/store-dino-phone-1-picture.png:1 Korean captions break inside a word; Chinese shot 3 leaves one character alone (reviews/s714-dm-high.md #1)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/uk/store-dino-phone-1-picture.png:1 Captions in uk, ro, ru, pl, ar, fa are forced onto one small line; the cause is `$MaxLineHeights = 3.0` (`tools/emulator/store-captions.ps1:39`), two lines measure 3.35 x the font size in Andika and 3.25 x in Vazirmatn (reviews/s714-dm-high.md #2)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-4-language.png:1 Shot 4 says "15 languages" in all 21 languages (reviews/s714-dm-high.md #3)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 White menu circles cover the ends of printed titles on the covers (reviews/s714-dm-high.md #4)
+- dino-marketing store-listings/screenshots/dino/phone-captioned/en/store-dino-phone-6-ages.png:1 Beside "My stories" is a pill holding only a lock icon (reviews/s714-dm-high.md #5)
+
+### Slice 716: Dino: the new logo on Sonos
+
+- tools/dino/icon/make-sonos-logos.mjs:266 a rename of the app leaves the support banner's dino at the old x (reviews/s716-high.md #1)
+- .claude/test-map.json:274 `sonos-logos.test.mjs` is not picked for this change, so no CI job runs it; fix: send `tools/dino/icon/*sonos-logos*.mjs` to `tools-node` (reviews/s716-high.md #2)
+- tools/dino/icon/sonos-logos.test.mjs:12 `full-logo.svg` is pinned at 180 x 20, but `make-wordmarks.mjs` computes the width from the app name (reviews/s716-high.md #3)
+- tools/dino/icon/sonos-logos.test.mjs:52 the solid-white test reads only explicit `fill=` attributes, so a path with no fill passes (reviews/s716-high.md #4)
+- tools/dino/icon/make-sonos-logos.mjs:317 `--sheet` with no file name writes all 12 files, then throws (reviews/s716-high.md #5)
+
+### Slice 718: Dino: release order and leftovers from night 2026-12-21-2247
+
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:103 the lock wait retries every `IOException` for 30 minutes, not only a held lock
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs:87 the `built` marker holds the lock path instead of the commit, and `.lock` files pile up
+- tools/dino/DinoReader.BookBuilder/FrozenReader.cs `CopyBook` deletes and copies a book's folder outside the lock, so two builders on the same book and commit can still collide (already so before this slice)
+- tools/CLAUDE.md:49 the store-app rule does not say that `pm clear` or a reinstall wipes the `no-usage` marker, so it must be written again after either
+- .github/workflows/dinoreader.yml:81 the comment still names the group `dino-tests`
+
+### Slice 728: Do more with fewer GitHub Mac jobs (parts A and D)
+
+- tools/dino/ios-queue/queue.mjs:522 A file held open during cleanup can leave a full checkout behind and delays deleting the throwaway branch (reviews/728a-high.md #4)
+- tools/dino/ios-queue/queue.mjs:522 A `run` killed during `git worktree add` leaves a locked worktree that is retried for ever (reviews/728a-high.md #5)
+- tools/dino/ios-queue/queue.mjs:700 A dispatched batch whose run was deleted blocks the queue until `ios-queue.json` is edited by hand (reviews/728a-high.md #6)
+- tools/dino/ios-queue/queue.mjs:196 `ios-preview-language` can share a run with another store flow (reviews/728a-high.md #7)
+- tools/dino/ios-queue/queue.mjs:610 On `main`, a dispatch with no printed run address waits for every `main` run, then says the run could not be started and drops it (reviews/728a-high.md #8)
+- tools/dino/ios-queue/queue.mjs:583 A finished run whose log can never be downloaded keeps the batch and stops every later `run` (reviews/728a-check.md #1)
+- tools/dino/ios-queue/queue.mjs:655 A broken branch with more entries than one batch holds is merged again by the same `run` (reviews/728a-check.md #2)
+- tools/dino/ios-queue/queue.mjs:737 `run <id>` with an open entry returns only when the whole queue is done (reviews/728a-check.md #3)
+- tools/dino/ios-queue/queue.mjs:259 A failed code step is judged by name only, so an outside failure in the build or cold start answers every branch entry FAIL (reviews/728a-check.md #4)
+- tools/dino/ios-queue/queue.mjs:511 A flow deleted from `main` stays waiting, not GONE, when its batch also merges a branch (reviews/728a-check.md #5)
+- tools/dino/ios-queue/queue.mjs:588 A jobless view that already says attempt 4 is not waited on (reviews/728a-check2.md #1)
+- tools/dino/ios-queue/queue.mjs:583 The re-read checks only `status`, not `attempt` or the job list, so a later attempt that finished meanwhile is read as giving no answer (reviews/728a-check2.md #2)
+- .github/scripts/mac-minutes.mjs:33 A hand-typed `--to` of today or later counts unfinished days as whole ones, so an unfinished week can print as complete (reviews/728d-high.md #1)
+
+### Slice 486: Dino: families record the title and the ending line too
+
+- Small 4 (`reviews/486-high.md`): title said again when a recorded page 1 fails while paused and the user taps Play. Needs a corrupt recording plus a pause in the same instant.
+- Small 5 (`reviews/486-high.md`): dropped spaces (`inPage =StoryRecordings`, `UseDinoInk=`, the shot-195 row of `screenshot-frames.json`). Formatting only.
+- Small 6 (`reviews/486-high.md`): a book update that rewords a translated title keeps family clips that say the old name. Nothing shipping is known to reword a translated title now.
+- Small 7 (`reviews/486-high.md`): `HasFamilyLine` now restarts a voiced read when the screen text arrives, which can say the title again. Reach unconfirmed, bundled translations are normally instant.
+- Small 8 (`reviews/486-high.md`): a book fully recorded before this slice (or one whose ending was passed with Skip) gets the new step only by walking "Record again" through every line. The slice does not say how such a book adds them.
+- `reviews/486-check.md` #1: "the iOS edge swipe leaves the title or ending step"
+- `reviews/486-check-2.md` #2: "caption has no key hint, though R still triggers it"
+- `reviews/486-check-2.md` #3: "Japanese and Chinese lines may sit tighter than the board on Android and iOS" (not measured on a device)
+- `reviews/486-check-2.md` #4: "the recorded row is 352 units wide" (reach unconfirmed)
+- `reviews/486-check-3.md` #1: "the flow header says a recorded step has no Play; true only once saved"
+
+### Slice 672: Dino: main-thread stalls on the Store page and after a background return (item 2)
+
+- `StorePage.xaml.cs:487`: the handler cost now falls on the main thread at the first tap of All books, the book page, the filter sheet or Plus, with no loading state; fine only if each page stays under 500 ms, unmeasured (`StorePage.AttachPage` was not named by any stall). (reviews/s672-2-high.md)
+- `StorePage.xaml.cs:451`: `ApplyBoldTree(this)` runs before `DeferHiddenPages`; the show paths re-apply it only to PlusPage, MemberSheetView, BookPage, FilterSheetCard, FilterPanelView and AllBooksChips, so static bold words elsewhere (e.g. AllBooksPage's Back button and count label) may keep their first-pass font; not confirmed. (reviews/s672-2-high.md)
+- `DeferredChildrenTests.cs:30`: the tests cover only the pure index rule, not where a page lands next to the wait overlay or PaneLine (correct today by hand check). (reviews/s672-2-high.md)
+
+### Slice 712: Dino: count the new-books pop-up and notification taps
+
+- `NewBooksPushRouter.cs:42`: the tests cover `NewBooksTapCount` alone, so the wiring (`Receive`, `AttachUsage` in `App.xaml.cs`) has only the device check.
+- `NewBooksFlow.cs:127`: if `RecordShown` throws after a successful push, the pop-up is on screen and uncounted (as before this change).
+
+### Slice 724: Dino: count the screens and presses that send nothing today (part B)
+
+- src/Dino/DinoReader.App/RateReminder/RatePopupPage.cs:72 Android Back (and Esc at :93) count `tap rate_popup:not_now` even when the press is ignored (card closing, or held by the Store dialog) (reviews/s724b-medium.md #1)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:293 one test greps the source of `RatePopupPage.cs` instead of pressing (reviews/s724b-medium.md #2)
+- docs/plan/slices/724-dino-count-uncounted-screens-and-presses.md B1-B3 are ticked while the device check is open (reviews/s724b-medium.md #3)
+- src/Dino/DinoReader.App/GrownUpMode.cs:107 `SetPreviewOnTop` still reads `UiScreen.Current`, not `UiScreen.ForLock` (reviews/s724b-check.md #1)
+
+### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step (parts A, B, D, E)
+
+- (part A) `reviews/s733a-high.md` finding 2: `mark_ios` can log "Marked ..." when the tag lookup failed, because `|| echo` turns off `set -e` inside it.
+- (part A) `reviews/s733a-high.md` finding 3: `name-cancelled-builds-dino` still fails attempt 2 when the iPhone build was cancelled, so a release that published fine ends with a red run; the slice and `.github/CLAUDE.md` do not say so.
+- (part A) `reviews/s733a-high.md` finding 4: the already-published guard gives a bare `gh` error if the draft is missing, and prints no line saying the store and Play jobs are left out on purpose.
+- (part A) `reviews/s733a-high.md` finding 5: the workflow wiring test only matches strings; the `mark_ios` and `seed_ios_marker` shell has no test.
+- (part A) `reviews/s733a-high.md` finding 6: the reviewer did not re-check the `release-shared.yml` claim that its draft step skips a published release (`proceed=false`).
+- (part B) High review finding 6: `ios-sim-install-maestro.sh:21` the fallback `bash '$0' --from-zip` re-runs the script tail (`GITHUB_PATH` append, `maestro --version`) and the parent runs it again; the checksum line format (`grep ' [*]?maestro\.zip$' | shasum -c -`) and the 150 s limit for the 349 MB release zip plus unzip were not shown on a Mac.
+- (part B) Check pass finding 1: `.github/scripts/retry.mjs:111` the `::error::<label> failed after <n> tries` line is also printed for a `--cause none` call, so a best-effort upload that the step turns into `exit 0` or `|| true` leaves a red error annotation on a green job; should be `::warning::` when `options.cause === 'none'`.
+- (part B) Check pass finding 2: `.github/workflows/dinoreader-ios-sim.yml:62` the comment says the step caps (build 45 + boot 10 + warm-up 20 + flow 200 = 275) fit inside the job, but the boot cap is now 22 and the book fetch 41, so the sum is about 287 (332 with release_spans) and can pass the 330/360 job limit in a run where every retry is used; update the comment and the arithmetic.
+- (part B) Extra check finding 1: `docs/plan/slices/733-mac-jobs-retry-every-step.md:87` the `third review:` line renders as part of the B4 item (no bullet or blank line); kept as is on purpose.
+- (part B) Merge check finding 1: `.github/scripts/ios-sim-install-maestro.sh:27` `--from-zip` should exit after `install_from_zip` (the same fallback as high review finding 6).
+- (part B) Merge check finding 2: `.github/workflows/dinoreader-ios-sim.yml:359` `duo_upload` passes `--cause none` although a failed upload fails the run, so a GitHub upload outage there writes no outside-cause marker.
+- (part B) Merge check finding 3: `.github/scripts/retry.mjs:59` the child runs detached and the helper forwards no SIGTERM/SIGINT, so a cancelled job may leave the child group running.
+- (part D) Finding 1: `.github/scripts/mac-preflight.test.mjs:75` the test 'the real marker line goes to GITHUB_ENV on failure only' cannot fail on what it names: it runs an unknown job (exit 2), checks no file was written and greps the source for `OUTSIDE_CAUSE_LINE`; the default `writeMarker` (`mac-preflight.mjs:82`) is never run. Should run `preflight()` with a fetch that answers 503 and `GITHUB_ENV` set, then read the file.
+- (part D) Finding 2: `.github/scripts/mac-preflight.mjs:22` the 'Cloudflare (book store)' probe asks only the Worker; the book fetch also runs `wrangler r2 object get --remote` against the Cloudflare API, which is never probed, so an outage there passes the preflight and then costs a Mac.
+- (part D) Finding 3: `.github/scripts/mac-preflight.mjs:19` the Java probe is the fixed `aka.ms` redirect for microsoft-jdk-21 macOS aarch64, not the URL `setup-java` resolves from its manifest (same vendor, not the same URL). From the review sandbox the proxy blocked aka.ms, Maestro, Homebrew, the Worker and the .NET hosts, so it could not check them.
+- (part E) `reviews/s733e-high.md` finding 1: `.github/scripts/pr-gate.mjs:158` `standMinutesFor` lets any failed Actions job with the marker stand 45 minutes, even in workflows `rerun-no-runner` never reruns, or after the one rerun failed again, so the gate waits for a rerun that will not come.
+- (part E) `reviews/s733e-high.md` finding 2: `.github/scripts/pr-gate.mjs:127` `readFailedJobs` makes one jobs API call per failed run on every poll while the gate is failing with nothing running (up to 45 minutes); it could cache by run id.
+- (part E) `reviews/s733e-high.md` finding 3: `.github/scripts/rerun-no-runner.mjs:100` `readEarlierJobs` has no test with a partial-rerun job list (only the rerun jobs, or carried-over jobs); the real rerun is on the not-yet-verified list.
+- (part E) `reviews/s733e-high.md` finding 4: `.github/scripts/pr-gate.test.mjs:1` the tests cover the pure functions only; nothing runs `main()`, so the wiring of `standMinutesFor` into `failureHasStood` (45 against 10) is untested.

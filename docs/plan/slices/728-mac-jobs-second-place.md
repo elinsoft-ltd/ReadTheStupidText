@@ -1,7 +1,7 @@
 # Slice 728 — Do more with fewer GitHub Mac jobs
 **Product:** Dino
 
-*In progress: part C built 2026-12-24 (PR #2484), not merged; part D is merged (PR #2487). Parts A and B planned.*
+*In progress: parts A (PR #2488, 7e14e902f), C (PR #2484, 0bd03a4e9) and D (PR #2487, 33eacd38f) built and merged 2026-12-24; their after numbers are still to be read. Part B planned.*
 
 **Settled (owner, 2026-12-24, about buying a Mac mini or renting Macs):** "I am not rich enough to do that! we should do with github's free ones." No paid Mac service and no Mac purchase (a second service such as Codemagic, Namespace, paid Xcode Cloud or larger runners was considered and refused).
 
@@ -31,10 +31,49 @@ Each part reports a measured before and after. No saving is promised before it i
 **Touches, part A:** `tools/dino/ios-queue/queue.mjs` (new) (over 20 lines), `tools/dino/ios-queue/queue.test.mjs` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
 **Waits for:** none
 
-1. [ ] **A1.** The probe: dispatch one run with 3 ready flows on `main`, record its minutes per step here beside a one-flow run.
-- [ ] **A2.** `queue.mjs add <flow> [--branch <b>]`, `run` and `status`. The queue is one file on the PC beside the worktrees (not in git, so no slice edits a shared file). `run` groups entries that can share a build and simulator (same build type and device; at most 12), dispatches, reads the `FLOW PASS|FAIL` lines and writes each entry's answer. It runs when a session needs an answer and at the end of a wave or night, taking everything waiting.
-- [ ] **A3.** How code that is not merged gets in: `run` makes a throwaway branch from `origin/main`, merges the queued branches into it, dispatches on it and deletes it. It is never a pull request and never merged anywhere. A branch that conflicts is left out and named. A failure lists the branches in the batch; the fixed one goes into the next batch. Merged code needs no branch.
-- [ ] **A4.** The rule in `.github/CLAUDE.md`: a slice adds its iPhone check to the queue and does not dispatch `dinoreader-ios-sim` alone (Duo store shots and Release stall runs excepted: their own builds). Record flows per run before (1.26) and after over a week.
+1. [x] **A1.** The probe: dispatch one run with 3 ready flows on `main`, record its minutes per step here beside a one-flow run.
+- [x] **A2.** `queue.mjs add <flow> [--branch <b>]`, `run` and `status`. The queue is one file on the PC beside the worktrees (not in git, so no slice edits a shared file). `run` groups entries that can share a build and simulator (same build type and device; at most 12), dispatches, reads the `FLOW PASS|FAIL` lines and writes each entry's answer. It runs when a session needs an answer and at the end of a wave or night, taking everything waiting.
+- [x] **A3.** How code that is not merged gets in: `run` makes a throwaway branch from `origin/main`, merges the queued branches into it, dispatches on it and deletes it. It is never a pull request and never merged anywhere. A branch that conflicts is left out and named. A failure lists the branches in the batch; the fixed one goes into the next batch. Merged code needs no branch.
+- [x] **A4.** The rule in `.github/CLAUDE.md`: a slice adds its iPhone check to the queue and does not dispatch `dinoreader-ios-sim` alone (Duo store shots and Release stall runs excepted: their own builds). Record flows per run before (1.26) and after over a week.
+
+*Built (part A, 2026-12-24):* `tools/dino/ios-queue/queue.mjs` (`add <flow>`, `run [ids]`, `status`; one queue file, `D:/ReadTheStupidText-worktrees/ios-queue.json`; throwaway branches `ios-queue/batch-*`), `queue.test.mjs` (41 tests, none before) and the A4 rule in `.github/CLAUDE.md`. All `store-shot-*` flows are refused, not only the Duo ones; `add --device <pattern>` exists; `status` prints flows per run over 7 days.
+
+*A1 probe (2026-12-24, times UTC):* run 51663278325 attempt 2, 3 flows dispatched by the queue itself on `main` plus a one-line probe branch (Java from Microsoft instead of temurin; never merged, deleted).
+
+- Job 20:56:10 to 21:32:36 (36.4 min).
+- Setup to the first flow 12.9 min: simulator boot 308 s, app build 110 s, Install Maestro 74 s, Maestro warm-up 70 s, cold start 63 s, StoreKit 36 s, workload 31 s, other steps 83 s.
+- Flows 20.9 min, all three `FLOW PASS`: `onboarding-skip` 236 s, `read-back-reread-background` 473 s, `status-bar-icons` 437 s.
+- Beside the one-flow run 51479202348: job 24.0 min, setup 15.0 min (boot 215 s, warm-up 337 s, build 99 s), flow step 7.6 min.
+- So 12.1 job minutes per flow in the batch against 24.0 alone; one run each, not the same flows.
+- The job of 51663278325 ended red although every flow passed: one crash report, SIGKILL with `XPC_EXIT_REASON_SIGTERM_TIMEOUT` at 21:23:02 (likely the app being stopped between flows, not a code crash; not reproduced). The queue shows it on every PASS of the run as a problem.
+- Seen on the way: `main`'s workflow could not set up Java (temurin's Adoptium API answered 403, runs 51656106095 and 51656438014 at about 19:50; still 403 at 20:25). The fix came with PR #2460 (Slice 444), which was not on `main` for the probe; it is merged now, and `origin/main`'s `dinoreader-ios-sim.yml` sets up Java with `distribution: microsoft`.
+
+*Changed while building:*
+
+- A run that fails at the build or the cold start answers the batch's branch entries FAIL (they are added again after the fix); an earlier setup failure leaves them waiting.
+- `.claude/test-map.json` is unchanged, though part A's *Touches* lists it: it needed no line.
+- The first real run found a bug, now fixed: GitHub listed no job for a finished no-Mac attempt while creating the next one, and the queue gave up and deleted the throwaway branch. It now waits.
+
+*From review:* no findings skipped. Three important findings, all fixed (`reviews/728a-high.md`):
+
+- #1: `run` exited 0 with "nothing is waiting" when another session's run had already answered the caller's entry, even with FAIL.
+- #2: one queued branch that did not build or crashed on cold start blocked every session's checks.
+- #3: a finished run's answers were thrown away when the log download failed three times.
+
+The two check passes found no important finding. The small findings of all three are listed below; for #1 of each check pass the review fork said important and the reviewer rated it small.
+review read: reviews/728a-high.md findings 8/8 "one queued branch that does not build (or crashes on cold start) blocks every session's checks"
+review read: reviews/728a-check.md findings 5/5 "a broken branch with more entries than one batch holds is merged again"
+review read: reviews/728a-check2.md findings 2/2 "A jobless view that already says attempt 4 is not waited on"
+
+#### Not yet verified
+
+- [session] Flows per run after one week of the queue (before: 1.26; `node tools/dino/ios-queue/queue.mjs status`).
+- [session] A real batch of several unmerged branches, and the queue reading its own answer to the end from GitHub (the probe's run was judged from the downloaded log because the queue process had already stopped on the bug above).
+- [session] A4's "at the end of a wave or night" run is a rule in `.github/CLAUDE.md` only; no driver calls it.
+
+#### Small review findings (not fixed)
+
+- 12 lines, moved to docs/plan/small-findings.md
 
 **B. Shorter setup**
 **Touches, part B:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines)
@@ -65,7 +104,7 @@ Each part reports a measured before and after. No saving is promised before it i
 
 *Watch:* the after number needs about a week of merged PRs. Count only runs whose job really ran (a skipped draft run uses no Mac) per merged PR and compare with 4.2.
 
-*Index pass, still to do for part C:* in `.github/CLAUDE.md`, the `all-checks` rule: "`dinoreader-ios` skips drafts and runs when the PR is marked ready; let the draft's `pr-gate` finish before `gh pr ready`" and "`all-checks` ignores a cancelled run that a newer real run replaced". Add the *Watch* line above to `plan.md`.
+*Index pass, done 2026-12-24 (part C):* in `.github/CLAUDE.md`, the `all-checks` rule: "`dinoreader-ios` skips drafts and runs when the PR is marked ready; let the draft's `pr-gate` finish before `gh pr ready`" and "`all-checks` ignores a cancelled run that a newer real run replaced". Add the *Watch* line above to `plan.md`.
 
 *Review:* `reviews/s728c-high.md` (1 important, 3 small: 1, 2 and 4 fixed, 3 skipped), `reviews/s728c-medium.md` (clean), `reviews/s728c-check.md` (clean, after the merge of `main`).
 
@@ -80,7 +119,7 @@ Each part reports a measured before and after. No saving is promised before it i
 
 *Changed while building:* `.claude/test-map.json` is unchanged, though part D's *Touches* lists it: its `.github/**` line already picks both new files.
 
-*Index pass, still to do for D1:* add the *Watch* line in `plan.md`, with the baseline of 6,605 minutes 9 to 22 December and the command `node .github/scripts/mac-minutes.mjs --from <d> --to <d>`.
+*Index pass, done 2026-12-24 (D1):* add the *Watch* line in `plan.md`, with the baseline of 6,605 minutes 9 to 22 December and the command `node .github/scripts/mac-minutes.mjs --from <d> --to <d>`.
 
 *Baseline (part D's before number):* the real run for 9 to 22 December printed 6605 minutes, 7.9 hours a day. Weeks: from 7 December 2322 (5 of 7 days), from 14 December 3239, from 21 December 1044 (2 of 7 days).
 
@@ -99,4 +138,4 @@ review read: reviews/s728c-check.md findings 0/0 "`.github/workflows/dinoreader-
 
 #### Small review findings (not fixed)
 
-- .github/scripts/mac-minutes.mjs:33 A hand-typed `--to` of today or later counts unfinished days as whole ones, so an unfinished week can print as complete (reviews/728d-high.md #1)
+- 1 line (part D), moved to docs/plan/small-findings.md

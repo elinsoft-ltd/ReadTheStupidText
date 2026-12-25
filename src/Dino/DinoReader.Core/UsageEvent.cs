@@ -18,7 +18,6 @@ public static class UsageEventName
     public const string StoreDownload = "store_download";
     public const string OwnBookAdded = "own_book_added";
     public const string RecordingMade = "recording_made";
-    public const string VoiceChanged = "voice_changed";
     public const string ReadingLanguageChanged = "reading_language_changed";
     public const string AppOpened = "app_opened";
     public const string WaitShown = "wait_shown";
@@ -29,10 +28,15 @@ public static class UsageEventName
 
     /// <summary>Slice 692: a grown-up's answer to the new-book news page, detail <see cref="UsageDetail.NotifyAsk"/>.</summary>
     public const string NotifyAsk = "notify_ask";
+
+    /// <summary>Slice 712: the new-books pop-up was put on screen; <c>count</c> is how many books it held, detail <see cref="UsageDetail.NewBooksFromStart"/> or <see cref="UsageDetail.NewBooksFromNotification"/>.</summary>
+    public const string NewBooksShown = "new_books_shown";
+
+    /// <summary>Slice 712: a new-books notification was tapped (no detail).</summary>
+    public const string NewBooksNotificationOpened = "new_books_notification_opened";
     public const string StoryLanguagesSet = "story_languages_set";
     public const string StoryLanguageAdded = "story_language_added";
     public const string StoryLanguageSwitched = "story_language_switched";
-    public const string VoicePackDownload = "voice_pack_download";
 
     // Slice 250: the playback events. Each names its book; read_stopped's detail is a ReadStopReason name (ReadPlaybackNames).
     public const string ReadStarted = "read_started";
@@ -47,6 +51,10 @@ public static class UsageEventName
     // Slice 267: which voice a read used (detail: AudioPackUsage.ReadVoice), and how one pre-made audio pack download went (detail: started / done / failed:<kind>; Count: the pack version it asked for, Slice 376 item 5).
     public const string ReadVoice = "read_voice";
     public const string AudioPackDownload = "audio_pack_download";
+
+    // Slice 486: the two steps around a book on the Record screen, its name and its ending line (detail: UsageDetail.RecordLine, "<line>:<action>"), and whose voice said each while the book was read (detail: UsageDetail.SpokenLine, "<line>:<voice>").
+    public const string RecordLine = "record_line";
+    public const string SpokenLine = "spoken_line";
 
     // Slice 720: a read that waited for its sound pack stopped waiting (detail: AudioPackUsage.WaitEnd; Count: whole seconds waited; blob3: the reading language).
     public const string PackWait = "pack_wait";
@@ -170,7 +178,7 @@ public static class DemoReadCounting
     private static readonly HashSet<string> BookCounts =
     [
         UsageEventName.BookOpened, UsageEventName.BookFinished, UsageEventName.BookLeft,
-        UsageEventName.ReadStarted, UsageEventName.ReadPaused, UsageEventName.ReadResumed, UsageEventName.ReadStopped, UsageEventName.ReadVoice, UsageEventName.BookListened,
+        UsageEventName.ReadStarted, UsageEventName.ReadPaused, UsageEventName.ReadResumed, UsageEventName.ReadStopped, UsageEventName.ReadVoice, UsageEventName.SpokenLine, UsageEventName.BookListened,
         UsageEventName.BookFirstFinish, UsageEventName.BookReplayed, UsageEventName.BookStartedMonth, // Slice 643: a demo read writes no play note either
     ];
 
@@ -229,10 +237,6 @@ public static class UsageDetail
     public const string LanguagesFromIntro = "intro";
     public const string LanguagesFromSettings = "settings";
 
-    public const string PackDone = "done";
-    public const string PackFailed = "failed";
-    public const string PackCancelled = "cancelled";
-
     /// <summary>Separates a wait count's stage from its duration bucket in <c>detail</c> (Slice 148): <c>stalled:2-5</c>.</summary>
     public const char WaitSeparator = ':';
 
@@ -267,8 +271,50 @@ public static class UsageDetail
     /// <summary>The detail of a <c>notify_ask</c> count (Slice 692): <c>&lt;where&gt;:&lt;answer&gt;</c>, like <c>unlock:yes_blocked</c>.</summary>
     public static string NotifyAsk(bool onboarding, string answer) => string.Concat(onboarding ? NotifyWhereOnboarding : NotifyWhereUnlock, WaitSeparator, answer);
 
+    /// <summary>Slice 712: where a <c>new_books_shown</c> pop-up came from (its detail): the cold start, or a tapped notification.</summary>
+    public const string NewBooksFromStart = "start";
+    public const string NewBooksFromNotification = "notification";
+
     /// <summary>The answer a Yes counts as, from what the switch shows afterwards.</summary>
     public static string NotifyYesAnswer(PushSwitchState state) => state == PushSwitchState.BlockedByPhone ? NotifyYesBlocked : NotifyYesAllowed;
+
+    /// <summary>Slice 486: the lines around a book, in a <c>record_line</c> or <c>spoken_line</c> detail (first half). The playlist's "Now, the story of ..." is only ever spoken.</summary>
+    public const string LineTitle = "title";
+    public const string LineEnding = "ending";
+    public const string LineNowStory = "now_story";
+
+    /// <summary>Slice 486: what happened on the title or ending step of the Record screen (second half): it was shown, a button was tapped, or the family's take was kept (<see cref="LineRecorded"/>). A step ends recorded, or with skip, or it is left with done or back.</summary>
+    public const string LineShown = "shown";
+    public const string LineRecord = "record";
+    public const string LineStop = "stop";
+    public const string LineRecordAgain = "record_again";
+    public const string LinePlay = "play";
+    public const string LinePlayOld = "play_old";
+    public const string LineKeepOld = "keep_old";
+    public const string LineNext = "next";
+    public const string LineSkip = "skip";
+    public const string LineDone = "done";
+    public const string LineBack = "back";
+    public const string LineUseDino = "use_dino";
+    public const string LineUndo = "undo";
+    public const string LineRecorded = "recorded";
+
+    /// <summary>Slice 486: whose voice said a line of a read.</summary>
+    public const string VoiceFamily = "family";
+    public const string VoiceNarrator = "narrator";
+
+    /// <summary>The detail of a <c>record_line</c> count (Slice 486): <c>&lt;line&gt;:&lt;action&gt;</c>, like <c>title:skip</c>.</summary>
+    public static string RecordLine(SpokenLine line, string action) => string.Concat(LineName(line), WaitSeparator, action);
+
+    /// <summary>The detail of a <c>spoken_line</c> count (Slice 486): <c>&lt;line&gt;:&lt;voice&gt;</c>, like <c>ending:family</c>.</summary>
+    public static string SpokenLine(SpokenLine line, bool family) => string.Concat(LineName(line), WaitSeparator, family ? VoiceFamily : VoiceNarrator);
+
+    private static string LineName(SpokenLine line) => line switch
+    {
+        Core.SpokenLine.Ending => LineEnding,
+        Core.SpokenLine.NowStory => LineNowStory,
+        _ => LineTitle,
+    };
 
     /// <summary>The detail of a story-languages count (Slice 173): how many story languages there are now (1 to 3) and where the parent set them (<see cref="LanguagesFromIntro"/> or <see cref="LanguagesFromSettings"/>), like <c>2:settings</c>.</summary>
     public static string StoryLanguages(int count, string where) => string.Concat(count.ToString(CultureInfo.InvariantCulture), WaitSeparator, where);

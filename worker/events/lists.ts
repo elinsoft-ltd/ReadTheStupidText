@@ -35,7 +35,6 @@ export const OWN_BOOK_KINDS = ["photo", "pdf", "scan", "typed", "docx", "txt", "
 export const PAGE_BUCKETS = ["1", "2-5", "6-10", "11+"] as const;
 // The app's supported reading languages (UiLanguage.Supported in DinoReader.Core); UsageEventTests fails when this list and the app's drift apart.
 export const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de", "it", "pl", "uk", "ro", "tr", "ko", "hi"] as const;
-export const VOICE_CHANGES = ["character_voice", "flavour", "narrator"] as const;
 /** The waits the phone apps' overlay can show (WaitStage in the app, Slice 148); both products count them, and a test keeps this list and the app's `UsageWaitStage` the same. */
 export const WAIT_STAGES = ["preparing_voice", "stalled", "downloading_model", "translating", "reading_pictures", "saving", "getting_file", "getting_quick_file"] as const;
 export const WAIT_DETAIL_SEPARATOR = ":";
@@ -49,10 +48,16 @@ export const INTRO_ENDS = ["finished", "skipped_all"] as const;
 // Slice 692: `notify_ask`, "<where>:<answer>": where the new-book news page was answered and what the grown-up chose (the app's UsageDetail Notify* constants; a test keeps the lists the same).
 export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
 export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
+// Slice 712: `new_books_shown` detail, where the pop-up came from (the app's UsageDetail NewBooksFrom* constants; a test keeps the lists the same).
+export const NEW_BOOKS_SOURCES = ["start", "notification"] as const;
+// Slice 486: `record_line`, "<line>:<action>": the book's name and ending steps of the Record screen; and `spoken_line`, "<line>:<voice>": whose voice said each in a read (the app's UsageDetail Line* and Voice* constants; a test keeps the lists the same).
+export const RECORD_LINES = ["title", "ending"] as const;
+export const RECORD_LINE_ACTIONS = ["shown", "record", "stop", "record_again", "play", "play_old", "keep_old", "next", "skip", "done", "back", "use_dino", "undo", "recorded"] as const;
+export const SPOKEN_LINES = ["title", "ending", "now_story"] as const;
+export const SPOKEN_LINE_VOICES = ["family", "narrator"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
 export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
 export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;
-export const PACK_OUTCOMES = ["done", "failed", "cancelled"] as const;
 export const READ_VOICES = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"] as const;
 // Slice 273: the `fallback` count, one per (area, reason) a feature fell back for. Both apps send the same two closed lists (the app's FallbackArea and FallbackReason; a test keeps them the same). Later parts append inside their own block.
 export const FALLBACK_AREAS = [
@@ -151,13 +156,20 @@ export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "languag
 export const SCREENS = [
   "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "corner_playlists", "gate", "story_languages", "language", "reading_speed", "animal_sounds", "music",
   "record_intro", "record", "backup", "usage_counts", "about", "report_problem", "update", "close_question", "drop_language",
+  "rate_popup",
+  "sonos_link", // Slice 724 part D
 ] as const;
 export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
   "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "tab_playlists", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",
+  "rate", "not_now", "never",
+  "connect", // Slice 724 part D
 ] as const;
-export const SETTINGS = ["usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language"] as const;
+export const SETTINGS = [
+  "usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language",
+  "new_books_notification", "music_choice", "music_mode", "music_track", "music_repeat_track", "music_playlist", "music_own", "playlist_lock_screen", // Slice 724 part D
+] as const;
 export const SETTING_SWITCH = ["on", "off"] as const;
 export const SPEED_BUCKETS = ["slow", "normal", "fast"] as const;
 export const READING_MODES = ["text", "picture", "picture_text"] as const;
@@ -168,6 +180,15 @@ export const SETTING_VALUES: Readonly<Record<string, readonly string[]>> = {
   reading_speed: SPEED_BUCKETS,
   reading_mode: READING_MODES,
   app_language: READING_LANGUAGES,
+  // Slice 724 part D
+  new_books_notification: SETTING_SWITCH,
+  music_choice: ["dino_and_mine", "only_mine"],
+  music_mode: ["play_next", "repeat_same"],
+  music_track: SETTING_SWITCH,
+  music_repeat_track: ["picked"],
+  music_playlist: ["reset"],
+  music_own: ["added", "removed"],
+  playlist_lock_screen: SETTING_SWITCH,
 };
 export const NO_SCREEN = "none";
 

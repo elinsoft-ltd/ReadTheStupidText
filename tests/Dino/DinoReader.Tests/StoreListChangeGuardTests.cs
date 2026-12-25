@@ -63,15 +63,15 @@ public sealed class StoreListChangeGuardTests
 
     // Review s648d 3: every overlay that opens or closes re-syncs which pages are out of the accessibility tree, and the sync excludes the home with its children.
     [Theory]
-    [InlineData("StorePage.AllBooks.cs", "AllBooksPage.IsVisible = true;")]
+    [InlineData("StorePage.AllBooks.cs", "ShowPage(AllBooksPage);")]
     [InlineData("StorePage.AllBooks.cs", "AllBooksPage.IsVisible = false;")]
-    [InlineData("StorePage.BookPage.cs", "BookPage.IsVisible = true;")]
+    [InlineData("StorePage.BookPage.cs", "ShowPage(BookPage);")]
     [InlineData("StorePage.BookPage.cs", "BookPage.IsVisible = false;")]
-    [InlineData("StorePage.DinoPlus.cs", "PlusPage.IsVisible = true;")]
+    [InlineData("StorePage.DinoPlus.cs", "ShowPage(PlusPage);")]
     [InlineData("StorePage.DinoPlus.cs", "PlusPage.IsVisible = false;")]
-    [InlineData("StorePage.DinoPlus.cs", "MemberSheetView.IsVisible = true;")]
+    [InlineData("StorePage.DinoPlus.cs", "ShowPage(MemberSheetView);")]
     [InlineData("StorePage.DinoPlus.cs", "MemberSheetView.IsVisible = false;")]
-    [InlineData("StorePage.Filter.cs", "FilterSheetView.IsVisible = true;")]
+    [InlineData("StorePage.Filter.cs", "ShowPage(FilterSheetView);")]
     [InlineData("StorePage.Filter.cs", "FilterSheetView.IsVisible = false;")]
     public void An_overlay_opening_or_closing_syncs_the_pages_it_covers(string file, string line)
     {
@@ -81,6 +81,23 @@ public sealed class StoreListChangeGuardTests
         string sync = Between(Source("StorePage.xaml.cs"), "private void SyncCoveredPages()", "private void PlacePurchaseFooter(");
         Assert.Contains("SetExcludedWithChildren(ListPanel,", sync); // out of the tree, not hidden: the home keeps its scroll position
         Assert.DoesNotContain("ListPanel.IsVisible", sync);
+    }
+
+    // Slice 672: a page opens only through ShowPage (it puts a deferred page into the tree first); a direct IsVisible = true would show a page that was never attached.
+    [Theory]
+    [InlineData("AllBooksPage")]
+    [InlineData("BookPage")]
+    [InlineData("PlusPage")]
+    [InlineData("MemberSheetView")]
+    [InlineData("FilterSheetView")]
+    public void An_overlay_page_is_never_shown_by_setting_IsVisible_directly(string page)
+    {
+        string dir = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store");
+
+        foreach (string file in Directory.GetFiles(dir, "StorePage*.cs"))
+        {
+            Assert.DoesNotContain(page + ".IsVisible = true;", File.ReadAllText(file));
+        }
     }
 
     // Review s648d 5 and 9: a pill and a theme tile grow with their words; a fixed height cut a long translation.

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { verdict, Verdict } from './pr-gate.mjs';
+import { verdict, Verdict, hasOutsideCause, failedActionsRuns, failStandsMinutes } from './pr-gate.mjs';
 
 const OWN = 'all-checks';
 const run = (name, status, conclusion = null) => ({ name, status, conclusion });
@@ -146,11 +146,39 @@ test('pr-gate and dinoreader-ios run again on ready_for_review, and the iOS job 
   const types = /^ {2}pull_request:\r?\n {4}branches: \[main\]\r?\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\r?$/m;
   assert.match(workflow('pr-gate.yml'), types);
   assert.match(workflow('dinoreader-ios.yml'), types);
+  // Slice 733 D1 + 734 B3: `preflight` waits for `changed`, and `build` asks for a Mac only after a passed `preflight`.
   assert.match(workflow('dinoreader-ios.yml'),
-    /^ {2}build:\r?\n(?: {4}#.*\r?\n)* {4}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\r?$/m);
+    /^ {2}preflight:\r?\n {4}needs: changed\r?\n(?: {4}#.*\r?\n)* {4}if: \$\{\{ !cancelled\(\) && needs\.changed\.outputs\.build != 'false' && \(github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\) \}\}\r?$/m);
+  assert.match(workflow('dinoreader-ios.yml'),
+    /^ {2}build:\r?\n {4}needs: \[changed, preflight\]\r?\n(?: {4}#.*\r?\n)* {4}if: \$\{\{ !cancelled\(\) && needs\.preflight\.result == 'success' && needs\.changed\.outputs\.build != 'false' && \(github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\) \}\}\r?$/m);
 });
 
 test('fails on a failed or errored commit status', () => {
   assert.equal(verdict([], [{ context: 'cf', state: 'failure' }], OWN).verdict, Verdict.Fail);
   assert.equal(verdict([], [{ context: 'cf', state: 'error' }], OWN).verdict, Verdict.Fail);
+});
+
+// Slice 733 part E: a failure with an outside-cause marker stands 45 minutes, not 10.
+const actionsRun = (id, suite, conclusion = 'failure') => ({ id, name: `job ${id}`, status: 'completed', conclusion, app: { slug: 'github-actions' }, check_suite: { id: suite } });
+const markedFailure = { conclusion: 'failure', steps: [{ name: 'Build', conclusion: 'failure' }, { name: 'Outside cause', conclusion: 'success' }] };
+
+test('the marker counts only when its step ran in a failed job', () => {
+  assert.equal(hasOutsideCause(markedFailure), true);
+  assert.equal(hasOutsideCause({ ...markedFailure, steps: [{ name: 'Outside cause', conclusion: 'skipped' }] }), false);
+  assert.equal(hasOutsideCause({ ...markedFailure, conclusion: 'success' }), false);
+  assert.equal(hasOutsideCause({ conclusion: 'failure' }), false);
+});
+
+test('a failed job with the marker makes the failure stand 45 minutes; no marker, 10', () => {
+  assert.equal(failStandsMinutes([markedFailure]), 45);
+  assert.equal(failStandsMinutes([{ conclusion: 'failure', steps: [] }, markedFailure]), 45);
+  assert.equal(failStandsMinutes([{ conclusion: 'failure', steps: [] }]), 10);
+  assert.equal(failStandsMinutes([]), 10);
+});
+
+test('only failed Actions check runs of a run that may be rerun are read: not a release, not green, not another app', () => {
+  const runs = [actionsRun(1, 10), actionsRun(2, 20), actionsRun(3, 10, 'success'), { ...actionsRun(4, 10), app: { slug: 'cloudflare' } }];
+  const workflowRuns = [{ id: 1, name: 'dinoreader-ios', check_suite_id: 10, status: 'completed', conclusion: 'failure' },
+    { id: 2, name: 'release-dino', check_suite_id: 20, status: 'completed', conclusion: 'failure' }];
+  assert.deepEqual(failedActionsRuns(runs, workflowRuns, 'all-checks').map((run) => run.id), [1]);
 });
