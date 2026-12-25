@@ -1,7 +1,7 @@
 ### Slice 734 — GitHub checks run only when the change can affect what they check
 **Product:** Shared
 
-*In progress (planned 2026-12-24, owner ask): part B merged as PR #2507 (70cac686f, 2026-12-25), with its small review findings recorded in PR #2515; part A merged as PR #2519 (462e48073); part C built 2026-12-25, not merged, its live runs not yet verified. No outside waits.*
+*In progress (planned 2026-12-24, owner ask): part B merged as PR #2507 (70cac686f, 2026-12-25), with its small review findings recorded in PR #2515; part A merged as PR #2519 (462e48073); part C merged as PR #2522 (2026-12-25), some of its live runs not yet verified. No outside waits.*
 
 **The rule (owner, 2026-12-24):** "it should be relevant to the fact that their change can affect 1 or another and the concequences of that break. for example the script has nothing to do with the platforms we run on, so it shouldn have been there."
 
@@ -151,6 +151,11 @@ Found by part C's first CI run (2026-12-25): `tools/test-test-targets.ps1` fails
 
 **Verification.** The script tests; the runs of B4 and the same three pushes for part C, with run ids here; the first release after part A builds only the apps that changed. A *Watch* line in `plan.md` after the last merge: count again after two weeks with the two rows of the table above.
 
+**Part C, live on PR #2522 (2026-12-25, GitHub run ids):**
+- Head 656da75d5 (the code): every check ran; only the two `selftests` legs failed (the stale expectation above).
+- Notes-only push d95d253a2: the jobs that had passed were skipped (`debug-hooks` 51743665009, `test-downloads` 51743665025, `shared`, `shared-windows` and `dino-content` 51743665106, `release-scripts` `test` and `actionlint` 51743665109, `dinoreader` 51743665132; `tool-tests`, `audio-alignment`, `content-from-bucket`, `flow-lint` 51743665093); the failed `selftests` ran again (51743665093); `public-name` ran, because the changed Markdown file is on its list (51743665096).
+- Push ce943003d (listed files changed, `test-map.json` among them): the jobs ran and all passed (51744804013, 51744804019, 51744804024, 51744804065, 51744804107).
+
 #### Small review findings (not fixed)
 
 - 5 lines, moved to docs/plan/small-findings.md.
@@ -160,8 +165,7 @@ Found by part C's first CI run (2026-12-25): `tools/test-test-targets.ps1` fails
 
 #### Not yet verified
 
-- [session] Part C: the three pushes of B4 for every check changed here (notes-only, a change that belongs to one job, a shared code edit), with run ids; no live run was made from the cloud session.
-- [session] Part C: a failed run, then a notes-only push, must run the job (unit test only).
+- [session] Part C: a push that changes one job's own file and runs only that job, and a shared code edit, are not shown live.
 - [session] Part C: the first real pull request after the merge shows `site-checks` skipped on a push that touches no Worker, site or Alexa file.
 - [session] Part A: the first release after the merge builds only the apps with a change since their last release.
 - [session] Part A: no live push of only release files yet; "nothing due, no draft" is shown by unit tests and by past run 51623264214.
@@ -170,6 +174,12 @@ Found by part C's first CI run (2026-12-25): `tools/test-test-targets.ps1` fails
 Read on 2026-12-25 with the built code: the range from `dino-v1.149.15` to the branch head (108 files) still makes Android, iPhone, Windows and the Store due, and a change of only release files makes no app due.
 
 ## Review
+
+Part C.
+
+- `D:/ReadTheStupidText-worktrees/reviews/s734c-high.md` (level high): 0 important, 2 small not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s734c-check.md` (level medium, the fix of the red `selftests` job): 0 important; its 2 small notes confirm the change and report no defect.
+- `D:/ReadTheStupidText-worktrees/reviews/s734c-check2.md` (level medium, the same fix, on the PC): 0 important, 1 small not fixed (older than the fix): a change to only `.claude/test-map.json` or `test-map.mjs` can still break `tools/test-test-targets.ps1` without starting it.
 
 Part B.
 
