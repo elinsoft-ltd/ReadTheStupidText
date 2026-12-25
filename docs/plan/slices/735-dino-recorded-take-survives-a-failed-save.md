@@ -1,7 +1,7 @@
 ### Slice 735 — Dino: a recording survives a failed save
 **Product:** Dino
 
-*Planned (new 2026-12-25, found while building Slice 486; older than it). Priority: normal (a bug that loses the family's recording). No outside waits.*
+*In progress (claimed).*
 
 **Untried:** none
 
