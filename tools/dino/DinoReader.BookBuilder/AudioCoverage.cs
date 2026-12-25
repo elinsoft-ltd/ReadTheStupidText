@@ -99,7 +99,8 @@ internal static partial class AudioCoverage
 
         if (say is null)
         {
-            return entry.Say is null ? null : "the manifest entry carries a say the cast no longer has (stale clip)";
+            // An empty recorded say means "no say", so it is not a say the cast has lost.
+            return string.IsNullOrWhiteSpace(entry.Say) ? null : "the manifest entry carries a say the cast no longer has (stale clip)";
         }
 
         return entry.Say != say ? "the cast's spoken say is not recorded in the manifest entry" : null;
