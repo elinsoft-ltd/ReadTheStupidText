@@ -73,6 +73,7 @@ const isText = (v) => typeof v === 'string' && v.trim() !== '';
 function groupProblems(name, group) {
   const kinds = ['command', 'picker'].filter((k) => k in (group ?? {}));
   if (kinds.length !== 1 || !isText(group[kinds[0]])) return [`group ${name}: needs exactly one non-empty "command" or "picker" (the two allowed keys; "manual", "why" and the like do not count)`];
+  if ('reads' in group && !isText(group.reads)) return [`group ${name}: "reads" needs a command that prints the files its tests read, one per line`];
   if ('github' in group && !(isText(group.github?.workflow) && isText(group.github?.job))) return [`group ${name}: "github" needs a non-empty "workflow" (the workflow file's path) and "job" (the job name as GitHub shows it)`];
   return [];
 }
@@ -90,11 +91,18 @@ function lineProblems(line, i, list) {
   return out;
 }
 
+// Slice 590: `checks`, the quick commands `run` starts before any test.
+function checksProblems(list) {
+  if (!('checks' in list)) return [];
+  if (!Array.isArray(list.checks)) return ['"checks" is not an array of { "name", "command" }'];
+  return list.checks.flatMap((c, i) => (isText(c?.name) && isText(c?.command) ? [] : [`check ${i + 1}: needs a non-empty "name" and "command"`]));
+}
+
 // Structural problems of the list itself (the check command adds the coverage ones).
 export function listProblems(list) {
   if (!list || typeof list !== 'object' || !Array.isArray(list.rules)) return ['the list has no "rules" array'];
   const groups = Object.entries(list.groups ?? {}).flatMap(([n, g]) => groupProblems(n, g));
-  return [...groups, ...list.rules.flatMap((line, i) => lineProblems(line, i, list))];
+  return [...checksProblems(list), ...groups, ...list.rules.flatMap((line, i) => lineProblems(line, i, list))];
 }
 
 // ---- files that need no test in any repo (Slice 564b) ----
@@ -344,7 +352,7 @@ export function readFileList(source) {
 }
 
 export function parseArgs(argv) {
-  const opts = { base: DEFAULT_BASE, files: null, list: null, json: false, root: null, head: null, record: null, tests: false, os: null, group: null };
+  const opts = { base: DEFAULT_BASE, files: null, list: null, json: false, root: null, head: null, record: null, tests: false, os: null, group: null, force: false };
   const value = (i, name) => {
     if (i + 1 >= argv.length) throw new Error(`${name} needs a value`);
     return argv[i + 1];
@@ -357,6 +365,7 @@ export function parseArgs(argv) {
     else if (a === '--head') opts.head = value(i++, a);
     else if (a === '--record') opts.record = resolve(value(i++, a));
     else if (a === '--tests') opts.tests = true;
+    else if (a === '--force') opts.force = true;
     else if (OS_FLAGS.includes(a)) opts.os = a.slice(2);
     else if (a === '--root')opts.root = resolve(value(i++, a));
     else if (a === '--group') opts.group = value(i++, a);
@@ -505,6 +514,10 @@ const untrackedFiles = (root) => othersIn(root).filter((f) => hashable(f) && isP
 export function workingBlobs(root) {
   const tracked = gitZ(root, 'ls-files', '-z', '-s').filter((e) => !SKIPPED_MODES.includes(e.slice(0, 6))).map((e) => e.slice(e.indexOf('\t') + 1));
   const files = [...new Set([...tracked, ...othersIn(root)])].filter((f) => hashable(f) && isPlainFile(join(root, f)));
+  return blobIds(root, files);
+}
+
+function blobIds(root, files) {
   if (!files.length) return new Map();
   const ids = execFileSync('git', ['-C', root, 'hash-object', '--stdin-paths'], { input: files.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split(/\r?\n/).filter(Boolean);
   return new Map(files.map((f, i) => [f, ids[i]]));
@@ -621,6 +634,39 @@ function spawnWhileListening(command, args, { timeout, beforeKill, ...opts }) {
   });
 }
 
+// ---- the list's quick commands (Slice 590): `checks`, and a group's `reads` ----
+export const QUICK_TIMEOUT_MS = 5 * 60 * 1000;
+// TEST_MAP_QUICK_TIMEOUT_MS is a test seam.
+const quickTimeout = () => Number(process.env.TEST_MAP_QUICK_TIMEOUT_MS) || QUICK_TIMEOUT_MS;
+const runQuick = (root, command) => spawnWhileListening(command, [], { cwd: root, shell: true, timeout: quickTimeout() });
+
+// Every check runs, so one `run` names all that fail. Inside a GitHub job the workflow has its own step for them.
+async function checksPass(opts, list, io) {
+  if ((io.env ?? process.env).GITHUB_ACTIONS === 'true') return true;
+  let failed = 0;
+  for (const { name, command } of list.checks ?? []) {
+    io.out(`check ${name}: running, ${Math.ceil(quickTimeout() / 1000)} s at most`);
+    const r = await runQuick(opts.root, command);
+    const ok = r.status === 0 && !r.error;
+    io.out(`check ${name}: ${ok ? 'passed' : 'FAILED'}${r.error?.code === 'ETIMEDOUT' ? ' (time limit reached)' : ''}`);
+    if (ok) continue;
+    failed += 1;
+    io.out(tailOf(`${r.stdout}${r.stderr}`.trimEnd()));
+  }
+  if (failed) io.out(`${failed} check(s) failed, so no test was run: fix what they name, then run again`);
+  return !failed;
+}
+
+// A hash of the files a group's `reads` command prints, or null when they can't be known (no command, it failed, it named none).
+async function readsHash(root, def) {
+  if (!def.reads) return null;
+  const r = await runQuick(root, def.reads);
+  const files = [...new Set(r.stdout.split(/\r?\n/).map((f) => f.trim().replace(/\\/g, '/')).filter(Boolean))].sort();
+  if (r.status !== 0 || r.error || !files.length) return null;
+  const blobs = blobIds(root, files.filter((f) => isPlainFile(resolve(root, f))));
+  return sha1(files.map((f) => `${f}\0${blobs.get(f) ?? 'missing'}\n`).join(''));
+}
+
 const REPORTERS = (passedFile) => ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${import.meta.url}`, `--test-reporter-destination=${passedFile}`];
 const resultLines = (passedFile) => (existsSync(passedFile) ? readFileSync(passedFile, 'utf8').split('\n').filter(Boolean) : []);
 
@@ -686,7 +732,7 @@ const tailOf = (text, n = 40) => text.split(/\r?\n/).slice(-n).join('\n');
 
 export function recordMarkdown(record) {
   const ranAt = (r) => (r.head ? `, ran at head ${r.head.slice(0, 12)} on ${r.at}` : '');
-  const state = (r) => `${r.tooSlow && r.exit === TIMEOUT_EXIT ? 'too slow, ' : ''}exit ${r.exit}`;
+  const state = (r) => (r.exit === null ? 'not finished' : `${r.tooSlow && r.exit === TIMEOUT_EXIT ? 'too slow, ' : ''}exit ${r.exit}`);
   const rows = Object.entries(record.groups).map(([g, r]) => `- ${g}: ${state(r)},${r.ms} ms, hash ${r.hash.slice(0, 12)}${ranAt(r)}${r.skipped ? ' (passed earlier, files unchanged)' : ''}`);
   return `# Tests run by test-map.mjs\n\nhead ${record.head}, written ${record.at}\n\n${rows.join('\n') || '- no groups ran'}\n`;
 }
@@ -930,9 +976,9 @@ function reportRun(opts, run, file, io) {
 const howStarted = (argv) => ['--group', '--base'].find((flag) => argv.includes(flag)) ?? 'plain';
 
 // ---- GitHub's finished jobs (Slice 567b B2 to B4; what a job looks like: the slice file, part A1) ----
-// One budget for every call of one command, under the merge gate's 15 s, so an unreachable GitHub is answered here as
+// One budget for every call of one command, under the merge gate's 60 s, so an unreachable GitHub is answered here as
 // "can't be read" rather than cut off by the gate.
-export const GH_BUDGET_MS = 9000;
+export const GH_BUDGET_MS = 45_000;
 const FAILED_CONCLUSIONS = ['failure', 'timed_out'];
 const COMPLETED = 'completed';
 
@@ -948,7 +994,9 @@ function budgetedGh(root, gh) {
 }
 
 // Every page of a list endpoint; --jq prints one JSON object per line. gh fills {owner}/{repo} from the cwd's repository.
-const ghItems = (call, route, jq) => call(['api', '--paginate', `repos/{owner}/{repo}/${route}`, '--jq', jq]).split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+const ghRead = (call, route, jq, flags) => call(['api', ...flags, `repos/{owner}/{repo}/${route}`, '--jq', jq]).split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+const ghItems = (call, route, jq) => ghRead(call, route, jq, ['--paginate']);
+const ghPage = (call, route, jq) => ghRead(call, route, jq, []); // the first page only
 
 const ghError = (e) => String(e.stderr || e.message).trim().split(/\r?\n/)[0];
 
@@ -984,11 +1032,13 @@ function isAnswered(read, run, lines) {
   return lines.filter((l) => l.workflow === run.path).every((l) => verdicts(newer.flatMap((r) => namedJobs(r, l.job))).length > 0);
 }
 
+const withPlainPath = (run) => ({ ...run, path: String(run.path).split('@')[0] });
+
 // The head's runs of the named workflows, newest first, each with its jobs. One `gh` call per run shares the time
 // budget, so a run that cannot change the answer is not read.
 function headRuns(call, sha, lines) {
-  const runs = ghItems(call, `actions/runs?head_sha=${sha}&per_page=100`, '.workflow_runs[] | {id, path, event, status, run_attempt}')
-    .map((r) => ({ ...r, path: String(r.path).split('@')[0] }))
+  const runs = ghItems(call, `actions/runs?head_sha=${sha}&per_page=100`, '.workflow_runs[] | {id, path, event, status, conclusion, run_attempt}')
+    .map(withPlainPath)
     .filter((r) => lines.some((l) => l.workflow === r.path))
     .sort((a, b) => b.id - a.id);
   const read = [];
@@ -1016,21 +1066,143 @@ export function jobState(runs, { workflow, job }) {
   return last ? { state: last.conclusion ?? 'missing', url: last.html_url } : { state: 'missing' };
 }
 
-// group name -> {state, url, ...the github line}; {state: 'unreadable', error} when GitHub does not answer.
-export function githubStates(list, names, sha, root, gh = runGh) {
+// ---- a skipped job that passed earlier on the same pull request (Slice 588) ----
+// A repo's jobs may skip themselves when they passed on an earlier commit and nothing on their list changed since. Such a
+// job counts as passed only when all of it can be proven here again; any doubt leaves the head's state as it was.
+const SKIPPED = 'skipped';
+const PULL_REQUEST = 'pull_request';
+const QUIET = ['success', SKIPPED]; // a run or job that ended in anything else speaks against the job
+const RUN_FIELDS = '{id, path, event, status, conclusion, run_attempt, head_sha, pulls: [.pull_requests[]?.number]}';
+
+// Reads each key once; a key that could not be read throws the same error each time, without another try.
+function remember(read) {
+  const kept = new Map();
+  const attempt = (key) => { try { return { value: read(key) }; } catch (error) { return { error }; } };
+  return (key) => {
+    if (!kept.has(key)) kept.set(key, attempt(key));
+    const { value, error } = kept.get(key);
+    if (error) throw error;
+    return value;
+  };
+}
+
+// GitHub lists a skipped matrix job without its leg: `selftests` for `selftests (pwsh)`.
+const matrixName = (job) => /^(.+) \([^()]*\)$/.exec(job)?.[1];
+const jobsAbout = (run, job) => [...namedJobs(run, job), ...namedJobs(run, matrixName(job))];
+
+// GitHub also lists a job as skipped when a job it needs failed or the run was cancelled first, so only a skip in a run
+// that ended well counts.
+const CALM_RUNS = [...QUIET, 'neutral'];
+const skippedInBadRun = (run, jobs) => jobs.some((j) => j.conclusion === SKIPPED) && !CALM_RUNS.includes(run.conclusion);
+
+function isSkippedOnHead(runs, { state, workflow, job }) {
+  if (state !== SKIPPED && state !== 'missing') return false;
+  const listing = runs.filter((r) => r.path === workflow).map((run) => ({ run, jobs: jobsAbout(run, job) }));
+  const jobs = listing.flatMap((l) => l.jobs);
+  if (listing.some((l) => skippedInBadRun(l.run, l.jobs))) return false;
+  return jobs.length > 0 && jobs.every((j) => j.conclusion === SKIPPED);
+}
+
+// What one run says about the job, its newest attempt first: the job that passed, null for a refusal, undefined for nothing.
+function runVerdict(run, job) {
+  if (run.status !== COMPLETED) return null;
+  const jobs = newestFirst(jobsAbout(run, job));
+  if (!jobs.length) return QUIET.includes(run.conclusion) ? undefined : null;
+  for (const attempt of new Set(jobs.map((j) => j.attempt))) {
+    const own = jobs.filter((j) => j.attempt === attempt);
+    if (!own.every((j) => QUIET.includes(j.conclusion)) || skippedInBadRun(run, own)) return null;
+    const named = own.filter((j) => j.name === job);
+    if (named.some((j) => j.conclusion === 'success')) return attemptVerdict(named) ?? null;
+  }
+  return undefined;
+}
+
+// The one open pull request whose head is `sha`, with its branch's runs, newest first; null when there is not exactly one.
+// Only one page of runs: a pass further back is not found, so it does not count.
+function pullRequestRuns(call, sha) {
+  const pulls = ghItems(call, `commits/${sha}/pulls`, '.[] | {number, state, sha: .head.sha, branch: .head.ref}');
+  const open = pulls.filter((p) => p.state === 'open' && p.sha === sha);
+  if (open.length !== 1) return null;
+  const route = `actions/runs?branch=${encodeURIComponent(open[0].branch)}&event=${PULL_REQUEST}&per_page=100`;
+  const runs = ghPage(call, route, `.workflow_runs[] | ${RUN_FIELDS}`).map(withPlainPath);
+  return { number: open[0].number, runs: runs.sort((a, b) => b.id - a.id) };
+}
+
+// { sha, url } of the pass the newest run that says anything about the job holds, else null. A run of a commit no longer on
+// the branch, of another pull request, or of a commit where the job's work differs from the head's (`sameAt`) ends the walk;
+// that is asked of git before the run's jobs are asked of GitHub, as one `gh` call takes over half a second.
+function earlierPass({ pull, commits, jobsOf }, { workflow, job }, sameAt) {
+  for (const run of pull.runs.filter((r) => r.path === workflow)) {
+    if (run.event !== PULL_REQUEST || !run.pulls.includes(pull.number) || !commits.has(run.head_sha)) return null;
+    if (!sameAt(run.head_sha)) return null;
+    const verdict = runVerdict({ ...run, jobs: jobsOf(run) }, job);
+    if (verdict !== undefined) return verdict && { sha: run.head_sha, url: verdict.html_url };
+  }
+  return null;
+}
+
+// The head's own jobs were read already; they are read again only when their run was still going then.
+function jobReader(call, headRead) {
+  const done = new Map(headRead.filter((r) => r.status === COMPLETED).map((r) => [`${r.id}/${r.run_attempt}`, r.jobs]));
+  const read = remember((key) => runJobs(call, JSON.parse(key)));
+  return ({ id, run_attempt }) => done.get(`${id}/${run_attempt}`) ?? read(JSON.stringify({ id, run_attempt }));
+}
+
+const listAt = (root, sha) => JSON.stringify(JSON.parse(git(root, 'show', `${sha}:${LIST_PATH}`).join('\n')));
+// A changed list, workflow or runner can make the same job do something else.
+const steersJobs = (file) => file === LIST_PATH || (file.startsWith('.github/') && !file.endsWith('.md'));
+
+// (group, commit) -> whether the group's job would do the same work at that commit as at the head. Only the files that
+// differ are looked at (deleted ones too): git's work counts against the time budget, so whole trees are not read.
+function sameWork(list, root, sha) {
+  const changedSince = remember((commit) => changedBetween(root, commit, sha));
+  return (name, commit) => {
+    const files = changedSince(commit);
+    return !files.some(steersJobs) && !feeding(list, name, files).length;
+  };
+}
+
+// The skipped groups that count as passed: group name -> { state, url, passedOn }.
+function carriedPasses(call, headRead, skipped, { list, sha, root, base }) {
+  const carried = new Map();
+  if (!base || !skipped.length || listAt(root, sha) !== JSON.stringify(list)) return carried;
+  const commits = new Set(git(root, 'rev-list', `${base}..${sha}`));
+  const pull = pullRequestRuns(call, sha);
+  if (!pull) return carried;
+  const history = { pull, commits, jobsOf: jobReader(call, headRead) };
+  const same = sameWork(list, root, sha);
+  for (const [name, s] of skipped) {
+    const pass = unlessUnread(() => earlierPass(history, s, (commit) => same(name, commit)));
+    if (pass) carried.set(name, { ...s, state: 'success', url: pass.url, passedOn: pass.sha });
+  }
+  return carried;
+}
+
+// Whatever GitHub or git does not answer, or not in time, proves nothing.
+function unlessUnread(read) {
+  try { return read(); } catch { return null; }
+}
+
+// group name -> {state, url, ...the github line}; {state: 'unreadable', error} when GitHub does not answer. `passedOn`: the
+// earlier commit whose pass counts for a job skipped on this one; needs `base`, the ref the branch is compared with.
+export function githubStates(list, names, sha, root, gh = runGh, base = null) {
   const named = names.filter((n) => list.groups?.[n]?.github);
   if (!named.length) return new Map();
   const line = (n) => list.groups[n].github;
+  const call = budgetedGh(root, gh);
   try {
-    const runs = headRuns(budgetedGh(root, gh), sha, named.map(line));
-    return new Map(named.map((n) => [n, { ...line(n), ...jobState(runs, line(n)) }]));
+    const runs = headRuns(call, sha, named.map(line));
+    const states = new Map(named.map((n) => [n, { ...line(n), ...jobState(runs, line(n)) }]));
+    const skipped = [...states].filter(([, s]) => isSkippedOnHead(runs, s));
+    const carried = unlessUnread(() => carriedPasses(call, runs, skipped, { list, sha, root, base }));
+    return new Map([...states, ...(carried ?? [])]);
   } catch (e) {
     return new Map(named.map((n) => [n, { ...line(n), state: 'unreadable', error: ghError(e) }]));
   }
 }
 
 const jobLabel = (s) => `GitHub job "${s.job}" (${s.workflow})`;
-const jobLink = (s) => (s.url ? ` ${s.url}` : '');
+const jobLink = (s) => `${s.passedOn ? ` (skipped on this commit, passed on commit ${short(s.passedOn)}, its files unchanged since)` : ''}${s.url ? ` ${s.url}` : ''}`;
 
 // Starts the line printed before a wait on `gh`; the merge gate leaves that line out of its refusal.
 export const ASKING_GITHUB = 'asking GitHub';
@@ -1074,7 +1246,7 @@ function askGitHub(opts, list, groups, hashes, io) {
   if (!pull) return nothing;
   const waits = waitingForPush(list, opts.root, named, hashes, pull);
   const pushed = named.map((g) => g.group).filter((name) => !waits.has(name));
-  const states = githubStates(list, pushed, headSha(opts.root), opts.root, gh);
+  const states = githubStates(list, pushed, headSha(opts.root), opts.root, gh, opts.base);
   for (const [name, s] of states) if (s.state === 'unreadable') io.out(`${name}: GitHub can't be read (${s.error}): it runs here`);
   return { onGitHub: new Map([...states].filter(([, s]) => GITHUB_HAS_IT.includes(s.state))), waits, pull };
 }
@@ -1444,6 +1616,7 @@ function heldPcToken(env = process.env) {
 // be waiting for this one: a run this process was started by, or, from the step that has the PC lock, a run outside that
 // step (it waits for the step to end).
 function willCover(other, wanted) {
+  if (wanted.alone) return false;
   if (other.head !== wanted.head || other.pid === Number(process.env[HELD_ENV])) return false;
   const token = heldPcToken();
   if (token && other.pcToken !== token) return false;
@@ -1537,6 +1710,7 @@ async function cmdRun(argv, io) {
   const problems = listProblems(list);
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
   io.out(whereLine(opts.root));
+  if (!(await checksPass(opts, list, io))) return 1;
   return runGroups(opts, list, io, howStarted(argv));
 }
 
@@ -1565,12 +1739,14 @@ function branchGroups(list, root) {
   }
 }
 
-// A group that neither the branch, the diff's pick nor this run names keeps no line: its old result would show beside a
-// passing run. With no branch diff to go by, every line stays.
-function dropUnpicked(groups, branch, picked, run) {
+// A group that neither the branch, the diff's pick nor this run names keeps no line (its old result would show beside a
+// passing run), except a pass of the files as they are now (Slice 590). With no branch diff to go by, every line stays.
+function dropUnpicked(groups, branch, picked, run, list, blobs) {
   if (!branch) return groups;
   const named = new Set([...branch, ...picked, ...run].map((g) => g.group));
-  return Object.fromEntries(Object.entries(groups).filter(([name]) => named.has(name)));
+  const passed = Object.keys(groups).filter((name) => !named.has(name) && list.groups?.[name] &&groups[name].exit === 0);
+  const now = passed.length ? hashesFor(list, passed.map((group) => ({ group })), blobs) : new Map();
+  return Object.fromEntries(Object.entries(groups).filter(([name, entry]) => named.has(name) || (now.has(name) && now.get(name) === entry.hash)));
 }
 
 // What this run would test, from the tree as it is now.
@@ -1580,7 +1756,8 @@ function readTree(opts, list) {
   const result = { ...picked, groups: groupsToRun(opts, list, picked) };
   const blobs = workingBlobs(opts.root);
   const hashes = hashesFor(list, result.groups, blobs);
-  return { files, picked, result, blobs, hashes, untracked: untrackedFiles(opts.root), wanted:{ head: headSha(opts.root), groups: result.groups, hashes, named: !!opts.group } };
+  const alone = opts.force || !!(opts.group && list.groups[opts.group].reads); // takes no other run's result (Slice 590)
+  return { files, picked, result, blobs, hashes, untracked: untrackedFiles(opts.root), wanted:{ head: headSha(opts.root), groups: result.groups, hashes, named: !!opts.group, alone } };
 }
 
 // stale: a group has waited or run since `files` and the hashes were read, so later groups read the tree again.
@@ -1688,13 +1865,13 @@ function refusedPasses(opts, list, io, entries, record) {
   const names = found.map((f) => f.name);
   const head = headSha(opts.root);
   if (names.some((n) => list.groups[n].github)) io.out(`${ASKING_GITHUB} about the jobs of ${head}...`);
-  const states = githubStates(list, names, head, opts.root, io.gh ?? runGh);
+  const states = githubStates(list, names, head, opts.root, io.gh ?? runGh, opts.base);
   return found.filter((f) => states.get(f.name)?.state !== 'success').map((f) => passedWith(f.name, f.cause));
 }
 
 async function runPicked(opts, list, { run, files, picked, result, blobs, hashes, untracked, file }, io) {
   const before = readRecord(file, io.err).groups ?? {};
-  const kept = dropUnpicked(before, branchGroups(list, opts.root), picked.groups, result.groups);
+  const kept = dropUnpicked(before, branchGroups(list, opts.root), picked.groups, result.groups, list, blobs);
   const dropped = Object.keys(before).filter((name) => !(name in kept));
   const own = new Map(); // this run's entries; every save puts all of them in, so one lost to a held file is written later
   const latestRecord = () => mergeRecord(readRecord(file, io.err), before, dropped, own);
@@ -1710,7 +1887,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
   if (number >= 3) io.out(repeatRunLine(runLogPath(file), number, hashes));
   for (const line of untrackedLines(list, result.groups, untracked)) io.out(line);
   const entries = result.groups.map((g) => ({ g, hash: hashes.get(g.group), untracked }));
-  const refused = refusedPasses(opts, list, io, entries, { groups: before });
+  const refused = opts.force ? [] : refusedPasses(opts, list, io, entries, { groups: before });
   if (refused.length) {
     for (const line of refused) io.out(line);
     reportRun(opts, run, file, io);
@@ -1721,10 +1898,12 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
   run.pushWait = (g, hash) => waits.get(g.group) ?? waitingForPush(list, opts.root, [g], new Map([[g.group, hash]]), pull).get(g.group);
   run.halves = halvesToRun(opts, list, result.groups, hashes, { groups: before }, io);
   const tmpDir = mkdtempSync(join(tmpdir(), 'test-map-'));
-  const open = result.groups.filter((g) => !onGitHub.has(g.group) && !isCovered({ groups: before }, g.group, hashes.get(g.group), g.files));
+  const open = result.groups.filter((g) => !opts.force && !onGitHub.has(g.group) && !isCovered({ groups: before }, g.group, hashes.get(g.group), g.files));
   run.cover = mergeCover(list, opts.root, { base: opts.base, head: 'HEAD', record: { groups: before }, groups: open });
   for (const line of mergeLines(run.cover)) io.out(line);
   const save = () => { run.saved = saveRecord(opts.root, file, latestRecord, io.err); }; // the last one counts: each writes every group
+  // Slice 590: a run stopped during a group's tests leaves no older pass of it to be skipped on.
+  run.unfinished = (name, entry) => { own.set(name, entry); save(); };
   let failed = 0;
   try {
     for (const g of result.groups) {
@@ -1786,25 +1965,37 @@ function leftForPush(name, why, io) {
   return { row: unrunRow(name, WAITS_FOR_PUSH, null) };
 }
 
+// Slice 590: whether `run --group` may skip on this pass. The list's lines do not name every file a group's tests read, so
+// the files its `reads` command prints must be as they were too. A plain run goes by the lines alone.
+async function sameReads(opts, list, entry, name, io) {
+  if (!opts.group || !list.groups[name].reads) return true;
+  if (entry.reads && entry.reads === (await readsHash(opts.root, list.groups[name]))) return true;
+  io.out(`${name}: passed ${entry.at}, but the files its tests read changed since or are not known: running it again`);
+  return false;
+}
+
 // The answer for a group that needs no test here as the tree and the record are now: it passed earlier, or it waits for the
 // push. null: it has to run.
-function answeredWithoutTest(opts, list, now, run, record, io) {
+async function answeredWithoutTest(opts, list, now, run, record, io) {
   const name = now.g.group;
   const half = run.halves.get(name) ?? null;
-  const covered = half ? halfCovered(record, name, now.hash, now.g.files, half) : isCovered(record, name, now.hash, now.g.files);
-  if (covered) {
+  const inRecord = half ? halfCovered(record, name, now.hash, now.g.files, half) : isCovered(record, name, now.hash, now.g.files);
+  // Kept across a merge of main: only while the group's files are as committed, which is what was judged.
+  const inMerge = !half && run.cover.kept.has(name) && run.cover.hashes.get(name) === now.hash && record.groups?.[name]?.exit === 0;
+  const usable = !opts.force && (inRecord || inMerge) && (await sameReads(opts, list, record.groups[name], name, io));
+  const passedAt = `(passed ${record.groups?.[name]?.at})`;
+  if (usable && inRecord) {
     // A file that appeared since the run started (an earlier group's test) can refuse it too.
     const [refused] = refusedPasses(opts, list, io, [now], record);
     if (refused) {
       io.out(refused);
       return { row: unrunRow(name, PASSED_EARLIER, 1), entry: record.groups[name], tested: now.hash };
     }
-    io.out(`${name}: passed earlier, files unchanged`);
+    io.out(`${name}: passed earlier, files unchanged ${passedAt}`);
     return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true } };
   }
-  // Kept across a merge of main: only while the group's files are as committed, which is what was judged.
-  if (!half && run.cover.kept.has(name) && run.cover.hashes.get(name) === now.hash && record.groups?.[name]?.exit === 0) {
-    io.out(`${name}: passed before a merge of main, its files not touched by it`);
+  if (usable) {
+    io.out(`${name}: passed before a merge of main, its files not touched by it ${passedAt}`);
     return { row: unrunRow(name, PASSED_EARLIER, 0), entry: { ...record.groups[name], skipped: true }, tested: now.hash };
   }
   const why = run.pushWait(now.g, now.hash);
@@ -1817,7 +2008,7 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
   const name = start.g.group;
   let now = run.stale ? groupNow(opts, list, start.g) : start;
   let record = latestRecord();
-  const answered = answeredWithoutTest(opts, list, now, run, record, io);
+  const answered = await answeredWithoutTest(opts, list, now, run, record, io);
   if (answered) return answered;
   // A manual group (a VM, a device) keeps its own lock. Every other group takes the host lock for its own run only, so
   // a waiting run gets its turn between two groups; the group's time limit starts after the wait.
@@ -1833,7 +2024,7 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
     try {
       now = groupNow(opts, list, start.g);
       record = latestRecord();
-      answeredNow = answeredWithoutTest(opts, list, now, run, record, io);
+      answeredNow = await answeredWithoutTest(opts, list, now, run, record, io);
     } catch (e) { lock.release(); throw e; }
     if (answeredNow) {
       lock.release();
@@ -1848,14 +2039,21 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
   const head = headSha(opts.root);
   const fed = feeding(list, name, now.untracked);
   const prior = failedOnSameCode(record.groups[name], hash, now.g.files);
+  const tested = { hash, files: [...files].sort(), head, ...(half ? { os: half } : {}), ...(fed.length ? { untracked: fed } : {}) };
   let r;
+  let reads;
+  let onSameCode;
   try {
-    r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, prior?.passedTests, (line) => io.out(`${name}: ${line}`));
+    if (record.groups[name]?.exit === 0) run.unfinished(name, { exit: null, ms: 0, ran: 0, at: new Date().toISOString(), ...tested });
+    reads = await readsHash(opts.root, list.groups[name]); // before the tests, so a file changed while they run is not in the pass
+    // A failure over other read files is not on this code: neither its passed test files nor its time-outs count.
+    onSameCode = !list.groups[name].reads || (reads && prior?.reads === reads) ? prior : null;
+    r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, opts.force ? [] : onSameCode?.passedTests, (line) => io.out(`${name}: ${line}`));
   } finally {
     lock?.release();
   }
-  const notes = failureNotes(r, prior);
-  const entry = { exit: r.exit, ms: r.ms, hash, ran: r.ran, files: [...files].sort(), head, at: new Date().toISOString(), ...(half ? { os: half } : {}), ...(fed.length ? { untracked: fed } : {}), ...notes };
+  const notes = failureNotes(r, onSameCode);
+  const entry = { exit: r.exit, ms: r.ms, ran: r.ran, at: new Date().toISOString(), ...tested, ...(reads ? { reads } : {}), ...notes };
   io.out(`${name}: ${outcomeLine(r, notes.tooSlow)} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
   const row = { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail), failed: r.failedFiles, slow: r.slowFiles };
@@ -1977,7 +2175,8 @@ function mergeLines(cover) {
 }
 
 // What GitHub's state says about a required group: `passed` covers it, `blocked` refuses it whatever the PC record holds,
-// neither leaves it to the PC record (no job line, or the job did not run here: missing, skipped, cancelled, neutral).
+// neither leaves it to the PC record (no job line, or the job did not run here: missing, cancelled, neutral, or skipped with
+// no earlier pass that still counts).
 function githubVerdict(name, s) {
   if (!s) return {};
   if (s.state === 'success') return { passed: true, note: `${name}: passed on GitHub, ${jobLabel(s)}${jobLink(s)}` };
@@ -2037,7 +2236,7 @@ const cloudLine = (name, url, rest) => `${name}: Linux tests passed in the cloud
 // The groups of this run whose Linux half the cloud passed for this very commit, so only the Windows half runs here.
 function cloudHalves(opts, list, groups, hashes, record, io) {
   const open = groups.filter((g) => hasHalves(list.groups[g.group]) && !isCovered(record, g.group, hashes.get(g.group), g.files));
-  if (opts.group || !open.length || (io.env ?? process.env).GITHUB_ACTIONS === 'true') return new Map();
+  if (opts.force || opts.group || !open.length || (io.env ?? process.env).GITHUB_ACTIONS === 'true') return new Map();
   const committed = hashesFor(list, open, commitBlobs(opts.root, 'HEAD'));
   const same = open.filter((g) => committed.get(g.group) === hashes.get(g.group));
   if (!same.length) return new Map();
@@ -2092,12 +2291,23 @@ function recordToVerify(file, io) {
   }
 }
 
+// The list without `checks` and `reads`, which verify never uses. A bad one is for `run` and `check` to refuse: the merge
+// gate lets a merge through when verify gives no verdict (Slice 590).
+function withoutRunKeys(list) {
+  const { checks, groups, ...rest } = list ?? {};
+  const bare = Object.entries(groups ?? {}).map(([name, group]) => {
+    const { reads, ...def } = group ?? {};
+    return [name, def];
+  });
+  return { ...rest, groups: Object.fromEntries(bare) };
+}
+
 // The one check the merge gate and CI both call: exit 0 only when GitHub or the record covers every group the head's diff needs.
 function cmdVerify(argv, io) {
   const opts = parseArgs(argv);
   if (!opts.head) throw new Error('verify needs --head <sha>');
   const list = readList(opts.list);
-  const problems = listProblems(list);
+  const problems = listProblems(withoutRunKeys(list));
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
   const result = pickBranch(list, opts.files ?? headFiles(opts.root, opts.base, opts.head), opts.root, opts.base, opts.head);
   for (const line of deletedLines(result)) io.out(line);
@@ -2113,7 +2323,7 @@ function cmdVerify(argv, io) {
   // GitHub matches full commit ids only: a short id or HEAD would read every job as missing.
   const head = git(opts.root, 'rev-parse', '--verify', `${opts.head}^{commit}`)[0];
   if (required.some((g) => list.groups[g.group].github)) io.out(`${ASKING_GITHUB} about the jobs of ${head}...`);
-  const states = githubStates(list, required.map((g) => g.group), head, opts.root, io.gh ?? runGh);
+  const states = githubStates(list, required.map((g) => g.group), head, opts.root, io.gh ?? runGh, opts.base);
   const verdict = new Map(required.map((g) => [g.group, githubVerdict(g.group, states.get(g.group))]));
   const committed = commitBlobs(opts.root, opts.head);
   const hashes = hashesFor(list, required, committed);
