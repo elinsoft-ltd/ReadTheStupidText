@@ -170,9 +170,16 @@ context7 was not queried for part D (quota used up); `library-docs` read learn.m
   - `:50` `dedi Pip Ali'ye` (Pip said to Ali) gets no speaker (reviews/664e-check.md #2)
   - `:50` a speaker with a non-dative apostrophe ending is dropped (same file, #3)
   - the guard tests miss "Name Name'ye" and non-dative suffixes (reviews/664e-medium2.md #4; the heading half of #4 was fixed by Slice 700)
+  - Note: the guard tests (a two-word listener, of/with/from, the Baya title ending) pass without the fix too: they pin behaviour.
 - [x] **E2.** `HeadingText.cs:15` only `tr` gets the hand i/ı mapping; Azerbaijani and Crimean Tatar share the pairs (reviews/664e-medium2.md #3).
 - [x] **E3.** `GalleryPage.xaml.cs` formats the subscription banner date with `CultureInfo.CurrentUICulture` (the night's audit, Slice 700 item 3). Defect: `UiCulture.Apply` never sets `CurrentUICulture` on the running thread, so after a language change in the app the date can keep the old language's order while the sentence around it is in the new one. Wanted: the date in the app's own chosen language, `AppResources.Culture`, with a test.
-- [ ] **E4.** A Turkish tab label is cut off (the night's audit, Slice 700 item 3; no review file or screenshot was found, so reproduce it first).
+- [x] **E4.** A Turkish tab label is cut off (the night's audit, Slice 700 item 3; no review file or screenshot was found, so reproduce it first).
+  - Reproduced on the Android emulator (unfixed `origin/main` e04fd0543, Turkish): at 360 dp the label reads "Çalma liste…"; at 411 dp it is whole.
+  - Fixed: `CornerTabs.FitBarLabel` shrinks a bar label wider than its column.
+  - Checked on `feat/s704e` 4cf9dcab8: whole at 360 dp (locked and unlocked, text visibly smaller) and at 411 dp (unlocked).
+  - The test that fails without the fix is `CornerTabsLabelFitTests`, which reads the source; the real check was the emulator run.
+
+context7 was not queried for part E: no new library API in this part.
 
 **Verification**
 - Each fixed line has a test or a flow step that fails without the fix; each line left is closed with its reason here.
@@ -182,6 +189,10 @@ context7 was not queried for part D (quota used up); `library-docs` read learn.m
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s704d-medium.md` findings 4/4 "A change to only the test list runs none of the node tests that read it"
 - No important finding. Small findings #1 to #3 are listed under *Small review findings (not fixed)* below; #4 (D1, D3 and D4 unticked, no reasons written) is done by the notes under part D.
 
+*From review (part E):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704e-high.md` findings 6/6 "the shrink has no lower limit"
+- No important finding. Small findings #1 to #6 are listed under *Small review findings (not fixed)* below.
+
 #### Small review findings (not fixed)
 
 Part D:
@@ -189,3 +200,21 @@ Part D:
 - tools/test-targets.ps1:139 a malformed list makes `-Checks` print no lines (reviews/s704d-medium.md #2)
 - tools/test-targets.ps1:153 PowerShell 5.1 decodes node output as non-UTF-8 (reviews/s704d-medium.md #3)
 - tools/test-targets.ps1:61 `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
+
+Part E:
+- tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:12 the tests only check that the source text holds the call strings and the formula, so they cannot fail on wrong behaviour; a pure Core helper for the shrink size would give a real test (reviews/s704e-high.md #1)
+- src/Dino/DinoReader.App/CornerTabs.cs:94 the shrink has no lower limit, so a long word in a narrow column can get very small (reviews/s704e-high.md #2)
+- src/Dino/DinoReader.App/CornerTabs.cs:84 `FitBarLabel` reads and sets `FontSize` without the "Grid only while Handler is attached" guard the app `CLAUDE.md` asks of `CornerTabs`; harmless, it does nothing with no handler (reviews/s704e-high.md #3)
+- tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:158 the E3 test only greps `GalleryPage.xaml.cs` for the call text, so it cannot fail on behaviour (reviews/s704e-high.md #4)
+- tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:134 `new CultureInfo("crh")` is not a defined culture on every Windows version and can throw there (reviews/s704e-high.md #5)
+- src/Dino/DinoReader.Core/TurkishRules.cs:70 a speaker followed by a listener that is not in the first-name list ("dedi Pip Zeki'ye") still gets no speaker, the same silent miss as before (reviews/s704e-high.md #6)
+
+#### Not yet verified
+
+Part E:
+- [session] The label fit on iOS.
+- [session] The label fit on the side rail.
+- [session] The label fit in other languages.
+- [session] The label fit at a large font scale.
+- [session] The locked "Kilitli" label at 411 dp after the fix.
+- [session] The offline subscription banner date on a device after a language change.
