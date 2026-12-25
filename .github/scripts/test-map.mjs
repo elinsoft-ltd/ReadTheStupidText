@@ -119,13 +119,15 @@ const FILE_TYPES = [
 const CACHE_FOLDERS = new Set(['.cache', '__pycache__', 'obj', 'bin', 'Cache', 'Caches', 'Code Cache', 'GPUCache', 'ShaderCache', 'GrShaderCache', 'DawnCache', 'INetCache']);
 // A cache written as one file with no extension, such as PowerShell's ModuleAnalysisCache.
 const CACHE_FILE = /^[^.]*Cache$/;
+const IN_CACHE_FOLDER = 'in a cache folder';
+const IS_CACHE_FILE = 'cache file';
 
 // Why this file needs no test by its type, or null. `.md` and `.txt` do not count with "textNeedsTests" in the list.
 export function unneededType(file, textNeedsTests) {
   const parts = file.split('/');
   const name = parts.pop();
-  if (parts.some((p) => CACHE_FOLDERS.has(p))) return 'in a cache folder';
-  if (CACHE_FILE.test(name)) return 'cache file';
+  if (parts.some((p) => CACHE_FOLDERS.has(p))) return IN_CACHE_FOLDER;
+  if (CACHE_FILE.test(name)) return IS_CACHE_FILE;
   const found = FILE_TYPES.find(([type, pattern]) => pattern.test(name) && !(type === TEXT_TYPE && textNeedsTests));
   return found ? `${found[0]} file` : null;
 }
@@ -670,8 +672,32 @@ async function readsHash(root, def) {
 const REPORTERS = (passedFile) => ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${import.meta.url}`, `--test-reporter-destination=${passedFile}`];
 const resultLines = (passedFile) => (existsSync(passedFile) ? readFileSync(passedFile, 'utf8').split('\n').filter(Boolean) : []);
 
-// `passedBefore` (the test files that passed on this very code) leaves only the rest of a picker group to run.
-async function runCommand(root, def, files, tmpDir, env, passedBefore = [], log = () => {}) {
+// ---- no test file twice in one run (Slice 592) ----
+// What the tree holds, as one id. An untracked cache file is left out: the tests themselves write those.
+const CACHE_REASONS = [IN_CACHE_FOLDER, IS_CACHE_FILE];
+function treeId(blobs, untracked) {
+  const caches = new Set(untracked.filter((f) => CACHE_REASONS.includes(unneededType(f, true))));
+  return sha1([...blobs].filter(([f]) => !caches.has(f)).map(([f, id]) => `${f}\0${id}\n`).sort().join(''));
+}
+
+// test file -> the earlier group of this run in which it passed on this very tree.
+const passedInRun = (run, tree) => new Map([...run.passes].filter(([, pass]) => pass.tree === tree).map(([file, pass]) => [file, pass.group]));
+
+// Keeps the files a group ran and passed, only when the tree is after the group what it was before it. A tree that can't be
+// read keeps none: the finished group's result still has to be saved.
+function keepPasses(run, group, tree, passed, root) {
+  if (!passed?.length) return;
+  try {
+    if (treeId(workingBlobs(root), untrackedFiles(root)) !== tree) return;
+  } catch {
+    return;
+  }
+  for (const file of passed) run.passes.set(file, { group, tree });
+}
+
+// `passedBefore` (the test files that passed on this very code) leaves only the rest of a picker group to run, and so does
+// `inThisRun` (test file -> the earlier group of this run that passed it on this tree).
+async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], inThisRun = new Map(), log = () => {} } = {}) {
   const t0 = Date.now();
   // TEST_MAP_GROUP_TIMEOUT_MS is a test seam: the limit counts from this start, never from the wait for the lock.
   const spawnOpts = { cwd: root, env, encoding: 'utf8', timeout: Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || GROUP_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
@@ -692,8 +718,12 @@ async function runCommand(root, def, files, tmpDir, env, passedBefore = [], log 
   if (!tests.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [] };
   const slashed = tests.map((t) => t.replace(/\\/g, '/'));
   const left = slashed.filter((t) => !passedBefore.includes(t));
-  const wanted = left.length ? left : slashed;
-  if (wanted.length < slashed.length) log(`rerunning only the ${wanted.length} of ${slashed.length} test file(s) that did not pass on this code: ${wanted.join(', ')}`);
+  const due = left.length ? left : slashed;
+  if (due.length < slashed.length) log(`rerunning only the ${due.length} of ${slashed.length} test file(s) that did not pass on this code: ${due.join(', ')}`);
+  const wanted = due.filter((t) => !inThisRun.has(t));
+  const taken = Object.fromEntries(due.filter((t) => inThisRun.has(t)).map((t) => [t, inThisRun.get(t)]));
+  if (wanted.length < due.length) log(`${due.length - wanted.length} of ${due.length} test file(s) not run again, passed earlier in this run on the same files: ${Object.entries(taken).map(([t, group]) => `${t} (${group})`).join(', ')}`);
+  if (!wanted.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [], taken };
   const passedFile = join(tmpDir, 'passed.txt');
   rmSync(passedFile, { force: true });
   const limit = Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || groupTimeoutMs(wanted.length);
@@ -707,7 +737,7 @@ async function runCommand(root, def, files, tmpDir, env, passedBefore = [], log 
   // Over the time limit, a file with no result was too slow; otherwise every file that did not pass failed.
   const slowFiles = r.tooSlow ? failedTests.filter((t) => !now.includes(`${FAILED_MARK}${t}`)) : [];
   const failedFiles = r.exit === 0 ? [] : failedTests.filter((t) => !slowFiles.includes(t));
-  return { ...r, passedTests, failedTests, failedFiles, slowFiles };
+  return { ...r, passedTests, failedTests, failedFiles, slowFiles, taken, passedHere: wanted.filter((t) => now.includes(t)) };
 }
 
 // Slice 567d D4, D7: what a failed or too slow group leaves in the record for the next run of the same code.
@@ -733,7 +763,7 @@ const tailOf = (text, n = 40) => text.split(/\r?\n/).slice(-n).join('\n');
 export function recordMarkdown(record) {
   const ranAt = (r) => (r.head ? `, ran at head ${r.head.slice(0, 12)} on ${r.at}` : '');
   const state = (r) => (r.exit === null ? 'not finished' : `${r.tooSlow && r.exit === TIMEOUT_EXIT ? 'too slow, ' : ''}exit ${r.exit}`);
-  const rows = Object.entries(record.groups).map(([g, r]) => `- ${g}: ${state(r)},${r.ms} ms, hash ${r.hash.slice(0, 12)}${ranAt(r)}${r.skipped ? ' (passed earlier, files unchanged)' : ''}`);
+  const rows = Object.entries(record.groups).map(([g, r]) => `- ${g}: ${state(r)},${r.ms} ms, hash ${r.hash.slice(0, 12)}${ranAt(r)}${r.skipped ? ' (passed earlier, files unchanged)' : ''}${r.taken ? `; passed in an earlier group of the run: ${Object.entries(r.taken).map(([file, group]) => `${file} (${group})`).join(', ')}` : ''}`);
   return `# Tests run by test-map.mjs\n\nhead ${record.head}, written ${record.at}\n\n${rows.join('\n') || '- no groups ran'}\n`;
 }
 
@@ -1802,7 +1832,8 @@ function readTree(opts, list) {
 
 // stale: a group has waited or run since `files` and the hashes were read, so later groups read the tree again.
 // tested and github: what a waiting run compares with its own reading. saved: whether the last save of the record worked.
-const newRun = (how) => ({ id: randomUUID(), started: Date.now(), how, rows: [], queuedMs: 0, stale: false, tested: {}, github: [], halves: new Map(), saved: undefined });
+// passes: test file -> the group and tree it passed on in this run (Slice 592); several: whether a later group can use them.
+const newRun = (how) => ({ id: randomUUID(), started: Date.now(), how, rows: [], queuedMs: 0, stale: false, tested: {}, github: [], halves: new Map(), passes: new Map(), several: false, saved: undefined });
 
 // `io` that also keeps its lines, for a waiting run to print again.
 function keepingLines(io) {
@@ -1945,6 +1976,8 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
   const save = () => { run.saved = saveRecord(opts.root, file, latestRecord, io.err); }; // the last one counts: each writes every group
   // Slice 590: a run stopped during a group's tests leaves no older pass of it to be skipped on.
   run.unfinished = (name, entry) => { own.set(name, entry); save(); };
+  run.several = result.groups.length > 1;
+  const tree = treeId(blobs, untracked);
   let failed = 0;
   try {
     for (const g of result.groups) {
@@ -1957,7 +1990,7 @@ async function runPicked(opts, list, { run, files, picked, result, blobs, hashes
         failed += ok ? 0 : 1;
         continue;
       }
-      const start = { g, files, hash: hashes.get(g.group), untracked };
+      const start = { g, files, hash: hashes.get(g.group), untracked, tree };
       const { row, entry, tested = entry?.hash } = await runOneGroup(opts, list, start, run, knownRecord, tmpDir, io);
       const waiting = row.status === WAITS_FOR_PUSH;
       if (!waiting) { // a waiting group keeps the entry it had, and never counts as tested
@@ -1998,7 +2031,8 @@ function groupNow(opts, list, group) {
   const files = opts.files ?? changedFiles(opts.root, opts.base);
   const g = groupsToRun(opts, list, pickOrStop(opts, list, files)).find((x) => x.group === group.group) ?? { ...group, files: [] };
   const blobs = workingBlobs(opts.root);
-  return { g, files, blobs, hash: hashesFor(list, [g], blobs).get(g.group), untracked: untrackedFiles(opts.root) };
+  const untracked = untrackedFiles(opts.root);
+  return { g, files, blobs, hash: hashesFor(list, [g], blobs).get(g.group), untracked, tree: treeId(blobs, untracked) };
 }
 
 function leftForPush(name, why, io) {
@@ -2092,12 +2126,14 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io) {
     reads = await readsHash(opts.root, list.groups[name]); // before the tests, so a file changed while they run is not in the pass
     // A failure over other read files is not on this code: neither its passed test files nor its time-outs count.
     onSameCode = !list.groups[name].reads || (reads && prior?.reads === reads) ? prior : null;
-    r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, opts.force ? [] : onSameCode?.passedTests, (line) => io.out(`${name}: ${line}`));
+    const known = { passedBefore: opts.force ? [] : onSameCode?.passedTests, inThisRun: passedInRun(run, now.tree), log: (line) => io.out(`${name}: ${line}`) };
+    r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, known);
   } finally {
     lock?.release();
   }
+  if (run.several) keepPasses(run, name, now.tree, r.passedHere, opts.root);
   const notes = failureNotes(r, onSameCode);
-  const entry = { exit: r.exit, ms: r.ms, ran: r.ran, at: new Date().toISOString(), ...tested, ...(reads ? { reads } : {}), ...notes };
+  const entry = { exit: r.exit, ms: r.ms, ran: r.ran, at: new Date().toISOString(), ...tested, ...(reads ? { reads } : {}), ...(Object.keys(r.taken ?? {}).length ? { taken: r.taken } : {}), ...notes };
   io.out(`${name}: ${outcomeLine(r, notes.tooSlow)} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
   const row = { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail), failed: r.failedFiles, slow: r.slowFiles };
