@@ -553,7 +553,7 @@ jobs:
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
         # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; an outer Duo run is 240 min (Slice 733 F2, Slice 750 A2: each flow may be tried twice when the second try fits, see the job's timeout note). The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
-        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 240) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); 210 for retries; now 240 (Slice 750 A2: ten flows, 13200 s for one try of each), 14400 s, with 300 s kept for the summary and uploads. Flow 1 killed at its limit (about 2470 s used) gets no second try: 10800 s are kept for the 9 flows after it, and 14400 - 2470 - 300 - 10800 is under its 2400 s
+        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 240) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); 210 for retries; now 240 (Slice 750 A2: ten flows, 13200 s for one try of each), 14400 s, with 300 s kept for the summary and uploads. Flow 1 killed at its limit (about 2470 s used) still gets its second try with 7200 s kept for the 6 flows after it (DUO_RETRY_KEEP); the three record-language flows run last on what is left
         env:
           DUO_STEP_LIMIT_SECONDS: ${{ inputs.duo_store_shots && '14400' || '0' }}   # = the outer Duo step's 240 min above (60 x timeout-minutes; change both together); read by the retry decision (the inner display never reaches it). Reserve 300 s + 1200 s per flow still to come
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
@@ -629,6 +629,7 @@ jobs:
             # A retry also leaves the flows after it room for their first try (1200 s each): flow_index counts the flows started, DUO_FLOW_COUNT is 10 (six shots, the footage and the three record-language flows of Slice 750 A2, 7 languages each).
             DUO_STEP_START="$SECONDS"
             DUO_FLOW_COUNT=10
+            DUO_RETRY_KEEP=7   # the first seven flows keep room for their first tries against a retry (as before Slice 750 A2); the three record-language flows come last and use what is left
             # The copies run from $RUNNER_TEMP, so the record-language flows' helper is copied beside them with the same appId swap (a relative runFlow file is looked up there).
             mkdir -p "$RUNNER_TEMP/helpers"
             sed -e "s/^appId: .*/appId: $BUNDLE_ID/" .maestro/dino/helpers/duo-record-shot.yaml > "$RUNNER_TEMP/helpers/duo-record-shot.yaml"
@@ -676,7 +677,7 @@ jobs:
                 fi
                 duo_upload "$target"
               done < <(find "$out" -name 'store-dino-ios-duo-*.png')
-              case "$name" in store-shot-ios-duo-record-langs-*) langs="$(find "$out" -name 'store-dino-ios-duo-3-record-??.png' | wc -l | tr -d ' ')"; [ "$langs" = "7" ] || { echo "::error::$name left $langs of its 7 language pictures"; TRY_RC=1; } ;; esac
+              case "$name" in store-shot-ios-duo-record-langs-*) langs="$(find "$out" -name 'store-dino-ios-duo-3-record-??.png' | sed 's#.*/##' | sort -u | wc -l | tr -d ' ')"; want="$(grep -c '^- takeScreenshot:' "$f")"; [ "$langs" = "$want" ] || { echo "::error::$name left $langs of its $want language pictures"; TRY_RC=1; } ;; esac
               video=""
               if [ "$name" = "store-shot-ios-duo-video-1-reading" ]; then
                 video="$(find "$out" -name "$name.mp4" -o -name 'store-dino-ios-duo-video-*.mp4' | head -n 1)"
@@ -705,7 +706,7 @@ jobs:
               fi
               [ "$TRY_RC" = "0" ] && break
               [ "$try" -lt 2 ] || break
-              if ! why="$(bash .github/scripts/ios-sim-duo-retry-fits.sh "$limit" "$((SECONDS - DUO_STEP_START))" "$DUO_STEP_LIMIT_SECONDS" 300 "$(( (DUO_FLOW_COUNT - flow_index) * 1200 ))")"; then
+              if ! why="$(bash .github/scripts/ios-sim-duo-retry-fits.sh "$limit" "$((SECONDS - DUO_STEP_START))" "$DUO_STEP_LIMIT_SECONDS" 300 "$(( (DUO_RETRY_KEEP > flow_index ? DUO_RETRY_KEEP - flow_index : 0) * 1200 ))")"; then
                 echo "::warning::$name: $why"
                 break
               fi

@@ -47,20 +47,20 @@ test('the first tries of the flows after it are kept: review finding 1', () => {
     assert.match(r.stdout, /1200 s kept for the first tries of the flows after it/);
 });
 
-test('flow 1 hung to its limit gets no second try with ten flows (Slice 750 A2), and every later flow keeps its first try', () => {
-    assert.equal(run(2400, HUNG_FLOW_1_USED, STEP, RESERVE, 9 * 1200).status, 1);
-    assert.ok(HUNG_FLOW_1_USED + 9 * 1200 + RESERVE <= STEP, `flows 2-10 keep their first tries in ${STEP} s`);
+test('flow 1 hung to its limit still gets its second try, and every later flow keeps its first try', () => {
+    assert.equal(run(2400, HUNG_FLOW_1_USED, STEP, RESERVE, 6 * 1200).status, 0);
+    assert.ok(HUNG_FLOW_1_USED + 2400 + 6 * 1200 + RESERVE <= STEP, `a second try that takes all of its limit leaves ${STEP} s room for flows 2-7`);
 });
 
 test('the worst case: every flow hanging to its limit never starves the last first try', () => {
-    // Ten flows (Slice 750 A2). Flow 1 hangs; a second try starts only when it fits; flows 2-9 (1200 s each) each fail try 1 and, when it fits, try 2; the last flow must still start with its 1200 s.
+    // Flow 1 hangs, then its second try takes all of its 2400 s; flows 2-6 (1200 s each) each fail try 1 and, when it fits, try 2; the footage flow must still start with its 1200 s.
     let used = HUNG_FLOW_1_USED;
-    if (run(2400, used, STEP, RESERVE, 9 * 1200).status === 0) used += 2400;
-    for (let i = 2; i <= 9; i++) {
+    if (run(2400, used, STEP, RESERVE, 6 * 1200).status === 0) used += 2400;
+    for (let i = 2; i <= 6; i++) {
         used += 1200;
-        if (run(1200, used, STEP, RESERVE, (10 - i) * 1200).status === 0) used += 1200;
+        if (run(1200, used, STEP, RESERVE, (7 - i) * 1200).status === 0) used += 1200;
     }
-    assert.ok(used + 1200 + RESERVE <= STEP, `the last flow still fits (used ${used} s)`);
+    assert.ok(used + 1200 + RESERVE <= STEP, `the footage flow still fits (used ${used} s)`);
 });
 
 test('the outer Duo step: DUO_STEP_LIMIT_SECONDS is 60 x timeout-minutes', () => {

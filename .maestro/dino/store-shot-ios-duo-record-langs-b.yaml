@@ -1,4 +1,4 @@
-# Slice 750 A2 (Slice 444): iPhone Duo App Store shot 3 of 6, "record", in fr it ja ko nb nl pl (set b of three). See store-shot-ios-duo-record-langs-a.yaml: the same steps, one picture store-dino-ios-duo-3-record-<lang> per language.
+# Slice 750 A2 (Slice 444): iPhone Duo App Store shot 3 of 6, "record", in fr hi it ja ko nb nl pl (set b of three, 8 languages: Hindi is a listing language too). See store-shot-ios-duo-record-langs-a.yaml: the same steps, one picture store-dino-ios-duo-3-record-<lang> per language.
 appId: uk.sirous.dinoreader.dbg
 name: Store screenshot Duo 3 of 6, record in 7 languages (b), Dino Reader, iOS
 ---
@@ -39,6 +39,12 @@ name: Store screenshot Duo 3 of 6, record in 7 languages (b), Dino Reader, iOS
       SHOT_LANG: fr
       LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*répliques[\s\p{Z}\p{Cf}]*'
 - takeScreenshot: store-dino-ios-duo-3-record-fr
+- runFlow:
+    file: helpers/duo-record-shot.yaml
+    env:
+      SHOT_LANG: hi
+      LINES_RE: '.*,[\s\p{Z}\p{Cf}]*\p{N}+[\s\p{Z}\p{Cf}]*पंक्तियाँ[\s\p{Z}\p{Cf}]*'
+- takeScreenshot: store-dino-ios-duo-3-record-hi
 - runFlow:
     file: helpers/duo-record-shot.yaml
     env:
