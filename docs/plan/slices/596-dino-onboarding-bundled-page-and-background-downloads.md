@@ -7,7 +7,7 @@
 
 *2026-12-21: the onboarding half moved to [Slice 701](701-dino-onboarding-redesign.md) (owner: the sample page is built there; this slice keeps only its background downloads). Items 1 and 3 moved there (parts B). Item 2 is gone: Slice 701 removes the "Choose your first books" step, so there is no picker to wait after. Owner decisions 2 to 4 above are superseded by the 2026-12-21 design (5 steps, Continue always live, Skip beside Record). Items 4 to 11 stay; they now apply to books added from the Store and the tour, and item 11 keeps only the flows and rules of items 4 to 10. This slice starts after Slice 701 part A (same files: `FirstBooksPage*.cs`, `OnboardingSteps*.cs`).*
 
-*Built 2026-12-26 (PR #2602): items 4-11; not yet verified on a device; one open item, the privacy page on elinsoft.co.uk (Left open, below).*
+*Built 2026-12-26 (PR #2602): items 4-11; two S21 flows passed, the other device checks are under Not yet verified.*
 
 *Settled after the review (2026-12-26, coordinator), the open point on item 9 (setup ends in the Store, so at the first shelf arrival the first book's download has likely only just started): `shelf_arrived` is taken once, 20 seconds after the shelf first shows with at least one book added after setup (during the tour or after it), and reports what is ready at that moment; it is taken whether or not the shelf is still in front; a failed download counts as not ready; the 20% threshold stays.*
 
@@ -221,7 +221,7 @@ Behaviours left in:
 
 #### Left open
 
-- [ ] `site/dino/privacy.html` changed, and `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site` has to change in the same slice (`worker/CLAUDE.md`, Slice 737; `privacy-in-step.yml` goes red while the live page differs). Read 2026-12-26: the file on that repo's main does not hold the new sentence, and `gh pr list --state all --search 596` there returns no PR.
+- [x] `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site` holds the same new sentence as `site/dino/privacy.html` (`worker/CLAUDE.md`, Slice 737): merged 2026-12-26, elinsoft-site PR 21 (e83f9ca).
 
 #### From review
 
@@ -287,10 +287,8 @@ For `src/Dino/DinoReader.App/CLAUDE.md`. Its background-queue and book-update li
 
 #### Not yet verified
 
-No device check of this slice's *Verification* section is recorded yet. The app-size check there belongs to Slice 701, which ships the sample.
+Only the two S21 flows under *Android device run* are recorded. The app-size check of *Verification* belongs to Slice 701, which ships the sample.
 
-- [phone] Android: a book tapped on the tour stands on the shelf as a dark cover, a tap shakes it and opens nothing, and it turns into a normal book (`background-first-book.yaml`).
-- [phone] Android: a failed first download shows the retry badge and the banner, and Try again brings the book (`background-first-book-fails.yaml`).
 - [phone] Android, throttled link: the first book switches to low quality after 3 seconds and is replaced by standard at the end, with only the thin bar showing.
 - [phone] Android: the shelf at 0, 25, 50, 75 and 100%, the failed cover with its banner and the updating bar, each compared with SD1-SD4, one of them in Farsi (the clock does not mirror).
 - [phone] Android: a staged update never blocks opening a book, and is swapped in after the book is closed (`book-text-and-sound-in-step.yaml`).
@@ -302,4 +300,4 @@ No device check of this slice's *Verification* section is recorded yet. The app-
 
 #### Android device run
 
-Not recorded here yet; the coordinator adds the result.
+S21, scripted flows, 2026-12-26. On bea4534e1: `background-first-book-fails` passed; `background-first-book` failed (the shelf locked while the tour's book was still downloading, so tour step 2 never showed; fixed in 1f793cd46, then `reviews/s596-onb-bg-dl-check2.md`). On 1f793cd46: `background-first-book` passed.

@@ -43,8 +43,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Dino Reader
 
 ### Slice 596: Dino: onboarding with a bundled page and background downloads ([slice](slices/596-dino-onboarding-bundled-page-and-background-downloads.md))
-- [phone] Android: a book tapped on the tour stands on the shelf as a dark cover, a tap shakes it and opens nothing, and it turns into a normal book (`background-first-book.yaml`).
-- [phone] Android: a failed first download shows the retry badge and the banner, and Try again brings the book (`background-first-book-fails.yaml`).
 - [phone] Android, throttled link: the first book switches to low quality after 3 seconds and is replaced by standard at the end, with only the thin bar showing.
 - [phone] Android: the shelf at 0, 25, 50, 75 and 100%, the failed cover with its banner and the updating bar, each compared with SD1-SD4, one of them in Farsi (the clock does not mirror).
 - [phone] Android: a staged update never blocks opening a book, and is swapped in after the book is closed (`book-text-and-sound-in-step.yaml`).
