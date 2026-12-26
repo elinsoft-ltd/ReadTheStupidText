@@ -43,6 +43,17 @@ Assert-Equal 'shot key from a file name' '1-picture' (Get-ShotKey 'store-dino-ph
 Assert-Equal 'another form is no shot' $null (Get-ShotKey 'store-dino-tablet-1-picture.png' 'dino' 'phone')
 Assert-Equal 'the Japanese extra shot uses the language caption' '4-language' (Get-CaptionKey '4-language-ja')
 Assert-Equal 'a plain shot key is its own caption key' '6-ages' (Get-CaptionKey '6-ages')
+# Slice 750 item 2: picture 3 of the outer Duo set is taken once per language; no other screen or form is.
+$duoRaws = @('store-dino-iphone-duo-outer-1-picture.png', 'store-dino-iphone-duo-outer-3-record.png', 'store-dino-iphone-duo-outer-3-record-de.png', 'store-dino-iphone-duo-outer-3-record-fr.png', 'store-dino-iphone-duo-outer-4-language-ja.png')
+$deSet = @(Select-ShotsForLanguage $duoRaws 'dino' 'iphone-duo-outer' 'de')
+Assert-Equal 'German takes its own picture 3, named as the shared one' 'store-dino-iphone-duo-outer-3-record-de.png->store-dino-iphone-duo-outer-3-record.png' (($deSet | Where-Object { $_.File -like '*3-record*' } | ForEach-Object { "$($_.File)->$($_.OutName)" }) -join ';')
+Assert-Equal 'German takes no other language picture 3 and not the shared one' 1 @($deSet | Where-Object { $_.File -like '*3-record*' }).Count
+$esSet = @(Select-ShotsForLanguage $duoRaws 'dino' 'iphone-duo-outer' 'es')
+Assert-Equal 'a language with no picture 3 of its own falls back to the shared one' 'store-dino-iphone-duo-outer-3-record.png->store-dino-iphone-duo-outer-3-record.png' (($esSet | Where-Object { $_.File -like '*3-record*' } | ForEach-Object { "$($_.File)->$($_.OutName)" }) -join ';')
+Assert-Equal 'the Japanese extra picture stays in every set' 1 @($esSet | Where-Object { $_.File -like '*4-language-ja*' }).Count
+Assert-Equal 'other screens are in every set under their own name' 'store-dino-iphone-duo-outer-1-picture.png' (($deSet | Where-Object { $_.File -like '*1-picture*' }).OutName)
+Assert-Equal 'a form with no per-language screen keeps every raw' 5 @(Select-ShotsForLanguage $duoRaws 'dino' 'iphone-duo-inner' 'de').Count
+Assert-Equal 'the caption key of a per-language picture is its screen' '3-record' (Get-CaptionKey '3-record-de')
 $orderedShots = @('store-dino-phone-5-shelf.png', 'store-dino-phone-4-language-ja.png', 'store-dino-phone-4-language.png') | Sort-Object { Get-ShotOrderKey $_ }
 Assert-Equal 'the Spanish language shot comes before the Japanese one, then the shelf' 'store-dino-phone-4-language.png,store-dino-phone-4-language-ja.png,store-dino-phone-5-shelf.png' ($orderedShots -join ',')
 Assert-Equal 'an iOS form name with a dot is a shot key prefix' '3-record' (Get-ShotKey 'store-dino-iphone-6.9-3-record.png' 'dino' 'iphone-6.9')
