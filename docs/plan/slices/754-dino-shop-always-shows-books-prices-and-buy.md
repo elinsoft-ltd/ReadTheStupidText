@@ -93,15 +93,19 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 **Touches, part C:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/StoreCodes.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
 **Waits for:** none
 
-- [ ] **C1.** When the store answers without a price for the group's product, the same read asks for the books' own products, and each card shows its own price. Android, iOS and Windows.
-- [ ] **C2.** Android's owned-purchases query gets the 15 s limit the other Play calls have. Prices already read are shown without waiting for it, and what the user owns is kept, never wiped, when it times out.
-- [ ] **C3.** Tests: the group's product missing, the owned query never answering, both together.
+- [x] **C1.** When the store answers without a price for the group's product, the same read asks for the books' own products, and each card shows its own price. Android, iOS and Windows.
+- [x] **C2.** Android's owned-purchases query gets the 15 s limit the other Play calls have. Prices already read are shown without waiting for it, and what the user owns is kept, never wiped, when it times out.
+- [x] **C3.** Tests: the group's product missing, the owned query never answering, both together.
 
 Test tools added for part C (also `src/Dino/DinoReader.App/Testing/**`, `.maestro/dino/*store-ownership-silent*.yaml`, `tools/dino/ios-queue/queue.test.mjs`). For `Testing/CLAUDE.md`: `fake-purchases` takes `ownership=silent|<seconds>` (each ownership read ends unanswered at the platform's own limit, or answers late) and `group=unpriced` (the price group's product has no price, the books' own products do); turning `ownership` on gives one "no internet" answer first, so an earlier read is forgotten, and after a pretend buy ends as bought the ownership read answers at once again.
 
 Found by the iPhone check (2026-12-26, run 51928738129): Cancel on every wait screen was hidden from VoiceOver on iOS, because `WaitOverlay` put a description on the whole overlay (also touched: `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitOverlay.cs`, under 20 lines). iOS no longer gets that description; the line and detail labels read themselves. Proof: `ios-store-ownership-silent-earlier-plan.yaml` finds Cancel. For `Mobile.Shared/CLAUDE.md`: never put `SemanticProperties.Description` on a container with buttons on iOS, it hides them from VoiceOver and Maestro.
 
-Part C, small review findings left as they are (`s754c-check4.md`; no important one is open):
+Tried on 2026-12-26 (`reviews/s754c-device/`): Android emulator and iPhone simulator with the pretend store: a silent store with and without an earlier purchase, late prices, each book's own price, an ordinary book purchase, the subscription and the Dino Plus page (the last four on Android only). With a silent store and no sign of an earlier purchase the sheet opened 5.2 s after the press plus the page's redraw. Windows is built and unit-tested, not tried by hand. No real store was used.
+
+#### From review
+
+Part C: `reviews/s754c-high.md`, `s754c-check.md`, `s754c-check2.md`, `s754c-check3.md` (its four important findings ended a design that was taken out again), `s754c-check4.md` and `s754c-check5.md` (no important finding in either). Small ones left as they are:
 
 - `BookPurchases.cs`: a redeem screen that fails to open still counts the next store update as a redeemed code (it can only lengthen a wait).
 - `BookAccess.cs`, `StoreReadGate`: a purchase's read can end a running Restore, which then answers without its own sync; and a caller whose read was ended that way cannot cancel its wait (the wait has a limit).
