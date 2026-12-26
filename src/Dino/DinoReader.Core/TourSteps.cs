@@ -168,7 +168,18 @@ public sealed class TourSheetHold
     public void Clear() => _armed = false;
 }
 
-/// <summary>What the Store and the shelf say about free books at T1 (Slice 701 part D, finding 4): how many free books are on the shelf, whether the Store is in front with its home drawn and no free row in it, whether the Store has loaded. A row that is only missing because the tab is hidden or not laid out yet is not "no free row".</summary>
+/// <summary>
+/// Slice 596: the book T1 asked for downloads behind the open shelf, so T2 has nothing to ring until it lands. The lock waits with it (Slice 701: the lock does nothing during the tour): without this the 30 seconds ran out
+/// on a slow download, and the book landed on a locked shelf with no ⋮ to ring. Only a download that really runs holds: a failed one, and one still queued (no internet at launch), leave the normal clock.
+/// It waits only while the Books tab is in front: on any other tab the grown-up shelf is usable with nothing over it, so the normal clock runs.
+/// </summary>
+public static class TourBookWait
+{
+    public static bool Holds(TourStep step, bool booksInFront, bool anyBookReady, IReadOnlyList<ArrivingBook> arrivals) =>
+        step == TourStep.BookMenu && booksInFront && !anyBookReady && arrivals.Any(book => book.State == QueuedBookState.Downloading);
+}
+
+/// <summary>What the Store and the shelf say about free books at T1(Slice 701 part D, finding 4): how many free books are on the shelf, whether the Store is in front with its home drawn and no free row in it, whether the Store has loaded. A row that is only missing because the tab is hidden or not laid out yet is not "no free row".</summary>
 public readonly record struct TourFreeShelf(int OnShelf, bool NoFreeRow, bool Loaded);
 
 /// <summary>

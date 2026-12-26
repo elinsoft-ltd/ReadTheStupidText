@@ -144,7 +144,7 @@ A count is a name plus a few values from fixed lists:
   book and no text.
 
 - `shelf_arrived`, `download_plan`, `first_download` and `quality_upgrade` (Dino): how books come while the app is
-  used: whether none, some or all of the added books could be opened shortly after the shelf first showed them, whether the
+  used: whether none, some or all of the added books could be opened shortly after the shelf first showed them (and the picture quality of the first of them), whether the
   internet was judged normal or slow on a phone or a tablet, or that a grown-up had chosen to download only high
   quality, whether a book download worked, failed or worked on a later try (and in which picture quality), and whether
   a book's better pictures arrived (from which picture quality to which; all from fixed lists; no speed, no book and no

@@ -207,6 +207,7 @@ Stops firing, on purpose: `wait_shown`/`wait_cancelled` `getting_file:*` and `ge
 
 - The tour's free-book tap (T1) no longer waits behind a loading state: the book goes into the background queue and the shelf opens at once. The string `Tour_Loading` is now unused and is still in the resources, although item 10 says to remove the dead keys.
 - `shelf_arrived` was redefined after the review (the *Settled after the review* line above).
+- Device fix (S21, `background-first-book.yaml`): tour step 2 was lost because the lock's 30 seconds ran out while the tour's book downloaded, so it landed on a locked shelf. The lock now waits while that download runs (Slice 701: no auto-lock during the tour; Core `TourBookWait`); a failed or queued book leaves the normal clock. It waits only while the Books tab is in front; leaving the tab gives the normal clock.
 - The dark part of a cover is a flat near-black layer, not the mock's `brightness(.35) saturate(.7)` filter: no head can filter a picture live (`ArrivingCover.cs`, `ClockDrawable`).
 
 Behaviours left in:
@@ -254,6 +255,10 @@ Small findings, listed and not fixed in PR #2602:
 - Skipped #3 (`reviews/s596-onb-bg-dl-check.md`): "The fix added a second `using DinoReader.Core;` (compiler warning CS0105)." - small.
 - Skipped #4 (`reviews/s596-onb-bg-dl-check.md`): "A swapped book can still drop out of a playlist in two narrow cases." - small.
 - Skipped #5 (`reviews/s596-onb-bg-dl-check.md`): "A swap marker with no FreshId deletes every copy whose id is not OldId, without checking that the OldId copy exists." - small.
+- Skipped #2 (`reviews/s596-onb-bg-dl-check2.md`): "The wait has no time limit: a trickling download keeps the hold for as long as it lasts." - small.
+- Skipped #3 (`reviews/s596-onb-bg-dl-check2.md`): "The class comment still says a target that cannot be measured lets the hold go; the new hold exists with no layer at all." - small.
+- Skipped #4 (`reviews/s596-onb-bg-dl-check2.md`): "No event says that T2 waited for its book or how the wait ended." - small.
+- Skipped #5 (`reviews/s596-onb-bg-dl-check2.md`): "The `TourFreeShelf` doc comment lost a space: "at T1(Slice 701 ..."." - small.
 
 #### Small review findings (not fixed)
 
@@ -264,6 +269,10 @@ Small findings, listed and not fixed in PR #2602:
 - `src/Dino/DinoReader.App/DownloadQuality.cs:3` The fix added a second `using DinoReader.Core;` (compiler warning CS0105). (`reviews/s596-onb-bg-dl-check.md` #3)
 - `src/Dino/DinoReader.App/StarterStories.cs:416` A swapped book can still drop out of a playlist in two narrow cases. (`reviews/s596-onb-bg-dl-check.md` #4)
 - `src/Dino/DinoReader.App/StarterStories.cs:335` A swap marker with no FreshId deletes every copy whose id is not OldId, without checking that the OldId copy exists. (`reviews/s596-onb-bg-dl-check.md` #5)
+- `src/Dino/DinoReader.Core/TourSteps.cs:178` The wait has no time limit: a trickling download keeps the hold for as long as it lasts. (`reviews/s596-onb-bg-dl-check2.md` #2)
+- `src/Dino/DinoReader.App/Tour/TourSession.cs:11` The class comment still says a target that cannot be measured lets the hold go; the new hold exists with no layer at all. (`reviews/s596-onb-bg-dl-check2.md` #3)
+- `src/Dino/DinoReader.App/Tour/TourSession.cs:201` No event says that T2 waited for its book or how the wait ended. (`reviews/s596-onb-bg-dl-check2.md` #4)
+- `src/Dino/DinoReader.Core/TourSteps.cs:182` The `TourFreeShelf` doc comment lost a space: "at T1(Slice 701 ...". (`reviews/s596-onb-bg-dl-check2.md` #5)
 
 #### For CLAUDE.md
 
