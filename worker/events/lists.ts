@@ -261,7 +261,7 @@ export const PURCHASE_BOOK = "book";
 export const PURCHASE_SUBSCRIPTIONS = ["sub_monthly", "sub_yearly"] as const;
 export const PURCHASE_WHATS = [PURCHASE_BOOK, ...PURCHASE_SUBSCRIPTIONS, "restore", "code"] as const;
 export const PURCHASE_OUTCOMES = ["shown", "started", "bought", "pending", "cancelled", "failed", "already_owned", "restored", "nothing_to_restore", "abandoned"] as const; // Slice 721: abandoned = nobody answered and the store knows no such purchase
-export const PURCHASE_FAILED = "failed"; // Slice 721: the one outcome whose store code (`deviceCount`) is kept
+export const PURCHASE_FAILED = "failed"; // Slice 721: an outcome whose store code (`deviceCount`) is kept (PURCHASE_CODED_OUTCOMES)
 export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
 
 // ---- The store redesign's counts (Slice 648 E5) --------------------------------------------------------------------------
@@ -271,5 +271,19 @@ export const PREVIEW_END_CHOICES = ["buy", "dino_plus", "back"] as const;
 export const PLUS_OPENED_FROM = ["book_page", "preview_end", "member_badge", "store_home", "plans_link"] as const;
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;
+
+// ---- Whose fault a store failure was, and what the shop showed (Slice 754 part E) -------------------------------------------
+// A `fallback` row of the area `store` says who was asked, for what and over which network. The first three lists are stored as 1-based positions (double12, double13, double15), so a new value goes at the END of its list.
+// StoreCallFacts.cs and ShopVisitCounts.cs hold the same lists; StoreUsageCallFactsTests and StoreUsageVisitTests compare them.
+export const STORE_CALL_SOURCES = ["our_server", "google", "apple", "microsoft", "app"] as const; // app: nobody outside was asked (a file on the phone, a page that could not be drawn)
+export const STORE_CALL_SITES = ["other", "book_list", "cover", "inside_picture", "book_file", "book_update", "saved_list", "shop_page", "prices", "owned", "buy", "redeem", "manage", "plan_end", "acknowledge"] as const;
+export const STORE_CALL_NETWORKS = ["offline", "wifi", "cellular", "ethernet", "other"] as const;
+export const MIN_HTTP_STATUS = 100;
+export const MAX_HTTP_STATUS = 599;
+export const STORE_LIST_SOURCES = ["live", "saved", "none"] as const;
+export const STORE_OFFER_STATES = ["buy", "loading", "unpriced", "blocked", "not_sold"] as const;
+export const PURCHASE_FINISHING_STATES = ["shown", "listed", "ruled_out"] as const;
+export const PURCHASE_FINISHING_KINDS = ["book", "plan"] as const;
+export const PURCHASE_CODED_OUTCOMES = [PURCHASE_FAILED, "cancelled"] as const; // E6: the outcomes whose code (`deviceCount`) is kept; 900009 on a cancelled one is a press stopped during the check before the store's sheet
 
 export const MIN_SAMPLE_RATE = 0.001;

@@ -64,27 +64,34 @@ public class PurchaseStoreCodeTests
     [Fact]
     public void The_session_total_row_gets_the_latest_real_code_even_when_the_first_had_none()
     {
-        var memory = new FallbackCodeMemory();
-        memory.Note(FallbackArea.Store, FallbackReason.BillingError, "en", null); // first: a timeout, no code
-        Assert.Null(memory.Latest(FallbackArea.Store, FallbackReason.BillingError, "en"));
-        memory.Note(FallbackArea.Store, FallbackReason.BillingError, "en", 3);
-        Assert.Equal(3, memory.Latest(FallbackArea.Store, FallbackReason.BillingError, "en"));
-        memory.Note(FallbackArea.Store, FallbackReason.BillingError, "en", null); // a later no-code report is the latest: the old code is dropped
-        Assert.Null(memory.Latest(FallbackArea.Store, FallbackReason.BillingError, "en"));
-        memory.Note(FallbackArea.Store, FallbackReason.BillingError, "en", 3);
-        memory.Note(FallbackArea.Store, FallbackReason.PricesMissing, "en", 7);
-        Assert.Null(memory.Latest(FallbackArea.Store, FallbackReason.PricesMissing, "en"));
+        var tally = new StoreFallbackTally();
+        Note(tally, FallbackReason.BillingError, null); // first: a timeout, no code
+        Note(tally, FallbackReason.BillingError, 3);
+        Assert.Equal(3, Assert.Single(tally.TakeRepeats()).StoreCode);
+
+        Note(tally, FallbackReason.BillingError, 3);
+        Note(tally, FallbackReason.BillingError, null); // a later no-code report is the latest: the old code is dropped
+        Assert.Null(Assert.Single(tally.TakeRepeats()).StoreCode);
+
+        Note(tally, FallbackReason.PricesMissing, 7);
+        Note(tally, FallbackReason.PricesMissing, 7);
+        Assert.Null(Assert.Single(tally.TakeRepeats()).StoreCode); // only the reason that carries a code
     }
 
     [Fact]
     public void A_taken_code_is_forgotten_so_a_later_row_without_a_new_code_carries_none()
     {
-        var memory = new FallbackCodeMemory();
-        memory.Note(FallbackArea.Store, FallbackReason.BillingError, "en", 3);
-        Assert.Equal(3, memory.Take(FallbackArea.Store, FallbackReason.BillingError, "en"));
-        Assert.Null(memory.Take(FallbackArea.Store, FallbackReason.BillingError, "en"));
-        Assert.Null(memory.Latest(FallbackArea.Store, FallbackReason.BillingError, "en"));
+        var tally = new StoreFallbackTally();
+        Note(tally, FallbackReason.BillingError, 3);
+        Note(tally, FallbackReason.BillingError, 3);
+        Assert.Equal(3, Assert.Single(tally.TakeRepeats()).StoreCode);
+        Assert.Empty(tally.TakeRepeats());
+        Note(tally, FallbackReason.BillingError, null);
+        Assert.Null(Assert.Single(tally.TakeRepeats()).StoreCode);
     }
+
+    private static void Note(StoreFallbackTally tally, string reason, int? code) =>
+        tally.Note(reason, string.Empty, "en", new StoreCallFacts(StoreCallSource.Google, StoreCallSite.Prices), code);
 
     [Fact]
     public void An_unreachable_read_the_store_refused_is_a_billing_error_and_any_other_keeps_its_reason()

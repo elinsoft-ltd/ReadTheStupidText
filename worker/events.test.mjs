@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { FALLBACK_AREAS, FALLBACK_REASONS, LISTEN_NUMBERS, PLAN_STATES, isUnstampedVersion, MAX_EVENTS_PER_REQUEST, handleEvents, handleRtstEvents, isEventsPath, parseEvent, parseRtstEvent, toDataPoint, toRtstDataPoint } from "./events.ts";
+import { STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES } from "./events/lists.ts";
 import { runRollup } from "./stats-rollup.ts";
 
 const BOOK = "0123456789abcdef0123456789abcdef";
@@ -134,7 +135,7 @@ test("only POST is answered", async () => {
 test("the path check and the parser agree on the shapes they accept", () => {
   assert.ok(isEventsPath("/api/events"));
   assert.ok(!isEventsPath("/api/events/"));
-  assert.deepEqual(parseEvent(shelfEvent), { ...shelfEvent, detail: "", session: "", seq: -1, count: -1, deviceCount: -1, textVersion: -1, packVersion: -1, missedPosition: -1, seconds: -1, uiLang: "none", installAge: "none", launchNo: "none", listenNo: "none", planState: "none", sinceLaunch: -1, screen: "none" });
+  assert.deepEqual(parseEvent(shelfEvent), { ...shelfEvent, detail: "", session: "", seq: -1, count: -1, deviceCount: -1, textVersion: -1, packVersion: -1, missedPosition: -1, seconds: -1, uiLang: "none", installAge: "none", launchNo: "none", listenNo: "none", planState: "none", sinceLaunch: -1, screen: "none", storeCall: null, ownedUnread: false });
   assert.equal(parseEvent({ ...shelfEvent, language: "pt-BR" })?.language, "pt-BR");
   assert.equal(toDataPoint(shelfEvent).indexes.length, 1);
 });
@@ -963,18 +964,19 @@ test("purchase drops an unknown or malformed detail, a wrong offer part and a so
   assert.equal(parseEvent({ ...shelfEvent, book: "not-a-guid", name: "purchase", detail: "book.bought" }), null, "a book without a valid GUID");
 });
 
-test("Slice 721: a purchase outcome keeps its seconds, only a failed one keeps the store's code, and an older app's row is unchanged", async () => {
+test("Slice 721, 754 E6: a purchase outcome keeps its seconds, only a failed or cancelled one keeps the store's code, and an older app's row is unchanged", async () => {
   const env = recorder();
   const events = [
     { ...shelfEvent, name: "purchase", detail: "book.failed", deviceCount: 900003, seconds: 12 },
     { ...noBook, name: "purchase", detail: "sub_yearly.failed.trial", deviceCount: 6, seconds: 3 },
     { ...noBook, name: "purchase", detail: "sub_yearly.abandoned.paid", seconds: 3600 },
-    { ...shelfEvent, name: "purchase", detail: "book.cancelled", deviceCount: 1, count: 4, seconds: 0 },
+    { ...shelfEvent, name: "purchase", detail: "book.cancelled", deviceCount: 900009, count: 4, seconds: 0 },
     { ...shelfEvent, name: "purchase", detail: "book.failed", deviceCount: "declined", seconds: 86401 },
     { ...shelfEvent, name: "purchase", detail: "book.failed" },
+    { ...shelfEvent, name: "purchase", detail: "book.bought", deviceCount: 7 },
   ];
   await handleEvents(post({ events }), env, on);
-  assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 5)), [[-1, 900003, 12], [-1, 6, 3], [-1, -1, 3600], [-1, -1, 0], [-1, -1, -1], [-1, -1, -1]]);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 5)), [[-1, 900003, 12], [-1, 6, 3], [-1, -1, 3600], [-1, 900009, 0], [-1, -1, -1], [-1, -1, -1], [-1, -1, -1]]);
 });
 
 // ---- The fallback count (Slice 273 part A) ----------------------------------------------------------------------------------
@@ -1497,4 +1499,72 @@ test("Slice 724 C: the store's plan, link, All books and filter presses are acce
   assert.equal((await handleEvents(post({ events }), env, on)).status, 204);
   assert.equal(env.points.length, events.length);
   assert.equal(parseEvent({ ...noBookEvent, name: "tap", detail: "corner_store:plus_weekly" }), null);
+});
+
+// ---- Slice 754 part E: whose fault a store failure was, and what the shop showed ----
+const NO_BOOK_EVENT = { ...shelfEvent, book: "none", source: "none" };
+const STORE_FAILURE = { ...NO_BOOK_EVENT, name: "fallback", detail: "store:store_timeout", count: 1 };
+const CALL_FACTS = { failSource: "our_server", failSite: "book_list", httpStatus: 503, network: "wifi", tryNo: 2, elapsedMs: 10_000 };
+const CALL_COLUMNS = [1, 2, 503, 2, 2, 10_000];
+
+test("Slice 754 E1: a store fallback keeps who was asked in double12-double17 and writes -1 in the audio columns 9-11, never moving either", async () => {
+  const env = recorder();
+  await handleEvents(post({ events: [{ ...STORE_FAILURE, ...CALL_FACTS }, { ...STORE_FAILURE, ...CALL_FACTS, detail: "store:billing_error", deviceCount: 900010, failSource: "apple", failSite: "prices", httpStatus: -1, textVersion: 21, packVersion: 1, missedPosition: 4 }] }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(8)), [[-1, -1, -1, ...CALL_COLUMNS], [-1, -1, -1, 3, 9, -1, 2, 2, 10_000]]);
+  assert.equal(env.points[1].doubles[3], 900010);
+});
+
+test("Slice 754 E1: a row with none of the new facts keeps today's length: an older app's store failure, an audio fallback, every other event", async () => {
+  const env = recorder();
+  const events = [
+    STORE_FAILURE,
+    { ...shelfEvent, name: "fallback", detail: "premade_audio:text_mismatch", count: 1, textVersion: 21, packVersion: 5, missedPosition: 17, ...CALL_FACTS },
+    { ...shelfEvent, ...CALL_FACTS, ownedUnread: true },
+    { ...shelfEvent, name: "purchase", detail: "book.started", ...CALL_FACTS },
+  ];
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.length), [8, 11, 8, 8]);
+  assert.deepEqual(env.points[1].doubles.slice(8), [21, 5, 17]);
+});
+
+test("Slice 754 E1: a malformed fact is dropped from the row, never the event, and a field this Worker does not know is ignored", async () => {
+  const env = recorder();
+  const events = [
+    { ...STORE_FAILURE, failSource: "the moon", failSite: "https://x", httpStatus: 42, network: "5g", tryNo: -1, elapsedMs: "10" },
+    { ...STORE_FAILURE, ...CALL_FACTS, failSource: "the moon", httpStatus: 600, elapsedMs: 1.5 },
+    { ...STORE_FAILURE, ...CALL_FACTS, aFieldOfALaterApp: "x" },
+  ];
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(8)), [[], [-1, -1, -1, 0, 2, -1, 2, 2, -1], [-1, -1, -1, ...CALL_COLUMNS]]);
+});
+
+test("Slice 754 E1: the stored positions of the call lists never move", () => {
+  assert.deepEqual(STORE_CALL_SOURCES, ["our_server", "google", "apple", "microsoft", "app"]);
+  assert.deepEqual(STORE_CALL_SITES.slice(0, 15), ["other", "book_list", "cover", "inside_picture", "book_file", "book_update", "saved_list", "shop_page", "prices", "owned", "buy", "redeem", "manage", "plan_end", "acknowledge"]);
+  assert.deepEqual(STORE_CALL_NETWORKS, ["offline", "wifi", "cellular", "ethernet", "other"]);
+});
+
+test("Slice 754 E6: a purchase whose sheet opened with ownership unread writes 1 in double18 only", async () => {
+  const env = recorder();
+  const purchase = { ...shelfEvent, name: "purchase", detail: "book.started" };
+  await handleEvents(post({ events: [{ ...purchase, ownedUnread: true }, { ...purchase, ownedUnread: "yes" }, purchase] }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(8)), [[-1, -1, -1, 0, 0, -1, 0, -1, -1, 1], [], []]);
+  assert.ok(env.points[0].doubles.length <= 20);
+});
+
+test("Slice 754 E3: the shop's four counts are accepted about no book, from their closed lists only", async () => {
+  const good = {
+    store_list: ["live:<0.5", "saved:1-2", "none:>20"],
+    store_offer: ["buy", "loading", "unpriced", "blocked", "not_sold"],
+    payments_blocked: ["android", "ios", "windows"],
+    purchase_finishing: ["shown:book", "listed:plan", "ruled_out:book"],
+  };
+  const bad = { store_list: ["", "live", "live:3", "old:1-2"], store_offer: ["", "bought"], payments_blocked: ["", "google"], purchase_finishing: ["shown", "shown:book:x", "done:book"] };
+  const env = recorder();
+  const events = Object.entries(good).flatMap(([name, details]) => details.map((detail) => ({ ...NO_BOOK_EVENT, name, detail })));
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => p.blobs[8]), events.map((e) => e.detail));
+  assert.ok(env.points.every((p) => p.doubles.length === 8));
+  for (const [name, details] of Object.entries(bad)) for (const detail of details) assert.equal(parseEvent({ ...NO_BOOK_EVENT, name, detail }), null, `${name} ${detail}`);
+  for (const [name, details] of Object.entries(good)) assert.equal(parseEvent({ ...shelfEvent, name, detail: details[0] }), null, `${name} about a book`);
 });

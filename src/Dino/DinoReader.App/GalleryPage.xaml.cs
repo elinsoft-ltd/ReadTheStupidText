@@ -2249,6 +2249,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 754 part D: as the shop says it (StorePage.SayPaymentAnswerAsync). True: the person asked to try again.
 	private async Task<bool> SayPaymentAnswerAsync(BuyOutcome outcome, string text)
 	{
+		if (outcome is BuyOutcome.PaymentsBlocked or BuyOutcome.PaymentsNotAllowed)
+		{
+			_services.GetRequiredService<UsageCounter>().RecordPaymentsBlocked(); // Slice 754 E3: once per run, wherever it is said
+		}
+
 		if (PurchaseText.OffersTryAgain(outcome))
 		{
 			return await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, text, AppResources.Store_TryAgain, AppResources.Common_Cancel)) && _mode.IsGrownUp;

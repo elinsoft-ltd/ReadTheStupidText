@@ -328,14 +328,14 @@ public static class BuyCheck
     }
 
     /// <summary>
-    /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned"; the others are failed, or cancelled by the person, with a code of the check (a waiting purchase is not counted as pending again: that
-    /// count belongs to the purchase itself). The Worker keeps a code only on a failed row until Slice 754 part E.
+    /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned", and so is a purchase being finished: it has its own bought count, and this press failed at nothing. The others are failed, or cancelled
+    /// by the person, with a code of the check (a waiting purchase is not counted as pending again: that count belongs to the purchase itself).
     /// </summary>
     public static PurchaseCount Count(OpenPurchase press, BuyOutcome ended, int seconds) => ended switch
     {
-        BuyOutcome.Bought => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
+        BuyOutcome.Bought or BuyOutcome.Finishing => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
         BuyOutcome.Cancelled => press.Ended(PurchaseDetail.Cancelled, seconds) with { StoreCode = StoreCodes.PurchaseCheckCancelled },
-        BuyOutcome.Pending or BuyOutcome.Finishing => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckWaiting),
+        BuyOutcome.Pending => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckWaiting),
         BuyOutcome.PaymentsBlocked => press.Ended(PurchaseDetail.Failed, seconds, storeCode: PaymentsBlock.PlayBillingUnavailable), // the store's own code, as a Buy it refused
         BuyOutcome.PaymentsNotAllowed => press.Ended(PurchaseDetail.Failed, seconds, storeCode: BuyTimeAsk.StoreKitPurchaseNotAllowed),
         _ => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckUnanswered),

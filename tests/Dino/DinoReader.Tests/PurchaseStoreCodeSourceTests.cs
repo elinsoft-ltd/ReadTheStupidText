@@ -130,7 +130,7 @@ public class PurchaseStoreCodeSourceTests
     {
         InOrder(Purchases, "Task<BuyOutcome> ReadUnansweredBuyAsync(", "ReadCoreAsync(listed, restore: false, interactive: false, cancel, endsRunning: true)");
         InOrder(Purchases, "private async Task CountAndReadAfterBuyAsync(", "endsRunning: BuyCheck.NeedsRead(outcome, note.AlreadyOwned)", "Task ReadThenCountAfterTestCheckAsync(", "endsRunning: true", "Task ReadThenCountBoughtAsync(", "endsRunning: true");
-        InOrder(Purchases, "Task<ReadResult> ReadInTurnAsync(", "await AskStoreAsync(ask, restore,", "if (!KeepsAnswer(turn))", "return new ReadResult(", "ReportReadProblems(", "catch (Exception ex)", "if (!KeepsAnswer(turn))", "return new ReadResult(", "fallbacks.Report(");
+        InOrder(Purchases, "Task<ReadResult> ReadInTurnAsync(", "await AskStoreAsync(ask, restore,", "if (!KeepsAnswer(turn))", "return new ReadResult(", "ReportReadProblems(", "catch (Exception ex)", "if (!KeepsAnswer(turn))", "return new ReadResult(", "ReportFallback(FallbackArea.Store,");
         InOrder(Purchases, "private void ShowPricesEarly(", "if (!_gate.IsRunning(turn))", "return;", "KeepLivePrices(", "_gate.TellPrices(turn);");
     }
 
