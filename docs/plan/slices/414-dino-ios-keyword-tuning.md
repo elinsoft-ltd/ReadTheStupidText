@@ -56,11 +56,49 @@ Starts 4 weeks after Slice 412's English App Store name and subtitle go live; fi
 1. [x] *(done 2026-12-24, see "Before figures" below; search terms are not available in App Analytics)* Read App Store Connect search impressions and the search terms that brought views, GB and US
    (App Analytics, https://appstoreconnect.apple.com/apps/6825053435/distribution as the app's page; through the
    App Store Connect API where it can). Record these "before" impressions, with their date range, in this file.
-2. [ ] *(2026-12-24: "words that brought nothing" cannot be read, Apple shows no per-term figures. The Slice 412 table gives no swap either: the name, subtitle and keyword field together already hold the words of every phrase in it. So first find another basis for a swap, or close this item with "no change" and that reason; never guess a swap.)* Swap the keyword-field words that brought nothing for terms from the Slice 412 popularity table; keep 100 bytes
+2. [x] *(closed 2026-12-26 with "no change", see "Search positions" below)* *(2026-12-24: "words that brought nothing" cannot be read, Apple shows no per-term figures. The Slice 412 table gives no swap either: the name, subtitle and keyword field together already hold the words of every phrase in it. So first find another basis for a swap, or close this item with "no change" and that reason; never guess a swap.)* Swap the keyword-field words that brought nothing for terms from the Slice 412 popularity table; keep 100 bytes
    and no word repeated from the name or subtitle. Only the keyword field changes (name and subtitle stay). Write the new
    line in `docs/store-listings/dino/appstore.md`, marked not pushed.
-3. Moved 2026-12-23 to a *Watch* line (index, *Outstanding work*): push with the next owner-asked iOS version
-   submission, read back equal, then record the "after" impressions here.
+3. Dropped 2026-12-26: item 2 changed nothing, so there is nothing to push and no "after" figures to read. (It was moved
+   2026-12-23 to a *Watch* line; the index pass removes that line.)
+
+## Search positions (item 2, closed "no change")
+
+Read 2026-12-26 through Apple's public iTunes Search API (`entity=software`, `limit=200`, country US and GB; app 6825053435).
+It gives the app's place in the results for a phrase. It is not the App Store app's own search, so the places are an
+indication, not the exact rank a parent sees. "-" means not among the results returned (127 to 195 per phrase).
+
+Each keyword word in its best phrase of those tried:
+
+| Keyword | US | GB |
+| --- | --- | --- |
+| bilingual | 26 (bilingual kids books) | 8 (bilingual kids books) |
+| narrated | 47 (narrated kids stories) | 14 (narrated kids stories) |
+| preschool | 79 (preschool story books) | 27 (preschool story books) |
+| read, aloud | 110 (read aloud kids books) | 45 (read aloud kids books) |
+| storytime | 120 (storytime books for kids) | 63 (storytime books for kids) |
+| children | 133 (children bedtime books) | 60 (children bedtime books) |
+| audiobook | 175 (kids audiobook stories) | 74 (kids audiobook stories) |
+| storybook | - | 158 (storybook for kids bedtime) |
+| picture | - | 99 (picture books for kids) |
+| toddler | - | 185 (toddler books) |
+| fairy | - | - (fairy tales, fairy tales for kids) |
+
+The Slice 412 phrases: "kids stories" 159 US, 123 GB; "stories for kids" - US, 126 GB; "kids books" - US, 182 GB; "books for kids",
+"bedtime stories", "children's stories", "read aloud", "picture books" and "storybook" - in both.
+
+- **Weakest words:** `fairy` (no place in either country) and `toddler` (last places, GB only).
+- **Why no swap:** the only allowed source of new words, the Slice 412 table, has none left: every word of its phrases except
+  "for" is already in the name, subtitle or keyword field. A word the listing does not carry cannot be measured this way, so any
+  replacement would be a guess, which this item forbids. Both weak words also describe what the app holds.
+- **What the table suggests:** Dino places on longer, specific phrases and hardly at all on the short popular ones it already
+  names, so the keyword field is not what holds those back. That is a reading of the positions, not something tested.
+
+## Review
+
+Docs only (this file and one status sentence in `appstore.md`): no code review. Built on the PC, not in the cloud: there was no code to send.
+
+**For the index pass:** set the plan row to built, remove the *Watch (Slice 414, Dino)* line under *Outstanding work*. No rule or README line to lift.
 
 ## Before figures (item 1)
 
