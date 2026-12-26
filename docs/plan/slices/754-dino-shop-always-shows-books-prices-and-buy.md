@@ -97,6 +97,8 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 - [ ] **C2.** Android's owned-purchases query gets the 15 s limit the other Play calls have. Prices already read are shown without waiting for it, and what the user owns is kept, never wiped, when it times out.
 - [ ] **C3.** Tests: the group's product missing, the owned query never answering, both together.
 
+Test tools added for part C (also `src/Dino/DinoReader.App/Testing/**`, `.maestro/dino/*store-ownership-silent*.yaml`, `tools/dino/ios-queue/queue.test.mjs`). For `Testing/CLAUDE.md`: `fake-purchases` takes `ownership=silent|<seconds>` (each ownership read ends unanswered at the platform's own limit, or answers late) and `group=unpriced` (the price group's product has no price, the books' own products do); turning `ownership` on gives one "no internet" answer first, so an earlier read is forgotten, and after a pretend buy ends as bought the ownership read answers at once again.
+
 Part C, small review findings left as they are (`s754c-check4.md`; no important one is open):
 
 - `BookPurchases.cs`: a redeem screen that fails to open still counts the next store update as a redeemed code (it can only lengthen a wait).
