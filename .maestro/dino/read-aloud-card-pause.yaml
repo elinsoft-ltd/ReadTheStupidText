@@ -11,6 +11,9 @@
 # expect-log: [ReadAloud] service paused-card
 appId: uk.sirous.dinoreader.dbg
 name: Pause on the read-aloud notification pauses the read
+# Runs after a pass or a failure: Home closes a shade that a failed step left down, so the next flow does not start under it.
+onFlowComplete:
+  - pressKey: Home
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, side languages, installed audio packs, a stored shelf order); fine here: skip-first-run puts the four test books back and no audio pack may be installed beforehand, so that every piece is a silent beat.
@@ -45,10 +48,21 @@ name: Pause on the read-aloud notification pauses the read
     visible: Pause
     timeout: 30000
 - pressKey: Home
-# Pull the notification shade down from inside the status bar (a swipe from y=0 left the home screen showing).
-- swipe:
-    start: "50%, 1%"
-    end: "50%, 90%"
+# Pull the notification shade down. The first pull after an emulator boot can fall shut again: SystemUI freezes for about 1.5 s while it builds the shade (logcat: "Skipped 95 frames"), longer than a default 400 ms swipe.
+# So the swipe is slow, and is made again (3 at most) while no Pause shows. This only opens the shade: without a card no pull shows a Pause, and the wait after the loop fails.
+- repeat:
+    times: 3
+    while:
+      notVisible: Pause
+    commands:
+      - swipe:
+          start: "50%, 1%"
+          end: "50%, 90%"
+          duration: 1500
+      - extendedWaitUntil:
+          visible: Pause
+          timeout: 6000
+          optional: true
 - extendedWaitUntil:
     visible: Pause
     timeout: 15000
@@ -57,7 +71,8 @@ name: Pause on the read-aloud notification pauses the read
 - extendedWaitUntil:
     visible: Play
     timeout: 15000
-- pressKey: Back
+# Home closes the shade however far it is pulled down (Back only folds the quick settings up when they are open).
+- pressKey: Home
 # Back in the app, the page shows Play too.
 - launchApp:
     stopApp: false

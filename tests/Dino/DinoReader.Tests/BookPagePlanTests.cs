@@ -296,6 +296,21 @@ public class BookPagePlanTests
     }
 
     [Fact]
+    public void SameAuthor_FindsABookWithTwoAuthors_UnderEachName_NotOnlyUnderTheCombinedText()
+    {
+        StoreItem both = new("both", "both", "en", 1, 1, 10, 5, null, "/dl", Author: "Ashkan Sirous and Anne Holm", Authors: ["Ashkan Sirous", "Anne Holm"]);
+        StoreItem ashkan = Book("ashkan", author: "Ashkan Sirous");
+        StoreItem anne = Book("anne", author: " anne holm ");
+        StoreItem other = Book("other", author: "Someone Else");
+        StoreItem[] all = [both, ashkan, anne, other];
+
+        Assert.Equal(["ashkan", "anne"], BookPageRows.SameAuthor(both, all).Select(i => i.Id));
+        Assert.Equal(["both"], BookPageRows.SameAuthor(ashkan, all).Select(i => i.Id));
+        Assert.Equal(["both"], BookPageRows.SameAuthor(anne, all).Select(i => i.Id));
+        Assert.Empty(BookPageRows.SameAuthor(other, all));
+    }
+
+    [Fact]
     public void SameAuthor_IsHidden_WhenNoOtherOrNoAuthor()
     {
         StoreItem a = Book("a", author: "Ann Writer");

@@ -1,7 +1,7 @@
 ### Slice 735 — Dino: a recording survives a failed save
 **Product:** Dino
 
-*Built, merged as PR #2553 (d0beb0d55, 2026-12-25); the Worker deploy is still to confirm (see Release order and Not yet verified).*
+*Built, merged as PR #2553 (d0beb0d55, 2026-12-25). The Worker with the `record_save_failed` rule is deployed: Workers Builds succeeded on `cbc3e4398`, a later `main` commit that holds the merge (read 2026-12-26).*
 
 **Untried:** none
 
@@ -62,16 +62,9 @@ Cloud review, high, on PR #2553: 1 important finding (a dismissed leaving dialog
 
 #### Small review findings (not fixed)
 
-1. `RecordPage.cs`: with an unsaved take on a page that is not visible, only `shown` is counted, no outcome.
-2. `RecordPage.cs`: "Record again" over an unsaved take drops it with no `left_unsaved` count.
-3. `RecordSaveRulesTests.cs`: the "Keep the old one" test covers only the slot's Drop, not the page's count and file delete.
-4. `RecordPage.cs`: Undo of "Use Dino's voice" drops a held new take on another line and leaves its temp file (older than this slice; needs record, stop and Undo within 4 seconds).
-5. `RecordPage.cs`: the edge swipe can turn on again if the page redraws while a save is in flight. The other redesign-review notes are in `s735-check-redesign.md`.
-6. `RecordSplitTests.cs`: the source check of the saving rule would still pass if the condition were inverted.
-7. `RecordPage.cs`: during a save from Next or Finish the recorder state stays idle and the wait overlay only shows after 500 ms, so Skip and Record again stay live for that time (`SkipAsync` and `StartRecordingAsync` do not look at `_busy`). Read in the code, not run.
-8. `RecordPage.cs`: when a first take does not save, the dialog opens while the state is still `Stopping`, so the recording layout is what shows behind it. Read in the code, not run.
+- 8 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-26)
 
 A two-choice system dialog returns false when dismissed (Esc, the system back), so the choice that deletes something must be the accept button, never the cancel one.
 
@@ -86,7 +79,7 @@ None.
 - [session] The flow `record-save-fails.yaml` says in its header that it runs on the iOS simulator; it does not (launch arguments to a running app, and no microphone).
 - [phone] The Windows head: Esc on the leaving dialog was not run.
 - [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow.
-- [cloud] The Worker rule for `record_save_failed` goes live with the Worker release; it must be live before an app version sends the event.
+- Done 2026-12-26: the Worker rule for `record_save_failed` is live (Workers Builds succeeded on `cbc3e4398`, read that day), before any app version sends the event.
 
 ## Release order (read 2026-12-25, not run)
 

@@ -42,6 +42,35 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 735: Dino: a recording survives a failed save ([slice](slices/735-dino-recorded-take-survives-a-failed-save.md))
+- [phone] iPhone: a failed save keeps the take with Try again, and leaving asks first. The simulator run was not repeated: the repo's iOS flows say the simulator has no microphone (not tried in this slice).
+- [phone] iPhone edge swipe: with a new take waiting (saved or not), the swipe from the left edge does nothing, so the take is kept.
+- [session] The flow `record-save-fails.yaml` says in its header that it runs on the iOS simulator; it does not (launch arguments to a running app, and no microphone).
+- [session] The Windows head: Esc on the leaving dialog was not run.
+- [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow.
+
+### Slice 741: Dino: on an iPhone a right swipe on the picture leaves the book ([slice](slices/741-dino-ios-right-swipe-on-the-picture-leaves-the-book.md))
+- [session] The open book (unfolded fold-out) flow does not run there.
+- [owner] A real iPhone: a right swipe turns back, and the left edge swipe still leaves.
+
+### Slice 701: Dino: onboarding redesign (part D) ([slice](slices/701-dino-onboarding-redesign.md))
+- [session] iPad: the tour's look against the `pad_T*` boards (iOS simulator with an iPad device).
+- [session] The ring within 2 px of its button on an iPhone 8 size screen.
+- [phone] A Farsi run of O2 and T5.
+- [phone] TalkBack on the tour (S21) and VoiceOver (a real iPhone).
+- [session] Windows: the tour itself (the phone look until part E) and its keys; the two VM checks skip the tour.
+- [session] Unfolded Duo: the tour with the phone look until part E (fold emulator).
+- [phone] The other Android flows this branch edited were not run.
+- [session] Not checked against vendor docs (context7 quota used up): `UIView.ConvertPointToCoordinateSpace` and `UIScreen.CoordinateSpace`, `UIElement.TransformToVisual`, `PathF.AppendRoundedRectangle` with an EvenOdd fill, `AbsoluteLayout.SetLayoutBounds` and `SafeAreaEdges`.
+
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part B) ([slice](slices/698-dino-shop-story-language.md))
+- [session] Part B on the iPhone simulator, from the All books card tap on: the flow `ios-store-story-language` failed twice (runs 51858892710, 51866006512) at that tap (flow fault; no app fault seen). Fix `.maestro/dino/helpers/open-store-book.yaml` and run it again.
+- [phone] Part B: the flag button on the preview with three story languages.
+- [phone] Part B: the loading overlay with Cancel while the other language's sound downloads.
+- [phone] Part B on a real phone (seen on the Android emulator and the Windows VM only).
+- [phone] A Farsi pick followed by the shelf and kept across a restart: the emulator flow's two steps ran with the pick at English.
+- [session] Part B design gap: the book page "Languages" heading is as before, not changed to board 5.
+
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
 ### Slice 738: Dino: on the open iPhone Duo the side menu and bottom bar reach the screen edge ([slice](slices/738-dino-inner-duo-side-menu-reaches-the-edge.md))
@@ -161,7 +190,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 5: the lock was tested with unit tests only, not with a real parallel all-books rebuild on the PC.
 
 ### Slice 716: Dino: the new logo on Sonos, and Sonos opens the link page by itself ([slice](slices/716-dino-sonos-new-logo-and-link-page.md))
-- [phone] After the Send: the Sonos app on the S21 shows the new logo.
+- [phone] After the Send: the Sonos app on the S21 shows the new logo and the new description. Not looked at on 2026-12-26.
 
 ### Slice 714: Dino: store screenshot layout defects ([slice](slices/714-dino-store-screenshot-layout-defects.md))
 - [phone] Opening and closing a foldable with Reorder or the menu tip open.
@@ -191,7 +220,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A released build.
 
 ### Slice 721: Dino: purchases that never finish (every purchase says how it ended, and why) ([slice](slices/721-dino-purchases-that-never-finish.md))
-- [phone] The six real Play sheet cases of A1 (yearly subscription and a book: sheet closed, sent to the background, card declined). Needs the store package from a Play test track with a licence-test account.
+- [phone] A1, two of six cases left: a book purchase sent to the background, and a book purchase with the declining test card. They start after the owner's step below.
+- [owner] **You:** agree once to Google's book purchase terms on the S21 | Open https://play.google.com/store/apps/details?id=uk.sirous.dinoreader on the S21, press Open, then Store, The Ugly Duckling, Buy, Agree. Close the next sheet with Back. No payment is made.
 - [owner] iOS: the cancelled and failed cases of A2 and A3 on a sandbox account.
 - [phone] The full ten-minute wait before `abandoned` in one run of the app.
 - [session] **Watch:** the week after the release, Ninjalog shows no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code. (live check 2026-12-25: unreachable: auto mode blocked the Ninjalog read with the repo token)
@@ -236,7 +266,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] iOS: Freddy in Farsi, pages 6, 7 and 11 and the shelf title.
 
 ### Slice 686: Night 2026-12-18-0330 follow-ups ([slice](slices/686-night-2026-12-18-0330-follow-ups.md))
-- [phone] Item 10: Pause on the read-aloud notification: `.maestro/dino/read-aloud-card-pause.yaml` failed twice on the emulator (AVD `RTST_Test`), the home screen still showing at the Pause assert; cause unknown. (live check 2026-12-23: failed, follow-up in Slice 686)
 - [phone] Item 10: Pause after the read-aloud service has died has no hook and no flow.
 - [phone] Item 7: time `subscription` and `subscription-renew` on the iOS simulator (no Mac was available; both ran on the S21 in 289 s and 309 s).
 
