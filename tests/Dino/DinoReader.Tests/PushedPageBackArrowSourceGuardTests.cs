@@ -4,19 +4,26 @@ namespace DinoReader.Tests;
 
 /// <summary>
 /// Slice 480 item 2f: on Windows MAUI draws its own small back arrow at the window's top-left corner over a page pushed on the navigation stack, even when the page hides the navigation bar.
-/// Every pushed page has the app's own back button, so each one turns MAUI's off. A source guard: the pages are MAUI types this test project does not build.
+/// Every pushed page has the app's own back button, so each one turns MAUI's off, on Windows only: on iOS a hidden back button likely stops the iOS 26 swipe back from the middle of the screen.
+/// A source guard: the pages are MAUI types this test project does not build.
 /// </summary>
 public sealed class PushedPageBackArrowSourceGuardTests
 {
     [Theory]
     [InlineData("ReadingPage.xaml")]
     [InlineData("SonosLinkPage.xaml")]
-    public void APushedXamlPageTurnsTheMauiBackArrowOff(string file) => Assert.Contains("NavigationPage.HasBackButton=\"False\"", Source(file));
+    public void APushedXamlPageTurnsTheMauiBackArrowOffOnWindowsOnly(string file) => Assert.Contains("NavigationPage.HasBackButton=\"{OnPlatform True, WinUI=False}\"", Source(file));
 
     [Theory]
     [InlineData("RecordPage.cs")]
     [InlineData("RecordIntroPage.cs")]
-    public void APushedCodePageTurnsTheMauiBackArrowOff(string file) => Assert.Contains("NavigationPage.SetHasBackButton(this, false);", Source(file));
+    public void APushedCodePageTurnsTheMauiBackArrowOffOnWindowsOnly(string file)
+    {
+        string source = Source(file);
+
+        Assert.Single(Regex.Matches(source, @"SetHasBackButton\("));
+        Assert.Matches(@"(?m)^[ \t]*#if WINDOWS\r?\n[ \t]*NavigationPage\.SetHasBackButton\(this, false\);[^\n]*\n[ \t]*#endif", source);
+    }
 
     // A new push site means a page this guard does not know: check that its page turns the arrow off, add it above, then raise the number.
     [Fact]

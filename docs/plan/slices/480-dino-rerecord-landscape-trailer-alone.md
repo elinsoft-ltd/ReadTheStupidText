@@ -131,6 +131,15 @@ third review: redesign of the clip key presses in `Read-ClipFrames`, replaces s4
 third review: redesign of the reading clips and the reading page's back arrow, replaces s480-4-medium-4.md (items 2e and 2f, new code after the footage of device run 6 was rejected)
 
 - review read: `reviews/s480-4-medium-4.md`, 0 findings (item 2d).
+- review read: `reviews/s480-4-high-2.md` (items 2e and 2f), 1 important finding: #1 the back arrow was turned off on every platform, not on Windows only; fixed on all four pages and in the guard test.
+- Skipped #2 (`reviews/s480-4-high-2.md`): "picture faults are only kept in memory and thrown at the end" - small; the run still fails, only an earlier fault's name can be lost.
+- Skipped #3 (`reviews/s480-4-high-2.md`): "the languages motion check passes as soon as one later still differs" - small; the reviewer found no shipped page it would miss.
+- Skipped #4 (`reviews/s480-4-high-2.md`): "this folder rule still names only `-WithShelfPackages`" - small; the docs pass of this slice adds `-WithShelfAudio`.
+- Skipped #5 (`reviews/s480-4-high-2.md`): "may also remove the Alt+Left, browser-Back key or mouse side-button routes" - small, not confirmed; Esc and the on-screen back button do not use that route.
+- Skipped #6 (`reviews/s480-4-high-2.md`): "in an LF checkout IndexOf returns -1 and the self-test fails" - small; this PC and the Windows runners check out CRLF.
+- Skipped #7 (`reviews/s480-4-high-2.md`): "the resume line still says of item 2d" - small; the resume notes are deleted before the merge.
+- review read: `reviews/s480-4-medium-5.md` (check pass on the Windows-only fix), 0 important findings.
+- Skipped #1 (`reviews/s480-4-medium-5.md`): "XAML pages' code-behind not checked for an unguarded SetHasBackButton" - small; the guard covers how the pages set it today.
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s480-nits-high.md findings 3/3 "Neighbouring Assert-ClipSmooth checks use the same source-guard style"
 - High pass on the nit fixes: 0 important findings, so no second review. The three small findings are listed, not fixed.
