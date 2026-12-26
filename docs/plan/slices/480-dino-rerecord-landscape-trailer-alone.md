@@ -109,11 +109,13 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 - Only `dino-store-shots` takes the lock (`$script:RecordingChecks` in `tools/recording-lock.ps1`). `tools/CLAUDE.md` now says that unregistered builds and tests are not held off and must be stopped by hand (high #3).
 - `Save-Clip` records every clip, collects the choppy ones and fails once at the end, naming each clip (high #1). `Exit-RecordingLock` never throws; a release failure only warns (high #5).
 
-#### From review
+#### Earlier reviews, parts merged before 2026-12-26
 
-- review read: D:/ReadTheStupidText-worktrees/reviews/s480-recording-lock-high.md findings 6/6 "The 2% limit is a zero limit for every real clip"
+These reviews belong to parts already merged (PRs #1595 on 2026-12-06, #1759 on 2026-12-13 and #2132 on 2026-12-17), and their files are no longer on disk (checked 2026-12-26), so their quotes cannot be checked again.
+
+- `reviews/s480-recording-lock-high.md` (6 findings, all read then; the file is no longer on disk): "The 2% limit is a zero limit for every real clip"
 - High pass: all 6 findings applied (3 important, 3 nit; its Outcome block reads Fixed 1-6).
-- review read: D:/ReadTheStupidText-worktrees/reviews/s480-recording-lock-medium.md findings 7/7 "Any single late frame in a 30-40 frame clip exceeds the 2% limit"
+- `reviews/s480-recording-lock-medium.md` (7 findings, all read then; the file is no longer on disk): "Any single late frame in a 30-40 frame clip exceeds the 2% limit"
 - Skipped #1 (`reviews/s480-recording-lock-medium.md`): "Any single late frame in a 30-40 frame clip exceeds the 2% limit" - the slice's own bar (item 3: "every clip at 0 repeated frames or within item 2's limit"), so one late frame in a short clip failing is the intended strictness on a quiet machine.
 - Skipped #2 (`reviews/s480-recording-lock-medium.md`): "The choppy-clip list is thrown only after every clip" - nit; the choppy list is thrown once at the end since the fix of high finding 1 (high pass Outcome: Fixed); an earlier exception is its own failure.
 - Skipped #3 (`reviews/s480-recording-lock-medium.md`): "The mutex is never disposed" - nit; the process exits right after and the OS frees the mutex.
@@ -122,9 +124,9 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 - Skipped #6 (`reviews/s480-recording-lock-medium.md`): "The wiring check uses text IndexOf" - nit; the AST check is a test-hardening nicety, and the finally-release assertion already fails when the release is deleted.
 - Skipped #7 (`reviews/s480-recording-lock-medium.md`): "The lock is taken after Build-TestPackage and preflight" - nit; the lock is taken before recording starts, and the package build is not a recording.
 
-- review read: D:/ReadTheStupidText-worktrees/reviews/s480-redesign-high.md findings 8/8 "Lowered capture rate makes the choppiness gate pass slow hosts"
+- `reviews/s480-redesign-high.md` (8 findings, all read then; the file is no longer on disk): "Lowered capture rate makes the choppiness gate pass slow hosts"
 - High pass (redesign): findings 1, 2, 3 and 5 fixed (rate floor of 5 fps, warm-up grab excluded and 25% margin on both sides, guarded CPU read, rule text); findings 4, 6, 7, 8 are listed below with reasons.
-- review read: D:/ReadTheStupidText-worktrees/reviews/s480-redesign-medium.md findings 4/4 "Save-Clip header says it never throws for choppiness"
+- `reviews/s480-redesign-medium.md` (4 findings, all read then; the file is no longer on disk): "Save-Clip header says it never throws for choppiness"
 - Skipped #1 (`reviews/s480-redesign-medium.md`): "Save-Clip header says it never throws for choppiness" - nit; Measure-ClipFps throwing outside the choppy-clip catch is intended: a host below the 5 fps floor must fail the check.
 - Skipped #2 (`reviews/s480-redesign-medium.md`): "The foreign-load wait runs once, before recording starts" - nit; the lock holds the machine for the recording and the slice-level rule says nothing else runs during it.
 - Skipped #3 (`reviews/s480-redesign-medium.md`): "silently falls back to 10 fps when the fps file can't be read or parsed" - nit; the file is written by this same code.
@@ -135,6 +137,16 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 - Skipped #7 (`reviews/s480-redesign-high.md`): "tools/dino/promo/youtube/upload.mjs:363, nit. The trailer dry run does not check what" - nit; a dry run changes nothing and --yes still checks.
 - Skipped #8 (`reviews/s480-redesign-high.md`): "tools/test-recording-lock.ps1:149, nit. Weak tests: the runner's use of the captured rate is checked by a regex" - nit; the margin-boundary and slow-host cases of Measure-ClipFps are now tested (finding 1/2 fix), the rest stays as a test-hardening nicety.
 - Check pass nits not recorded by the 2026-12-13 session (review file `s480-redesign-check.md` in the worktrees folder's `reviews`, outside the repo), built 2026-12-17: (a) `tools/CLAUDE.md` now names the 5 fps floor and `footage-<clip>.fps.txt` instead of "in practice zero repeats"; (b) `tools/recording-lock.ps1` ignores a reused PID during the 2 s sample: the new `Test-ForeignBusy` compares the process StartTime too (4 new asserts in `tools/test-recording-lock.ps1`); (c) `Measure-GrabSeconds` in `dino-store-shots.ps1` removes `probe-grab.tmp.png` in a try/finally.
+
+- `reviews/s480-nits-high.md` (3 findings, all read then; the file is no longer on disk): "Neighbouring Assert-ClipSmooth checks use the same source-guard style"
+- High pass on the nit fixes: 0 important findings, so no second review. The three small findings are listed, not fixed.
+- Skipped #1 (`reviews/s480-nits-high.md`): "Neighbouring Assert-ClipSmooth checks use the same source-guard style" - small; the text check of the `finally` matches the neighbouring source-guard checks.
+- Skipped #2 (`reviews/s480-nits-high.md`): "divides by zero if Measure-GrabSeconds is called with -Count 0" - small and pre-existing; the only caller passes 3.
+- Skipped #3 (`reviews/s480-nits-high.md`): "silently treated as not busy by the existing no-fallback catch" - small; the same silent catch as before, the new StartTime read adds no new case.
+- Check pass: `reviews/s480-nits-suite.md` (all exit 0: `tools/test-recording-lock.ps1` in pwsh 7.7.1 and 5.1, `tools/test-run-selftests-ci-form.ps1` in pwsh, `tools/emulator/test-activity.ps1` in 5.1, `line-endings.mjs`, `control-chars.mjs`; no VM, recording, emulator or dotnet run).
+
+#### From review
+
 - Skipped #2 (`reviews/s480-4-high.md`): "small tools/desktop-vm/checks/dino-store-shots.ps1:211 - PNG encoding now adds to the check's run time, under the runner's default 240 s limit." - small, and the coordinator left it unfixed on the reviewer's reason: the timeout is not shown to be reached; worth comparing item 3's real run with 240 s.
 - Skipped #4 (`reviews/s480-4-high.md`): "small tools/desktop-vm/checks/dino-store-shots.ps1:210 - A window that moves during a clip is no longer noticed: the origin is read once and the after-clip check compares only the size." - small, and the coordinator left it unfixed on the reviewer's reason: the window is in the FullScreen presenter, so nothing in the check moves it.
 
@@ -176,13 +188,6 @@ third review: redesign of the recording lock's wait for busy `node` processes, r
 - Skipped #7 (`reviews/s480-4-high-2.md`): "the resume line still says of item 2d" - small; the resume notes are deleted before the merge.
 - review read: `reviews/s480-4-medium-5.md` (check pass on the Windows-only fix), 0 important findings.
 - Skipped #1 (`reviews/s480-4-medium-5.md`): "XAML pages' code-behind not checked for an unguarded SetHasBackButton" - small; the guard covers how the pages set it today.
-
-- review read: D:/ReadTheStupidText-worktrees/reviews/s480-nits-high.md findings 3/3 "Neighbouring Assert-ClipSmooth checks use the same source-guard style"
-- High pass on the nit fixes: 0 important findings, so no second review. The three small findings are listed, not fixed.
-- Skipped #1 (`reviews/s480-nits-high.md`): "Neighbouring Assert-ClipSmooth checks use the same source-guard style" - small; the text check of the `finally` matches the neighbouring source-guard checks.
-- Skipped #2 (`reviews/s480-nits-high.md`): "divides by zero if Measure-GrabSeconds is called with -Count 0" - small and pre-existing; the only caller passes 3.
-- Skipped #3 (`reviews/s480-nits-high.md`): "silently treated as not busy by the existing no-fallback catch" - small; the same silent catch as before, the new StartTime read adds no new case.
-- Check pass: `reviews/s480-nits-suite.md` (all exit 0: `tools/test-recording-lock.ps1` in pwsh 7.7.1 and 5.1, `tools/test-run-selftests-ci-form.ps1` in pwsh, `tools/emulator/test-activity.ps1` in 5.1, `line-endings.mjs`, `control-chars.mjs`; no VM, recording, emulator or dotnet run).
 
 #### From review (items 2b to 4 and the trailer)
 
