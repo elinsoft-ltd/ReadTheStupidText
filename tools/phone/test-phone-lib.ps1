@@ -330,7 +330,9 @@ $swipeUp = Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'U
 Assert-Equal 'themed: the drawer swipe on the S21 is the one found by hand' '540 1680 540 600' "$($swipeUp.X1) $($swipeUp.Y1) $($swipeUp.X2) $($swipeUp.Y2)"
 $swipeSmall = Get-SwipePoints ([pscustomobject]@{ Width = 720; Height = 1600 }) 'Up'
 Assert-Equal 'themed: the swipe is scaled to a smaller screen' '360 1120 360 400' "$($swipeSmall.X1) $($swipeSmall.Y1) $($swipeSmall.X2) $($swipeSmall.Y2)"
-Assert-Equal 'themed: an unknown swipe direction throws' $true ([bool](try { Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'Sideways'; $false } catch { $true }))
+Assert-Equal 'themed: an unknown swipe direction throws' $true $(try { Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'Sideways' | Out-Null; $false } catch { $true })
+$scroll = Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'Scroll'
+Assert-Equal 'themed: the Settings scroll is a slow drag of about a third of the screen, no fling' '540 1680 540 840 900' "$($scroll.X1) $($scroll.Y1) $($scroll.X2) $($scroll.Y2) $($scroll.Ms)"
 $drawerXml = '<hierarchy><node text="Dino Reader" resource-id="" package="com.sec.android.app.launcher" content-desc="" clickable="true" checked="false" bounds="[40,500][240,640]" />' +
     '<node text="" resource-id="" package="com.sec.android.app.launcher" content-desc="Dino Reader Dev" clickable="true" checked="false" bounds="[300,500][500,640]" />' +
     '<node text="Camera" resource-id="" package="com.sec.android.app.launcher" content-desc="" clickable="true" checked="false" bounds="[560,500][760,640]" /></hierarchy>'
@@ -340,10 +342,45 @@ Assert-Equal 'themed: both Dino labels are listed, no claim which is which' 2 $d
 Assert-Equal 'themed: the label comes from the text or the description' 'Dino Reader|Dino Reader Dev' (($dinoLabels | ForEach-Object { $_.Label }) -join '|')
 Assert-Equal 'themed: label bounds are quoted' "'Dino Reader' [40,500][240,640]; 'Dino Reader Dev' [300,500][500,640]" (Format-DinoLabels $dinoLabels)
 Assert-Equal 'themed: no Dino label says so' 'no Dino label' (Format-DinoLabels @())
-Assert-Equal 'themed: Dinosaur Park is not Dino' 0 @(Get-DinoLabelNodes @(Read-UiNodes '<hierarchy><node text="Dinosaurs" resource-id="" package="p" content-desc="" clickable="true" checked="false" bounds="[0,0][10,10]" /></hierarchy>')).Count
+Assert-Equal 'themed: Dinosaur Park is not Dino' 0 @(Get-DinoLabelNodes @(Read-UiNodes '<hierarchy><node text="Dinosaurs" resource-id="" package="com.sec.android.app.launcher" content-desc="" clickable="true" checked="false" bounds="[0,0][10,10]" /></hierarchy>')).Count
+Assert-Equal 'themed: a Dino notification in the status bar is not an icon' 0 @(Get-DinoLabelNodes @(Read-UiNodes '<hierarchy><node text="" resource-id="" package="com.android.systemui" content-desc="Dino Reader notification: " clickable="false" checked="false" bounds="[100,20][140,60]" /></hierarchy>')).Count
 Assert-Equal 'themed: three labelled icons are not a drawer' $false (Test-DrawerOpen $drawerNodes)
-Assert-Equal 'themed: a drawer container id is a drawer' $true (Test-DrawerOpen @(Read-UiNodes '<hierarchy><node text="" resource-id="com.sec.android.app.launcher:id/apps_view" package="p" content-desc="" clickable="false" checked="false" bounds="[0,0][10,10]" /></hierarchy>'))
-Assert-Equal 'themed: 12 labelled icons are a drawer' $true (Test-DrawerOpen @(1..12 | ForEach-Object { [pscustomobject]@{ Package = 'p'; Text = "App $_"; Desc = ''; Id = ''; Clickable = $true } }))
+$launcherId = 'com.sec.android.app.launcher:id/'
+$appsView = '<node text="" resource-id="' + $launcherId + 'apps_view" package="com.sec.android.app.launcher" content-desc="" clickable="false" checked="false" bounds="[0,0][10,10]" />'
+Assert-Equal 'themed: a drawer container id is a drawer' $true (Test-DrawerOpen @(Read-UiNodes "<hierarchy>$appsView</hierarchy>"))
+Assert-Equal 'themed: another app with a drawer id is not the app drawer' $false (Test-DrawerOpen @(Read-UiNodes '<hierarchy><node text="" resource-id="p:id/drawer_layout" package="p" content-desc="" clickable="false" checked="false" bounds="[0,0][10,10]" /></hierarchy>'))
+$iconPage = @(1..16 | ForEach-Object { [pscustomobject]@{ Package = 'com.sec.android.app.launcher'; Text = "App $_"; Desc = ''; Id = "${launcherId}icon"; Clickable = $true } })
+Assert-Equal 'themed: a screenful of launcher icons without the dock is a drawer' $true (Test-DrawerOpen $iconPage)
+$homeDock = [pscustomobject]@{ Package = 'com.sec.android.app.launcher'; Text = ''; Desc = ''; Id = "${launcherId}hotseat_container"; Clickable = $false }
+Assert-Equal 'themed: the same icons with the dock are Home (the S21 Home of 2026-12-22 shows more than 12)' $false (Test-DrawerOpen ($iconPage + $homeDock))
+Assert-Equal 'themed: the dock wins over a drawer container (half-open drawer)' $false (Test-DrawerOpen (@(Read-UiNodes "<hierarchy>$appsView</hierarchy>") + $homeDock))
+Assert-Equal 'themed: 16 labelled nodes of another app are not a drawer' $false (Test-DrawerOpen @($iconPage | ForEach-Object { [pscustomobject]@{ Package = 'p'; Text = $_.Text; Desc = ''; Id = ''; Clickable = $true } }))
+# The failure message: what was on screen, without the status bar's notifications.
+$statusBar = [pscustomobject]@{ Package = 'com.android.systemui'; Text = ''; Desc = 'Gmail notification: private'; Id = ''; Clickable = $false }
+Assert-Equal 'themed: the screen summary names packages, labels and ids, not SystemUI' 'on screen: packages com.sec.android.app.launcher; labels App 1, App 2; ids icon, hotseat_container' (Format-ScreenSummary (@($statusBar) + $iconPage[0..1] + $homeDock))
+Assert-Equal 'themed: the screen summary of an empty dump' 'on screen: nothing readable' (Format-ScreenSummary @())
+# The crop: numbers of the S21 Home of 2026-12-22 (icon and label in one node, icon drawn at y 742 to 912, label from 930), then a label node of its own under the icon.
+$iconNode = [pscustomobject]@{ Left = 41; Top = 707; Right = 290; Bottom = 996 }
+$box = Get-IconCropBox $iconNode 1080 2400
+Assert-Equal 'themed: a node holding icon and label is cropped to the icon inside it' '59,707 214x214' "$($box.Left),$($box.Top) $($box.Width)x$($box.Height)"
+Assert-Equal 'themed: that crop holds the whole icon and none of the label or the row above' $true ($box.Top -ge 707 -and $box.Top -le 742 -and ($box.Top + $box.Height) -ge 912 -and ($box.Top + $box.Height) -lt 930)
+$box = Get-IconCropBox ([pscustomobject]@{ Left = 40; Top = 900; Right = 240; Bottom = 950 }) 1080 2400
+Assert-Equal 'themed: a flat label node is cropped to the square above it' '40,700 200x200' "$($box.Left),$($box.Top) $($box.Width)x$($box.Height)"
+$box = Get-IconCropBox ([pscustomobject]@{ Left = 980; Top = 100; Right = 1180; Bottom = 150 }) 1080 2400
+Assert-Equal 'themed: the crop stays on the screen' '980,0 100x100' "$($box.Left),$($box.Top) $($box.Width)x$($box.Height)"
+Assert-Equal 'themed: an icon off the screen has no crop' $null (Get-IconCropBox ([pscustomobject]@{ Left = 1100; Top = 700; Right = 1300; Bottom = 950 }) 1080 2400)
+# Greyed controls: the themed row while the master is off, and Apply while nothing changed.
+$greyXml = '<hierarchy>' + (New-TestNodeXml "${dressroom}switch_app_icon" '' 'false' '[30,1313][1049,1481]') +
+    (New-TestNodeXml "${dressroom}switch_toggle" '' 'false' '[812,1313][995,1481]').Replace(' checked=', ' enabled="false" checked=') +
+    (New-TestNodeXml "${dressroom}bottom_button" 'Apply' 'false' '[216,2040][864,2196]').Replace(' checked=', ' enabled="ENABLED" checked=') + '</hierarchy>'
+$greyNodes = @(Read-NodesWithEnabled $greyXml.Replace('ENABLED', 'false'))
+Assert-Equal 'themed: every node is read, with its enabled state' 'True,False,False' (($greyNodes | ForEach-Object { $_.Enabled }) -join ',')
+Assert-Equal 'themed: a greyed switch says so' $false (Get-SwitchState $greyNodes 'switch_app_icon').Enabled
+Assert-Equal 'themed: a switch without the attribute counts as enabled' $true $masterState.Enabled
+Assert-Equal 'themed: Apply has finished when its button is greyed' $true (Test-ApplyFinished $greyNodes)
+Assert-Equal 'themed: Apply has not finished while its button can be tapped' $false (Test-ApplyFinished @(Read-NodesWithEnabled $greyXml.Replace('ENABLED', 'true')))
+Assert-Equal 'themed: Apply has finished when the page closed' $true (Test-ApplyFinished $iconPage)
+Assert-Equal 'themed: an empty dump proves nothing about Apply' $false (Test-ApplyFinished @())
 $tint = @(1..40 | ForEach-Object { , @(120, 60, 200) }) + @(1..40 | ForEach-Object { , @(110, 55, 190) }) + @(1..100 | ForEach-Object { , @(240, 240, 240) })
 Assert-Equal 'themed: one tint on a white background is one hue' 1 (Get-HueCount $tint)
 Assert-Equal 'themed: one tint is Themed' 'Themed' (Get-IconColourVerdict (Get-HueCount $tint))
@@ -355,7 +392,9 @@ Assert-Equal 'themed: a stray hue under 5 percent does not count' 1 (Get-HueCoun
 Assert-Equal 'themed: version text' '1.2.3 (45)' (Get-InstalledVersionText @('    versionCode=45 minSdk=26', '    versionName=1.2.3'))
 Assert-Equal 'themed: a missing package says so' 'not installed' (Get-InstalledVersionText @('Unable to find package'))
 $themedCheckSource = Get-Content (Join-Path $PSScriptRoot 'checks\themed-icon.ps1') -Raw
-Assert-Equal 'themed: the check restores in a finally and never touches the network' $true (($themedCheckSource -match '(?s)finally \{.*Restore-Switches') -and -not ($themedCheckSource -match '(?i)svc\W+(wifi|data)|airplane'))
+Assert-Equal 'themed: the check restores in a finally and never touches the network' $true (($themedCheckSource -match '(?s)finally \{[^}]*Invoke-SwitchRestore \$size') -and -not ($themedCheckSource -match '(?i)svc\W+(wifi|data)|airplane'))
+Assert-Equal 'themed: a switch is noted as turned on before it is tapped' $true ($themedCheckSource -match '(?s)\$turnedOn \+= \$name.*Set-PaletteSwitch \$name \$true')
+Assert-Equal 'themed: the restore gets its own deadline, and the old one back' $true ($themedCheckSource -match '(?s)\$deadline = Get-ActiveDeadline.*Set-CheckDeadline \(Get-Date\)\.AddSeconds\(\$script:RestoreSeconds\).*Restore-Switches \$Size.*finally \{ Set-CheckDeadline \$deadline \}')
 
 if ($failed) { Write-Host "$failed phone-lib checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All phone-lib checks pass (PowerShell $($PSVersionTable.PSVersion))."

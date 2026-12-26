@@ -11,6 +11,17 @@ $script:DinoLabelPattern = '^Dino\b'
 $script:HueBins = 12
 $script:MinColouredShare = 0.05   # a hue bin counts when it holds at least this share of the coloured pixels
 $script:ThemedMaxHues = 2         # one tint (plus its neighbouring bin) is a themed icon; three or more hues is the full-colour dino
+$script:LauncherPackage = 'com.sec.android.app.launcher'
+$script:IconInsideMinRatio = 0.6  # a node at least this tall for its width holds the icon and its label (the S21's launcher icons are 249x289); a flatter one is the label alone
+$script:IconHeightShare = 0.74    # the icon's share of such a node, from its top (icon at 12 to 71 percent, label from 77 percent, measured on the S21's Home)
+
+# Read-UiNodes plus Enabled (common.ps1's nodes do not carry it): the themed row is greyed until the master is on, and Apply is greyed until something changed.
+function Read-NodesWithEnabled([string]$Xml) {
+    foreach ($tag in [regex]::Matches($Xml, '<node\b[^>]*>')) {
+        $enabled = $tag.Value -notmatch '\senabled="false"'
+        Read-UiNodes $tag.Value | Add-Member -NotePropertyName Enabled -NotePropertyValue $enabled -PassThru
+    }
+}
 
 # The row node (by its resource id's last part) and the switch inside it: the first switch_toggle whose bounds lie in the row's. $null when either is missing.
 function Get-SwitchState($Nodes, [string]$RowId) {
@@ -22,12 +33,19 @@ function Get-SwitchState($Nodes, [string]$RowId) {
     }) | Select-Object -First 1
     if (-not $toggle) { return $null }
     $centre = Get-NodeCentre $toggle
-    return [pscustomobject]@{ Checked = [bool]$toggle.Checked; X = $centre.X; Y = $centre.Y }
+    return [pscustomobject]@{ Checked = [bool]$toggle.Checked; Enabled = ($toggle.Enabled -ne $false); X = $centre.X; Y = $centre.Y }
 }
 
 # The first node whose resource id ends with ":id/<IdName>"; $null when none.
 function Find-NodeByIdName($Nodes, [string]$IdName) {
     return (@($Nodes | Where-Object { $_.Id -and $_.Id.EndsWith(":id/$IdName", [StringComparison]::Ordinal) }) | Select-Object -First 1)
+}
+
+# Apply has taken effect when the page closed (no button any more) or stayed with the button greyed (nothing left to apply). An empty dump proves neither.
+function Test-ApplyFinished($Nodes) {
+    if (@($Nodes).Count -eq 0) { return $false }
+    $button = Find-NodeByIdName $Nodes $script:ApplyButtonId
+    return [bool](-not $button -or $button.Enabled -eq $false)
 }
 
 # `wm size` prints "Physical size: 1080x2400" (and "Override size: ..." when changed; the override is what the screen really is). $null when neither line is there.
@@ -39,29 +57,54 @@ function Get-ScreenSize([string[]]$Lines) {
     return [pscustomobject]@{ Width = [int]$match.Groups[1].Value; Height = [int]$match.Groups[2].Value }
 }
 
-# The drawer-opening swipe (540,1680 to 540,600 on 1080x2400) scaled to the real screen; Direction 'Up' opens the drawer, 'Left' pages sideways.
+# The drawer-opening swipe (540,1680 to 540,600 on 1080x2400) scaled to the real screen; Direction 'Up' opens the drawer, 'Left' pages sideways, 'Scroll' drags a list up by a third of the screen, slowly, so no row is flung past.
 function Get-SwipePoints($Size, [string]$Direction) {
     $w = $Size.Width; $h = $Size.Height
     $x = [int]($w * 540 / $script:SwipeFromWidth)
     switch ($Direction) {
         'Up' { return [pscustomobject]@{ X1 = $x; Y1 = [int]($h * 1680 / $script:SwipeFromHeight); X2 = $x; Y2 = [int]($h * 600 / $script:SwipeFromHeight); Ms = 250 } }
-        'Down' { return [pscustomobject]@{ X1 = $x; Y1 = [int]($h * 600 / $script:SwipeFromHeight); X2 = $x; Y2 = [int]($h * 1680 / $script:SwipeFromHeight); Ms = 250 } }
+        'Scroll' { return [pscustomobject]@{ X1 = $x; Y1 = [int]($h * 0.70); X2 = $x; Y2 = [int]($h * 0.35); Ms = 900 } }
         'Left' { return [pscustomobject]@{ X1 = [int]($w * 0.85); Y1 = [int]($h * 0.5); X2 = [int]($w * 0.15); Y2 = [int]($h * 0.5); Ms = 250 } }
-        default { throw "Get-SwipePoints: unknown direction '$Direction' (Up, Down or Left)." }
+        default { throw "Get-SwipePoints: unknown direction '$Direction' (Up, Scroll or Left)." }
     }
 }
 
-# The app drawer is open when the launcher shows a drawer container (an id that names the apps view) or, failing that, a screenful of labelled icons. Both ids are a guess until read on the phone.
+# Only the launcher's own nodes count. The hotseat (the dock of Home) on screen means Home, which also shows a screenful of labelled icons, so it is never an open drawer. Without it the drawer is open when a
+# container id names the apps view or, failing that, a screenful of labelled icons shows. The container ids are a guess until an open drawer is dumped on the phone.
 function Test-DrawerOpen($Nodes, [int]$MinLabels = 12) {
-    $named = @($Nodes | Where-Object { $_.Id -match '(?i)apps_?(view|list|pages|container)|all_apps|drawer' })
-    if ($named.Count -gt 0) { return $true }
-    $labelled = @($Nodes | Where-Object { $_.Clickable -and ($_.Text -or $_.Desc) -and $_.Package -cne 'com.android.systemui' })
-    return ($labelled.Count -ge $MinLabels)
+    $launcher = @($Nodes | Where-Object { $_.Package -ceq $script:LauncherPackage })
+    if (@($launcher | Where-Object { $_.Id -match ':id/hotseat' }).Count -gt 0) { return $false }
+    if (@($launcher | Where-Object { $_.Id -match '(?i)apps_?(view|list|pages|container)|all_apps|drawer' }).Count -gt 0) { return $true }
+    return (@($launcher | Where-Object { $_.Clickable -and ($_.Text -or $_.Desc) }).Count -ge $MinLabels)
 }
 
-# Every node labelled as Dino (text or description), with its bounds, in dump order. The dev app and the store app can both show "Dino Reader", so nothing here says which is which.
+# What a dump showed, for a failure message: the packages, the first labels and the ids' last parts. SystemUI is left out (its notifications are private).
+function Format-ScreenSummary($Nodes, [int]$Max = 12) {
+    $app = @(Select-AppNodes $Nodes)
+    if ($app.Count -eq 0) { return 'on screen: nothing readable' }
+    $packages = @($app | ForEach-Object { $_.Package } | Where-Object { $_ } | Select-Object -Unique)
+    $labels = @($app | ForEach-Object { if ($_.Text) { $_.Text } else { $_.Desc } } | Where-Object { $_ } | Select-Object -Unique -First $Max)
+    $ids = @($app | ForEach-Object { $_.Id -replace '^.*:id/', '' } | Where-Object { $_ } | Select-Object -Unique -First $Max)
+    return "on screen: packages $($packages -join ', '); labels $($labels -join ', '); ids $($ids -join ', ')"
+}
+
+# The box of the icon a Dino label belongs to, clamped to the screen: inside the node when it is tall enough to hold icon and label, else the square above the label. $null when nothing of it is on the screen.
+function Get-IconCropBox($Node, [int]$ScreenWidth, [int]$ScreenHeight) {
+    $width = $Node.Right - $Node.Left; $height = $Node.Bottom - $Node.Top
+    $holdsIcon = $height -ge $script:IconInsideMinRatio * $width
+    $side = if ($holdsIcon) { [int][Math]::Min($width, $script:IconHeightShare * $height) } else { $width }
+    $top = if ($holdsIcon) { $Node.Top } else { $Node.Top - $side }
+    $left = $Node.Left + [int](($width - $side) / 2)
+    $right = [Math]::Min($ScreenWidth, $left + $side); $bottom = [Math]::Min($ScreenHeight, $top + $side)
+    $left = [Math]::Max(0, $left); $top = [Math]::Max(0, $top)
+    if ($right -le $left -or $bottom -le $top) { return $null }
+    return [pscustomobject]@{ Left = $left; Top = $top; Width = $right - $left; Height = $bottom - $top }
+}
+
+# Every launcher node labelled as Dino (text or description), with its bounds, in dump order; a Dino notification in the status bar is not an icon. The dev app and the store app can both show "Dino Reader", so
+# nothing here says which is which.
 function Get-DinoLabelNodes($Nodes) {
-    return @($Nodes | Where-Object { ($_.Text -match $script:DinoLabelPattern) -or ($_.Desc -match $script:DinoLabelPattern) } | ForEach-Object {
+    return @($Nodes | Where-Object { $_.Package -ceq $script:LauncherPackage -and $_.Right -gt $_.Left -and $_.Bottom -gt $_.Top -and (($_.Text -match $script:DinoLabelPattern) -or ($_.Desc -match $script:DinoLabelPattern)) } | ForEach-Object {
         [pscustomobject]@{ Label = $(if ($_.Text) { $_.Text } else { $_.Desc }); Left = $_.Left; Top = $_.Top; Right = $_.Right; Bottom = $_.Bottom }
     })
 }
