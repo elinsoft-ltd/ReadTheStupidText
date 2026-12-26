@@ -246,25 +246,24 @@ public partial class StorePage
 	private BookPageInput BookInputOf(StoreRow row)
 	{
 		PurchaseSnapshot snapshot = _client.Sales.Purchases.Snapshot;
-		StoreCardPlan card = _client.Sales.PlanFor(row.Item, row.State == StoreRowState.Downloaded);
+		StoreCardPlan card = PlanHere(row.Item, row.State == StoreRowState.Downloaded); // Slice 754 B3: the card's own rule, also while the settings are unknown
 		string? monthly = snapshot.Prices.GetValueOrDefault(SubscriptionProducts.Monthly);
 		bool bought = BookAccess.BoughtProduct(row.Item, snapshot.Owned) is not null;
 		bool gone = row.Error?.Kind == HttpErrorKind.NotFound;
 		PriceNotice notice = PriceNoticeNow();
-		return new BookPageInput(card, row.IsFree, _client.Sales.IsIncluded(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice,
+		return new BookPageInput(card, row.IsFree, IsIncludedHere(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice,
 			PreviewListed: row.Item.HasPreview, PreviewReachable: PreviewReachable(row.Item)); // Slice 648 E3 (rule 7)
 	}
 
 	// Slice 647's page-wide price notice, read the same way for the list's message and the book page (None while books are not sold).
 	private PriceNotice PriceNoticeNow()
 	{
-		if (!_client.Sales.SwitchKnownOn)
+		if (!SoldHere)
 		{
 			return PriceNotice.None;
 		}
 
-		HashSet<string> onShelf = [.. _allRows.Where(r => r.State == StoreRowState.Downloaded).Select(r => r.Item.Id)];
-		return _client.Sales.NoticeOf(_allRows.Select(r => r.Item), onShelf);
+		return BookAccess.NoticeOf([.. _allRows.Select(r => PlanHere(r.Item, r.State == StoreRowState.Downloaded))], _client.Sales.Purchases.Answer);
 	}
 
 	/// <summary>Draws the buttons from the plan; called on open, whenever the row changes and whenever the card is drawn (a price arrived, a purchase finished).</summary>

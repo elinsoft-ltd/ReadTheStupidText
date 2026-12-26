@@ -137,6 +137,32 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		}
 	}
 
+	/// <summary>
+	/// Slice 754 B1: the last good list saved on the phone, in its saved order and through the same filters as a live one (<see cref="KnownListing.ParseSaved"/>), for the shop to show while the server does not answer; null when none is saved.
+	/// For showing only: Buy still asks the store. Read from the file each time, so it is the newest save, also one of this launch.
+	/// </summary>
+	public async Task<StoreListing?> SavedListAsync()
+	{
+#if DEBUG
+		if (HideListing)
+		{
+			return null; // the pack-repair hook's no-listing mode: as on a first launch
+		}
+#endif
+#if DINO_TEST_BOOKS
+		if (Testing.TestStore.IsListing)
+		{
+			return _testListing; // the test store saves nothing on the phone: its saved list is the last one it answered with in this run
+		}
+#endif
+		IReadOnlyDictionary<string, StoreItem> saved = await Task.Run(LoadSavedListing);
+		return saved.Count == 0 ? null : new StoreListing(StoreLoadStatus.Ok, [.. saved.Values]);
+	}
+
+#if DINO_TEST_BOOKS
+	private StoreListing? _testListing;
+#endif
+
 	private static void DeleteSavedListing(string path)
 	{
 		try
@@ -333,6 +359,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			if (fixture.Status == StoreLoadStatus.Ok)
 			{
 				_liveListingRead = true;
+				_testListing = fixture; // Slice 754 B4: what SavedListAsync gives while the test store is offline
 				await ReadPurchasesAsync(fixture.Items, cancel); // Slice 346: the fake store of the fake-purchases hook answers here
 			}
 
