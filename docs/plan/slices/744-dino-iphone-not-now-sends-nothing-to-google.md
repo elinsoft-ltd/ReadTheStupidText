@@ -83,7 +83,16 @@ For `src/Dino/DinoReader.App/CLAUDE.md`:
 
 - New-book push: nothing is handed to Firebase that registers a phone without a saved yes. Setting the APNs token registers it even with auto-init off (`NewBooksPushRules.TakesPushToken`, `Platforms/iOS/NewBooksPushPlatform.ios.cs`), and a "no" with no yes or saved topic before it calls nothing (`DinoReader.Core/NewBooksPush.cs`). A clean-up turns auto-init off before the delete; on iOS `Messaging.DeleteData` keeps the installation (and makes one when there is none), so `Installations.Delete` follows it. (Slice 744: docs/plan/slices/744-dino-iphone-not-now-sends-nothing-to-google.md)
 
+#### Simulator probe (2026-12-26)
+
+Throwaway branches with Firebase in an unsigned Debug simulator build; "Not now", then a relaunch. Both flows passed: run 51885475406 (before, origin/main) and run 51885547071 (after, 2fb33ca78).
+
+- Before: at "Not now" the app called Firebase Installations, got "com.firebase.installations 0", logged "[NewBooksPush] delete-token failed", and the same error came again after the relaunch.
+- After: "[NewBooksPush] turn-off, nothing to clean up"; no Firebase error, no Installations line, no crash.
+- Not shown: the request on the wire. firebaseinstallations.googleapis.com was captured in neither run while dinoreader.sirous.uk was captured in both, so the before run is no working control. Likely cause, not proven: the unsigned simulator build has no keychain access (OSStatus -34018).
+- No push code changed between 2fb33ca78 and d893769a2: the only differences under src/ and tests/ are the book and store files from the merge of origin/main.
+
 #### Not yet verified
 
-- [session] That "Not now" on a real iPhone, or a simulator build with Firebase, makes no request to firebaseinstallations.googleapis.com (simulator probe running; result not yet filled in).
+- [session] That "Not now" makes no request to firebaseinstallations.googleapis.com on the wire: needs a signed build or a real iPhone.
 - [session] On an iPhone or a simulator build with Firebase, a no after a yes and the one-time delete of an older version's registration: no run is recorded; the test of the iOS file only reads its source.
