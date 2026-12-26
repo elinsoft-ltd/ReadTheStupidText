@@ -99,6 +99,8 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 
 Test tools added for part C (also `src/Dino/DinoReader.App/Testing/**`, `.maestro/dino/*store-ownership-silent*.yaml`, `tools/dino/ios-queue/queue.test.mjs`). For `Testing/CLAUDE.md`: `fake-purchases` takes `ownership=silent|<seconds>` (each ownership read ends unanswered at the platform's own limit, or answers late) and `group=unpriced` (the price group's product has no price, the books' own products do); turning `ownership` on gives one "no internet" answer first, so an earlier read is forgotten, and after a pretend buy ends as bought the ownership read answers at once again.
 
+Found by the iPhone check (2026-12-26, run 51928738129): Cancel on every wait screen was hidden from VoiceOver on iOS, because `WaitOverlay` put a description on the whole overlay (also touched: `src/Shared/Sirous.Reading.Mobile.Shared/Waiting/WaitOverlay.cs`, under 20 lines). iOS no longer gets that description; the line and detail labels read themselves. Proof: `ios-store-ownership-silent-earlier-plan.yaml` finds Cancel. For `Mobile.Shared/CLAUDE.md`: never put `SemanticProperties.Description` on a container with buttons on iOS, it hides them from VoiceOver and Maestro.
+
 Part C, small review findings left as they are (`s754c-check4.md`; no important one is open):
 
 - `BookPurchases.cs`: a redeem screen that fails to open still counts the next store update as a redeemed code (it can only lengthen a wait).
