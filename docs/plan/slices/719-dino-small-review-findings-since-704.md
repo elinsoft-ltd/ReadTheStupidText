@@ -2,7 +2,9 @@
 
 **Product:** Dino
 
-*In progress: unparked 2026-12-25 (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49) with 77 of 130 lines ticked; the 6 Korean book lines are done too (2026-12-25, PR #2532), so the other 47 follow Slice 704. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.*
+*Built 2026-12-26: the 20 lines free since 2026-12-25 are done in PR #2596, not merged; every work-item box is ticked.*
+
+History (2026-12-25): unparked (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49) with 77 of 130 lines ticked; the 6 Korean book lines are done too (2026-12-25, PR #2532), so the other 47 follow Slice 704. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.
 
 *Cleanup check 2026-12-25 (origin/main 0af775356): keep open with 20 lines, none of them waiting. Slice 704 parts B (#2375), D (#2533) and E (#2547) are merged and A and C are not (`wave-step.mjs merged ... 704`: not done), so the status line above is replaced on two points. 4 lines were already fixed on `main`, 1 was only an unrun check, and 22 lines in files parts A and C still hold moved to Slice 746, "Dino: small review findings held by Slice 704 parts A and C". The `worker/stories.ts` change (973e54eb9, merged 05:14Z) is live: `wrangler deployments list` shows later production deploys, the last at 2026-12-25T21:45Z. The `korean-clips-719` folder is gone.*
 
@@ -10,7 +12,7 @@
 
 **Analytics:** none: no new screen, button or choice; the app changes are small fixes to how Korean text is read, a speed-up, comments and test hooks.
 
-**Touches:** `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `tools/test-targets.ps1` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `src/Dino/DinoReader.Core/**` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
+**Touches:** `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/workflows/dinoreader.yml` (under 20 lines), `.github/workflows/release-scripts.yml` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/check-reader-schema.test.mjs` (under 20 lines), `tools/test-targets.ps1` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `src/Dino/DinoReader.Core/**` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
 
 **Touches of the first part (merged, replaced 2026-12-25 by the line above; its "Not touched" paths made the picker report a clash with PR #2564):** `src/Dino/DinoReader.Core/**` (over 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/DinoFonts.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.resx` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.it.resx` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.ko.resx` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.pl.resx` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.ro.resx` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.uk.resx` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.App/Testing/**` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `tests/CLAUDE.md` (under 20 lines), `tools/dino/DinoReader.BookBuilder/BookCommands.cs` (over 20 lines), `tools/phone/check-flow-ids.mjs` (over 20 lines), `tools/desktop-vm/checks/dino-icon-capture.ps1` (under 20 lines), `tools/dino/premade-audio/README.md` (under 20 lines), `.claude/skills/create-dino-story/fa-forbidden.json` (under 20 lines), `.claude/skills/farsi-review-book/SKILL.md` (under 20 lines), `.github/scripts/ios-sim-boot.sh` (under 20 lines), `.github/scripts/ios-sim-boot.test.mjs` (under 20 lines), `.github/scripts/ship-targets.mjs` (under 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/test-map.mjs` (over 20 lines), `.github/scripts/test-map-*.mjs` (over 20 lines), `.github/scripts/play-upload.test.mjs` (under 20 lines), `.github/scripts/check-reader-schema.mjs` (under 20 lines), `.github/scripts/check-reader-schema.test.mjs` (under 20 lines), `.github/workflows/tests.yml` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `worker/stories.ts` (under 20 lines), `tools/phone/check-flow-ids.test.mjs` (under 20 lines), `tools/dino/sound-words-test/spellings.py` (under 20 lines), `docs/plan/slices/686-night-2026-12-18-0330-follow-ups.md` (under 20 lines), `docs/plan/slices/704-dino-small-review-findings.md` (under 20 lines, corrected facts only), `docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md` (under 20 lines), `.claude/test-map.json` (under 20 lines, only the three new test classes added to area groups). Not touched: the files Slice 704 lists (`.maestro/dino/**`, `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `.github/scripts/publish-store-books.mjs`, `.github/workflows/tools-selftests.yml`, `.github/workflows/dinoreader-ios-sim.yml`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, the existing files matching `tests/Dino/DinoReader.Tests/*.cs`); their lines wait for 704, and new tests go in new files. Exception: five existing test files (`FlavourTests.cs`, `AnimalCharacterTests.cs`, `AnimalSoundTests.cs`, `AuthoredVoiceTests.cs`, `BookUpdatePlanTests.cs`) changed only because they called deleted methods.
 
@@ -48,15 +50,15 @@
   - Moved 2026-12-25 to Slice 746.
 
 ### Slice 699: The tests to run are chosen from one list of folders and files
-- [ ] `.claude/test-map.json:61` a mixed diff runs the same tests twice (whole project plus its area groups), and an unknown file picks every area group on top of the full suites (reviews/699e-high.md #6).
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] `.claude/test-map.json:61` a mixed diff runs the same tests twice (whole project plus its area groups), and an unknown file picks every area group on top of the full suites (reviews/699e-high.md #6).
+  - Closed: the list cannot say "skip this group when that one is picked"; on GitHub `groupOutputs` already runs only the whole project for such a diff, an unknown file now stops the pick, and the double run left on the PC costs only time (skipping it there belongs in ClaudeSkills' `test-map.mjs`).
 - [x] `.github/scripts/test-map-areas.mjs:26` a type used in an interpolation hole after a nested string literal is still dropped (reviews/699e-medium.md #2).
-- [ ] `.claude/test-map.json:185` a change to only the list does not run `test-map-selftests.test.mjs` (reviews/699e-check.md #1).
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] `.claude/test-map.json:185` a change to only the list does not run `test-map-selftests.test.mjs` (reviews/699e-check.md #1).
+  - Fixed: the list's own line also picks `scripts-node`, and `release-scripts.yml` starts for the list; `tools/test-test-targets.ps1` checks the pick.
 - [x] `.claude/test-map.json:21` `tools-selftests-phone-pwsh` took 555 s of the 600 s group cap (reviews/699e-check.md #2).
   - Already fixed: the phone folder runs as two groups, `phone` and `phonerun` (Slice 705a, ecf1d1c8b); the new times were not measured here.
-- [ ] `tools/test-targets.ps1:15` the help text still names the removed group `tools-selftests`, and `.github/CLAUDE.md` still describes the single self-test run (reviews/699e-check.md #3).
-  - Free since 2026-12-25 (the script half; `.github/CLAUDE.md` already describes the split self-test groups).
+- [x] `tools/test-targets.ps1:15` the help text still names the removed group `tools-selftests`, and `.github/CLAUDE.md` still describes the single self-test run (reviews/699e-check.md #3).
+  - Fixed: the help text names the per-folder groups (`.github/CLAUDE.md` already did).
 - [x] `.github/scripts/ship-targets.mjs:337` a broken group command merges green and fails a later, unrelated PR (reviews/699f-high.md #2).
 - [x] `.github/scripts/ship-targets.mjs:570` a PR touching many areas can run longer than the whole project did (reviews/699f-high.md #3).
 - [x] `.github/scripts/ship-targets.test.mjs:214` no test holds that a failed group command fails the step (reviews/699f-high.md #4).
@@ -131,8 +133,8 @@
 - [x] tests/Dino/DinoReader.Tests/StoreStoryTests.cs:271 Five gender facts pass when a character is missing from the cast (reviews/s703b-high.md #1)
   - Moved 2026-12-25 to Slice 746.
 - [x] .github/scripts/play-upload.test.mjs:162 The caller regex misses a step written as `- run: node ...` (reviews/s703b-high.md #2)
-- [ ] .claude/test-map.json:10 A local test-map run no longer catches a lost campaign domain or workers-dev drift; accepted as CI-only coverage (reviews/s703b-high.md #3)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .claude/test-map.json:10 A local test-map run no longer catches a lost campaign domain or workers-dev drift; accepted as CI-only coverage (reviews/s703b-high.md #3)
+  - Closed: the GitHub job of the group `worker-node` (`test-downloads` in `site-checks.yml`) runs `worker/check-configs.mjs` through `npm run typecheck` for every pull request that edits a Wrangler config, so both mistakes stop the merge.
 - [x] tools/phone/check-flow-ids.mjs:44 Three ids the app still builds are exempt from the absence check (reviews/703c-high.md #1)
 - [x] tools/phone/check-flow-ids.mjs:112 An absence check on a removed id passes when a comment or a `.md` file under `src` still names it (reviews/703c-high.md #2)
 - [x] tools/phone/check-flow-ids.mjs:83 Ids built in code are reported MISSING although the app builds them (there before this change) (reviews/703c-high.md #3)
@@ -144,10 +146,10 @@
 ### Slice 702: Dino: delete the code nothing calls, together with its tests
 - [x] `src/Dino/DinoReader.App/CLAUDE.md:90` The rewritten rule names the removed Grown-ups pill for `ChipRoom`, which measures the "Unlocked" chip (`reviews/702a-high.md` #1)
 - [x] `src/Dino/DinoReader.Core/FlavourWords.cs:9` Doc comments here and in `AnimalGuessAge.cs:8` still point to the deleted `FlavourGuess` (`reviews/702a-high.md` #2)
-- [ ] `src/Dino/DinoReader.Core/LanguageRules.cs:64` `FlavourWords` and every language's word list are now unread data (`reviews/702a-high.md` #3)
-  - Free since 2026-12-25 (704 part E, #2547, merged): deleting the word lists needs an edit in `TurkishRules.cs`.
-- [ ] `src/Dino/DinoReader.Core/PageDraft.cs:34` `PageDraft`/`PageReading` now have callers only in tests, and some of their tests went with `StoryDraftTests.cs` (`reviews/702a-high.md` #4)
-  - Free since 2026-12-25: deleting it means deleting tests in `StorySegmenterTests.cs` and `UsageEventTests.cs`.
+- [x] `src/Dino/DinoReader.Core/LanguageRules.cs:64` `FlavourWords` and every language's word list are now unread data (`reviews/702a-high.md` #3)
+  - Closed: stays until the next change that raises `ReaderSchema.Version` (see *Next ReaderSchema bump*), because deleting it edits `LanguageRules.cs` and every language's rules file, which `check-reader-schema.mjs` guards.
+- [x] `src/Dino/DinoReader.Core/PageDraft.cs:34` `PageDraft`/`PageReading` now have callers only in tests, and some of their tests went with `StoryDraftTests.cs` (`reviews/702a-high.md` #4)
+  - Fixed: `PageDraft.cs` is deleted with the 4 tests of only its own behaviour; the tests of `StoryPage`, `PageRegion` and the break map keep their page through a small record inside `StorySegmenterTests`.
 - [x] `src/Dino/DinoReader.Core/VoiceFlavour.cs:61` `VoiceFlavours.ShapeOf` and `FlavourShape` have no caller in `src`; only tests use them (`reviews/702a-high.md` #5)
 - [x] `src/Dino/DinoReader.Core/Story.cs:113` `Story.NewOwnBook` has no caller and no test (`reviews/702a-high.md` #6)
 - [x] `.github/scripts/check-reader-schema.mjs:24` Missing space where `ScriptLanguageGuesser` was removed; same at `check-reader-schema.test.mjs:47` (`reviews/702a-high.md` #7)
@@ -158,8 +160,8 @@
 - [x] src/Dino/DinoReader.App/App.xaml.cs:36 this comment and the older comments in `AppResources*.resx` still describe the removed `...Click` twins (reviews/s702b-high.md #2)
 
 ### Slice 708: A changed Maestro flow runs only the self-tests that read it
-- [ ] .claude/test-map.json:204 (pre-existing) A flow edit picks no .NET or Node test group, though several tests read real flows. (reviews/s708-medium.md #2)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .claude/test-map.json:204 (pre-existing) A flow edit picks no .NET or Node test group, though several tests read real flows. (reviews/s708-medium.md #2)
+  - Fixed: the `ios-*` and `store-shot-*` flows pick `dino-other`, which holds the three Dino test classes that read them, and the Duo record flow picks `tools-node`; `dinoreader.yml` starts for them.
 - [x] .github/scripts/test-map-selftests.test.mjs:83 Nothing checks the narrow lines against what the self-tests actually read; the cases repeat the hand-written table. (reviews/s708-medium.md #3)
 - [x] .github/scripts/test-map-selftests.test.mjs:65 A narrow `.maestro` line can drop the flow-lint groups without a test noticing. (reviews/s708-medium.md #4)
   - Closed: Slice 726's test "the self-tests that read a whole folder run for every script in it" covers every `.maestro/**/*.yaml`.
@@ -168,8 +170,8 @@
 - [x] tools/dino/DinoReader.BookBuilder/BookCommands.cs:446 «بحري» typed with the Arabic yeh (U+064A or U+0649) passes, because it is not treated as the Farsi yeh. (reviews/s687-high.md #2)
 - [x] .github/workflows/tests.yml:149 A pull request that bumps `content.lock` does not run the new check; a forbidden word is caught only after the merge. (reviews/s687-high.md #4)
   - Fixed in CI; the PC group `dino-content` in `.claude/test-map.json` needs the same test class and belongs to Slice 704's files.
-- [ ] .claude/test-map.json:192 A change to only `fa-forbidden.json` or `fa-glossary.md` runs no Dino test, so the new drift and shipped-book tests are skipped. (reviews/s687-high.md #5)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .claude/test-map.json:192 A change to only `fa-forbidden.json` or `fa-glossary.md` runs no Dino test, so the new drift and shipped-book tests are skipped. (reviews/s687-high.md #5)
+  - Fixed: both files, and `farsi-vowel-glossary.md`, which had the same gap, pick `dino-other`, and `dinoreader.yml` starts for them.
 - [x] tools/dino/DinoReader.BookBuilder/BookCommands.cs:440 A `fa-forbidden.json` entry with no `word` throws, and an empty `word` matches every line. (reviews/s687-high.md #6)
 - [x] tools/dino/DinoReader.BookBuilder/BookCommands.cs:441 The plain substring match also rejects legitimate words that contain a forbidden one. (reviews/s687-high.md #7)
 - [x] tools/dino/DinoReader.BookBuilder/BookCommands.cs:249 A starter skipped for a Farsi problem is reported as "store book <stem> is invalid". (reviews/s687-high.md #8)
@@ -196,10 +198,10 @@
 - [x] .github/scripts/test-map-areas.test.mjs:183 `whole()` only matches commands ending in `.csproj`, so a whole-project command with extra flags is not flagged. (reviews/s707c-high.md #2)
 - [x] .claude/test-map.json:195 A change to the test list alone does not run the `tools/test-test-targets.ps1` self-test. (reviews/s707c-medium.md #1, follow-up review)
   - Already fixed: the `.claude/test-map.json` line runs `tools-selftests-root-pwsh`, which holds that self-test (Slice 704 part D).
-- [ ] tools/test-test-targets.ps1:137 The failing-pick check cannot see extra groups. (reviews/s707c-medium.md #2, follow-up review)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
-- [ ] tools/test-test-targets.ps1:46 The `$allGroups` list comment sits above the wrong variable. (reviews/s707c-medium.md #3, follow-up review)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] tools/test-test-targets.ps1:137 The failing-pick check cannot see extra groups. (reviews/s707c-medium.md #2, follow-up review)
+  - Fixed: it leaves out only the known build and self-check lines, so a group missing from `$allGroups` fails it.
+- [x] tools/test-test-targets.ps1:46 The `$allGroups` list comment sits above the wrong variable. (reviews/s707c-medium.md #3, follow-up review)
+  - Fixed: the comment is above `$allGroups`.
 
 ### Slice 695: Dino: Farsi speaker line before its quote, and book titles from the book
 - [x] tests/Dino/DinoReader.Tests/SpeakerFirstTests.cs:379 no test puts the Farsi/Arabic comma or question mark before a tag (reviews/s695-high.md #4)
@@ -221,17 +223,17 @@
 ### Slice 703: Test fixes from the 2026-12-21 audit (part A)
 - [x] .github/workflows/tools-selftests.yml:101 A pull request that changes only a skill or `tests/skill-size.test.mjs` runs no Node tests in CI (reviews/703a-high.md #1)
   - Already fixed: the workflow's `paths` list `.claude/skills/**` and `tests/skill-size.test.mjs` (Slice 705 B3).
-- [ ] .claude/test-map.json:66 A change to `tools/lease-common.ps1` can break the download-hold self-test while the local list never runs it, and no guard reads the new job (reviews/703a-high.md #2)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .claude/test-map.json:66 A change to `tools/lease-common.ps1` can break the download-hold self-test while the local list never runs it, and no guard reads the new job (reviews/703a-high.md #2)
+  - Fixed: that script, `detached-process.ps1` and `run-selftests-ci-form.ps1` also pick the two download-hold groups, and `tools/test-test-targets.ps1` checks the first; a guard over the steps of `tool-tests` is not added, because that job runs one self-test and each of its other test steps reads its command from the list.
 - [x] .claude/test-map.json:158 A book pin change can break the Python tests without running them, and a later unrelated tools PR then goes red (reviews/703a-high.md #3)
   - Already fixed: the `content.lock` line runs `tools-python` (Slice 633 item 21).
-- [ ] .github/workflows/tools-selftests.yml:294 One failing step in `tool-tests` hides the results of everything after it (reviews/703a-high.md #4)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .github/workflows/tools-selftests.yml:294 One failing step in `tool-tests` hides the results of everything after it (reviews/703a-high.md #4)
+  - Fixed: the download-hold step runs first, and the Node, Python and PowerShell lint steps after it run unless the job is cancelled, and each Python folder runs on its own; the loop was tried in bash with a failing first part.
 - [x] tools/dino/premade-audio/README.md:61 The README still says books added after A8 have entries in `farsi-delivery-styles.json`, but the assert requiring one was removed (reviews/703a-high.md #5)
-- [ ] .claude/test-map.json:14 The renamed pwsh entry is missing the space after the colon (reviews/703a-check.md #1)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
-- [ ] tools/test-test-targets.ps1:49 The `$allGroups` comment now sits above `$sherpaPins` (reviews/703a-check2.md #1)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .claude/test-map.json:14 The renamed pwsh entry is missing the space after the colon (reviews/703a-check.md #1)
+  - Fixed.
+- [x] tools/test-test-targets.ps1:49 The `$allGroups` comment now sits above `$sherpaPins` (reviews/703a-check2.md #1)
+  - Fixed: the comment is above `$allGroups`.
 
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 (part A)
 - [x] .github/scripts/test-map.mjs:1002 After a group times out the lock is released, but on Windows only the `cmd.exe` shell was killed, so `dotnet test` can keep running beside the next run. (reviews/s707a-high.md #2)
@@ -251,25 +253,25 @@
 ### Slice 707: The test picker here follows ClaudeSkills Slices 567, 560 and 564 (part B)
 - [x] docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:85 The note gives test counts without saying the run first failed and did not finish (the lines under *Verification* above now record the failed first run and the later green run) (reviews/s707b-high.md #1)
   - Closed: *Verification* in that file records both runs.
-- [ ] .claude/test-map.json:202 A change to only the test list runs none of the tests that read it; there before this change (reviews/s707b-high.md #2)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .claude/test-map.json:202 A change to only the test list runs none of the tests that read it; there before this change (reviews/s707b-high.md #2)
+  - Fixed: the list's line picks the root self-test group (Slice 704 part D) and now `scripts-node`.
 - [x] .github/scripts/test-map.mjs:110 Any folder whose name contains `Cache` runs no tests; belongs to the shared program (ClaudeSkills Slice 564): fix there, then copy (reviews/s707b-high.md #3)
   - Fixed in ClaudeSkills PR #963: only folders named exactly as a known cache folder are left out.
 - [x] tests/CLAUDE.md:31 Repeating the baseline with `run --group` can reuse an old pass without running (reviews/s707b-high.md #4)
-- [ ] tools/test-test-targets.ps1:53 No assertion checks that a changed `SKILL.md` picks only `skill-size` (reviews/s707b-high.md #5)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] tools/test-test-targets.ps1:53 No assertion checks that a changed `SKILL.md` picks only `skill-size` (reviews/s707b-high.md #5)
+  - Fixed: the assertion is there.
 - [x] docs/plan/slices/707-test-picker-copy-after-claudeskills-564.md:47 The "left unnamed on purpose" list omits the font licence `.txt` files (reviews/s707b-high.md #6)
-- [ ] tools/test-test-targets.ps1:54 A space was lost in `) +$downloadHold` (reviews/s707b-high.md #7)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] tools/test-test-targets.ps1:54 A space was lost in `) +$downloadHold` (reviews/s707b-high.md #7)
+  - Fixed.
 
 ### Slice 711: Dino: the store book job finishes, and keeps what it has done
-- [ ] .github/scripts/publish-store-books.mjs:1916 a paid starter that is not published in a run no longer gets its public files cleaned (reviews/s711b-high.md #3)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .github/scripts/publish-store-books.mjs:1916 a paid starter that is not published in a run no longer gets its public files cleaned (reviews/s711b-high.md #3)
+  - Fixed: the cleanup counts a paid starter as it counts a paid store book; a test covers a paid and a free starter.
 - [x] .github/workflows/dino-store.yml:131 the comment says the book builder is built in a step with no secrets, which is not so (reviews/s711b-high.md #5)
-- [ ] .github/scripts/publish-store-books.mjs:1922 `publishByBook` is over the project's method length (reviews/s711b-high.md #6)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
-- [ ] .github/scripts/publish-store-books.mjs:1883 the public log no longer says why a book was skipped, a pack failed or BookBuilder crashed (reviews/s711b-check.md #1)
-  - Free since 2026-12-25: the 704 part that held this file is merged.
+- [x] .github/scripts/publish-store-books.mjs:1922 `publishByBook` is over the project's method length (reviews/s711b-high.md #6)
+  - Fixed: the per-book steps are in `bookSteps`; no test runs `publishByBook` itself, since it reads the live store.
+- [x] .github/scripts/publish-store-books.mjs:1883 the public log no longer says why a book was skipped, a pack failed or BookBuilder crashed (reviews/s711b-check.md #1)
+  - Fixed: BookBuilder's fixed reasons, the book and language of a failed pack or track, and the exception type stay in the log; any other wording is still hidden. Seven tests cover it.
 
 ### Slice 719: from its own review
 
@@ -288,9 +290,25 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - Skipped #5 (`reviews/s719-high.md`): "With `wholeWord`, compounds and stretched spellings («شرشرکنان», «قاقققق», a word with a tatweel) are no longer caught; the old substring match caught them." - small, not promoted: listed here, not fixed in the PR that found it
 - Skipped #6 (`reviews/s719-high.md`): "`isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id such as `FilterChipKidsFavorite` passes." - small, not promoted: listed here, not fixed in the PR that found it
 - Skipped #7 (`reviews/s719-high.md`): "Missing space in `) :textExists(`." - small, not promoted: listed here, not fixed in the PR that found it
+- Skipped #4 (`reviews/s719-2-high.md`): "The `FlavourWords` deletion is deferred to the slice's "Next ReaderSchema bump" list, but the folder rule that sends a schema bump there names only the two Korean changes, so it is likely to be missed." - small, not promoted: listed here, not fixed in the PR that found it
+- Skipped #5 (`reviews/s719-2-high.md`): "Deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests, the same fault the ticked line closes." - small, not promoted: listed here, not fixed in the PR that found it
+
+review read: D:/ReadTheStupidText-worktrees/reviews/s719-2-high.md findings 5/5 "then execute 0 steps and exit 1"
+
+review read: D:/ReadTheStupidText-worktrees/reviews/s719-2-check.md findings 2/2 "A book skipped for an inside-picture, high-res-picture or shared-id problem"
+
+- Applied #1 (`reviews/s719-2-high.md`): the download-hold self-test step has no `if:` and is the first test step of `tool-tests`, so the PC runner runs it again.
+- Applied #2 (`reviews/s719-2-high.md`), promoted: the public log keeps more of BookBuilder's fixed reasons, also for a book that validates and then does not build, with test cases.
+- Applied #3 (`reviews/s719-2-high.md`), promoted: an `ios-*` flow edit also picks `tools-node`.
+- Skipped #1 (`reviews/s719-2-check.md`): "A book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason." - small, not promoted: listed here, not fixed in the PR that found it
+- Skipped #2 (`reviews/s719-2-check.md`): "With no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run." - small, not promoted: listed here, not fixed in the PR that found it
 
 #### Small review findings (not fixed)
 - 6 lines, moved to docs/plan/small-findings.md.
+- Skipped #4 (`reviews/s719-2-high.md`): "The `FlavourWords` deletion is deferred to the slice's "Next ReaderSchema bump" list, but the folder rule that sends a schema bump there names only the two Korean changes, so it is likely to be missed." - small, not promoted (the *For CLAUDE.md* rule at the end of *Build record* covers it once lifted)
+- Skipped #5 (`reviews/s719-2-high.md`): "Deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests, the same fault the ticked line closes." - small, not promoted
+- Skipped #1 (`reviews/s719-2-check.md`): "A book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason." - small, not promoted
+- Skipped #2 (`reviews/s719-2-check.md`): "With no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run." - small, not promoted
 
 ## Build record
 
@@ -302,6 +320,19 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 
 #### Changed while building
 - The two Korean reading fixes (아직, 굳 and 곧) were built, then taken out with their tests: each can change how a Korean text is split, and a `ReaderSchema.Version` bump alone means republishing every store book.
+
+#### Built, second part (2026-12-26, PR #2596): the 20 free lines
+- Test list and workflows: `ios-*` flows pick `dino-other` and `tools-node`, `store-shot-*` flows pick `dino-other` (the Duo record flow also `tools-node`), the Farsi rule files pick `dino-other`, three tool scripts also pick the download-hold groups, and a change to the list itself also picks `scripts-node`; `dinoreader.yml` and `release-scripts.yml` start to match.
+- `tool-tests` in `tools-selftests.yml`: one failing test step no longer hides the others, and each Python folder runs on its own.
+- `publish-store-books.mjs`: a paid starter's public files are cleaned again, the per-book steps are in `bookSteps`, and the public log keeps BookBuilder's fixed reasons while a book's words stay hidden.
+- `PageDraft.cs` is deleted; the test scripts and the help text of `tools/test-targets.ps1` are updated.
+
+#### Changed while building, second part
+- The reader-schema self-test was already red from `main` (Slice 735 added `RecordSaveRules.cs` without listing it), so `check-reader-schema.test.mjs` exempts it with the same line as PR #2594.
+- The `FlavourWords` word lists stay until the next `ReaderSchema.Version` bump, because deleting them edits files `check-reader-schema.mjs` guards.
+
+#### Checks, second part
+- The check pass ran the `Slice 719` tests of `publish-store-books.test.mjs` (20 pass), `check-reader-schema.test.mjs` (12 pass), `tools/test-run-selftests-ci-form.ps1` and `tools/test-test-targets.ps1` (all pass); it ran no full suite (`reviews/s719-2-check.md`).
 
 #### Shared test picker
 - `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs`. Its 9 lines were fixed there in ClaudeSkills Slice 586 (PR #963, merged), and the copy here was refreshed from ClaudeSkills `origin/main` on 2026-12-25.
@@ -315,6 +346,8 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 #### Next ReaderSchema bump
 - `KoreanRules.cs`: add 아직 to `NonNameWords` (its last string becomes `"같, 많, 깊, 높, 아직"`).
 - `KoreanNames.cs`: add 굳 and 곧 to `AdjectiveStemEndings` (it becomes `["없", "같", "굳", "곧"]`).
+- `FlavourWords.cs`: delete it with `LanguageRules.Flavours`, `LanguageRules.FlavourWordLists` and the `Flavours:` argument of every language's rules file; nothing reads the lists (added 2026-12-26).
+- `AnimalGuessAge.cs:8`: its comment names `FlavourWords.Diminutives` and `FlavourWords.Small`; reword it in the same change.
 
 #### Checks
 - All 21 test-map groups passed on `a77b7be38`: 20 on GitHub, `scripts-node-owner` on the PC. control-chars, line-endings and actionlint exit 0.
@@ -337,6 +370,9 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 #### For CLAUDE.md (lifted 2026-12-25)
 - (`src/Dino/DinoReader.Core/CLAUDE.md`) The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests. (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
 
+#### For CLAUDE.md
+- (`src/Dino/DinoReader.Core/CLAUDE.md`, replaces the rule that starts "The next change that raises `ReaderSchema.Version`") The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests, and deletes `FlavourWords.cs` with `LanguageRules.Flavours`, `LanguageRules.FlavourWordLists` and every rules file's `Flavours:` argument (nothing reads the lists). (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
+
 #### Left small by the Korean clips review
 - Skipped #1 (`reviews/s719k-content-high.md`): happy-birthday-seagull and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare (no quoting); they need the same `spoken` forms and 4 new clips. Small, older than this change, listed here and not fixed.
 
@@ -348,3 +384,5 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check-2.md` (check pass over `a77b7be38..a9b2c7b65`): 0 important, 0 small.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check-3.md` (check pass over the merge of main `8d72fcf5f` and the script refresh `af5a15377`): 0 important, 0 small.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check-4.md` (check pass over the merge of main `44d0ccb4c`): 0 important, 0 small.
+- `D:\ReadTheStupidText-worktrees\reviews\s719-2-high.md` (second part): 1 important, fixed; 2 small promoted and fixed; 2 small not fixed.
+- `D:\ReadTheStupidText-worktrees\reviews\s719-2-check.md` (check pass of the second part's fixes): 0 important, 2 small.

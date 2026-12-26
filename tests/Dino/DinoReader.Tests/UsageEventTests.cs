@@ -322,15 +322,6 @@ public class UsageEventTests
         Assert.Equal(UsageDetail.KindMixed, OwnBookKind.Of([UsageDetail.KindPdf, null, UsageDetail.KindPdf]));
     }
 
-    [Fact]
-    public void PageKeepsItsOriginThroughEditsAndOnlyDeletedPagesLeaveTheCount()
-    {
-        PageDraft kept = PageDraft.ForPicture("a.jpg", origin: UsageDetail.KindPdf).WithText("x").Rotated(1);
-        Assert.Equal(UsageDetail.KindPdf, kept.Origin);
-        Assert.Equal(UsageDetail.KindPdf, OwnBookKind.Of([kept.Origin]));
-        Assert.Null(PageDraft.ForText("typed").Origin);
-    }
-
     [Theory]
     [InlineData(UsageEventName.BookOpened, true, false)]
     [InlineData(UsageEventName.BookFinished, true, false)]

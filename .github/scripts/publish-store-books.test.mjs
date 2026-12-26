@@ -15,7 +15,7 @@ import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, 
 import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
 import { holdUnsellable, productIdsToCheck, saleContentOf } from './publish-store-books.mjs';
-import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
+import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, hideBuilderText, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
 
 // Slice 662: a new paid book is listed only when it can be bought.
 const PAID_NEW = { id: 'paid-new', version: 1, liveVersion: null, outcome: Outcome.Upload };
@@ -225,6 +225,15 @@ test('Slice 570 final #2: a store book that book.json makes paid is cleaned alth
     assert.deepEqual([...targets.keys()], [ID570]);
     assert.ok(targets.get(ID570).includes(`dinoreader/stories/${ID570}/story-v3.dino`));
     assert.ok(targets.get(ID570).includes(`dinoreader/stories/${ID570}/audio-en-v2.zip`));
+    rmSync(root, { recursive: true, force: true });
+});
+
+test('Slice 719: a paid starter that is not built this run is cleaned too; a free starter is not', () => {
+    const root = finalRoot({});
+    const contentById = new Map([storeContent(ID570, 'paid', 'starter'), storeContent(FINAL_OTHER, 'free', 'starter')]);
+    const { targets } = planPaidCleanup(root, [], { contentById, live: [{ id: ID570, version: 3 }] });
+    assert.deepEqual([...targets.keys()], [ID570]);
+    assert.ok(targets.get(ID570).includes(`dinoreader/stories/${ID570}/story-v3.dino`));
     rmSync(root, { recursive: true, force: true });
 });
 
@@ -1602,6 +1611,37 @@ test('Slice 711 B: the BookBuilder output reaches the public log and the errors 
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+const TEAPOT = 'The purple teapot sang to the moon';
+const SKIPPED = '::error::store book lion is invalid and was skipped (not built, not uploaded): ';
+const REASON_CASES = [
+    ['fixed reasons stay whole, the others go', `${SKIPPED}lion/book.json needs an English blurb (blurbs.en); lion has 9 pages; ${TEAPOT}`, `${SKIPPED}lion/book.json needs an English blurb (blurbs.en); lion has 9 pages; <text hidden>`],
+    ['a build failure keeps its head', `${SKIPPED}lion does not build: ${TEAPOT}`, `${SKIPPED}lion does not build: <text hidden>`],
+    ['a book that validates and then fails to build keeps its head', `${SKIPPED}lion did not build: ${TEAPOT}`, `${SKIPPED}lion did not build: <text hidden>`],
+    ...[
+        'lion/book.json needs one or two themes (bedtime, animals, funny, fairy-tales)',
+        'lion has no titles.json (its title in every other language, so the app needs no row for it)',
+        'lion has 9 pages; a store book has 10 to 18',
+        'lion/book.json has 3 themes; a store book has at most 2',
+        'lion/book.json blurbs.fa is blank; the store drops it (write the blurb or remove the key)',
+        'lion/book.json blurbs.pt-br is 300 characters; the store keeps at most 200',
+        'lion/book.json blurbs.de is language number 31; the store keeps at most 30 languages and drops the rest',
+    ].map((reason) => [`stays whole: ${reason}`, `${SKIPPED}${reason}; lion has no story.md`, `${SKIPPED}${reason}; lion has no story.md`]),
+    ...[
+        'lion has an invalid id ',
+        'lion/book.json has an unknown theme ',
+        'lion/book.json blurbs has the language key ',
+        'lion/titles.json needs a title for exactly the other languages ',
+    ].map((head) => [`keeps its head only: ${head.trim()}`, `${SKIPPED}${head}${TEAPOT}`, `${SKIPPED}${head}<text hidden>`]),
+    ['a pack failure keeps the book, the language and the exception type', `::error::The audio pack of lion [pt-br] could not be built: IOException: ${TEAPOT}`, '::error::The audio pack of lion [pt-br] could not be built: IOException: <text hidden>'],
+    ['a staging failure has no exception type', `::error::The listening track of lion [fa] could not be staged: ${TEAPOT}`, '::error::The listening track of lion [fa] could not be staged: <text hidden>'],
+    ['a crash keeps the exception type', `Unhandled exception. System.ArgumentNullException: ${TEAPOT}`, 'Unhandled exception. System.ArgumentNullException: <text hidden>'],
+    ['a caught exception keeps its type', `JsonException: ${TEAPOT}`, 'JsonException: <text hidden>'],
+    ['a sentence after a stem stays hidden', `lion has 9 pages of ${TEAPOT}`, '<line hidden: not a known check message>'],
+];
+for (const [name, line, shown] of REASON_CASES) {
+    test(`Slice 719: the public log says why a book failed, never its words: ${name}`, () => assert.equal(hideBuilderText(line), shown));
+}
 
 test('Slice 711 B1: a book whose upload or pull throws is named and the next one goes on', async () => {
     const result = await runByBook(books('ant', 'bear'), new Map(), {

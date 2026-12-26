@@ -85,6 +85,8 @@ export const MAX_VERSION_BUMPS = 20;
 const CONTENT_ROOT = 'content/dino';
 const BOOK_FILE = 'book.json';
 const STORE_KIND = 'store';
+/** The kinds whose public files a run cleans when book.json makes the book paid: a paid starter that is not published in a run counts too (Slice 719). */
+const CLEANED_KINDS = [STORE_KIND, 'starter'];
 
 export const Outcome = { Upload: 'upload', UpToDate: 'upToDate', LiveNewer: 'liveNewer', Invalid: 'invalid', AudioGap: 'audioGap', Held: 'held' };
 
@@ -1377,7 +1379,7 @@ export async function deleteBeforeDelisting(deletions, api) {
 
 /**
  * Slice 570: every book whose public files must be cleaned this run, as `{ targets, blocked, errors }`; `targets` maps the id to the keys known for it (purged even when the list is empty).
- * A target is (a) a folder of the built store folder (built or not, whatever its outcome) whose meta.json says paid, and (b) a store book of the content folders that book.json makes paid and
+ * A target is (a) a folder of the built store folder (built or not, whatever its outcome) whose meta.json says paid, and (b) a store book or starter of the content folders that book.json makes paid and
  * that has no built folder this run (a book not rebuilt, or whose built folder is gone), so a free book turned paid is never missed. A folder whose meta.json cannot be read or parsed never
  * aborts the run: it is warned about and skipped (book.json still decides for it), unless that book is being published (`publishing`): its access is unknown, so it is blocked (its uploads
  * are dropped) and an error is returned.
@@ -1387,7 +1389,7 @@ export function planPaidCleanup(root, built, { publishing = new Set(), warn = co
     const blocked = new Set();
     const errors = [];
     const liveKeys = (id) => knownPublicKeys(id, live.find((story) => story.id === id));
-    const paidByContent = (id) => { const content = contentById.get(id); return content !== undefined && String(content.info?.kind ?? '').toLowerCase() === STORE_KIND && accessOf(content.info, content.stem).access === 'paid'; };
+    const paidByContent = (id) => { const content = contentById.get(id); return content !== undefined && CLEANED_KINDS.includes(String(content.info?.kind ?? '').toLowerCase()) && accessOf(content.info, content.stem).access === 'paid'; };
     for (const { id } of built) {
         const result = metaAccessOf(root, id);
         if (result.access === null && publishing.has(id)) {
@@ -1902,18 +1904,59 @@ const BUILDER_PROGRESS = /^(?:built [a-z0-9-]+ (?:v\d+(?: \(rewrote the committe
 /** The line that names a skipped book (the workflow greps it): the head is safe, the problems after it can quote the book. */
 const SKIPPED_BOOK_LINE = /^(::error::store book [a-z0-9-]+ is invalid and was skipped \(not built, not uploaded\): )(.*)$/;
 
+const LANGUAGE_KEY = '[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)?';
+/** Slice 719: BookBuilder's fixed reasons about a book.json (StoreValidation.cs): numbers, language codes and theme ids only, never a book's words. */
+const BOOK_JSON_REASONS = [
+    'needs a title, an author and a credit line',
+    'needs an English blurb \\(blurbs\\.en\\)',
+    'needs one or two themes \\([a-z-]+(?:, [a-z-]+)*\\)',
+    'lists the same theme twice',
+    'has \\d+ themes(?:; a store book has at most \\d+)?',
+    'has an invalid age range -?\\d+--?\\d+',
+    `blurbs\\.${LANGUAGE_KEY} is blank(?:; the store drops it \\(write the blurb or remove the key\\))?`,
+    `blurbs\\.${LANGUAGE_KEY} is \\d+ characters(?:; the store keeps at most \\d+)?`,
+    `blurbs\\.${LANGUAGE_KEY} is language number \\d+(?:; the store keeps at most \\d+ languages and drops the rest)?`,
+];
+/** The fixed reasons that start with the stem alone (StoreValidation.cs, BookCommands.TitlesProblem). */
+const STEM_REASONS = [
+    'has no story\\.md',
+    'has no titles\\.json \\(its title in every other language, so the app needs no row for it\\)',
+    'has \\d+ pages(?: but \\d+ pictures|; a store book has \\d+ to \\d+)?',
+];
+const FIXED_REASON = new RegExp(`^[a-z0-9-]+(?:/book\\.json (?:${BOOK_JSON_REASONS.join('|')})| (?:${STEM_REASONS.join('|')}))$`);
+/** BookBuilder joins a book's problems with "; ", which a few fixed reasons also hold: those are not split there. */
+const NEXT_PROBLEM = /; (?!a store book has |the store (?:drops it|keeps at most) )/;
+/** A failure whose message can quote the book: what failed and the exception type stay, the rest goes. */
+const CUT_REASONS = [
+    /^([a-z0-9-]+ (?:does|did) not build: )./,
+    /^([a-z0-9-]+ has an invalid id )./,
+    /^([a-z0-9-]+\/book\.json (?:has an unknown theme|blurbs has the language key) )./,
+    /^([a-z0-9-]+\/titles\.json needs a title for exactly the other languages )./,
+    /^(::error::The (?:audio pack|listening track) of [a-z0-9-]+ \[[A-Za-z-]+\] could not be (?:built|staged): (?:[A-Za-z]+Exception: )?)./,
+    /^((?:Unhandled exception\. )?(?:[A-Za-z]+\.)*[A-Za-z]+Exception: )./,
+];
+
+/** The part of a reason that is safe in the public log, or null when it is none of the known ones. */
+function knownReason(text) {
+    if (FIXED_REASON.test(text)) return text;
+    const head = CUT_REASONS.map((pattern) => pattern.exec(text)?.[1]).find(Boolean);
+    return head ? `${head}${HIDDEN}` : null;
+}
+
 function hideProblem(problem) {
+    const known = knownReason(problem);
+    if (known !== null) return known;
     const safe = hideBookText(problem);
     return safe === LINE_HIDDEN ? HIDDEN : safe;
 }
 
-/** Pure: BookBuilder output for the public log (Slice 675 part C4): hide-book-text.mjs, keeping the progress lines and the name of a skipped book. */
+/** Pure: BookBuilder output for the public log (Slice 675 part C4): hide-book-text.mjs, keeping the progress lines, the name of a skipped book and the known reasons above. */
 export function hideBuilderText(text) {
     return text.split('\n').map((raw) => {
         const line = raw.replace(/\r$/, '');
         if (BUILDER_PROGRESS.test(line)) return line;
         const skipped = SKIPPED_BOOK_LINE.exec(line);
-        return skipped ? `${skipped[1]}${skipped[2].split('; ').map(hideProblem).join('; ')}` : hideBookText(line);
+        return skipped ? `${skipped[1]}${skipped[2].split(NEXT_PROBLEM).map(hideProblem).join('; ')}` : knownReason(line) ?? hideBookText(line);
     }).join('\n');
 }
 
@@ -1960,7 +2003,25 @@ export function byBookOutputs({ built, audioFailed, buildStatus, failed, left })
     return ['ran=true', `built=${built}`, `audio_failed=${audioFailed.join(' ')}`, `build_status=${buildStatus}`, `failed=${failed.join(' ')}`, `left=${left.join(' ')}`].join('\n');
 }
 
-/** The paid books whose public files are cleaned every run although this run did not upload them. */
+/** What `publishBook` does with one book, in its order. `published` collects the ids that went up in this run. */
+function bookSteps(root, ctx, { readKeys, io, published }) {
+    const bookBuilder = bookBuilderRunner(valueOf(ctx.args, '--build-errors'));
+    const stageRoot = mkdtempSync(join(tmpdir(), 'audio-stage-'));
+    const idOf = (book) => String(book.id).toLowerCase();
+    return {
+        fetch: bookPuller(readKeys),
+        packs: (stem, pairs) => buildAudioPacks(stem, pairs, { bookBuilder, stageRoot, storeRoot: root }),
+        build: (stem) => bookBuilder(['build', stem, '--live', valueOf(ctx.args, '--bucket-state')]),
+        publish: async (book) => {
+            const outcome = await publishBuiltBook(idOf(book), root, ctx, io);
+            published.add(idOf(book));
+            return outcome;
+        },
+        discard: (book) => rmSync(join(root, idOf(book)), { recursive: true, force: true }),
+    };
+}
+
+/** The paid books (starters too) whose public files are cleaned every run although this run did not upload them. */
 async function cleanUnpublishedPaid(root, contentById, published, live, io) {
     const rest = new Map([...contentById].filter(([id]) => !published.has(id)));
     const paid = planPaidCleanup(root, [], { contentById: rest, live });
@@ -1986,20 +2047,8 @@ async function publishByBook(args, root) {
     const deletions = args.includes('--delist') ? plannedDeletions([], live) : [];
     checkDeletionLimit(deletions, live);
     mkdirSync(root, { recursive: true });
-    const bookBuilder = bookBuilderRunner(valueOf(args, '--build-errors'));
-    const stageRoot = mkdtempSync(join(tmpdir(), 'audio-stage-'));
     const published = new Set();
-    const steps = {
-        fetch: bookPuller(readKeys),
-        packs: (stem, pairs) => buildAudioPacks(stem, pairs, { bookBuilder, stageRoot, storeRoot: root }),
-        build: (stem) => bookBuilder(['build', stem, '--live', valueOf(args, '--bucket-state')]),
-        publish: async (book) => {
-            const outcome = await publishBuiltBook(String(book.id).toLowerCase(), root, ctx, io);
-            published.add(String(book.id).toLowerCase());
-            return outcome;
-        },
-        discard: (book) => rmSync(join(root, String(book.id).toLowerCase()), { recursive: true, force: true }),
-    };
+    const steps = bookSteps(root, ctx, { readKeys, io, published });
     const result = await runByBook(bookOrder(books, behind), behind, { publishOne: (book, pairs) => publishBook(book, pairs, steps), outOfTime });
     await finishByBook(root, result, { contentById, published, live, deletions }, io);
 }
