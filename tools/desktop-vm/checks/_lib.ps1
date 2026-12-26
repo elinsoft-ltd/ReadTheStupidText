@@ -237,6 +237,46 @@ function Assert-NoNotificationsStep {
     if (Find-UiaById $Root 'NotifyAskYes') { throw 'FAIL the notifications step shows on Windows (it has no push: setup is four steps)' }
 }
 
+# Slice 701 part E: the five-step tour on Windows (boards win_T1 to win_T5). Its title is the one element every step has (AutomationId TourTitle); the ringed controls keep their own ids.
+$script:TourT1Title = 'Start with a free book'
+$script:TourT2Title = 'More on every book'
+$script:TourT5Title = 'Lock before you hand it over'
+
+function Set-TourMode {
+    # The test package's way to the tour hook (FullShelfRequest.TourFileName): done, reset or step1 to step5. Returns once the app took the file.
+    param([Parameter(Mandatory)] $Package, [Parameter(Mandatory)] [string] $Mode)
+    $file = Join-Path (Join-Path $env:LOCALAPPDATA "Packages\$($Package.PackageFamilyName)\LocalState") 'tour.request'
+    Set-Content -Path $file -Value $Mode
+    Wait-Until { -not (Test-Path $file) } 10 "FAIL the app did not take the tour request '$Mode'" | Out-Null
+}
+
+function Wait-TourTitle {
+    # The pop-up of a step is up when its title is on screen with these words; returns the title element.
+    param([Parameter(Mandatory)] [scriptblock] $Window, [Parameter(Mandatory)] [string] $Title, [int] $Seconds = 20)
+    return Wait-Until { $t = Find-UiaVisibleById (& $Window) 'TourTitle'; if ($t -and $t.Current.Name -ceq $Title) { $t } } $Seconds "FAIL the tour does not show '$Title'"
+}
+
+function Wait-NoTour {
+    param([Parameter(Mandatory)] [scriptblock] $Window)
+    Wait-Until { -not (Find-UiaVisibleById (& $Window) 'TourTitle') } 15 'FAIL the tour is still on screen' | Out-Null
+}
+
+function Assert-TourBesideRail {
+    # Boards win_T3 to win_T5: the pop-up is right of the rail's item and level with it (its title within three item heights of the item).
+    param([Parameter(Mandatory)] $Title, [Parameter(Mandatory)] $Item)
+    $t = $Title.Current.BoundingRectangle; $i = $Item.Current.BoundingRectangle
+    if ($t.Left -lt $i.Right) { throw "FAIL the pop-up '$($Title.Current.Name)' starts at $([int]$t.Left), over the rail's item that ends at $([int]$i.Right)" }
+    if ([Math]::Abs($t.Top - $i.Top) -gt 3 * $i.Height) { throw "FAIL the pop-up '$($Title.Current.Name)' (top $([int]$t.Top)) is not level with the rail's item (top $([int]$i.Top))" }
+}
+
+function Assert-TourUnder {
+    # Boards win_T1 and win_T2: the pop-up is under what it speaks of, and starts left of its right edge.
+    param([Parameter(Mandatory)] $Title, [Parameter(Mandatory)] $Target)
+    $t = $Title.Current.BoundingRectangle; $o = $Target.Current.BoundingRectangle
+    if ($t.Top -lt $o.Bottom) { throw "FAIL the pop-up '$($Title.Current.Name)' (top $([int]$t.Top)) covers its target, which ends at $([int]$o.Bottom)" }
+    if ($t.Left -gt $o.Right) { throw "FAIL the pop-up '$($Title.Current.Name)' starts at $([int]$t.Left), past its target's right edge $([int]$o.Right)" }
+}
+
 function Find-FirstTileMore {
     # Slice 420: the dots button (AutomationId TileMore) of the first visible book, in reading order. A tap on a cover reads the book (Slice 418 decision 6); a book's sheet opens from this button, shown only while the shelf is unlocked.
     param([Parameter(Mandatory)] $Root)

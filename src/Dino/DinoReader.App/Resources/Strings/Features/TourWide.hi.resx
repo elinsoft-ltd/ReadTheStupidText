@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>टूर, चरण {0} / {1}</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>मुफ़्त किताब पर टैप करें, वह आपकी शेल्फ़ पर आ जाएगी।</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>आवाज़ें रिकॉर्ड करने, किताब को हटाने या खिसकाने के लिए किसी भी कवर के ⋮ पर टैप करें।</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>आज़माने के लिए ⋮ पर टैप करें।</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>कुछ किताबें चुनें और दीनो उन्हें एक के बाद एक पढ़ेगा।</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>आवाज़ें, भाषाएँ और आपका प्लान, सब एक ही जगह।</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>फिर आपका बच्चा सिर्फ़ पढ़ सकता है। यह 30 सेकंड बाद अपने आप लॉक हो जाता है।</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>आवाज़ें रिकॉर्ड करें</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>किसी किरदार की पंक्तियाँ अपनी आवाज़ में पढ़ें।</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>खिसकाएँ</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>किताब को अपनी शेल्फ़ पर नई जगह रखें।</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>हटाएँ</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>किताब को अपनी शेल्फ़ से हटाएँ।</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>सोने का समय</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>दिन के अंत के लिए शांत कहानियाँ चुन रखें।</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>कार का सफ़र</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>रास्ते भर कहानियाँ चलती रहें।</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>एक के बाद एक</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>किताबों के बीच टैप करने की ज़रूरत नहीं।</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>आवाज़ें</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>चुनें कि कौन पढ़े: दीनो या आपकी रिकॉर्ड की हुई आवाज़।</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>भाषाएँ</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>ऐप और कहानियों की भाषाएँ बदलें।</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>आपका प्लान</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>देखें कि इसमें क्या शामिल है और इसे मैनेज करें।</value></data>
+</root>

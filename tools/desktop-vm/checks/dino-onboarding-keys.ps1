@@ -3,7 +3,8 @@
 # Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the listen step, from the page inside the
 # app: Space presses the focused flag, Enter is Continue -> the voice step: Enter is Record; a refused microphone, Stop or Skip ends it -> the shelf is empty, so setup ends in the Store, unlocked (the rail's lock row reads unlocked).
 # Slice 701 part E (boards win_O1 to win_O5): on each of the four steps the logo or the picture is on the left and the step on the right half, the listen step says its sentence and three rows, and the notifications step never comes.
-# Slice 701 part D: the tour that follows setup is set to done at the start (tour.request), so this check and the two after it see setup end as they always did.
+# Slice 701 part E (board win_T1): setup ends in the Store with the tour's first step on it: the pop-up is under the Free books row, Esc does nothing to it and the corner stays unlocked. The check leaves it so: dino-onboarding walks the five steps,
+# dino-onboarding-skip sets the tour done.
 # Keys are real key events (keybd_event) sent to the focused window; each is proved by what the page shows, or by the app's "Dino keyboard: ... used" line in window-trace.log.
 # Screenshots go to <results>\onboarding-wn1.png (the language page), -wn2.png (the story languages), -wn3.png (listen), -wn4.png (voice) and onboarding-store.png (the Store setup ends in). The check leaves the app in the unlocked Store: dino-onboarding.ps1 goes on from there.
 # The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
@@ -178,7 +179,21 @@ function Test-SetupEndsInStore {
     Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 60 'FAIL the voice step did not end setup in the Store (no All books button)' | Out-Null
     Assert-NoNotificationsStep (Get-DinoWindow)
     Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL the Store after setup is locked (the lock does not read unlocked)' | Out-Null
+    Test-TourFirstStep
     Save-Shot 'onboarding-store.png'
+}
+
+function Test-TourFirstStep {
+    # Slice 701 part E, board win_T1: the pop-up under the free books' covers; Esc is swallowed while it is up (no close question, no locked shelf).
+    $title = Wait-TourTitle { Get-DinoWindow } $TourT1Title 30
+    Assert-TourUnder $title (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'StoreCard' } 20 'FAIL the Free books row has no card')
+    Assert-Texts 'first tour' @('Tap one to put it on your shelf.')
+    Focus-DinoWindow
+    Press-Key $VkEscape
+    Start-Sleep -Milliseconds $NoEffectWaitMs
+    Wait-TourTitle { Get-DinoWindow } $TourT1Title 5 | Out-Null
+    if (-not (Test-UnlockedCornerShown (Get-DinoWindow))) { throw 'FAIL Esc on the first tour step locked the corner' }
+    $script:Notes.Add('the tour starts on the Free books row and Esc does nothing to it')
 }
 
 Invoke-Check -ResultFile $ResultFile -Body {
@@ -188,7 +203,6 @@ Invoke-Check -ResultFile $ResultFile -Body {
     [NativeKeys]::Chord(0x1B)   # closes the Start menu the VM checkpoint was taken with
     Start-PackagedApp $pkg
     Wait-Until $window 90 'Dino Reader window did not open' | Out-Null   # the first start after a restored checkpoint took 21 s in one VM run and about 36 s in another (2026-12-25)
-    Set-Content -Path (Join-Path (Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalState") 'tour.request') -Value 'done'   # Slice 701 part D: this check is about the first run's keys; the five-step tour is set to done (FullShelfRequest.TourFileName), so setup ends in the Store as before
     $already = Find-UiaVisibleById (& $window) 'GalleryTitle'
     if ($already) { throw "FAIL first run already done, key walk not run (the shelf shows '$($already.Current.Name)'; the first-run keys need a fresh app)" }
     Wait-Until { Find-UiaById (& $window) 'FirstRunLanguage-en' } 30 'first-run language page did not show' | Out-Null

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>Tur, adım {0} / {1}</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>Rafına koymak için ücretsiz bir kitaba dokun.</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>Ses kaydetmek, kitabı taşımak veya kaldırmak için herhangi bir kapaktaki ⋮ simgesine dokun.</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>Denemek için ⋮ simgesine dokun.</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>Birkaç kitap seç, Dino onları art arda okusun.</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>Sesler, diller ve planın, hepsi tek yerde.</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>Sonra çocuğun yalnızca okuyabilir. 30 saniye sonra kendiliğinden kilitlenir.</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>Ses kaydet</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>Bir karakterin sözlerini kendi sesinle oku.</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>Taşı</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>Kitabı rafında yeni bir yere koy.</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>Bir kitabı rafından çıkar.</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>Uyku vakti</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>Günün sonu için sakin hikâyeler sırala.</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>Araba yolculukları</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>Hikâyeler yol boyunca sürsün.</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>Art arda</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>Kitaplar arasında dokunmak yok.</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>Sesler</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>Kimin okuyacağını seç: Dino ya da kaydettiğin bir ses.</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>Diller</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>Uygulamanın ve hikâyelerin dilini değiştir.</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>Planın</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>Nelerin dahil olduğunu gör ve yönet.</value></data>
+</root>

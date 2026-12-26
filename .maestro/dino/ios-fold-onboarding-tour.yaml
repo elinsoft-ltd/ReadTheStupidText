@@ -1,0 +1,113 @@
+# Slice 701 part E (boards duo_T1 to duo_T5): the five-step tour on an unfolded iPhone Duo: the narrow rail in place of the bottom bar, the ring on one screen and the card with its rows on the other. Mirror: dino-fold-onboarding-tour.yaml.
+# NEEDS A WIDE SCREEN AND AN UNFINISHED FIRST RUN: a fresh simulator that is the inner Duo or an iPad held sideways (the Debug `fold-state` hook sets the fold; a window under 760 wide keeps the phone's card and this flow then fails at T1, on purpose). It never clears the app itself (no clearState on iOS).
+# The launch turns the test store on (test-store mode=ok), which lists the free books. The simulator has no microphone, so the voice step is skipped.
+# LIMIT: the card's own words and rows show only on the two-screen look, so a green run proves that look was used, not where each part stands (the "[Tour] placed" log line says where). The iOS job reads no log line, so the expect-log markers are not proven there.
+# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# expect-log: HOOK fold-state ok duo-inner
+# expect-log: [Tour] placed step=1 look=paired
+# expect-log: [Tour] placed step=5 look=paired
+# expect-log: [Tour] done
+appId: uk.sirous.dinoreader.dbg
+name: iOS five-step tour on an unfolded Duo, the ring on one screen and the card on the other
+---
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 300000
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: duo-inner
+- tapOn:
+    text: "English"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Stories in"
+    timeout: 60000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Hear Dino read"
+    timeout: 120000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+# duo_T1
+- extendedWaitUntil:
+    visible: "Tap a free book to put it on your shelf."
+    timeout: 120000
+- tapOn:
+    id: StoreCard
+    waitToSettleTimeoutMs: 500
+# duo_T2
+- extendedWaitUntil:
+    visible: "Tap ⋮ on any cover to record voices, move or remove a book."
+    timeout: 120000
+- assertVisible: "Record voices"
+- assertVisible: "Take a book off your shelf."
+- tapOn:
+    id: TileMore
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: BookSheetClose
+    timeout: 15000
+- tapOn:
+    id: BookSheetClose
+    waitToSettleTimeoutMs: 800
+# duo_T3
+- extendedWaitUntil:
+    visible: "Pick a few books and Dino reads them one after another."
+    timeout: 15000
+- assertVisible: "No tapping between books."
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 800
+# On the CI simulator a tap on a tab by its id can report COMPLETED without switching (ios-onboarding-tour.yaml), so the item is then tapped by its place on the 867 x 613 screen.
+- runFlow:
+    when:
+      visible: "Tap Playlists to try it."
+    commands:
+      - tapOn:
+          point: "5%,29%"
+          waitToSettleTimeoutMs: 800
+# duo_T4
+- extendedWaitUntil:
+    visible: "Voices, languages and your plan, all in one place."
+    timeout: 15000
+- assertVisible: "See what is included and manage it."
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 800
+- runFlow:
+    when:
+      visible: "Tap Settings to look around."
+    commands:
+      - tapOn:
+          point: "5%,51%"
+          waitToSettleTimeoutMs: 800
+# duo_T5
+- extendedWaitUntil:
+    visible: "Lock before you hand it over"
+    timeout: 15000
+- assertVisible: "Then your child can only read. It locks itself after 30 seconds."
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: TourCard
+    timeout: 15000
+- assertVisible:
+    id: LockToast

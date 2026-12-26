@@ -1038,9 +1038,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		bool grownUp = _mode.IsGrownUp;
 		FoldScreen fold = FoldState.Screen; // Slice 403 items 6 and 7: a foldable's screens take the drawn rails and columns; FoldScreen.None keeps every answer
-		ChromeShape chrome = grownUp
+		ChromeShape chrome = TourChrome(grownUp) ?? (grownUp // Slice 701 part E: the tour's narrow rail on an open foldable
 			? CornerLayout.CornerChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold) // Slice 648 F2: the corner's menu is the bottom bar on a tablet (the iPad boards), the kids' shelf keeps its rail
-			: CornerLayout.ChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold);
+			: CornerLayout.ChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold));
 		if (!grownUp && FoldLayout.ShelfRailWidth(_windowSize.Width, fold) is { } shelfRail)
 		{
 			chrome = chrome with { RailWidth = shelfRail }; // the kids' cream rail is 220, the corner's ink rail 230
@@ -1049,12 +1049,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool rail = chrome.IsRail;
 		int columns = ShelfColumns(chrome, grownUp, fold);
 		_fullWidth = FoldLayout.ShelfIsFullWidth(fold, rail, FoldState.FillsDisplay);
-		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
+		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}|{TourShapeKey(chrome)}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
 		_reorder.SetReach(FoldLayout.ShelfHeaderReach(fold, rail, FoldState.FillsDisplay, CornerTab.Books));
 		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns, fold, FoldState.FillsDisplay);
 		if (rail)
 		{
-			_shelfGeometry = _shelfGeometry with { Top = 0 }; // beside a rail the title row (ContentHeader) carries the space above the grid
+			_shelfGeometry = TourShelf(chrome, _shelfGeometry) with { Top = 0 }; // beside a rail the title row (ContentHeader) carries the space above the grid
 		}
 
 		WindowShapeSeam.ShelfGeometry shelfOnPage = rail ? _shelfGeometry.BesideRail(chrome.RailWidth) : _shelfGeometry; // the layer spans the whole page, so beside a rail it starts where the shelf list starts on the page
@@ -1096,7 +1096,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return ShelfTitleRules.Columns(chrome, _windowSize.Width);
 		}
 
-		return FoldLayout.GalleryColumns(screen, grownUp) ?? ShelfTitleRules.Columns(chrome, _windowSize.Width); // one grid locked and unlocked (Slice 418; review 2 #1): unlocking never reflows the covers
+		return (chrome.Narrow ? TourWideLayout.ShelfColumns : FoldLayout.GalleryColumns(screen, grownUp)) ?? ShelfTitleRules.Columns(chrome, _windowSize.Width); // one grid locked and unlocked (Slice 418; review 2 #1): unlocking never reflows the covers
 	}
 
 	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
@@ -1204,7 +1204,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// (the header row carried that inset). Settings and Playlists keep their header under a bar. Values are written only when they differ, so a repeat pass lays nothing out again.
 	private void ApplyBarHeaderRow(bool rail)
 	{
-		bool shown = ShelfPageRules.BarHeaderShown(rail, ShownTab, StoreSubPageOpen);
+		bool shown = !_chrome.Narrow && ShelfPageRules.BarHeaderShown(rail, ShownTab, StoreSubPageOpen); // the tour's rail stands in the header's place
 		if (_shelfHeader.IsVisible != shown)
 		{
 			_shelfHeader.IsVisible = shown;
@@ -1286,7 +1286,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_tabs.Apply(chrome.IsRail, sizes, _fullWidth);
 		_tabs.Selected = ShownTab;
 		_tabs.Locked = !_mode.IsGrownUp;
-		if (chrome.IsRail)
+		if (PlaceTourRail(chrome))
+		{
+			_tabs.IsVisible = true;
+		}
+		else if (chrome.IsRail)
 		{
 			_tabs.IsVisible = true;
 			_shelfHeader.AttachTabs(_tabs);
@@ -1316,6 +1320,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ContentTitle.IsVisible = true;
 		ContentTitle.FontSize = windowsStore ? WindowsStoreTitleSize : c.ContentTitle;
 		ContentHeader.Padding = windowsStore ? WindowsStoreHeader : new Thickness(s.Content.Left, s.Content.Top, s.Content.Right, c.ContentGap + 4);
+		ApplyTourTitleRow(chrome);
 		ShowChip();
 	}
 
@@ -1350,8 +1355,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void ApplyTileSizes(ChromeShape chrome, int columns, FoldScreen fold)
 	{
 		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
-		ShelfSizes s = ShelfTitleRules.SizesOf(chrome, fold, FoldState.FillsDisplay);
+		ShelfSizes s = TourTiles(chrome, ShelfTitleRules.SizesOf(chrome, fold, FoldState.FillsDisplay));
 		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns, fold, FoldState.FillsDisplay);
+		_tileSizes = chrome.Narrow ? _tileSizes with { TitleSize = s.TileTitle } : _tileSizes;
 		SetResourceIfChanged(TileCoverRadiusKey, new CornerRadius(s.CoverRadius));
 		SetResourceIfChanged(TileTitleSizeKey, _tileSizes.TitleSize);
 		SetResourceIfChanged(TileTitleLinesKey, _tileSizes.TitleLines);

@@ -10,7 +10,7 @@ namespace DinoReader;
 /// labelled "Unlocked". One instance serves both shapes; <see cref="Apply"/> restyles it and the page moves it between the page and the rail. The AutomationIds keep the old ones (Store is <c>GalleryStore</c>, Settings
 /// <c>GallerySettings</c>), the lock is <c>GalleryLock</c>. Layout never mirrors (Slice 96).
 /// </summary>
-internal sealed class CornerTabs : Grid
+internal sealed partial class CornerTabs : Grid
 {
 	private const int TabCount = 4;
 	private const int LockIndex = 4;
@@ -85,6 +85,12 @@ internal sealed class CornerTabs : Grid
 	// Slice 704e E4: a bar label wider than its column ("Çalma listeleri") shrinks to fit on its one line; one that fits keeps the mock's size.
 	private void FitBarLabel(int i)
 	{
+		if (_sizes.TabStacked)
+		{
+			FitStackedLabel(i); // Slice 701 part E: the tour's narrow rail (Tour/CornerTabs.Stacked.cs)
+			return;
+		}
+
 		double room = _roots[i].Width;
 		if (_rail || room <= 0 || _roots[i].Content is not Grid content || content.Children[0] is not VerticalStackLayout column)
 		{
@@ -272,7 +278,11 @@ internal sealed class CornerTabs : Grid
 		BackgroundColor = _rail ? Colors.Transparent : Colors.White;
 		SafeAreaEdges = _rail ? new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.None, SafeAreaRegions.None) : new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // Slice 738: the bar's line and background run edge to edge, its items clear a side inset (RebuildBar); the rail's background runs to the screen edge, its content clears a left safe area
 		Padding = new Thickness(0);
-		if (_rail)
+		if (_sizes.TabStacked)
+		{
+			RebuildStackedRail();
+		}
+		else if (_rail)
 		{
 			RebuildRail();
 		}
@@ -490,7 +500,11 @@ internal sealed class CornerTabs : Grid
 			string name = NameOf(Tabs[i]);
 			SemanticProperties.SetDescription(_hits[i], selected ? AppResources.Format(AppResources.Store_ChipSelected, name) : name); // the current tab is told to a screen reader, not only shown by colour
 			_roots[i].Opacity = _locked && Tabs[i] != CornerTab.Books ? FadedOpacity : 1;
-			if (_rail)
+			if (_sizes.TabStacked)
+			{
+				RestyleStacked(i, selected);
+			}
+			else if (_rail)
 			{
 				RestyleRail(i, selected, hovered: i == _hovered && !selected);
 			}
