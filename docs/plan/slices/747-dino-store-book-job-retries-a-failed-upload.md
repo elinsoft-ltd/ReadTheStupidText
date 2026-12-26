@@ -1,7 +1,7 @@
 ### Slice 747 — Dino: the store book job retries a failed upload
 **Product:** Dino
 
-*Planned (2026-12-25, moved out of Outstanding work by the plan cleanup; from Slice 711). No outside waits.*
+*In progress (claimed).*
 
 **Untried:** whether wrangler already retries an R2 upload itself (item 1)
 
