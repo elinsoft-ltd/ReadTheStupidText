@@ -5,7 +5,7 @@
 
 *Plan cleanup check 2026-12-25: keep open. Item 0 is built (`test-map-copy.test.mjs` passes, and the copy on `origin/main` reads the PC lock); items 1-5 are open: `tools/pc-lock-check.ps1` and its test are not on `origin/main`, and no lock script under `tools/` calls `pc-lock.mjs`. No record shows item 0's live check (a test run that prints it waits while the lock is `locked`); see it during item 5.*
 
-*Built 2026-12-26 (items 0-4), not merged. Item 5, the live check on this PC, is open: see its note.*
+*Built 2026-12-26 (items 0-4), merged as PR #2608 (a70794210, 2026-12-26). Item 5, the live check on this PC, is open: see its note. Resume note: nothing is left to build; to finish item 5 run the two `[session]` checks under Not yet verified (8 GB free memory, no long test run ahead), write the times and tick it.*
 
 **Untried:** none
 
@@ -58,7 +58,7 @@ Today the nearest thing is `Enter-QuietMachine` (`tools/emulator/activity.ps1`) 
 - Item 3: `Start-Activity` waits for `vm-*` and `flows-*`. `Enter-QuietMachine` takes the PC lock, then the quiet mutex, and `Exit-QuietMachine` releases both; `Enter-RecordingLock` gets this through `Enter-QuietMachine` (only the header comment of `tools/recording-lock.ps1` changed).
 - Item 4: new `tools/test-pc-lock-check.ps1` with a fake lock script, added to `.github/workflows/tools-selftests.yml` and the root self-test groups of `.claude/test-map.json`; `test-map-selftests.test.mjs` and `tools/test-test-targets.ps1` expect the new readers.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-26)
 
 `tools/CLAUDE.md`:
 
@@ -83,15 +83,7 @@ Today the nearest thing is `Enter-QuietMachine` (`tools/emulator/activity.ps1`) 
 
 #### Small review findings (not fixed)
 
-- tools/lease-common.ps1:127 the PC-lock wait has no deadline, so the callers' own time limits do not bound it (reviews/s713-high.md #2)
-- tools/pc-lock-check.ps1:99 an "inside" marker is checked only for a live PID, so it can outlive the lease it stood for (reviews/s713-high.md #3)
-- tools/emulator/activity.ps1:144 the PC lock is taken before the wait for work already running, so that wait counts against the 60-minute locked limit (reviews/s713-high.md #4)
-- tools/pc-lock-check.ps1:78 any lock of the same session passes, including a `tools: ` one taken by a sibling process (reviews/s713-high.md #5)
-- tools/pc-lock-check.ps1:120 a same-session lock that is not yet `locked`, or belongs to another agent's step, yields a no-op handle (reviews/s713-high.md #6)
-- tools/pc-lock-check.ps1:13 after a self-test runs in-process in a terminal, processes started from that terminal skip the PC lock silently (reviews/s713-high.md #7)
-- tools/emulator/common.ps1:75 `stop.ps1` waits for the PC lock when adb shows no emulator (reviews/s713-high.md #8)
-- tools/emulator/start-warm.ps1:164 the clean snapshot can now be saved while another session holds the PC lock (reviews/s713-check.md #1)
-- .claude/test-map.json:284 a local `test-map.mjs run` after changing only start-warm.ps1 does not run test-pc-lock-check (reviews/s713-check-2.md #1)
+- 9 lines, moved to docs/plan/small-findings.md
 
 ## Not yet verified
 

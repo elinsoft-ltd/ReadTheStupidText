@@ -42,6 +42,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 754: Dino: the shop always shows books, prices and Buy (part C) ([slice](slices/754-dino-shop-always-shows-books-prices-and-buy.md))
+- [session] Windows is built and unit-tested, not tried by hand; every device try used the pretend store.
+
+### Slice 704: Dino: the small review findings left open since Slice 664 (part C) ([slice](slices/704-dino-small-review-findings.md))
+- [cloud] iPhone simulator: the third unlock in `ios-notify-ask-unlock.yaml` and the `Pause` asserts in `ios-preview-language.yaml`; two runs (51954399819, 51968354618) never reached these steps, queued again as #60 and #61.
+- [cloud] The iOS marker step failing on a forbidden line: tried on made-up logs only; a red run on a real forbidden line has not been seen.
+- [cloud] The helper's tap-at-once path on All books (`helpers/open-store-book.yaml`).
+
+### Slice 701: Dino: onboarding redesign (part F) ([slice](slices/701-dino-onboarding-redesign.md))
+- [session] Windows VM: the old-app user's tour at the first unlock, never run: `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Package <Release test MSIX> -Check dino-old-user-tour`.
+- [cloud] `ios-notify-ask-unlock.yaml` as changed by both this part and Slice 704 part C: the combined flow has not run.
+
 ### Slice 744: Dino: "Not now" on an iPhone sends nothing to Google ([slice](slices/744-dino-iphone-not-now-sends-nothing-to-google.md))
 - [session] That "Not now" makes no request to firebaseinstallations.googleapis.com on the wire: needs a signed build or a real iPhone.
 - [session] On an iPhone or a simulator build with Firebase, a no after a yes and the one-time delete of an older version's registration: no run is recorded; the test of the iOS file only reads its source.
@@ -783,7 +795,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 498: Dino: the new app icon everywhere ([slice](slices/498-dino-new-app-icon-everywhere.md))
 - [owner] ~~**You:** after installing Dino 1.138.x or later on your iPhone, does the home-screen icon show the new picture?~~ Done 2026-12-16: owner, "504 yes". Old line: after installing Dino 1.138.x or later on your iPhone, does the home-screen icon show the new picture? You reported on 2026-12-11 it was still the old one; the IPA holds the new icon, so it may be the phone's icon cache (a restart usually clears it). If it is still old, Slice 621 item 34 looks further.
-- [phone] B2: the Android themed icon on the S21 (the flow fails at step 8; needs a phone script for the drawer swipe and screenshot).
 - [phone] B3: whether the `dino_wait` picture rendering about 270x229 is only the hop animation (not confirmed).
 
 ### Slice 496: Dino: a live preview page while a book is drawn, with Accept and Reject ([slice](slices/496-dino-live-picture-preview-page.md))
@@ -1464,6 +1475,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 713: The VM, emulator, phone and recording locks ask the PC lock first ([slice](slices/713-vm-emulator-phone-locks-ask-the-pc-lock.md))
+- [session] The VM run waits for the PC lock and goes on when it is freed; needs 8 GB free memory.
+- [session] The emulator lease and `test-map.mjs run` wait while the lock is `locked`; needs no long test run ahead of it.
+
+### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step (part F) ([slice](slices/733-mac-jobs-retry-every-step.md))
+- [cloud] A failed Duo flow gets its second try.
+- [cloud] A second try that does not fit is refused with the reason line.
+- [cloud] Flow 1 failing twice stops the set.
+- [cloud] Try 1's `failed-<flow>-try1.png` is kept.
+- [cloud] `store-screenshots` carries on after a unit fails twice.
 
 ### Slice 742: GitHub's job picker counts an earlier pass by the same rule as the merge check ([slice](slices/742-github-job-picker-same-rule-as-the-merge-check.md))
 - [cloud] What GitHub runs on the next two pull requests that push after the merge.
