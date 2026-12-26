@@ -7,7 +7,7 @@
 //   (1) a node or C# test file that lists repo folders is in neither LISTS nor NOT_REPO (with the reason it lists no repo folder), or an entry names a file that is gone,
 //   (2) a probe makes `pick` choose no group that runs the test, or
 //   (3) a picked group that runs it has a `github` workflow whose pull_request paths do not start on the probe.
-// It runs for a change to any test file or to the map (rules in the map send tests and the map to the group `scripts-scan-picked`).
+// It runs on every pull request (pr-gate.yml, job `test-map-check`) and first in a local `test-map.mjs run` (the map's `checks`).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -202,16 +202,13 @@ test('the GitHub job of every group that runs the test starts on a change in the
   assert.deepEqual(silent, [], 'add the folder to the workflow\'s on.pull_request.paths');
 });
 
-test('the group of this test runs it, and a change to any test file or to the map picks it', () => {
-  const group = Object.entries(list.groups).find(([, def]) => nodeGroupRuns(def.command ?? '', SELF));
-  assert.ok(group, 'a group runs this test');
-  for (const probe of [SELF, LIST_PATH, '.github/scripts/zz-new.test.mjs', 'tools/dino/zz-new/zz.test.mjs', 'worker/zz-new.test.mjs', '.claude/skills/zz-new/zz.test.mjs', `${DINO}ZzNewTests.cs`, `${SHARED}ZzNewTests.cs`]) {
-    const running = groupsRunning(SELF, probe);
-    assert.ok(running.length > 0, `${probe} picks a group that runs this test`);
-    for (const name of running.filter((group) => list.groups[group].github)) {
-      assert.ok(workflowStarts(readText(list.groups[name].github.workflow), probe), `${probe} starts ${list.groups[name].github.workflow} (group ${name})`);
-    }
-  }
+test('this test runs on every pull request and first in a local run, whatever changed', () => {
+  const gate = readText('.github/workflows/pr-gate.yml').replace(/\r\n/g, '\n');
+  const job = gate.match(/^ {2}test-map-check:\n(?:(?: {4}.*)?\n)+/m)?.[0] ?? '';
+  assert.match(job, new RegExp(`^ +run: node --test ${SELF.replaceAll('.', '\\.')}$`, 'm'), 'pr-gate.yml test-map-check runs it');
+  assert.doesNotMatch(job, /^ +(?:-\s+)?if:/m, 'neither the job nor its steps are conditional');
+  assert.doesNotMatch(gate, /^ {4}paths(?:-ignore)?:/m, 'pr-gate.yml starts on every pull request');
+  assert.ok((list.checks ?? []).some((c) => c.command === `node --test ${SELF}`), `${LIST_PATH} "checks" runs it`);
 });
 
 test('workflowStarts: a paths list decides, no list starts on every change, an unreadable list never starts', () => {

@@ -34,15 +34,9 @@ on:
       - 'GitVersion.dino.yml'
       - '.github/actions/dino-content/**'
       - '.github/dependabot.yml'
-      # ClaudeSkills Slice 601 item 5: check-reader-schema.test.mjs lists the core's *Rules.cs and *Names.cs; scan-tests-picked.test.mjs lists every test file (a new or changed one runs it).
+      # ClaudeSkills Slice 601 item 5: check-reader-schema.test.mjs lists the core's *Rules.cs and *Names.cs.
       - 'src/Dino/DinoReader.Core/**/*Rules.cs'
       - 'src/Dino/DinoReader.Core/**/*Names.cs'
-      - 'tools/**/*.test.mjs'
-      - 'worker/*.test.mjs'
-      - '.claude/skills/**/*.test.mjs'
-      - 'tests/*.test.mjs'
-      - 'tests/Dino/**/*.cs'
-      - 'tests/Shared/**/*.cs'
       - '!**/*.md'
   workflow_dispatch:
 
