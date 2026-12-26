@@ -20,10 +20,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 648: Dino store redesign ([slice](slices/648-dino-store-redesign.md))
 - [session] Not an owner step yet (owner, 2026-12-17: "why the fuck do I have a card for something I cannot fucking do?"): once the story-writer has filled part A2, the session adds an `[owner] **You:**` line here asking the owner to read the English and Farsi book blurbs as one list (the other languages are not the owner's to review).
 
-### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [session] Slice 480 item 3 runs only after a night, never inside one (a night keeps the host busy: "host not idle: 17 claude.exe, 4 MSBuild" 2026-12-17): the first session after a night's final report starts it with the host idle, per the Slice 480 lines above; no night offers it.
-- [session] Not an owner step yet (owner, 2026-12-17): the YouTube upload is the session's own (item 5); once the new trailer is recorded and rendered (items 3-4), the session asks the owner in chat for the Play preview video and Microsoft Store trailer uploads (store writes, store-publishing rule) with https://play.google.com/console and https://partner.microsoft.com/dashboard
-
 ### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
 
 
@@ -41,6 +37,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] ~~ClaudeSkills checks are off: the owner disabled the `tests` and `tests-windows` workflows (`disabled_manually`, read 2026-12-08 15:04Z, https://github.com/ashkansirous/ClaudeSkills/actions); ClaudeSkills PRs (#666 merged; #671 open) merge on the local suite. No billing step is needed while they stay off.~~ Done 2026-12-16: read live, `gh workflow list` for ashkansirous/ClaudeSkills shows `tests` and `tests-windows` disabled_manually; a status note, no action is waiting.
 
 ## Dino Reader
+
+### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
+- [owner] **You:** Say "yes, push the new Dino trailer to Play and Microsoft" in a chat | the session then sends both; pages: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/main-store-listing and https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview . The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
+- [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
 
 ### Slice 701: Dino: onboarding redesign (part E) ([slice](slices/701-dino-onboarding-redesign.md))
 - [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye.
@@ -722,12 +723,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 530: Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21 ([slice](slices/530-dino-flow-high-res-and-lock-and-shelf-audio-fail.md))
 - [phone] `high-res-swap-on-wifi` (`# needs: tablet`) FAILS on the tablet emulator after #1623: its expect-log names the wrong book (slice device run 4). (live check 2026-12-12: unreachable: the tablet emulator runner has no cached x86_64 Debug build (`cache missed for dino, key 1cc5011934dc`))
-
-### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [session] Item 3: re-record the landscape footage with `Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots` with the machine alone; the run prints `RECORDING LOCK: held` and each clip's repeated-frame count (0 or within the 2% limit); then `media-review` on the clips and the render for jumps. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [session] Item 4: render the 1920 x 1080 trailer and thumbnail from `tools/dino/promo/store-landscape/` and pass `store-size-check.ps1` (`windows-trailer`, `windows-thumbnail`), after item 3. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [owner] Item 5: the YouTube upload, the Play preview-video change and the Microsoft Store trailer replacement go only on the owner's own ask that turn, through the `store-listing` agent; no console was touched by an agent.
-- [session] Item 6: record the new video id, the Play edit and the Microsoft Store submission in Slice 291's file, after item 5 gives the ids. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 512: Dino: small follow-ups skipped in the review passes of Slices 466, 473, 500 and 506 ([slice](slices/512-dino-review-skipped-follow-ups-466-473-500-506.md))
 - [phone] Sonos claim renew before the callback: with a link still finishing, the app keeps its claim and the later link succeeds (Slice 512 item 3, high #2). Not live until the driver's batched release. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))

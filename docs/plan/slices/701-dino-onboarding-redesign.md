@@ -1,7 +1,7 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E merged as PR #2617 (4f015fd8d, 2026-12-26), two of its iOS flows never started; E and F not released yet. Left: F2's check and those two flows. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E merged as PR #2617 (4f015fd8d, 2026-12-26), two of its iOS flows never started; E and F released by the pipeline 2026-12-26 (batched release at 4db4d79f0). Left: F2's check and those two flows. No outside waits.*
 
 *Plan cleanup 2026-12-25: keep open. A, B and C are merged (#2495, #2523, #2527); D was in draft PR #2564 at that check and merged later that day (d2d71e00c); E and F are not started. Part C's merge-timing window was met (merged 2026-12-25 15:42 UTC). The animal-sounds finding below is not this slice's work: moved to Slice 745.*
 

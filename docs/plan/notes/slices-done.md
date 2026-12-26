@@ -515,6 +515,9 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 737 | Dino: the privacy page the stores link matches the app's, and stays matched | built, merged #2521, #2540, item 7 with #2590 (7b455a894, 2026-12-26); the live-page check stays red until #2602 merges | #2521, #2540, #2590 | | [737](../slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md) |
 | 744 | Dino: "Not now" on an iPhone sends nothing to Google | built, merged #2590 (7b455a894, 2026-12-26); not verified on an iPhone; checks in unverified.md | #2590 | | [744](../slices/744-dino-iphone-not-now-sends-nothing-to-google.md) |
 | 498 | Dino: the new app icon everywhere | built, merged #1515, #2366, #2591 (a0240d548, 2026-12-26); B2 passed on the S21; the B3 check is in unverified.md | #1515, #2366, #2591 | | [498](../slices/498-dino-new-app-icon-everywhere.md) |
+| 747 | Dino: the store book job retries a failed upload | built, merged #2629 (860d096f9, 2026-12-26); CI script, not released yet; no real Cloudflare 502 has hit the retry (Watch line in the slice file) | #2629 | | [747](../slices/747-dino-store-book-job-retries-a-failed-upload.md) |
+| 736 | Dino: store phone pictures with captions that fit, saying 22 languages, Hindi included | built, merged #2628 (307dd3b17, 2026-12-26), pictures in dino-marketing PR 27; changes nothing in the app; nothing sent to a store | #2628 | | [736](../slices/736-dino-store-phone-captions-fit-in-every-language.md) |
+| 480 | Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone | built, merged #2589 (d52a66a38, 2026-12-26) and dino-marketing PR 26; not released yet; the new trailer is public on YouTube; the Play and Microsoft pushes wait on the owner's ask; checks in unverified.md | #1595, #1759, #2132, #2589 | | [480](../slices/480-dino-rerecord-landscape-trailer-alone.md) |
 
 ## Shared
 

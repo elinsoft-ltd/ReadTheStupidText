@@ -1,7 +1,7 @@
 ### Slice 747 — Dino: the store book job retries a failed upload
 **Product:** Dino
 
-*Built 2026-12-26 (PR #2629); not yet exercised live, see the Watch line below.*
+*Built 2026-12-26, merged as PR #2629 (860d096f9); not released yet; not yet exercised live, see the Watch line below.*
 
 **Touches:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines)
 
@@ -43,6 +43,4 @@ The medium reviewer's notes, not findings: a failure that can never succeed (mis
 
 #### Small review findings (not fixed)
 
-- .github/scripts/publish-store-books.test.mjs:836 the tests build their own `put` from `putWithRetries`, so the wrapping inside `putToBucket` / `putToFreeBucket` itself is not run by a test (reviews/s747-medium.md #1, reviews/s747-high.md #3)
-- .github/scripts/publish-store-books.mjs:1518 bucket reads during an upload (`packageInBucket`, `packageSizeInBucket`, `metaInBucket`) are still tried once, so a 502 on a read can still fail a book; older than this slice, which covers uploads and copies only (reviews/s747-high.md #1)
-- .github/scripts/publish-store-books.mjs:1463 a put that keeps failing costs 3 wrangler runs and 20 s of waiting per file, with no overall cap (reviews/s747-high.md #2)
+- 3 lines, moved to docs/plan/small-findings.md.
