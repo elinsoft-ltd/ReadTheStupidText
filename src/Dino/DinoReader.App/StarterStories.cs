@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using DinoReader.Core;
+using DinoReader.Core.Playlists;
+using DinoReader.Playlists;
 using Sirous.Reading.Application.Usage;
 
 namespace DinoReader;
@@ -12,7 +14,7 @@ namespace DinoReader;
 /// (<see cref="IsStarterId"/>, <see cref="IsCatalogueId"/>); they have the same ids as the store copies, so they update and get audio like any store book.
 /// This class also swaps a store book's newer package in for the copy on the shelf (<see cref="SwapFromStoreAsync"/>, Slice 181) and finishes a swap a crash interrupted.
 /// </summary>
-public sealed class StarterStories(IStoryLibrary library)
+public sealed class StarterStories(IStoryLibrary library, PlaylistStore playlists)
 {
 	private const string InstalledKeyPrefix = "dino.starter.installed.";
 
@@ -273,6 +275,7 @@ public sealed class StarterStories(IStoryLibrary library)
 		}
 
 		Preferences.Default.Set(SwapMarkerKey, (marker with { FreshId = fresh.Id }).Format());
+		await TakePlaceAsync(stored.Id, fresh.Id);
 		await library.DeleteAsync(stored.Id);
 		RecordSwapped(marker.Id, version, await ContentHashOfAsync(refreshed));
 		Preferences.Default.Remove(SwapMarkerKey);
@@ -335,6 +338,7 @@ public sealed class StarterStories(IStoryLibrary library)
 		}
 		else if (fresh is not null)
 		{
+			await TakePlaceAsync(marker.OldId, fresh.Id);
 			await DeleteAllAsync(copies.Where(c => c.Id == marker.OldId));
 			RecordSwapped(marker.Id, marker.Version, await ContentHashOfAsync(fresh));
 		}
@@ -386,7 +390,33 @@ public sealed class StarterStories(IStoryLibrary library)
 		foreach (Story extra in copies.Where(c => c.Id != keep.Id))
 		{
 			keep = await MoveMissingRecordingsAsync(extra, keep);
+			await TakePlaceAsync(extra.Id, keep.Id);
 			await library.DeleteAsync(extra.Id);
+		}
+	}
+
+	// Slice 596: the shelf order and the playlists name books by id, and a new copy has a new one: it takes the old one's place in both, before the old copy is deleted (a delete forgets its place).
+	private async Task TakePlaceAsync(string oldId, string newId)
+	{
+		await library.ReplaceInOrderAsync(oldId, newId);
+		await MoveInPlaylistsAsync(oldId, newId);
+	}
+
+	// A playlist file that cannot be written keeps the old id (the playlist skips the book) and never stops the swap.
+	private async Task MoveInPlaylistsAsync(string oldId, string newId)
+	{
+		try
+		{
+			PlaylistState? state = await playlists.TryLoadAsync();
+			if (state is not null && !ReferenceEquals(PlaylistRules.ReplaceBook(state, oldId, newId), state))
+			{
+				await playlists.UpdateAsync(current => PlaylistRules.ReplaceBook(current, oldId, newId));
+			}
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			Debug.WriteLine($"[BookUpdate] a swapped book could not be moved in the playlists: {ex.Message}");
+			DinoFallbacks.Report(FallbackArea.Store, FallbackReason.UpdateCheckFailed);
 		}
 	}
 

@@ -25,7 +25,16 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 
 	/// <summary>Slice 398: no "⋯" menu on a locked tile. Slice 418 decision 10: none on a locked shelf either. The gallery's own IsVisible binding replaces the overlay's root binding to Mode.IsGrownUp,
 	/// so the lock has to be here; the tiles are built again on every lock change (OnModeChanged).</summary>
-	public bool ShowMore => TileMenuRule.ShowMore(Mode.IsGrownUp, IsLapsed);
+	public bool ShowMore => TileMenuRule.ShowMore(Mode.IsGrownUp, IsLapsed || IsArriving);
+
+	/// <summary>Slice 596: the book is still on its way: a dark cover that brightens (<see cref="ArrivingCover"/>), no menu, and a tap only shakes it.</summary>
+	public bool IsArriving { get; init; }
+
+	/// <summary>Slice 596: the book is on the shelf with its pictures and its sound.</summary>
+	public bool IsReady => !IsArriving;
+
+	/// <summary>Whether the book has an options sheet: not a locked one, not one that is still on its way.</summary>
+	public bool OpensSheet => !IsLapsed && IsReady;
 
 	/// <summary>Slice 398: MAUI has no greyscale filter for an image on every platform, so a locked cover gets a grey veil over it that takes the colour out as far as a veil can.</summary>
 	public bool ShowGreyVeil => IsLapsed;
@@ -91,7 +100,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string ShownKey => string.Join('|',
 		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont, CoverFont, CoverWeight,
-		MoreHint, HasYourVoice, YourVoiceLabel);
+		MoreHint, HasYourVoice, YourVoiceLabel, IsArriving, IsReady, OpensSheet);
 
 	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).
 	/// The shelf compares this key apart and, when only it differs, calls <see cref="NotifyCornerChanged"/> on the tile on show: <see cref="ShowMore"/> reads the live <see cref="Mode"/>, so one property change redraws the "..." dot.</summary>
@@ -103,9 +112,9 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>Slice 606: equality is the tile's values only; the synthesized one would also compare the event's backing delegate, so a bound tile would differ from an equal fresh one.</summary>
 	public bool Equals(StoryTile? other) => other is not null
 		&& Story == other.Story && CoverColour == other.CoverColour && CoverImagePath == other.CoverImagePath && Mode == other.Mode
-		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice;
+		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice && IsArriving == other.IsArriving;
 
-	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice));
+	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice, IsArriving));
 
 	/// <summary>Slice 606: tells the bound tile that the corner changed (the "..." dot shows or hides) without replacing it.</summary>
 	public void NotifyCornerChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowMore)));
@@ -114,6 +123,15 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	{
 		string? image = library.TryResolveFile(story.Id, story.CoverImageFile);
 		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), image, mode) { DisplayTitle = displayTitle, IsLapsed = lapsed, BuyPrice = buyPrice, IsUnbought = unbought };
+	}
+
+	private const string ArrivingPrefix = "arriving:"; // never a stored story's id, so the real tile takes the dark one's place when the book lands
+
+	/// <summary>Slice 596: the tile of a book that is not on the shelf yet: the store's cover and title over an empty story that only carries the book's store id.</summary>
+	public static StoryTile Arriving(StoreItem item, string? coverPath, GrownUpMode mode, string title)
+	{
+		var story = new Story(ArrivingPrefix + item.Id, title, item.Language, DateTimeOffset.MinValue, [], [], CoverStyle.Colour, 0, string.Empty, SourceId: item.Id);
+		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), coverPath, mode) { DisplayTitle = title, IsArriving = true };
 	}
 }
 

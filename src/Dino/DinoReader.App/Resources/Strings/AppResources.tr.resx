@@ -313,7 +313,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>{0} sesi alınamadı. Dino birazdan yeniden deneyecek.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>İnternet yok. Yazılar yine görünür, ses çevrimiçi olunca gelir.</value></data>
   <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Kitaplarınız güncelleniyor…</value></data>
   <data name="BackCover_StoryBy" xml:space="preserve"><value>Yazan: {0}</value></data>
   <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>Özgün hikâye: {0}</value></data>
   <data name="BackCover_Traditional" xml:space="preserve"><value>Geleneksel bir masal</value></data>
@@ -385,10 +384,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Aboneliğiniz sona erdi</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} kitap kilitli. Çocuğunuz onları görmüyor. Yeniden abone olun ya da saklamak istediklerinizi satın alın.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 kitap kilitli. Çocuğunuz onu görmüyor. Yeniden abone olun ya da saklamak istediğiniz kitabı satın alın.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>1 kitap daha yolda</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>{0} kitap daha yolda</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Kitaplarınızın sesi indiriliyor</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Bazı kitaplar indirilemedi</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Planları Mağaza’da gör</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Satın al · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Aboneliğiniz kontrol edilemiyor</value></data>

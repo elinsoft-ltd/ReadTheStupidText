@@ -58,6 +58,16 @@ export const SHOP_LANGUAGE_WHERE = ["home", "all_books", "book_page", "preview"]
 export const SHOP_LANGUAGE_OUTCOMES = ["saved", "cancelled", "failed"] as const;
 // Slice 701 part D: `tour_step`, the detail names the tour step reached (T1 to T5) or "done" for the tour ending (the app's TourUsage names; a test keeps the list the same).
 export const TOUR_STEPS = ["free_book", "book_menu", "playlists", "settings", "lock", "done"] as const;
+// Slice 596: the background downloads, all about no book: `shelf_arrived` "<how many of the added books open>:<quality>", `download_plan` "<device>:<plan>", `first_download` "<quality>:<result>", `quality_upgrade` "<from>:<to>:<result>"
+// (the app's DownloadUsage names; a test keeps the lists the same).
+export const SHELF_READY = ["none", "some", "all"] as const;
+export const BOOK_QUALITIES = ["quick", "standard", "hd"] as const;
+export const PLAN_DEVICES = ["phone", "tablet"] as const;
+export const DOWNLOAD_PLANS = ["normal", "slow", "high_only"] as const;
+export const FIRST_DOWNLOAD_RESULTS = ["done", "failed", "retried"] as const;
+export const UPGRADE_FROM = ["quick", "standard"] as const;
+export const UPGRADE_TO = ["standard", "hd"] as const;
+export const UPGRADE_RESULTS = ["done", "failed"] as const;
 // Slice 712: `new_books_shown` detail, where the pop-up came from (the app's UsageDetail NewBooksFrom* constants; a test keeps the lists the same).
 export const NEW_BOOKS_SOURCES = ["start", "notification"] as const;
 // Slice 486: `record_line`, "<line>:<action>": the book's name and ending steps of the Record screen; and `spoken_line`, "<line>:<voice>": whose voice said each in a read (the app's UsageDetail Line* and Voice* constants; a test keeps the lists the same).
@@ -173,6 +183,7 @@ export const SCREENS = [
   "rate_popup",
   "sonos_link", // Slice 724 part D
   "new_books", // Slice 724 part A
+  "slow_popup", // Slice 596
 ] as const;
 export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
 export const CONTROLS = [
@@ -182,6 +193,7 @@ export const CONTROLS = [
   "plus_yearly", "plus_monthly", "plus_continue", "terms", "privacy", "manage_subscription", "all_books_open", "all_books_close", "filter_open", "filter_clear",
   "connect", // Slice 724 part D
   "more", "main", // Slice 724 part A
+  "ok", "high_only", "cover_retry", "not_ready", // Slice 596
 ] as const;
 export const SETTINGS = [
   "usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language",

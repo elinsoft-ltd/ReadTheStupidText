@@ -312,7 +312,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>{0} आवाज़ नहीं आ सकी। Dino जल्द ही फिर कोशिश करेगा।</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>इंटरनेट नहीं है। शब्द फिर भी दिखते हैं, और इंटरनेट लौटते ही आवाज़ आ जाएगी।</value></data>
   <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA,ko:KR,ro:RO,tr:TR,hi:IN</value></data>
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>आपकी किताबें अपडेट हो रही हैं…</value></data>
   <data name="BackCover_StoryBy" xml:space="preserve"><value>कहानी: {0}</value></data>
   <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>मूल कहानी: {0}</value></data>
   <data name="BackCover_Traditional" xml:space="preserve"><value>एक पुरानी लोककथा</value></data>
@@ -384,10 +383,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>आपकी सदस्यता खत्म हो गई</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} किताबें लॉक हैं। वे आपके बच्चे को नहीं दिखतीं। फिर से सदस्यता लें, या जो किताबें रखनी हों उन्हें खरीद लें।</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 किताब लॉक है। वह आपके बच्चे को नहीं दिखती। फिर से सदस्यता लें, या जो किताब रखनी हो उसे खरीद लें।</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>1 और किताब आ रही है</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>{0} और किताबें आ रही हैं</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>आपकी किताबों की आवाज़ आ रही है</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>कुछ किताबें डाउनलोड नहीं हो सकीं</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>स्टोर में प्लान देखें</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>खरीदें · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>आपकी सदस्यता जाँची नहीं जा सकी</value></data>

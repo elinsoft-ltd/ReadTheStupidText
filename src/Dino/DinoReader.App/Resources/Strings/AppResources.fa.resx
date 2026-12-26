@@ -333,7 +333,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>صدای {0} دریافت نشد. داینو به‌زودی دوباره تلاش می‌کند.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>اینترنت نیست. کلمه‌ها همچنان نمایش داده می‌شوند و صدا با وصل شدن دوباره به اینترنت می‌آید.</value><comment>Machine draft: needs native review</comment></data>
   <!-- Slice 181: staged book update wait (machine draft, needs native review) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>در حال به‌روزرسانی کتاب‌هایت…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 183: machine draft, for native review -->
   <!-- Slice 208: machine draft, for native review -->
@@ -408,10 +407,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>اشتراک شما تمام شد</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} کتاب قفل است. فرزندت آن‌ها را نمی‌بیند. دوباره مشترک شو، یا کتاب‌هایی را که می‌خواهی نگه داری بخر.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>۱ کتاب قفل است. فرزندت آن را نمی‌بیند. دوباره مشترک شو، یا کتابی را که می‌خواهی نگه داری بخر.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>۱ کتاب دیگر در راه است</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>{0} کتاب دیگر در راه است</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>صدای کتاب‌هایت در حال گرفتن است</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>گرفتن بعضی از کتاب‌ها شدنی نبود</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>دیدن طرح‌ها در فروشگاه</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>خرید · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>اشتراکت را نمی‌شود بررسی کرد</value></data>

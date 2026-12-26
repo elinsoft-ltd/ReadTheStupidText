@@ -5,8 +5,8 @@ using Sirous.Reading.Application.Usage;
 namespace DinoReader;
 
 /// <summary>
-/// The packages the background check downloaded for books that are due an update (Slice 181), kept in app data as <c>book-updates/&lt;id&gt;/v&lt;n&gt;.dino</c> until the next cold start.
-/// The background run never touches a stored book; <see cref="ApplyOnceAsync"/> swaps the staged packages in before the gallery first loads, when no book can be open.
+/// The packages the background check downloaded for books that are due an update (Slice 181), kept in app data as <c>book-updates/&lt;id&gt;/v&lt;n&gt;.dino</c> until the shelf can swap them in.
+/// The background run never touches a stored book; the shelf calls <see cref="ApplyPendingAsync"/> in the background while it is in front with nothing open (Slice 596: no full-screen wait), and each book asks <see cref="MayStartSwap"/> again.
 /// A crash mid-apply leaves the entry, and the next launch tries it again (<see cref="StarterStories.SwapFromStoreAsync"/> is safe to run twice).
 /// </summary>
 public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories starters, AudioPackStore packs, HighResUpgrades? upgrades = null)
@@ -105,17 +105,61 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 
 	private static string StagedFileName(int version, bool highRes, bool standard = false) => $"{FilePrefix}{version}{(highRes ? HighResMarker : standard ? StandardMarker : string.Empty)}{FileExtension}";
 
+	private sealed record RunningSwap(string Id, TaskCompletionSource Ended);
+
+	private volatile RunningSwap? _swap; // the one book being swapped right now
+
 	/// <summary>
-	/// Applies every staged package once per process: the first call starts the one shared task, every later call (the gallery's refreshes, whoever asks first) gets the same task, so
-	/// the shelf is never read while a swap runs. Each is judged again against the library as it is now: a book edited, deleted or already newer meanwhile just loses its entry.
-	/// It never throws: an unexpected failure is logged, and a staged entry that failed for a reason other than storage is dropped, so one bad package cannot crash every launch.
+	/// Slice 596: the shelf's answer to "may a book be swapped now?" (in front, nothing open over it). Asked on the main thread before each book, in the same step that marks the book as being swapped, so a tap that comes after it
+	/// waits for that book (<see cref="SwapOf"/>) and a book that opened first keeps its files. Null (no shelf yet): nothing is swapped.
 	/// </summary>
-	public Task ApplyOnceAsync()
+	public Func<bool>? MayStartSwap { get; set; }
+
+	/// <summary>Completes when the book <paramref name="sourceId"/> is not being swapped (at once for every other book). It never faults.</summary>
+	public Task SwapOf(string? sourceId) =>
+		_swap is { } running && string.Equals(running.Id, sourceId, StringComparison.OrdinalIgnoreCase) ? running.Ended.Task : Task.CompletedTask;
+
+	/// <summary>Completes when no book is being swapped: a shelf read in the middle of a swap would list the book twice.</summary>
+	public Task SwapEnded => _swap?.Ended.Task ?? Task.CompletedTask;
+
+	// False when the shelf is no longer free: the entries left stay staged for the next time it is.
+	private async Task<bool> SwapWhenFreeAsync(Entry entry, Func<Task> swap)
 	{
-		lock (_lock)
+		bool started = await MainThread.InvokeOnMainThreadAsync(() =>
 		{
-			return _applyTask ??= RunApplyAsync();
+			if (MayStartSwap?.Invoke() != true)
+			{
+				return false;
+			}
+
+			_swap = new RunningSwap(entry.Id, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+			return true;
+		});
+		LogSwap(entry, started);
+		if (!started)
+		{
+			return false;
 		}
+
+		try
+		{
+			await Task.Run(swap); // unzipping and writing a book never holds the shelf's touches
+		}
+		finally
+		{
+			RunningSwap? ended = _swap;
+			_swap = null;
+			ended?.Ended.TrySetResult();
+		}
+
+		return true;
+	}
+
+	private static void LogSwap(Entry entry, bool started)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfUpdating] swap id={entry.Id} {(started ? "start" : "waits: the shelf is not free")}");
+#endif
 	}
 
 	/// <summary>Slice 313: raised (on a background thread) when a newer package was just staged; a shown shelf then applies it at once (<see cref="ApplyPendingAsync"/>).</summary>
@@ -152,7 +196,7 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 	/// <summary>Whether a package waits to be applied.</summary>
 	public bool HasPending => ListEntries().Any(e => !IsDeferred(e));
 
-	// A high-res swap that ended Transient this process is not retried (nor does it hold the "Updating your books" overlay) until the next start or until a package is staged afresh; keyed by (book, version) so a newly staged version is always tried.
+	// A high-res swap that ended Transient this process is not retried until the next start or until a package is staged afresh; keyed by (book, version) so a newly staged version is always tried.
 	private readonly HashSet<string> _deferredHighRes = new(StringComparer.OrdinalIgnoreCase);
 
 	private static string DeferKey(Entry e) => DeferKey(e.Standard ? StandardDeferPrefix + e.Id : e.Id, e.Version);
@@ -184,8 +228,9 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 	}
 
 	/// <summary>
-	/// Slice 313: applies whatever is staged now, after any apply already running (never two at once, so the shelf is never read mid-swap). Called only by the gallery, when it is shown or
-	/// appears, which is when no book can be open; the one-per-process <see cref="ApplyOnceAsync"/> still covers the first load. Never throws.
+	/// Slice 313, Slice 596: applies whatever is staged now, after any apply already running (never two at once), book by book and only while the shelf is free (<see cref="MayStartSwap"/>). Called only by the gallery, in the background.
+	/// Each entry is judged again against the library as it is now: a book edited, deleted or already newer meanwhile just loses its entry. It never throws: an unexpected failure is logged, and a staged entry that failed for a
+	/// reason other than storage is dropped, so one bad package cannot crash every launch.
 	/// </summary>
 	public Task ApplyPendingAsync()
 	{
@@ -258,17 +303,35 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 		foreach (Entry entry in updates)
 		{
 			BookUpdateDecision? decision = decisions.FirstOrDefault(d => string.Equals(d.Id, entry.Id, StringComparison.OrdinalIgnoreCase));
-			await ApplyOneAsync(entry, decision);
+			if (!await SwapWhenFreeAsync(entry, () => ApplyOneAsync(entry, decision)))
+			{
+				return;
+			}
 		}
 
-		foreach (Entry entry in entries.Where(e => e.Standard && !IsDeferred(e))) // Slice 463: a standard package replaces a quick copy before any high-res one (which only follows a standard copy)
+		foreach (Entry entry in entries.Where(e => e.Standard && !IsDeferred(e))) // Slice 463: a standard package replaces a quick copy before any high-res one
 		{
-			await ApplyQuickUpgradeAsync(entry);
+			if (!await SwapWhenFreeAsync(entry, () => ApplyQuickUpgradeAsync(entry)))
+			{
+				return;
+			}
 		}
 
 		foreach (Entry entry in entries.Where(e => e.HighRes && !IsDeferred(e))) // after the updates: a newer version staged for the same book has replaced the entry's version by now
 		{
-			await ApplyHighResAsync(entry);
+			if (!await SwapWhenFreeAsync(entry, () => ApplyHighResAsync(entry)))
+			{
+				return;
+			}
+		}
+	}
+
+	// Slice 596: a better copy's end is counted where it is known: on the shelf here, a bad package here, a failed fetch in HighResUpgradeRunner.
+	private static void CountUpgrade(BookVariant from, BookVariant to, HighResOutcome outcome)
+	{
+		if (outcome is HighResOutcome.Done or HighResOutcome.BadPackage)
+		{
+			UiUsage.Downloads(Core.UsageEventName.QualityUpgrade, DownloadUsage.Upgrade(from, to, outcome == HighResOutcome.Done));
 		}
 	}
 
@@ -285,8 +348,14 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 		bool onShelf = (await library.ListAsync()).Any(s => string.Equals(s.SourceId, entry.Id, StringComparison.OrdinalIgnoreCase));
 		HighResOutcome? before = HighResUpgradePlan.OutcomeBeforeSwap(
 			StarterStories.RecordedVersion(entry.Id), entry.Version, StagedVersion(entry.Id), onShelf, upgrades.InstalledIsHigh(entry.Id, entry.Version));
+		BookVariant from = upgrades.InstalledVariant(entry.Id, entry.Version); // read before the swap changes it
 		HighResOutcome outcome = before ?? await SwapHighResAsync(entry);
 		HighResLog.Write($"{entry.Id}: staged high-res v{entry.Version} ended as {outcome}");
+		if (before is null)
+		{
+			CountUpgrade(from, BookVariant.High, outcome);
+		}
+
 		if (before is null or HighResOutcome.Done)
 		{
 			upgrades.Record(entry.Id, entry.Version, outcome); // the outcome rule: what a swap (or an already-high copy) found is recorded; a file that was merely stale (book gone, other version) records nothing, there is no journal to correct
@@ -349,6 +418,11 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 		if (before is null or HighResOutcome.Done)
 		{
 			upgrades.RecordQuickUpgrade(entry.Id, entry.Version, outcome);
+		}
+
+		if (before is null)
+		{
+			CountUpgrade(BookVariant.Quick, BookVariant.Standard, outcome);
 		}
 
 		if (before is null && outcome == HighResOutcome.Done)

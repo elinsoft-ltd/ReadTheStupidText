@@ -56,6 +56,15 @@ public static class PlaylistRules
     public static Playlist RemoveBook(Playlist playlist, string bookId) =>
         playlist.IsBuiltIn ? playlist : playlist with { BookIds = [.. playlist.BookIds.Where(id => id != bookId)] };
 
+    /// <summary>
+    /// Slice 596: a book's new copy took the old one's place under a new id: every playlist that holds <paramref name="oldId"/> holds <paramref name="newId"/> at the same place. The same state (the same object) when
+    /// no playlist holds it, so nothing is saved.
+    /// </summary>
+    public static PlaylistState ReplaceBook(PlaylistState state, string oldId, string newId) =>
+        state.Playlists.Any(playlist => playlist.BookIds.Contains(oldId))
+            ? state with { Playlists = [.. state.Playlists.Select(playlist => playlist with { BookIds = [.. playlist.BookIds.Select(id => id == oldId ? newId : id).Distinct()] })] }
+            : state;
+
     /// <summary>The book moved to <paramref name="slot"/> (0-based, clamped); a skipped book moves like any other.</summary>
     public static Playlist MoveBook(Playlist playlist, string bookId, int slot) =>
         playlist.IsBuiltIn || !playlist.BookIds.Contains(bookId) ? playlist : playlist with { BookIds = ShelfOrder.MoveToSlot(playlist.BookIds, bookId, slot) };

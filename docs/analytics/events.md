@@ -47,6 +47,10 @@
 | `intro_ended` | detail (`finished`, `skipped_all`), no book | the intro ends | how many finish the intro | 155 |
 | `notify_ask` | detail `<where>:<answer>` (where `onboarding`, `unlock`; answer `yes_allowed`, `yes_blocked`, `not_now`), no book | the new-book news page is answered | do grown-ups allow new-book news | 692 |
 | `tour_step` | detail one step name: `free_book`, `book_menu`, `playlists`, `settings`, `lock`, or `done` for the tour ending; no book | the tour after setup reaches a step for the first time in a run of the app (when setup ends or the step before is done, so possibly before its pop-up shows), and when the tapped lock ends it (production builds only; taps on the targets count as the usual `book`, `book_more`, `tab_playlists`, `tab_settings`, `open_corner` presses) | how far do grown-ups get in the five-step tour | 701 |
+| `shelf_arrived` | detail `<ready>:<first quality>` (ready `none`, `some`, `all`; first quality `quick`, `standard`, `hd`); no book | 20 seconds after the shelf (the child's or the grown-up's Books list) first shows with at least one book added after setup, during the tour or after it; taken whether or not the shelf is still in front then; a book still downloading or failed is not ready; once per install (production builds only) | how many of the added books can be opened shortly after the parent first sees them on the shelf | 596 |
+| `download_plan` | detail `<device>:<plan>` (device `phone`, `tablet`, a PC counts as `tablet`; plan `normal`, `slow`, `high_only`); no book | the first book of an app run judges the internet, or the first book is fetched with "only high quality" on; once per app run | how many families are on slow internet, and which plan they get | 596 |
+| `first_download` | detail `<quality>:<result>` (quality as above; result `done`, `failed`, `retried` for a book that came after an earlier failed try); no book | each try of a background download of a new book ends; a cancel is not counted | do the background downloads work, and does trying again help | 596 |
+| `quality_upgrade` | detail `<from>:<to>:<result>` (from `quick`, `standard`; to `standard`, `hd`; result `done`, `failed`); no book | the better copy of a book is on the shelf, or its fetch or swap failed | do books that came in low or standard quality get better later | 596 |
 | `story_languages_set` | language (the app language), detail `<how many>:<intro or settings>` | Continue on the setup's story languages step, and leaving the Settings page after a change (each added language also counts one `story_language_added`) | how many families read in more than one language | 173, 701 |
 | `story_language_added` | language (the one added), no book | one count per story language added when the set is saved | which story languages are added | 173 |
 | `story_language_switched` | book (or none), language (the one switched to) | a story language is picked while reading or on the gallery, or with a flag on the first run's listen step (no book, screen `reading`) | do families read in more than one language | 173, 701 |
@@ -113,6 +117,7 @@ Every value the app may send in a count's screen, control, setting or origin; th
 - `rate_popup` — the rate popup
 - `sonos_link` — the speaker link page
 - `new_books` — the new-books pop-up (a name for its presses; no `screen new_books:shown` row, its showing is `new_books_shown`)
+- `slow_popup` — the slow-internet pop-up on a tablet or PC, once per install (Slice 596)
 
 ## Controls
 
@@ -179,6 +184,10 @@ The second half of a `tap` detail, `<screen>:<control>`. Slice 352; later ones S
 - `connect` — connect a speaker (Slice 724 part D)
 - `more` — the "+N" tile of the new-books pop-up
 - `main` — the main button of the new-books pop-up
+- `ok` — OK on the slow-internet pop-up (Slice 596)
+- `high_only` — "Only download high quality" on the slow-internet pop-up
+- `cover_retry` — the retry badge on the dark cover of a book that did not download
+- `not_ready` — a tap on the dark cover of a book that is not here yet
 
 ## Settings
 

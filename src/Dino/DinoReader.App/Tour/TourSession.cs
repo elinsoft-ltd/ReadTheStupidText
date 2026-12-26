@@ -163,6 +163,7 @@ internal static class TourSession
 		TourLock.Leave(TourSurface.Overlay);
 		TourLock.Leave(TourSurface.StepSurface);
 		TourLock.Leave(TourSurface.Setup);
+		TourLock.Leave(TourSurface.BookOnItsWay);
 		_failures++;
 	}
 
@@ -179,6 +180,7 @@ internal static class TourSession
 		SyncStepSurface(host, grownUp && step is not null);
 		if (step is not { } now || !grownUp || host.IsBlocked())
 		{
+			TourLock.Leave(TourSurface.BookOnItsWay);
 			Remove();
 			LeaveSetup();
 			return;
@@ -194,7 +196,13 @@ internal static class TourSession
 		TourOverlay layer = Overlay(host); // on the page before the target is asked for: it needs a layout pass of its own before anything can be measured into it
 		View? target = host.TargetOf(now);
 		bool placed = target is not null && layer.Place(now, target, host.ChipOf());
-		_misses = placed ? 0 : _misses + 1;
+		bool waiting = !placed && TourBookWait.Holds(now, host.BooksInFront(), host.AnyBookReady(), host.Arrivals());
+		_misses = placed || waiting ? 0 : _misses + 1; // Slice 596: no back-off while the book downloads, so the ring comes as soon as it lands
+		if (waiting)
+		{
+			TourLock.Enter(TourSurface.BookOnItsWay); // before the layer's hold goes, so the clock never runs between the two
+		}
+
 		if (placed)
 		{
 			if (!TourLock.IsOn(TourSurface.Overlay))
@@ -208,6 +216,11 @@ internal static class TourSession
 		else
 		{
 			TakeDown(); // no measured target: no dimming layer, the normal lock clock, and the tour looks again at the next pass
+		}
+
+		if (!waiting)
+		{
+			TourLock.Leave(TourSurface.BookOnItsWay); // it landed (or failed): the full time again, and the layer's own hold once the ⋮ is measured
 		}
 
 		LeaveSetup();

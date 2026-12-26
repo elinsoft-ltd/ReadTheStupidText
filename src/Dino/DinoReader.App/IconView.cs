@@ -43,6 +43,8 @@ public enum IconKind
 	TabSettings,
 	TabPlaylists,
 	CloudOff,
+	Retry,
+	Alert,
 }
 
 /// <summary>Draws one <see cref="IconKind"/> as a stroked path, so colour and size follow the design tokens.</summary>
@@ -82,7 +84,7 @@ public sealed class IconView : ContentView
 	private const string AddBookPlus = "M18 15.9v4.2M15.9 18h4.2";
 
 	// Slice 189: the grown-ups button (a book with a plus at its lower right) and the cover's "⋯" dots are drawn on the exact 24-unit grid of the mock, not stretched to their own bounds.
-	private static readonly HashSet<IconKind> ExactGridKinds = [IconKind.BookPlus, IconKind.MoreDots, IconKind.MoreDotsVertical, IconKind.Speech, IconKind.Page, IconKind.ReadAloud, IconKind.SkipNext, IconKind.Phone, IconKind.Wifi, IconKind.SoundOff, IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings, IconKind.TabPlaylists, IconKind.CloudOff];
+	private static readonly HashSet<IconKind> ExactGridKinds = [IconKind.BookPlus, IconKind.MoreDots, IconKind.MoreDotsVertical, IconKind.Speech, IconKind.Page, IconKind.ReadAloud, IconKind.SkipNext, IconKind.Phone, IconKind.Wifi, IconKind.SoundOff, IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings, IconKind.TabPlaylists, IconKind.CloudOff, IconKind.Retry, IconKind.Alert];
 
 	// The Wi-Fi icon's dot: a filled circle of r 1 at (12, 19.5), unstroked, as the mock draws it.
 	private const string WifiDot = "M11 19.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0z";
@@ -123,7 +125,10 @@ public sealed class IconView : ContentView
 		[IconKind.TabSettings] = "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1",
 		// Slice 398 (mock SB7): the offline notice's crossed-out cloud.
 		[IconKind.CloudOff] = "M3 3l18 18 M8.5 6.3A6 6 0 0 1 17.6 10H18a4 4 0 0 1 2.3 7.3 M16.5 19H7a5 5 0 0 1-1.6-9.7",
-		[IconKind.Download] = "M12 4v11M7 10l5 5 5-5 M5 20h14",
+		// Slice 596 (mock SD4): the round arrow of a failed download and the exclamation circle of its banner.
+		[IconKind.Retry] = "M20 11a8 8 0 1 0-2.3 5.7 M20 4.5V11h-6.5",
+		[IconKind.Alert] = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M12 7.5v5.5 M12 16.5v.01",
+		[IconKind.Download] ="M12 4v11M7 10l5 5 5-5 M5 20h14",
 		[IconKind.Mic] = "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21",
 		[IconKind.Book] = "M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z M12 6.5v13",
 		[IconKind.Picture] = "M6 4.5h12A2.5 2.5 0 0 1 20.5 7v10a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17V7A2.5 2.5 0 0 1 6 4.5z M7.2 10a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0 M4.5 17.5l5-5 4 4 2.5-2.5 3.5 3.5",

@@ -294,31 +294,50 @@ public sealed class FileStoryLibrary(string root) : IStoryLibrary
         Directory.Delete(folder, recursive: false);
     }
 
-    // The book folder is already gone here, so a locked shelf-order.json must not fail the delete: the next order save drops ids whose folder is gone.
+    /// <summary>Slice 596: the new copy takes the old one's place in the stored order. A file that cannot be read or written is left as it is: the new copy then goes first, and nothing is thrown.</summary>
+    public async Task ReplaceInOrderAsync(string oldId, string newId)
+    {
+        bool unreadable;
+        await _gate.WaitAsync();
+        try
+        {
+            unreadable = await TryChangeOrderAsync(oldId, stored => ShelfOrder.Replace(stored, oldId, newId));
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        ReportOrderUnreadable(unreadable);
+    }
+
+    // A removed book leaves the stored shelf order, so the same id coming back, restored or downloaded again, goes to the front and not to its old slot.
+    private Task<bool> TryForgetInOrderAsync(string id) => TryChangeOrderAsync(id, stored => ShelfOrder.Without(stored, id));
+
+    // The gate is held by the caller. A locked shelf-order.json must not fail a delete or a swap: the next order save drops ids whose folder is gone.
     // Returns whether the order file was unreadable (not a list of ids), which the caller reports after releasing the gate.
-    private async Task<bool> TryForgetInOrderAsync(string id)
+    private async Task<bool> TryChangeOrderAsync(string id, Func<IReadOnlyList<string>, List<string>> change)
     {
         try
         {
-            await ForgetInOrderAsync(id);
+            await ChangeOrderAsync(change);
             return false;
         }
         catch (ShelfOrderUnreadableException ex)
         {
             // no-fallback: reported by the caller once the gate is released (ReportOrderUnreadable); the file stays, the next order save replaces it
-            System.Diagnostics.Debug.WriteLine($"Dino Reader: the shelf order is unreadable, {id} was not dropped from it: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"Dino Reader: the shelf order is unreadable, it was not changed for {id}: {ex.Message}");
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // no-fallback: logged only; the next order save drops the id whose folder is gone
-            System.Diagnostics.Debug.WriteLine($"Dino Reader: could not drop {id} from the shelf order: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"Dino Reader: could not change the shelf order for {id}: {ex.Message}");
             return false;
         }
     }
 
-    // A removed book leaves the stored shelf order (the gate is held by the caller), so the same id coming back, restored or downloaded again, goes to the front and not to its old slot.
-    private async Task ForgetInOrderAsync(string id)
+    private async Task ChangeOrderAsync(Func<IReadOnlyList<string>, List<string>> change)
     {
         if (!File.Exists(OrderPath))
         {
@@ -326,8 +345,8 @@ public sealed class FileStoryLibrary(string root) : IStoryLibrary
         }
 
         IReadOnlyList<string> stored = ShelfOrder.Parse(await File.ReadAllTextAsync(OrderPath));
-        List<string> kept = ShelfOrder.Without(stored, id);
-        if (kept.Count == stored.Count)
+        List<string> changed = change(stored);
+        if (changed.SequenceEqual(stored))
         {
             return;
         }
@@ -335,7 +354,7 @@ public sealed class FileStoryLibrary(string root) : IStoryLibrary
         string temp = $"{OrderPath}.{Guid.NewGuid():N}{TempSuffix}";
         try
         {
-            await File.WriteAllTextAsync(temp, ShelfOrder.Serialize(kept));
+            await File.WriteAllTextAsync(temp, ShelfOrder.Serialize(changed));
             File.Move(temp, OrderPath, overwrite: true);
         }
         catch

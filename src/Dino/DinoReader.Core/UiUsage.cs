@@ -40,6 +40,9 @@ public static class UiScreens
     /// <summary>Slice 724 part A: the new-books pop-up. Only a name for the presses on it and the lock's "beneath" rule: no <c>screen new_books:shown</c> is sent (Slice 712's <c>new_books_shown</c> counts the pop-up being shown).</summary>
     public const string NewBooks = "new_books";
 
+    /// <summary>Slice 596: the pop-up over the grown-up's shelf that says the internet is slow.</summary>
+    public const string SlowPopup = "slow_popup";
+
     /// <summary>The value a count carries when no screen is known (also the worker's "none").</summary>
     public const string None = "none";
 
@@ -48,11 +51,11 @@ public static class UiScreens
     [
         Intro1, Intro2, Intro3, Intro4, FirstRun, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, CornerPlaylists, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
         RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage, RatePopup,
-        SonosLink, NewBooks,
+        SonosLink, NewBooks, SlowPopup,
     ];
 
-    /// <summary>Slice 724 part A: a screen that is only a name for the counts (the rate popup, the new-books pop-up); the grown-up lock reads the screen beneath it.</summary>
-    public static bool LockReadsBeneath(string screen) => screen is RatePopup or NewBooks;
+    /// <summary>Slice 724 part A: a screen that is only a name for the counts (the rate popup, the new-books pop-up, the slow-internet pop-up); the grown-up lock reads the screen beneath it.</summary>
+    public static bool LockReadsBeneath(string screen) => screen is RatePopup or NewBooks or SlowPopup;
 
     /// <summary>Slice 724 part A: false for the new-books pop-up, whose showing is Slice 712's count, so it sends no <c>screen:shown</c> row.</summary>
     public static bool CountsShown(string screen) => screen != NewBooks;
@@ -156,12 +159,18 @@ public static class UiControls
     // Slice 724 part D
     public const string Connect = "connect";
 
+    /// <summary>Slice 596: the two buttons of the slow-internet pop-up, the retry badge on a failed cover (the banner's own Try again is <see cref="Retry"/>), and a tap on a cover whose book is not here yet.</summary>
+    public const string Ok = "ok";
+    public const string HighOnly = "high_only";
+    public const string CoverRetry = "cover_retry";
+    public const string NotReady = "not_ready";
+
     public static readonly IReadOnlyList<string> All =
     [
         Play, Pause, Stop, NextPage, PreviousPage, Sentence, Back, Close, Done, Cancel, Confirm, Next, Skip, SkipAll, TryIt, Continue, Retry, Save, Restore, Send, CopyCode, Update, Download, Delete,
         Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, NotNow, Never,
         PlusYearly, PlusMonthly, PlusContinue, Terms, Privacy, ManageSubscription, AllBooksOpen, AllBooksClose, FilterOpen, FilterClear,
-        Connect, More, Main,
+        Connect, More, Main, Ok, HighOnly, CoverRetry, NotReady,
     ];
 }
 

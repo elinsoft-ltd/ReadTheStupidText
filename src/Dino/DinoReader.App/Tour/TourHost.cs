@@ -21,6 +21,15 @@ internal sealed class TourHost
 	/// <summary>The real control a step points at, or null while it is not on screen.</summary>
 	public required Func<TourStep, View?> TargetOf { get; init; }
 
+	/// <summary>Slice 596: the Books tab is in front; the wait for T2's book holds the lock only then.</summary>
+	public required Func<bool> BooksInFront { get; init; }
+
+	/// <summary>Slice 596: the shelf holds a book that is ready, so T2 has a book to ring.</summary>
+	public required Func<bool> AnyBookReady { get; init; }
+
+	/// <summary>Slice 596: the books still on their way to the shelf.</summary>
+	public required Func<IReadOnlyList<ArrivingBook>> Arrivals { get; init; }
+
 	/// <summary>A step's own surface (the book's menu) is on screen.</summary>
 	public required Func<bool> StepSurfaceOpen { get; init; }
 

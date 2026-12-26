@@ -11,6 +11,9 @@
 # expect-log: HOOK seed-old-book ok
 # expect-log: [BookUpdate] book_update staged
 # expect-log: [BookUpdate] book_update updated
+# Slice 596 item 7: no wait covers the shelf; the bar under the cover follows the update and the swap starts by itself while the shelf is free.
+# expect-log: [ShelfUpdating] id=
+# expect-log: [ShelfUpdating] swap id=
 # expect-log: pieces have a clip
 # expect-log: [AudioPack] premade clip plays
 # expect-log: HOOK read start

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shelf_DownloadFailed_One" xml:space="preserve"><value>1 livro não foi descarregado.</value></data>
+  <data name="Shelf_DownloadFailed_Other" xml:space="preserve"><value>{0} livros não foram descarregados.</value></data>
+  <data name="Shelf_Updating" xml:space="preserve"><value>A atualizar… {0}%</value></data>
+  <data name="Shelf_Downloading_A11y" xml:space="preserve"><value>{0}, a descarregar, {1} por cento</value></data>
+  <data name="Shelf_DownloadFailed_A11y" xml:space="preserve"><value>{0}, não foi descarregado. Tenta novamente.</value></data>
+  <data name="Shelf_Updating_A11y" xml:space="preserve"><value>{0}, a atualizar</value></data>
+  <data name="SlowInternet_Body" xml:space="preserve"><value>A tua internet está muito lenta, por isso estamos a descarregar os teus livros com qualidade mais baixa. Mais tarde vamos descarregá-los novamente com qualidade mais alta, em segundo plano.</value></data>
+  <data name="SlowInternet_OnlyHigh" xml:space="preserve"><value>Descarregar só em alta qualidade</value></data>
+</root>

@@ -42,6 +42,16 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 596: Dino: onboarding with a bundled page and background downloads ([slice](slices/596-dino-onboarding-bundled-page-and-background-downloads.md))
+- [phone] Android, throttled link: the first book switches to low quality after 3 seconds and is replaced by standard at the end, with only the thin bar showing.
+- [phone] Android: the shelf at 0, 25, 50, 75 and 100%, the failed cover with its banner and the updating bar, each compared with SD1-SD4, one of them in Farsi (the clock does not mirror).
+- [phone] Android: a staged update never blocks opening a book, and is swapped in after the book is closed (`book-text-and-sound-in-step.yaml`).
+- [phone] Android tablet emulator on Wi-Fi: a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once on the shelf, compared with SD5, and each button does what decision 10 says (`slow-internet-popup-tablet.yaml`).
+- [cloud] iPhone simulator: the dark cover, the failed cover, the updating bar and the swap (`ios-background-first-book.yaml`).
+- [cloud] iPad simulator: the normal and slow plans, the pop-up and each of its buttons.
+- [session] Windows VM: a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once, each button works, and the dark cover draws as a clock.
+- [session] The Worker that accepts `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade` and the new screen and controls is live before any app release with this slice, or those counts are dropped (a merge that skips CI also skips Workers Builds).
+
 ### Slice 735: Dino: a recording survives a failed save ([slice](slices/735-dino-recorded-take-survives-a-failed-save.md))
 - [phone] iPhone: a failed save keeps the take with Try again, and leaving asks first. The simulator run was not repeated: the repo's iOS flows say the simulator has no microphone (not tried in this slice).
 - [phone] iPhone edge swipe: with a new take waiting (saved or not), the swipe from the left edge does nothing, so the take is kept.
