@@ -219,14 +219,48 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733e-high.md findings 4/4 "
 - `[cloud]` `pr-gate` reading the job of a failed check run (`actions/jobs/<check run id>`) on a real pull request.
 
 **F. Store pictures and videos**
-**Touches, part F:** `.github/scripts/ios-sim-store-shots.sh` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.sh` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (under 20 lines)
+**Touches, part F:** `.github/scripts/ios-sim-store-shots.sh` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.sh` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (over 20 lines)
 **Waits for:** none
+**Analytics:** none: CI workflows only, nothing a user sees changes
 
 2026-12-25: the wait on PR #2460 is over (merged 2026-12-24).
 
 - [x] **F1.** `store-screenshots` already gives a shot or clip a second try. Its fail-fast stop (the rest of the device is skipped after the first 2 units fail, or 3 in a row) goes, so the rest carry on; it still stops when the simulator does not come back or no time is left.
 - [x] **F2.** The Duo flows in `dinoreader-ios-sim` get one more try each. A retry starts only when it fits the step's limit, and the limits are raised for it. When flow 1 (the shelf) fails twice the others cannot run, as today.
 - [x] **F3.** Write the exception beside the rule: a store picture or video is tried twice; a test is never rerun (`tools/CLAUDE.md`'s rule stays for tests; the "no per-flow retry" words for Duo in `.github/CLAUDE.md` go).
+
+**Built (2026-12-26, PR #2618):**
+- F1: `store-screenshots` has no fail-fast stop left (`ios-sim-store-shots.sh`). A shot or clip that fails twice no longer stops the rest of the device.
+- F2: every outer Duo flow gets a second try when `ios-sim-duo-retry-fits.sh` says it fits (the flows after it keep room for their first try). The outer Duo step is 210 min (12600 s), it was 170 on main. The job limit is 360 min for every Duo run (an outer one had 330 on main).
+- F3: the exception is written in `.github/CLAUDE.md`.
+
+*From review:*
+review read: D:/ReadTheStupidText-worktrees/reviews/s733f-high.md findings 8/8 "A hung flow 1 (the shelf) never gets its second try."
+review read: D:/ReadTheStupidText-worktrees/reviews/s733f-medium.md findings 4/4 "The retry check only asks whether the retry itself fits"
+review read: D:/ReadTheStupidText-worktrees/reviews/s733f-medium-2.md findings 4/4 "The reserve counts only the flows' limits"
+review read: D:/ReadTheStupidText-worktrees/reviews/s733f-medium-3.md findings 0/0 "Important findings: 0"
+- High review (`s733f-high.md`): 1 important, fixed; small finding 2 fixed too. Check pass on those fixes (`s733f-medium-3.md`): clean.
+- Cloud review (`s733f-medium.md`): 1 important, fixed. Cloud check pass on that fix (`s733f-medium-2.md`): no important finding.
+- The small findings not fixed are listed below.
+
+#### Small review findings (not fixed)
+- `.github/workflows/dinoreader-ios-sim.yml:708` the second Duo try runs on the same simulator with no restart, so a stuck simulator or a left-over alert would fail it the same way; not reproduced (reviews/s733f-high.md #3)
+- `.github/workflows/dinoreader-ios-sim.yml:704` the fit check does not count a failed try's diagnosis, kill grace and picture upload (reviews/s733f-high.md #4, reviews/s733f-medium-2.md #1)
+- `.github/workflows/dinoreader-ios-sim.yml:630` `DUO_STEP_START` is taken after the step's setup, so those seconds are not counted against the step limit (reviews/s733f-medium-2.md #4, reviews/s733f-medium.md #3)
+- `.github/workflows/dinoreader-ios-sim.yml:596` a failed upload marks the try failed, so a flow that passed runs again whole (reviews/s733f-medium.md #2)
+- `.github/workflows/dinoreader-ios-sim.yml:631` `DUO_FLOW_COUNT=7` and the literal 1200 repeat the flow glob and the flow limit, and nothing checks them (reviews/s733f-high.md #7, reviews/s733f-medium-2.md #2)
+- `.github/workflows/dinoreader-ios-sim.yml:690` after a second try the draft can hold one try's video beside the other try's `commands.json` (reviews/s733f-high.md #6)
+- `.github/scripts/ios-sim-store-shots.sh:723` when shot 1 (which fills the shelf) fails twice, every later shot still runs twice on a short shelf and uses up the budget (reviews/s733f-high.md #5)
+- `.github/scripts/ios-sim-store-shots.sh:717` no single end-of-device error line when every attempted shot or clip failed (reviews/s733f-medium.md #4)
+- `.github/scripts/ios-sim-duo-retry-fits.test.mjs:85` the workflow wiring test does not check the 5th argument or the `flow_index` increment (reviews/s733f-medium-2.md #3)
+- `.github/scripts/ios-sim-duo-retry-fits.test.mjs:10` the test calls plain `bash` with a Windows path, which from PowerShell may resolve to WSL bash; not run that way (reviews/s733f-high.md #8)
+
+*Not yet verified (part F):* nothing ran on a real Mac. These show by themselves in the next store picture run that has a failing shot; it is no owner step.
+- `[cloud]` a failed Duo flow gets its second try.
+- `[cloud]` a second try that does not fit is refused with the reason line.
+- `[cloud]` flow 1 failing twice stops the set.
+- `[cloud]` try 1's `failed-<flow>-try1.png` is kept.
+- `[cloud]` `store-screenshots` carries on after a unit fails twice.
 
 #### Follow-up G (built, PR #2559): the iOS queue lets go of a batch that got no Mac (2026-12-25)
 **Touches, part G:** `tools/dino/ios-queue/queue.mjs` (under 20 lines), `tools/dino/ios-queue/queue.test.mjs` (over 20 lines)
