@@ -126,8 +126,11 @@ public sealed class PriceReport
     }
 }
 
-/// <summary>Slice 647 part D: why a price read gave no price: its fallback <paramref name="Reason"/>, the store's own <paramref name="Code"/> (billing_error only), the price groups left without a price (prices_missing only) and the <paramref name="Key"/> that says "the same problem again".</summary>
-public sealed record PriceProblem(string Reason, int? Code, string? Groups, string Key);
+/// <summary>
+/// Slice 647 part D: why a price read gave no price: its fallback <paramref name="Reason"/>, the store's own <paramref name="Code"/> (billing_error only), the price groups left without a price (prices_missing only) and the <paramref name="Key"/> that says "the same problem again".
+/// Slice 754 E1: <paramref name="Call"/> is that read's own facts (its try, time and network), kept because the problem is sent only when the retry schedule has ended.
+/// </summary>
+public sealed record PriceProblem(string Reason, int? Code, string? Groups, string Key, StoreCallFacts? Call = null);
 
 /// <summary>
 /// Slice 647 part D (review 647bcd 1, 2, 3): the one owner of "which price problem is owed to the Worker". Every read tells it what it found, the end of the retry schedule asks it what to send, all under one lock (a leaf lock: nothing is called while it is held),

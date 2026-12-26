@@ -1020,7 +1020,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             }
 
             bool hasInternet = HasInternet(); // read once per read: the only thing that says "store not reached"
-            PriceProblem? problem = ReportReadProblems(listed, read, hasInternet);
+            int tryNo = Retry.CountRead(ReadFailed(read));
+            PriceProblem? problem = ReportReadProblems(listed, read, hasInternet, tryNo);
             _answered = true; // the first answer is in (a good one or not): a saved price may show from here, never before
             IReadOnlySet<string> ownedShownBefore = OwnedShown;
             IReadOnlySet<string> finishingBefore = Finishing;
@@ -1068,7 +1069,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             StoreAnswer answerBefore = Answer; // the one end for every read (slice design, 2026-12-19): the answer as it was before anything is recorded, then the outcome, then Retry.Note, then Changed once if the answer or the shown prices changed
             _readCompletedThisSession = false; // Slice 666: a failed read leaves nothing to stamp FromBefore from
             PurchaseTrace.Line($"could not read the store's purchases: {ex.GetType().Name} at {FirstFrame(ex)}"); // the Release log too: a throw here once hid a crash in the price query (Slice 358)
-            ReportFallback(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)), StoreCallSite.Prices, MillisecondsSince(asked), ReadTry); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
+            ReportFallback(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)), StoreCallSite.Prices, MillisecondsSince(asked), Retry.CountRead(failed: true)); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
             _answered = true;
             bool shownChanged = ShowSavedAfterFailure(listed); // Slice 647 part B: the read failed, so a saved price may show
             NoteThrownRead(listed, ex); // review 647bcd-check 1: a read that threw is a failure with a missing price, like any other outcome
@@ -1197,7 +1198,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
                 PurchaseTrace.Line("subscription end: no Worker answer, the kept record stands");
                 if (HasInternet())
                 {
-                    fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreUnreachable, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.PlanEnd, ElapsedMs: MillisecondsSince(asked))); // the Worker could not be asked though the device is online: the kept record decides
+                    fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreUnreachable, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.PlanEnd, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind())); // the Worker could not be asked though the device is online: the kept record decides
                 }
 
                 return;
@@ -1211,7 +1212,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             PurchaseTrace.Line($"subscription end failed: {ex.GetType().Name}");
-            fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.PlanEnd, ElapsedMs: MillisecondsSince(asked)));
+            fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.PlanEnd, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind()));
         }
         finally
         {
@@ -1271,9 +1272,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     // A device with no internet is the calm "connect" case: no event for it (the store was not reached), whatever the platform answered.
     // Slice 647 part D: the price problem of this read is returned, not sent: it goes out only when the retry schedule ended with no price (OnPriceScheduleEnded). Null: no price problem (or no internet).
-    private PriceProblem? ReportReadProblems(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read, bool hasInternet)
+    private PriceProblem? ReportReadProblems(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read, bool hasInternet, int tryNo)
     {
-        ReportOwnershipFailedOnce(read, hasInternet);
+        ReportOwnershipFailedOnce(read, hasInternet, tryNo);
         if (!read.Reachable && !PricesAnswered(read))
         {
             if (!hasInternet)
@@ -1285,7 +1286,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             // every other failed read, on Windows, Android and iOS alike, is "other" (store_failed), set here so the three platforms report the same way.
             string reason = StoreCodes.UnreachableReason(read.PricesFailed, StoreCauses.Reason(read.Failure ?? StoreCause.Other)); // Slice 565: Play refused setup with its own code (no account: 3): a billing_error carrying it, not store_failed
             int? code = reason == FallbackReason.BillingError ? read.StoreCode : null;
-            return new PriceProblem(reason, code, null, StoreCodes.ProblemKey(reason, 0, code));
+            return AtThisRead(new PriceProblem(reason, code, null, StoreCodes.ProblemKey(reason, 0, code)), tryNo);
         }
 
         if (read.Reachable)
@@ -1304,8 +1305,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Owned); // an owned book has no proof to send (Windows: no Store ID key), so its files are not asked for until the next read
         }
 
-        return problem;
+        return problem is null ? null : AtThisRead(problem, tryNo);
     }
+
+    // Slice 754 E1: a price problem goes out when the retry schedule ends, so it takes the facts of the read that found it with it.
+    private PriceProblem AtThisRead(PriceProblem problem, int tryNo) => problem with { Call = StoreFacts(StoreCallSite.Prices, _storeAskMs, tryNo) };
+
+    // Slice 754 E1: a read that did not get all it asked for: the next one is another try of the same job.
+    private static bool ReadFailed(PurchaseSnapshot read) => read.Retryable || read.PricesFailed || !read.Reachable || read.Subscription is null;
 
     // Slice 754: the books' own products filled the cards, so nobody would hear that the group's product is gone from the store: the existing prices_missing row names the group, once per session.
     private void ReportMissingGroupOnce(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read)
@@ -1318,14 +1325,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     // Slice 754: the store did not say all of what the account owns (Play's bought-books or plans query timed out or failed): what was known is kept, the read is asked again, and it is one store fallback per change, not one per read.
-    private void ReportOwnershipFailedOnce(PurchaseSnapshot read, bool hasInternet)
+    private void ReportOwnershipFailedOnce(PurchaseSnapshot read, bool hasInternet, int tryNo)
     {
         bool plansAnswered = read.Subscription is not null;
         bool failed = hasInternet && BookAccess.OwnershipFailed(read.Reachable, plansAnswered, PricesAnswered(read));
         if (failed && !_reportedOwnershipFailed)
         {
             PurchaseTrace.Line($"the store did not say all the account owns (books={read.Reachable} plans={plansAnswered}): the last known purchases are kept");
-            ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Owned, _storeAskMs, ReadTry);
+            ReportFallback(FallbackArea.Store, FallbackReason.StoreFailed, StoreCallSite.Owned, _storeAskMs, tryNo);
         }
 
         _reportedOwnershipFailed = failed || (_reportedOwnershipFailed && !(read.Reachable && plansAnswered)); // only a read that heard about both ends it
@@ -1390,15 +1397,18 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
 
         // prices_missing: the price groups without a price end the detail; billing_error carries the store code; any other reason is a plain fallback
-        ReportFallback(FallbackArea.Store, problem.Reason, StoreCallSite.Prices, _storeAskMs, ReadTry, problem.Code, problem.Groups);
+        fallbacks.ReportStore(FallbackArea.Store, problem.Reason, problem.Call ?? StoreFacts(StoreCallSite.Prices, null, null), problem.Code, problem.Groups);
     }
 
-    // Slice 754 E1: a call to the platform's own store that failed, with what the count row needs to say whose fault it was. The time is the whole store read, the try the price read of this session.
-    private void ReportFallback(string area, string reason, string site, int? elapsedMs = null, int? tryNo = null, int? code = null, string? part = null) =>
-        fallbacks.ReportStore(area, reason, new StoreCallFacts(StoreCallSource.OfPlatform(platform.StoreName), site, Try: tryNo, ElapsedMs: elapsedMs), code, part);
+    // Slice 754 E1: a call to the platform's own store that failed, reported where it failed.
+    private void ReportFallback(string area, string reason, string site, int? elapsedMs = null, int? tryNo = null) =>
+        fallbacks.ReportStore(area, reason, StoreFacts(site, elapsedMs, tryNo));
+
+    // What the count row needs to say whose fault it was, read at the failure: the time is the whole store read, the try is the retry's own count (none for a call nobody retries).
+    private StoreCallFacts StoreFacts(string site, int? elapsedMs, int? tryNo) =>
+        new(StoreCallSource.OfPlatform(platform.StoreName), site, Try: tryNo, ElapsedMs: elapsedMs, Network: UsageCounter.NetworkKind());
 
     private volatile int _storeAskMs; // the last finished store read; a report made after it is about it
-    private int ReadTry => Math.Max(1, Volatile.Read(ref _readNumber));
 
     private static int MillisecondsSince(long asked) => StoreCallFacts.Milliseconds(Stopwatch.GetElapsedTime(asked));
 

@@ -91,6 +91,28 @@ public class StoreUsageWiringTests
     }
 
     [Fact]
+    public void The_network_is_read_where_the_call_failed_and_travels_with_the_failure()
+    {
+        // The list is counted when its retry run ends and a price problem when the schedule ends: by then an offline phone may be online again.
+        Assert.Contains("ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind());", Method(Client, "private static StoreCallFacts FactsOf(", "private static StoreListFailure FailureOf("));
+        Assert.Equal(2, Regex.Matches(Client, @"Network: UsageCounter\.NetworkKind\(\)").Count); // a failed call, and a list that lost books
+        Assert.Contains("Network: UsageCounter.NetworkKind());", Method(Purchases, "private StoreCallFacts StoreFacts(", "private static int MillisecondsSince("));
+        Assert.Equal(3, Regex.Matches(Purchases, @"Network: UsageCounter\.NetworkKind\(\)").Count); // the store's own calls, and the two plan end rows
+        Assert.Contains("problem with { Call = StoreFacts(StoreCallSite.Prices, _storeAskMs, tryNo) }", Purchases);
+        Assert.Contains("fallbacks.ReportStore(FallbackArea.Store, problem.Reason, problem.Call", Method(Purchases, "private void SendPriceProblem(", "private void ReportFallback("));
+        Assert.Contains("public static string NetworkKind() { try {", Counter);
+    }
+
+    [Fact]
+    public void A_failed_read_says_which_try_it_was_by_the_retry_schedules_own_count()
+    {
+        Assert.Contains("int tryNo = Retry.CountRead(ReadFailed(read));", Purchases);
+        Assert.Contains("StoreCallSite.Prices, MillisecondsSince(asked), Retry.CountRead(failed: true));", Purchases);
+        Assert.Contains("StoreCallSite.Owned, _storeAskMs, tryNo);", Purchases);
+        Assert.DoesNotContain("ReadTry", Purchases); // the session's price read number said 1 twice for two thrown reads, and 8 for a first failure
+    }
+
+    [Fact]
     public void A_purchase_says_that_its_sheet_opened_with_ownership_unread() =>
         Assert.Contains("BeginBuy(productId, listed, askedOffer, planHeld, ownedUnread: MustReadBeforeBuy(productId, listed));", Method(Purchases, "public async Task<BuyOutcome> BuyAsync(", "PlatformBuyAsync("));
 }

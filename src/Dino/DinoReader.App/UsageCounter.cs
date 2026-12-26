@@ -394,7 +394,7 @@ public sealed class UsageCounter
 	/// </summary>
 	public void RecordStoreFallback(string reason, StoreCallFacts facts, int? storeCode = null, string? part = null) => NoteStoreFallback(reason, PartOf(reason, part) ?? string.Empty, string.Empty, facts, storeCode);
 
-	// A store failure with no facts of its own still says who is asked for that reason (OfReason). The network kind is the phone's at the moment it failed.
+	// A store failure with no facts of its own still says who is asked for that reason (OfReason). Its network is read here: such a failure is reported from where it happened. One with facts brings the network of its failed call.
 	private void NoteStoreFallback(string reason, string part, string readIn, StoreCallFacts? facts, int? storeCode)
 	{
 		if (StoreDetail(reason, part) is not { } detail)
@@ -426,7 +426,8 @@ public sealed class UsageCounter
 		return PriceReport.NamesPart(reason) ? PriceReport.FallbackDetail(FallbackArea.Store, reason, named) : FallbackUsage.Detail(FallbackArea.Store, reason, named);
 	}
 
-	private static string NetworkKind()
+	/// <summary>Slice 754 E1: the kind of network the phone is on now (<see cref="StoreCallNetwork"/>), read where a store call failed. Cheap, and never throws.</summary>
+	public static string NetworkKind()
 	{
 		try
 		{

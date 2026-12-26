@@ -91,9 +91,9 @@ public static class StoreCallNetwork
 /// <param name="Source">A <see cref="StoreCallSource"/>.</param>
 /// <param name="Site">A <see cref="StoreCallSite"/>.</param>
 /// <param name="HttpStatus">The status the app's own server answered with; null when it did not answer, or a store was asked.</param>
-/// <param name="Try">Which try of the same job failed, 1 for the first.</param>
+/// <param name="Try">Which try of the same job failed, 1 for the first; null for a call nobody retries.</param>
 /// <param name="ElapsedMs">How long the failed call took.</param>
-/// <param name="Network">A <see cref="StoreCallNetwork"/>; filled in by the app's counter, so a caller leaves it out.</param>
+/// <param name="Network">A <see cref="StoreCallNetwork"/>, read at the moment the call failed; null only for a failure reported from where it happened with no facts, which the app's counter fills in.</param>
 public sealed record StoreCallFacts(string Source, string Site, int? HttpStatus = null, int? Try = null, int? ElapsedMs = null, string? Network = null)
 {
     /// <summary>The highest try number sent; a later try is sent as this.</summary>

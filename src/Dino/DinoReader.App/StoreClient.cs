@@ -440,7 +440,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped, out int languagesCut);
 			if (skipped > 0 || languagesCut > 0)
 			{
-				Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.BookList, (int)response.Message.StatusCode, ElapsedMs: MillisecondsSince(asked))); // Slice 275: the listing lost books the server sent (malformed entries); Slice 717 B1: or languages past a limit; the rest is shown
+				Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.BookList, (int)response.Message.StatusCode, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind())); // Slice 275: the listing lost books the server sent (malformed entries); Slice 717 B1: or languages past a limit; the rest is shown
 			}
 
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(parsed);
@@ -1383,9 +1383,10 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private static string ReasonOf(Exception ex) => StoreListingRules.ReportReason(IsWorkerRefusal(ex), IsPurchaseNotValid(ex), IsUnreachable(ex), StoreCauses.Of(ex));
 
 	// Slice 754 E1: which side failed, for what, with the status the server gave and how long it took. A phone that could not write the file is the app's own failure, not the server's.
+	// The network is read now, while the call is failing: the list is counted when its retry run ends, and the phone may be online again by then.
 	private static StoreCallFacts FactsOf(Exception ex, string site, long asked) => new(
 		ex is StoreStorageException or UnauthorizedAccessException ? StoreCallSource.App : StoreCallSource.OurServer,
-		site, (int?)(ex as HttpRequestException)?.StatusCode, ElapsedMs: MillisecondsSince(asked));
+		site, (int?)(ex as HttpRequestException)?.StatusCode, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind());
 
 	private static StoreListFailure FailureOf(Exception ex, string site, long asked) => new(ReasonOf(ex), FactsOf(ex, site, asked));
 
