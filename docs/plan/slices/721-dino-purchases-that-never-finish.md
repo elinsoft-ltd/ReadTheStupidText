@@ -1,7 +1,9 @@
 ### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
-*2026-12-26: A1 probed on the S21 store app 1.149.13; 4 of the 6 cases reached. Left: the book purchase sent to the background and the book purchase declined, waiting on the owner (see Not yet verified). Merged as PR #2585 (f3684c73e); docs only.*
+*2026-12-26, closed as built. Owner: "I dont have access to s21. why would I need ro accept my own terms". So agreeing to Google's book purchase terms is no longer asked of the owner. The two book cases of A1 (purchase sent to the background, purchase declined) were not reached and stay under Not yet verified: Google's one-time "Review and agree" terms screen comes before the payment sheet, and the owner does not have the phone. They are not passed. The Watch line in `plan.md` shows from real users whether purchases end properly.*
+
+*2026-12-26: A1 probed on the S21 store app 1.149.13; 4 of the 6 cases reached. Not reached: the book purchase sent to the background and the book purchase declined (see Not yet verified). Merged as PR #2585 (f3684c73e); docs only.*
 
 *Plan cleanup 2026-12-25: keep open, only A1 left, and it can be run now. The S21's store app `uk.sirous.dinoreader` is 1.149.13 (versionCode 1149013), installed from Play (`dumpsys package`: installer `com.android.vending`, updated 2026-12-24 15:26), and tag `dino-v1.149.13` contains part A (f8765af9c), so "needs the store package from a Play test track" is met. The licence-test account is recorded in Slice 358 (ticked 2026-11-14, `ashkan.sirous@gmail.com`; not re-read today). Worker: `PURCHASE_OUTCOMES` on `main` has `abandoned`, and `wrangler deployments list` shows deployments on 2026-12-25, after the merge. iOS: the App Store has 1.149.1, which is older than part A; `dino-ios-v1.150.1` holds it. The Play production version was not read. The week-after-release log read is now a Watch line in `plan.md`, not part of this slice.*
 
@@ -63,7 +65,7 @@
 - [ ] **A1.** Run the probe on the S21 dev app with a Play licence-test account: start the yearly subscription and a book purchase, and each time (a) close the payment sheet, (b) send the app to the background with the sheet open and come back, (c) let the test card decline. Write which events and which local trace lines appear, and whether a result ever reaches the app.
   - Left open: the probe ran, but no payment sheet could be opened, see the A1 result below. None of the six cases (the yearly subscription and a book purchase, each closed, sent to the background and declined) was reached; they are listed under *Not yet verified*.
   - 2026-12-25: run it on the S21's Play-installed store app (1.149.13, has part A) signed in as the licence tester, not the dev app. Go on only if Google's sheet shows a test payment method; never clear or uninstall the app. A cancelled or failed row from this phone may be counted as a real one (Slice 502 flags only `bought`; whether Slice 623 covers it was not checked), so note the run's time.
-  - 2026-12-26: 4 of 6 cases reached, see "A1 result, 2026-12-26". Left: book (b) and (c).
+  - 2026-12-26: 4 of 6 cases reached, see "A1 result, 2026-12-26". Left: book (b) and (c). Book (b) and (c) not reached (owner, 2026-12-26, above); no work left to do on A1.
 - [x] **A2.** `purchase.*.failed` carries the store's code (and on iOS the StoreKit error kind) in the event, and the message in the local purchase trace. Android, iOS and Windows.
 - [x] **A3.** A started purchase always gets one outcome event. If the app comes back or starts again with no answer, it asks the store and reports `bought`, `cancelled`, `pending` or `abandoned`, with the seconds since the start.
 - [x] **A4.** A failed acknowledge is reported as a fallback with its code, and retried at the next store read.
@@ -171,8 +173,7 @@ For `src/Dino/DinoReader.App/CLAUDE.md`:
 
 #### Not yet verified
 
-- [phone] A1, two of six cases left: a book purchase sent to the background, and a book purchase with the declining test card. Starts after the owner's step below.
-- **You:** agree once to Google's book purchase terms on the S21 | Open [The Dino Reader page in Google Play](https://play.google.com/store/apps/details?id=uk.sirous.dinoreader) on the S21 and press Open, go to Store, The Ugly Duckling, Buy, and tap Agree on Google's "Review and agree" page. Go no further than the next sheet: if it shows a test card, close it with Back; if it shows a real card, close it too and say so. No payment is made.
+- [phone] A1, two of six cases not reached: a book purchase sent to the background, and a book purchase with the declining test card. Google's one-time "Review and agree" terms screen comes before the payment sheet, and the owner does not have the phone (owner, 2026-12-26: "I dont have access to s21. why would I need ro accept my own terms"). No agent presses Agree for the owner.
 - [owner] iOS: the cancelled and failed cases of A2 and A3 on a sandbox account.
 - [phone] The full ten-minute wait before `abandoned` in one run of the app.
 - [session] **Watch:** the week after the release, Ninjalog shows no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code.

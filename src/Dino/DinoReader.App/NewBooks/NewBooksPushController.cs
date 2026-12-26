@@ -12,6 +12,7 @@ internal sealed class PreferencesNewBooksPushPrefs : INewBooksPushPrefs
 	private const string ChoiceKey = "dino.newbooks.push.choice";
 	private const string TopicKey = "dino.newbooks.push.topic";
 	private const string CleanupKey = "dino.newbooks.push.cleanup";
+	private const string InstallationSettledKey = "dino.newbooks.push.installationsettled";
 
 	// Slice 692: the old play-time pop-up's mark (Slice 477). Read only; the Debug hook is the one writer.
 	internal const string OldPlayAskedKey = "dino.readaloud.notification.asked";
@@ -56,6 +57,12 @@ internal sealed class PreferencesNewBooksPushPrefs : INewBooksPushPrefs
 	{
 		get => Preferences.Default.Get(CleanupKey, false);
 		set => Preferences.Default.Set(CleanupKey, value);
+	}
+
+	public bool InstallationSettled
+	{
+		get => Preferences.Default.Get(InstallationSettledKey, false);
+		set => Preferences.Default.Set(InstallationSettledKey, value);
 	}
 }
 
@@ -150,7 +157,7 @@ internal static class NewBooksPushController
 		return state;
 	}
 
-	/// <summary>"Not now" on the ask page, or the switch turned off: the choice is saved when this returns and final; behind the scenes the topic is left and the token deleted, and a failed clean-up is retried at every start.</summary>
+	/// <summary>"Not now" on the ask page, or the switch turned off: the choice is saved when this returns and final; after a yes, behind the scenes the topic is left and the token deleted, and a failed clean-up is retried at every start. With no yes before it, nothing is called (Slice 744).</summary>
 	public static void TurnOff()
 	{
 		if (!Available)
@@ -197,11 +204,13 @@ internal static class NewBooksPushController
 		public Task UnsubscribeAsync(string topic) => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.UnsubscribeAsync(topic);
 
 		public Task DeleteTokenAsync() => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.DeleteTokenAsync();
+
+		public Task DeleteLeftoverInstallationAsync() => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.DeleteLeftoverInstallationAsync();
 	}
 
 	// Debug-only log marker (the device check reads which path ran); a release build compiles the call away.
 	[System.Diagnostics.Conditional("DEBUG")]
-	private static void Log(string text)
+	internal static void Log(string text)
 	{
 #if DEBUG
 		TestHookLog.Write($"[NewBooksPush] {text}");
