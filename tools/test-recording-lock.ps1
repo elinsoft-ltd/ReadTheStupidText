@@ -172,8 +172,282 @@ $t0 = [datetime]'2026-12-17T10:00:00'
 Assert-Equal 'the same process over the CPU limit is busy' $true (Test-ForeignBusy 1.0 $t0 2.0 $t0)
 Assert-Equal 'the same process under the CPU limit is not busy' $false (Test-ForeignBusy 1.0 $t0 1.2 $t0)
 Assert-Equal 'a reused PID (another start time) is not busy even with a large CPU difference' $false (Test-ForeignBusy 1.0 $t0 50.0 $t0.AddSeconds(1))
-$shotsSource = Get-Content $checkPath -Raw
-Assert-Equal 'the probe grab file is removed in a finally' $true ($shotsSource -match '(?s)finally \{ Remove-Item \$probe')
+
+# Slice 480 item 2g: a busy node that runs a session watcher does not hold a recording off; every other busy candidate does. The command lines are in the form Windows shows them.
+$nodeExe = '"C:\Program Files\nodejs\node.exe"'
+$watcher = 'C:/Users/me/.claude/skills/run-wave/watch-agents.mjs'
+function Test-CountedNode([string]$CommandLine) { return Test-ForeignCounted 'node' { $CommandLine } }
+Assert-Equal 'a session watcher is not counted' $false (Test-CountedNode "$nodeExe $watcher --until-attention --wave slice-744")
+Assert-Equal 'a watcher with no arguments, quoted, under a bare node is not counted' $false (Test-CountedNode 'node "C:\Users\my name\run-wave\watch-agents.mjs"')
+Assert-Equal 'the agent board''s usage tick is not counted' $false (Test-CountedNode "$nodeExe C:\Users\me\.claude\plugins\cache\agent-board\07d5\scripts\usage-tick.mjs --run --force")
+Assert-Equal 'a test-map run is counted' $true (Test-CountedNode "$nodeExe D:/ClaudeSkills/skills/test-map/test-map.mjs run --base origin/main")
+Assert-Equal 'a node that names the watcher in another argument is counted' $true (Test-CountedNode "$nodeExe build.mjs $watcher")
+Assert-Equal 'a node with an option before the watcher is counted' $true (Test-CountedNode "$nodeExe --test $watcher")
+Assert-Equal 'the watcher''s own test file is counted' $true (Test-CountedNode "$nodeExe C:/skills/run-wave/watch-agents.mjs.test.mjs")
+Assert-Equal 'a script whose name only ends like the watcher is counted' $true (Test-CountedNode "$nodeExe my-watch-agents.mjs")
+Assert-Equal 'a node with no script is counted' $true (Test-CountedNode $nodeExe)
+Assert-Equal 'an empty command line is counted' $true (Test-ForeignCounted 'node' { $null })
+Assert-Equal 'a command line that cannot be read is counted' $true (Test-ForeignCounted 'node' { throw 'access denied' })
+$script:commandLineReads = 0
+foreach ($name in 'MSBuild', 'qemu-system-x86_64') { Assert-Equal "$name is counted whatever its command line" $true (Test-ForeignCounted $name { $script:commandLineReads++; "$nodeExe $watcher" }) }
+Assert-Equal 'only a node has its command line read' 0 $script:commandLineReads
+Assert-Equal 'the real reader returns this process''s command line' $true ("$(Get-ProcessCommandLine $PID)" -match 'powershell|pwsh')
+Assert-Equal 'the probe asks for a busy process only, after the CPU test' $true (${function:Get-BusyForeignProcess}.ToString() -match '\(Test-ForeignBusy .+\) -and \(Test-ForeignCounted \$before\[\$id\]\.Name \{ Get-ProcessCommandLine \$id \}\)')
+
+# Slice 480 item 2b: a clip only copies pixels while it records and writes its PNGs after the last frame. The clip functions of the check run here on fake frames, so no screen is read.
+foreach ($name in 'Get-ClipOrigin', 'New-ClipFrame', 'New-ClipFrames', 'Remove-ClipFrames', 'Save-FramePng', 'Send-KeyDown', 'Send-KeyUp', 'New-KeyPresses', 'Read-ClipFrames','Save-ClipFrames', 'Measure-GrabSeconds', 'Save-Clip',
+    'Add-PictureFault', 'Get-FrameSamples', 'Measure-ChangedPart', 'Test-ClipMotion', 'Test-StillsMotion', 'Install-ShelfAudio', 'Get-ReadingState', 'Set-ReadingState', 'Suspend-Reading', 'Set-ReadingMark', 'Test-BeingRead', 'Save-ReadingShot') {
+    $clipFn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name exists in the check" $true ($null -ne $clipFn)
+    if ($clipFn) { Invoke-Expression $clipFn.Extent.Text }
+}
+$TargetWidth = 1920; $TargetHeight = 1080; $FootageFps = 10; $MaxRepeatedFrameFraction = 0.02
+$ResultsDir = Join-Path $script:ActivityDir 'clips'
+$null = New-Item -ItemType Directory -Force $ResultsDir
+if (Get-Command New-ClipFrame -ErrorAction SilentlyContinue) {   # the real frame, in this PowerShell's System.Drawing
+    $real = New-ClipFrame
+    Save-FramePng $real (Join-Path $ResultsDir 'real.png')
+    Assert-Equal 'a frame is 32 bits per pixel (the screen''s depth) at the clip size' '1920x1080 Format32bppRgb'"$($real.Bitmap.Width)x$($real.Bitmap.Height) $($real.Bitmap.PixelFormat)"
+    Assert-Equal 'a frame is written as a PNG' '137 80 78 71' (([IO.File]::ReadAllBytes((Join-Path $ResultsDir 'real.png'))[0..3]) -join ' ')
+    Remove-ClipFrames $real
+}
+
+# Slice 480 item 2e: a clip that must move is checked for a changed frame. The constants are the check's own; the pictures here are real bitmaps of the clip size with grey boxes drawn on them.
+foreach ($name in '$SamplePixels', '$ChangedGrey', '$ClipMotion', '$PauseName', '$PlayName', '$SoundNoteIds') {
+    $constant = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name is set in the check" $true ($null -ne $constant)
+    if ($constant) { Invoke-Expression $constant.Extent.Text }
+}
+$script:PictureFaults = @()
+$pictures = @{}
+foreach ($picture in @{ Name = 'plain' }, @{ Name = 'words'; Box = 700, 200, 400, 100 }, @{ Name = 'picture'; Box = 24, 96, 592, 712 }, @{ Name = 'tile'; Box = 300, 300, 60, 60 }) {
+    $frame = New-ClipFrame
+    if ($picture.Box) { $frame.Graphics.FillRectangle([System.Drawing.Brushes]::White, $picture.Box[0], $picture.Box[1], $picture.Box[2], $picture.Box[3]) }
+    $pictures[$picture.Name] = $frame
+}
+function Get-MotionFaults([string]$Clip, [string[]]$Names) { $script:PictureFaults = @(); Test-ClipMotion $Clip @($Names | ForEach-Object { $pictures[$_] }); return ($script:PictureFaults -join ' | ') }
+foreach ($clip in 'shelf', 'page', 'voices', 'languages') { Assert-Equal "a $clip clip that stands still is a fault naming the clip" $true ((Get-MotionFaults $clip 'plain', 'plain', 'plain') -match "^FAIL the $clip clip has no changed frame: ") }
+Assert-Equal 'a record clip that stands still is no fault (a still screen by design)' '' (Get-MotionFaults 'record' 'plain', 'plain')
+Assert-Equal 'a shelf clip whose marked tile moves passes' '' (Get-MotionFaults 'shelf' 'plain', 'tile')
+Assert-Equal 'a page clip whose picture changes passes' '' (Get-MotionFaults 'page' 'plain', 'picture')
+Assert-Equal 'a page clip where only the lit words move has no page turn' $true ((Get-MotionFaults 'page' 'plain', 'words') -match 'the page does not turn')
+Assert-Equal 'a voices clip whose lit words move passes' '' (Get-MotionFaults 'voices' 'plain', 'words')
+Assert-Equal 'a voices clip whose change is only in the middle passes' '' (Get-MotionFaults 'voices' 'plain', 'words', 'plain')
+Assert-Equal 'a voices clip where only the picture changes has no moving words' $true ((Get-MotionFaults 'voices' 'plain', 'picture') -match 'the lit words do not move on')
+Assert-Equal 'a difference at the limit is not a change, one over it is' '0.25' ([string]::Format([cultureinfo]::InvariantCulture, '{0}', (Measure-ChangedPart @(0, 0, 100, 100) @(24, 25, 100, 76))))
+foreach ($name in 'plain', 'words') { Save-FramePng $pictures[$name] (Join-Path $ResultsDir "still-$name.png") }
+$script:PictureFaults = @()
+Test-StillsMotion 'languages' @('plain', 'words' | ForEach-Object { Join-Path $ResultsDir "still-$_.png" })
+Assert-Equal 'language stills with other words pass' 0 $script:PictureFaults.Count
+Test-StillsMotion 'languages' @('plain', 'plain' | ForEach-Object { Join-Path $ResultsDir "still-$_.png" })
+Assert-Equal 'three equal language stills are a fault naming the clip' $true ("$($script:PictureFaults)" -match '^FAIL the languages clip has no changed frame')
+Remove-ClipFrames @($pictures.Values)
+
+if (-not ('NativeWindow' -as [type])) { Add-Type -TypeDefinition 'public static class NativeWindow { public static int[] Size = { 0, 0, 1920, 1080 }; public static int[] Client(System.IntPtr h) { return Size; } }' }
+if (-not ('NativeKeys' -as [type])) {   # no key reaches this PC: each one is only written down, as "<virtual key> down" or "<virtual key> up"
+    Add-Type -TypeDefinition @'
+public static class NativeKeys {
+  public const uint KeyUp = 2;
+  public static System.Collections.Generic.List<string> Events = new System.Collections.Generic.List<string>();
+  public static void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra) { Events.Add(vk + (flags == KeyUp ? " up" : " down")); }
+  public static void Chord(params byte[] vks) { Events.Add(string.Join("+", vks) + " chord"); }
+}
+'@
+}
+function Initialize-NativeWindow { }
+function Get-DinoWindow { return [pscustomobject]@{ Current = [pscustomobject]@{ NativeWindowHandle = 1 } } }
+function Add-FakeDispose($Target) { return ($Target | Add-Member -MemberType ScriptMethod -Name Dispose -Value { $script:disposed++ } -PassThru) }
+function New-ClipFrame {
+    $script:made++
+    if ($script:made -eq $script:failFrameAt) { throw 'no memory for a frame' }
+    return [pscustomobject]@{ Id = 0; Bitmap = (Add-FakeDispose ([pscustomobject]@{})); Graphics = (Add-FakeDispose ([pscustomobject]@{})) }
+}
+function Invoke-FakeGrab {
+    $script:grabs++
+    $script:steps += 'grab'
+    if ($script:slowProbe -and $script:grabs -le $probeGrabs) { Start-Sleep -Milliseconds 110 }
+    if ($script:grabMs) { $grab = [System.Diagnostics.Stopwatch]::StartNew(); while ($grab.Elapsed.TotalMilliseconds -lt $script:grabMs) { } }   # a spin, not a sleep: a sleep is up to 16 ms longer than asked
+    if ($script:grabs -eq $script:failGrabAt) { throw 'the grab failed' }
+    if ($script:grabs -eq $script:slowGrabAt) { Start-Sleep -Milliseconds 350 }
+}
+function Copy-ScreenToFrame($Frame, $Origin) { Invoke-FakeGrab; $Frame.Id = $script:grabs }
+function Save-FramePng($Frame, $Path) {
+    $script:steps += 'encode'
+    if ($script:failEncode) { throw 'the disk is full' }
+    Set-Content -Path $Path -Value $Frame.Id
+}
+function Get-FrameSamples($Frame, $Area) { $script:steps += 'look'; return , [int[]](@($(if ($script:frozen) { 0 } else { $Frame.Id * 30 })) * 10) }   # the fake frames have no pixels: each grab is another grey, or all the same
+function Save-ClientScreenshot($Window, $Path, $Width, $Height) { Invoke-FakeGrab; $script:steps += 'encode'; Set-Content -Path $Path -Value $script:grabs }   # what a clip must no longer call
+function Reset-Clip([int]$SlowGrabAt = 0, [int]$FailGrabAt = 0, [int]$FailFrameAt = 0, [bool]$FailEncode = $false, [bool]$SlowProbe = $false, [int]$GrabMs = 0, [bool]$Frozen = $false) {
+    $script:slowProbe = $SlowProbe; $script:grabMs = $GrabMs; $script:frozen = $Frozen; $script:PictureFaults = @()
+    $script:HeldKeys = @(); [NativeKeys]::Events.Clear()
+    $script:slowGrabAt = $SlowGrabAt;$script:failGrabAt = $FailGrabAt; $script:failFrameAt = $FailFrameAt; $script:failEncode = $FailEncode
+    $script:grabs = 0; $script:made = 0; $script:disposed = 0; $script:steps = @(); $script:ChoppyClips = @()
+    Remove-Item (Join-Path $ResultsDir '*') -Force
+}
+function Get-ClipFiles { return @(Get-ChildItem $ResultsDir -Filter 'footage-shelf-*.png' | Sort-Object Name) }
+$probeGrabs = 4   # one warm-up and three timed grabs before every clip
+function Get-SmoothTake([scriptblock]$Take) {   # up to 3 takes until one repeats no frame: the clip runs on the real clock, so a busy PC can stall one take; a clip that is late by itself repeats frames in every take
+    for ($try = 1; $try -le 3; $try++) { $lines = @(& $Take); if ("$($lines[-1])" -match '\(0 repeated for speed\)') { break } }
+    return $lines
+}
+
+Reset-Clip -SlowGrabAt ($probeGrabs + 3)
+$output = @(Save-Clip 'shelf' 1 @{ 0.3 = { $script:steps += 'action'; 'action output' } } -After { $script:steps += 'after' } 6>&1 | ForEach-Object { "$_" })
+$clipGrabs = $script:grabs - $probeGrabs
+$repeats = 10 - $clipGrabs
+$files = Get-ClipFiles
+Assert-Equal 'no frame is encoded before the last grab' $true ($script:steps -contains 'encode' -and [array]::IndexOf($script:steps, 'encode') -gt [array]::LastIndexOf($script:steps, 'grab'))
+Assert-Equal 'the after block runs between the last grab and the first encode' 'grab after encode' ($script:steps[([array]::IndexOf($script:steps, 'after') - 1)..([array]::IndexOf($script:steps, 'after') + 1)] -join ' ')
+Assert-Equal 'a due action runs once' 1 @($script:steps | Where-Object { $_ -eq 'action' }).Count
+Assert-Equal 'a slow grab repeats at least one frame' $true ($repeats -ge 1)
+Assert-Equal 'a clip with a slow grab still has every file' 10 $files.Count
+Assert-Equal 'the files show each grabbed frame, the late ones the frame before' $clipGrabs @($files | ForEach-Object { (Get-Content $_.FullName) } | Select-Object -Unique).Count
+$times = 'grab \d+ ms, encode \d+ ms per frame'   # the guest's console is lost: only the returned string and the choppy message reach the host
+Assert-Equal 'every repeated frame is counted, and the returned line carries the times' $true ($output[-1] -match "^CLIP shelf 10 frames \($repeats repeated for speed\) CHOPPY, $times`$")
+Assert-Equal 'the choppy clip is collected for the end of the run' 1 $script:ChoppyClips.Count
+Assert-Equal 'the choppy message carries the times' $true ($script:ChoppyClips[0] -match "the shelf clip is choppy.*; $times`$")
+Assert-Equal 'nothing else is returned or printed' 1 $output.Count
+Assert-Equal 'the captured rate is written for the host' '10' (Get-Content (Join-Path $ResultsDir 'footage-shelf.fps.txt'))
+Assert-Equal 'a clip makes its ten frames and the probe up front' 11 $script:made
+Assert-Equal 'every bitmap and graphics is disposed' ($script:made * 2) $script:disposed
+
+$smooth = @(Get-SmoothTake { Reset-Clip; Save-Clip 'shelf' 1 6>&1 | ForEach-Object { "$_" } })
+Assert-Equal 'a smooth clip returns the CLIP line followed by the times, and nothing else' $true ($smooth.Count -eq 1 -and $smooth[0] -match "^CLIP shelf 10 frames \(0 repeated for speed\), $times`$")
+Reset-Clip -SlowProbe $true
+$lowered = [string](Save-Clip 'shelf' 1)
+$loweredFps = Get-Content (Join-Path $ResultsDir 'footage-shelf.fps.txt')
+Assert-Equal 'a lowered capture rate is in the returned line' $true ([int]$loweredFps -lt 10 -and $lowered -match "^CLIP shelf $loweredFps frames \(\d+ repeated for speed\)( CHOPPY)?, capture lowered to $loweredFps fps, $times`$")
+
+# Slice 480, run 5: a key press inside a clip slept 150 ms in the frame loop, so with a 59 ms grab every press of the shelf clip repeated a frame. The key now goes down and up as two actions, with no sleep.
+$rightKey = 0x27   # 39
+$presses = New-KeyPresses $rightKey 0.5, 1.2, 1.9, 2.5
+Assert-Equal 'each press is a key down at its second and a key up 0.15 s later' '0.50 Send-KeyDown 39, 0.65 Send-KeyUp 39, 1.20 Send-KeyDown 39, 1.35 Send-KeyUp 39, 1.90 Send-KeyDown 39, 2.05 Send-KeyUp 39, 2.50 Send-KeyDown 39, 2.65 Send-KeyUp 39' (@($presses.Keys | Sort-Object | ForEach-Object { [string]::Format([cultureinfo]::InvariantCulture, '{0:0.00} {1}', $_, $presses[$_]) }) -join ', ')
+$pressed = [string](Get-SmoothTake { Reset-Clip -GrabMs 60; Save-Clip 'shelf' 3 $presses })
+Assert-Equal 'four key presses at a 60 ms grab repeat no frame' $true ($pressed -match "^CLIP shelf 30 frames \(0 repeated for speed\), $times`$")
+Assert-Equal 'every press sends its key down and up once, in order' ((@('39 down', '39 up') * 4) -join ', ') ([NativeKeys]::Events -join ', ')
+Assert-Equal 'no key is held after the clip' 0 $script:HeldKeys.Count
+$blocking = @{}
+foreach ($second in 0.5, 1.2, 1.9, 2.5) { $blocking[$second] = { Start-Sleep -Milliseconds 150 } }
+$blocked = [string](Get-SmoothTake { Reset-Clip -GrabMs 60; Save-Clip 'shelf' 3 $blocking })
+Assert-Equal 'the same clip with presses that block 150 ms, as before, is choppy in every take (so the test above can fail)' $true ($blocked -match '^CLIP shelf 30 frames \([1-9]\d* repeated for speed\) CHOPPY')
+Reset-Clip
+$null = Save-Clip 'shelf' 1 (New-KeyPresses $rightKey 0.75) -After { [NativeKeys]::Events.Add('after') }   # the last action check is at about 0.8 s, before the key up at 0.9 s
+Assert-Equal 'a key still down after the last frame is released before the after block' '39 down, 39 up, after' ([NativeKeys]::Events -join ', ')
+Reset-Clip -FailGrabAt ($probeGrabs + 4)   # the grab at 0.3 s, after the key down at 0.15 s and before its key up at 0.95 s
+Assert-Equal 'a grab that throws while a key is down fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 (New-KeyPresses $rightKey 0.15 -HoldSeconds 0.8) })
+Assert-Equal 'the key is released when a grab throws' '39 down, 39 up' ([NativeKeys]::Events -join ', ')
+Assert-Equal 'no key is held when a grab throws' 0 $script:HeldKeys.Count
+Assert-Equal 'the shelf and page clips press their keys through New-KeyPresses' $true ($source -match "Save-Clip 'shelf' 3 \(New-KeyPresses 0x27 0\.5, 1\.2, 1\.9, 2\.5\)" -and $source -match "Save-Clip 'page' 3 \(New-KeyPresses 0x27 1\.0\)")
+
+Reset-Clip -FailGrabAt ($probeGrabs + 3)
+Assert-Equal 'a grab that throws fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 })
+Assert-Equal 'every frame is disposed when a grab throws' '11 made, 22 disposed' "$($script:made) made, $($script:disposed) disposed"
+Assert-Equal 'no file is left when a grab throws' 0 (Get-ClipFiles).Count
+Reset-Clip -FailGrabAt 2
+Assert-Equal 'a probe grab that throws fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 })
+Assert-Equal 'the probe frame is disposed when its grab throws' '1 made, 2 disposed' "$($script:made) made, $($script:disposed) disposed"
+Reset-Clip -FailEncode $true
+Assert-Equal 'an encode that throws fails the clip' 'the disk is full' (Test-Throws { Save-Clip 'shelf' 1 })
+Assert-Equal 'every frame is disposed when an encode throws' '11 made, 22 disposed' "$($script:made) made, $($script:disposed) disposed"
+Reset-Clip -FailFrameAt 5
+Assert-Equal 'a frame that cannot be made fails the clip' 'no memory for a frame' (Test-Throws { Save-Clip 'shelf' 1 })
+Assert-Equal 'the frames made before it are disposed' 8 $script:disposed   # the probe and three clip frames
+Reset-Clip
+[NativeWindow]::Size = 0, 0, 1280, 720
+Assert-Equal 'a window of the wrong size fails the clip' 'FAIL the window client area is 1280x720, not 1920x1080' (Test-Throws { Save-Clip 'shelf' 1 })
+[NativeWindow]::Size = 0, 0, 1920, 1080
+
+# Slice 480 item 2e: what a clip shows is looked at outside the frame loop.
+Reset-Clip
+$null = Save-Clip 'voices' 1 -Before { $script:steps += "before with $($script:made) made" } -After { $script:steps += 'after' }
+Assert-Equal 'the before block runs once the frames are made, right before the first grab' "$probeGrabs before with 11 made" "$(@($script:steps -like 'before*' | ForEach-Object { [array]::IndexOf($script:steps, $_) })) $($script:steps -like 'before*')"
+Assert-Equal 'no frame is looked at before the last frame is encoded' $true ([array]::IndexOf($script:steps, 'look') -gt [array]::LastIndexOf($script:steps, 'encode'))
+Assert-Equal 'a moving clip is no fault' 0 $script:PictureFaults.Count
+Reset-Clip -Frozen $true
+$null = Save-Clip 'voices' 1
+Assert-Equal 'a frozen clip is a fault naming the clip' $true ("$($script:PictureFaults)" -match '^FAIL the voices clip has no changed frame')
+Reset-Clip -Frozen $true
+$null = Save-Clip 'record' 1
+Assert-Equal 'a frozen record clip is no fault' 0 $script:PictureFaults.Count
+$loop = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Read-ClipFrames' }, $true).Extent.Text
+Assert-Equal 'the frame loop looks at no pixel, window or button' $false ($loop -match 'Get-FrameSamples|Test-ClipMotion|Test-BeingRead|Get-ReadingState|Find-Uia|Get-DinoWindow|GetPixel')
+
+# Slice 480 item 2e: the script reads the play button before it presses Space. Here Space (32) flips a pretend book between Pause and Play; $script:playsAfter makes it start by itself, $script:loading shows neither.
+function Find-UiaExact($Root, $Name) {
+    if ($script:loading) { return $null }
+    $playing = $script:playing -or ($null -ne $script:playsAfter -and $script:clock.Elapsed.TotalSeconds -ge $script:playsAfter)
+    if (@([NativeKeys]::Events | Where-Object { $_ -eq '32 chord' }).Count % 2) { $playing = -not $playing }
+    if ($Name -eq $(if ($playing) { 'Pause' } else { 'Play' })) { return 'the button' }
+}
+function Find-UiaVisibleById($Root, $Id) { if ($script:chip -eq $Id) { return [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'This part has no sound' } } } }
+function Save-Shot($Name) { return "$Name saved" }
+function Reset-Book([bool]$Playing = $false, $PlaysAfter = $null, [bool]$Loading = $false, [string]$Chip = '') {
+    [NativeKeys]::Events.Clear(); $script:PictureFaults = @(); $script:clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $script:playing = $Playing; $script:playsAfter = $PlaysAfter; $script:loading = $Loading; $script:chip = $Chip
+}
+function Get-Keys { return ([NativeKeys]::Events -join ', ') }
+Reset-Book -Playing $true
+Assert-Equal 'a book that is being read gets no Space' 'True ' "$(Set-ReadingState 'reading') $(Get-Keys)"
+Reset-Book
+Assert-Equal 'a paused book gets one Space' 'True 32 chord' "$(Set-ReadingState 'reading') $(Get-Keys)"
+Reset-Book -PlaysAfter 0.5
+Assert-Equal 'a just opened book that starts by itself gets no Space' 'True ' "$(Set-ReadingState 'reading' 5) $(Get-Keys)"
+Reset-Book -Loading $true
+Assert-Equal 'a book that only loads gets no Space, and the wait ends' 'False ' "$(Set-ReadingState 'reading' 0 0.5) $(Get-Keys)"
+Reset-Book -Playing $true
+Suspend-Reading
+Assert-Equal 'pausing a book that is being read is one Space' '32 chord' (Get-Keys)
+Reset-Book
+Suspend-Reading
+Assert-Equal 'pausing a paused book is no key' '' (Get-Keys)
+Reset-Book -Playing $true
+Set-ReadingMark 2
+Assert-Equal 'the mark is set on a paused book: back to the first sentence, then on' ((@('32 chord') + @('37 chord') * 12 + @('39 chord') * 2) -join ', ') (Get-Keys)
+Reset-Book -Playing $true
+Test-BeingRead 'the page clip'
+Assert-Equal 'a book that is being read with sound is no fault' 0 $script:PictureFaults.Count
+Reset-Book
+Test-BeingRead 'the voices clip'
+Assert-Equal 'a paused book is a fault naming the clip' "FAIL the voices clip does not show a book being read: the play button says 'stopped', not Pause" "$($script:PictureFaults)"
+foreach ($id in 'ReadingAudioStatus', 'ReadingSoundNote') {
+    Reset-Book -Playing $true -Chip $id
+    Assert-Equal "a shot with $id on screen is still saved" 'store-02-reading.png saved' (Save-ReadingShot 'store-02-reading.png')
+    Assert-Equal "$id is one fault naming the shot" "FAIL store-02-reading.png shows the no-sound chip: 'This part has no sound'" "$($script:PictureFaults)"
+}
+$setState = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-ReadingState' }, $true).Extent.Text
+Assert-Equal 'Space is pressed in Set-ReadingState and nowhere else' '1 1' "$([regex]::Matches($source, 'Chord\(0x20\)').Count) $([regex]::Matches($setState, 'Chord\(0x20\)').Count)"
+foreach ($clip in 'page', 'voices') { Assert-Equal "the $clip clip is checked at its start and end and leaves the book paused" $true ($source -match "Save-Clip '$clip' 3 .*-Before \{.*Test-BeingRead 'the $clip clip' \} -After \{ Test-BeingRead 'the $clip clip'; Suspend-Reading \}") }
+Assert-Equal 'the check fails on picture faults too' $true ($source -match 'if \(\$script:ChoppyClips\.Count \+ \$script:PictureFaults\.Count\) \{ throw')
+
+# Slice 480 item 2e: the sound packs. The runner checks and stages them, the check moves them into audio-packs once the books are on the shelf.
+$packsFn = $runnerAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-ShelfAudioPacks' }, $true)
+Assert-Equal 'Get-ShelfAudioPacks exists in the runner' $true ($null -ne $packsFn)
+if ($packsFn) { Invoke-Expression $packsFn.Extent.Text }
+$bookId = '966400017c494fb5b045786f53852c9e'
+function New-PackFolder([string]$Root, [string]$Pack, [bool]$Manifest = $true) {
+    $dir = Join-Path (Join-Path $script:ActivityDir $Root) $Pack
+    $null = New-Item -ItemType Directory -Force $dir
+    if ($Manifest) { Set-Content (Join-Path $dir 'manifest.json') '{}' }
+}
+New-PackFolder 'good' "$bookId\en-v1"; New-PackFolder 'good' "$bookId\zh-Hans-v12"
+Assert-Equal 'the packs of a good folder are found' 'en-v1, zh-Hans-v12' (@(Get-ShelfAudioPacks (Join-Path $script:ActivityDir 'good') | ForEach-Object { $_.Name } | Sort-Object) -join ', ')
+New-PackFolder 'state\LocalState' 'x' $false
+Assert-Equal 'a folder with no pack is refused' $true ((Test-Throws { Get-ShelfAudioPacks (Join-Path $script:ActivityDir 'state') }) -match 'is not <book id>')
+$null = New-Item -ItemType Directory -Force (Join-Path $script:ActivityDir 'empty')
+Assert-Equal 'an empty folder is refused' $true ((Test-Throws { Get-ShelfAudioPacks (Join-Path $script:ActivityDir 'empty') }) -match 'no sound pack in it')
+New-PackFolder 'store' "$bookId\en"
+Assert-Equal 'a pack folder without a version is refused' $true ((Test-Throws { Get-ShelfAudioPacks (Join-Path $script:ActivityDir 'store') }) -match 'is not <book id>\\<language>-v<n>')
+New-PackFolder 'bare' "$bookId\en-v1" $false
+Assert-Equal 'a pack without a manifest is refused' $true ((Test-Throws { Get-ShelfAudioPacks (Join-Path $script:ActivityDir 'bare') }) -match 'has no manifest\.json')
+Assert-Equal 'the runner checks the folder before the package and the VM, and stages it after the install' $true ($runner.IndexOf('$null = Get-ShelfAudioPacks $WithShelfAudio') -gt 0 -and $runner.IndexOf('$null = Get-ShelfAudioPacks $WithShelfAudio') -lt $runner.IndexOf('$msix = Find-Package') -and $runner.LastIndexOf('Copy-ShelfAudioToGuest -Session') -gt $runner.IndexOf('$version = Install-InGuest'))
+$appState = Join-Path $script:ActivityDir 'app'
+function Get-LocalState($Package) { return $appState }
+Assert-Equal 'a run without staged packs fails and names the parameter' $true ((Test-Throws { Install-ShelfAudio 'pkg' }) -match '^FAIL no sound pack was staged.*-WithShelfAudio')
+New-PackFolder 'app\shelf-audio' "$bookId\en-v1"; New-PackFolder 'app\shelf-audio' "$bookId\ja-v1"
+Assert-Equal 'the staged packs are named in the result' 'sound packs en-v1, ja-v1' (Install-ShelfAudio 'pkg')
+Assert-Equal 'the packs are in audio-packs, where the app looks' $true ((Test-Path (Join-Path $appState "audio-packs\$bookId\en-v1\manifest.json")) -and (Test-Path (Join-Path $appState "audio-packs\$bookId\ja-v1\manifest.json")))
+Assert-Equal 'they are moved after the books are on the shelf and before a book opens' $true ($source.IndexOf('$notes += Install-ShelfAudio $pkg') -gt $source.IndexOf('$notes += Request-FullShelf $pkg') -and $source.IndexOf('$notes += Install-ShelfAudio $pkg') -lt $source.IndexOf('    Open-FirstBook $pkg' + "`r`n"))
 
 Remove-Item $script:ActivityDir -Recurse -Force -ErrorAction SilentlyContinue
 if ($script:failed) { Write-Host "$($script:failed) recording-lock checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }

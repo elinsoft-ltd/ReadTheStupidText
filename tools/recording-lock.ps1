@@ -22,6 +22,19 @@ function Test-ForeignBusy([double]$CpuBefore, [datetime]$StartBefore, [double]$C
     if ($StartNow -ne $StartBefore) { return $false }
     return ($CpuNow - $CpuBefore) -gt $script:ForeignBusyCpuSeconds
 }
+# Slice 480 item 2g: other sessions' watchers keep a core busy for as long as their session runs, so a recording that waited for them would never start. Only these scripts are let through.
+$script:SessionWatcherScripts = @('watch-agents.mjs', 'usage-tick.mjs')
+# Pure. True when a node command line runs one of those as its script, the first argument after node. A node option before the script, or a watcher named in any other argument, is not a match.
+function Test-SessionWatcher([string]$CommandLine) {
+    if ($CommandLine -notmatch '^\s*(?:"[^"]*"|[^\s"]+)\s+(?:"(?<script>[^"]*)"|(?<script>[^\s"]+))(?:\s|$)') { return $false }
+    return $script:SessionWatcherScripts -contains ($Matches['script'] -split '[\\/]')[-1]
+}
+# True when a busy candidate holds a recording off. $ReadCommandLine is called for a node only; a command line that can't be read (it throws or is empty) counts as busy.
+function Test-ForeignCounted([string]$Name, [scriptblock]$ReadCommandLine) {
+    if ($Name -ne 'node') { return $true }
+    try { return -not (Test-SessionWatcher (& $ReadCommandLine)) } catch { return $true }   # no-fallback: an unreadable command line counts as busy, the safe side for a recording
+}
+function Get-ProcessCommandLine([int]$Id) { return (Get-CimInstance Win32_Process -Filter "ProcessId=$Id" -Property CommandLine -OperationTimeoutSec 10 -ErrorAction Stop).CommandLine }
 # Returns the names of unregistered candidate processes busy right now; replaced by tests through $script:ForeignProcessProbe.
 function Get-BusyForeignProcess {
     if ($script:ForeignProcessProbe) { return @(& $script:ForeignProcessProbe) }
@@ -32,7 +45,7 @@ function Get-BusyForeignProcess {
     $busy = @()
     foreach ($id in $before.Keys) {
         $now = Get-Process -Id $id -ErrorAction SilentlyContinue
-        try { if ($now -and (Test-ForeignBusy $before[$id].Cpu $before[$id].Start $now.TotalProcessorTime.TotalSeconds $now.StartTime)) { $busy += $before[$id].Name } } catch { $null = $_ }   # no-fallback: a process that exited after the sleep is not busy
+        try { if ($now -and (Test-ForeignBusy $before[$id].Cpu $before[$id].Start $now.TotalProcessorTime.TotalSeconds $now.StartTime) -and (Test-ForeignCounted $before[$id].Name { Get-ProcessCommandLine $id })) { $busy += $before[$id].Name } } catch { $null = $_ }   # no-fallback: a process that exited after the sleep is not busy
     }
     return @($busy | Sort-Object -Unique)
 }
