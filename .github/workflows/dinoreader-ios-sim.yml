@@ -76,7 +76,7 @@ jobs:
     needs: preflight
     # Slice 444 and Slice 733 B3: an inner Duo run's step caps, retries included, are draft release 5 + workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 (2 tries) + Maestro 12 + cold start 6 + unfold 60 + driver warm-up 25 + shots 160 + Slice 733 C1 setup tries (checkout 7, .NET 7, Java 7, Node 22) 43 = 456, and the steps without a cap took 5 to 10 min in real runs.
     # So it gets 360, GitHub's most (release_spans too), and the other runs get 330. A run whose steps fail every try can pass its job limit: it then ends at that limit, which is the intended last stop.
-    timeout-minutes: ${{ (inputs.release_spans || inputs.duo_store_shots) && 360 || 330 }}   # Slice 627 item 23: a step cap should fire before the job's own limit; GitHub-hosted jobs allow up to 360 (Slice 672 release_spans: build 90). Slice 444: an outer Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) with one try each; Slice 733 F2 gives each flow one more try, 19200 s (320 min) if every flow failed once, which cannot fit, so the flows step has 200 min and a second try starts only when its flow's limit still fits in what is left (ios-sim-duo-retry-fits.sh). Setup before the flows takes about 60 to 90 min in real runs (its step caps add up to about 296); 360 is GitHub's most, and a run that uses every cap ends at the job limit, the intended last stop
+    timeout-minutes: ${{ (inputs.release_spans || inputs.duo_store_shots) && 360 || 330 }}   # Slice 627 item 23: a step cap should fire before the job's own limit; GitHub-hosted jobs allow up to 360 (Slice 672 release_spans: build 90). Slice 444: an outer Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) with one try each; Slice 733 F2 gives each flow one more try, 19200 s (320 min) if every flow failed once, which cannot fit, so the flows step has 210 min and a second try starts only when its flow's limit still fits in what is left (ios-sim-duo-retry-fits.sh). Setup before the flows takes about 60 to 90 min in real runs (its step caps add up to about 296), so setup + flows is 270 to 300 of the 360 min; 360 is GitHub's most, and a run that uses every cap ends at the job limit, the intended last stop
     runs-on: xcode-27
     permissions:
       contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the steps that call gh get GH_TOKEN, and a Duo run uses it in the draft release step and "Run the flow"
@@ -552,10 +552,10 @@ jobs:
       - name: Run the flow
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
-        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; an outer Duo run is 200 min (Slice 733 F2: each flow may be tried twice when the second try fits, see the job's timeout note). The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
-        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 200) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); now 200, the room for retries: 12000 s, with 300 s kept for the summary and uploads
+        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; an outer Duo run is 210 min (Slice 733 F2: each flow may be tried twice when the second try fits, see the job's timeout note). The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
+        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 210) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); now 210, the room for retries: 12600 s, with 300 s kept for the summary and uploads. Flow 1 killed at its limit (about 2470 s used) still gets its second try with 7200 s kept for the 6 flows after it
         env:
-          DUO_STEP_LIMIT_SECONDS: ${{ inputs.duo_store_shots && '12000' || '0' }}   # = the outer Duo step's 200 min above (60 x timeout-minutes; change both together); read by the retry decision (the inner display never reaches it). Reserve 300 s + 1200 s per flow still to come
+          DUO_STEP_LIMIT_SECONDS: ${{ inputs.duo_store_shots && '12600' || '0' }}   # = the outer Duo step's 210 min above (60 x timeout-minutes; change both together); read by the retry decision (the inner display never reaches it). Reserve 300 s + 1200 s per flow still to come
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
         run: |
@@ -653,7 +653,7 @@ jobs:
               if [ "$step_rc" != "0" ]; then
                 TRY_RC=1
                 # Maestro's own picture of the moment it failed: screenshots/step-<NNN>-<type>-<detail>.png (Maestro 2.12). A step that only warned (optional) leaves one too, so the highest step number is the failure.
-                failpng="$(find "$out/maestro" -path '*/screenshots/step-*.png' | sort | tail -n 1)"
+                failpng="$(find "$out/maestro" -path '*/screenshots/step-*.png' | sort | tail -n 1 || true)"   # || true: with no $out/maestro folder, find fails and bash -e would end the step before the retry
                 if [ -n "$failpng" ]; then cp "$failpng" "$RUNNER_TEMP/failed-$name-try$try.png"; duo_upload "$RUNNER_TEMP/failed-$name-try$try.png"; fi
                 duo_diagnose
               else
