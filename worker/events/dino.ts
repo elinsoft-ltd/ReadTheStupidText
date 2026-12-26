@@ -11,7 +11,7 @@ import {
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
-  RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES,
+  RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 
@@ -73,6 +73,12 @@ const introStepDetail = (value: unknown): boolean => {
 const notifyAskDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 2 && oneOf(NOTIFY_ASK_WHERE, parts[0]) && oneOf(NOTIFY_ASK_ANSWERS, parts[1]);
+};
+
+// Slice 698: a shop_language_pick count's detail is "<where>:<outcome>", like "home:saved": both halves come from closed lists.
+const shopLanguagePickDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(SHOP_LANGUAGE_WHERE, parts[0]) && oneOf(SHOP_LANGUAGE_OUTCOMES, parts[1]);
 };
 
 // Slice 486: a record_line count's detail is "<line>:<action>", like "title:skip", and a spoken_line's is "<line>:<voice>", like "ending:family": all from closed lists.
@@ -197,6 +203,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   story_language_added: { sources: [NO_BOOK], detail: emptyDetail },
   story_language_switched: { sources: [...BOOK_SOURCES, NO_BOOK], detail: emptyDetail },
   store_story_language: { sources: [NO_BOOK], detail: emptyDetail }, // Slice 698 A5: `language` is the story language the shop shows; once per language per app run
+  shop_language_pick: { sources: [NO_BOOK], detail: shopLanguagePickDetail }, // Slice 698 B2: `language` is the language chosen; detail "<where>:<outcome>"
   // Slice 250: playback events, each about a book (a shelf book or the grown-up's own); only read_stopped has a detail.
   read_started: { sources: BOOK_SOURCES, detail: originDetail },
   read_paused: { sources: BOOK_SOURCES, detail: emptyDetail, seconds: true },

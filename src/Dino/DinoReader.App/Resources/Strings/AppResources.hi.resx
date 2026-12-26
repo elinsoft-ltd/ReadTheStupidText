@@ -147,8 +147,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>इसके पन्ने, तस्वीरें और आवाज़ें इस फ़ोन से हट जाएँगी। स्टोर से इसे फिर से मुफ़्त में लिया जा सकता है।</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>हटाएँ</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>दूसरी भाषा की कहानी अपनी ही भाषा में पढ़ी जाती है, जब तक उस कहानी के लिए “मेरी भाषा में अनुवाद करें” चालू न हो।</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>3 सेकंड तक दबाकर रखें।</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>3 सेकंड तक दबाकर रखें</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>2 सेकंड तक दबाकर रखें।</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>2 सेकंड तक दबाकर रखें</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>बड़ों का कोना</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>लॉक है</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>खुला है</value></data>

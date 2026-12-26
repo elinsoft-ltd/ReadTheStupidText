@@ -6,7 +6,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'   # Gate_HoldDescription on the HoldRing; the label above it ends in a full stop
+$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the HoldRing; the label above it ends in a full stop
 $HoldMs = 3500
 $BackName = 'Back'
 

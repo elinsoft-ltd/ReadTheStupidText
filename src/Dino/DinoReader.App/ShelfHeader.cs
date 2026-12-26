@@ -181,8 +181,28 @@ internal sealed class ShelfHeader : Grid
 		Fit();
 	}
 
+	private bool _flagShop; // Slice 698 B1: the Store home's header button wears the shop's look
+
+	/// <summary>Slice 698 B1: the one flag button is the shop's (flag and chevron, 44 high) while the Store home is open and the shelf's own look on every other tab.</summary>
+	public void SetFlagShop(bool shop)
+	{
+		if (_flagShop != shop)
+		{
+			_flagShop = shop;
+			ApplyFlagShape();
+			Fit();
+		}
+	}
+
 	private void ApplyFlagShape()
 	{
+		if (_flagShop)
+		{
+			_flag.SetShop();
+			return;
+		}
+
+		_flag.Colour(DinoTokens.Get(DinoTokens.ControlFill), DinoTokens.Get(DinoTokens.Muted)); // the shelf's own fill after the shop's
 		if (_sizes.FlagButtonWidth > 0)
 		{
 			_flag.SetPill(_sizes.FlagButtonWidth, _sizes.FlagButton, _sizes.Flag);

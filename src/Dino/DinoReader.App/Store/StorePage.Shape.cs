@@ -142,7 +142,6 @@ public partial class StorePage
 		Grid.SetRowSpan(BookCoverBox, s.BlurbBesideCover ? 3 : s.ButtonsBesideCover ? 2 : 1);
 		BookTitle.FontSize = s.BookTitle;
 		BookInfo.FontSize = s.BookInfo;
-		BookLanguages.FontSize = s.BookInfo;
 		PlaceBookButtons(s);
 		PlaceBookBlurb(s);
 		BookBlurb.FontSize = s.BookBlurb;

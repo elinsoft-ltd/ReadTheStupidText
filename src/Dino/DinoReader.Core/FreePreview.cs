@@ -151,6 +151,48 @@ public static class PreviewCache
     public static bool Reachable(PreviewCacheRecord? kept, StoreItem item, bool online) => online || kept?.HoldsStoryOf(item) == true;
 }
 
+/// <summary>Slice 698 B4: how a preview's language switch ended. Only <see cref="Saved"/> remembers the pick.</summary>
+public enum PreviewSwitchResult
+{
+    /// <summary>The new language's sound is on the phone: the page changed and the pick is saved.</summary>
+    Saved,
+
+    /// <summary>The wait's Cancel, the end sheet or leaving the page stopped it: nothing is saved.</summary>
+    Cancelled,
+
+    /// <summary>Offline, a failed download or no sound in that language: nothing is saved and the preview stays as it was.</summary>
+    Failed,
+}
+
+/// <summary>Slice 698 B4: the preview switch's one rule (Decision 9: the sound first, the pick only after it loaded).</summary>
+public static class PreviewSwitchRule
+{
+    /// <summary>The result from what the fetch found: <paramref name="stopped"/> when it was cancelled or the page went; else only a ready file of the same story with its sound is a save.</summary>
+    public static PreviewSwitchResult Of(bool stopped, bool ready, bool sameStory, bool hasSound) =>
+        stopped ? PreviewSwitchResult.Cancelled : ready && sameStory && hasSound ? PreviewSwitchResult.Saved : PreviewSwitchResult.Failed;
+
+    /// <summary>Only a switch whose sound loaded is remembered.</summary>
+    public static bool SavesPick(PreviewSwitchResult result) => result == PreviewSwitchResult.Saved;
+
+    /// <summary>The page's failure word for a failed load (the sound-missing pill reads it).</summary>
+    public const string Missing = "no sound";
+
+    /// <summary>The page's failure word for a cancelled load.</summary>
+    public const string CancelledWord = "cancelled";
+
+    /// <summary>The page's failure word for a result: null for a save, else why the old language stays.</summary>
+    public static string? FailureOf(PreviewSwitchResult result) => result switch
+    {
+        PreviewSwitchResult.Saved => null,
+        PreviewSwitchResult.Cancelled => CancelledWord,
+        _ => Missing,
+    };
+
+    /// <summary>The result a failure word stands for: null is a save, <see cref="Missing"/> a failed load, any other word (cancel, end sheet, page left) a cancel.</summary>
+    public static PreviewSwitchResult ResultOfFailure(string? failure) =>
+        failure is null ? PreviewSwitchResult.Saved : failure == Missing ? PreviewSwitchResult.Failed : PreviewSwitchResult.Cancelled;
+}
+
 /// <summary>Slice 648 E5: the closed words of the store redesign's usage counts; <c>worker/events/lists.ts</c> holds the same lists and <c>StoreUsageTests</c> compares them.</summary>
 public static class StoreUsage
 {

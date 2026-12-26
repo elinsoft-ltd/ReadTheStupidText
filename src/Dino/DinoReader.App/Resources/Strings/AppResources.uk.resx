@@ -151,8 +151,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Її сторінки, малюнки та голоси буде видалено з цього телефона. Її можна буде знову безкоштовно додати з Крамниці.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Прибрати</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Історію іншою мовою все одно читають її власною мовою, якщо для цієї історії не ввімкнено «Перекласти моєю мовою».</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Тримай натиснутою 3 секунди.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Тримай натиснутою 3 секунди</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Тримай натиснутою 2 секунди.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Тримай натиснутою 2 секунди</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Куточок для дорослих</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Заблоковано</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Розблоковано</value></data>

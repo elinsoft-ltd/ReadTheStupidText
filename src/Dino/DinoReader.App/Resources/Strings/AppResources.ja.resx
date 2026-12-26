@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>ページ、写真、声がこのスマホから削除されます。ストアから無料でもう一度追加できます。</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>外す</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>別の言語の物語は、その物語で「自分の言語に翻訳」をオンにしない限り、その言語のまま読み上げられます。</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>3秒間長押ししてください。</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>3秒間長押ししてください</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>2秒間長押ししてください。</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>2秒間長押ししてください</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>おとなのコーナー</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>ロック中</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>ロック解除中</value></data>

@@ -148,8 +148,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Sayfaları, resimleri ve sesleri bu telefondan kaldırılır. Mağaza’dan ücretsiz olarak yeniden ekleyebilirsiniz.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Kaldır</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Başka dildeki bir masal, o masal için Dilime çevir açık değilse kendi dilinde okunur.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>3 saniye basılı tutun.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>3 saniye basılı tutun</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>2 saniye basılı tutun.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>2 saniye basılı tutun</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Büyükler köşesi</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Kilitli</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Kilit açık</value></data>

@@ -10,7 +10,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'
+$HoldRingName = 'Press and hold for 2 seconds'
 $HoldMs = 3500
 $CoverHoldMs = 1300
 $TraceFileName = 'window-trace.log'

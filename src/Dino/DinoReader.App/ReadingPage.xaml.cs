@@ -467,6 +467,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 		TitleLabel.FlowDirection = DinoFonts.IsRightToLeft(language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 		SideTitle.FlowDirection = TitleLabel.FlowDirection;
+		ApplyPreviewTitleFont(); // Slice 698 B4: a phone preview's header layout never changes, so the title's face follows its text here
 		FitOverlayTransport(); // the tablet title and the card's lowering follow the new title at once
 #if WINDOWS
 		DinoTitleBar.Refresh(this); // Slice 235 part B: the window title names the book
