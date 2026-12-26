@@ -2220,18 +2220,17 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private async Task BuyLapsedBookAsync(string bookId)
 	{
 		StoreClient store = _services.GetRequiredService<StoreClient>();
-		BuyOutcome outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, async _ =>
+		BookPurchases purchases = store.Sales.Purchases;
+		StoreListing listing = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, _ => store.ListAsync(CancellationToken.None));
+		StoreItem? item = listing.Items.FirstOrDefault(i => string.Equals(i.Id, bookId, StringComparison.OrdinalIgnoreCase));
+		BuyOutcome outcome = BuyOutcome.Failed;
+		if (item?.Products.FirstOrDefault(p => !SubscriptionProducts.Is(p)) is { } product)
 		{
-			StoreListing listing = await store.ListAsync(CancellationToken.None);
-			StoreItem? item = listing.Items.FirstOrDefault(i => string.Equals(i.Id, bookId, StringComparison.OrdinalIgnoreCase));
-			string? product = item?.Products.FirstOrDefault(p => !SubscriptionProducts.Is(p));
-			if (product is not null)
-			{
-				store.Sales.Purchases.RecordShown(product, listing.Items); // Slice 455: the buy prompt of a locked book opened (once per press, not per redraw)
-			}
+			purchases.RecordShown(product, listing.Items); // Slice 455: the buy prompt of a locked book opened (once per press, not per redraw)
+			outcome = await OwnedFirstCheck.RunAsync(_wait, purchases, product, [.. listing.Items], () => _mode.IsGrownUp, CancellationToken.None) // Slice 754: as the shop: what the account owns comes before the sheet, with Cancel
+				?? await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, _ => purchases.BuyAsync(product, listing.Items, CancellationToken.None, ownedChecked: true));
+		}
 
-			return product is null ? BuyOutcome.Failed : await store.Sales.Purchases.BuyAsync(product, listing.Items, CancellationToken.None);
-		});
 		if (outcome == BuyOutcome.Failed && _mode.IsGrownUp)
 		{
 			await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_BuyFailed, AppResources.Common_Ok)); // as the store page does: a purchase that did not go through says so

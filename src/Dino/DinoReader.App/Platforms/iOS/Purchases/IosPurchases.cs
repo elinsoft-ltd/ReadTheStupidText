@@ -19,6 +19,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
     private const string RedeemAddress = "https://apps.apple.com/redeem";
     private const string ManageAddress = "https://apps.apple.com/account/subscriptions";
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan OwnershipGrace = TimeSpan.FromSeconds(1); // Slice 754: as Android's; a quick entitlements read tells no prices early, so an owned book never flashes Buy
     private static readonly TimeSpan RestoreTimeout = TimeSpan.FromSeconds(60);
     private static readonly string[] PlanIds = [SubscriptionProducts.Monthly, SubscriptionProducts.Yearly];
 
@@ -60,9 +61,36 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
             PurchaseTrace.Line("purchases restricted on this device"); // no prices, so no Buy and no fallback event (BookPurchases); what the account already owns still shows
         }
 
-        (Dictionary<string, string> prices, bool pricesFailed, bool? trialAvailable, int? storeCode, bool retry, string? currency) = restricted ? (new Dictionary<string, string>(), false, null, null, false, null) : await QueryPricesAsync(bridge, productIds, cancel); // a failed or timed-out request is a failed query; whether the store was reached is BookPurchases' call (the device's internet)
-        StoreKitEntitlements? owned = await ReadEntitlementsAsync(bridge, cancel); // an unverified entry is left out (Apple's rule): the verified ones are the whole truth of this read
-        return Snapshot(prices, owned) with { PricesFailed = pricesFailed, Restricted = restricted, TrialAvailable = trialAvailable, StoreCode = pricesFailed ? storeCode : null, Retryable = retry || owned is null, Currency = currency }; // Slice 647a: a failed entitlements read is asked again too
+        var ask = productIds as PriceAsk;
+        (PriceAnswer answer, bool retry) = restricted ? (new PriceAnswer(new Dictionary<string, string>()), false) : await ReadPricesAsync(bridge, productIds, ask, cancel); // a failed or timed-out request is a failed query; whether the store was reached is BookPurchases' call (the device's internet)
+        Task<StoreKitEntitlements?> entitlements = ReadEntitlementsAsync(bridge, cancel); // once per read; an unverified entry is left out (Apple's rule): the verified ones are the whole truth of this read
+        if (ask is not null)
+        {
+            await ask.TellUnlessQuickAsync(answer, entitlements, OwnershipGrace); // Slice 754: prices already read never wait for a slow entitlements read, as on Android
+        }
+
+        StoreKitEntitlements? owned = await entitlements;
+        return Snapshot(new Dictionary<string, string>(answer.Prices), owned) with { PricesFailed = answer.Failed, Restricted = restricted, TrialAvailable = answer.TrialAvailable, StoreCode = answer.Failed ? answer.Code : null, Retryable = retry || owned is null, Currency = answer.Currency }; // Slice 647a: a failed entitlements read is asked again too
+    }
+
+    // Slice 754: the prices of one read: the asked products, and in the same read the books' own products when the group's has no price.
+    private static async Task<(PriceAnswer Answer, bool Retry)> ReadPricesAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, PriceAsk? ask, CancellationToken cancel)
+    {
+        bool retry = false;
+        async Task<PriceAnswer> QueryAsync(IReadOnlyCollection<string> ids)
+        {
+            (Dictionary<string, string> prices, bool failed, bool? trialAvailable, int? code, bool again, string? currency) = await QueryPricesAsync(bridge, ids, cancel);
+            retry |= again;
+            return new PriceAnswer(prices, failed, code, currency, trialAvailable);
+        }
+
+        PriceAnswer answer = await QueryAsync(productIds);
+        answer = ask is null ? answer : await ask.CompleteAsync(answer, own =>
+        {
+            PurchaseTrace.Line($"no price for the group's product: asking {own.Count} books' own products");
+            return QueryAsync(own);
+        });
+        return (answer, retry);
     }
 
     // The Restore purchases button: Apple syncs the account's purchases (and may ask for the password), then the list is read again.
