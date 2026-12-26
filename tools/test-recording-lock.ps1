@@ -173,6 +173,27 @@ Assert-Equal 'the same process over the CPU limit is busy' $true (Test-ForeignBu
 Assert-Equal 'the same process under the CPU limit is not busy' $false (Test-ForeignBusy 1.0 $t0 1.2 $t0)
 Assert-Equal 'a reused PID (another start time) is not busy even with a large CPU difference' $false (Test-ForeignBusy 1.0 $t0 50.0 $t0.AddSeconds(1))
 
+# Slice 480 item 2g: a busy node that runs a session watcher does not hold a recording off; every other busy candidate does. The command lines are in the form Windows shows them.
+$nodeExe = '"C:\Program Files\nodejs\node.exe"'
+$watcher = 'C:/Users/me/.claude/skills/run-wave/watch-agents.mjs'
+function Test-CountedNode([string]$CommandLine) { return Test-ForeignCounted 'node' { $CommandLine } }
+Assert-Equal 'a session watcher is not counted' $false (Test-CountedNode "$nodeExe $watcher --until-attention --wave slice-744")
+Assert-Equal 'a watcher with no arguments, quoted, under a bare node is not counted' $false (Test-CountedNode 'node "C:\Users\my name\run-wave\watch-agents.mjs"')
+Assert-Equal 'the agent board''s usage tick is not counted' $false (Test-CountedNode "$nodeExe C:\Users\me\.claude\plugins\cache\agent-board\07d5\scripts\usage-tick.mjs --run --force")
+Assert-Equal 'a test-map run is counted' $true (Test-CountedNode "$nodeExe D:/ClaudeSkills/skills/test-map/test-map.mjs run --base origin/main")
+Assert-Equal 'a node that names the watcher in another argument is counted' $true (Test-CountedNode "$nodeExe build.mjs $watcher")
+Assert-Equal 'a node with an option before the watcher is counted' $true (Test-CountedNode "$nodeExe --test $watcher")
+Assert-Equal 'the watcher''s own test file is counted' $true (Test-CountedNode "$nodeExe C:/skills/run-wave/watch-agents.mjs.test.mjs")
+Assert-Equal 'a script whose name only ends like the watcher is counted' $true (Test-CountedNode "$nodeExe my-watch-agents.mjs")
+Assert-Equal 'a node with no script is counted' $true (Test-CountedNode $nodeExe)
+Assert-Equal 'an empty command line is counted' $true (Test-ForeignCounted 'node' { $null })
+Assert-Equal 'a command line that cannot be read is counted' $true (Test-ForeignCounted 'node' { throw 'access denied' })
+$script:commandLineReads = 0
+foreach ($name in 'MSBuild', 'qemu-system-x86_64') { Assert-Equal "$name is counted whatever its command line" $true (Test-ForeignCounted $name { $script:commandLineReads++; "$nodeExe $watcher" }) }
+Assert-Equal 'only a node has its command line read' 0 $script:commandLineReads
+Assert-Equal 'the real reader returns this process''s command line' $true ("$(Get-ProcessCommandLine $PID)" -match 'powershell|pwsh')
+Assert-Equal 'the probe asks for a busy process only, after the CPU test' $true (${function:Get-BusyForeignProcess}.ToString() -match '\(Test-ForeignBusy .+\) -and \(Test-ForeignCounted \$before\[\$id\]\.Name \{ Get-ProcessCommandLine \$id \}\)')
+
 # Slice 480 item 2b: a clip only copies pixels while it records and writes its PNGs after the last frame. The clip functions of the check run here on fake frames, so no screen is read.
 foreach ($name in 'Get-ClipOrigin', 'New-ClipFrame', 'New-ClipFrames', 'Remove-ClipFrames', 'Save-FramePng', 'Send-KeyDown', 'Send-KeyUp', 'New-KeyPresses', 'Read-ClipFrames','Save-ClipFrames', 'Measure-GrabSeconds', 'Save-Clip',
     'Add-PictureFault', 'Get-FrameSamples', 'Measure-ChangedPart', 'Test-ClipMotion', 'Test-StillsMotion', 'Install-ShelfAudio', 'Get-ReadingState', 'Set-ReadingState', 'Suspend-Reading', 'Set-ReadingMark', 'Test-BeingRead', 'Save-ReadingShot') {
