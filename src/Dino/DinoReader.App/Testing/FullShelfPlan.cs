@@ -4,7 +4,7 @@ using DinoReader.Core;
 namespace DinoReader.Testing;
 
 /// <summary>
-/// What the <c>full-shelf</c> hook does with the live store's list (Slice 404, Decision 3): 12 books on the shelf, not the whole catalogue: the four Debug test books <c>skip-first-run</c> already put there (they stay as they are,
+/// What the <c>full-shelf</c> hook does with the live store's list (Slice 404, Decision 3): 12 books on the shelf, not the whole catalogue: the four Debug test books <c>skip-first-run</c> (or the hook's own offline variant) already put there (they stay as they are,
 /// no package, no fetch) and the eight <see cref="BookIds"/> (two free ones and six paid ones that need a package). The order is in <see cref="For"/>; the newest import comes first on the shelf, so
 /// <see cref="LastBookId"/> landing last is what a flow waits for to know the shelf is full.
 /// A paid book is not downloaded (the store refuses it without a real receipt): its package, the one the store upload already made (fetched by <c>.github/scripts/fetch-shelf-packages.mjs</c>, never built), is read from
@@ -50,7 +50,7 @@ internal sealed record FullShelfPlan(IReadOnlyList<StoreItem> Download)
 	public const string DoneMarker = "full-shelf.done";
 
 	/// <summary>
-	/// Plans the shelf for <paramref name="listed"/> (the live list, readable books only) given <paramref name="testBookIds"/> (the Debug test books' ids, which <c>skip-first-run</c> put on the shelf and which stay as they are):
+	/// Plans the shelf for <paramref name="listed"/> (the live list, readable books only) given <paramref name="testBookIds"/> (the Debug test books' ids, which <c>skip-first-run</c> or the offline variant put on the shelf and which stay as they are):
 	/// each of <see cref="BookIds"/> that the list holds and is not a test book, once, by id, then <see cref="LastBookId"/>, so the last book showing means the rest landed. A listed book outside <see cref="BookIds"/> is left off.
 	/// </summary>
 	public static FullShelfPlan For(IEnumerable<StoreItem> listed, IEnumerable<string> testBookIds)
