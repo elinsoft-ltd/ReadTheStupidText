@@ -219,14 +219,14 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733e-high.md findings 4/4 "
 - `[cloud]` `pr-gate` reading the job of a failed check run (`actions/jobs/<check run id>`) on a real pull request.
 
 **F. Store pictures and videos**
-**Touches, part F:** `.github/scripts/ios-sim-store-shots.sh` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines)
+**Touches, part F:** `.github/scripts/ios-sim-store-shots.sh` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.github/CLAUDE.md` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.sh` (under 20 lines), `.github/scripts/ios-sim-duo-retry-fits.test.mjs` (under 20 lines)
 **Waits for:** none
 
 2026-12-25: the wait on PR #2460 is over (merged 2026-12-24).
 
-- [ ] **F1.** `store-screenshots` already gives a shot or clip a second try. Its fail-fast stop (the rest of the device is skipped after the first 2 units fail, or 3 in a row) goes, so the rest carry on; it still stops when the simulator does not come back or no time is left.
-- [ ] **F2.** The Duo flows in `dinoreader-ios-sim` get one more try each. A retry starts only when it fits the step's limit, and the limits are raised for it. When flow 1 (the shelf) fails twice the others cannot run, as today.
-- [ ] **F3.** Write the exception beside the rule: a store picture or video is tried twice; a test is never rerun (`tools/CLAUDE.md`'s rule stays for tests; the "no per-flow retry" words for Duo in `.github/CLAUDE.md` go).
+- [x] **F1.** `store-screenshots` already gives a shot or clip a second try. Its fail-fast stop (the rest of the device is skipped after the first 2 units fail, or 3 in a row) goes, so the rest carry on; it still stops when the simulator does not come back or no time is left.
+- [x] **F2.** The Duo flows in `dinoreader-ios-sim` get one more try each. A retry starts only when it fits the step's limit, and the limits are raised for it. When flow 1 (the shelf) fails twice the others cannot run, as today.
+- [x] **F3.** Write the exception beside the rule: a store picture or video is tried twice; a test is never rerun (`tools/CLAUDE.md`'s rule stays for tests; the "no per-flow retry" words for Duo in `.github/CLAUDE.md` go).
 
 #### Follow-up G (built, PR #2559): the iOS queue lets go of a batch that got no Mac (2026-12-25)
 **Touches, part G:** `tools/dino/ios-queue/queue.mjs` (under 20 lines), `tools/dino/ios-queue/queue.test.mjs` (over 20 lines)

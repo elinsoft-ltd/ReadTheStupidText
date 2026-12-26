@@ -76,7 +76,7 @@ jobs:
     needs: preflight
     # Slice 444 and Slice 733 B3: an inner Duo run's step caps, retries included, are draft release 5 + workload 8 + restore 17 + build 45 + npm 8 + book fetch 41 + mouse program 4 + boot 22 (2 tries) + Maestro 12 + cold start 6 + unfold 60 + driver warm-up 25 + shots 160 + Slice 733 C1 setup tries (checkout 7, .NET 7, Java 7, Node 22) 43 = 456, and the steps without a cap took 5 to 10 min in real runs.
     # So it gets 360, GitHub's most (release_spans too), and the other runs get 330. A run whose steps fail every try can pass its job limit: it then ends at that limit, which is the intended last stop.
-    timeout-minutes: ${{ (inputs.release_spans || (inputs.duo_store_shots && inputs.duo_display == 'inner')) && 360 || 330 }}   # Slice 627 item 23: a step cap should fire before the job's own limit; GitHub-hosted jobs allow up to 360 (Slice 672 release_spans: build 90). Slice 444: an outer Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    timeout-minutes: ${{ (inputs.release_spans || inputs.duo_store_shots) && 360 || 330 }}   # Slice 627 item 23: a step cap should fire before the job's own limit; GitHub-hosted jobs allow up to 360 (Slice 672 release_spans: build 90). Slice 444: an outer Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) with one try each; Slice 733 F2 gives each flow one more try, 19200 s (320 min) if every flow failed once, which cannot fit, so the flows step has 200 min and a second try starts only when its flow's limit still fits in what is left (ios-sim-duo-retry-fits.sh). Setup before the flows takes about 60 to 90 min in real runs (its step caps add up to about 296); 360 is GitHub's most, and a run that uses every cap ends at the job limit, the intended last stop
     runs-on: xcode-27
     permissions:
       contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the steps that call gh get GH_TOKEN, and a Duo run uses it in the draft release step and "Run the flow"
@@ -552,14 +552,15 @@ jobs:
       - name: Run the flow
         id: flow
         # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
-        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note) plus about 1 min of diagnostics per failed flow. The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
-        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 170) || 200 }}
+        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; an outer Duo run is 200 min (Slice 733 F2: each flow may be tried twice when the second try fits, see the job's timeout note). The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
+        timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 200) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); now 200, the room for retries: 12000 s, with 300 s kept for the summary and uploads
         env:
+          DUO_STEP_LIMIT_SECONDS: ${{ inputs.duo_store_shots && '12000' || '0' }}   # = the outer Duo step's 200 min above; read by the retry decision (the inner display never reaches it)
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
         run: |
           set -uo pipefail
-          # Slice 444: the iPhone Duo store set. One Maestro run per flow (only a failed flow 1 stops the set, the others need just its shelf; 40 minutes at most for flow 1, 20 for each other flow; the step fails at the end), the shot files named
+          # Slice 444: the iPhone Duo store set. One Maestro run per flow (only a flow 1 that failed both tries stops the set, the others need just its shelf; 40 minutes at most per try for flow 1, 20 for each other flow; every flow gets a second try when it fits the step's limit; the step fails at the end), the shot files named
           # store-dino-iphone-duo-<display>-<n>-<screen>.png and checked for the Duo display's exact portrait size (a wrong size is a failure: never cropped, stretched or rotated),
           # the footage flow's recording (+ its commands.json, the cut marks) named store-dino-iphone-duo-<display>-video-1-reading.mp4. Everything goes to the draft release as it is taken. The inner display is taken another way, by ios-sim-duo-inner-shots.sh: 12 shots (six screens, two orientations) and no footage.
           if [ "$DUO" = "yes" ]; then
@@ -574,6 +575,7 @@ jobs:
             DUO_BIN="$RUNNER_TEMP/duo-bin"
             if ! { mkdir -p "$DUO_BIN" && cp .github/scripts/ios-sim-duo-xcrun.sh "$DUO_BIN/xcrun" && chmod +x "$DUO_BIN/xcrun"; }; then echo "::error::could not install the Duo xcrun in $DUO_BIN"; exit 1; fi
             TAG="$DUO_TAG"   # the draft release of the "Create the draft release" step
+            TRY_RC=0
             xcrun simctl list devices booted
             touch "$RUNNER_TEMP/flow-start"
             rc=0
@@ -591,7 +593,7 @@ jobs:
             }
             # Uploads one file; a failed upload fails the run.
             duo_upload() {
-              node .github/scripts/retry.mjs --label "shot upload" --cause none --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
+              node .github/scripts/retry.mjs --label "shot upload" --cause none --limit 120 -- gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; TRY_RC=1; }
             }
             # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
             # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
@@ -621,33 +623,36 @@ jobs:
               echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
               exit "$rc"
             fi
+            # Slice 733 F2: each flow gets one more try. Try 2 starts only when the flow's own limit still fits in what is left of this step's limit (ios-sim-duo-retry-fits.sh); else the flow
+            # is reported as failed with the reason. A try's folder (out-<flow>-try<n>) and failure picture (failed-<flow>-try<n>.png) are its own, so try 1's diagnosis is never taken for try 2's.
+            # A missing shot, a missing footage file or a wrong picture size fails that try. Uploads use --clobber, so a good try 2 replaces anything try 1 uploaded under the same name.
+            DUO_STEP_START="$SECONDS"
             for f in .maestro/dino/store-shot-ios-duo-[1-6]-*.yaml .maestro/dino/store-shot-ios-duo-video-1-reading.yaml; do
               name="$(basename "$f" .yaml)"
               run="$RUNNER_TEMP/$name.yaml"
-              out="$RUNNER_TEMP/out-$name"
-              mkdir -p "$out"
               sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$f" > "$run"
               grep -q "^appId: $BUNDLE_ID\$" "$run" || { echo "::error::the appId line of $f was not swapped for $BUNDLE_ID"; exit 1; }
-              echo "load average before $name: $(sysctl -n vm.loadavg 2>&1 || true)"
-              echo "::group::$name"
-              step_rc=0
               # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
               limit=1200
               case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; esac
+              try=1
+              while :; do
+              out="$RUNNER_TEMP/out-$name-try$try"
+              mkdir -p "$out"
+              TRY_RC=0
+              echo "load average before $name (try $try): $(sysctl -n vm.loadavg 2>&1 || true)"
+              echo "::group::$name (try $try)"
+              step_rc=0
               (cd "$out" && PATH="$DUO_BIN:$PATH" duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
               echo "::endgroup::"
-              echo "$name: exit code $step_rc"
+              echo "$name (try $try): exit code $step_rc"
               if [ "$step_rc" != "0" ]; then
-                rc=1
+                TRY_RC=1
                 # Maestro's own picture of the moment it failed: screenshots/step-<NNN>-<type>-<detail>.png (Maestro 2.12). A step that only warned (optional) leaves one too, so the highest step number is the failure.
                 failpng="$(find "$out/maestro" -path '*/screenshots/step-*.png' | sort | tail -n 1)"
-                if [ -n "$failpng" ]; then cp "$failpng" "$RUNNER_TEMP/failed-$name.png"; duo_upload "$RUNNER_TEMP/failed-$name.png"; fi
+                if [ -n "$failpng" ]; then cp "$failpng" "$RUNNER_TEMP/failed-$name-try$try.png"; duo_upload "$RUNNER_TEMP/failed-$name-try$try.png"; fi
                 duo_diagnose
-                # Every flow restarts the app and sets its own language, and only the last one records, so a failed flow leaves nothing behind for the next.
-                case "$name" in store-shot-ios-duo-1-*) echo "::error::$name failed; the flows after it need its shelf and are not run"; break ;; esac
-                echo "::error::$name failed; the next flows still run"
-                continue
-              fi
+              else
               found=0
               while IFS= read -r png; do
                 [ -n "$png" ] || continue
@@ -659,7 +664,7 @@ jobs:
                 found=1
                 if [ "$w" != "$WANT_W" ] || [ "$h" != "$WANT_H" ]; then
                   echo "::error::$(basename "$target") is ${w} x ${h}, not the Duo $DUO_DISPLAY size $WANT_W x $WANT_H: not uploaded (the simulator shows another display, or the shot came out rotated)"
-                  rc=1
+                  TRY_RC=1
                   continue
                 fi
                 duo_upload "$target"
@@ -681,13 +686,29 @@ jobs:
                   duo_upload "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
                 else
                   echo "::error::no commands*.json (the cut marks) under $out for $name: the footage cannot be cut"
-                  rc=1
+                  TRY_RC=1
                 fi
               fi
               # A flow that exits 0 but leaves no file is a failure (as collect_unit in ios-sim-store-shots.sh).
               if [ "$found" != "1" ]; then
                 echo "::error::$name exited 0 but left no store-dino-ios-duo-*.png or .mp4 under $out"
+                TRY_RC=1
+              fi
+              fi
+              [ "$TRY_RC" = "0" ] && break
+              [ "$try" -lt 2 ] || break
+              if ! why="$(bash .github/scripts/ios-sim-duo-retry-fits.sh "$limit" "$((SECONDS - DUO_STEP_START))" "$DUO_STEP_LIMIT_SECONDS" 300)"; then
+                echo "::warning::$name: $why"
+                break
+              fi
+              echo "::warning::$name failed on try $try; trying it once more"
+              try=2
+              done
+              if [ "$TRY_RC" != "0" ]; then
                 rc=1
+                # Every flow restarts the app and sets its own language, and only the last one records, so a failed flow leaves nothing behind for the next.
+                case "$name" in store-shot-ios-duo-1-*) echo "::error::$name failed (after $try tries); the flows after it need its shelf and are not run"; break ;; esac
+                echo "::error::$name failed (after $try tries); the next flows still run"
               fi
             done
             echo "flow exit code $rc (Duo $DUO_DISPLAY, draft release $TAG)"
