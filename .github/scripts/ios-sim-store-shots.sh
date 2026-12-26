@@ -352,6 +352,7 @@ hook_log_file() {
 # 0 when the newest [Landscape] line THIS attempt wrote says landscape: reading "landscape=True" (LandscapeLayout.IsLandscape), or a shelf on
 # the rail that is neither tablet-portrait form (GalleryPage logs tabletUpright and tabletCorner = IsTabletPortrait for a child or grown-up
 # shelf; CornerLayout gives an upright tablet the rail too, so the rail alone, or tabletUpright=False alone, proves nothing: review pass 2).
+# Slice 504 (run 51912201837): since Slice 648 F2 the grown-ups' corner of a tablet has the bottom bar (layout=grid), so a grown-up grid with neither upright flag is landscape too; an upright iPad logs tabletCorner=True there.
 app_laid_out_landscape() {
   local udid="$1" bundle_id="$2" container last
   container="$(xcrun simctl get_app_container "$udid" "$bundle_id" data 2>/dev/null)" || return 1
@@ -359,6 +360,7 @@ app_laid_out_landscape() {
   case "$last" in
     *landscape=True*) return 0 ;;
     *layout=rail*tabletUpright=False*tabletCorner=False*) return 0 ;;
+    *layout=grid*grownUp=True*tabletUpright=False*tabletCorner=False*) return 0 ;;
     *) return 1 ;;
   esac
 }
