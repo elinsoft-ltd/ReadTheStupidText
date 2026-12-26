@@ -29,6 +29,7 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 300000
+# launchApp-restart: a fresh app on the shelf opens the book on page 6, so the open book starts from a known page.
 - launchApp:
     arguments:
       cmd: open-book
