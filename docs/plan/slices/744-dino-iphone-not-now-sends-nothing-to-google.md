@@ -1,7 +1,7 @@
 ### Slice 744 — Dino: "Not now" on an iPhone sends nothing to Google
 **Product:** Dino
 
-*Planned 2026-12-25 (found while grounding Slice 737 item 7; no outside waits).*
+*In progress (planned 2026-12-25, found while grounding Slice 737 item 7): items 1 and 2 built 2026-12-26, not merged and not yet verified on an iPhone; item 3 is open until elinsoft-site PR 20 is published.*
 
 **Untried:** none
 
@@ -18,9 +18,11 @@
 
 ## Work items
 
-- [ ] 1. A "no" from a phone that never joined (no saved yes, no saved topic, no clean-up pending) calls nothing in the push library. Tested in `DinoReader.Tests` for "Not now" and for a later start.
-- [ ] 2. On iOS, a no after a yes also deletes the Firebase installation, as the policy says and as Android does.
+- [x] 1. A "no" from a phone that never joined (no saved yes, no saved topic, no clean-up pending) calls nothing in the push library. Tested in `DinoReader.Tests` for "Not now" and for a later start.
+  A no given to an older version is the one case that still calls it, once, to delete that registration (*Design*).
+- [x] 2. On iOS, a no after a yes also deletes the Firebase installation, as the policy says and as Android does.
 - [ ] 3. Then Slice 737 item 7: the policy correction, in the app repo's pages and on elinsoft.co.uk, effective date changed if it goes live on a later day.
+  Done in this PR: `site/dino/privacy.html`, `PRIVACY.md` (effective 26 December 2026) and `docs/store-listings/dino/app-review-notes.md`. Open: elinsoft.co.uk, in elinsoft-ltd/elinsoft-site PR 20, a draft until the app PR merges.
 
 ## Design (2026-12-26, read from the firebase-ios-sdk 12.19.0 source)
 
@@ -43,6 +45,45 @@ The correction of the "contacts no other server" sentence on elinsoft.co.uk was 
 
 #### From review
 
+- review read: `reviews/s744-high-2.md` findings 5/5 "The pages and notes say Google is contacted only after a yes; the leftover delete contacts it with no yes."
+- review read: `reviews/s744-medium.md` findings 2/2 "The subscription proof also leaves the device with no paid book fetched."
+- review read: `D:/elinsoft-site-worktrees/reviews/s744-high.md` findings 8/8 "a comma where a full stop belongs"
+- Fixed, `reviews/s744-high-2.md` #1 to #3 (important, privacy claims): the one-time removal of an older registration is named as the exception to "only after a yes"; the children's privacy section allows for the purchase proof and the Sonos link; the app store is said to be asked for prices and the subscription at start.
+- Fixed, `reviews/s744-medium.md` #1 (important, check pass on the fixes): the subscription end-date check and Android's test-purchase check are named where the pages list what leaves the device.
+- Fixed, `D:/elinsoft-site-worktrees/reviews/s744-high.md` #1 and #2 (small, punctuation; the site's review found no important finding).
+- Skipped #3 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "This app downloads no such packs, so nothing starts that component" - small, listed and not fixed in this PR.
+- Skipped #4 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "nothing else links out" - small, listed and not fixed in this PR.
+- Skipped #5 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "the network permission is also used for purchase and subscription checks" - small, listed and not fixed in this PR.
+- Skipped #6 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "the app language also goes to Google in the topic name" - small, listed and not fixed in this PR.
+- Skipped #7 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "an Android phone also sends a bought book's proof after the purchase" - small, listed and not fixed in this PR.
+- Skipped #8 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "leaves out the settings file fetched at every start" - small, listed and not fixed in this PR.
 - Skipped #4 (`reviews/s744-high-2.md`): "A clean-up still pending from an older "not now" runs DeleteData first, which can register the phone before deleting it." - small, listed and not fixed in this PR; it needs an older clean-up that failed at every start so far and ends with no registration.
 - Skipped #5 (`reviews/s744-high-2.md`): "If leaving the topic fails but the delete works, the topic stays saved and the next start tries to leave it again." - small, listed and not fixed in this PR; it ends deleted, happens only after a yes, and the retry order predates this slice.
 - Skipped #2 (`reviews/s744-medium.md`): ""the single request" is not exact for an iPhone whose older "not now" left a clean-up pending." - small, listed and not fixed in this PR; the extra calls still only remove the registration.
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.Core/NewBooksPush.cs:272 A clean-up still pending from an older "not now" runs DeleteData first, which can register the phone before deleting it (reviews/s744-high-2.md #4)
+- src/Dino/DinoReader.Core/NewBooksPush.cs:359 If leaving the topic fails but the delete works, the topic stays saved and the next start tries to leave it again (reviews/s744-high-2.md #5)
+- site/dino/privacy.html:139 "the single request" is not exact for an iPhone whose older "not now" left a clean-up pending (reviews/s744-medium.md #2)
+- elinsoft-site src/pages/dino/privacy.astro:215 "downloads no such packs, so nothing starts that component" is false on Android: the background music download starts the foreground download service (D:/elinsoft-site-worktrees/reviews/s744-high.md #3)
+- elinsoft-site src/pages/dino/privacy.astro:65 "nothing else links out" is false: the terms page, this privacy page, Manage subscription, the store's update or review page and the Sonos return address also open (D:/elinsoft-site-worktrees/reviews/s744-high.md #4)
+- elinsoft-site src/pages/dino/privacy.astro:212 The network permission is said to be used only for downloads, counts, reports and the offline check, but purchases, Sonos, the notification and the settings fetch use it too (D:/elinsoft-site-worktrees/reviews/s744-high.md #5)
+- elinsoft-site src/pages/dino/privacy.astro:61 Only the anonymous counts are said to carry settings off the device, but after a yes the app language goes to Google in the topic name (D:/elinsoft-site-worktrees/reviews/s744-high.md #6)
+- elinsoft-site src/pages/dino/privacy.astro:75 "Buying books" leaves out that Android also sends a bought book's proof after the purchase to ask whether it was a test one (D:/elinsoft-site-worktrees/reviews/s744-high.md #7)
+- elinsoft-site src/pages/dino/privacy.astro:44 The summary's exceptions leave out the settings file fetched at every start, `/api/app-config` (D:/elinsoft-site-worktrees/reviews/s744-high.md #8)
+
+#### Found, not in this slice (listed only)
+
+- From the code, not reproduced on a device: the end of first setup opens the Store for the tour without the grown-up gate (`src/Dino/DinoReader.App/OnboardingSteps.Route.cs:146`), and the tour layer is removed while a sheet or wait is up (`Tour/TourSession.cs:180`) or its target is off screen or not measured (`Tour/TourSession.cs:210`), so a purchase could be asked for without the gate (Apple's sheet still appears). A Kids Category question for the owner.
+
+#### For CLAUDE.md
+
+For `src/Dino/DinoReader.App/CLAUDE.md`:
+
+- New-book push: nothing is handed to Firebase that registers a phone without a saved yes. Setting the APNs token registers it even with auto-init off (`NewBooksPushRules.TakesPushToken`, `Platforms/iOS/NewBooksPushPlatform.ios.cs`), and a "no" with no yes or saved topic before it calls nothing (`DinoReader.Core/NewBooksPush.cs`). A clean-up turns auto-init off before the delete; on iOS `Messaging.DeleteData` keeps the installation (and makes one when there is none), so `Installations.Delete` follows it. (Slice 744: docs/plan/slices/744-dino-iphone-not-now-sends-nothing-to-google.md)
+
+#### Not yet verified
+
+- [session] That "Not now" on a real iPhone, or a simulator build with Firebase, makes no request to firebaseinstallations.googleapis.com (simulator probe running; result not yet filled in).
+- [session] On an iPhone or a simulator build with Firebase, a no after a yes and the one-time delete of an older version's registration: no run is recorded; the test of the iOS file only reads its source.
