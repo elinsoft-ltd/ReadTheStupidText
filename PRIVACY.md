@@ -145,8 +145,10 @@ A count is a name plus a few values from fixed lists:
 
 - `shelf_arrived`, `download_plan`, `first_download` and `quality_upgrade` (Dino): how books come while the app is
   used: whether none, some or all of the added books could be opened shortly after the shelf first showed them, whether the
-  internet was judged normal or slow on a phone or a tablet, whether a book download worked, failed or worked on a
-  later try, and whether a book's better pictures arrived (all from fixed lists; no speed, no book and no text).
+  internet was judged normal or slow on a phone or a tablet, or that a grown-up had chosen to download only high
+  quality, whether a book download worked, failed or worked on a later try (and in which picture quality), and whether
+  a book's better pictures arrived (from which picture quality to which; all from fixed lists; no speed, no book and no
+  text).
 
 Every count also carries the app version, the platform and the UTC date (no time of day).
 Counts never contain the text you read, file names, scanned images, names, or any install,

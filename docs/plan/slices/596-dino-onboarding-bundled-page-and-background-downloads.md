@@ -7,15 +7,13 @@
 
 *2026-12-21: the onboarding half moved to [Slice 701](701-dino-onboarding-redesign.md) (owner: the sample page is built there; this slice keeps only its background downloads). Items 1 and 3 moved there (parts B). Item 2 is gone: Slice 701 removes the "Choose your first books" step, so there is no picker to wait after. Owner decisions 2 to 4 above are superseded by the 2026-12-21 design (5 steps, Continue always live, Skip beside Record). Items 4 to 11 stay; they now apply to books added from the Store and the tour, and item 11 keeps only the flows and rules of items 4 to 10. This slice starts after Slice 701 part A (same files: `FirstBooksPage*.cs`, `OnboardingSteps*.cs`).*
 
-*In progress (wave 2026-12-26), draft PR.*
+*Built 2026-12-26 (PR #2602): items 4-11; not yet verified on a device; one open item, the privacy page on elinsoft.co.uk (Left open, below).*
 
-*Settled after the review (2026-12-26, coordinator), the open point above on item 9: `shelf_arrived` is taken once, 20 seconds after the shelf first shows with at least one book added after setup (during the tour or after it), and reports what is ready at that moment; it is taken whether or not the shelf is still in front; a failed download counts as not ready; the 20% threshold stays.*
+*Settled after the review (2026-12-26, coordinator), the open point on item 9 (setup ends in the Store, so at the first shelf arrival the first book's download has likely only just started): `shelf_arrived` is taken once, 20 seconds after the shelf first shows with at least one book added after setup (during the tour or after it), and reports what is ready at that moment; it is taken whether or not the shelf is still in front; a failed download counts as not ready; the 20% threshold stays.*
 
 *Plan cleanup check 2026-12-23 (origin/main f79253957): keep open, not started; items 4-11 are the open own work, no outside wait. `git grep -w` for `DownloadPlan`, `CoverProgress`, `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade`, `Shelf_Updating` and `SlowInternet` in `src`/`worker` finds nothing; `ShowGetting` (`FirstBooksPage.cs:478,509`) and the `Gallery_UpdatingBooks` wait (`GalleryPage.xaml.cs:904`) are still there; no open 596 or 701 code PR. Slice 701 part A (A1-A7) is unticked, so the start condition is not met. Live `api/stories`: 4 of 23 books list a low-quality package (the same four as on 2026-12-10).*
 
 *Left over from before the 2026-12-21 split, for the builder (moved to Slice 701, not built here): the Listen and Record rows of Strings and Analytics, the Listen/recording checks and the Skip/Continue and bundled-sample tests in Verification. Slice 701 A1 deletes `FirstBooksPage*.cs`, so those paths in **Touches**, the "picker's own offline and failed states" in *Replaces*/*Strings* and the Slice 488 and 463/532 lines under *Lift to plan.md* are out of date (no such lines are left in plan.md).*
-
-*To settle when building item 9 (read from Slice 701's text, not measured): setup now ends in the Store and the first book is added in tour step T1, so at the first shelf arrival after onboarding its download has likely only just started and `shelf_arrived` would read `none:*` nearly always. The kill criterion's 20% threshold was written for the picker flow; redefine the moment the event fires (or the threshold) before shipping it.*
 
 **Starts after:** Slice 701 part A
 
@@ -201,11 +199,51 @@ Stops firing, on purpose: `wait_shown`/`wait_cancelled` `getting_file:*` and `ge
 
 ## Lift to plan.md in the index pass
 
-- Watch (kill criterion from the scope doc): one week after the release that carries this slice reaches the stores, read `shelf_arrived` on `dino_usage`; if `none:*` is above 20% of first launches, write a slice for a "Your first book is almost ready" state on the shelf.
+- Watch (kill criterion from the scope doc): one week after the release that carries this slice reaches the stores, read `shelf_arrived` on `dino_usage` (taken once per install, 20 seconds after the shelf first shows with a book added after setup); if `none:*` is above 20% of first launches, write a slice for a "Your first book is almost ready" state on the shelf.
 - The two Watch lines about low-quality packages (Slice 463 item 7, Slice 532) are out of date: the live list shows them since 2026-12-10.
 - Slice 488's row: it builds on this slice's Listen page.
 
+#### Changed while building
+
+- The tour's free-book tap (T1) no longer waits behind a loading state: the book goes into the background queue and the shelf opens at once. The string `Tour_Loading` is now unused and is still in the resources, although item 10 says to remove the dead keys.
+- `shelf_arrived` was redefined after the review (the *Settled after the review* line above).
+- The dark part of a cover is a flat near-black layer, not the mock's `brightness(.35) saturate(.7)` filter: no head can filter a picture live (`ArrivingCover.cs`, `ClockDrawable`).
+
+Behaviours left in:
+
+- A tablet on mobile data follows the phone plan, also after "Only download high quality" was chosen (`DownloadConditions.HighOnlyNow`, `DownloadPlan.cs`; decision 12).
+- Offline at launch, a saved book with no failed try behind it shows as queued until the store list loads (`BackgroundJobRules.UnresumedState`, `BackgroundQueue.cs`).
+- After the free-book tap the tour waits, with no ring, until a book is ready (`GalleryPage.Tour.cs`, `FirstBookMenuFace`).
+- A staged copy is not swapped in while another tab is in front (small finding high #9).
+- The failure banner shows only on the parents' Books tab.
+- A Store Get that joins a backup restore of the same book gets no purchase-lag retries, yet its 403 is treated as final (`FirstBookPrefetch.cs`, `RunPackageAsync`; `BackupPage.xaml.cs` downloads without `waitingForStore`).
+
+#### Left open
+
+- [ ] `site/dino/privacy.html` changed, and `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site` has to change in the same slice (`worker/CLAUDE.md`, Slice 737; `privacy-in-step.yml` goes red while the live page differs). Read 2026-12-26: the file on that repo's main does not hold the new sentence, and `gh pr list --state all --search 596` there returns no PR.
+
 #### From review
+
+review read: reviews/s596-onb-bg-dl-high.md findings 13/13 "After a relaunch without the store, saved failed books look like they are downloading."
+review read: reviews/s596-onb-bg-dl-check.md findings 5/5 "The banner can report a failed book that is already on the shelf."
+
+Applied, from the first review (`reviews/s596-onb-bg-dl-high.md`):
+
+- #1: dark covers and "Updating" bars are redrawn when the shelf comes back.
+- #2: `shelf_arrived` is no longer held until the tour ends, so it can report `none`.
+- #3: a book that failed four times no longer vanishes at the next launch.
+- #4: saved failed books show as failed, not downloading, when the store list cannot be read.
+- #5: playlist Play waits for a running swap and opens the current copy.
+- #6: a swapped book keeps its place in playlists and in the shelf order.
+- #7: after the tour's book tap the book is queued at once, so the shelf does not stand empty.
+- #8 (second round): a permanent refusal no longer leaves a retry cover that Try again cannot clear; the check pass then narrowed this (its #1).
+- #13: the event catalogue's `shelf_arrived` row names the child's shelf too.
+- "B", raised by the fixer: fixed (the findings file's Outcome block does not describe it).
+
+Applied, from the check pass (`reviews/s596-onb-bg-dl-check.md`):
+
+- #1: a queued book is removed for good only on a 403 that came after the purchase-lag retries of a user-started Get; a 402 and a resumed or retried 403 stay as failed with Try again.
+- #2: a saved job whose package landed is dropped, so the banner no longer counts that book as failed.
 
 Small findings, listed and not fixed in PR #2602:
 
@@ -216,3 +254,43 @@ Small findings, listed and not fixed in PR #2602:
 - Skipped #3 (`reviews/s596-onb-bg-dl-check.md`): "The fix added a second `using DinoReader.Core;` (compiler warning CS0105)." - small.
 - Skipped #4 (`reviews/s596-onb-bg-dl-check.md`): "A swapped book can still drop out of a playlist in two narrow cases." - small.
 - Skipped #5 (`reviews/s596-onb-bg-dl-check.md`): "A swap marker with no FreshId deletes every copy whose id is not OldId, without checking that the OldId copy exists." - small.
+
+#### Small review findings (not fixed)
+
+- `src/Dino/DinoReader.App/GalleryPage.xaml.cs:2377` A copy staged while another tab is open is not swapped in on return to Books. (`reviews/s596-onb-bg-dl-high.md` #9)
+- `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs:196` `download_plan` can be sent twice in one run. (`reviews/s596-onb-bg-dl-high.md` #10)
+- `src/Dino/DinoReader.App/FirstBookPrefetch.cs:367` `store_download` is counted twice when a Store Get joins an already running resumed job. (`reviews/s596-onb-bg-dl-high.md` #11)
+- `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs:265` The slow-internet pop-up can be used up unread, and Back or Esc is not counted. (`reviews/s596-onb-bg-dl-high.md` #12)
+- `src/Dino/DinoReader.App/DownloadQuality.cs:3` The fix added a second `using DinoReader.Core;` (compiler warning CS0105). (`reviews/s596-onb-bg-dl-check.md` #3)
+- `src/Dino/DinoReader.App/StarterStories.cs:416` A swapped book can still drop out of a playlist in two narrow cases. (`reviews/s596-onb-bg-dl-check.md` #4)
+- `src/Dino/DinoReader.App/StarterStories.cs:335` A swap marker with no FreshId deletes every copy whose id is not OldId, without checking that the OldId copy exists. (`reviews/s596-onb-bg-dl-check.md` #5)
+
+#### For CLAUDE.md
+
+For `src/Dino/DinoReader.App/CLAUDE.md`. Its background-queue and book-update lines were already rewritten in PR #2602; only these two are still to add.
+
+- A queued download leaves the queue for good only on a 403 after the purchase-lag retries of a user-started Get (`BackgroundJobRules.NotDone`, `src/Dino/DinoReader.Core/BackgroundQueue.cs`): a 402, a resumed or retried 403 and every other failure stay as failed, with Try again. (Slice 596: docs/plan/slices/596-dino-onboarding-bundled-page-and-background-downloads.md)
+- A swap gives a book a new story id: anything that stores story ids is moved to the new id inside the swap, before the old copy is deleted (`StarterStories.TakePlaceAsync`: shelf order and playlists). (Slice 596: docs/plan/slices/596-dino-onboarding-bundled-page-and-background-downloads.md)
+
+#### For README.md
+
+- Dino: a book you add downloads in the background while you use the app; its cover on the shelf lights up like a clock until it is ready, and a newer or sharper copy arrives behind a thin bar while the book keeps working.
+
+#### Not yet verified
+
+No device check of this slice's *Verification* section is recorded yet. The app-size check there belongs to Slice 701, which ships the sample.
+
+- [phone] Android: a book tapped on the tour stands on the shelf as a dark cover, a tap shakes it and opens nothing, and it turns into a normal book (`background-first-book.yaml`).
+- [phone] Android: a failed first download shows the retry badge and the banner, and Try again brings the book (`background-first-book-fails.yaml`).
+- [phone] Android, throttled link: the first book switches to low quality after 3 seconds and is replaced by standard at the end, with only the thin bar showing.
+- [phone] Android: the shelf at 0, 25, 50, 75 and 100%, the failed cover with its banner and the updating bar, each compared with SD1-SD4, one of them in Farsi (the clock does not mirror).
+- [phone] Android: a staged update never blocks opening a book, and is swapped in after the book is closed (`book-text-and-sound-in-step.yaml`).
+- [phone] Android tablet emulator on Wi-Fi: a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once on the shelf, compared with SD5, and each button does what decision 10 says (`slow-internet-popup-tablet.yaml`).
+- [cloud] iPhone simulator: the dark cover, the failed cover, the updating bar and the swap (`ios-background-first-book.yaml`).
+- [cloud] iPad simulator: the normal and slow plans, the pop-up and each of its buttons.
+- [session] Windows VM: a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once, each button works, and the dark cover draws as a clock.
+- [session] The Worker that accepts `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade` and the new screen and controls is live before any app release with this slice, or those counts are dropped (a merge that skips CI also skips Workers Builds).
+
+#### Android device run
+
+Not recorded here yet; the coordinator adds the result.
