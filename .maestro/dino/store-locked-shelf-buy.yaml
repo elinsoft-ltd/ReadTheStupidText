@@ -1,0 +1,154 @@
+# Slice 754 part D: Buy on a locked book on the shelf, for both kinds of locked book: the plan that opened it ran out, and an older copy of a book that is now sold. Buy sells it and it opens at once;
+# on a phone that cannot take payments the press says so, with Try again, and sells nothing.
+# A downloaded book has its own new id, and the store knows it by another one: that is what this flow covers and the unit tests of ShelfBuy pin.
+# Against the old code every press said "The purchase didn't go through. Please try again.", so the flow stops at the first wait for "Google Play can't take payments on this phone".
+# The Debug pretend store does it: fake-purchases failprices=200 failcode=3 buy=unreachable buycode=3 (Play refuses), and kept=gingerbread-man makes the older copy. The gate is not tapped: the enter-grown-up hook stands in for it.
+# Twin: ios-store-locked-shelf-buy.yaml.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=200
+# expect-log: HOOK fake-subscription ok expired
+# expect-log: HOOK fake-subscription ok none
+# expect-log: [ShelfBuy] outcome=PaymentsBlocked
+# expect-log: [ShelfBuy] outcome=Bought
+appId: uk.sirous.dinoreader.dbg
+name: A locked book on the shelf can be bought there, and opens
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the Debug test store and the pretend store only, and needs a shelf without the sold book.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 90000
+- launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", paid: "gingerbread-man", price: "$0.99"}}
+- launchApp: {stopApp: false, arguments: {cmd: skip-first-run, lang: en}}
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# The sold book goes on the shelf while the plan runs, then the plan lapses: that is the first locked book.
+- launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active}}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: store}}
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+- scrollUntilVisible:
+    element:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 60000
+- tapOn:
+    id: StoreRowGet
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: StoreRowGet
+      childOf:
+        id: StoreBookPage
+    timeout: 120000
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
+- launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, days: "-1", events: real}}
+# Play cannot take payments: the press says so and sells nothing.
+- launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", paid: "gingerbread-man", price: "$0.99", failprices: "200", failcode: "3", buy: "unreachable", buycode: "3"}}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 500
+- scrollUntilVisible:
+    element:
+      id: LapsedBuy
+    timeout: 30000
+- tapOn:
+    id: LapsedBuy
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Google Play can.t take payments on this phone.*"
+    timeout: 30000
+- assertVisible: "(?i)Try again"
+- tapOn: "(?i)Cancel"
+# Play is put right: Buy sells the book, and it opens with a tap.
+- launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", paid: "gingerbread-man", price: "$0.99"}}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 500
+- scrollUntilVisible:
+    element:
+      id: LapsedBuy
+    timeout: 30000
+- tapOn:
+    id: LapsedBuy
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: LapsedBuy
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: StoryTileTitle
+      text: "The Gingerbread Man"
+    timeout: 30000
+- tapOn:
+    id: StoryTileTitle
+    text: "The Gingerbread Man"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 20000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+# The second kind: an older copy, never opened by a plan, of a book that is now sold. A new pretend store owns nothing, kept= leaves the shelf's record as "from before", and no plan runs.
+- launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", paid: "gingerbread-man", price: "$0.99", kept: "gingerbread-man"}}
+- launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: none}}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 500
+- scrollUntilVisible:
+    element:
+      id: LapsedBuy
+    timeout: 30000
+- tapOn:
+    id: LapsedBuy
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: LapsedBuy
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: StoryTileTitle
+      text: "The Gingerbread Man"
+    timeout: 30000
+- tapOn:
+    id: StoryTileTitle
+    text: "The Gingerbread Man"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 20000

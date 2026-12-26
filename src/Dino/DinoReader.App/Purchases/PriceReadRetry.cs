@@ -356,6 +356,23 @@ public static class BuyCheck
     };
 
     /// <summary>
+    /// Slice 754 part D: a press on a shelf's locked book that found no book or no product is a started purchase that failed, like any other ended press: the store was not reached, or it does not sell the book. The store knows the
+    /// book by <paramref name="storeId"/>; a book with none counts nothing.
+    /// </summary>
+    public static void CountNoProduct(OpenPurchases purchases, string? storeId, string language, ShelfBuyEnd end, Func<PurchaseCount, bool> queue)
+    {
+        if (string.IsNullOrEmpty(storeId))
+        {
+            return;
+        }
+
+        OpenPurchase press = purchases.Begin(storeId, PurchaseDetail.OfferPaid, storeId, language); // no product is known: the store id stands in, and only "book" is read from it
+        queue(press.Started());
+        int code = end == ShelfBuyEnd.NotForSale ? StoreCodes.PurchaseNotForSale : StoreCodes.PurchaseUnreachable;
+        purchases.Settle(press, OpenPurchases.ByAnswer, seconds => press.Ended(PurchaseDetail.Failed, seconds, storeCode: code), queue);
+    }
+
+    /// <summary>
     /// True when the page needs the read after the store's sheet: something was bought, waits for approval or was owned already. The page then waits for that read, and the read ends one still running (<see cref="StoreReadGate{T}"/>).
     /// False when the person cancelled or the store refused: nothing changed, so the page is free at once.
     /// </summary>

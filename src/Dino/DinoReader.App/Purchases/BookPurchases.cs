@@ -317,6 +317,15 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     public void CountLeftBeforeSheet(string productId, IEnumerable<StoreItem> items, bool withTrial) =>
         CountEnded(productId, [.. items], withTrial, BuyOutcome.Cancelled, Stopwatch.GetTimestamp());
 
+    /// <summary>Slice 754 part D: counts a shelf press that found no book or product (<see cref="BuyCheck.CountNoProduct"/>).</summary>
+    public void CountNoProduct(string? storeId, string language, ShelfBuyEnd end)
+    {
+        if (_usage is { } usage)
+        {
+            BuyCheck.CountNoProduct(_openPurchases, storeId, language, end, usage.Record);
+        }
+    }
+
     private BuyOutcome? EndedWithoutAsking(string productId, StoreItem[] listed, bool withTrial)
     {
         BuyOutcome? ended = BuyCheck.Ended(SheetStepFor(productId, listed, AskStage.Over), asked: false);
