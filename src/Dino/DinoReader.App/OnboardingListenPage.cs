@@ -74,6 +74,7 @@ internal static class OnboardingSampleFiles
 internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
 {
 	private const double HeadGap = 12;
+	private const double PicturePaneMargin = 16;
 
 	private readonly Label _heading;
 	private readonly string _name;
@@ -95,8 +96,12 @@ internal abstract class OnboardingSamplePage : ContentPage, IDinoKeyTarget
 	/// <summary>True while the page is on screen and the app is in front.</summary>
 	protected bool InFront { get; private set; }
 
-	/// <summary>Builds the shell around the page's own picture and foot; called once, at the end of the page's constructor.</summary>
-	protected OnboardingShell Build(View picture, View foot, OnboardingStep step) => _shell = new OnboardingShell(_heading, picture, foot, stepBar: new OnboardingStepBar(step));
+	/// <summary>
+	/// Builds the shell around the page's own picture and foot; called once, at the end of the page's constructor. <paramref name="middle"/> is what only a paired page says between the heading and the foot, and
+	/// <paramref name="footFills"/> gives the foot all that room there.
+	/// </summary>
+	protected OnboardingShell Build(View picture, View foot, OnboardingStep step, View? middle = null, bool footFills = false) =>
+		_shell = new OnboardingShell(_heading, picture, foot, stepBar: new OnboardingStepBar(step)) { RightIsPicture = true, PictureMargin = PicturePaneMargin, Middle = middle, FootFills = footFills };
 
 	/// <summary>The page's own sizes for <paramref name="shape"/>.</summary>
 	protected abstract void Place(OnboardingShape shape);
@@ -333,6 +338,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 	private const double TagSize = 13;
 	private const double TextSize = 17;
 	private const double TextWideSize = 21;
+	private const double TextPairedSize = 20;
 	private const double ContinueTextSize = 18;
 	private const double ContinueEdge = 4;
 	private const string TagInk = "#3f3bc4";
@@ -353,6 +359,7 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 	private readonly UsageCounter _usage;
 	private readonly ScrollView _textScroll;
 	private readonly Border _panel;
+	private readonly OnboardingExplainer _explainer;
 	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingContinue", TextSize = ContinueTextSize, EdgeDepth = ContinueEdge };
 	private string _language;
 	private bool _started;
@@ -382,9 +389,19 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 
 		_picture.SizeChanged += (_, _) => Dispatcher.Dispatch(FitPanel);
 		UiUsage.Press(_continue, UiControls.Continue, () => BackgroundWork.Run(FallbackArea.Ui, ContinueAsync, FallbackReason.TapFailed));
-		Content = Build(_picture, _continue, OnboardingStep.Listen);
+		_explainer = BuildExplainer(languages.Count > 1);
+		Content = Build(_picture, _continue, OnboardingStep.Listen, _explainer);
 		ShowLanguage();
 		ShowLine();
+	}
+
+	// Boards win_O3 and duo_O3. The language row speaks of the flags on the picture, so it shows only with them.
+	private static OnboardingExplainer BuildExplainer(bool flags)
+	{
+		OnboardingRow follow = new(OnboardingExplainer.PencilIcon, AppResources.OnboardingWide_FollowTitle, AppResources.OnboardingWide_FollowBody);
+		OnboardingRow speaker = new(OnboardingExplainer.SpeechIcon, AppResources.OnboardingWide_SpeakerTitle, AppResources.OnboardingWide_SpeakerBody);
+		OnboardingRow change = new(OnboardingExplainer.GlobeIcon, AppResources.OnboardingWide_SwitchTitle, AppResources.OnboardingWide_SwitchBody);
+		return new OnboardingExplainer(AppResources.OnboardingWide_ListenLead, flags ? [follow, speaker, change] : [follow, speaker]);
 	}
 
 	private static Border BuildTag(Label speaker) => new()
@@ -418,7 +435,8 @@ internal sealed class OnboardingListenPage : OnboardingSamplePage
 		(double width, double height) = OnboardingLayout.ContinueSize(shape);
 		_continue.SetSize(width, height);
 		_continue.HorizontalOptions = shape.Split ? LayoutOptions.End : LayoutOptions.Fill;
-		_text.FontSize = shape.Mode == OnboardingMode.Centred ? TextWideSize : TextSize;
+		_text.FontSize = shape.Paired ? TextPairedSize : shape.Mode == OnboardingMode.Centred ? TextWideSize : TextSize;
+		_explainer.Place(OnboardingLayout.PairedSizesOf(shape));
 		Dispatcher.Dispatch(FitPanel); // after this layout pass, at the new text size
 	}
 

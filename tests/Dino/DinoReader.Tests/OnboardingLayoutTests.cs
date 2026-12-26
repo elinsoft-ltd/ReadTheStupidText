@@ -151,6 +151,29 @@ public class OnboardingLayoutTests
         }
     }
 
+    // Slice 701 part E (boards win_O1, win_O2, duo_O1 and duo_O2): the same on Windows, on the two screens of a Duo and on the inner screens of the Folds.
+    [Theory]
+    [InlineData(1280, 768, true, false)]
+    [InlineData(800, 528, true, true)] // the smallest Dino window
+    [InlineData(867, 613, false, false)]
+    [InlineData(867, 613, false, true)]
+    [InlineData(857, 643, false, true)]
+    [InlineData(800, 800, false, true)]
+    public void Every_language_name_fits_whole_beside_the_picture(double width, double height, bool windows, bool stories)
+    {
+        FoldScreen screen = windows ? FoldScreen.None : new FoldScreen(FoldDevice.Duo, true);
+        OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, windows, screen, windows ? null : new FoldGutter(width / 2, 0));
+        LanguageTile tile = OnboardingLayout.LanguageTileOf(shape, stories);
+        int columns = OnboardingLayout.LanguageColumns(shape, stories);
+        double room = shape.StepPane - (2 * OnboardingLayout.PairedSizesOf(shape).Side) - ((columns - 1) * OnboardingLayout.LanguageGap(shape));
+        foreach ((string name, double wide) in NameWidthsAt16)
+        {
+            double drawn = wide * tile.Name / 16;
+            double size = OnboardingLayout.FittedNameSize(tile.Name, drawn, OnboardingLayout.LanguageNameRoom(room / columns, tile, picked: true, ticked: stories));
+            Assert.True(size >= 10.5, $"{name} is too small to read: {size:0.0}");
+        }
+    }
+
     [Fact]
     public void A_name_that_fits_keeps_its_size_and_so_does_one_not_measured_yet()
     {
