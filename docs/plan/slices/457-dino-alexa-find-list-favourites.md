@@ -119,7 +119,7 @@ The shared word `ali` slot value was chosen by a coordinator in #2231, not the o
 - On the owner's Echo: saving a favourite mid-story ("Alexa, ask Dino Books to save this story") and the story carries on.
 - On the owner's Echo: "Alexa, repeat" and "Alexa, next" (a random other story, decision 17) during and after the clip; whether "Alexa, next story" without the skill name reaches the skill while audio plays (Amazon routes it, not the model).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-26)
 
 Rules to lift in the index pass (`worker/CLAUDE.md`, nearest folder rule):
 - `worker/CLAUDE.md` line ~35 says the Alexa skill stores no user id and logs nothing. Now `worker/alexa-favourites.ts` stores the opaque Alexa user id plus book id in D1 `alexa_favourites` (`STATS` binding, `worker/schema/stats.sql`), and the Worker logs `alexa intent=<name> outcome=<result>` per request: no spoken text, no account id. Never remove the table or the log as "a stray user id". (Slice 457: docs/plan/slices/457-dino-alexa-find-list-favourites.md)
