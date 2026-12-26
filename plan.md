@@ -53,6 +53,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 749 | Dino Sonos: Sonos calls a method the service does not support | planned (new 2026-12-25, moved out of Slices 438 and 479 by the plan cleanup) | | | [749](docs/plan/slices/749-dino-sonos-calls-an-unsupported-method.md) |
 | 750 | Dino: leftovers of the 2026-12-24-0033 night | planned (new 2026-12-25, from the feedback loop) | | | [750](docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md) |
 | 751 | Dino: books by different authors grouped as one author in the shop | planned (new 2026-12-26; owner: original writer only) | | | [751](docs/plan/slices/751-dino-books-grouped-under-the-wrong-author.md) |
+| 752 | A device flow never runs on a build that is not the one under test | planned (new 2026-12-26, ClaudeSkills Slice 595 item 9) | | | [752](docs/plan/slices/752-device-runners-check-the-build-under-test.md) |
 
 ### Notes
 
