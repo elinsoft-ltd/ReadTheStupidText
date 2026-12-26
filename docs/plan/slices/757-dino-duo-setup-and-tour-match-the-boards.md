@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned 2026-12-26 by the plan cleanup, from the differences recorded in Slice 701 part E.*
+*In progress (claimed).*
 
 **Untried:** none
 
