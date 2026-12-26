@@ -166,7 +166,7 @@
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                 <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
                                              WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
-                                <Label Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                                <Label x:Name="PricesFailedText" AutomationId="StorePricesFailedText" Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                             </Grid>
                             <Button AutomationId="StorePricesTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
                                     BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
@@ -322,7 +322,7 @@
                             <VerticalStackLayout Spacing="8">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                     <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
-                                    <Label Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                                    <Label x:Name="AllBooksPricesFailedText" AutomationId="AllBooksPricesFailedText" Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                                 </Grid>
                                 <Button AutomationId="AllBooksPricesTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
                                         BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
@@ -491,7 +491,7 @@
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                     <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
                                                  WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
-                                    <Label Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                                    <Label x:Name="BookPricesFailedText" AutomationId="StoreBookPricesFailedText" Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                                 </Grid>
                                 <Button AutomationId="StoreBookPricesTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
                                         BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
@@ -568,8 +568,8 @@
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="PlusRight" Grid.Row="1" Spacing="14">
                     <VerticalStackLayout x:Name="PlusFailedBlock" AutomationId="StorePlusFailed" IsVisible="False" Spacing="8" HorizontalOptions="Center">
-                        <Label Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="14.5" TextColor="#5a5470" HorizontalTextAlignment="Center" />
-                        <Grid HorizontalOptions="Center">
+                        <Label x:Name="PlusFailedText" AutomationId="StorePlusFailedText" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="14.5" TextColor="#5a5470" HorizontalTextAlignment="Center" />
+                        <Grid x:Name="PlusTryAgain" HorizontalOptions="Center">
                             <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="44" Padding="22,0" BackgroundColor="#ECE7FF" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape><Label Text="{x:Static res:AppResources.DinoPlus_TryAgain}" FontSize="15" FontAttributes="Bold" TextColor="#3f3bc4" VerticalOptions="Center" /></Border>
                             <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button AutomationId="StorePlusTryAgain" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnPlusTryAgainClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_TryAgain}" />
                         </Grid>

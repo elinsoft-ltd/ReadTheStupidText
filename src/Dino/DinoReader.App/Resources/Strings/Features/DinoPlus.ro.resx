@@ -31,4 +31,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Gestionează în Google Play</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Gestionează în Microsoft Store</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>Închide</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>Google Play nu poate primi plăți pe acest telefon. Motivul poate fi țara ta, contul tău Play sau un Magazin Play vechi.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Achizițiile sunt oprite pe acest dispozitiv. Le poți permite din setările dispozitivului.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Plata nu a fost acceptată. Verifică cardul sau metoda de plată și încearcă din nou.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Achiziția ta este în curs de finalizare. Nu trebuie să cumperi din nou.</value></data>
 </root>

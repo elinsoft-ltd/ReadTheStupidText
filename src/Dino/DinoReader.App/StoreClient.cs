@@ -292,6 +292,46 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			}
 		};
 		sales.ConfigChanged += (_, _) => _ = BackgroundWork.Run(FallbackArea.Store, SwitchWait.SwitchArrivedAsync, FallbackReason.StoreFailed);
+		sales.Purchases.BoughtBookListed += OnBoughtBookListed;
+	}
+
+	// Slice 754 part D: a book the store sold and listed only later. The shop, while it shows, fetches it on its own row (with the ring); else it is fetched here, quietly, with every chosen story language like any Get.
+	private volatile Func<StoreItem, bool>? _arrivals;
+
+	/// <summary>The shop on screen takes the bought books the store lists late (it answers true for one it fetches itself).</summary>
+	public void TakeArrivals(Func<StoreItem, bool> taker) => _arrivals = taker;
+
+	/// <summary>The page goes away; a newer page's taker is left alone.</summary>
+	public void ReleaseArrivals(Func<StoreItem, bool> taker)
+	{
+		if (_arrivals == taker)
+		{
+			_arrivals = null;
+		}
+	}
+
+	private void OnBoughtBookListed(object? sender, StoreItem item)
+	{
+		if (_arrivals?.Invoke(item) != true)
+		{
+			_ = BackgroundWork.Run(FallbackArea.Store, () => GetArrivedBookAsync(item), FallbackReason.StoreFailed);
+		}
+	}
+
+	/// <summary>Fetches a bought book the store listed late, with no page: a failure leaves its Get in the shop.</summary>
+	public async Task GetArrivedBookAsync(StoreItem item)
+	{
+		if ((await InstalledIdsAsync()).Contains(item.Id))
+		{
+			return;
+		}
+
+		DownloadOutcome outcome = await DownloadAsync(item, new Progress<double>(), CancellationToken.None);
+		PurchaseTrace.Line($"bought book fetched after the store listed it: book={item.Id} outcome={outcome}"); // the Debug-visible branch marker
+		if (outcome == DownloadOutcome.Done)
+		{
+			usage?.RecordStoreDownload(item, ageFilterSet: false, authorFilterSet: false);
+		}
 	}
 
 	private void AskSwitchAgain() => _ = BackgroundWork.Run(FallbackArea.Store, SwitchWait.AskAgainAsync, FallbackReason.StoreFailed);

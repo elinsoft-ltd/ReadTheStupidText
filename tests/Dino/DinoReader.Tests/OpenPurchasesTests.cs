@@ -49,6 +49,7 @@ public class OpenPurchasesTests
     [Theory]
     [InlineData(SheetStep.Unreachable, BuyOutcome.StoreUnreachable, "book.failed", StoreCodes.PurchaseCheckUnanswered)]
     [InlineData(SheetStep.Waiting, BuyOutcome.Pending, "book.failed", StoreCodes.PurchaseCheckWaiting)]
+    [InlineData(SheetStep.Finishing, BuyOutcome.Finishing, "book.failed", StoreCodes.PurchaseCheckWaiting)] // part D: bought a moment ago and not listed yet
     [InlineData(SheetStep.Owned, BuyOutcome.Bought, "book.already_owned", null)]
     [InlineData(null, BuyOutcome.Cancelled, "book.cancelled", StoreCodes.PurchaseCheckCancelled)]
     public void A_press_the_check_ended_is_one_outcome_with_the_checks_code_and_the_book(SheetStep? step, BuyOutcome ended, string detail, int? code)

@@ -14,6 +14,9 @@ namespace DinoReader.Testing;
 /// Slice 754: <c>[ownership=silent|&lt;seconds&gt;] [group=unpriced]</c>: the pretend store says what the account owns that late, or never (the read then ends as a real query that ran into its limit: 15 s on Android, 20 s on iOS), until a
 /// Buy ends bought; and the sold books are in a price group whose own product has no price while each book's own product has. <c>ownership</c> first makes the app forget what an earlier read of this session said about the account, so a
 /// Buy has to ask. Each such read writes <c>[Purchases] fake ownership read starts ...</c> and <c>ends ...</c>, and a sheet <c>[Purchases] fake sheet open ownership=answered|unanswered ...</c>.
+/// Slice 754 part D: <c>[failcode=&lt;n&gt;]</c>: the number the failed price reads carry (<c>failprices=1 failcode=3</c> = Play cannot take payments on this phone; the pretend store is Google Play on every platform);
+/// <c>buy=unreachable buycode=3</c>: Play refuses the connection at the Buy, no sheet; <c>buy=fail buycode=3</c>: the sheet was open and the payment was not accepted; <c>[afterbuy=&lt;n&gt;|silent]</c>: the store says "bought" and the
+/// next n reads say nothing about what the account owns (<c>[Purchases] fake read after the purchase says nothing left=...</c>).
 /// </summary>
 internal static partial class DinoTestCommands
 {
@@ -32,6 +35,7 @@ internal static partial class DinoTestCommands
 	private const string BuyCodeKey = PurchasesHookPlan.BuyCodeKey; // Slice 721: fake-purchases buy=fail buycode=<n>: the store's number the failed buy ends with
 	private const string BuyBookKey = PurchasesHookPlan.BookKey;
 	private const string LeaveValue = "leave"; // Slice 721: fake-purchases buy=leave: the sheet opens and never answers; the buy ends once the app was sent away and is back
+	private const string UnreachableValue = "unreachable"; // Slice 754 part D: fake-purchases buy=unreachable buycode=<n>: the store refuses the connection, no sheet opens
 	private const string PressBuyName = "press-buy";
 	private const string OfflineKey = PurchasesHookPlan.OfflineKey;
 	private const string TrialKey = PurchasesHookPlan.TrialKey; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); fake-subscription takes it too
@@ -59,7 +63,15 @@ internal static partial class DinoTestCommands
 				return;
 			}
 
+			string afterBuyText = command.Get(PurchasesHookPlan.AfterBuyKey, string.Empty);
+			if (PurchasesHookPlan.SilentReadsOf(afterBuyText) is not { } silentReads)
+			{
+				Log($"{FakePurchasesName} failed afterbuy='{afterBuyText}': it takes silent or a number of reads");
+				return;
+			}
+
 			sales.Purchases.MarkStale(); // the next listing asks the (new) store again
+			sales.Purchases.ForgetFinishingForTest(); // Slice 754 part D: a pretend purchase an earlier flow left unlisted is not this store's
 			(switchable.Override as FakePurchases)?.Stop();
 			if (command.Get(ModeKey, string.Empty) != OnMode)
 			{
@@ -71,7 +83,8 @@ internal static partial class DinoTestCommands
 			}
 
 			// All state is set before the first await, so the next hook (skip-first-run) always sees the sold books.
-			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0, Ownership = ownership };
+			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0, Ownership = ownership,
+				FailPriceCode = int.TryParse(command.Get(PurchasesHookPlan.FailCodeKey, string.Empty), out int failCode) ? failCode : PurchasesHookPlan.DefaultFailCode, RefusesConnection = command.Get(BuyKey, string.Empty) == UnreachableValue, SilentReadsAfterBuy = silentReads };
 			bool forgets = !ownership.IsAtOnce && !fake.Offline;
 			if (forgets)
 			{

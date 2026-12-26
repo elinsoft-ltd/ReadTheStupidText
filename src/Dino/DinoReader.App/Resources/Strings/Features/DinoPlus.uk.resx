@@ -30,4 +30,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Керувати в Google Play</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Керувати в Microsoft Store</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>Закрити</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>Google Play не може приймати платежі на цьому телефоні. Причиною може бути твоя країна, твій обліковий запис Play або старий Play Маркет.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Покупки на цьому пристрої вимкнено. Їх можна дозволити в налаштуваннях пристрою.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Платіж не прийнято. Перевір картку або спосіб оплати і спробуй ще раз.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Твоя покупка завершується. Купувати ще раз не потрібно.</value></data>
 </root>

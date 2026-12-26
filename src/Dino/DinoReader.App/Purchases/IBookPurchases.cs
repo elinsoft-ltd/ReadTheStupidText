@@ -16,6 +16,18 @@ public enum BuyOutcome
 
     /// <summary>Slice 647a: the store answered and does not have the book's product; the page says the book cannot be bought right now, with no Try again.</summary>
     NotForSale,
+
+    /// <summary>Slice 754 part D: Google Play said it cannot take payments on this phone, before any sheet opened (<see cref="BuyTimeAsk.Verdict"/>); the page says why, with Try again.</summary>
+    PaymentsBlocked,
+
+    /// <summary>Slice 754 part D: Google's sheet was open and the payment was not accepted; the page says to check the card or payment method, with Try again.</summary>
+    PaymentNotAccepted,
+
+    /// <summary>Slice 754 part D: the device forbids purchases (iOS Screen Time); the page says where to allow them.</summary>
+    PaymentsNotAllowed,
+
+    /// <summary>Slice 754 part D: the store said "bought" and has not listed it yet: the page says the purchase is being finished and offers no Buy. Never a failure.</summary>
+    Finishing,
 }
 
 /// <summary>
@@ -25,8 +37,9 @@ public enum BuyOutcome
 /// <paramref name="StoreCode"/> (Slice 721) is the number of a failed Buy (<see cref="StoreCodes"/>, the store's own code or one of the app's), null when it did not fail;
 /// <paramref name="Unanswered"/> (Slice 721) is true when the store's sheet went away and the store never said how the Buy ended, so the caller asks the store what the account owns instead.
 /// <paramref name="Late"/> (Slice 721) then completes with the store's own answer if it still comes.
+/// <paramref name="SheetOpened"/> (Slice 754 part D) is true when the store's own sheet was open before the Buy ended (Android), so a refusal is about the payment and not about the phone.
 /// </summary>
-public sealed record BuyNote(string? Offer = null, bool AlreadyOwned = false, bool Test = false, int? StoreCode = null, bool Unanswered = false, Task<BuyAnswer>? Late = null)
+public sealed record BuyNote(string? Offer = null, bool AlreadyOwned = false, bool Test = false, int? StoreCode = null, bool Unanswered = false, Task<BuyAnswer>? Late = null, bool SheetOpened = false)
 {
     public static BuyNote None { get; } = new();
 }

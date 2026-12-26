@@ -30,4 +30,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Administrer i Google Play</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Administrer i Microsoft Store</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>Luk</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>Google Play kan ikke tage imod betaling på denne telefon. Det kan skyldes dit land, din Play-konto eller en gammel Play Butik.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Køb er slået fra på denne enhed. Du kan tillade dem i enhedens indstillinger.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Betalingen blev ikke godkendt. Tjek dit kort eller din betalingsmetode og prøv igen.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Dit køb er ved at blive gjort færdigt. Du behøver ikke købe igen.</value></data>
 </root>
