@@ -19,9 +19,15 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $skip = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingSkipStep'
     $route = if ($skip) { 'Skip on the voice step' } else { 'the Store setup ended in, then a tap on the lock' }
     if ($skip) {
+        # Slice 701 part E, board win_O5: the voice step is the last of four, and Skip has a row of its own under the record button.
+        if (-not (Find-UiaExact (Get-DinoWindow) 'Step 4 of 4')) { throw "FAIL the voice step's bar does not read 'Step 4 of 4'" }
+        $record = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord'
+        if (-not $record) { throw 'FAIL the voice step has no record button' }
+        if ($skip.Current.BoundingRectangle.Top -lt $record.Current.BoundingRectangle.Bottom) { throw 'FAIL Skip is not under the record button on the voice step' }
         Invoke-Uia $skip
         Wait-Until { (Test-UnlockedCornerShown (Get-DinoWindow)) -or (Test-LockedShelfShown (Get-DinoWindow)) } 60 'FAIL Skip on the voice step did not end setup' | Out-Null
     }
+    Assert-NoNotificationsStep (Get-DinoWindow)
     if (Test-UnlockedCornerShown (Get-DinoWindow)) { Enter-KidsShelf }   # an empty shelf ends setup in the unlocked Store
     Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 60 "FAIL no locked shelf (the lock does not read locked) after $route" | Out-Null
     Start-Sleep -Seconds 1   # fixed-wait: the shelf finishes laying out before the screenshot

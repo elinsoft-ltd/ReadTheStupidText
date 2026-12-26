@@ -83,6 +83,7 @@ function Test-LockedShelf {
 Invoke-Check -ResultFile $ResultFile -Body {
     $script:ResultPath = $ResultFile
     $null = Get-InstalledPackage $PackageName   # proves the package is installed before the UI is touched
+    Assert-NoNotificationsStep (Get-DinoWindow)   # setup went from its fourth step, the voice, straight to the Store
     Get-FirstBooks
     Test-LockedShelf
     $title = Find-UiaById (Get-DinoWindow) 'GalleryTitle'

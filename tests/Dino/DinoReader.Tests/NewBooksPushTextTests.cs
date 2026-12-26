@@ -12,6 +12,9 @@ namespace DinoReader.Tests;
 public class NewBooksPushTextTests
 {
     private const string BodyKey = "NewBooksPush_OfferBody";
+    private const string WideLeadKey = "OnboardingWide_NotifyLead";
+    private const string PushSet = "NewBooksPush";
+    private const string WideSet = "OnboardingWide";
     private const string CardKey = "NewBooksPush_AskCard";
     private const string AppKey = "NewBooksPush_AskApp";
     private static readonly DateOnly Sunday = new(2026, 11, 1);
@@ -37,6 +40,7 @@ public class NewBooksPushTextTests
         int sendDay = int.Parse(Regex.Match(Source("tools", "dino", "new-books-push", "send.mjs"), @"^export const SATURDAY = (\d);", RegexOptions.Multiline).Groups[1].Value, CultureInfo.InvariantCulture);
 
         Assert.Equal((DayOfWeek)sendDay, DayNamed(language, Text(language, BodyKey)));
+        Assert.Equal((DayOfWeek)sendDay, DayNamed(language, Text(language, WideLeadKey, WideSet))); // Slice 701 part E: the same page on an open foldable
     }
 
     [Fact]
@@ -69,9 +73,9 @@ public class NewBooksPushTextTests
         return InflectedLastLetter.Contains(culture.Name) ? name[..^1] : name;
     }
 
-    private static string Text(string language, string key)
+    private static string Text(string language, string key, string set = PushSet)
     {
-        string file = language == "en" ? "NewBooksPush.resx" : $"NewBooksPush.{language}.resx";
+        string file = language == "en" ? $"{set}.resx" : $"{set}.{language}.resx";
         XDocument strings = XDocument.Load(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features", file));
         return strings.Root!.Elements("data").Single(d => d.Attribute("name")!.Value == key).Element("value")!.Value;
     }

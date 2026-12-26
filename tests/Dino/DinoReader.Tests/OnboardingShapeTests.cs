@@ -73,7 +73,7 @@ public class OnboardingShapeTests
     [InlineData(393, 852, false, OnboardingMode.Stack, 28, 8, 50)] // px_O1
     [InlineData(375, 667, false, OnboardingMode.Stack, 24, 6, 44)] // i8_O1
     [InlineData(852, 393, false, OnboardingMode.Split, 21, 8, 46)]
-    [InlineData(1100, 760, true, OnboardingMode.Split, 30, 12, 64)]
+    [InlineData(700, 760, true, OnboardingMode.Split, 30, 12, 64)] // narrower than any Dino window
     public void The_language_steps_are_one_centred_column_on_a_tablet_only(double w, double h, bool windows, OnboardingMode mode, double heading, double gap, double height)
     {
         OnboardingShape shape = OnboardingLayout.LanguagesShape(w, h, windows, FoldScreen.None, null);

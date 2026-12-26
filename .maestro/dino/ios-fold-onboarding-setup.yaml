@@ -1,0 +1,85 @@
+# Slice 701 part E (boards duo_O1, duo_O2, duo_O3, duo_O5 and duo_O6): the whole setup on an unfolded iPhone Duo, the logo or the picture on the left screen and the step on the right one. Mirror: dino-fold-onboarding-setup.yaml.
+# NEEDS A WIDE SCREEN AND AN UNFINISHED FIRST RUN: a fresh simulator that is the inner Duo or an iPad (the Debug `fold-state` hook sets the fold; a window under 600 wide keeps the phone page and this flow then fails at the rows, on purpose). It never clears the app itself (no clearState on iOS).
+# The pages are told by their headings, as in ios-onboarding-skip.yaml. The launch puts The Three Little Pigs on the shelf (hook import-test-book), and the push stand-in (new-books mode=push-allow) makes push "available" and reaches nothing.
+# LIMIT: the sentence, the rows and the "phone" wording show only on the two-screen page, so a green run proves that layout was used, not where each part stands; the iOS job reads no log line, so the expect-log markers are not proven there.
+# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# expect-log: HOOK fold-state ok duo-inner
+# expect-log: [Redesign] onboarding page=listen shape=paired
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
+appId: uk.sirous.dinoreader.dbg
+name: iOS first run on an unfolded Duo, the picture on one screen and the step on the other
+---
+- launchApp:
+    arguments:
+      cmd: import-test-book
+      id: three-little-pigs
+- runFlow:
+    file: helpers/tour-done.yaml
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 300000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://new-books?mode=push-allow"
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: duo-inner
+# duo_O1: the languages; the logo is on the other screen.
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 15000
+- tapOn:
+    text: "English"
+    waitToSettleTimeoutMs: 300
+# duo_O2: a second language, so the listen step has its flags.
+- extendedWaitUntil:
+    visible: "Stories in"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: StoryLanguageRow-sv
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: StoryLanguageRow-sv
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+# duo_O3: the sentence and the three rows.
+- extendedWaitUntil:
+    visible: "Hear Dino read"
+    timeout: 120000
+- assertVisible: "Dino reads the story aloud while your child follows along in the pictures."
+- assertVisible: "Follow along"
+- assertVisible: "Who is talking"
+- assertVisible: "Switch language"
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+# duo_O5: an open foldable is a phone.
+- extendedWaitUntil:
+    visible: "Read Pip’s line"
+    timeout: 15000
+- assertVisible: "Your voice stays only on this phone."
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+# duo_O6: the timing as rows.
+- extendedWaitUntil:
+    visible: "Tell you about new books\\?"
+    timeout: 15000
+- assertVisible: "At most one alert a week, on Saturday evening\\."
+- assertVisible: "When we tell you"
+- assertVisible: "Your choice"
+- tapOn:
+    id: NotifyAskNotNow
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+- assertVisible:
+    id: GalleryLock

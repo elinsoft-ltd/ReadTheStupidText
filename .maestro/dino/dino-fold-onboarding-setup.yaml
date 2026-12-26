@@ -1,0 +1,131 @@
+# Slice 701 part E (boards duo_O1, duo_O2, duo_O3, duo_O5 and duo_O6): the whole setup on an unfolded foldable. The logo or the picture is on the left screen, the step on the right one: the listen step says its sentence and three rows,
+# the voice stays on "this phone", and the notifications page tells the timing as rows. "Not now" ends setup on the locked shelf.
+# Taking the fold away and bringing it back on the listen step keeps the step: the wide screen's one column without the rows, then two screens with them again.
+# Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420, or `new-avd.ps1 -Fold RTST_Fold8-inner`); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable). Mirror: ios-fold-onboarding-setup.yaml.
+# The launch puts The Three Little Pigs on the shelf (hook import-test-book), and the push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing.
+# Against a build from before part E the rows never show and no step is paired, so this flow fails at the listen step.
+# expect-log: HOOK fold-state ok duo-inner
+# expect-log: [Redesign] onboarding page=language shape=paired
+# expect-log: [Redesign] onboarding page=languages shape=paired
+# expect-log: [Redesign] onboarding page=listen shape=paired
+# expect-log: [Redesign] onboarding page=listen shape=centred
+# expect-log: [Redesign] onboarding page=voice shape=paired
+# expect-log: [NotifyAsk] layout shape=paired
+# expect-log: [NotifyAsk] not now
+# Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
+appId: uk.sirous.dinoreader.dbg
+name: First run on an unfolded foldable, the picture on one screen and the step on the other
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step, the saved push answer), on purpose: the flow is the fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: import-test-book
+      id: three-little-pigs
+- runFlow:
+    file: helpers/tour-done.yaml
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-allow
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: duo-inner
+# duo_O1: the logo with its name, and the languages.
+- extendedWaitUntil:
+    visible: "Dino"
+    timeout: 15000
+- assertVisible: "Choose your language"
+- tapOn:
+    id: FirstRunLanguage-en
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+# duo_O2: a second language, so the listen step has its flags.
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- assertVisible: "Dino"
+- scrollUntilVisible:
+    element:
+      id: StoryLanguageRow-sv
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: StoryLanguageRow-sv
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+# duo_O3: the sentence, the three rows and the flags on the picture.
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Dino reads the story aloud while your child follows along in the pictures."
+    timeout: 15000
+- assertVisible: "Follow along"
+- assertVisible: "Who is talking"
+- assertVisible: "Switch language"
+- assertVisible:
+    id: OnboardingLanguage-sv
+# No fold: one column, with no rows; the step stays.
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: none
+- extendedWaitUntil:
+    notVisible: "Follow along"
+    timeout: 15000
+- assertVisible: "Hear Dino read"
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: duo-inner
+- extendedWaitUntil:
+    visible: "Follow along"
+    timeout: 15000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+# duo_O5: an open foldable is a phone.
+- extendedWaitUntil:
+    visible:
+      id: OnboardingVoice
+    timeout: 15000
+- assertVisible: "Read Pip’s line"
+- assertVisible: "Your voice stays only on this phone."
+- assertVisible:
+    id: OnboardingRecord
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+# duo_O6: the timing as rows.
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskPage
+    timeout: 15000
+- assertVisible: "At most one alert a week, on Saturday evening\\."
+- assertVisible: "When we tell you"
+- assertVisible: "Your choice"
+- assertVisible:
+    id: NotifyAskYes
+- tapOn:
+    id: NotifyAskNotNow
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 30000

@@ -231,6 +231,12 @@ function Find-UiaVisibleById {
     return $null
 }
 
+function Assert-NoNotificationsStep {
+    # Slice 701 part E: Windows has no push, so setup has four steps and the question about new books is never asked.
+    param([Parameter(Mandatory)] $Root)
+    if (Find-UiaById $Root 'NotifyAskYes') { throw 'FAIL the notifications step shows on Windows (it has no push: setup is four steps)' }
+}
+
 function Find-FirstTileMore {
     # Slice 420: the dots button (AutomationId TileMore) of the first visible book, in reading order. A tap on a cover reads the book (Slice 418 decision 6); a book's sheet opens from this button, shown only while the shelf is unlocked.
     param([Parameter(Mandatory)] $Root)
