@@ -51,9 +51,9 @@ onFlowComplete:
       price: "0.99"
       buy: ok
 - extendedWaitUntil:
-    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    visible: "Choose your language|My stories" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606), or the shelf
     timeout: 300000
-    # Optional: in a batch, an earlier flow on the same simulator has finished the first run already, so the shelf page shows instead.
+    # The shelf shows instead when the first run is over already: an earlier flow of the batch, or the first try of this one before the simulator dropped out. Naming it saves the whole 5 minutes then.
     optional: true
 - openLink: "dino-test://test-store?mode=ok"
 - extendedWaitUntil:

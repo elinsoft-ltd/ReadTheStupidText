@@ -130,16 +130,18 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 
 ## Review
 
+#### From review
+
 Part B (`D:\ReadTheStupidText-worktrees\reviews\s754b-high.md`: three important findings, fixed; `s754b-check.md`: the check pass, no important finding). Small, left:
 
-- While the settings are unknown, the background book update also reads a 402 or 403 as a refusal and gives up on that version of the book (`s754b-check.md` 1).
+- While the settings are unknown, the background book update also reads a 403 as a refusal and gives up on that version of the book (`s754b-check.md` 1).
 - A purchase made while the settings were never read loses its first purchase counts (`s754b-check.md` 2); part E3 names it.
 - `BookSales.RecordDownload` and `BookSales.ProofHeader` have no caller any more (`s754b-check.md` 3).
 - Skipped #4 (`reviews/s754b-high.md`): "a book page open on a book the live list no longer has stays on an orphaned row with Buy." - small, listed, not fixed.
 - Skipped #6 (`reviews/s754b-high.md`): "fetched settings equal to the default raise no change event, so the rows keep Buy." - small, listed, not fixed.
 - Skipped #7 (`reviews/s754b-high.md`): "the Dino Plus page stays open when the settings arrive and say nothing is sold." - small, listed, not fixed.
 - Skipped #9 (`reviews/s754b-high.md`): "each of the four asks reports its own fallback, so one failed load now counts four in the store error rows." - small, listed, not fixed; left for part E.
-- Skipped #10 (`reviews/s754b-high.md`): "after Cancel on a first load the page says 'You're offline'." - small, listed, not fixed.
+- Skipped #10 (`reviews/s754b-high.md`): "after Cancel on a first load the page says" - small, listed, not fixed.
 
 Part A:
 
