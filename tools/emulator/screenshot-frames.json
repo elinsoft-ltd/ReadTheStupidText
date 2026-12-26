@@ -168,5 +168,12 @@
   { "shot": "s741-5-sideways-picture-after", "flow": "ios-picture-swipe-back", "label": "Sideways, picture only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
   { "shot": "s741-6-sideways-text-before", "flow": "ios-picture-swipe-back", "label": "Sideways, text only, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
   { "shot": "s741-6-sideways-text-after", "flow": "ios-picture-swipe-back", "label": "Sideways, text only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
-  { "shot": "s741-8-edge-after", "flow": "ios-picture-swipe-back", "label": "After a swipe from the screen edge (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" }
+  { "shot": "s741-8-edge-after", "flow": "ios-picture-swipe-back", "label": "After a swipe from the screen edge (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-9-open-both-before", "flow": "ios-open-book-swipe-back", "label": "Open book, picture and words, before the right swipes (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-9-open-both-picture-after", "flow": "ios-open-book-swipe-back", "label": "Open book, picture and words, after a right swipe on the picture (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-9-open-both-words-after", "flow": "ios-open-book-swipe-back", "label": "Open book, picture and words, after a right swipe on the words (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-10-open-picture-before", "flow": "ios-open-book-swipe-back", "label": "Open book, picture only, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-10-open-picture-after", "flow": "ios-open-book-swipe-back", "label": "Open book, picture only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-11-open-text-before", "flow": "ios-open-book-swipe-back", "label": "Open book, words only, before the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" },
+  { "shot": "s741-11-open-text-after", "flow": "ios-open-book-swipe-back", "label": "Open book, words only, after the right swipe (Slice 741)", "mock": "none (gesture evidence, no design frame)", "frame": "none" }
 ]
