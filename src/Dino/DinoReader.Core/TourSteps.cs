@@ -89,6 +89,9 @@ public sealed class TourProgress(ITourStore store)
     /// <summary>The step a start resumes at, or null when the tour is done or has not begun.</summary>
     public TourStep? Current => store.Done ? null : TourSteps.Saved(store.Step);
 
+    /// <summary>True when the tour never began on this install: not done and no step saved (an install from before the tour, or a test reset). Setup's end always begins it, so an install that ran the new setup is never this.</summary>
+    public bool NeverStarted => !store.Done && Current is null;
+
     /// <summary>True when a tour is saved part way and not done.</summary>
     public bool IsPending => Current is not null;
 
