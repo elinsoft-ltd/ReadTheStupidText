@@ -1,7 +1,9 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E merged as PR #2617 (4f015fd8d, 2026-12-26), two of its iOS flows never started; E and F released by the pipeline 2026-12-26 (batched release at 4db4d79f0). Left: F2's check and those two flows. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E merged as PR #2617 (4f015fd8d, 2026-12-26), its two iOS flows not yet passed (see the note below); E and F released by the pipeline 2026-12-26 (batched release at 4db4d79f0), in release dino-v1.150.9. Built; only unverified checks are left (F2's check and those two flows). No outside waits.*
+
+*Plan cleanup 2026-12-26: close. All work items are built; F2's missing Windows VM run is a check (in `unverified.md`), not work. `git tag --contains` puts 4f015fd8d and 49204cd2b in `dino-v1.150.9` (GitHub release 2026-12-26 20:06Z). iOS queue #62 (`ios-onboarding-tour`, run 52007285686 on d52a66a38) ran: the flow passed T1 to T5, the 35 s hold and the lock tap, then failed in the unlock that follows because the simulator died ("CoreSimulatorService: Connection interrupted"), so it is not a full pass. #65 (`ios-onboarding-phone`, iPad) was still running. The purple pane stopping above the iOS bottom edge, the cropped Pip and the T1 ring over a title (part E differences) are moved to Slice 757.*
 
 *Plan cleanup 2026-12-25: keep open. A, B and C are merged (#2495, #2523, #2527); D was in draft PR #2564 at that check and merged later that day (d2d71e00c); E and F are not started. Part C's merge-timing window was met (merged 2026-12-25 15:42 UTC). The animal-sounds finding below is not this slice's work: moved to Slice 745.*
 
@@ -463,6 +465,8 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye.
 - [session] Windows: whether Enter opens the dimmed story-language picker during the tour's first step; its focus outline and tooltip were on screen.
 - [session] iOS: `ios-onboarding-phone` on an iPad Pro 13 (the `pad_*` setup boards) and `ios-onboarding-tour` on an iPhone have not run. Their runs stopped before any flow started: 51968354618 (the simulator lost its runtime before the app launched) and 51980909802 (the cold-start step reached its 6 minute limit after the launch command returned; whether the app was alive was not read). Run both through `tools/dino/ios-queue/queue.mjs`: they wait in the queue as #62 (`ios-onboarding-tour`) and #65 (`ios-onboarding-phone`); `queue.mjs run 62 65` from a checkout of `main` carries them.
+  - Updated 2026-12-26 (plan cleanup): #62 ran (run 52007285686): T1 to T5 and the lock tap passed, then the simulator died during the following unlock, so only that last part is unseen. #65 was running.
+- [session] A fresh install with the network off walks all five setup steps and the page reads aloud (*Verification*): no flow or VM check in this record cuts the network.
 - [session] The fold boards were looked at on contact sheets only, not one by one.
 - [session] No flow or VM check takes a language, so Farsi O2 and T5 are not seen on the wide layout.
 - [session] No flow asserts that the shelf tiles' fold padding is gone after the tour.
@@ -501,8 +505,8 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 *Widened at the claim, 2026-12-26:* `GalleryPage.NotifyAsk.cs` and `NewBooksPush.cs` decide what the first unlock shows, and `Testing/**` and the VM checks keep every other test flow, which skips the first run, out of the tour.
 
 - [x] **F1.** (built; on 2026-12-26 the Android emulator and iPhone simulator flows reached the tour from the first unlock; the Windows check has not run) An install that never ran the new setup: at the first grown-up unlock, the notifications page (only if never answered, and not on Windows), then the tour from the Store. Both are recorded and never shown again, also when the app is closed half way (the tour resumes, the question does not repeat once answered).
-- [ ] **F2.** Android, iOS and Windows tasks; the `notify-ask-unlock` flow extended to the tour.
-  - Android and iOS are built and their flows passed. Left: the Windows check `tools/desktop-vm/checks/dino-old-user-tour.ps1` is written and has NOT RUN.
+- [x] **F2.** Android, iOS and Windows tasks; the `notify-ask-unlock` flow extended to the tour.
+  - Android and iOS are built and their flows passed. The Windows check `tools/desktop-vm/checks/dino-old-user-tour.ps1` is written and has NOT RUN; it is listed under *Not yet verified* and does not hold the slice (plan cleanup, 2026-12-26).
 
 *Built (part F, 2026-12-26):*
 - An install with no tour state gets, at its first grown-up unlock, the notifications page (only if never answered, not on Windows) and then the tour from T1. A lock that closes the question starts no tour.

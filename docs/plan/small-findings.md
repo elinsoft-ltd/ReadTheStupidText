@@ -537,3 +537,8 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - `RecordSplitTests.cs`: the source check of the saving rule would still pass if the condition were inverted.
 - `RecordPage.cs`: during a save from Next or Finish the recorder state stays idle and the wait overlay only shows after 500 ms, so Skip and Record again stay live for that time (`SkipAsync` and `StartRecordingAsync` do not look at `_busy`). Read in the code, not run.
 - `RecordPage.cs`: when a first take does not save, the dialog opens while the state is still `Stopping`, so the recording layout is what shows behind it. Read in the code, not run.
+
+### Slice 749: Dino Sonos: Sonos calls a method the service does not support
+
+- worker/sonos-fault-usage.ts:34 the 20 unanswered action names are copied by hand from the Sonos WSDL (reviews/s749-medium.md #1)
+- worker/sonos-fault-usage.test.mjs:60 the test's name list duplicates the production list (reviews/s749-medium.md #2)

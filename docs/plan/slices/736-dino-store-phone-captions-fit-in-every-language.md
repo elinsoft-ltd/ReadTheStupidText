@@ -1,6 +1,8 @@
 ### Slice 736 — Dino: store phone pictures with captions that fit, saying 22 languages, Hindi included
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-26 (21:34 run): verdict **close**, all five work items and three checks done. Read: PR #2628 and dino-marketing PR 27 MERGED; marketing `main` holds 22 `phone-captioned` folders (`hi` among them) with 7 pictures each; shot 4 opened in `phone-captioned/hi` and in English `iphone-6.9-captioned` and `ipad-13-captioned` says 22; PR 8 is still OPEN and CONFLICTING (re-render is recorded in Slice 504); the two iPhone Duo captioned sets hold 21 languages, no `hi` (listed for Slice 732).*
+
 *Built 2026-12-26, merged as PR #2628 (307dd3b17); pictures in `elinsoft-ltd/dino-marketing`, [PR 27](https://github.com/elinsoft-ltd/dino-marketing/pull/27); changes nothing in the app; not uploaded to any store.*
 
 **Untried:** none

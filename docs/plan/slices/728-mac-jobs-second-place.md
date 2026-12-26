@@ -7,6 +7,8 @@
 
 **Plan cleanup 2026-12-25: close.** All items of parts A to D are built and on `origin/main` (PRs #2488, #2566, #2484, #2487, all merged). The after numbers need about a week, so they are *Watch* lines in `plan.md`, not work of this slice.
 
+**Plan cleanup 2026-12-26:** the part B number is read (median 721 s over 5 `main` runs, 766 s before; under *Not yet verified (part B)*), so its *Watch* line leaves `plan.md`. The A, C and D lines are not due yet.
+
 **Goal.** The same iPhone checks with far fewer GitHub Mac jobs and minutes. Android and Windows checks keep doing everything that does not need an iPhone.
 
 Not this slice: the automatic retry ([Slice 633](633-small-tooling-and-cleanup-followups.md) item 18), the TestFlight upload without a Mac ([Slice 710](710-dino-testflight-upload-without-a-mac.md)), the Duo runs themselves ([Slice 444](444-dino-iphone-duo-store-screenshots-and-preview.md)).
@@ -138,7 +140,10 @@ Job start to the first flow: median 766 s (12.8 min), min 604, max 1122. Step me
 
 #### Not yet verified (part B)
 
-- [session] Median minutes to the first flow over several runs after the merge (before: 766 s; one after run: 675 s).
+- [x] [session] Median minutes to the first flow over several runs after the merge (before: 766 s; one after run: 675 s). Read 2026-12-26 (Actions jobs API, job start to "Run the flow", non-Duo `simulator` jobs, latest attempt):
+  - The 5 runs dispatched on `main` since 2026-12-25 21:45 UTC: median **721 s** (12.0 min; min 611, max 1035), 45 s under the before median. Runs 52007285686 (611), 51998951048 (736), 51909236049 (1035), 51861396737 (639), 51855762596 (721).
+  - 30 runs whose head holds part B (those 5, the `ios-queue` batch branches and `feat/s701f`; the Slice 744 probe branches left out): median 698.5 s (min 458, max 1054).
+  - The before range was 604 to 1122 s over 21 runs; the ranges overlap widely.
 
 #### Small review findings (not fixed)
 

@@ -46,7 +46,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 701: Dino: onboarding redesign (part E) ([slice](slices/701-dino-onboarding-redesign.md))
 - [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye.
 - [session] Windows: whether Enter opens the dimmed story-language picker during the tour's first step; its focus outline and tooltip were on screen.
-- [session] iOS: `ios-onboarding-tour` on an iPhone (queue #62) and `ios-onboarding-phone` on an iPad Pro 13 (queue #65, the `pad_*` setup boards) have not run; their runs stopped before any flow started. `queue.mjs run 62 65` (`tools/dino/ios-queue`) from a checkout of `main`.
+- [session] iOS: `ios-onboarding-tour` on an iPhone ran (run 52007285686): T1 to T5 and the lock tap passed, the simulator died in the unlock after it; `ios-onboarding-phone` on an iPad Pro 13 (queue #65, the `pad_*` setup boards) was still running 2026-12-26.
+- [session] A fresh install with the network off walks all five setup steps and the page reads aloud: no flow or VM check in the record cuts the network.
 - [session] The fold boards were looked at on contact sheets only, not one by one.
 - [session] No flow or VM check takes a language, so Farsi O2 and T5 are not seen on the wide layout.
 - [session] No flow asserts that the shelf tiles' fold padding is gone after the tour.
@@ -57,13 +58,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows is built and unit-tested, not tried by hand; every device try used the pretend store.
 
 ### Slice 704: Dino: the small review findings left open since Slice 664 (part C) ([slice](slices/704-dino-small-review-findings.md))
-- [cloud] iPhone simulator: the third unlock in `ios-notify-ask-unlock.yaml` and the `Pause` asserts in `ios-preview-language.yaml`; two runs (51954399819, 51968354618) never reached these steps, queued again as #60 and #61.
 - [cloud] The iOS marker step failing on a forbidden line: tried on made-up logs only; a red run on a real forbidden line has not been seen.
 - [cloud] The helper's tap-at-once path on All books (`helpers/open-store-book.yaml`).
 
 ### Slice 701: Dino: onboarding redesign (part F) ([slice](slices/701-dino-onboarding-redesign.md))
 - [session] Windows VM: the old-app user's tour at the first unlock, never run: `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Package <Release test MSIX> -Check dino-old-user-tour`.
-- [cloud] `ios-notify-ask-unlock.yaml` as changed by both this part and Slice 704 part C: the combined flow has not run.
 
 ### Slice 744: Dino: "Not now" on an iPhone sends nothing to Google ([slice](slices/744-dino-iphone-not-now-sends-nothing-to-google.md))
 - [session] That "Not now" makes no request to firebaseinstallations.googleapis.com on the wire: needs a signed build or a real iPhone.
@@ -779,8 +778,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
 - [owner] **You:** Say when to push the Dino screenshots to the stores (after dino-marketing PR 8 is merged) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
 - [phone] **You:** the device test linked Dino to your Sonos household; remove it in the Sonos app if unwanted (your call: an agent removes it on the S21 only when you ask).
-- [session] **For the owner (console and account steps):** Not an owner step (2026-12-18): the session asks in chat when the text is ready, and the owner only says go. Slice 504 Microsoft text (item 8c): App Store (8a) and Play (8b) were written on the owner's "go" of 2026-12-05 ~21:30Z; draft 120 was deleted on 2026-12-06 and Dino 1.137.8 is live in the Microsoft Store, so the Microsoft 1-to-9 text now waits only on the owner's own message that turn ([Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview)).
-
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] After numbers (Sonnet and Haiku tokens per picture, turns, peak context) next to the baseline, using `illustrator-usage.mjs` on the illustrator transcript plus every `gemini-draw` transcript (briefs open `GEMINI-DRAW BRIEF`); the illustrator's first-turn context under 35k (from 63k). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
@@ -1500,16 +1497,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step ([slice](slices/733-mac-jobs-retry-every-step.md))
 - [session] Part A, watch: the first real release that gets no Mac twice publishes Android and Windows with no `.ipa` and skips TestFlight, and the next release builds iOS (run ids go in the slice).
 - [cloud] Part A: the `release-shared.yml` draft step skipping a published release (`proceed=false`) was read in the code but not re-checked by the review.
-- [cloud] Part B: a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.
-- [cloud] Part B: `store-screenshots` has not run with the new steps.
-- [cloud] Part D: the first real preflight run on GitHub (all services up, and a forced down service ending with the `Outside cause` step in the jobs API, the Mac job skipped). (live check 2026-12-26: unreachable: the latest release's preflight passed with all services up; no forced-down service is available)
+- [cloud] Part B: a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.- [cloud] Part D: the first real preflight run on GitHub (all services up, and a forced down service ending with the `Outside cause` step in the jobs API, the Mac job skipped). (live check 2026-12-26: unreachable: the latest release's preflight passed with all services up; no forced-down service is available)
 - [cloud] Part D: the probe URLs (the Java `aka.ms` redirect, Homebrew's formula JSON) answer HEAD from a GitHub Linux runner (they answered 200 from the owner's PC on 2026-12-25, not yet from a runner).
 - [cloud] Part E: a rerun of a failed `preflight` job bringing the Mac job with it, on a real run. (live check 2026-12-26: unreachable: no unsuccessful release-dino run among the newest 20 has a failed preflight job)
 - [cloud] Part C: a setup step hitting its time limit on a real Mac.
 - [cloud] Part C: the outside-cause failure after 3 failed tries of checkout or .NET.
 - [cloud] Part C: the Node fallback (the image has Node 24, the job asks 26, so it cannot succeed today).
-- [cloud] Part C: `store-screenshots` has not run with these steps.
-
 ### Slice 633: Small tooling and cleanup follow-ups ([slice](slices/633-small-tooling-and-cleanup-followups.md))
 - [session] Items 10, 11, 12: the desktop VM runs (`Invoke-DesktopTest.ps1 -Check dino-launch`, `dino-keyboard`, `dino-open-book`) were not done; item 12 has no self-test.
 
