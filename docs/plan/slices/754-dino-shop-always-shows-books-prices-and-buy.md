@@ -226,7 +226,7 @@ Part D check pass (`reviews/s754d-check2.md`: two important findings, fixed). (1
 - Skipped #2 (`reviews/s754d-check.md`): "A sheet that opens while a blocked phone asks the store again has Buy (no price) and Dino Plus." - small, listed, not fixed.
 - Skipped #3 (`reviews/s754d-check.md`): "A purchase waiting for approval still gets Buy and Dino Plus on the end sheet (older than this fix)." - small, listed, not fixed.
 - review read: `reviews/s754d-check2.md` findings 4/4 "The store's buying sheet can open over a shelf that has locked again."
-- review read: `reviews/s754d-check3.md` findings 1/1 "the slice's Analytics line omits the rows for a shelf press with no book or product"; the line is corrected.
+- review read: `reviews/s754d-check3.md` findings 1/1 "The Analytics line does not name the new shelf rows." (the line is corrected)
 
 Part B (`D:\ReadTheStupidText-worktrees\reviews\s754b-high.md`: three important findings, fixed; `s754b-check.md`, `s754b-check2.md`, `s754b-check3.md`: the check passes, no important finding). Small, left:
 
