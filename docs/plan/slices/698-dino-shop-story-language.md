@@ -188,7 +188,7 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 #### Not yet verified
 - [phone] The language value `store_story_language` carries on a device: the Debug line does not print it.
 - [session] The author line (698a2) on an iPhone: seen on the Android emulator only.
-- [session] The iPhone simulator flow `ios-store-story-language` has not run (queued as ios-queue entry 17, waiting behind other branches).
+- [session] Part B on the iPhone simulator, from the All books card tap on (book page, preview switch, English after closing, restart, one story language): the flow `ios-store-story-language` failed twice (runs 51858892710, 51866006512) at that tap, after the shop button, the Farsi pick and All books had passed. Cause: the card had scrolled half under the header and the tap landed above the list (flow fault; no app fault seen). Put right `.maestro/dino/helpers/open-store-book.yaml` (swipe down when the card is under the header) and run it again.
 - [phone] Part B: the flag button on the preview with three story languages.
 - [phone] Part B: the loading overlay with Cancel while the other language's sound downloads.
 - [phone] Part B on a real phone (seen on the Android emulator and the Windows VM only).
