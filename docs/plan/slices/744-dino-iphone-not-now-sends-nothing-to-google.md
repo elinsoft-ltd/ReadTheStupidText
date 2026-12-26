@@ -75,7 +75,7 @@ The correction of the "contacts no other server" sentence on elinsoft.co.uk was 
 
 #### Found, not in this slice (listed only)
 
-- From the code, not reproduced on a device: the end of first setup opens the Store for the tour without the grown-up gate (`src/Dino/DinoReader.App/OnboardingSteps.Route.cs:146`), and the tour layer is removed while a sheet or wait is up (`Tour/TourSession.cs:180`) or its target is off screen or not measured (`Tour/TourSession.cs:210`), so a purchase could be asked for without the gate (Apple's sheet still appears). A Kids Category question for the owner.
+- From the code, not reproduced on a device: the end of first setup opens the Store for the tour without the grown-up gate (`src/Dino/DinoReader.App/OnboardingSteps.Route.cs:146`), and the tour layer is removed while a sheet or wait is up (`Tour/TourSession.cs:180`) or its target is off screen or not measured (`Tour/TourSession.cs:210`), so a purchase could be asked for without the gate (Apple's sheet still appears). Settled by the owner (2026-12-26, "fuck no!"): no grown-up check is added before Buy or Subscribe during first setup; the tour, the store and the buy code stay as they are, and the App Review notes state the exception. The notes (3,986 of 4,000 characters) and both privacy pages were checked against the released code and corrected the same day. Not proven from the code: that the production Worker's `APPLE_IAP_ALLOW_SANDBOX` value is "true" (set 2026-11-15, Slice 390; a secret cannot be read back), which a reviewer's sandbox purchase needs.
 
 #### For CLAUDE.md
 
