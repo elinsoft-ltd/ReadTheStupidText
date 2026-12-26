@@ -313,8 +313,11 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>Slice 647a: the app came to the front; a price read that failed in a way worth asking again runs now.</summary>
 	public void RetryPrices() => sales.Purchases.RetryPrices();
 
-	// Check8 #5/#6, check2 #8: the settle wait, the purchase read and the refusal body all use the one gate (BookSales.SwitchKnownOn); off or unknown behaves exactly as before the switch work.
+	// Check8 #5/#6, check2 #8: the settle wait and the purchase read use the one gate (BookSales.SwitchKnownOn); off or unknown behaves exactly as before the switch work.
 	private bool SwitchKnownOn => sales.SwitchKnownOn;
+
+	// Slice 754 B3: a file request carries its proof while the settings are unknown, so its 402/403 are read as a refusal too (a purchase just made is then retried). Known and off reads them as before.
+	private bool RefusalCodes => sales.EnabledForOffer;
 
 	/// <summary>
 	/// Slice 346 (check7 #4): waits, only while the switch is on, for the purchase read a listing left running in the background, so a download, update or audio pack that follows the listing already holds its proof
@@ -573,7 +576,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			Import = size => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookImport, () => ImportQuickRecordedFirstAsync(item, PartFor(item, size), size), stageSink),
 			RecordImported = size =>
 			{
-				sales.RecordDownload(item); // Slice 384: what opened the book (free, bought, the subscription), so only a subscription-only book can lock when it ends
+				RecordUnlock(item); // Slice 384: what opened the book (free, bought, the subscription), so only a subscription-only book can lock when it ends
 
 				// A quick copy is recorded BEFORE its import, so a kill never leaves a quick copy recorded as standard; this line confirms it, and for a standard or high-res copy it is the record (a kill between the import and here leaves a high-res copy recorded as standard, which the next upgrade pass swaps once more: harmless).
 				RecordPictureSize(item.Id, item.Version, size);
@@ -738,7 +741,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		string part = PartFor(item, PictureSize.Quick);
 		try
 		{
-			await FetchPackageAsync(item.QuickDownloadUrl!, part, new Progress<double>(), cancel, (done, total) => summed.Book(done, total), refusalCodes: SwitchKnownOn, resume: ResumeOf(item));
+			await FetchPackageAsync(item.QuickDownloadUrl!, part, new Progress<double>(), cancel, (done, total) => summed.Book(done, total), refusalCodes: RefusalCodes, resume: ResumeOf(item));
 			_switchedToQuick[item.Id] = true; // check pass 1, rule 3 (#7): only a quick fetch that succeeded counts the wait as getting_quick_file
 			return PictureSize.Quick;
 		}
@@ -785,7 +788,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			}
 		}
 
-		await FetchPackageAsync(item.DownloadUrl, PartFor(item, size), new Progress<double>(), cancel, book, refusalCodes: SwitchKnownOn, resume: ResumeOf(item));
+		await FetchPackageAsync(item.DownloadUrl, PartFor(item, size), new Progress<double>(), cancel, book, refusalCodes: RefusalCodes, resume: ResumeOf(item));
 		return size;
 	}
 
@@ -798,14 +801,14 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		string part = PartFor(item, PictureSize.High);
 		if (pictureSize is null)
 		{
-			await FetchPackageAsync(item.HdDownloadUrl!, part, new Progress<double>(), cancel, book, refusalCodes: SwitchKnownOn, resume: ResumeOf(item));
+			await FetchPackageAsync(item.HdDownloadUrl!, part, new Progress<double>(), cancel, book, refusalCodes: RefusalCodes, resume: ResumeOf(item));
 			return true;
 		}
 
 		using var meteredStop = pictureSize.WatchConnection(PictureSizeChoice.ShouldStopHighRes, cancel); // only a limited link stops it: a roam or a blip with no connection is left to the stall timeout
 		try
 		{
-			await FetchPackageAsync(item.HdDownloadUrl!, part, new Progress<double>(), meteredStop.Token, book, refusalCodes: SwitchKnownOn, resume: ResumeOf(item));
+			await FetchPackageAsync(item.HdDownloadUrl!, part, new Progress<double>(), meteredStop.Token, book, refusalCodes: RefusalCodes, resume: ResumeOf(item));
 			return true;
 		}
 		catch (OperationCanceledException) when (meteredStop.StoppedByConnection && !cancel.IsCancellationRequested)
@@ -829,7 +832,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		try
 		{
 			await SettlePurchasesAsync(cancel);
-			await FetchPackageAsync(downloadUrl, part, new Progress<double>(), cancel, refusalCodes: SwitchKnownOn);
+			await FetchPackageAsync(downloadUrl, part, new Progress<double>(), cancel, refusalCodes: RefusalCodes);
 			return new PackageFetch(part, false);
 		}
 		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound && !cancel.IsCancellationRequested)
@@ -1209,13 +1212,13 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>Makes <paramref name="client"/> the source of purchase proofs for every store request (called once at start-up, so the static pack fetcher can send them too).</summary>
 	public static void InstallProofSource(StoreClient client) => _proofFor = client.ProofHeaderFor;
 
-	// Only the files of a book that the last listing says is sold: /api/stories/<id>/download|audio|listen.
-	private string? ProofHeaderFor(Uri uri)
-	{
-		string[] parts = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-		bool isFile = parts.Length >= 4 && parts[3] is "download" or "audio" or "listen";
-		return isFile && _listed.TryGetValue(parts[2], out StoreItem? item) ? sales.ProofHeader(item) : null;
-	}
+	// Only the files of a book that the known listing says is sold. Slice 754 B: the listing is also the saved one (a row the shop shows while the list cannot load), and unknown settings count as sold.
+	private string? ProofHeaderFor(Uri uri) =>
+		StoreFileProof.HeaderFor(uri, ListedItem, sales.ConfigKnown, sales.Enabled, sales.Purchases.Snapshot.Proofs, sales.Purchases.StoreName);
+
+	// Slice 754 B3: a download no longer waits for the settings, so while they are unknown the record counts the book as sold; "free" would be kept for good on a book the subscription opened.
+	private void RecordUnlock(StoreItem item) =>
+		sales.Purchases.Subscription.RecordUnlock(item.Id, BookAccess.UnlockAtDownload(sales.EnabledForOffer, item, sales.Purchases.Snapshot.Owned));
 
 	/// <summary>
 	/// The books a background job (update check, shelf audio) may ask the store for (Slice 346): not sold, or owned. A sold book that is not owned, such as a copy kept from before the sale, is left out, so no

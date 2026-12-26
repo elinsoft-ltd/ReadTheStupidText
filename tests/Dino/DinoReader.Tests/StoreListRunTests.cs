@@ -295,7 +295,7 @@ public sealed class StoreListRunPageTests
         Assert.Equal(StoreCatalog.Readable(StoreCatalog.Parse(json)).Select(i => i.Id), KnownListing.ParseSaved(json)!.Values.Select(i => i.Id));
     }
 
-    private static string App(params string[] file) => File.ReadAllText(Path.Combine([RepoRoot(), "src", "Dino", "DinoReader.App", .. file]));
+    internal static string App(params string[] file) => File.ReadAllText(Path.Combine([RepoRoot(), "src", "Dino", "DinoReader.App", .. file]));
 
     private static string RepoRoot()
     {
@@ -326,15 +326,28 @@ public sealed class StoreListRunPageTests
     }
 
     [Fact]
-    public void Buy_and_Subscribe_ask_for_unknown_settings_before_the_stores_sheet()
+    public void Buy_and_Subscribe_go_on_while_the_settings_are_unknown_and_sell_nothing_when_they_say_so()
     {
         string page = App("StorePage.xaml.cs");
         foreach (string method in new[] { "private async Task BuyAsync(StoreRow row)", "private async Task SubscribeAsync(string plan)" })
         {
             string body = page[page.IndexOf(method, StringComparison.Ordinal)..];
-            int guard = body.IndexOf("if (!await SettingsSaySoldAsync())", StringComparison.Ordinal);
+            int guard = body.IndexOf("if (!await SellsHereAsync())", StringComparison.Ordinal);
             Assert.InRange(guard, 0, body.IndexOf("Purchases.BuyAsync(", StringComparison.Ordinal));
         }
+
+        Assert.Contains("if (withTrial != trialPromised || !SoldHere)", page); // the settings may arrive while a live plan price is waited for
+        Assert.Contains("if (SoldHere)\n\t\t{\n\t\t\treturn true;".ReplaceLineEndings(), page.ReplaceLineEndings());
+    }
+
+    [Fact]
+    public void No_press_on_the_shop_waits_for_the_settings()
+    {
+        string page = App("StorePage.xaml.cs");
+        Assert.DoesNotContain("await _client.Sales.RefreshUnknownConfigAsync", page);
+        Assert.DoesNotContain("Task read = _client.Sales.RefreshUnknownConfigAsync", page);
+        string settle = page[page.IndexOf("private async Task SettlePurchasesBehindWaitAsync()", StringComparison.Ordinal)..];
+        Assert.InRange(settle.IndexOf("if (!_client.Sales.SwitchKnownOn)", StringComparison.Ordinal), 0, settle.IndexOf("_wait.RunAsync", StringComparison.Ordinal)); // Get on an owned book does not wait while unknown
     }
 
     [Fact]
@@ -343,5 +356,75 @@ public sealed class StoreListRunPageTests
         string page = App("StorePage.xaml.cs");
         Assert.Contains("AppResources.StoreHome_GettingBooks, canCancel: true, stop => _listRun.FirstAsync(stop, cancel)", page);
         Assert.Contains("client.ListAsync, listing => listing.Status == StoreLoadStatus.Ok, client.SavedListAsync", page);
+    }
+}
+
+/// <summary>Slice 754 B (review findings 1 and 2): the proof of a paid download while the live list cannot be had and while the settings are unknown.</summary>
+public sealed class StoreFileProofTests
+{
+    private const string Book = "a0000000000000000000000000000001";
+    private const string OwnProduct = "uk.sirous.dinoreader.book.pigs";
+    private const string Store = PurchaseProofs.AndroidStore;
+
+    // The listing saved on the phone, read back as the app reads it, with no live listing read this launch.
+    private static StoreItem? Saved(string id, string access)
+    {
+        string json = $$"""
+            {"stories":[{"id":"{{Book}}","title":"Pigs","language":"en","schemaVersion":1,"version":1,"downloadUrl":"https://x/pigs",
+            "access":"{{access}}","productId":"{{OwnProduct}}","unlockedBy":["{{OwnProduct}}","{{SubscriptionProducts.Monthly}}"]}]}
+            """;
+        return KnownListing.Pick(liveListingRead: false, live: null, KnownListing.ParseSaved(json)!.GetValueOrDefault(id));
+    }
+
+    private static Uri File(string file, string book = Book) => new($"https://dinoreader.sirous.uk/api/stories/{book}/{file}?v=1");
+
+    private static string? Header(Uri uri, bool configKnown, bool paidBooksOn, string product = OwnProduct, string access = "paid") =>
+        StoreFileProof.HeaderFor(uri, id => Saved(id, access), configKnown, paidBooksOn, new Dictionary<string, string> { [product] = "tok" }, Store);
+
+    [Theory]
+    [InlineData("download")]
+    [InlineData("audio/en")]
+    [InlineData("listen/en")]
+    public void A_paid_file_of_a_saved_row_carries_the_proof_while_the_live_list_fails(string file) =>
+        Assert.Equal($"android:{OwnProduct}:tok", Header(File(file), configKnown: true, paidBooksOn: true));
+
+    [Fact]
+    public void Unknown_settings_send_the_proof_of_a_bought_book_and_of_the_plan()
+    {
+        Assert.Equal($"android:{OwnProduct}:tok", Header(File("download"), configKnown: false, paidBooksOn: false));
+        Assert.NotNull(Header(File("download"), configKnown: false, paidBooksOn: false, product: SubscriptionProducts.Monthly));
+    }
+
+    [Fact]
+    public void Settings_known_off_send_no_proof() => Assert.Null(Header(File("download"), configKnown: true, paidBooksOn: false));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_free_book_is_asked_for_without_a_proof(bool configKnown) =>
+        Assert.Null(Header(File("download"), configKnown, paidBooksOn: true, access: "free"));
+
+    [Fact]
+    public void Only_a_books_files_look_the_book_up()
+    {
+        int asked = 0;
+        foreach (Uri uri in new[] { File("cover"), File("preview"), new Uri("https://dinoreader.sirous.uk/api/stories") })
+        {
+            Assert.Null(StoreFileProof.HeaderFor(uri, _ => { asked++; return null; }, true, true, new Dictionary<string, string>(), Store));
+        }
+
+        Assert.Equal(0, asked);
+        Assert.Null(Header(File("download", "b0000000000000000000000000000002"), configKnown: true, paidBooksOn: true)); // no listing names the book
+    }
+
+    [Fact]
+    public void The_store_client_asks_the_known_listing_and_counts_unknown_settings_as_sold()
+    {
+        string client = StoreListRunPageTests.App("StoreClient.cs");
+        Assert.Contains("StoreFileProof.HeaderFor(uri, ListedItem, sales.ConfigKnown, sales.Enabled, sales.Purchases.Snapshot.Proofs, sales.Purchases.StoreName);", client);
+        Assert.Contains("private bool RefusalCodes => sales.EnabledForOffer;", client); // a 403 just after a buy is retried also while the settings are unknown
+        Assert.DoesNotContain("refusalCodes: SwitchKnownOn", client);
+        Assert.Contains("BookAccess.UnlockAtDownload(sales.EnabledForOffer, item, sales.Purchases.Snapshot.Owned)", client); // the plan's book is never recorded as free
+        Assert.DoesNotContain("sales.RecordDownload(", client);
     }
 }

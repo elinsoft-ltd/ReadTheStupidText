@@ -752,9 +752,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		UiUsage.NoteGrownUp(); // an uncounted press inside the Store is still a grown-up tap (Slice 418 decision 13)
 		HideRestoreMessage();
-		if (!await SettingsSaySoldAsync())
+		if (!await SellsHereAsync())
 		{
-			return; // Slice 754 B3: the settings never came, or they say nothing is sold
+			return; // Slice 754 B3: the settings say nothing is sold
 		}
 
 		bool trialPromised = _planShowsTrial; // what the card promised when it was pressed
@@ -764,9 +764,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		bool withTrial = _planShowsTrial; // the buy follows what the card promises now (review 4): an Ended card shows no trial, so the sheet starts none; read after the live price is in
-		if (withTrial != trialPromised)
+		if (withTrial != trialPromised || !SoldHere)
 		{
-			return; // the live read changed the trial the card promised: the redrawn card shows the new offer and the sheet waits for a new press (slice design, 2026-12-19)
+			return; // the live read changed the trial the card promised: the redrawn card shows the new offer and the sheet waits for a new press (slice design, 2026-12-19); Slice 754 B3: or the settings arrived meanwhile and nothing is sold
 		}
 
 		BuyOutcome outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false,
@@ -1505,9 +1505,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		HideRestoreMessage(); // a buy changes what the last restore counted
-		if (!await SettingsSaySoldAsync())
+		if (!await SellsHereAsync())
 		{
-			return; // Slice 754 B3: nothing is ever charged for a book the settings may give for free
+			return; // Slice 754 B3: nothing is charged for a book the settings give for free
 		}
 
 		_client.Sales.Purchases.RecordShown(product, _allRows.Select(r => r.Item)); // Slice 455: the paid book's buy prompt opened (once per press, as the Gallery's lapsed-book Buy does)
@@ -1543,35 +1543,18 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 	}
 
-	// Slice 754 B3: a Buy shown while the settings are unknown is only an assumption, so the press asks for them first (behind the shared overlay, with Cancel). Still unknown: the "Couldn't reach the store" dialog and its Try again.
-	// Known and on goes straight through; known and off redraws the rows (the book is free now) and buys nothing.
-	private async Task<bool> SettingsSaySoldAsync()
+	// Slice 754 B3: a Buy or Subscribe never waits for the settings (nothing user-facing awaits the remote config). While they are unknown the press goes on as if books are sold and they are fetched behind it;
+	// known and off redraws the rows (the book is free now) and sells nothing.
+	private async Task<bool> SellsHereAsync()
 	{
-		if (_client.Sales.SwitchKnownOn)
+		_ = BackgroundWork.Run(FallbackArea.Store, _client.Sales.RefreshUnknownConfigAsync, FallbackReason.StoreFailed); // returns at once when they are known
+		if (SoldHere)
 		{
-			return true;
-		}
-
-		while (!_client.Sales.ConfigKnown)
-		{
-			bool ended = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPrices, canCancel: true, EndedAsync);
-			LogList($"buy asked for the settings ended={ended} known={_client.Sales.ConfigKnown}");
-			if (!ended || !_mode.IsGrownUp || (!_client.Sales.ConfigKnown && !await AskTryAgainAsync()))
-			{
-				return false; // Cancel, the lock, or no more tries
-			}
+			return true; // no await on this path: nothing between the press and the store's sheet can change the trial or the lock
 		}
 
 		await ReplanRowsAsync();
-		return _client.Sales.SwitchKnownOn;
-
-		async Task<bool> EndedAsync(CancellationToken stop) // false when Cancel or leaving came first; the read then goes on by itself (it never throws)
-		{
-			using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, _lifetime.Token);
-			Task read = _client.Sales.RefreshUnknownConfigAsync();
-			await Task.WhenAny(read, Task.Delay(Timeout.Infinite, either.Token));
-			return !either.IsCancellationRequested;
-		}
+		return false;
 	}
 
 	// Slice 647a: the store could not be asked for the book's product: say so and offer the same Buy again.
@@ -1946,7 +1929,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		int run = row.Run;
 		try
 		{
-			await SettlePurchasesBehindWaitAsync(row.Item);
+			await SettlePurchasesBehindWaitAsync();
 			outcome = await _client.DownloadAsync(row.Item, new Progress<double>(row.SetProgress), cancel, new Progress<bool>(waiting => row.SetWaitingForStore(waiting, run)), userStarted: true);
 		}
 		catch (Exception ex)
@@ -2041,18 +2024,15 @@ public partial class StorePage : ContentView, ICornerTabView
 	}
 
 	// Slice 346 (review): with the switch on, a download first waits for the store's purchase read (up to 25 s); past 500 ms the shared wait overlay says what is awaited. With the switch off this returns at once.
-	// Slice 754 B3: a bought book's Get shows before the settings arrived; they are asked for first, because the purchase proof is sent only once they are known (BookSales.ProofHeader).
-	private async Task SettlePurchasesBehindWaitAsync(StoreItem item)
+	private async Task SettlePurchasesBehindWaitAsync()
 	{
-		bool askSettings = !_client.Sales.ConfigKnown && item.Sale == BookSale.Paid;
-		if (!_client.Sales.SwitchKnownOn && !askSettings)
+		if (!_client.Sales.SwitchKnownOn)
 		{
 			return;
 		}
 
 		await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false, async _ =>
 		{
-			await _client.Sales.RefreshUnknownConfigAsync(); // at once when they are known; never throws
 			await _client.SettlePurchasesAsync(CancellationToken.None);
 			return true;
 		});
