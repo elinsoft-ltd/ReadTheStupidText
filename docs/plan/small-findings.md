@@ -4,6 +4,10 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 686: Night 2026-12-18-0330 follow-ups
+
+- .maestro/dino/read-aloud-card-pause.yaml:51 The comment quotes "Skipped 95 frames", a figure from the builder's own reproduction run that is not in the kept logs the reviewer read (reviews/686-s686-card-pause-medium.md #1)
+
 ### Slice 742: GitHub's job picker counts an earlier pass by the same rule as the merge check
 
 - .github/scripts/changed-since-pass.mjs:151 `handResolvedSince` does not read `merge-gate.json` `"checksGate": false` as `verify` does (no such key today) (reviews/742-high.md #1)
