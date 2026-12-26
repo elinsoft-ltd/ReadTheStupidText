@@ -1,5 +1,6 @@
 # Slice 701 part E (boards duo_T1 to duo_T5): the five-step tour on an unfolded iPhone Duo: the narrow rail in place of the bottom bar, the ring on one screen and the card with its rows on the other. Mirror: dino-fold-onboarding-tour.yaml.
 # NEEDS A WIDE SCREEN AND AN UNFINISHED FIRST RUN: a fresh simulator that is the inner Duo or an iPad held sideways (the Debug `fold-state` hook sets the fold; a window under 760 wide keeps the phone's card and this flow then fails at T1, on purpose). It never clears the app itself (no clearState on iOS).
+# Fresh install, so run it alone (a flow list of one): one dinoreader-ios-sim.yml run installs the app once for its whole flow list.
 # The launch turns the test store on (test-store mode=ok), which lists the free books. The simulator has no microphone, so the voice step is skipped.
 # LIMIT: the card's own words and rows show only on the two-screen look, so a green run proves that look was used, not where each part stands (the "[Tour] placed" log line says where). The iOS job reads no log line, so the expect-log markers are not proven there.
 # iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id.
@@ -47,6 +48,7 @@ name: iOS five-step tour on an unfolded Duo, the ring on one screen and the card
 - extendedWaitUntil:
     visible: "Tap a free book to put it on your shelf."
     timeout: 120000
+- takeScreenshot: shot-ios-fold-T1
 - tapOn:
     id: StoreCard
     waitToSettleTimeoutMs: 500
@@ -56,6 +58,7 @@ name: iOS five-step tour on an unfolded Duo, the ring on one screen and the card
     timeout: 120000
 - assertVisible: "Record voices"
 - assertVisible: "Take a book off your shelf."
+- takeScreenshot: shot-ios-fold-T2
 - tapOn:
     id: TileMore
     waitToSettleTimeoutMs: 800
@@ -71,10 +74,12 @@ name: iOS five-step tour on an unfolded Duo, the ring on one screen and the card
     visible: "Pick a few books and Dino reads them one after another."
     timeout: 15000
 - assertVisible: "No tapping between books."
+- takeScreenshot: shot-ios-fold-T3
 - tapOn:
     id: GalleryPlaylists
     waitToSettleTimeoutMs: 800
 # On the CI simulator a tap on a tab by its id can report COMPLETED without switching (ios-onboarding-tour.yaml), so the item is then tapped by its place on the 867 x 613 screen.
+# LIMIT: the two points below are for that Duo screen; on an iPad they may miss the rail, and if the tap by id did not switch there, the next step's wait fails.
 - runFlow:
     when:
       visible: "Tap Playlists to try it."
@@ -87,6 +92,7 @@ name: iOS five-step tour on an unfolded Duo, the ring on one screen and the card
     visible: "Voices, languages and your plan, all in one place."
     timeout: 15000
 - assertVisible: "See what is included and manage it."
+- takeScreenshot: shot-ios-fold-T4
 - tapOn:
     id: GallerySettings
     waitToSettleTimeoutMs: 800
@@ -102,12 +108,16 @@ name: iOS five-step tour on an unfolded Duo, the ring on one screen and the card
     visible: "Lock before you hand it over"
     timeout: 15000
 - assertVisible: "Then your child can only read. It locks itself after 30 seconds."
+- takeScreenshot: shot-ios-fold-T5
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 500
+# The toast lasts about 3 s: wait for it first, then for the card to be gone.
+- extendedWaitUntil:
+    visible:
+      id: LockToast
+    timeout: 15000
 - extendedWaitUntil:
     notVisible:
       id: TourCard
     timeout: 15000
-- assertVisible:
-    id: LockToast

@@ -1,5 +1,5 @@
 # Slice 701 part E (boards duo_T1 to duo_T5): the five-step tour on an unfolded foldable. The narrow rail stands in place of the bottom bar, the Store has two rows of books on each screen and the shelf two covers, and the card with its five-step bar
-# and its rows stands on the screen opposite the ring. Taking the fold away at T3 gives the phone's card and the bar; bringing it back gives the rail and the bigger card again, on the same step.
+# and its rows stands on the screen opposite the ring. Taking the fold away at T1 and at T3 gives the phone's card and the bar; bringing it back gives the rail and the bigger card again, on the same step.
 # Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420, or `new-avd.ps1 -Fold RTST_Fold8-inner`); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable). Mirror: ios-fold-onboarding-tour.yaml.
 # The test store (test-store mode=ok) lists the free books; the first run is walked with Continue and Skip only (a test install has no push). The kill and the resume, and the 35 s hold at T5, are onboarding-tour.yaml's: they do not depend on the look.
 # Against a build from before part E the corner keeps its bar and the card its phone words, so this flow fails at T1.
@@ -7,6 +7,7 @@
 # expect-log: HOOK fold-state ok duo-inner
 # expect-log: chrome=rail railWidth=84 columns=4
 # expect-log: [Tour] placed step=1 look=paired
+# expect-log: [Tour] placed step=1 look=phone
 # expect-log: [Tour] placed step=2 look=paired
 # expect-log: [Tour] placed step=3 look=paired
 # expect-log: [Tour] placed step=3 look=phone
@@ -76,6 +77,22 @@ onFlowComplete:
     id: TourRing
 - assertNotVisible:
     id: StoreTwoPaneTitle
+# No fold: the phone's card (its own words, no hint line), on the same step; then the hint is back.
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: none
+- extendedWaitUntil:
+    notVisible: "Tap a free book to put it on your shelf."
+    timeout: 15000
+- assertVisible: "Tap one to put it on your shelf."
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: duo-inner
+- extendedWaitUntil:
+    visible: "Tap a free book to put it on your shelf."
+    timeout: 15000
 - tapOn:
     id: StoreCard
     waitToSettleTimeoutMs: 500
@@ -143,12 +160,15 @@ onFlowComplete:
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 500
+# The toast lasts about 3 s: wait for it first, then for the card to be gone.
+- extendedWaitUntil:
+    visible:
+      id: LockToast
+    timeout: 15000
 - extendedWaitUntil:
     notVisible:
       id: TourCard
     timeout: 15000
-- assertVisible:
-    id: LockToast
 # The locked shelf has its own rail again, with the menu in it.
 - assertVisible:
     id: GalleryLock

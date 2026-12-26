@@ -1,6 +1,6 @@
 # Slice 701 part E (boards duo_O1, duo_O2, duo_O3, duo_O5 and duo_O6): the whole setup on an unfolded foldable. The logo or the picture is on the left screen, the step on the right one: the listen step says its sentence and three rows,
 # the voice stays on "this phone", and the notifications page tells the timing as rows. "Not now" ends setup on the locked shelf.
-# Taking the fold away and bringing it back on the listen step keeps the step: the wide screen's one column without the rows, then two screens with them again.
+# Taking the fold away and bringing it back on the listen step keeps the step: a split page without the rows (at this size the window is a phone held sideways, under 600 high), then two screens with them again.
 # Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420, or `new-avd.ps1 -Fold RTST_Fold8-inner`); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable). Mirror: ios-fold-onboarding-setup.yaml.
 # The launch puts The Three Little Pigs on the shelf (hook import-test-book), and the push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing.
 # Against a build from before part E the rows never show and no step is paired, so this flow fails at the listen step.
@@ -8,7 +8,7 @@
 # expect-log: [Redesign] onboarding page=language shape=paired
 # expect-log: [Redesign] onboarding page=languages shape=paired
 # expect-log: [Redesign] onboarding page=listen shape=paired
-# expect-log: [Redesign] onboarding page=listen shape=centred
+# expect-log: [Redesign] onboarding page=listen shape=split
 # expect-log: [Redesign] onboarding page=voice shape=paired
 # expect-log: [NotifyAsk] layout shape=paired
 # expect-log: [NotifyAsk] not now
@@ -81,7 +81,7 @@ name: First run on an unfolded foldable, the picture on one screen and the step 
 - assertVisible: "Switch language"
 - assertVisible:
     id: OnboardingLanguage-sv
-# No fold: one column, with no rows; the step stays.
+# No fold: the split page, with no rows; the step stays.
 - runFlow:
     file: helpers/fold-state.yaml
     env:
