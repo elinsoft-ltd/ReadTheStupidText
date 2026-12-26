@@ -71,7 +71,14 @@ public class PurchaseStoreCodeSourceTests
     {
         string check = Source("Store", "StorePage.BuyCheck.cs");
         InOrder(check, "CheckOwnedFirstAsync(string product) => OwnedFirstCheck.RunAsync(", "static class OwnedFirstCheck", "AppResources.Wait_CheckingPurchases, canCancel: true", "CheckBeforeBuyAsync(", "return BuyOutcome.Cancelled;", "CountLeftBeforeSheet(");
-        InOrder(Source("GalleryPage.xaml.cs"), "private async Task<BuyOutcome> BuyFromShelfAsync(", "await OwnedFirstCheck.RunAsync(_wait, purchases, product,", "?? await _wait.RunAsync(", "purchases.BuyAsync(product, buy.Listed, CancellationToken.None, ownedChecked: true)");
+        InOrder(Source("GalleryPage.xaml.cs"), "private Task<BuyOutcome> BuyFromShelfAsync(", "OwnedFirstCheck.RunAsync(_wait, purchases, product,", "_wait.RunAsync(", "purchases.BuyAsync(product, listed, CancellationToken.None, ownedChecked: true)"); // the order they run in is ShelfPressTests
+    }
+
+    [Fact]
+    public void The_shelfs_press_is_decided_by_ShelfPress_with_the_pages_lock_and_both_counts() // Slice 754 part D: the decisions are run in ShelfPressTests
+    {
+        InOrder(Source("GalleryPage.xaml.cs"), "new ShelfPress(", "Unlocked: () => _mode.IsGrownUp,", "purchases.CountNoProduct(story.SourceId, story.Language, end)", "purchases.CountLeftBeforeSheet(product, listed, withTrial: true)).RunAsync(buy);");
+        InOrder(Purchases, "public void CountNoProduct(", "BuyCheck.CountNoProduct(_openPurchases, storeId, language, end, usage.Record);");
     }
 
     [Fact]

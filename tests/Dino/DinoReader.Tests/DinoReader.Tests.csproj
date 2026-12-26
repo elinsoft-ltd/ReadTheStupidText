@@ -51,6 +51,7 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\PurchaseCount.cs" Link="Linked\PurchaseCount.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\OpenPurchases.cs" Link="Linked\OpenPurchases.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\BuyAnswers.cs" Link="Linked\BuyAnswers.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\ShelfPress.cs" Link="Linked\ShelfPress.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SheetWatch.cs" Link="Linked\SheetWatch.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\AcknowledgeFallback.cs" Link="Linked\AcknowledgeFallback.cs" />
     <!-- Slice 723: the reader number of the made-up sound packs, plain .NET. -->
