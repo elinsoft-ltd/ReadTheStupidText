@@ -87,10 +87,12 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 **Touches, part B:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `.maestro/dino/store-server-errors.yaml` (over 20 lines), `.maestro/dino/ios-store-server-errors.yaml` (over 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** A failed list, or one with no answer after 3 s, shows the last saved list in its saved order through the same filters as a live one. A live list that arrives later replaces it without moving a page the user has opened.
-- [ ] **B2.** With no saved list (a first launch), a failed list is asked again after 2, 5 and 15 s and when the network returns; the wait says what it waits for, with Cancel. The error page comes only after that.
-- [ ] **B3.** While the settings are unknown the shop page alone uses `BookAccess.AssumeSold`, and it redraws when the settings arrive. Shelf books, updates and locks keep today's rule.
-- [ ] **B4.** Tests and the two server-error flows on Android and iOS: saved list shown, first launch recovers, settings arriving late show Buy.
+- [x] **B1.** A failed list, or one with no answer after 3 s, shows the last saved list in its saved order through the same filters as a live one. A live list that arrives later replaces it without moving a page the user has opened.
+- [x] **B2.** With no saved list (a first launch), a failed list is asked again after 2, 5 and 15 s and when the network returns; the wait says what it waits for, with Cancel. The error page comes only after that.
+- [x] **B3.** While the settings are unknown the shop page alone uses `BookAccess.AssumeSold`, and it redraws when the settings arrive. Shelf books, updates and locks keep today's rule.
+- [x] **B4.** Tests and the two server-error flows on Android and iOS: saved list shown, first launch recovers, settings arriving late show Buy.
+
+Tried on 2026-12-26 (`reviews/s754b-device/`), before part C was merged in: Android emulator, `store-server-errors.yaml`; iPhone simulator, `ios-store-server-errors.yaml` PASS (867 s, run 51946969545) and `ios-store-settings-restore.yaml` PASS (run 51920617874). Both iPhone runs also hold a crash report with `XPC_EXIT_REASON_SIGTERM_TIMEOUT`, as noted in Slice 728: the app sat idle in its main loop and was ended as the simulator dropped out, after the last step in run 51946969545. The merge with part C (`c86603bfb`: the owned set on the cards, no sheet for a book that became free during the check) has unit and source tests only; the device check of part D runs the shop flows on it.
 
 **C. A price does not hang on one book or one slow answer**
 **Touches, part C:** `src/Dino/DinoReader.Core/BookAccess.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/StoreCodes.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines)
@@ -149,11 +151,12 @@ Part C: `reviews/s754c-high.md`, `s754c-check.md`, `s754c-check2.md`, `s754c-che
 
 #### From review
 
-Part B (`D:\ReadTheStupidText-worktrees\reviews\s754b-high.md`: three important findings, fixed; `s754b-check.md`: the check pass, no important finding). Small, left:
+Part B (`D:\ReadTheStupidText-worktrees\reviews\s754b-high.md`: three important findings, fixed; `s754b-check.md`, `s754b-check2.md`, `s754b-check3.md`: the check passes, no important finding). Small, left:
 
 - While the settings are unknown, the background book update also reads a 403 as a refusal and gives up on that version of the book (`s754b-check.md` 1).
 - A purchase made while the settings were never read loses its first purchase counts (`s754b-check.md` 2); part E3 names it.
 - `BookSales.RecordDownload` and `BookSales.ProofHeader` have no caller any more (`s754b-check.md` 3).
+- With part C merged in (`s754b-check3.md`, no important finding): "Couldn't reach the store" can show for a book the settings just made free; a press the app ends because the book became free is counted as cancelled by the person; with the settings unknown, Get on a kept purchase may ask for the file without its proof (not shown to happen); the shelf's Buy for a locked book does not ask again whether books are still sold.
 - Skipped #4 (`reviews/s754b-high.md`): "a book page open on a book the live list no longer has stays on an orphaned row with Buy." - small, listed, not fixed.
 - Skipped #6 (`reviews/s754b-high.md`): "fetched settings equal to the default raise no change event, so the rows keep Buy." - small, listed, not fixed.
 - Skipped #7 (`reviews/s754b-high.md`): "the Dino Plus page stays open when the settings arrive and say nothing is sold." - small, listed, not fixed.
