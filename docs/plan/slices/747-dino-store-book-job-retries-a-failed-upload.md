@@ -1,7 +1,7 @@
 ### Slice 747 — Dino: the store book job retries a failed upload
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-26 (PR #2629); not yet exercised live, see the Watch line below.*
 
 **Touches:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines)
 
@@ -14,3 +14,25 @@
 1. [x] (probe) Check whether wrangler retries an R2 upload itself (context7 and the failed run's log). **Answer (read 2026-12-26, installed wrangler 4.177.0 after `npm ci`, `wrangler-dist/cli.js`):** it does not. `r2 object put --remote` calls `putRemoteObject` (line 210752), which calls `fetchR2Objects` (line 36669); that throws an `APIError` on any non-ok answer other than 404 and has no retry. `retryOnAPIFailure` exists but the R2 put never uses it. Context7 had nothing on it, and the log of run 51393806015 is gone (the API answers 404, 2026-12-26).
 2. [x] Unless it already does, retry each upload and free-bucket copy a few times with a wait between tries, then fail as today. Keep the order (`meta.json` last).
 3. [x] Tests: a put that fails once then succeeds publishes the book; a put that always fails still fails that book only.
+
+**Built.** `putWithRetries` in `.github/scripts/publish-store-books.mjs` wraps both `putToBucket` and `putToFreeBucket`: 3 tries (`PUT_TRIES`), waits of 5 s then 15 s (`PUT_WAIT_SECONDS`), one log line per retry, then the last error is thrown unchanged, so the book fails as before and `meta.json` still goes last. Four "Slice 747" tests are in `publish-store-books.test.mjs`.
+
+*Changed while building:* nothing beyond the Touches size (the script change is over 20 lines).
+
+**Checks** (on `43f49f42f`): the `scripts-node` GitHub job passed (1150 tests, 1148 pass, 0 fail, 2 skipped) and `scripts-node-owner` passed. No device check applies (CI script).
+
+*Watch:* no real Cloudflare 502 has hit the new code; the first one shows in the store book job's log as "Upload of <key> failed on try 1 of 3".
+
+#### From review
+
+review read: D:/ReadTheStupidText-worktrees/reviews/s747-medium.md findings 1/1 "so the real `putToBucket` and `putToFreeBucket` wrapping is never run"
+
+Cloud review, medium, on `43f49f42f`: 0 important, 1 small.
+
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s747-medium.md`): "The tests build their own `put` from `putWithRetries`" - marked small and not promoted; only important findings are fixed.
+
+The reviewer's notes, not findings: a failure that can never succeed (missing file, bad credentials) now waits 20 s before failing; a wrangler killed by a signal still reports "status null".
+
+#### Small review findings (not fixed)
+
+- .github/scripts/publish-store-books.test.mjs:836 the tests build their own `put` from `putWithRetries`, so the wrapping inside `putToBucket` / `putToFreeBucket` itself is not run by a test (reviews/s747-medium.md #1)
