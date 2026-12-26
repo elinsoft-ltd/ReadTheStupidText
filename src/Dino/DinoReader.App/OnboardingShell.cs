@@ -91,9 +91,11 @@ internal sealed partial class OnboardingShell : Grid
 		if (shape.Paired)
 		{
 			PlacePaired(shape);
+			ApplyBottomEdge(true); // Slice 757: the picture pane reaches the bottom edge
 			return;
 		}
 
+		ApplyBottomEdge(false);
 		if (shape.Split)
 		{
 			PlaceSplit(shape);

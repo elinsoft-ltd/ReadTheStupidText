@@ -19,6 +19,7 @@ public partial class StorePage
 		_tourPages = TourSession.Current is null || DesktopTips.IsWindows ? null : TourWideLayout.PagesOf(FoldState.Screen, windowWidth, windowHeight, FoldState.Gutter);
 		if (_tourPages is null)
 		{
+			RestoreTourRows();
 			return null;
 		}
 
@@ -116,5 +117,39 @@ public partial class StorePage
 		(double left, double fold) = TourWideLayout.StoreColumns(pages, TourRailWidth());
 		_tourGrid.ColumnDefinitions[LeftScreen].Width = new GridLength(left);
 		_tourGrid.ColumnDefinitions[LeftScreen + 1].Width = new GridLength(fold);
+		NarrowTourRows(left, pages.Right.Width);
+	}
+
+	// Slice 757 (board duo_T1): a row's sideways scroll view shows whole covers only while the tour runs, so the ring's edge never runs through a peeking cover; the next book is still a scroll away.
+	private void NarrowTourRows(double leftRoom, double rightRoom)
+	{
+		StoreSizes sizes = _sizes;
+		foreach (View row in _tourGrid!.Children.OfType<VerticalStackLayout>())
+		{
+			double room = Grid.GetColumn(row) == LeftScreen ? leftRoom : rightRoom;
+			foreach (ScrollView scroll in row.Children.OfType<ScrollView>())
+			{
+				scroll.HorizontalOptions = LayoutOptions.Start;
+				scroll.WidthRequest = TourWideLayout.WholeCoversWidth(room, sizes.SidePad, sizes.CardWidth, sizes.CardGap);
+				if (!_tourNarrowed.Contains(scroll))
+				{
+					_tourNarrowed.Add(scroll);
+				}
+			}
+		}
+	}
+
+	private readonly List<ScrollView> _tourNarrowed = [];
+
+	// The tour is over or the fold closed: the rows have their own width back.
+	private void RestoreTourRows()
+	{
+		foreach (ScrollView scroll in _tourNarrowed)
+		{
+			scroll.WidthRequest = -1;
+			scroll.HorizontalOptions = LayoutOptions.Fill;
+		}
+
+		_tourNarrowed.Clear();
 	}
 }
