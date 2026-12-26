@@ -74,6 +74,7 @@
 | `preview_end_choice` | detail (`buy`, `dino_plus`, `back`), book | a choice is made on the preview's end card | what do people do after a preview | 648 |
 | `dino_plus_opened` | detail (`book_page`, `preview_end`, `member_badge`, `store_home`, `plans_link`), no book | the Dino Plus page is opened | where Dino Plus visits come from | 648 |
 | `filter_applied` | detail (filter id: `new`, `kids_favourite`, `popular`, `bedtime`, `animals`, `funny`, `fairy_tales`, `short_reads`, `free`, `not_on_shelf`), no book | a filter is applied on All books | which filters are used | 648 |
+| `sonos_fault` | detail `<fault code>:<SOAP action>` (the action is one of the 29 Sonos SMAPI actions, exact case, else `unparsed`); platform `sonos`, country; no book, language or version (written by the Worker, `worker/sonos-fault-usage.ts`) | the Sonos service returns a fault (only with `telemetry.enabled`, production only) | which Sonos call fails, and with which fault | 479, 749 |
 
 # Closed lists
 
