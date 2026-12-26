@@ -34,6 +34,9 @@ on:
       - 'GitVersion.dino.yml'
       - '.github/actions/dino-content/**'
       - '.github/dependabot.yml'
+      # ClaudeSkills Slice 601 item 5: check-reader-schema.test.mjs lists the core's *Rules.cs and *Names.cs.
+      - 'src/Dino/DinoReader.Core/**/*Rules.cs'
+      - 'src/Dino/DinoReader.Core/**/*Names.cs'
       - '!**/*.md'
   workflow_dispatch:
 
@@ -42,7 +45,7 @@ permissions:
 
 concurrency:
   group: release-scripts-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false # a push no longer cancels a pull request's running run; cancel-superseded.yml does it when the push changed what that run tests (ClaudeSkills Slice 601 item 5)
 
 jobs:
   # Slice 734 part C: a pull request whose own files changed since this job last passed on nothing of its list skips it (changed-since-pass.mjs). Only an explicit `false` skips: no earlier pass,

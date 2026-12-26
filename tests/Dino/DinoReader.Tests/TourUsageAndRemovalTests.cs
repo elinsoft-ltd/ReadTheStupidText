@@ -179,4 +179,39 @@ public class TourUsageAndRemovalTests
         Assert.Contains("TourLock.Leave(TourSurface.Overlay);", session);
         Assert.Contains("mode.PropertyChanged +=", session); // the unlock renews the hold, the lock releases it
     }
+
+    // Slice 701 part F: old-app users.
+
+    [Fact]
+    public void TheFirstUnlockAsksFirstAndBeginsTheTourOnlyAfterAnAnswer()
+    {
+        string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
+
+        int question = ask.IndexOf("!await ShowNotifyAskAsync()", StringComparison.Ordinal);
+        int tour = ask.IndexOf("TourSession.BeginForOldInstall()", StringComparison.Ordinal);
+        Assert.True(question > 0 && tour > question, "the tour begins after the question, and a question closed by a lock (false) returns before it");
+        Assert.Contains("TourSession.NeverStarted", ask); // an install that ran the new setup has a saved step or a done tour: no second question or tour
+    }
+
+    [Fact]
+    public void AnOldInstallBeginsTheTourOnceAndCountsItsFirstStep()
+    {
+        string session = App("Tour", "TourSession.cs");
+
+        Assert.Contains("if (!Progress.NeverStarted || !Progress.Begin())", session);
+        Assert.Contains("CountOnce(TourStep.FreeBook);", session); // the existing tour_step free_book count: an old-app user's tour is counted with the others
+    }
+
+    [Fact]
+    public void ASkippedFirstRunMarksTheTourDoneUnlessItBeganAndTheTourFlowsOptInWithReset()
+    {
+        string app = App("App.xaml.cs");
+
+        Assert.Equal(2, app.Split("Testing.TourHook.MarkDoneUnlessStarted();").Length - 1); // both skip-first-run routes
+        Assert.Contains("new TourProgress(store).NeverStarted", App("Testing", "TourHook.cs"));
+        string flow = File.ReadAllText(Path.Combine(Root, ".maestro", "dino", "notify-ask-unlock.yaml"));
+        Assert.Contains("mode: reset", flow);
+        Assert.Contains("id: TourCard", flow);
+        Assert.Contains("mode=reset", File.ReadAllText(Path.Combine(Root, ".maestro", "dino", "ios-notify-ask-unlock.yaml")));
+    }
 }

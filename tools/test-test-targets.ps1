@@ -103,7 +103,7 @@ Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only 
 Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests1, $dinoTests2, $dinoTests3)
 Assert-Lines 'Slice 704 D1: a file name with a comma is one file, not an unknown half that names every group' @('tests/Dino/DinoReader.Tests/Last, first.cs') @($dinoTests1, $dinoTests2, $dinoTests3)
 Assert-Lines 'Slice 616: an RTST test file prints nothing to run (RTST is dropped)' @('tests/Rtst/ReadTheStupidText.Tests/A.cs') @()
-Assert-Lines 'test tooling alone names no build line and runs the self-tests that load it' @('tools/lease-common.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'scan')))
+Assert-Lines 'test tooling alone names no build line and runs the self-tests that load it' @('tools/lease-common.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'root', 'scan')))
 Assert-Lines 'Slice 719: a SKILL.md runs only the skill size test' @('.claude/skills/create-dino-story/SKILL.md') @($skillSize)
 Assert-Lines 'Slice 719: a change of only the test list runs the Node tests that read it and this self-test' @('.claude/test-map.json') (@($scriptsNode) + (Get-SelftestCommands @('root')))
 foreach ($words in 'create-dino-story/fa-forbidden.json', 'create-dino-story/fa-glossary.md', 'dino-storytelling/farsi-vowel-glossary.md') {
@@ -126,7 +126,7 @@ Assert-Lines 'Slice 376 item 4: an RTST flow edit names them too' @('.maestro/rt
 Assert-Lines 'Slice 376 item 4: a manifest edit names them' @('tools/emulator/screenshot-frames.json') ($downloadHold + (Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'emulator-rest')) + $selfTests)
 Assert-Lines 'Slice 376 item 8: a lint fixture names them' @('tools/emulator/fixtures/lint/shot-listed.yaml') ($downloadHold + (Get-SelftestCommands @('emulator-lintselftest')) + $selfTests)
 Assert-Lines 'Slice 376 item 8: the lint self-test names them' @('tools/emulator/test-lint-flows.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-lintselftest', 'scan')) + $selfTests)
-Assert-Lines 'Slice 376 item 8: common.ps1 (dot-sourced by the lint) names them' @('tools/emulator/common.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phonerun', 'scan')) + $selfTests)
+Assert-Lines 'Slice 376 item 8: common.ps1 (dot-sourced by the lint) names them' @('tools/emulator/common.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phonerun', 'root', 'scan')) + $selfTests)
 $publicName = 'node tools/dino/check-public-name.mjs'
 Assert-Lines 'Slice 699: a store-listing note reaches no test, and still names the public-name check, no build' @('docs/store-listings/dino/app-review-notes.md') @($publicName)
 Assert-Lines 'Slice 635 item 65: a site page names the Worker tests and the public-name check, no build' @('site/index.html') @($workerNode, $publicName)

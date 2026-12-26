@@ -102,6 +102,7 @@ const READERS = {
         'emulator-rest': 'tools/emulator/common.ps1:4',
         phone: 'tools/phone/common.ps1:288',
         phonerun: 'tools/phone/common.ps1:288',
+        root: 'tools/emulator/common.ps1:4',
         scan: SCAN,
     },
     'tools/path-length.ps1': {
@@ -119,6 +120,7 @@ const READERS = {
         scan: SCAN,
     },
     'tools/recording-lock.ps1': { root: 'tools/test-recording-lock.ps1:21', scan: SCAN },
+    'tools/pc-lock-check.ps1': { ...everyGroup('tools/emulator/activity.ps1:9'), 'desktop-vm': 'tools/desktop-vm/_common.ps1:6', scan: SCAN },
     'tools/test-targets.ps1': { root: 'tools/test-test-targets.ps1:8', scan: SCAN },
     'tools/test-*.ps1': { root: 'tools/test-test-targets.ps1:8', scan: SCAN },
     'tools/test-switch-param-assign.ps1': { scan: SCAN },
@@ -152,6 +154,7 @@ const READERS = {
         'emulator-nobuild': 'tools/emulator/test-no-build.ps1:8',
         'emulator-rest': 'tools/emulator/test-speed.ps1:7',
         phonerun: 'tools/phone/test-run-flows.ps1:8',
+        root: 'tools/test-pc-lock-check.ps1:19',
         scan: 'tools/emulator/test-build-key.ps1:9',
     },
     'tools/emulator/build-cache.ps1': {

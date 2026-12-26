@@ -4,13 +4,25 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 744: Dino: "Not now" on an iPhone sends nothing to Google
+
+- src/Dino/DinoReader.Core/NewBooksPush.cs:272 A clean-up still pending from an older "not now" runs DeleteData first, which can register the phone before deleting it (reviews/s744-high-2.md #4)
+- src/Dino/DinoReader.Core/NewBooksPush.cs:359 If leaving the topic fails but the delete works, the topic stays saved and the next start tries to leave it again (reviews/s744-high-2.md #5)
+- site/dino/privacy.html:139 "the single request" is not exact for an iPhone whose older "not now" left a clean-up pending (reviews/s744-medium.md #2)
+- elinsoft-site src/pages/dino/privacy.astro:215 "downloads no such packs, so nothing starts that component" is false on Android: the background music download starts the foreground download service (D:/elinsoft-site-worktrees/reviews/s744-high.md #3)
+- elinsoft-site src/pages/dino/privacy.astro:65 The pages do not say which outside links open without the grown-ups gate during first setup and its tour (D:/elinsoft-site-worktrees/reviews/s744-medium.md #1)
+- site/dino/index.html:139 The public site still says a new install starts by choosing books in the story store; that step is gone (code check, 2026-12-26)
+- elinsoft-site src/pages/dino/privacy.astro:212 The network permission is said to be used only for downloads, counts, reports and the offline check, but purchases, Sonos, the notification and the settings fetch use it too (D:/elinsoft-site-worktrees/reviews/s744-high.md #5)
+- elinsoft-site src/pages/dino/privacy.astro:61 Only the anonymous counts are said to carry settings off the device, but after a yes the app language goes to Google in the topic name (D:/elinsoft-site-worktrees/reviews/s744-high.md #6)
+- elinsoft-site src/pages/dino/privacy.astro:75 "Buying books" leaves out that Android also sends a bought book's proof after the purchase to ask whether it was a test one (D:/elinsoft-site-worktrees/reviews/s744-high.md #7)
+- elinsoft-site src/pages/dino/privacy.astro:44 The summary's exceptions leave out the settings file fetched at every start, `/api/app-config` (D:/elinsoft-site-worktrees/reviews/s744-high.md #8)
+
 ### Slice 686: Night 2026-12-18-0330 follow-ups
 
 - .maestro/dino/read-aloud-card-pause.yaml:51 The comment quotes "Skipped 95 frames", a figure from the builder's own reproduction run that is not in the kept logs the reviewer read (reviews/686-s686-card-pause-medium.md #1)
 
 ### Slice 742: GitHub's job picker counts an earlier pass by the same rule as the merge check
 
-- .github/scripts/changed-since-pass.mjs:151 `handResolvedSince` does not read `merge-gate.json` `"checksGate": false` as `verify` does (no such key today) (reviews/742-high.md #1)
 - .github/scripts/changed-since-pass.mjs:80 `speaksAgainst` sees only the latest attempt of a run; `verify` walks every attempt (reviews/742-high.md #2)
 - .github/scripts/changed-since-pass.mjs:82 a skipped matrix leg is not mapped to its plain job name (no caller asks for a leg) (reviews/742-high.md #3)
 
@@ -332,6 +344,10 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - tools/dino/DinoReader.BookBuilder/BookCommands.cs:470 with `wholeWord`, compounds and stretched spellings are no longer caught (reviews/s719-high.md #5)
 - tools/phone/check-flow-ids.mjs:72 `isBuiltFromName` accepts any capital or digit ending after a built prefix, so a misspelled id passes (reviews/s719-high.md #6)
 - tools/phone/check-flow-ids.mjs:122 missing space in `) :textExists(` (reviews/s719-high.md #7)
+- src/Dino/DinoReader.Core/Story.cs:60 deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests (reviews/s719-2-high.md #5)
+- .github/scripts/publish-store-books.mjs:1924 a book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason (reviews/s719-2-check.md #1)
+- .github/workflows/tools-selftests.yml:351 with no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run (reviews/s719-2-check.md #2)
+- content/dino/happy-birthday-seagull/audio/ko/manifest.json:782 it and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare; they need `spoken` forms and 4 new clips (reviews/s719k-content-high.md #1)
 
 ### Slice 733: Mac jobs: publish Dino without the iPhone build, and retry every step (parts A, B, C, D, E, G)
 

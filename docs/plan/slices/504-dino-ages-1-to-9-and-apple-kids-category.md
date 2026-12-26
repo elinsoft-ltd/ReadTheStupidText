@@ -7,7 +7,7 @@
 
 **Status:** built except B6 (2026-12-26): B1-B5 meet their Verify (see *Part B results (2026-12-26)*); only the screenshot push (B6) is open and it waits for the owner's own ask (`home/rules/store-publishing.md`). Reopened 2026-12-21; owner that day: "all 4 should be reopened. add a sub part for actually running them, and getting the results".
 
-resume: B6 only, and only on the owner's own ask: push the screenshot sets merged by dino-marketing PR 8, then read them back per store.
+resume: merge dino-marketing PR 8 first (open, clean against `main`, last check pass `s504-dm-ipad.md` 0 important; refused 2026-12-26 by the merge gate: `merge-gate.mjs` `ranOnFixedCode` needs a file both reviews list to have changed, and both fixes changed only pictures the first review `s504-dm-medium.md` never listed, the gate fix is planned as ClaudeSkills Slice 605 item 3, `docs/plan/slices/605-night-1226-tooling.md`; never retry the merge before it). Nothing is left to build in this repo. Then B6, only on the owner's own ask: push the sets and read them back per store.
 
 
 *Built: items 1-6 and 8a-8b 2026-12-05, merged as PR #1536 (b637acfc); item 7b (the Debug hook hiding the grown-ups countdown) 2026-12-10, merged as PR #1809 (adb48839c). The shot 6 retake is a [phone] Not-yet-verified line. Earlier text of this line: reviewed high + medium, suite passed (Dino 5460/5462, Shared 1809, worker 739; `reviews/s504-suite.md`), not yet verified on a device or in any store. **Priority: first** (owner, 2026-12-05: "plan it as priority but dont do it"). Take it before every other planned Dino slice.*
@@ -213,6 +213,7 @@ Findings seen, not fixed: the Japanese text card in iPad shot `4-language-ja` cu
 - `D:/ReadTheStupidText-worktrees/reviews/s504d-medium.md` (0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s504e-high-2.md` (0 important)
 - `D:/ReadTheStupidText-worktrees/reviews/s504g-medium.md` (0 important)
+- `D:/ReadTheStupidText-worktrees/reviews/s504h-medium.md` (0 important; check pass after `main` was merged in)
 - Suite record: `D:/ReadTheStupidText-worktrees/reviews/s504c-suite.md`
 
 #### Follow-ups (medium nits; MOVED OUT 2026-12-05 to the proposed new slice "Dino: Slice 504 review nits", no longer hold this slice)

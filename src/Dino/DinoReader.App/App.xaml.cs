@@ -401,6 +401,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		OnboardingState.Clear(); // Slice 362: the hook skips the whole onboarding path
 		FirstBooksGate.Pending = false;
 		FirstBooksGate.StoryLanguagesPending = false;
+		Testing.TourHook.MarkDoneUnlessStarted(); // Slice 701 part F: a skipped first run stays out of the tour (a flow opts in with `tour mode=reset`)
 		Testing.TestBooks.StartAll(_services.GetRequiredService<StoreClient>()); // Slice 261: no book ships in the app, so a flow that skips the first run gets the four test books; the gallery waits for them
 		RebuildRoot();
 		return true;
@@ -423,6 +424,8 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		{
 			return false;
 		}
+
+		Testing.TourHook.MarkDoneUnlessStarted(); // Slice 701 part F: as CompleteFirstRun
 
 		if (pending.Count > 0)
 		{

@@ -268,6 +268,52 @@ public class PriceReadRetryTests
         Assert.Equal(expected, BuyTimeAsk.Verdict(answered, () => online));
 
     [Theory]
+    [InlineData(PurchaseProofs.AndroidStore, StoreCodes.PurchaseUnreachable, true, true)] // the connect gave no answer
+    [InlineData(PurchaseProofs.AndroidStore, 2, true, true)] // SERVICE_UNAVAILABLE
+    [InlineData(PurchaseProofs.AndroidStore, 12, true, true)] // NETWORK_ERROR
+    [InlineData(PurchaseProofs.AndroidStore, 101, true, true)] // SERVICE_DISCONNECTED (-1)
+    [InlineData(PurchaseProofs.AndroidStore, 103, true, true)] // SERVICE_TIMEOUT (-3)
+    [InlineData(PurchaseProofs.AndroidStore, 3, true, false)] // BILLING_UNAVAILABLE: Play's refusal
+    [InlineData(PurchaseProofs.AndroidStore, 3, false, false)] // also offline
+    [InlineData(PurchaseProofs.AndroidStore, 5, true, false)] // DEVELOPER_ERROR
+    [InlineData(PurchaseProofs.AndroidStore, StoreCodes.PurchaseNotForSale, false, true)] // a cached answer while offline
+    [InlineData(PurchaseProofs.AndroidStore, StoreCodes.PurchaseNotForSale, true, false)]
+    [InlineData(PurchaseProofs.AndroidStore, StoreCodes.PurchaseNoWindow, true, false)]
+    [InlineData(PurchaseProofs.IosStore, 200_001, true, true)] // StoreKitError.networkError
+    [InlineData(PurchaseProofs.IosStore, 101_009, true, true)] // NSURLErrorDomain -1009, offline
+    [InlineData(PurchaseProofs.IosStore, 200_201, false, true)] // no product, offline
+    [InlineData(PurchaseProofs.IosStore, 200_201, true, false)]
+    [InlineData(PurchaseProofs.IosStore, 200_103, true, false)] // purchaseNotAllowed: a refusal
+    [InlineData(PurchaseProofs.IosStore, 2, true, false)] // Play's number means nothing on iOS
+    [InlineData(PurchaseProofs.WindowsStore, 12, true, false)] // nor on Windows
+    [InlineData(PurchaseProofs.WindowsStore, null, true, false)]
+    public void A_plan_that_reached_no_store_is_told_so_and_a_refusal_stays_a_failure(string store, int? code, bool online, bool notReached)
+    {
+        Assert.Equal(notReached ? BuyOutcome.StoreUnreachable : BuyOutcome.Failed, BuyTimeAsk.Verdict(BuyOutcome.Failed, () => online, isPlan: true, store, code));
+        Assert.Equal(BuyOutcome.Failed, BuyTimeAsk.Verdict(BuyOutcome.Failed, () => online, isPlan: false, store, code)); // a book as before
+        Assert.Equal(BuyOutcome.Cancelled, BuyTimeAsk.Verdict(BuyOutcome.Cancelled, () => online, isPlan: true, store, code));
+    }
+
+    [Theory]
+    [InlineData(3, BuyOutcome.StoreUnreachable)] // NetworkError
+    [InlineData(4, BuyOutcome.StoreUnreachable)] // ServerError
+    [InlineData(5, BuyOutcome.Failed)]
+    public void A_Microsoft_Store_network_or_server_error_on_a_plan_is_a_store_not_reached(int status, BuyOutcome plan)
+    {
+        Assert.Equal(plan, BuyTimeAsk.OfFailedWindowsPurchase(status, isPlan: true));
+        Assert.Equal(BuyOutcome.Failed, BuyTimeAsk.OfFailedWindowsPurchase(status, isPlan: false));
+    }
+
+    [Theory]
+    [InlineData(ProductAsk.Unreachable, true, true, BuyOutcome.StoreUnreachable)]
+    [InlineData(ProductAsk.Unreachable, true, false, BuyOutcome.Failed)] // refused
+    [InlineData(ProductAsk.NotSold, true, true, BuyOutcome.Failed)]
+    [InlineData(ProductAsk.NotSold, false, false, BuyOutcome.NotForSale)]
+    [InlineData(ProductAsk.Unreachable, false, false, BuyOutcome.StoreUnreachable)]
+    public void No_product_to_open_the_sheet_for_ends_by_what_the_store_said(ProductAsk asked, bool isPlan, bool mayPass, BuyOutcome expected) =>
+        Assert.Equal(expected, BuyTimeAsk.WithoutProduct(asked, isPlan, mayPass));
+
+    [Theory]
     [InlineData(null, null, false)]
     [InlineData(null, 2, true)] // the prices answered, the ownership query said SERVICE_UNAVAILABLE
     [InlineData(null, 3, false)] // BILLING_UNAVAILABLE is never asked again

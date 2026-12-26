@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-26: the 20 lines free since 2026-12-25 are done in PR #2596, not merged; every work-item box is ticked.*
+*Built 2026-12-26: the 20 lines free since 2026-12-25 are done and merged as PR #2596 (6dd556b6a); every work-item box is ticked, and the 22 moved lines are Slice 746's.*
 
 History (2026-12-25): unparked (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49) with 77 of 130 lines ticked; the 6 Korean book lines are done too (2026-12-25, PR #2532), so the other 47 follow Slice 704. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.
 
@@ -304,11 +304,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-2-check.md findings 2/2
 - Skipped #2 (`reviews/s719-2-check.md`): "With no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run." - small, not promoted: listed here, not fixed in the PR that found it
 
 #### Small review findings (not fixed)
-- 6 lines, moved to docs/plan/small-findings.md.
-- Skipped #4 (`reviews/s719-2-high.md`): "The `FlavourWords` deletion is deferred to the slice's "Next ReaderSchema bump" list, but the folder rule that sends a schema bump there names only the two Korean changes, so it is likely to be missed." - small, not promoted (the *For CLAUDE.md* rule at the end of *Build record* covers it once lifted)
-- Skipped #5 (`reviews/s719-2-high.md`): "Deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests, the same fault the ticked line closes." - small, not promoted
-- Skipped #1 (`reviews/s719-2-check.md`): "A book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason." - small, not promoted
-- Skipped #2 (`reviews/s719-2-check.md`): "With no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run." - small, not promoted
+- 10 lines, moved to docs/plan/small-findings.md. `reviews/s719-2-high.md` #4 (the `FlavourWords` deletion) is not one of them: the rule in `src/Dino/DinoReader.Core/CLAUDE.md` now covers it.
 
 ## Build record
 
@@ -370,7 +366,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-2-check.md findings 2/2
 #### For CLAUDE.md (lifted 2026-12-25)
 - (`src/Dino/DinoReader.Core/CLAUDE.md`) The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests. (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-26)
 - (`src/Dino/DinoReader.Core/CLAUDE.md`, replaces the rule that starts "The next change that raises `ReaderSchema.Version`") The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests, and deletes `FlavourWords.cs` with `LanguageRules.Flavours`, `LanguageRules.FlavourWordLists` and every rules file's `Flavours:` argument (nothing reads the lists). (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
 
 #### Left small by the Korean clips review

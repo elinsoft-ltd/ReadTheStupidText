@@ -1,6 +1,7 @@
 using Foundation;
 using UIKit;
 using UserNotifications;
+using DinoReader.Core;
 using Firebase.CloudMessaging;
 using Sirous.Reading.Application.Usage;
 
@@ -99,10 +100,33 @@ internal static partial class NewBooksPushPlatform
 	public static partial Task UnsubscribeAsync(string topic) =>
 		ConfirmAsync(done => Messaging.SharedInstance.Unsubscribe(topic, error => done(error)));
 
+	// Slice 744: DeleteData drops the tokens but keeps (and, with none there, makes) the Firebase installation, so that is deleted after it.
 	public static partial async Task DeleteTokenAsync()
 	{
 		await ConfirmAsync(done => Messaging.SharedInstance.DeleteData(error => done(error)));
+		await DeleteInstallationAsync();
 		await MainThread.InvokeOnMainThreadAsync(UIApplication.SharedApplication.UnregisterForRemoteNotifications);
+	}
+
+	public static partial Task DeleteLeftoverInstallationAsync() => HasConfig() ? DeleteInstallationAsync() : Task.CompletedTask;
+
+	// Installations.Delete makes no installation: with none on the phone it answers "not found", which is what is wanted here.
+	private static Task DeleteInstallationAsync() =>
+		ConfirmAsync(done => Firebase.Installations.Installations.DefaultInstance.Delete(error => done(IsNoInstallation(error) ? null : error)));
+
+	private const string InstallationsErrorDomain = "com.firebase.installations";
+	private const string NotFoundEnding = "not found";
+
+	// The error has no code of its own (FIRInstallationsErrorUtil installationItemNotFoundForAppID: "Installation for appID ... not found", code Unknown), so its reason is read.
+	private static bool IsNoInstallation(NSError? error)
+	{
+		bool none = error?.Domain == InstallationsErrorDomain && error.LocalizedFailureReason?.EndsWith(NotFoundEnding, StringComparison.Ordinal) == true;
+		if (none)
+		{
+			NewBooksPushController.Log("no installation to delete");
+		}
+
+		return none;
 	}
 
 	private static Task ConfirmAsync(Action<Action<NSError?>> start)
@@ -116,18 +140,26 @@ internal static partial class NewBooksPushPlatform
 				return;
 			}
 
-			finished.TrySetException(new InvalidOperationException($"Firebase Messaging error {error.Code}"));
+			finished.TrySetException(new InvalidOperationException($"Firebase error {error.Domain} {error.Code}"));
 		});
 		return finished.Task.WaitAsync(CallTimeout);
 	}
 
-	/// <summary>AppDelegate: Apple gave this phone its push token.</summary>
+	/// <summary>AppDelegate: Apple gave this phone its push token. Slice 744: it may come late, after a no; Firebase then does not get it, since setting it registers the phone with Google even with auto-init off.</summary>
 	internal static void SetApnsToken(NSData deviceToken)
 	{
-		if (HasConfig())
+		if (!HasConfig())
 		{
-			Messaging.SharedInstance.ApnsToken = deviceToken;
+			return;
 		}
+
+		if (!NewBooksPushRules.TakesPushToken(NewBooksPushController.Prefs.Choice))
+		{
+			NewBooksPushController.Log("push token not passed on, no yes");
+			return;
+		}
+
+		Messaging.SharedInstance.ApnsToken = deviceToken;
 	}
 
 	private sealed class PushCenterDelegate : UNUserNotificationCenterDelegate

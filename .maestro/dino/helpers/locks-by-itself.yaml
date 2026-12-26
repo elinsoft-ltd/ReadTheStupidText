@@ -29,6 +29,14 @@ name: The shelf locks itself with the right message (helper)
           visible:
             id: LockChip
           timeout: 30000
+      # An early lock must fail here: wait 8 s (always the whole 8 s, the id never shows), well inside the 20 s, and the chip must still be there; only then wait for the lock itself.
+      - extendedWaitUntil:
+          visible:
+            id: LockSleepNeverShown
+          timeout: 8000
+          optional: true
+      - assertVisible:
+          id: LockChip
       - extendedWaitUntil:
           visible:
             id: LockToast
