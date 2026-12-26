@@ -50,7 +50,25 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 
 	public event PropertyChangedEventHandler? PropertyChanged;
 
-	public StoreItem Item { get; } = item;
+	public StoreItem Item { get; private set; } = item;
+
+	/// <summary>
+	/// Slice 754 B1: the server's entry of the same book takes the saved one's place in this row, so a card, a scroll position and an open book page stay where they are. A row that is downloading keeps the entry its download started with.
+	/// </summary>
+	/// <returns>True when the cover is another file than the one shown, so it is fetched again.</returns>
+	public bool Update(StoreItem live)
+	{
+		if (IsDownloading)
+		{
+			return false;
+		}
+
+		bool newCover = live.Version != Item.Version || live.CoverUrl != Item.CoverUrl;
+		Item = live;
+		Raise(nameof(Title), nameof(TitleAlignsEnd), nameof(TitleFont), nameof(Detail), nameof(HasDetail), nameof(Credits), nameof(HasCredits), nameof(Badges), nameof(Meta), nameof(HasMeta), nameof(IsFree));
+		RaisePill(); // its CardDescription redraws the card
+		return newCover;
+	}
 
 	private bool _justArrived;
 
@@ -461,6 +479,8 @@ public partial class StorePage : ContentView, ICornerTabView
 		_mode = mode;
 		_usage = usage;
 		_prices = new StorePriceCoordinator(PriceLookupTimeout, ReplanWhileShowingAsync, ReportPriceLookupFault);
+		_listRun = new StoreListRun<StoreListing>(client.ListAsync, listing => listing.Status == StoreLoadStatus.Ok, client.SavedListAsync, Task.Delay, BackOnline.WaitAsync,
+			(ask, networkReturned) => LogList($"ask again n={ask} networkReturned={networkReturned}"));
 		BuildShopLanguageButtons(); // Slice 698 B1: the story-language button of the home, All books and the book page
 		RenderStore();
 		WaitOverlay overlay = DinoWait.OverPage(); // Slice 346: a purchase or a restore waits for the store; over 500 ms shows the shared wait overlay
@@ -507,6 +527,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			StoryLanguages.PickChanged -= OnStoryPickChanged; // Slice 698 A4: a destroyed page must not stay subscribed
 			ClearOnScreen();
 			_client.Sales.Purchases.Changed -= OnPurchasesChanged;
+			_client.Sales.ConfigChanged -= OnConfigChanged; // Slice 754 B3
 		}
 	}
 
@@ -529,6 +550,41 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private bool _onScreen;
 	private bool _purchasesChangedWhileHidden;
+
+	// Slice 754 B3: whether the shop's own pages show books as sold: the switch once it is known, and "sold" while the settings have not arrived, so a paid book never shows Get and then turns into Buy.
+	// Only the shop, its book page and the Dino Plus page read this; shelf books, updates and locks keep BookSales.SwitchKnownOn (off while unknown).
+	private bool SoldHere => _client.Sales.EnabledForOffer;
+
+	// BookSales.PlanFor by the shop's own rule above; the card, the book page and the page-wide price message all plan here, so they always agree.
+	private StoreCardPlan PlanHere(StoreItem item, bool onShelf)
+	{
+		PurchaseSnapshot snapshot = _client.Sales.Purchases.Snapshot;
+		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id));
+	}
+
+	private bool IsIncludedHere(StoreItem item) => BookAccess.IsSold(SoldHere, item) && _client.Sales.SubscriptionActive;
+
+	// Slice 754 B3: the settings arrived (or changed) while the shop is open: every row, the Restore link and the plans follow them, and the prices are read quietly. While hidden it is remembered like a purchase change.
+	private void OnConfigChanged(object? sender, EventArgs e)
+	{
+		if (!_onScreen)
+		{
+			_purchasesChangedWhileHidden = true;
+			return;
+		}
+
+		MainThread.BeginInvokeOnMainThread(() => _ = BackgroundWork.Run(FallbackArea.Store, RedrawForSettingsAsync, FallbackReason.StoreFailed));
+	}
+
+	private async Task RedrawForSettingsAsync()
+	{
+		LogList($"settings arrived sold={SoldHere}");
+		await ReplanRowsAsync();
+		if (_allRows.Count > 0)
+		{
+			_ = StartSilentPriceRefresh();
+		}
+	}
 
 	private static readonly ShopStoryLanguage.Counted ShopLanguageCounted = new(); // Slice 698 A5: once per language per app run
 
@@ -572,7 +628,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			using var span = MainThreadSpans.Measure(nameof(ReplanRowsAsync)); // the main-thread part, after the await
 			foreach (StoreRow row in _allRows.ToList())
 			{
-				row.Apply(_client.Sales.PlanFor(row.Item, onShelf.Contains(row.Item.Id)), _client.Sales.IsIncluded(row.Item));
+				row.Apply(PlanHere(row.Item, onShelf.Contains(row.Item.Id)), IsIncludedHere(row.Item));
 			}
 
 			ApplyPurchaseChrome();
@@ -587,7 +643,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	// The Restore link on the Store's first line shows only while books are sold; the footer line then says purchases go through the store account.
 	private void ApplyPurchaseChrome()
 	{
-		bool sold = _client.Sales.SwitchKnownOn;
+		bool sold = SoldHere;
 		RestoreLinkRow.IsVisible = sold;
 		FooterLabel.Text = sold ? AppResources.Store_FooterPaid : AppResources.Store_Footer;
 		ApplySubscriptionCard();
@@ -645,7 +701,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	// so the badge, the sheet, the Plus page and the book page follow the store's answer.
 	private void ApplySubscriptionCard()
 	{
-		bool sold = _client.Sales.SwitchKnownOn;
+		bool sold = SoldHere;
 		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
 		string? monthly = prices.GetValueOrDefault(SubscriptionProducts.Monthly);
 		string? yearly = prices.GetValueOrDefault(SubscriptionProducts.Yearly);
@@ -696,6 +752,11 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		UiUsage.NoteGrownUp(); // an uncounted press inside the Store is still a grown-up tap (Slice 418 decision 13)
 		HideRestoreMessage();
+		if (!await SellsHereAsync())
+		{
+			return; // Slice 754 B3: the settings say nothing is sold
+		}
+
 		bool trialPromised = _planShowsTrial; // what the card promised when it was pressed
 		if (!await HasLivePlanPriceAsync(plan))
 		{
@@ -709,10 +770,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		bool withTrial = _planShowsTrial; // the buy follows what the card promises now (review 4): an Ended card shows no trial, so the sheet starts none; read after the live price is in
-		if (withTrial != trialPromised)
+		if (withTrial != trialPromised || !SoldHere)
 		{
 			_client.Sales.Purchases.CountLeftBeforeSheet(plan, _allRows.Select(r => r.Item), trialPromised); // Slice 754: a press that opened no sheet has its one outcome too
-			return; // the live read changed the trial the card promised: the redrawn card shows the new offer and the sheet waits for a new press (slice design, 2026-12-19)
+			return; // the live read changed the trial the card promised: the redrawn card shows the new offer and the sheet waits for a new press (slice design, 2026-12-19); Slice 754 B3: or the settings arrived meanwhile and nothing is sold
 		}
 
 		BuyOutcome outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false,
@@ -835,6 +896,8 @@ public partial class StorePage : ContentView, ICornerTabView
 		_onScreenStore = this;
 		_client.Sales.Purchases.Changed -= OnPurchasesChanged; // never twice, whatever the host raises
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
+		_client.Sales.ConfigChanged -= OnConfigChanged; // never twice
+		_client.Sales.ConfigChanged += OnConfigChanged; // Slice 754 B3
 		StoryLanguages.PickChanged -= OnStoryPickChanged; // never twice
 		StoryLanguages.PickChanged += OnStoryPickChanged;
 		CountShopStoryLanguage();
@@ -864,12 +927,12 @@ public partial class StorePage : ContentView, ICornerTabView
 
 		bool changedWhileHidden = _purchasesChangedWhileHidden;
 		_purchasesChangedWhileHidden = false;
-		if (!_loaded)
+		if (!_loaded || _listFailed) // Slice 754 B2: a visit that ended on the error page asks again on the next one
 		{
 			await RunLoadAsync();
 
 			bool restoreAfterLoad = TakeRestoreRequest(); // Slice 399: the one place a request is consumed after a load; the wait text shows at once
-			if (_loaded && (_client.Sales.SwitchKnownOn || changedWhileHidden))
+			if (_loaded && (SoldHere || changedWhileHidden))
 			{
 				await ReplanRowsAsync(); // a purchase change that came while the list loaded (or while the tab was hidden) shows on the first rows too
 			}
@@ -887,6 +950,10 @@ public partial class StorePage : ContentView, ICornerTabView
 			await RefreshOnShelfAsync();
 			await ReplanRowsAsync(); // the shelf refresh above may have changed rows (a removed book shows Get again), and the price read below can time out or fail: plan them whatever it does
 			Task<LookupResult>? refresh = StartSilentPriceRefresh(); // never awaited by the list: it stays usable while the store account answers
+			if (_savedShown)
+			{
+				FollowLiveList(_listRun.AskAsync(_lifetime.Token), _lifetime.Token); // Slice 754 B1: still the saved list (the last visit's asking ended with it)
+			}
 
 			if (restoreAfterRefresh)
 			{
@@ -903,7 +970,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Silent: no overlay, no notice and the list stays whatever the store account does; a book bought or redeemed elsewhere shows as owned without Restore (raises Changed), and a failure leaves the rows as they are.
 	// The coordinator plans the rows once when the read finished. Null when books are not sold (nothing to ask). It never faults, so a caller that drops the task loses nothing.
 	private Task<LookupResult>? StartSilentPriceRefresh() =>
-		_client.Sales.SwitchKnownOn ? RefreshPrices(_allRows.Select(r => r.Item)) : null;
+		SoldHere ? RefreshPrices(_allRows.Select(r => r.Item)) : null;
 
 	// The tab view outlives a visit, so a book removed in Books meanwhile must show its Get pill again: every row that is not downloading follows the library.
 	private async Task RefreshOnShelfAsync()
@@ -929,7 +996,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				continue;
 			}
 
-			row.Apply(_client.Sales.PlanFor(row.Item, onShelf.Contains(row.Item.Id)), _client.Sales.IsIncluded(row.Item)); // Get, On the shelf, Buy or a note, by the shelf and the store's answer (a failed download keeps Try again)
+			row.Apply(PlanHere(row.Item, onShelf.Contains(row.Item.Id)), IsIncludedHere(row.Item)); // Get, On the shelf, Buy or a note, by the shelf and the store's answer (a failed download keeps Try again)
 		}
 	}
 
@@ -959,6 +1026,8 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		_loading = true;
 		_loadCancelled = false;
+		_savedShown = false;
+		_listFailed = false;
 		_loadToken = _lifetime.Token;
 		_loadRun = LoadAndRecordAsync();
 		return _loadRun;
@@ -985,14 +1054,29 @@ public partial class StorePage : ContentView, ICornerTabView
 		Show(LoadingView);
 		try
 		{
-			StoreListing listing = await _client.ListAsync(cancel);
-			if (listing.Status == StoreLoadStatus.Offline)
+			// Slice 754 B1, B2: past 500 ms the shared overlay says the books are being fetched; Cancel stops the asking. After 3 s without an answer, or at the first failure, the saved list takes over (StoreListRun).
+			StoreListAnswer<StoreListing> first = await _wait.RunAsync(WaitStage.GettingFile, AppResources.StoreHome_GettingBooks, canCancel: true, stop => _listRun.FirstAsync(stop, cancel));
+			LogList($"shown={first.First}");
+			if (first.List is not { } listing)
 			{
-				ShowOffline(listing.Error);
-				return true;
+				ShowOffline(null); // no-fallback: the grown-up tapped Cancel and no list is saved; the next appearance loads again
+				return false;
 			}
 
-			return await ShowItemsAsync(listing.Items, cancel);
+			switch (first.First)
+			{
+				case StoreListFirst.Saved:
+					await ShowSavedAsync(listing.Items, cancel);
+					FollowLiveList(first.Later!, cancel);
+					return true;
+				case StoreListFirst.Failed:
+					_listFailed = true;
+					ShowOffline(listing.Error);
+					_ = BackgroundWork.Run(FallbackArea.Store, () => LoadWhenBackOnlineAsync(cancel), FallbackReason.StoreFailed);
+					return true;
+				default:
+					return await ShowItemsAsync(listing.Items, cancel);
+			}
 		}
 		catch (OperationCanceledException)
 		{
@@ -1007,6 +1091,178 @@ public partial class StorePage : ContentView, ICornerTabView
 			return true;
 		}
 	}
+
+	private readonly StoreListRun<StoreListing> _listRun;
+	private bool _savedShown; // Slice 754 B1: the rows are the phone's saved list; the server's is still owed
+	private bool _listFailed; // Slice 754 B2: every ask failed with nothing saved; the error page is up
+
+	[Conditional("DEBUG")]
+	private static void LogList(string line)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreList] {line}");
+#endif
+	}
+
+	// Slice 754 B1: the saved list, drawn like a live one but with no price wait in front of it: the kept prices show at once and the store account is asked quietly. Not a visit for the new-books count: these books were seen before.
+	private async Task ShowSavedAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
+	{
+		HashSet<string> onShelf = await _client.InstalledIdsAsync();
+		_savedShown = true;
+		DrawRows([.. InShopOrder(items).Select(item => NewRow(item, onShelf))]);
+		Show(ListPanel);
+		_ = StartSilentPriceRefresh();
+		StartCovers(_allRows.ToList(), cancel);
+	}
+
+	private void FollowLiveList(Task<StoreListing> asking, CancellationToken visit) =>
+		_ = BackgroundWork.Run(FallbackArea.Store, () => FollowLiveListAsync(asking, visit), FallbackReason.StoreFailed);
+
+	// Slice 754 B1: behind the saved list the server is asked until it answers: the schedule, then again each time the network returns, for as long as this visit lasts.
+	private async Task FollowLiveListAsync(Task<StoreListing> asking, CancellationToken visit)
+	{
+		while (true)
+		{
+			if (await AnsweredAsync(asking, visit) is { Status: StoreLoadStatus.Ok } live)
+			{
+				if (live.Items.Count > 0) // an empty answer never replaces the saved books
+				{
+					await ReplaceSavedAsync(live.Items, visit);
+				}
+
+				return;
+			}
+
+			try
+			{
+				await BackOnline.WaitAsync(visit);
+			}
+			catch (OperationCanceledException)
+			{
+				// no-fallback: the page was left; the next appearance asks again
+				return;
+			}
+
+			LogList("saved shown, network returned: ask again");
+			asking = _listRun.AskAsync(visit);
+		}
+	}
+
+	// Null when the asking was stopped: by leaving the page, or by Cancel on the first wait.
+	private static async Task<StoreListing?> AnsweredAsync(Task<StoreListing> asking, CancellationToken visit)
+	{
+		try
+		{
+			return await asking;
+		}
+		catch (OperationCanceledException)
+		{
+			// no-fallback: nothing failed; the saved list stays, and the loop above waits for the network or ends with the visit
+			return null;
+		}
+	}
+
+	// Slice 754 B1: the live list takes the saved one's place quietly. The rows of the same books are kept (their entry is updated), so the open book page and the scroll stay; books that were added, removed or moved wait until All books is closed.
+	private async Task ReplaceSavedAsync(IReadOnlyList<StoreItem> items, CancellationToken visit)
+	{
+		IReadOnlyList<StoreItem> ordered = InShopOrder(items);
+		if (!ordered.Select(i => i.Id).SequenceEqual(_allRows.Select(r => r.Item.Id)))
+		{
+			await AllBooksClosedAsync(visit);
+		}
+
+		HashSet<string> onShelf = await _client.InstalledIdsAsync();
+		if (visit.IsCancellationRequested || !_savedShown)
+		{
+			return; // the page was left (the next appearance asks again) or another load took over
+		}
+
+		Dictionary<string, StoreRow> shown = _allRows.ToDictionary(r => r.Item.Id);
+		var needCover = new List<StoreRow>();
+		DrawRows([.. ordered.Select(item => LiveRow(item, shown, onShelf, needCover))]);
+		_savedShown = false;
+		if (_bookOpen && _bookRow is { } open)
+		{
+			FillBookHeader(open);
+			RefreshBookPage();
+		}
+
+		NewBooksFlow.RecordStoreVisit(items); // Slice 470: the live list is drawn now
+		LogList($"replaced saved books={_allRows.Count}");
+		_ = StartSilentPriceRefresh();
+		StartCovers(needCover, visit);
+	}
+
+	private StoreRow LiveRow(StoreItem item, Dictionary<string, StoreRow> shown, HashSet<string> onShelf, List<StoreRow> needCover)
+	{
+		StoreRow row = shown.GetValueOrDefault(item.Id) ?? NewRow(item, onShelf);
+		if (row.Update(item) || row.Cover is null)
+		{
+			needCover.Add(row);
+		}
+
+		row.Apply(PlanHere(row.Item, onShelf.Contains(item.Id)), IsIncludedHere(row.Item)); // a running or failed download is left as it is
+		return row;
+	}
+
+	// Completes when All books is closed (at once when it is not open) or the page is left.
+	private async Task AllBooksClosedAsync(CancellationToken visit)
+	{
+		if (!_allBooksOpen)
+		{
+			return;
+		}
+
+		LogList("replace waits for All books to close");
+		var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		void Changed()
+		{
+			if (!_allBooksOpen)
+			{
+				closed.TrySetResult();
+			}
+		}
+
+		SubPageChanged += Changed;
+		using CancellationTokenRegistration left = visit.Register(() => closed.TrySetResult());
+		await closed.Task;
+		SubPageChanged -= Changed;
+	}
+
+	// Slice 754 B2: the error page is up; the network's return loads again by itself, as Try again would.
+	private async Task LoadWhenBackOnlineAsync(CancellationToken visit)
+	{
+		try
+		{
+			await BackOnline.WaitAsync(visit);
+		}
+		catch (OperationCanceledException)
+		{
+			// no-fallback: the page was left; the next appearance loads again
+			return;
+		}
+
+		if (_listFailed && !visit.IsCancellationRequested)
+		{
+			LogList("error page, network returned: load again");
+			await TryAgainClickedAsync();
+		}
+	}
+
+	// Slice 461: free books first (BookAccess.FreeFirst), so the first rows are the ones that need no price.
+	private IReadOnlyList<StoreItem> InShopOrder(IReadOnlyList<StoreItem> items) => BookAccess.FreeFirst(SoldHere, items, item => item);
+
+	private void DrawRows(IReadOnlyList<StoreRow> rows)
+	{
+		_allRows.Clear();
+		_allRows.AddRange(rows);
+		CountShopStoryLanguage();
+		ApplyPurchaseChrome();
+		RenderStore();
+	}
+
+	private void StartCovers(IReadOnlyList<StoreRow> rows, CancellationToken cancel) =>
+		_ = BackgroundWork.Run(FallbackArea.Store, () => LoadCoversAsync(rows, cancel), FallbackReason.StoreFailed);
 
 	// Slice 357: the offline panel for no answer, or for no known reason; when the server did answer with an error, the same panel carries that error's own text instead of "You're offline" (Try again stays).
 	private void ShowOffline(HttpError? error)
@@ -1049,16 +1305,11 @@ public partial class StorePage : ContentView, ICornerTabView
 			pricesFailed = outcome == PriceWait.Failed; // the lookup already reported its fault (FallbackArea.Store); the free books still show, and the next visit's refresh asks again
 		}
 
-		// Slice 461: free books first (BookAccess.FreeFirst), so the first rows are the ones that need no price.
-		IReadOnlyList<StoreItem> ordered = BookAccess.FreeFirst(_client.Sales.SwitchKnownOn, items, item => item);
+		IReadOnlyList<StoreItem> ordered = InShopOrder(items);
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreOrder] free={ordered.Count(i => i.Sale == BookSale.Free)} sold={ordered.Count(i => i.Sale == BookSale.Paid)} firstFree={ordered.Count > 0 && ordered[0].Sale == BookSale.Free}");
 #endif
-		_allRows.Clear();
-		_allRows.AddRange(ordered.Select(item => NewRow(item, onShelf)));
-		CountShopStoryLanguage();
-		ApplyPurchaseChrome();
-		RenderStore();
+		DrawRows([.. ordered.Select(item => NewRow(item, onShelf))]);
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
 		NewBooksFlow.RecordStoreVisit(items); // Slice 470: only a list that loaded and was drawn counts as seen (the 7 days are not touched)
 		if (pricesFailed)
@@ -1066,7 +1317,12 @@ public partial class StorePage : ContentView, ICornerTabView
 			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the books that need a price have none yet; the free ones read as usual
 		}
 
-		_ = BackgroundWork.Run(FallbackArea.Store, () => LoadCoversAsync(_allRows.ToList(), cancel), FallbackReason.StoreFailed);
+		if (!_client.Sales.ConfigKnown)
+		{
+			_ = StartSilentPriceRefresh(); // Slice 754 B3: the settings have not arrived, so no price wait held the list up; the sold books' prices are asked for quietly
+		}
+
+		StartCovers(_allRows.ToList(), cancel);
 		return true;
 	}
 
@@ -1113,7 +1369,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private StoreRow NewRow(StoreItem item, HashSet<string> onShelf)
 	{
 		var row = new StoreRow(item, onShelf.Contains(item.Id));
-		row.Apply(_client.Sales.PlanFor(item, onShelf.Contains(item.Id)), _client.Sales.IsIncluded(item));
+		row.Apply(PlanHere(item, onShelf.Contains(item.Id)), IsIncludedHere(item));
 		return row;
 	}
 
@@ -1160,7 +1416,10 @@ public partial class StorePage : ContentView, ICornerTabView
 			try
 			{
 				string? path = await _client.CoverPathAsync(row.Item, cancel);
-				row.Cover = path is null ? null : ImageSource.FromFile(path);
+				if (path is not null)
+				{
+					row.Cover = ImageSource.FromFile(path); // a cover that cannot be fetched leaves what the card shows (Slice 754 B1: the saved book's cover)
+				}
 			}
 			finally
 			{
@@ -1255,8 +1514,21 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		HideRestoreMessage(); // a buy changes what the last restore counted
+		if (!await SellsHereAsync())
+		{
+			return; // Slice 754 B3: nothing is charged for a book the settings give for free
+		}
+
 		_client.Sales.Purchases.RecordShown(product, _allRows.Select(r => r.Item)); // Slice 455: the paid book's buy prompt opened (once per press, as the Gallery's lapsed-book Buy does)
-		BuyOutcome outcome = await CheckOwnedFirstAsync(product) ?? await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, // Slice 754: what the account owns comes before the sheet
+		BuyOutcome? settled = await CheckOwnedFirstAsync(product); // Slice 754: what the account owns comes before the sheet
+		if (settled is null && !SoldHere)
+		{
+			_client.Sales.Purchases.CountLeftBeforeSheet(product, _allRows.Select(r => r.Item), _planShowsTrial);
+			await ReplanRowsAsync();
+			return; // Slice 754 B3: the settings arrived during the check and give the book for free: no sheet
+		}
+
+		BuyOutcome outcome = settled ?? await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false,
 			_ => _client.Sales.Purchases.BuyAsync(product, _allRows.Select(r => r.Item), CancellationToken.None, ownedChecked: true));
 		await ReplanRowsAsync();
 		if (!_mode.IsGrownUp)
@@ -1286,6 +1558,20 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			await GetAsync(row);
 		}
+	}
+
+	// Slice 754 B3: a Buy or Subscribe never waits for the settings (nothing user-facing awaits the remote config). While they are unknown the press goes on as if books are sold and they are fetched behind it;
+	// known and off redraws the rows (the book is free now) and sells nothing.
+	private async Task<bool> SellsHereAsync()
+	{
+		_ = BackgroundWork.Run(FallbackArea.Store, _client.Sales.RefreshUnknownConfigAsync, FallbackReason.StoreFailed); // returns at once when they are known
+		if (SoldHere)
+		{
+			return true; // no await on this path: nothing between the press and the store's sheet can change the trial or the lock
+		}
+
+		await ReplanRowsAsync();
+		return false;
 	}
 
 	// Slice 647a: the store could not be asked for the book's product: say so and offer the same Buy again.
