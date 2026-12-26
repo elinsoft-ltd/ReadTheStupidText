@@ -7,9 +7,11 @@
 # The short time is 20 seconds: with 8, one slow swipe locked the shelf (a busy emulator took about 8 s between two swipes), and the iOS hook helper can wait several seconds for an "Open" dialog that never shows.
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
-# expect-log: HOOK lock-seconds
+# expect-log: HOOK lock-seconds 20
 # expect-log: HOOK lock-seconds real
 # expect-log: [Lock] touch area=Store left=120
+# The real Store time is 120: on a build that gave the Store only 30 seconds the touch would log left=30, which the iOS marker step now fails on as well (it reads this line too, Slice 704c).
+# expect-no-log: [Lock] touch area=Store left=30
 # expect-log: [Lock] touch area=GrownUp
 # expect-log: [Lock] message reason=Timer
 appId: uk.sirous.dinoreader.dbg
@@ -93,14 +95,21 @@ onFlowComplete:
     visible:
       id: StoreHome
     timeout: 30000
+# Each round ends in a wait for something that never shows (3 s, always the whole 3 s), so 9 rounds last at least 27 s, longer than the 20 s short time, by construction and not by a guess at the swipe speed;
+# the longest gap between two touches stays about 3 s plus one swipe, far under the 20 s.
 - repeat:
-    times: 12
+    times: 9
     commands:
       - swipe:
           direction: UP
       - swipe:
           direction: DOWN
-# 24 scrolls took longer than the short time: the shelf is still open.
+      - extendedWaitUntil:
+          visible:
+            id: LockSleepNeverShown
+          timeout: 3000
+          optional: true
+# At least 27 s of scrolling are over, longer than the short time: the shelf is still open.
 - assertVisible:
     id: StoreHome
 - assertVisible:
@@ -129,13 +138,19 @@ onFlowComplete:
     visible:
       id: LockChip
     timeout: 30000
+# The same 9 rounds of 3 s (at least 27 s), longer than the short time by construction.
 - repeat:
-    times: 12
+    times: 9
     commands:
       - swipe:
           direction: UP
       - swipe:
           direction: DOWN
+      - extendedWaitUntil:
+          visible:
+            id: LockSleepNeverShown
+          timeout: 3000
+          optional: true
 - assertVisible:
     id: LockChip
 - runFlow:
@@ -172,12 +187,18 @@ onFlowComplete:
     visible:
       id: ReadingPreviewChip
     timeout: 60000
+# 12 taps, each followed by a wait of 2 s for something that never shows (always the whole 2 s): at least 24 s, longer than the 20 s short time by construction; the gap between two taps stays about 2 s plus a tap.
 - repeat:
-    times: 18
+    times: 12
     commands:
       - tapOn:
           id: ReadingPreviewChip
           waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: LockSleepNeverShown
+          timeout: 2000
+          optional: true
 - tapOn:
     id: ReadingBack
     waitToSettleTimeoutMs: 500
@@ -200,9 +221,18 @@ onFlowComplete:
     id: StoreHome
 # Part 5, a normal story on top never gains time: open the first book, touch nothing, come back after the time ran out; the shelf locked while it was read and says so.
 # Tried again for the same reason as in helpers/locks-by-itself.yaml: the message shows for 3 seconds only.
+# Every attempt starts on the shelf: an attempt that failed while the reader was open leaves it open, and its next unlock would wait for a LockChip the reader never shows.
 - retry:
     maxRetries: 2
     commands:
+      - runFlow:
+          when:
+            visible:
+              id: ReadingBack
+          commands:
+            - tapOn:
+                id: ReadingBack
+                waitToSettleTimeoutMs: 300
       - runFlow:
           when:
             platform: Android
@@ -267,7 +297,7 @@ onFlowComplete:
     visible:
       id: StoreHome
     timeout: 30000
-# The chip's seconds are read on Android only: on iOS its accessible name is "Unlocked" without them (UnlockChip.SetSeconds), so there the log marker "touch area=Store left=120" is the proof.
+# The chip's seconds are read on Android only: on iOS its accessible name is "Unlocked" without them (UnlockChip.SetSeconds), so there the proof is the log: a missing "touch area=Store left=120" is only a warning on iOS, but the `# expect-no-log` line for left=30 fails the iOS marker step (Slice 704c).
 - runFlow:
     when:
       platform: Android

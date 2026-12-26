@@ -1099,8 +1099,8 @@ jobs:
           while IFS= read -r flow_file; do
             [ -n "$flow_file" ] && flow_files+=("$flow_file")
           done < "$RUNNER_TEMP/flows.txt"
-          if [ "${#flow_files[@]}" -eq 0 ] || ! grep -q '^# expect-log:' "${flow_files[@]}"; then
-            echo "no flow of the list has an '# expect-log:' marker: no marker check."
+          if [ "${#flow_files[@]}" -eq 0 ] || ! grep -qE '^# expect-(no-)?log:' "${flow_files[@]}"; then
+            echo "no flow of the list has an '# expect-log:' or '# expect-no-log:' marker: no marker check."
             exit 0
           fi
           LOG="$(xcrun simctl spawn "$SIM_UDID" log show --last 60m --style compact --predicate "process == \"$PROCESS_NAME\"" 2>&1 || true)"
@@ -1119,7 +1119,16 @@ jobs:
               missing=$((missing + 1)); echo "::warning::LOG MARKER MISSING (not proof it never ran: Console output may not reach the unified log): $marker"
             fi
           done < <(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
-          { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; } >> "$GITHUB_STEP_SUMMARY"
+          # Slice 704c: the `# expect-no-log:` lines are read too, with the matcher's rule (the text ends at a word boundary): one found in the app log FAILS the step, so a guard such as passes=1280 holds on iOS as on Android.
+          forbidden=0
+          while IFS= read -r marker; do
+            [ -n "$marker" ] || continue
+            if MARKER="$marker" perl -ne 'BEGIN { $m = quotemeta($ENV{MARKER}) } $f = 1 if /(?<!\S)$m(?!\w|[.\/-]\w)/; END { exit($f ? 0 : 1) }' <<<"$LOG"; then
+              forbidden=$((forbidden + 1)); echo "::error::LOG MARKER FORBIDDEN BUT FOUND: $marker"
+            fi
+          done < <(sed -n 's/^# expect-no-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
+          { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; echo "- forbidden found: $forbidden"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$forbidden" -gt 0 ]; then exit 1; fi
           # Slice 651: print every whole `[Record] intro` line (the `busy=` value of `intro Start tapped`, a cut, a thrown exception) from the app's test-hook log, not only the marker check.
           if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
             echo "--- [Record] intro lines in Library/test-hook.log ---"

@@ -130,40 +130,43 @@
 **Touches, part C:** `.maestro/dino/**`, `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
 **Waits for:** none
 
-- [ ] **C1.** `lock-store.yaml` and `helpers/locks-by-itself.yaml` (Slice 691, reviews/s691-medium-3.md #1-#7):
-  - `lock-store.yaml:176` nothing proves the Part 4 tap loop lasts longer than the 20 s short time
-  - `lock-store.yaml:97` the scroll loops are sized by guess against 20 s
-  - `helpers/locks-by-itself.yaml:28` the helper cannot tell an early lock from an on-time one
-  - `lock-store.yaml:10` the marker `HOOK lock-seconds` also matches the `real` line
-  - `lock-store.yaml:213` a retry after a failure inside the reader fails with a misleading error
-  - `lock-store.yaml:270` on iOS a missing `left=120` marker only warns
-  - `lock-store.yaml:222` no wait or retry is bounded against the 20 s short time on a very slow device
-- [ ] **C2.** `ios-notify-ask-unlock.yaml` (Slice 692, reviews/dino-no-play-notification-popup-flows-medium.md):
-  - `:107` the "no system dialog" check cannot fail on iOS; `notify-ask-onboarding.yaml` on Android is the real guard
-  - `:96` nothing shows that the second unlock reached the first-unlock code
-  - `:57` nothing asserts the menu tip stays away while the page is up
-  - `:24` no clean-up when the flow fails
-  - `:100` the 8 s wait is not tied to the page's own retry loop
-- [ ] **C3.** `ios-preview-language.yaml` (Slice 693 part B, reviews/s693b-medium-3 to -8.md):
-  - `:131` the first language tap still races the 7 s read (-3 #2)
-  - `:159` a comment says the switch starts the read again (-3 #3)
-  - `:160` "Play" after the second switch proves no read started, not "still paused" (-4 #1)
-  - `:146` the "No internet" check is almost redundant (-5 #1)
-  - `:8` the LIMIT comment overstates what the failed-switch check adds (-5 #2)
-  - `:157` the switch back has no "No internet" check (-5 #3)
-  - `:141` the comment "stays paused" is wrong: the switch stops the read (-6 #1)
-  - `:141` no step checks the sentence is the same after a switch (-6 #2)
-  - `:112` the Pause tap can still race the end sheet (-6 #3)
-  - `:8` no iPhone step covers a switch while playing (-6 #4)
-  - `:103` the direct All books tap first had no settle wait (-7 #2; 300 ms added with the fix)
-  - `:98` the short-home fix sits in one flow, not in `helpers/open-store-book.yaml` (-7 #3)
-  - `:98` the All books guard is checked once with no wait (-7 #4)
-  - `:112` the optional wait for All books is 10 s, was 30 s (-8 #1)
-  - `:95` the two comments over the All books tap contradict each other (-8 #2)
-- [ ] **C4.** Store sideways checks (Slice 690):
-  - `dino-redesign-store-settings.yaml:18` the count guard only trips at the chosen limit (reviews/690-medium.md #5)
-  - `dino-redesign-store-settings.yaml:109` `GalleryLock` proves the control exists, not the "Unlocked" chip (reviews/690-medium-3.md #4)
-  - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5)
+- [x] **C1.** `lock-store.yaml` and `helpers/locks-by-itself.yaml` (Slice 691, reviews/s691-medium-3.md #1-#7):
+  - `lock-store.yaml:176` nothing proves the Part 4 tap loop lasts longer than the 20 s short time. Fixed: each tap is followed by a 2 s wait for an id that never shows (12 rounds, at least 24 s by construction); the flow fails if free-preview taps stop restarting the time.
+  - `lock-store.yaml:97` the scroll loops are sized by guess against 20 s. Fixed (Parts 1 and 3): 9 rounds of swipe up, swipe down and a 3 s never-shown wait, at least 27 s by construction, each gap between touches about 3 s plus a swipe.
+  - `helpers/locks-by-itself.yaml:28` the helper cannot tell an early lock from an on-time one. Fixed: after the chip shows it waits 8 s (never-shown id) and asserts `LockChip` again before waiting for the toast, so a lock after 3 s fails every try.
+  - `lock-store.yaml:10` the marker `HOOK lock-seconds` also matches the `real` line. Fixed: `# expect-log: HOOK lock-seconds 20` (the app logs `lock-seconds <n>`, `DinoTestCommands.LockSeconds`; the matcher ends the text at a word boundary).
+  - `lock-store.yaml:213` a retry after a failure inside the reader fails with a misleading error. Fixed: every Part 5 attempt first taps `ReadingBack` when it is visible. The second half (an intermittent fault passing on one of three tries) is closed: the retry exists because the toast shows 3 s only, a steady fault fails all three tries, and removing it would make the flow flaky.
+  - `lock-store.yaml:270` on iOS a missing `left=120` marker only warns. Fixed: the comment now says so, and `# expect-no-log: [Lock] touch area=Store left=30` fails on iOS too, because C4 makes the iOS marker step fail on a forbidden line.
+  - `lock-store.yaml:222` no wait or retry is bounded against the 20 s short time on a very slow device. Closed: the review itself says no fix is needed (worst case a slow run or false red, no hidden defect; 20 s stays above the slowest gap of about 8 s and below the 26 s sleep).
+- [x] **C2.** `ios-notify-ask-unlock.yaml` (Slice 692, reviews/dino-no-play-notification-popup-flows-medium.md):
+  - `:107` the "no system dialog" check cannot fail on iOS; `notify-ask-onboarding.yaml` on Android is the real guard. Fixed: header and step comment say it is a smoke check and name the Android guard.
+  - `:96` nothing shows that the second unlock reached the first-unlock code. Fixed differently from the review (the menu tip it used is gone from the app): after the hold the flow locks, forgets the saved answer (`new-books mode=push-allow`), unlocks a third time and requires the page, so a lock cycle that no longer reaches the ask code fails.
+  - `:57` nothing asserts the menu tip stays away while the page is up. Closed: there is no menu tip in the app any more (no `ShelfMenuTipGotIt` in `src` or `.maestro`), and the flow has no tip step.
+  - `:24` no clean-up when the flow fails. Fixed: `onFlowComplete` (like `ios-lock-gate-card.yaml`) taps Not now when the page is up, `ReadingBack` in the reader, and the lock when the chip shows.
+  - `:100` the 8 s wait is not tied to the page's own retry loop. Fixed: the comment names `NotifyAskMaxTries` (12) x `NotifyAskRetryMilliseconds` (400 ms) = 4.8 s; the hold starts after the chip showed, so it ends past that.
+- [x] **C3.** `ios-preview-language.yaml` (Slice 693 part B, reviews/s693b-medium-3 to -8.md). What the code does (`ReadingPage.Preview.cs` `OnPreviewSwitchPickedAsync` / `ApplyPreviewSwitchAsync`, `StoryLanguageChoice.cs` `PauseForLanguageSwitch` / `SwitchLanguageAsync`): a switch pauses a running read, fetches the sound, then on success stops the read (`Stop(LanguageChanged)`), shows the page in the new language and starts the read again only if it was playing before; a read paused before the switch is therefore stopped, not paused, after it. On a failed or cancelled switch a paused read stays as it was:
+  - `:131` the first language tap still races the 7 s read (-3 #2). Closed: the flow now pauses the read before the first switch (the Pause wait and tap above it), so the tap no longer races the read.
+  - `:159` a comment says the switch starts the read again (-3 #3). Fixed: the comment now says the read is not started again after a switch from pause, and `assertNotVisible: Pause` fails if it were.
+  - `:160` "Play" after the second switch proves no read started, not "still paused" (-4 #1). Fixed: the comments say "no read started" and the code's real behaviour; both switches also assert `Pause` is not shown.
+  - `:146` the "No internet" check is almost redundant (-5 #1). Closed: kept as a second guard and the comment says so; the changed page text is the real proof (the page changes only after the sound is on the phone).
+  - `:8` the LIMIT comment overstates what the failed-switch check adds (-5 #2). Fixed: the LIMIT line names the page text change and "no read started" as the proof, the message check as a second guard.
+  - `:157` the switch back has no "No internet" check (-5 #3). Fixed: the same `assertNotVisible` after the switch back.
+  - `:141` the comment "stays paused" is wrong: the switch stops the read (-6 #1). Fixed: both comments rewritten from the code (see above).
+  - `:141` no step checks the sentence is the same after a switch (-6 #2). Closed: Maestro cannot see the sentence number; page 1's opening text is asserted in each language, and a Play after the switch would start the 7 s read and race the end sheet.
+  - `:112` the Pause tap can still race the end sheet (-6 #3). Closed: the flow taps Pause as soon as it shows; if the end sheet wins, the next steps (`Play`, the language button) fail, so the race can only make a false red, never a false pass.
+  - `:8` no iPhone step covers a switch while playing (-6 #4). Closed: the LIMIT line states it (the S21 run covers it); a playing switch on the simulator would race the 7 s read.
+  - `:103` the direct All books tap first had no settle wait (-7 #2; 300 ms added with the fix). Closed: `waitToSettleTimeoutMs: 300` is there (now in the helper).
+  - `:98` the short-home fix sits in one flow, not in `helpers/open-store-book.yaml` (-7 #3). Fixed: moved into the helper (tap All books at once when it is on screen and the page is not open), removed from this flow.
+  - `:98` the All books guard is checked once with no wait (-7 #4). Closed: a button that shows later falls to the helper's own scroll, the old behaviour; comment in the helper says so.
+  - `:112` the optional wait for All books is 10 s, was 30 s (-8 #1). Fixed: 30 s in the helper (optional).
+  - `:95` the two comments over the All books tap contradict each other (-8 #2). Fixed: the flow's one comment points at the helper, whose comment states the behaviour without a review id.
+- [x] **C4.** Store sideways checks (Slice 690):
+  - `dino-redesign-store-settings.yaml:18` the count guard only trips at the chosen limit (reviews/690-medium.md #5). Closed: the flow's comment now states the limit (`passes=1280`, the lowest report above the finite bursts of at most 640) and why.
+  - `dino-redesign-store-settings.yaml:109` `GalleryLock` proves the control exists, not the "Unlocked" chip (reviews/690-medium-3.md #4). Closed: the flow no longer asserts `GalleryLock`; it asserts `LockChip` where the title row is shown, and the comment says a sub page beside a rail has none by design.
+  - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5). Fixed: the step "Check the expect-log markers" also reads `# expect-no-log:` lines (same word-boundary rule) and fails when one is in the app log (15 changed workflow lines). It reads the whole run's log, so a flow list must not hold a flow that legitimately logs another flow's forbidden line.
+
+#### Not yet verified (part C)
+- [pc] None of the changed flows ran here (no phone, no simulator, no pwsh): the lock-store timing, the third unlock in `ios-notify-ask-unlock.yaml`, the helper's All books tap, the `Pause` asserts in `ios-preview-language.yaml`, the iOS marker step failing on a forbidden line, and `lint-flows.ps1` with its tests.
 
 **D. The test list and its tooling (Slice 699)**
 **Touches, part D:** `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines, to run the self-test when the list changes), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
