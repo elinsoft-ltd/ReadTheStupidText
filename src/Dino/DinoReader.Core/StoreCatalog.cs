@@ -26,7 +26,7 @@ public sealed record StoreItem(
                 return Authors;
             }
 
-            return string.IsNullOrEmpty(Author) ? [] : [Author];
+            return string.IsNullOrWhiteSpace(Author) ? [] : [Author.Trim()]; // edge spaces never make two spellings of one author different (the old same-author rule)
         }
     }
 
