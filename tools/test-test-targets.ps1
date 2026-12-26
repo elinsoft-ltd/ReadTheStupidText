@@ -119,9 +119,8 @@ $selfTests = @($lintFlows, $lintSelfTest, $contactSheet)
 $dinoFlowSelftests = Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'emulator-rest')
 $rtstFlowSelftests = Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'phonerun')
 Assert-Lines 'Slice 376 item 4: a flow edit names the flow lint and the self-tests, no build' @('.maestro/dino/back-cover.yaml') (@($dinoFlowSelftests) + $selfTests)
-foreach ($flow in 'ios-subscription-flip', 'store-shot-ios-1-picture') {
-    Assert-Lines "Slice 719: $flow.yaml also runs the Dino group whose tests read it" @(".maestro/dino/$flow.yaml") (@($dinoOther) + $dinoFlowSelftests + $selfTests)
-}
+Assert-Lines 'Slice 719: an ios-* flow also runs the Dino group and the Node test (queue.test.mjs reads its header)' @('.maestro/dino/ios-subscription-flip.yaml') (@($dinoOther, $toolsNode) + $dinoFlowSelftests + $selfTests)
+Assert-Lines 'Slice 719: a store-shot flow also runs the Dino group whose tests read it' @('.maestro/dino/store-shot-ios-1-picture.yaml') (@($dinoOther) + $dinoFlowSelftests + $selfTests)
 Assert-Lines 'Slice 719: the Duo record flow also runs the Node test that reads it' @('.maestro/dino/store-shot-ios-duo-3-record.yaml') (@($dinoOther, $toolsNode) + $dinoFlowSelftests + $selfTests)
 Assert-Lines 'Slice 376 item 4: an RTST flow edit names them too' @('.maestro/rtst/speed.yaml') (@($rtstFlowSelftests) + $selfTests)
 Assert-Lines 'Slice 376 item 4: a manifest edit names them' @('tools/emulator/screenshot-frames.json') ($downloadHold + (Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'emulator-rest')) + $selfTests)

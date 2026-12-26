@@ -80,7 +80,7 @@
     { "path": "tools/lease-common.ps1", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"], "why": "tools/emulator/common.ps1:4 loads it, and test-download-hold.ps1:7 loads that (Slice 719)" },
     { "path": "tools/detached-process.ps1", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"], "why": "tools/emulator/speed.ps1:2 loads it, which common.ps1 loads for test-download-hold.ps1 (Slice 719)" },
     { "path": "tools/run-selftests-ci-form.ps1", "add": ["tools-download-hold-powershell", "tools-download-hold-pwsh"], "why": "the command of both groups runs it (Slice 719)" },
-    { "path": ".maestro/dino/ios-*.yaml", "add": ["dino-other"], "why": "PurchasesHookPlanTests.cs:45 reads every ios-* flow, IosFlipBaselineGuardTests.cs:16 the subscription one (Slice 719)" },
+    { "path": ".maestro/dino/ios-*.yaml", "add": ["dino-other", "tools-node"], "why": "PurchasesHookPlanTests.cs:45 reads every ios-* flow, IosFlipBaselineGuardTests.cs:16 the subscription one, tools/dino/ios-queue/queue.test.mjs:149 the header of 16 (Slice 719)" },
     { "path": ".maestro/dino/store-shot-*.yaml", "add": ["dino-other"], "why": "FullShelfPlanTests.cs:77 reads them (Slice 719)" },
     { "path": ".maestro/dino/needs-file/store-shot-*.yaml", "add": ["dino-other"], "why": "FullShelfPlanTests.cs:77 reads them (Slice 719)" },
     { "path": ".maestro/dino/store-shot-ios-duo-3-record.yaml", "add": ["tools-node"], "why": "tools/dino/promo/store/store-media.test.mjs:179 reads it (Slice 719)" },

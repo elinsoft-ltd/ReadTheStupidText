@@ -1904,12 +1904,34 @@ const BUILDER_PROGRESS = /^(?:built [a-z0-9-]+ (?:v\d+(?: \(rewrote the committe
 /** The line that names a skipped book (the workflow greps it): the head is safe, the problems after it can quote the book. */
 const SKIPPED_BOOK_LINE = /^(::error::store book [a-z0-9-]+ is invalid and was skipped \(not built, not uploaded\): )(.*)$/;
 
-/** Slice 719: BookBuilder's fixed reasons for skipping a book (StoreValidation.cs): a stem, a file name and numbers only, never a book's words. */
-const FIXED_REASON = new RegExp('^[a-z0-9-]+(?:/book\\.json (?:needs a title, an author and a credit line|needs an English blurb \\(blurbs\\.en\\)|lists the same theme twice|has \\d+ themes|has an invalid age range -?\\d+--?\\d+)'
-    + '| has no story\\.md| has \\d+ pages(?: but \\d+ pictures)?)$');
-/** A failure whose message can quote the book: what failed and the exception type stay, the message goes. */
+const LANGUAGE_KEY = '[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)?';
+/** Slice 719: BookBuilder's fixed reasons about a book.json (StoreValidation.cs): numbers, language codes and theme ids only, never a book's words. */
+const BOOK_JSON_REASONS = [
+    'needs a title, an author and a credit line',
+    'needs an English blurb \\(blurbs\\.en\\)',
+    'needs one or two themes \\([a-z-]+(?:, [a-z-]+)*\\)',
+    'lists the same theme twice',
+    'has \\d+ themes(?:; a store book has at most \\d+)?',
+    'has an invalid age range -?\\d+--?\\d+',
+    `blurbs\\.${LANGUAGE_KEY} is blank(?:; the store drops it \\(write the blurb or remove the key\\))?`,
+    `blurbs\\.${LANGUAGE_KEY} is \\d+ characters(?:; the store keeps at most \\d+)?`,
+    `blurbs\\.${LANGUAGE_KEY} is language number \\d+(?:; the store keeps at most \\d+ languages and drops the rest)?`,
+];
+/** The fixed reasons that start with the stem alone (StoreValidation.cs, BookCommands.TitlesProblem). */
+const STEM_REASONS = [
+    'has no story\\.md',
+    'has no titles\\.json \\(its title in every other language, so the app needs no row for it\\)',
+    'has \\d+ pages(?: but \\d+ pictures|; a store book has \\d+ to \\d+)?',
+];
+const FIXED_REASON = new RegExp(`^[a-z0-9-]+(?:/book\\.json (?:${BOOK_JSON_REASONS.join('|')})| (?:${STEM_REASONS.join('|')}))$`);
+/** BookBuilder joins a book's problems with "; ", which a few fixed reasons also hold: those are not split there. */
+const NEXT_PROBLEM = /; (?!a store book has |the store (?:drops it|keeps at most) )/;
+/** A failure whose message can quote the book: what failed and the exception type stay, the rest goes. */
 const CUT_REASONS = [
-    /^([a-z0-9-]+ does not build: )./,
+    /^([a-z0-9-]+ (?:does|did) not build: )./,
+    /^([a-z0-9-]+ has an invalid id )./,
+    /^([a-z0-9-]+\/book\.json (?:has an unknown theme|blurbs has the language key) )./,
+    /^([a-z0-9-]+\/titles\.json needs a title for exactly the other languages )./,
     /^(::error::The (?:audio pack|listening track) of [a-z0-9-]+ \[[A-Za-z-]+\] could not be (?:built|staged): (?:[A-Za-z]+Exception: )?)./,
     /^((?:Unhandled exception\. )?(?:[A-Za-z]+\.)*[A-Za-z]+Exception: )./,
 ];
@@ -1934,7 +1956,7 @@ export function hideBuilderText(text) {
         const line = raw.replace(/\r$/, '');
         if (BUILDER_PROGRESS.test(line)) return line;
         const skipped = SKIPPED_BOOK_LINE.exec(line);
-        return skipped ? `${skipped[1]}${skipped[2].split('; ').map(hideProblem).join('; ')}` : knownReason(line) ?? hideBookText(line);
+        return skipped ? `${skipped[1]}${skipped[2].split(NEXT_PROBLEM).map(hideProblem).join('; ')}` : knownReason(line) ?? hideBookText(line);
     }).join('\n');
 }
 
