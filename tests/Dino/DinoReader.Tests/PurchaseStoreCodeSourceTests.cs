@@ -88,7 +88,42 @@ public class PurchaseStoreCodeSourceTests
 
     [Fact]
     public void A_sheet_that_was_cancelled_or_refused_frees_the_page_and_every_other_end_is_told_after_the_account_was_read_again() => // Slice 754
-        InOrder(Purchases, "public async Task<BuyOutcome> BuyAsync(", "return await ReadUnansweredBuyAsync(", "if (!BuyCheck.NeedsRead(outcome, note.AlreadyOwned))", "_ = BackgroundWork.Run(FallbackArea.Store, () => CountAndReadAfterBuyAsync(", "return outcome;", "await CountAndReadAfterBuyAsync(", "return note.AlreadyOwned ? AfterAlreadyOwned(productId, listed) : outcome;");
+        InOrder(Purchases, "public async Task<BuyOutcome> BuyAsync(", "return await ReadUnansweredBuyAsync(", "if (!BuyCheck.NeedsRead(outcome, note.AlreadyOwned))", "_ = BackgroundWork.Run(FallbackArea.Store, () => CountAndReadAfterBuyAsync(", "return outcome;", "NoteBought(productId, outcome, note);", "await CountAndReadAfterBuyAsync(", "finally", "!LeaveFinishing(productId)", "return note.AlreadyOwned ? AfterAlreadyOwned(productId, listed) : listedNow ? outcome : BuyOutcome.Finishing;"); // part D: noted as bought before the read, so no read can bring the Buy back between them
+
+    [Fact]
+    public void What_the_store_cannot_take_payments_for_is_worked_out_once_and_every_page_reads_it() // Slice 754 part D: the rules are run in PurchasePaymentsBlockedTests and PurchaseFinishingTests
+    {
+        Assert.Single(Regex.Matches(Purchases, @"PaymentsBlock\.After\("));
+        Assert.Contains("blocked: _paymentsBlocked)", Purchases);
+        InOrder(Purchases, "public void RetryPrices()", "TriggerRetry(force: Answer is StoreAnswer.PaymentsBlocked or StoreAnswer.Restricted);", "KickFinishing(now: true);"); // D2: coming back to the app
+        InOrder(Purchases, "ShownPrices()", "if (NoPayments)", "return NoPrices;"); // no saved price brings a Buy back
+        Assert.Contains("SheetOpened: sheet.WasOpen", Android);
+        Assert.Contains("finishing: _client.Sales.IsFinishing(item)", Store);
+        InOrder(Source("Store", "StorePage.DinoPlus.cs"), "StoreAnswer answer = purchases.Answer;", "DinoPlusPage.PriceReadFailed(_plusPriceFailed, answer)", "DinoPlusPage.HoldOf(answer, purchases.Finishing)");
+        Assert.Contains("PurchaseText.Of(outcome)", Source("GalleryPage.xaml.cs")); // the shelf's locked books say the same
+    }
+
+    [Fact]
+    public void The_check_before_a_Buy_reads_the_answer_of_its_own_read() => // Slice 754 part D
+        InOrder(Purchases, "Task<BuyOutcome?> CheckBeforeBuyAsync(", "read = JoinOwnershipRead(listed)", "BuyCheck.RefusalOf(platform.StoreName, done.Result.Fresh, done.Result.HadInternet)", "BuyCheck.Ended(step, asked: true, refusal)");
+
+    [Fact]
+    public void The_previews_end_sheet_draws_the_plan_of_the_moment_it_opens() // Slice 754 part D
+    {
+        Assert.Contains("PlanNow: () => BookPagePlan.Choose(BookInputOf(row))", Source("Store", "StorePage.Preview.cs"));
+        InOrder(Source("Reading", "ReadingPage.Preview.cs"), "private void OpenEndSheet(", "sheet.Offer(planNow());", "sheet.Open();");
+        InOrder(Source("Reading", "PreviewEndSheet.cs"), "_mainButton.IsVisible = plan.EndSheetMainButton;", "_plusButton.IsVisible = plan.EndSheetPlusButton;");
+    }
+
+    [Fact]
+    public void A_bought_book_the_store_lists_late_is_told_after_the_cards_were_drawn_again_and_downloads_in_every_chosen_language() // Slice 754 part D
+    {
+        string client = Source("StoreClient.cs");
+        InOrder(Purchases, "Task<ReadResult> ReadInTurnAsync(", "RaiseChanged();", "TellArrived(listed);");
+        InOrder(client, "private void OnBoughtBookListed(", "_arrivals?.Invoke(item) != true", "GetArrivedBookAsync(item)");
+        InOrder(client, "public async Task GetArrivedBookAsync(", "InstalledIdsAsync()", "DownloadAsync(item, new Progress<double>(), CancellationToken.None);"); // no packLanguages: all the chosen ones
+        InOrder(Source("Store", "StorePage.BuyCheck.cs"), "private async Task GetArrivedAsync(", "await ReplanRowsAsync();", "await GetAsync(row);");
+    }
 
     [Fact]
     public void The_read_after_a_purchase_ends_one_still_running_and_an_ended_read_keeps_nothing() // Slice 754: the rule itself is run in PurchaseOwnershipTests
@@ -111,7 +146,7 @@ public class PurchaseStoreCodeSourceTests
     public void Every_platforms_plan_verdict_goes_through_the_one_mapping_and_every_Windows_query_has_a_limit() // Slice 754: the mapping is run in PriceReadRetryTests
     {
         string windows = Source("Platforms", "Windows", "Purchases", "WindowsPurchases.cs");
-        Assert.Contains("BuyTimeAsk.Verdict(ended, HasInternet, SubscriptionProducts.Is(productId), platform.StoreName, platform.LastBuyNote.StoreCode)", Purchases);
+        Assert.Contains("BuyTimeAsk.Verdict(ended, HasInternet, SubscriptionProducts.Is(productId), platform.StoreName, platform.LastBuyNote.StoreCode, platform.LastBuyNote.SheetOpened)", Purchases);
         Assert.Contains("BuyTimeAsk.WithoutProduct(asked, isPlan,", Android);
         Assert.Contains("BuyTimeAsk.WithoutProduct(asked, isPlan,", windows);
         Assert.Contains("BuyTimeAsk.OfFailedWindowsPurchase((int)result.Status, isPlan)", windows);
@@ -130,7 +165,7 @@ public class PurchaseStoreCodeSourceTests
         Assert.Equal(5, Seconds(Purchases, "NoSignLimit"));
         Assert.Equal(30, limit);
         Assert.True(limit > Seconds(Android, "SetupTimeout") && limit > Seconds(Ios, "QueryTimeout"));
-        InOrder(Purchases, "private Task JoinOwnershipRead(", "if (_ownershipRead is { IsCompleted: false } running && _ownershipReadStarted == now)", "return running;", "_ownershipRead = ReadAsync(listed, restore: false, interactive: true, CancellationToken.None);");
+        InOrder(Purchases, "private Task<ReadResult> JoinOwnershipRead(", "if (_ownershipRead is { IsCompleted: false } running && _ownershipReadStarted == now)", "return running;", "_ownershipRead = ReadCoreAsync(listed, restore: false, interactive: true, CancellationToken.None);");
     }
 
     [Fact]

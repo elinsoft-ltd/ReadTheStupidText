@@ -30,4 +30,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>مدیریت در Google Play</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>مدیریت در Microsoft Store</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>بستن</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>گوگل پلی نمی‌تواند روی این گوشی پرداخت بگیرد. دلیلش می‌تواند کشور شما، حساب گوگل پلی شما یا نسخهٔ قدیمی فروشگاه پلی باشد.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>خرید روی این دستگاه خاموش است. می‌توانید در تنظیمات دستگاه آن را روشن کنید.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>پرداخت پذیرفته نشد. کارت یا روش پرداخت خود را بررسی کنید و دوباره تلاش کنید.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>خرید شما در حال تکمیل است. لازم نیست دوباره بخرید.</value></data>
 </root>

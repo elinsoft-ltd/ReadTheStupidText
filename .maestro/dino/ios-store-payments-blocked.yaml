@@ -1,0 +1,117 @@
+# Slice 754 part D (D1 to D3), the iOS twin of store-payments-blocked.yaml: the store says it cannot take payments here (code 3 on the price read): the shop and the book page say so with Try again, with no Buy and no word about the internet.
+# Once the store prices again Try again brings the Buy button, and a payment that was not accepted (code 3 after the sheet was open) says its own message.
+# The pretend store is Google Play on every platform (FakePurchases.StoreName), so its words name Google Play here too; the App Store itself never sends this answer. What this shows on iOS is the pages, not StoreKit.
+# It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow's saved price would hide the message.
+# Against the old code (before part D): the message was "Prices couldn't load. Check your internet and try again.", so the flow stops at the first wait for "Google Play can't take payments on this phone".
+# iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml. The price is a bare number (a dollar sign does not survive the URL). The Buy button is looked up by its text inside StoreBookPage.
+# The Three Little Pigs stays unsold: the first real store read hides from the shelf the books the live list sells, so a free one must be left. Coming back to the app (D2) is shown on Android only.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=30
+# expect-log: HOOK skip-first-run ok
+# expect-log: [Purchases] payments blocked=True code=3
+# expect-log: [StoreBuy] payment dialog outcome=PaymentNotAccepted
+appId: uk.sirous.dinoreader.dbg
+name: iOS a store that cannot take payments says so, and says when a payment was not accepted
+# Put the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the CI simulator install is fresh; the flow uses the Debug test store and the pretend store only.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    timeout: 180000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&failprices=30&failcode=3"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://skip-first-run?lang=en"
+# A second 'Open in "Dino"?' dialog can follow the first one: the optional Open is tapped until the shelf shows (Slice 606 part 3).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Google Play can.t take payments on this phone.*"
+    timeout: 60000
+- assertNotVisible: ".*Check your internet.*"
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+- extendedWaitUntil:
+    visible:
+      text: "Google Play can.t take payments on this phone.*"
+      childOf:
+        id: StoreBookPage
+    timeout: 30000
+- assertNotVisible:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
+# The store prices again: Try again brings the Buy button (or the app did it by itself when the link brought it to the front, so the tap is optional).
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&buy=fail&buycode=3"
+- tapOn:
+    id: StoreBookPricesTryAgain
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
+    speed: 90
+    timeout: 60000
+- assertNotVisible:
+    text: "Google Play can.t take payments.*"
+    childOf:
+      id: StoreBookPage
+- tapOn:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "The payment was not accepted.*"
+    timeout: 60000
+- tapOn: "Cancel"
+- scrollUntilVisible:
+    element:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
+    speed: 90
+    timeout: 30000

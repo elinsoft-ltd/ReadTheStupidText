@@ -27,11 +27,17 @@ internal static class PurchasesHookPlan
 	internal const string OwnershipKey = "ownership"; // Slice 754: how the pretend store answers what the account owns: silent, or a number of seconds
 	internal const string GroupKey = "group"; // Slice 754: group=unpriced puts the sold books in a price group whose own product has no price
 
+	internal const string FailCodeKey = "failcode"; // Slice 754 part D: the store's number the failed price reads (failprices=) carry; 3 = Play cannot take payments on this phone
+	internal const string AfterBuyKey = "afterbuy"; // Slice 754 part D: how many reads after a Buy that ended bought say nothing about what the account owns
+
+	/// <summary>Play's SERVICE_UNAVAILABLE: what a failed pretend price read carries when the hook names no number. The app asks it again by itself; any other number ends the quiet retries, as on a real phone.</summary>
+	internal const int DefaultFailCode = 2;
+
 	internal const string SilentValue = "silent";
 	internal const string UnpricedValue = "unpriced";
 
 	/// <summary>Every launch-argument name the two hooks read (the <c>mode</c> key is already in the app's list).</summary>
-	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey];
+	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey, FailCodeKey, AfterBuyKey];
 
 	/// <summary>How long the real platforms wait for what the account owns: <c>AndroidPurchases.SetupTimeout</c> and <c>IosPurchases.QueryTimeout</c> (a test keeps them equal).</summary>
 	internal static readonly TimeSpan AndroidOwnershipLimit = TimeSpan.FromSeconds(15);
@@ -68,6 +74,14 @@ internal static class PurchasesHookPlan
 		"" => false,
 		UnpricedValue => true,
 		_ => null,
+	};
+
+	/// <summary>Slice 754 part D: how many reads after a purchase say nothing (<c>afterbuy=&lt;n&gt;</c>, or <c>silent</c> for all of them); not given is none. Null for any other text, so a typing mistake fails the hook.</summary>
+	internal static int? SilentReadsOf(string text) => text switch
+	{
+		"" => 0,
+		SilentValue => int.MaxValue,
+		_ => int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int reads) ? reads : null,
 	};
 }
 

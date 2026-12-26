@@ -61,6 +61,11 @@ public partial class StorePage
 		await BackgroundWork.Run(FallbackArea.Store, () =>
 		{
 			_plusPriceFailed = false;
+			if (PlusState().Hold != DinoPlusHold.None)
+			{
+				_client.Sales.RetryPricesNow(); // Slice 754 part D: while the store asks again the answer is "loading", so the page shows that instead of the held message
+			}
+
 			RefreshPlusPage();
 			return ReadPlusPricesAsync(_plusVisit);
 		}, FallbackReason.StoreFailed);
@@ -204,8 +209,10 @@ public partial class StorePage
 
 	private DinoPlusPagePlan PlusState()
 	{
-		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
-		return DinoPlusPage.Choose(_cardPlan!, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), _plusPriceFailed, _plusChosen);
+		BookPurchases purchases = _client.Sales.Purchases;
+		IReadOnlyDictionary<string, string> prices = purchases.Snapshot.Prices;
+		StoreAnswer answer = purchases.Answer;
+		return DinoPlusPage.Choose(_cardPlan!, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), DinoPlusPage.PriceReadFailed(_plusPriceFailed, answer), _plusChosen, DinoPlusPage.HoldOf(answer, purchases.Finishing));
 	}
 
 	// Draws the page from the rules; called whenever the card is drawn (a price arrived, a purchase finished) and on every choice.
@@ -226,6 +233,8 @@ public partial class StorePage
 		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
 		bool loading = page.Yearly == DinoPlusPrice.Loading || page.Monthly == DinoPlusPrice.Loading;
 		PlusFailedBlock.IsVisible = page.AllFailed;
+		PlusFailedText.Text = PurchaseText.Of(page.Hold);
+		PlusTryAgain.IsVisible = page.OffersTryAgain;
 		PlusLoadingRow.IsVisible = loading && _plusLoadingShown;
 		DrawPlusPlan(PlusYearly, PlusYearlyCard, PlusYearlyPress, PlusYearlyPrice, AppResources.DinoPlus_Yearly, page.Yearly, prices.GetValueOrDefault(SubscriptionProducts.Yearly), page.Selected == DinoPlusPlan.Yearly);
 		DrawPlusPlan(PlusMonthly, PlusMonthlyCard, PlusMonthlyPress, PlusMonthlyPrice, AppResources.DinoPlus_Monthly, page.Monthly, prices.GetValueOrDefault(SubscriptionProducts.Monthly), page.Selected == DinoPlusPlan.Monthly);
@@ -240,6 +249,11 @@ public partial class StorePage
 		DinoFonts.ApplyBoldTree(PlusPage); // Slice 648 D item 3: the headline, plan names, prices and buttons take the SemiBold face
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] page yearly={page.Yearly} monthly={page.Monthly} selected={page.Selected?.ToString() ?? "none"} loadingShown={PlusLoadingRow.IsVisible} failed={page.AllFailed} trial={page.PlansHaveTrial}");
+		if (page.Hold != DinoPlusHold.None)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] page hold={page.Hold}"); // the committed flow reads this to prove which message the page says
+		}
+
 #endif
 	}
 

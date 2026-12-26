@@ -33,6 +33,18 @@ internal sealed partial class FakePurchases
     private volatile bool _forgets;
     private volatile bool _forgot;
     private int _slowReads;
+    private volatile int _silentAfterBuy;
+
+    /// <summary>Slice 754 part D: how many reads after a Buy that ended bought fail to say what the account owns (<c>afterbuy=</c>); the prices still come.</summary>
+    public int SilentReadsAfterBuy { get; init; }
+
+    private void StartSilenceAfterBuy()
+    {
+        if (NextBuy == BuyOutcome.Bought)
+        {
+            _silentAfterBuy = SilentReadsAfterBuy;
+        }
+    }
 
     /// <summary>How this store answers what the account owns. A Buy that ends bought puts it back to at once: a store that just sold something knows it.</summary>
     public OwnershipAnswer Ownership
@@ -80,6 +92,13 @@ internal sealed partial class FakePurchases
         if (Offline || read.PricesFailed)
         {
             return read;
+        }
+
+        if (_silentAfterBuy > 0)
+        {
+            _silentAfterBuy--;
+            WriteMarker($"{Marker} fake read after the purchase says nothing left={_silentAfterBuy}");
+            return SilentAnswer with { Prices = read.Prices, TrialAvailable = read.TrialAvailable };
         }
 
         if (ownership.IsAtOnce)

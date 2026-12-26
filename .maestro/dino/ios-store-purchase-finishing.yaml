@@ -1,0 +1,96 @@
+# Slice 754 part D (D6), the iOS twin of store-purchase-finishing.yaml: the store says "bought" and the reads after it say nothing. The book page says the purchase is being finished and offers no Buy; once the store lists the purchase the book downloads by itself, with no tap.
+# The Debug pretend store does it: fake-purchases afterbuy=6 (the Buy ends bought; the next 6 reads of the account say nothing, then the purchase is listed). The app asks after 3, 6, 10, 15 and 20 s, so the line stands for almost a minute (a simulator is slower than Android's emulator).
+# It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow's kept purchase would hide the Buy.
+# Against the old code (before part D): the page showed Buy again right after the purchase, so the flow stops at the first wait for "Your purchase is being finished".
+# iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml. The price is a bare number (a dollar sign does not survive the URL). The Buy button is looked up by its text inside StoreBookPage.
+# The Three Little Pigs stays unsold: the first real store read hides from the shelf the books the live list sells, so a free one must be left. The plan's half is shown on Android only (the rule is one, unit-tested: PurchaseFinishingTests).
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=0
+# expect-log: HOOK skip-first-run ok
+# expect-log: [StoreSale] row state=Finishing
+# expect-log: [Purchases] purchase finished: product=
+appId: uk.sirous.dinoreader.dbg
+name: iOS a purchase the store has not listed yet says it is being finished, and the book comes by itself
+# Put the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the CI simulator install is fresh; the flow uses the Debug test store and the pretend store only.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    timeout: 180000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&afterbuy=6"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://skip-first-run?lang=en"
+# A second 'Open in "Dino"?' dialog can follow the first one: the optional Open is tapped until the shelf shows (Slice 606 part 3).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+- extendedWaitUntil:
+    visible:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
+    timeout: 60000
+- tapOn:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Your purchase is being finished.*"
+    timeout: 40000
+- assertNotVisible:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
+# The store lists it: the book is fetched with no tap.
+- extendedWaitUntil:
+    visible:
+      text: "On the shelf"
+      childOf:
+        id: StoreBookPage
+    timeout: 240000
+- assertNotVisible:
+    text: "Your purchase is being finished.*"
+    childOf:
+      id: StoreBookPage

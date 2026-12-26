@@ -30,4 +30,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Hallitse Google Playssa</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Hallitse Microsoft Storessa</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>Sulje</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>Google Play ei voi ottaa vastaan maksuja tällä puhelimella. Syynä voi olla maasi, Play-tilisi tai vanha Play Kauppa.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Ostokset on estetty tällä laitteella. Voit sallia ne laitteen asetuksissa.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Maksua ei hyväksytty. Tarkista korttisi tai maksutapasi ja yritä uudelleen.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Ostostasi viimeistellään. Sinun ei tarvitse ostaa uudelleen.</value></data>
 </root>

@@ -33,6 +33,8 @@ public sealed class PurchasesHookPlanTests
 	[InlineData("offline")]
 	[InlineData("ownership")]
 	[InlineData("group")]
+	[InlineData("failcode")]
+	[InlineData("afterbuy")]
 	public void Every_key_the_purchase_hooks_read_is_a_launch_key(string key)
 	{
 		Assert.Contains(key, PurchasesHookPlan.LaunchKeys);
@@ -77,6 +79,17 @@ public sealed class PurchasesHookPlanTests
 	public void The_group_word_takes_unpriced_only(string text, bool? expected)
 	{
 		Assert.Equal(expected, PurchasesHookPlan.GroupUnpricedOf(text));
+	}
+
+	[Theory]
+	[InlineData("", 0)]
+	[InlineData("2", 2)]
+	[InlineData("silent", int.MaxValue)]
+	[InlineData("-1", null)]
+	[InlineData("two", null)]
+	public void The_afterbuy_word_takes_a_number_of_reads_or_silent(string text, int? expected)
+	{
+		Assert.Equal(expected, PurchasesHookPlan.SilentReadsOf(text));
 	}
 
 	[Fact]
