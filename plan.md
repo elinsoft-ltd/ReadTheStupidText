@@ -52,7 +52,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 748 | Dino: an iOS simulator run survives a simulator that dies mid-batch | planned (new 2026-12-25, was a Watch line of Slice 660) | | | [748](docs/plan/slices/748-dino-ios-sim-run-survives-a-dead-simulator.md) |
 | 749 | Dino Sonos: Sonos calls a method the service does not support | planned (new 2026-12-25, moved out of Slices 438 and 479 by the plan cleanup) | | | [749](docs/plan/slices/749-dino-sonos-calls-an-unsupported-method.md) |
 | 750 | Dino: leftovers of the 2026-12-24-0033 night | planned (new 2026-12-25, from the feedback loop) | | | [750](docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md) |
-| 751 | Dino: books by different authors are grouped under one author in the shop | planned (new 2026-12-26, owner ask; plan line only; starts after the two-authors-per-book change; no outside waits) | | | [751](docs/plan/slices/751-dino-books-grouped-under-the-wrong-author.md) |
+| 751 | Dino: books by different authors grouped as one author in the shop | planned (new 2026-12-26, owner ask) | | | [751](docs/plan/slices/751-dino-books-grouped-under-the-wrong-author.md) |
 
 ### Notes
 
