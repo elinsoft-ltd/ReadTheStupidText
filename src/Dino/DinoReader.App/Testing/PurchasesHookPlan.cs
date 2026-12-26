@@ -24,7 +24,58 @@ internal static class PurchasesHookPlan
 	internal const string PlanKey = "plan";
 	internal const string EventsKey = "events";
 
+	internal const string OwnershipKey = "ownership"; // Slice 754: how the pretend store answers what the account owns: silent, or a number of seconds
+	internal const string GroupKey = "group"; // Slice 754: group=unpriced puts the sold books in a price group whose own product has no price
+
+	internal const string SilentValue = "silent";
+	internal const string UnpricedValue = "unpriced";
+
 	/// <summary>Every launch-argument name the two hooks read (the <c>mode</c> key is already in the app's list).</summary>
-	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey];
+	internal static readonly string[] LaunchKeys = [StateKey, DaysKey, PaidKey, OwnedKey, KeptKey, NoRecordsKey, PriceKey, FailPricesKey, UnpricedKey, BuyKey, BuyCodeKey, BookKey, OfflineKey, TrialKey, PlanKey, EventsKey, OwnershipKey, GroupKey];
+
+	/// <summary>How long the real platforms wait for what the account owns: <c>AndroidPurchases.SetupTimeout</c> and <c>IosPurchases.QueryTimeout</c> (a test keeps them equal).</summary>
+	internal static readonly TimeSpan AndroidOwnershipLimit = TimeSpan.FromSeconds(15);
+
+	internal static readonly TimeSpan IosOwnershipLimit = TimeSpan.FromSeconds(20);
+
+	/// <summary>
+	/// Slice 754: <c>ownership=silent</c> never answers, <c>ownership=&lt;seconds&gt;</c> answers that late; not given, or 0, answers at once. An answer as late as <paramref name="limit"/> is silence, because the real platform has given up by
+	/// then. Null for any other text, so a typing mistake fails the hook and is never a store that answers.
+	/// </summary>
+	internal static OwnershipAnswer? OwnershipOf(string text, TimeSpan limit)
+	{
+		if (text.Length == 0)
+		{
+			return OwnershipAnswer.AtOnce;
+		}
+
+		if (text == SilentValue)
+		{
+			return new OwnershipAnswer(limit, Answers: false);
+		}
+
+		if (!int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int seconds))
+		{
+			return null;
+		}
+
+		return seconds >= limit.TotalSeconds ? new OwnershipAnswer(limit, Answers: false) : new OwnershipAnswer(TimeSpan.FromSeconds(seconds), Answers: true);
+	}
+
+	/// <summary>Slice 754: whether the sold books get a price group with no price (<c>group=unpriced</c>); null for any text but that or nothing.</summary>
+	internal static bool? GroupUnpricedOf(string text) => text switch
+	{
+		"" => false,
+		UnpricedValue => true,
+		_ => null,
+	};
+}
+
+/// <summary>Slice 754: when the pretend store's ownership read ends, and whether it then says what the account owns or has said nothing, as a real query that ran into its time limit.</summary>
+internal sealed record OwnershipAnswer(TimeSpan After, bool Answers)
+{
+	internal static OwnershipAnswer AtOnce { get; } = new(TimeSpan.Zero, Answers: true);
+
+	internal bool IsAtOnce => Answers && After == TimeSpan.Zero;
 }
 #endif

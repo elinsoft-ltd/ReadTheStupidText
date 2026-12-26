@@ -13,6 +13,7 @@ namespace DinoReader;
 /// </summary>
 public sealed class WindowsPurchases : IBookPurchases
 {
+    private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(15); // Slice 754: as Android's; the Store's calls have no limit of their own, and the page waits for the read after a purchase
     private const string DurableKind = "Durable";
     private const string TicketPath = "/api/stories/windows-ticket";
     private const string RedeemAddress = "https://account.microsoft.com/billing/redeem";
@@ -58,18 +59,21 @@ public sealed class WindowsPurchases : IBookPurchases
             return SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable;
         }
 
+        bool isPlan = SubscriptionProducts.Is(productId);
         int? askCode = null; // Slice 721: the Store's code when the Buy-time ask failed
+        bool mayPass = false;
         ProductAsk asked = await BuyTimeAsk.AskAsync(() => _products.ContainsKey(productId), async () =>
         {
-            (_, bool failed, int? queryCode, _, _) = await QueryPricesAsync(context);
+            (_, bool failed, int? queryCode, bool retry, _) = await QueryPricesAsync(context);
             askCode = failed ? queryCode : null;
+            mayPass = retry;
             return !failed;
         });
         if (!_products.TryGetValue(productId, out StoreProduct? product))
         {
             PurchaseTrace.Line("buy: the product ask gave no product"); // Slice 647a
             LastBuyNote = new BuyNote(StoreCode: StoreCodes.IsCode(askCode) ? askCode : asked == ProductAsk.NotSold ? StoreCodes.PurchaseNotForSale : StoreCodes.PurchaseNoProduct);
-            return SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : asked == ProductAsk.NotSold ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
+            return BuyTimeAsk.WithoutProduct(asked, isPlan, mayPass);
         }
 
         StorePurchaseResult result = await product.RequestPurchaseAsync();
@@ -85,7 +89,7 @@ public sealed class WindowsPurchases : IBookPurchases
         {
             StorePurchaseStatus.Succeeded or StorePurchaseStatus.AlreadyPurchased => BuyOutcome.Bought,
             StorePurchaseStatus.NotPurchased => BuyOutcome.Cancelled,
-            _ => BuyOutcome.Failed,
+            _ => BuyTimeAsk.OfFailedWindowsPurchase((int)result.Status, isPlan),
         };
     }
 
@@ -195,7 +199,12 @@ public sealed class WindowsPurchases : IBookPurchases
     {
         var prices = new Dictionary<string, string>();
         string? currency = null; // Slice 647 part B: StorePrice.CurrencyCode (ISO 4217) of the add-on prices
-        StoreProductQueryResult result = await context.GetAssociatedStoreProductsAsync([DurableKind]);
+        if (await StoreTimeLimit.AnswerAsync(context.GetAssociatedStoreProductsAsync([DurableKind]).AsTask(), QueryTimeout) is not { } result)
+        {
+            PurchaseTrace.Line($"product details: no answer in {QueryTimeout.TotalSeconds:0} s");
+            return (prices, true, StoreCodes.None, true, null); // as Android's: a failed query, asked again
+        }
+
         foreach (StoreProduct product in result.Products.Values)
         {
             if (!string.IsNullOrEmpty(product.InAppOfferToken))
@@ -214,7 +223,12 @@ public sealed class WindowsPurchases : IBookPurchases
 
     private static async Task<(HashSet<string> Owned, bool Ok, SubscriptionStatus? Subscription, bool Retry)> QueryOwnedAsync(StoreContext context)
     {
-        StoreProductQueryResult result = await context.GetUserCollectionAsync([DurableKind]);
+        if (await StoreTimeLimit.AnswerAsync(context.GetUserCollectionAsync([DurableKind]).AsTask(), QueryTimeout) is not { } result)
+        {
+            PurchaseTrace.Line($"owned products: no answer in {QueryTimeout.TotalSeconds:0} s"); // Slice 754: the late answer is dropped and the read is asked again
+            return ([], false, null, true);
+        }
+
         int hresult = result.ExtendedError?.HResult ?? 0;
         bool ok = hresult == 0;
         HashSet<string> owned = [.. result.Products.Values.Select(p => p.InAppOfferToken).Where(token => !string.IsNullOrEmpty(token))];
@@ -258,7 +272,7 @@ public sealed class WindowsPurchases : IBookPurchases
         try
         {
             string? ticket = await TicketAsync();
-            string key = ticket is null ? string.Empty : await context.GetCustomerCollectionsIdAsync(ticket, PublisherUserId);
+            string key = ticket is null ? string.Empty : await StoreTimeLimit.AnswerAsync(context.GetCustomerCollectionsIdAsync(ticket, PublisherUserId).AsTask(), QueryTimeout) ?? string.Empty; // no key in time: as no ticket
             if (key.Length > 0)
             {
                 foreach (string product in owned)
