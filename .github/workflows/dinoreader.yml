@@ -60,6 +60,11 @@ on:
       - '.maestro/dino/store-shot-*.yaml'
       - '.maestro/dino/needs-file/store-shot-*.yaml'
       - '.claude/skills/create-dino-story/fa-forbidden.json'
+      # ClaudeSkills Slice 601 item 5: NoBundledBooksTests lists every file under .github/ but scripts/ (the list sends them to `dino-no-test-books`), the usage tests list worker/events/*.ts.
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/*.yml'
+      - 'worker/events/**'
       - '!**/*.md'
       - '.claude/skills/create-dino-story/fa-glossary.md'
       - '.claude/skills/dino-storytelling/farsi-vowel-glossary.md'

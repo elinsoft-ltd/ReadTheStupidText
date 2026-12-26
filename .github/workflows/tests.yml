@@ -48,6 +48,7 @@ on:
       - 'src/Dino/DinoReader.App/**'
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**'
+      - 'worker/events/**' # ClaudeSkills Slice 601 item 5: the shared usage tests list worker/events/*.ts (WorkerEventsSource)
       - '!**/*.md'
   workflow_dispatch:
   workflow_call:
