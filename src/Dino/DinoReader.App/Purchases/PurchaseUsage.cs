@@ -51,10 +51,10 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
         bool? unverified = count.Mark == PurchaseMark.Unverified ? true : null;
         if (count.BookId is { } bookId)
         {
-            return usage.RecordShelfBook(UsageEventName.Purchase, bookId, count.Language ?? UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id, deviceCount: count.StoreCode, seconds: count.Seconds); // same meaning as the general count: true only when queued
+            return usage.RecordShelfBook(UsageEventName.Purchase, bookId, count.Language ?? UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id, deviceCount: count.StoreCode, seconds: count.Seconds, ownedUnread: count.OwnedUnread ? true : null); // same meaning as the general count: true only when queued
         }
 
-        return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id, deviceCount: count.StoreCode, seconds: count.Seconds);
+        return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id, deviceCount: count.StoreCode, seconds: count.Seconds, ownedUnread: count.OwnedUnread ? true : null);
     }
 
     public bool CanCount => usage.ConfigKnown;

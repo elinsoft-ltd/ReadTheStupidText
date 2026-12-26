@@ -152,10 +152,10 @@ public class PriceRetryEndTests
     }
 
     [Fact]
-    public void The_page_says_nothing_for_a_store_not_reached_or_a_restricted_device()
+    public void The_page_says_nothing_for_a_store_not_reached_and_a_restricted_device_has_its_own_message() // Slice 754 part D: it said nothing before
     {
         Assert.Equal(PriceNotice.None, BookAccess.NoticeOf([Plan(StoreAction.ConnectToBuy)], StoreAnswer.NotReached));
-        Assert.Equal(PriceNotice.None, BookAccess.NoticeOf([Plan(StoreAction.NotForSaleNow)], StoreAnswer.Restricted));
+        Assert.Equal(PriceNotice.PaymentsNotAllowed, BookAccess.NoticeOf([Plan(StoreAction.NotForSaleNow)], StoreAnswer.Restricted));
     }
 
     [Fact]

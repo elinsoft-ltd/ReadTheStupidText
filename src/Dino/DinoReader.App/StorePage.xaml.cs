@@ -33,6 +33,9 @@ public enum StoreRowState
 	/// <summary>Slice 346: a purchase waiting for approval.</summary>
 	Waiting,
 
+	/// <summary>Slice 754 part D: just bought, and the store has not listed it yet: a calm line on the book page, no button.</summary>
+	Finishing,
+
 	/// <summary>Slice 647 part C: a sold book whose price is still being asked for on the quiet retry schedule: a calm "checking prices" strip with a spinner, no button, no red note.</summary>
 	PricesLoading,
 }
@@ -150,10 +153,10 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 
 	public string TryAgainLabel => AppResources.Store_TryAgain;
 
-	/// <summary>A sold book with nothing to press because its purchase waits for approval: one calm line at the end of the row.</summary>
-	public bool HasNote => _state == StoreRowState.Waiting;
+	/// <summary>A sold book with nothing to press because its purchase waits for approval (or is being finished, Slice 754 part D): one calm line on the book page.</summary>
+	public bool HasNote => _state is StoreRowState.Waiting or StoreRowState.Finishing;
 
-	public string NoteText => AppResources.Store_Waiting;
+	public string NoteText => _state == StoreRowState.Finishing ? AppResources.DinoPlus_PurchaseFinishing : AppResources.Store_Waiting;
 
 	/// <summary>Slice 358 (mock S3): the store did not answer, so a sold book has no price; the sand strip with the cloud glyph. A server error strip, when there is one, says it instead.</summary>
 	public bool HasSandNote => _state == StoreRowState.ConnectToBuy && !HasError;
@@ -330,10 +333,11 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 			StoreAction.NotForSaleNow => StoreRowState.NotForSaleNow,
 			StoreAction.PricesLoading => StoreRowState.PricesLoading,
 			StoreAction.Waiting => StoreRowState.Waiting,
+			StoreAction.Finishing => StoreRowState.Finishing,
 			_ => StoreRowState.Get,
 		});
 #if DEBUG
-		if (_state is StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading)
+		if (_state is StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading or StoreRowState.Finishing)
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreSale] row state={_state}");
 		}
@@ -479,8 +483,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		_mode = mode;
 		_usage = usage;
 		_prices = new StorePriceCoordinator(PriceLookupTimeout, ReplanWhileShowingAsync, ReportPriceLookupFault);
-		_listRun = new StoreListRun<StoreListing>(client.ListAsync, listing => listing.Status == StoreLoadStatus.Ok, client.SavedListAsync, Task.Delay, BackOnline.WaitAsync,
-			(ask, networkReturned) => LogList($"ask again n={ask} networkReturned={networkReturned}"));
+		_listRun = new StoreListRun<StoreListing>(client.AskListAsync, listing => listing.Status == StoreLoadStatus.Ok, client.SavedListAsync, Task.Delay, BackOnline.WaitAsync,
+			(ask, networkReturned) => LogList($"ask again n={ask} networkReturned={networkReturned}"),
+			(listing, tryNo) => client.ReportListFailure(listing, tryNo)); // Slice 754 E: one failed load is one count, not one per try
+		_visitCounts = new ShopVisitCounts((name, detail) => _usage.RecordShop(name, detail), () => TimeSpan.FromMilliseconds(Environment.TickCount64));
 		BuildShopLanguageButtons(); // Slice 698 B1: the story-language button of the home, All books and the book page
 		RenderStore();
 		WaitOverlay overlay = DinoWait.OverPage(); // Slice 346: a purchase or a restore waits for the store; over 500 ms shows the shared wait overlay
@@ -524,10 +530,12 @@ public partial class StorePage : ContentView, ICornerTabView
 		if (Handler is null)
 		{
 			_onScreen = false;
+			EndVisitCounts(); // Slice 754 E3
 			StoryLanguages.PickChanged -= OnStoryPickChanged; // Slice 698 A4: a destroyed page must not stay subscribed
 			ClearOnScreen();
 			_client.Sales.Purchases.Changed -= OnPurchasesChanged;
 			_client.Sales.ConfigChanged -= OnConfigChanged; // Slice 754 B3
+			_client.ReleaseArrivals(TakeArrivedBook); // Slice 754 part D
 		}
 	}
 
@@ -559,7 +567,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private StoreCardPlan PlanHere(StoreItem item, bool onShelf)
 	{
 		PurchaseSnapshot snapshot = _client.Sales.Purchases.Snapshot;
-		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id));
+		return BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown, snapshot.Pending, BookAccess.PriceOf(item, snapshot.Prices), _client.Sales.Purchases.Answer, lapsed: _client.Sales.IsLocked(item.Id), finishing: _client.Sales.IsFinishing(item));
 	}
 
 	private bool IsIncludedHere(StoreItem item) => BookAccess.IsSold(SoldHere, item) && _client.Sales.SubscriptionActive;
@@ -636,7 +644,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		catch (Exception ex)
 		{
 			Debug.WriteLine($"Dino Reader store replan failed: {ex}");
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // the rows keep what they show until the next visit
+			_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed); // the rows keep what they show until the next visit
 		}
 	}
 
@@ -660,8 +668,11 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void ApplyPricesNotice()
 	{
 		PriceNotice notice = PriceNoticeNow();
-		bool failed = notice == PriceNotice.Failed;
+		bool failed = notice is PriceNotice.Failed or PriceNotice.PaymentsBlocked or PriceNotice.PaymentsNotAllowed; // Slice 754 part D: the same block, with the message of the store's answer
 		bool loading = notice == PriceNotice.Loading;
+		ShowNoticeText(notice);
+		CountIfPaymentsBlocked(notice); // Slice 754 E3
+		CountOffer();
 		foreach (StoreRow row in _allRows)
 		{
 			row.SetPageNoticeShown(failed);
@@ -825,9 +836,14 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 	}
 
-	// "Couldn't reach the store" only when the store was not reached; any other answer without the plan's price says the Plus page's own "Prices couldn't load". Both offer Try again and Cancel; Try again repeats the wait (the loop above).
-	private Task<bool> AskPlanPriceAgainAsync(BookPurchases purchases) =>
-		AskTryAgainAsync(purchases.Answer == StoreAnswer.NotReached ? null : AppResources.DinoPlus_PricesFailed);
+	// "Couldn't reach the store" only when the store was not reached; any other answer without the plan's price says the Plus page's own message for it (Slice 754 part D: payments blocked and purchases turned off have theirs).
+	// All offer Try again and Cancel; Try again repeats the wait (the loop above).
+	private Task<bool> AskPlanPriceAgainAsync(BookPurchases purchases)
+	{
+		DinoPlusHold hold = DinoPlusPage.HoldOf(purchases.Answer, purchases.Finishing);
+		CountIfPaymentsBlocked(hold); // Slice 754 E3
+		return AskTryAgainAsync(purchases.Answer == StoreAnswer.NotReached ? null : PurchaseText.Of(hold));
+	}
 
 	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e)
 	{
@@ -894,10 +910,12 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		_onScreen = true;
 		_onScreenStore = this;
+		BeginVisitCounts(); // Slice 754 E3: a visit already open (a page went away over the shop) goes on
 		_client.Sales.Purchases.Changed -= OnPurchasesChanged; // never twice, whatever the host raises
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
 		_client.Sales.ConfigChanged -= OnConfigChanged; // never twice
 		_client.Sales.ConfigChanged += OnConfigChanged; // Slice 754 B3
+		_client.TakeArrivals(TakeArrivedBook); // Slice 754 part D: a bought book the store lists late downloads on its own row
 		StoryLanguages.PickChanged -= OnStoryPickChanged; // never twice
 		StoryLanguages.PickChanged += OnStoryPickChanged;
 		CountShopStoryLanguage();
@@ -944,6 +962,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 		else
 		{
+			CountListShown(); // Slice 754 E3: the list of an earlier visit is on screen at once
 			bool restoreAfterRefresh = TakeRestoreRequest(); // Slice 399: the already-loaded Store shows "Restoring…" before the refresh below, which can take a network round trip
 			// Leaving the page may have cut the cover fetches short: pick the missing ones up again.
 			_ = BackgroundWork.Run(FallbackArea.Store, () => LoadCoversAsync(_allRows.Where(r => r.Cover is null).ToList(), _lifetime.Token), FallbackReason.StoreFailed);
@@ -984,7 +1003,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		catch (Exception ex)
 		{
 			Debug.WriteLine($"Dino Reader store shelf refresh failed: {ex}");
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // the rows keep their last state until the next visit
+			_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed); // the rows keep their last state until the next visit
 			return;
 		}
 
@@ -1007,6 +1026,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		ClearOnScreen();
 		_restoreRun?.Cancel(); // a running restore stops fetching and shows no line (its downloads may still finish, as a row's do)
 		_onScreen = false; // the subscription stays: a change while hidden is remembered (check8 #7)
+		EndVisitCounts(); // Slice 754 E3
 		_monthlyShownCounted = false; // Slice 455: the next visit shows the card again
 		_yearlyShownCounted = false;
 		_plansRequested = false; // a request that never found the switch known belongs to this visit
@@ -1086,7 +1106,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		catch (Exception ex)
 		{
 			Debug.WriteLine($"Dino Reader store load failed: {ex}");
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 275: an unexpected failure (not the network) shows the offline view
+			_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed); // Slice 275: an unexpected failure (not the network) shows the offline view
 			ShowOffline(null);
 			return true;
 		}
@@ -1111,6 +1131,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_savedShown = true;
 		DrawRows([.. InShopOrder(items).Select(item => NewRow(item, onShelf))]);
 		Show(ListPanel);
+		CountListShown();
 		_ = StartSilentPriceRefresh();
 		StartCovers(_allRows.ToList(), cancel);
 	}
@@ -1311,6 +1332,7 @@ public partial class StorePage : ContentView, ICornerTabView
 #endif
 		DrawRows([.. ordered.Select(item => NewRow(item, onShelf))]);
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
+		CountListShown();
 		NewBooksFlow.RecordStoreVisit(items); // Slice 470: only a list that loaded and was drawn counts as seen (the 7 days are not touched)
 		if (pricesFailed)
 		{
@@ -1346,7 +1368,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void ReportPriceLookupFault(Exception ex)
 	{
 		Debug.WriteLine($"Dino Reader store price lookup failed: {ex}");
-		_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // a fault is not a Cancel: the offline view, reported
+		_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed); // a fault is not a Cancel: the offline view, reported
 	}
 
 	// Waits for the lookup, or for the grown-up's Cancel, or for the page to be left; the first to finish wins, a finished lookup over a simultaneous Cancel. Cancel and leaving only stop the waiting: the lookup keeps running (until its timeout) and a later wait joins it.
@@ -1432,7 +1454,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 		catch (Exception ex)
 		{
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 275: the cover stays a tinted block; the book itself is unaffected
+			_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed); // Slice 275: the cover stays a tinted block; the book itself is unaffected
 			Debug.WriteLine($"Dino Reader store cover failed: {ex.Message}");
 		}
 	}
@@ -1558,6 +1580,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			await GetAsync(row);
 		}
+		else if (await SayPaymentAnswerAsync(outcome))
+		{
+			await BuyAsync(row);
+		}
 	}
 
 	// Slice 754 B3: a Buy or Subscribe never waits for the settings (nothing user-facing awaits the remote config). While they are unknown the press goes on as if books are sold and they are fetched behind it;
@@ -1672,7 +1698,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 		catch (Exception ex)
 		{
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 396: a restore that throws shows the "could not ask the store" notice, never a crash from the async-void handlers
+			_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed); // Slice 396: a restore that throws shows the "could not ask the store" notice, never a crash from the async-void handlers
 			Debug.WriteLine($"Dino Reader store restore failed: {ex}");
 			RestoreFailureNotice notice = StoreRestoreRules.FailureNotice(ex is HttpRequestException, _restoreRun is not { IsCancellationRequested: false });
 			if (notice != RestoreFailureNotice.None)
@@ -1789,7 +1815,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 		catch (Exception ex)
 		{
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+			_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed);
 			Debug.WriteLine($"Dino Reader store restore failed late: {ex}");
 			if (StoreRestoreRules.LateFailureShowsNotice(cancel.IsCancellationRequested, _mode.IsGrownUp))
 			{
@@ -1951,7 +1977,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 		catch (Exception ex)
 		{
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 275: StoreClient reports the failures it catches; this is anything else, and the row offers Try again
+			_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed); // Slice 275: StoreClient reports the failures it catches; this is anything else, and the row offers Try again
 			Debug.WriteLine($"Dino Reader store download failed: {ex}");
 		}
 		finally
@@ -1980,7 +2006,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		catch (Exception ex)
 		{
 			Debug.WriteLine($"Dino Reader could not read the shelf after a cancel: {ex.Message}");
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+			_client.Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, PageFailed);
 			return false;
 		}
 	}
@@ -2031,7 +2057,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			return; // the replan found the book on the shelf after all
 		}
 
-		if (row.State is StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading)
+		if (row.State is StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading or StoreRowState.Finishing)
 		{
 			row.SetState(row.State, error); // review 647bcd 5: a row that says "Checking prices..." keeps that, never a Try again that can only fail the same way
 			return;

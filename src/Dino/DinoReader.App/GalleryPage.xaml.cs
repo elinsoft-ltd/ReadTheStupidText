@@ -927,7 +927,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		List<StoryTile> built;
 		using (MainThreadSpans.Measure("GalleryItems.Build"))
 		{
-			built = [.. GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story))];
+			built = [.. GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story))];
 		}
 
 		ApplyShelfEdit(built, stamps);
@@ -961,6 +961,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		return ShelfLockRules.LockedBookPrice(sales.IsLocked(story), story.SourceId, id => _services.GetRequiredService<StoreClient>().ListedItem(id), sales.Purchases.Snapshot.Prices);
 	}
+
+	// Slice 754 part D: the locked book was just bought and the store has not listed it yet: its tile says so instead of offering Buy again.
+	private bool IsLockedFinishing(BookSales sales, Story story) =>
+		sales.IsLocked(story) && story.SourceId is { } id && _services.GetRequiredService<StoreClient>().ListedItem(id) is { } item && sales.IsFinishing(item);
 
 	// Locking and unlocking restyle the one chrome (Store and Settings fade or open, the lock and the chip change) and rebuild the tiles; the chrome's shape follows the window size only, never the lock.
 	private void ApplyModeChrome(bool grownUp)
@@ -2176,9 +2180,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
-	// Which books are locked and what each one's Buy pill says, as one string: equal while nothing about them changed.
+	// Which books are locked and what each one's Buy pill says (or that its purchase is being finished), as one string: equal while nothing about them changed.
 	private string LockedShelfKey(BookSales sales) =>
-		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLocked(story)).Select(story => (story.Id, LockedBookPrice(sales, story))));
+		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLocked(story)).Select(story => (story.Id, IsLockedFinishing(sales, story) ? nameof(BookState.Finishing) : LockedBookPrice(sales, story))));
 
 	// The banner's "See plans in the Store" is the same Store tab as Subscribe again.
 	private void OnBannerPlansClicked(object? sender, EventArgs e) => OnLapsedSubscribeClicked(sender, e); // no-tap-count: as OnLapsedSubscribeClicked
@@ -2236,6 +2240,27 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			await BuyLapsedBookAsync(bookId); // Slice 647a: the store could not be asked: Try again
 		}
+		else if (_mode.IsGrownUp && PurchaseText.Of(outcome) is { } text && await SayPaymentAnswerAsync(outcome, text))
+		{
+			await BuyLapsedBookAsync(bookId);
+		}
+	}
+
+	// Slice 754 part D: as the shop says it (StorePage.SayPaymentAnswerAsync). True: the person asked to try again.
+	private async Task<bool> SayPaymentAnswerAsync(BuyOutcome outcome, string text)
+	{
+		if (outcome is BuyOutcome.PaymentsBlocked or BuyOutcome.PaymentsNotAllowed)
+		{
+			_services.GetRequiredService<UsageCounter>().RecordPaymentsBlocked(); // Slice 754 E3: once per run, wherever it is said
+		}
+
+		if (PurchaseText.OffersTryAgain(outcome))
+		{
+			return await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, text, AppResources.Store_TryAgain, AppResources.Common_Cancel)) && _mode.IsGrownUp;
+		}
+
+		await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, text, AppResources.Common_Ok));
+		return false;
 	}
 
 	private Task OpenSheetRecordAsync() => RunSheetActionAsync(async () =>

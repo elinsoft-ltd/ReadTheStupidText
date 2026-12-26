@@ -47,6 +47,12 @@ internal sealed partial class FakePurchases : IBookPurchases
     /// <summary>Slice 647: how many more price reads fail with a store error the shared schedule asks again (a Play service-unavailable); each failed read writes a marker. The <c>failprices=&lt;n&gt;</c> hook sets it; 0 = every read answers.</summary>
     public int FailPriceReads { get; set; }
 
+    /// <summary>Slice 754 part D: the store's number those failed price reads carry (<c>failcode=&lt;n&gt;</c>).</summary>
+    public int FailPriceCode { get; init; } = PurchasesHookPlan.DefaultFailCode;
+
+    /// <summary>Slice 754 part D: a Buy cannot reach the store (<c>buy=unreachable</c>, with <see cref="FailCode"/>): no sheet opens, as when Play refuses the connection.</summary>
+    public bool RefusesConnection { get; init; }
+
     /// <summary>Slice 647: store products the pretend store answers WITHOUT a price (the store answered, this product has none), while its other products keep <see cref="Price"/>. The <c>unpriced=&lt;stem|id&gt;,...</c> hook fills it.</summary>
     public HashSet<string> UnpricedProducts { get; } = new(StringComparer.Ordinal);
 
@@ -113,6 +119,14 @@ internal sealed partial class FakePurchases : IBookPurchases
             return unreachable;
         }
 
+        if (RefusesConnection)
+        {
+            LastBuyNote = new BuyNote(StoreCode: FailCode);
+            BuyOutcome refused = SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable; // as AndroidPurchases.BuyAsync when the connection is refused
+            WriteMarker($"{Marker} buy product={productId} outcome={refused} connection refused code={FailCode}");
+            return refused;
+        }
+
         NoteSheet(productId);
         if (LeavesSheet)
         {
@@ -122,7 +136,7 @@ internal sealed partial class FakePurchases : IBookPurchases
             return BuyOutcome.Cancelled;
         }
 
-        LastBuyNote = NextBuy == BuyOutcome.Failed ? new BuyNote(StoreCode: FailCode) : BuyNote.None;
+        LastBuyNote = NextBuy == BuyOutcome.Failed ? new BuyNote(StoreCode: FailCode, SheetOpened: true) : BuyNote.None;
         if (NextBuy == BuyOutcome.Bought && SubscriptionProducts.Is(productId))
         {
             Subscription = withTrial
@@ -147,6 +161,7 @@ internal sealed partial class FakePurchases : IBookPurchases
         }
 
         _ownership = NextBuy == BuyOutcome.Bought ? OwnershipAnswer.AtOnce : _ownership; // Slice 754: a store that just sold something knows it; a read already waiting stays silent
+        StartSilenceAfterBuy();
         WriteMarker($"{Marker} buy product={productId} outcome={NextBuy}");
         return NextBuy;
     }
@@ -200,7 +215,7 @@ internal sealed partial class FakePurchases : IBookPurchases
         {
             FailPriceReads--;
             WriteMarker($"{Marker} fake price read failed left={FailPriceReads}"); // one line per failed read: a flow counts the retries (2, 5 and 15 s apart) from these
-            return PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = PretendStoreCode, Retryable = true };
+            return PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = FailPriceCode, Retryable = FailPriceCode == PurchasesHookPlan.DefaultFailCode };
         }
 
         Dictionary<string, string> prices = BookPrices(productIds);

@@ -30,4 +30,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Gestisci su Google Play</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Gestisci nel Microsoft Store</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>Chiudi</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>Google Play non può accettare pagamenti su questo telefono. Il motivo può essere il tuo Paese, il tuo account Play o un Play Store non aggiornato.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Gli acquisti sono disattivati su questo dispositivo. Puoi consentirli nelle impostazioni del dispositivo.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Il pagamento non è stato accettato. Controlla la carta o il metodo di pagamento e riprova.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Il tuo acquisto è in fase di completamento. Non serve acquistare di nuovo.</value></data>
 </root>

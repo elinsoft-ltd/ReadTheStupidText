@@ -22,6 +22,7 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
     private readonly object _lock = new();
     private CancellationTokenSource? _running;
     private bool _wanted;
+    private int _failedReads; // the reads that failed since the last good one
     private Task _schedule = Task.CompletedTask;
 
     /// <summary>The schedule that is running (or the last one), so a test can wait for it to end.</summary>
@@ -56,6 +57,19 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
             {
                 return _running is not null;
             }
+        }
+    }
+
+    /// <summary>
+    /// Slice 754 E1: counts a finished read and says which try of the failing job it was, 1 for the first. A good read ends the job, so the next one is 1 again. Told before anything is reported about the read.
+    /// </summary>
+    public int CountRead(bool failed)
+    {
+        lock (_lock)
+        {
+            int tried = _failedReads + 1;
+            _failedReads = failed ? tried : 0;
+            return tried;
         }
     }
 
@@ -251,9 +265,13 @@ public static class BuyTimeAsk
     /// <summary>
     /// What the page is told about a Buy. A store may answer from its cache with no internet, so "not for sale" counts only while the device is online; offline it is "not reached". Slice 754: a plan that failed with a code that says the
     /// store was not reached is "not reached" too, never a store's refusal (Play's 3). <paramref name="storeCode"/> is the Buy's own code (<see cref="BuyNote.StoreCode"/>).
+    /// Part D: Play's code 3 after Google's sheet was open (<paramref name="sheetOpened"/>) is a payment it did not accept; before any sheet it is a phone that cannot pay at all. StoreKit has no code for a declined payment, so only its "may not pay"
+    /// is told apart. A Buy the person cancelled is never any of these.
     /// </summary>
-    public static BuyOutcome Verdict(BuyOutcome outcome, Func<bool> hasInternet, bool isPlan = false, string? store = null, int? storeCode = null) => outcome switch
+    public static BuyOutcome Verdict(BuyOutcome outcome, Func<bool> hasInternet, bool isPlan = false, string? store = null, int? storeCode = null, bool sheetOpened = false) => outcome switch
     {
+        BuyOutcome.Failed or BuyOutcome.StoreUnreachable when PaymentsBlock.IsRefusal(store, storeCode) && hasInternet() => sheetOpened ? BuyOutcome.PaymentNotAccepted : BuyOutcome.PaymentsBlocked,
+        BuyOutcome.Failed when store == PurchaseProofs.IosStore && storeCode == StoreKitPurchaseNotAllowed => BuyOutcome.PaymentsNotAllowed,
         BuyOutcome.NotForSale when !hasInternet() => BuyOutcome.StoreUnreachable,
         BuyOutcome.Failed when isPlan && (NotReached(store, storeCode) || (storeCode is StoreKitSystemError or StoreKitNoProduct or StoreCodes.PurchaseNotForSale && !hasInternet())) => BuyOutcome.StoreUnreachable,
         _ => outcome,
@@ -281,6 +299,7 @@ public static class BuyTimeAsk
     private const int PlayNetworkError = 12;
     private const int StoreKitNetworkError = 200_001; // DinoStoreKit.swift, buyFailureCode
     private const int StoreKitSystemError = 200_002; // may wrap a network error; read as "not reached" only offline
+    internal const int StoreKitPurchaseNotAllowed = 200_103; // Product.PurchaseError.purchaseNotAllowed: the device may not pay
     private const int StoreKitNoProduct = 200_201; // the wrapper's own: StoreKit gave no product, which offline means "not reached"
     private const int WindowsNetworkError = 3; // StorePurchaseStatus.NetworkError
     private const int WindowsServerError = 4; // StorePurchaseStatus.ServerError
@@ -296,24 +315,43 @@ public static class BuyTimeAsk
 /// <summary>Slice 754: what the check before the store's sheet (<see cref="SheetRule"/>) means for the press on Buy, and how a press it ended without a sheet is counted.</summary>
 public static class BuyCheck
 {
-    /// <summary>Null: the sheet opens. Else the press is over. <paramref name="asked"/> is false when nothing had to be read: a purchase already known to be waiting is then the store's to answer.</summary>
-    public static BuyOutcome? Ended(SheetStep step, bool asked) => step switch
+    /// <summary>
+    /// Null: the sheet opens. Else the press is over. <paramref name="asked"/> is false when nothing had to be read: a purchase already known to be waiting is then the store's to answer.
+    /// <paramref name="refusal"/> is <see cref="RefusalOf"/> of the read this check made: a store that said why it could not answer is not "unreachable".
+    /// </summary>
+    public static BuyOutcome? Ended(SheetStep step, bool asked, BuyOutcome? refusal = null) => step switch
     {
         SheetStep.Owned => BuyOutcome.Bought,
-        SheetStep.Unreachable or SheetStep.Unknown => BuyOutcome.StoreUnreachable,
+        SheetStep.Finishing => BuyOutcome.Finishing, // part D: whether or not anything was read, the store may have charged
+        SheetStep.Unreachable or SheetStep.Unknown => refusal ?? BuyOutcome.StoreUnreachable,
         SheetStep.Waiting when asked => BuyOutcome.Pending,
         _ => null,
     };
 
     /// <summary>
-    /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned"; the others are failed, or cancelled by the person, with a code of the check (a waiting purchase is not counted as pending again: that
-    /// count belongs to the purchase itself). The Worker keeps a code only on a failed row until Slice 754 part E.
+    /// Slice 754 part D: what the store answered to this very check: the device may not pay, or Google Play takes no payments here (code 3). Null for no answer at all and for every other one, so an older blocked answer never counts.
+    /// </summary>
+    public static BuyOutcome? RefusalOf(string store, PurchaseSnapshot? read, bool hadInternet)
+    {
+        if (read?.Restricted == true)
+        {
+            return BuyOutcome.PaymentsNotAllowed;
+        }
+
+        return read is { PricesFailed: true } && hadInternet && PaymentsBlock.IsRefusal(store, read.StoreCode) ? BuyOutcome.PaymentsBlocked : null;
+    }
+
+    /// <summary>
+    /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned", and so is a purchase being finished: it has its own bought count, and this press failed at nothing. The others are failed, or cancelled
+    /// by the person, with a code of the check (a waiting purchase is not counted as pending again: that count belongs to the purchase itself).
     /// </summary>
     public static PurchaseCount Count(OpenPurchase press, BuyOutcome ended, int seconds) => ended switch
     {
-        BuyOutcome.Bought => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
+        BuyOutcome.Bought or BuyOutcome.Finishing => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
         BuyOutcome.Cancelled => press.Ended(PurchaseDetail.Cancelled, seconds) with { StoreCode = StoreCodes.PurchaseCheckCancelled },
         BuyOutcome.Pending => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckWaiting),
+        BuyOutcome.PaymentsBlocked => press.Ended(PurchaseDetail.Failed, seconds, storeCode: PaymentsBlock.PlayBillingUnavailable), // the store's own code, as a Buy it refused
+        BuyOutcome.PaymentsNotAllowed => press.Ended(PurchaseDetail.Failed, seconds, storeCode: BuyTimeAsk.StoreKitPurchaseNotAllowed),
         _ => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckUnanswered),
     };
 
@@ -328,8 +366,116 @@ public static class BuyCheck
     {
         SheetStep.Owned => BuyOutcome.Bought,
         SheetStep.Waiting => BuyOutcome.Pending,
+        SheetStep.Finishing => BuyOutcome.Finishing,
         _ => BuyOutcome.Failed,
     };
+}
+
+/// <summary>
+/// Slice 754 part D: asks the store again for as long as a purchase is being finished (<see cref="OwnershipLedger.Finishing"/>): soon at first, then once a minute. One loop at a time; <see cref="Kick"/> starts it, or makes one that waits ask
+/// at once (the app came to the front, the internet is back). It ends by itself when nothing is being finished any more.
+/// </summary>
+public sealed class FinishingReads(Func<bool> isFinishing, Func<Task> read, Func<TimeSpan, CancellationToken, Task>? delay = null)
+{
+    private static readonly int[] FirstPausesSeconds = [3, 6, 10, 15, 20, 30];
+    private const int LaterPauseSeconds = 60;
+    private readonly Func<TimeSpan, CancellationToken, Task> _delay = delay ?? Task.Delay;
+    private readonly object _lock = new();
+    private CancellationTokenSource? _pause;
+    private bool _running;
+
+    /// <summary>The pause before the read number <paramref name="read"/> (from 0).</summary>
+    public static TimeSpan PauseBefore(int read) => TimeSpan.FromSeconds(read < FirstPausesSeconds.Length ? FirstPausesSeconds[read] : LaterPauseSeconds);
+
+    /// <summary>Starts the loop. While it runs already, <paramref name="now"/> ends its pause so it asks at once.</summary>
+    public Task Kick(bool now = false)
+    {
+        lock (_lock)
+        {
+            if (_running)
+            {
+                if (now)
+                {
+                    _pause?.Cancel();
+                }
+
+                return Task.CompletedTask;
+            }
+
+            if (!isFinishing())
+            {
+                return Task.CompletedTask;
+            }
+
+            _running = true;
+        }
+
+        return LoopAsync(now);
+    }
+
+    private async Task LoopAsync(bool now)
+    {
+        try
+        {
+            for (int reads = 0; GoesOn(); reads++)
+            {
+                if (!now)
+                {
+                    await PauseAsync(PauseBefore(reads));
+                }
+
+                now = false;
+                if (isFinishing())
+                {
+                    await read();
+                }
+            }
+        }
+        catch
+        {
+            // no-fallback: rethrown to the caller, which reports it; the next Kick may start again
+            lock (_lock)
+            {
+                _running = false;
+            }
+
+            throw;
+        }
+    }
+
+    // Ending and starting are one decision: a purchase noted while the loop ends must not find it "still running".
+    private bool GoesOn()
+    {
+        lock (_lock)
+        {
+            return _running = isFinishing();
+        }
+    }
+
+    private async Task PauseAsync(TimeSpan length)
+    {
+        using var pause = new CancellationTokenSource();
+        lock (_lock)
+        {
+            _pause = pause;
+        }
+
+        try
+        {
+            await _delay(length, pause.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // no-fallback: Kick(now) ended the pause: ask at once
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _pause = null;
+            }
+        }
+    }
 }
 
 /// <summary>Slice 647a: the products the store has answered for this session, so Buy asks for a book's own product only once.</summary>

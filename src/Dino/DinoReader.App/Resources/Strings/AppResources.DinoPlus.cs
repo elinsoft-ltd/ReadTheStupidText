@@ -33,4 +33,8 @@ public static partial class AppResources
 	public static string DinoPlus_ManageGoogle => GetFrom(DinoPlusSet);
 	public static string DinoPlus_ManageMicrosoft => GetFrom(DinoPlusSet);
 	public static string DinoPlus_Close => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PaymentsBlocked => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PaymentsNotAllowed => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PaymentNotAccepted => GetFrom(DinoPlusSet);
+	public static string DinoPlus_PurchaseFinishing => GetFrom(DinoPlusSet);
 }

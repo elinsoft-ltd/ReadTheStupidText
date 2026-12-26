@@ -49,8 +49,11 @@ public class OpenPurchasesTests
     [Theory]
     [InlineData(SheetStep.Unreachable, BuyOutcome.StoreUnreachable, "book.failed", StoreCodes.PurchaseCheckUnanswered)]
     [InlineData(SheetStep.Waiting, BuyOutcome.Pending, "book.failed", StoreCodes.PurchaseCheckWaiting)]
+    [InlineData(SheetStep.Finishing, BuyOutcome.Finishing, "book.already_owned", null)] // part E: bought a moment ago and not listed yet: paid for already, not a failure
     [InlineData(SheetStep.Owned, BuyOutcome.Bought, "book.already_owned", null)]
     [InlineData(null, BuyOutcome.Cancelled, "book.cancelled", StoreCodes.PurchaseCheckCancelled)]
+    [InlineData(null, BuyOutcome.PaymentsBlocked, "book.failed", PaymentsBlock.PlayBillingUnavailable)] // part D: the store's own code
+    [InlineData(null, BuyOutcome.PaymentsNotAllowed, "book.failed", 200_103)]
     public void A_press_the_check_ended_is_one_outcome_with_the_checks_code_and_the_book(SheetStep? step, BuyOutcome ended, string detail, int? code)
     {
         OpenPurchases purchases = Fresh();
@@ -136,7 +139,7 @@ public class OpenPurchasesTests
         Fresh().Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
 
         using var note = System.Text.Json.JsonDocument.Parse(_saved);
-        Assert.Equal(["BookId", "Claimed", "Id", "Language", "Offer", "PlanHeld", "Product", "StartedAt"], note.RootElement[0].EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(["BookId", "Claimed", "Id", "Language", "Offer", "OwnedUnread", "PlanHeld", "Product", "StartedAt"], note.RootElement[0].EnumerateObject().Select(p => p.Name).Order());
     }
 
     [Theory]

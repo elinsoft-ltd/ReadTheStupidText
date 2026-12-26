@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DeviceContext = Sirous.Reading.Application.Usage.DeviceContext;
+using StoreCallFacts = Sirous.Reading.Application.Usage.StoreCallFacts;
 
 namespace DinoReader.Core;
 
@@ -113,6 +114,13 @@ public static class UsageEventName
     public const string PreviewEndChoice = "preview_end_choice";
     public const string DinoPlusOpened = "dino_plus_opened";
     public const string FilterApplied = "filter_applied";
+
+    // Slice 754 E3: what a shop visit showed and what the store would let a parent do, all about no book (details: ShopUsage; StoreUsageVisitTests compares them with the Worker's lists).
+    // store_list and store_offer: once per visit (ShopVisitCounts); payments_blocked: once per run, detail the platform (PaymentsBlockedOnce); purchase_finishing: once when shown and once at its end (FinishingCounts).
+    public const string StoreList = "store_list";
+    public const string StoreOffer = "store_offer";
+    public const string PaymentsBlocked = "payments_blocked";
+    public const string PurchaseFinishing = "purchase_finishing";
 }
 
 /// <summary>
@@ -453,9 +461,30 @@ public static class IntroSteps
 /// <see cref="Id"/> (Slice 523) is a stable random id (32 hex digits) on a <c>purchase</c> count only, so the queued count can be replaced in place by the check's answer and the Worker ignores an id it has already seen; tied to no install or person; left out of the JSON when null.
 /// <see cref="TextVersion"/> and <see cref="PackVersion"/> (Slice 622) are on a <c>premade_audio</c> fallback only: the book text version installed on the phone and the audio pack version installed for the reading language (null when unknown), so a stale text can be told from a stale pack; the Worker keeps them as <c>double9</c> and <c>double10</c>.
 /// <see cref="MissedPosition"/> (Slice 572) is on a <c>premade_audio</c> fallback only: the lowest pack position (the manifest's index; a number, never text) that missed for the row's reason, so a mismatch names its piece; the Worker keeps it as <c>double11</c>.
+/// <see cref="FailSource"/>, <see cref="FailSite"/>, <see cref="HttpStatus"/>, <see cref="Network"/>, <see cref="TryNo"/> and <see cref="ElapsedMs"/> (Slice 754 E1) are on a <c>store:*</c> fallback only (<see cref="WithCall"/>).
+/// <see cref="OwnedUnread"/> (Slice 754 E6) is true on a <c>purchase</c> count whose sheet opened although the store had not said what the account owns; the Worker keeps it as <c>double18</c> = 1; null on every other count.
 /// </summary>
-public sealed record UsageEvent(string Name, string Book, string Language, string Source, bool HasRecording, string Version, string Platform, string Day, double SampleRate, string Detail = "", string? Session = null, int? Seq = null, int? Count = null, int? DeviceCount = null, int? Seconds = null, string? UiLang = null, string? InstallAge = null, string? LaunchNo = null, int? SinceLaunch = null, string? Screen = null, string? ListenNo = null, string? PlanState = null, bool? Test = null, bool? Unverified = null, string? Id = null, int? TextVersion = null, int? PackVersion = null, int? MissedPosition = null)
+public sealed record UsageEvent(string Name, string Book, string Language, string Source, bool HasRecording, string Version, string Platform, string Day, double SampleRate, string Detail = "", string? Session = null, int? Seq = null, int? Count = null, int? DeviceCount = null, int? Seconds = null, string? UiLang = null, string? InstallAge = null, string? LaunchNo = null, int? SinceLaunch = null, string? Screen = null, string? ListenNo = null, string? PlanState = null, bool? Test = null, bool? Unverified = null, string? Id = null, int? TextVersion = null, int? PackVersion = null, int? MissedPosition = null,
+    string? FailSource = null, string? FailSite = null, int? HttpStatus = null, string? Network = null, int? TryNo = null, int? ElapsedMs = null, bool? OwnedUnread = null)
 {
+    /// <summary>Slice 754 E1: this count with the facts of the store call that failed (<c>store:*</c> fallbacks only); the Worker keeps them as <c>double12</c> to <c>double17</c>.</summary>
+    public UsageEvent WithCall(StoreCallFacts facts)
+    {
+        StoreCallFacts kept = facts.InRange();
+        return this with { FailSource = kept.Source, FailSite = kept.Site, HttpStatus = kept.HttpStatus, Network = kept.Network, TryNo = kept.Try, ElapsedMs = kept.ElapsedMs };
+    }
+
+    /// <summary>Slice 754: the line a Debug or test build writes for the count (<c>analytics-event &lt;name&gt; &lt;fields&gt;</c>), so a device check reads what was counted without anything leaving the phone.</summary>
+    public string MarkerLine()
+    {
+        (string Name, object? Value)[] fields =
+        [
+            ("detail", Detail.Length == 0 ? null : Detail), ("count", Count), ("code", DeviceCount), ("seconds", Seconds), ("source", FailSource), ("site", FailSite), ("http", HttpStatus), ("network", Network), ("try", TryNo), ("ms", ElapsedMs),
+            ("ownedUnread", OwnedUnread),
+        ];
+        return string.Join(' ', fields.Where(field => field.Value is not null).Select(field => $"{field.Name}={field.Value}").Prepend($"analytics-event {Name}"));
+    }
+
     private const int PackageIdLength = 32;
     private const string DayFormat = "yyyy-MM-dd";
 

@@ -22,8 +22,10 @@ public sealed class StoreListRunTests
 
         public Shop(string? saved)
         {
-            Run = new StoreListRun<string>(AskAsync, answer => answer != Failed, () => Task.FromResult(saved), WaitAsync, OnlineAsync, (n, network) => Again.Add((n, network)));
+            Run = new StoreListRun<string>(AskAsync, answer => answer != Failed, () => Task.FromResult(saved), WaitAsync, OnlineAsync, (n, network) => Again.Add((n, network)), (answer, n) => FailedLoads.Add((answer, n)));
         }
+
+        public List<(string Answer, int Try)> FailedLoads { get; } = []; // Slice 754 E: what is counted
 
         public StoreListRun<string> Run { get; }
 
@@ -200,6 +202,55 @@ public sealed class StoreListRunTests
         Assert.Equal(4, shop.Asks);
     }
 
+    // Slice 754 E: one load is one count, with the last failed try's number; a load with no failure is none.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task A_load_that_failed_is_counted_once_with_the_last_failed_try(int failures, bool counted)
+    {
+        var shop = new Shop(saved: null);
+        Task<StoreListAnswer<string>> run = shop.Run.FirstAsync(CancellationToken.None, CancellationToken.None);
+        double[] pauses = [2, 5, 15];
+        for (int i = 1; i <= failures; i++)
+        {
+            await shop.AnswerAsync(i, Failed);
+            if (i <= pauses.Length)
+            {
+                await shop.PassAsync(pauses[i - 1]);
+            }
+        }
+
+        if (failures < 4)
+        {
+            Assert.Empty(shop.FailedLoads); // still asking
+            await shop.AnswerAsync(failures + 1, Live);
+        }
+
+        await SoonAsync(run);
+        Assert.Equal(counted ? [(Failed, failures)] : [], shop.FailedLoads);
+    }
+
+    [Fact]
+    public async Task A_load_cancelled_after_a_failed_try_is_counted_and_one_cancelled_before_any_answer_is_not()
+    {
+        foreach (int failures in (int[])[0, 1])
+        {
+            var shop = new Shop(saved: null);
+            using var stop = new CancellationTokenSource();
+            Task<StoreListAnswer<string>> run = shop.Run.FirstAsync(stop.Token, CancellationToken.None);
+            for (int i = 1; i <= failures; i++)
+            {
+                await shop.AnswerAsync(i, Failed);
+                await shop.PassAsync(2);
+            }
+
+            await stop.CancelAsync();
+            await Record.ExceptionAsync(() => SoonAsync(run));
+            Assert.Equal(failures == 0 ? [] : [(Failed, 1)], shop.FailedLoads);
+        }
+    }
+
     [Fact]
     public async Task The_networks_return_asks_again_at_once()
     {
@@ -355,7 +406,7 @@ public sealed class StoreListRunPageTests
     {
         string page = App("StorePage.xaml.cs");
         Assert.Contains("AppResources.StoreHome_GettingBooks, canCancel: true, stop => _listRun.FirstAsync(stop, cancel)", page);
-        Assert.Contains("client.ListAsync, listing => listing.Status == StoreLoadStatus.Ok, client.SavedListAsync", page);
+        Assert.Contains("client.AskListAsync, listing => listing.Status == StoreLoadStatus.Ok, client.SavedListAsync", page);
     }
 }
 

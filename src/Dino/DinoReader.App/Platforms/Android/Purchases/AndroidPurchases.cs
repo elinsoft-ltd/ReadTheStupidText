@@ -153,7 +153,7 @@ public sealed class AndroidPurchases : IBookPurchases
         (BuyOutcome ended, bool alreadyOwned, int? storeCode, bool unanswered) = await attempt.Answer; // alreadyOwned is this buy's own completion, never an earlier or unrelated Play callback's
         // Slice 455: the offer asked for (the trial only when Play listed it for this account); Play's client cannot confirm a trial was granted, so Slice 458's server notifications are the source of truth for trials.
         string? offer = isPlan ? PurchaseDetail.OfferOf(withTrial && plans.TrialPlans.Contains(productId)) : null;
-        LastBuyNote = new BuyNote(offer, alreadyOwned, StoreCode: storeCode, Unanswered: unanswered, Late: unanswered ? attempt.Late : null);
+        LastBuyNote = new BuyNote(offer, alreadyOwned, StoreCode: storeCode, Unanswered: unanswered, Late: unanswered ? attempt.Late : null, SheetOpened: sheet.WasOpen);
         return ended; // the purchase is acknowledged in the updates listener, and any other one wherever the account's purchases are read
     }
 
@@ -505,6 +505,8 @@ public sealed class AndroidPurchases : IBookPurchases
         }
 
         public Task Closed => _watch.Closed;
+
+        public bool WasOpen => _watch.WasCovered; // Slice 754 part D
 
         public void Dispose() => Platform.ActivityStateChanged -= OnActivityStateChanged;
 

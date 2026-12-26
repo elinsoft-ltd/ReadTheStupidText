@@ -30,4 +30,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Hantera i Google Play</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Hantera i Microsoft Store</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>Stäng</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>Google Play kan inte ta emot betalningar på den här telefonen. Det kan bero på ditt land, ditt Play-konto eller en gammal Play Butik.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Köp är avstängda på den här enheten. Du kan tillåta dem i enhetens inställningar.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Betalningen godkändes inte. Kontrollera ditt kort eller betalningssätt och försök igen.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Ditt köp håller på att slutföras. Du behöver inte köpa igen.</value></data>
 </root>

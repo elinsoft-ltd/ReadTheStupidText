@@ -30,4 +30,8 @@
   <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Beheren in Google Play</value></data>
   <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Beheren in de Microsoft Store</value></data>
   <data name="DinoPlus_Close" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="DinoPlus_PaymentsBlocked" xml:space="preserve"><value>Google Play kan op deze telefoon geen betalingen aannemen. Dat kan komen door je land, je Play-account of een oude Play Store.</value></data>
+  <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Aankopen staan uit op dit apparaat. Je kunt ze toestaan in de instellingen van het apparaat.</value></data>
+  <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>De betaling is niet geaccepteerd. Controleer je kaart of betaalmethode en probeer het opnieuw.</value></data>
+  <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Je aankoop wordt afgerond. Je hoeft niet opnieuw te kopen.</value></data>
 </root>

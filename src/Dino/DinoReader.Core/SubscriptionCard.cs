@@ -195,9 +195,27 @@ public enum DinoPlusPlan
     Monthly,
 }
 
-/// <summary>What the Dino Plus page shows: each plan's price state, the plan Continue buys (null while no plan is priced) and whether the renewal line and links show.</summary>
-public sealed record DinoPlusPagePlan(DinoPlusPrice Yearly, DinoPlusPrice Monthly, DinoPlusPlan? Selected, bool CanContinue, bool ShowTerms, bool PlansHaveTrial, int? SaveTag)
+/// <summary>Slice 754 part D: why the Dino Plus page offers no plan although its prices may be known.</summary>
+public enum DinoPlusHold
 {
+    None,
+
+    /// <summary>Google Play cannot take payments on this phone (<see cref="StoreAnswer.PaymentsBlocked"/>).</summary>
+    PaymentsBlocked,
+
+    /// <summary>The device forbids purchases (<see cref="StoreAnswer.Restricted"/>).</summary>
+    PaymentsNotAllowed,
+
+    /// <summary>A plan was just bought and the store has not listed it yet: neither plan may be bought again.</summary>
+    Finishing,
+}
+
+/// <summary>What the Dino Plus page shows: each plan's price state, the plan Continue buys (null while no plan is priced) and whether the renewal line and links show. While <paramref name="Hold"/> is set both plans are gone and its message shows.</summary>
+public sealed record DinoPlusPagePlan(DinoPlusPrice Yearly, DinoPlusPrice Monthly, DinoPlusPlan? Selected, bool CanContinue, bool ShowTerms, bool PlansHaveTrial, int? SaveTag, DinoPlusHold Hold = DinoPlusHold.None)
+{
+    /// <summary>Slice 754 part D: Try again asks the store once more; a purchase being finished is asked again by itself.</summary>
+    public bool OffersTryAgain => AllFailed && Hold != DinoPlusHold.Finishing;
+
     /// <summary>Every plan failed: the page shows "Prices couldn't load" with Try again instead of the plans.</summary>
     public bool AllFailed => Yearly == DinoPlusPrice.Failed && Monthly == DinoPlusPrice.Failed;
 }
@@ -205,13 +223,31 @@ public sealed record DinoPlusPagePlan(DinoPlusPrice Yearly, DinoPlusPrice Monthl
 /// <summary>Pure rules of the Dino Plus page (board 5, Slice 648b); it reuses <see cref="SubscriptionCard"/> for the offer, so the trial wording and the save tag stay what the card had.</summary>
 public static class DinoPlusPage
 {
-    public static DinoPlusPagePlan Choose(SubscriptionCardPlan card, string? monthlyPrice, string? yearlyPrice, bool priceReadFailed, DinoPlusPlan? chosen)
+    public static DinoPlusPagePlan Choose(SubscriptionCardPlan card, string? monthlyPrice, string? yearlyPrice, bool priceReadFailed, DinoPlusPlan? chosen, DinoPlusHold hold = DinoPlusHold.None)
     {
+        if (hold != DinoPlusHold.None)
+        {
+            return new DinoPlusPagePlan(DinoPlusPrice.Failed, DinoPlusPrice.Failed, null, CanContinue: false, ShowTerms: false, card.PlansHaveTrial, card.SaveTag, hold);
+        }
+
         DinoPlusPrice yearly = StateOf(yearlyPrice, priceReadFailed);
         DinoPlusPrice monthly = StateOf(monthlyPrice, priceReadFailed);
         DinoPlusPlan? selected = Selected(chosen, yearly, monthly);
         return new DinoPlusPagePlan(yearly, monthly, selected, selected is not null, card.ShowTerms, card.PlansHaveTrial, card.SaveTag);
     }
+
+    /// <summary>Slice 754 part D: what holds the page back, from the store's answer and the products being finished. A plan just bought wins: the store took the payment.</summary>
+    public static DinoPlusHold HoldOf(StoreAnswer answer, IReadOnlySet<string> finishing) => finishing.Any(SubscriptionProducts.Is)
+        ? DinoPlusHold.Finishing
+        : answer switch
+        {
+            StoreAnswer.PaymentsBlocked => DinoPlusHold.PaymentsBlocked,
+            StoreAnswer.Restricted => DinoPlusHold.PaymentsNotAllowed,
+            _ => DinoPlusHold.None,
+        };
+
+    /// <summary>Slice 754 part D: whether a finished price read's failure still speaks. Not while the store is asked again: the page is loading then, never telling the person to check the internet.</summary>
+    public static bool PriceReadFailed(bool readFailed, StoreAnswer answer) => readFailed && answer != StoreAnswer.PricesLoading;
 
     private static DinoPlusPrice StateOf(string? price, bool readFailed)
     {

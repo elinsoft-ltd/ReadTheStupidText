@@ -357,7 +357,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         if (PriceAnswerJudge.IsFailedQuery(verdict))
         {
             PurchaseTrace.Line($"products request failed verdict={verdict} error={(answer is null ? "timeout" : StoreKit2Answers.Error(answer) ?? "none")} asked={productIds.Count}"); // the domain and code only, never the localized text; "none" with NoneKnown: an ok answer with no product and no invalid id
-            return ([], true, null, StoreCodes.OfStoreKitError(answer is null ? null : StoreKit2Answers.Error(answer)), retry, null); // Slice 565: the StoreKit code after "domain:" travels with the read; a timeout or an ok-but-empty answer has none
+            return ([], true, null, StoreCodes.OfStoreKitPrices(answer is not null, answer is null ? null : StoreKit2Answers.Error(answer)), retry, null); // Slice 565: the StoreKit code after "domain:" travels with the read; an ok-but-empty answer has none; Slice 754 E2: no answer in time has its own
         }
 
         PurchaseTrace.Line($"products response: verdict={verdict} got={prices.Count} of={productIds.Count} invalid={string.Join(",", invalid)}"); // product ids Apple does not know (not yet approved, not for sale in this storefront, or a wrong id)

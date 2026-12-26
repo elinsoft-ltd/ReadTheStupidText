@@ -132,7 +132,8 @@ public partial class StorePage
 		string? cover = story.CoverImageFile is { } file ? _previewStore.Library.TryResolveFile(story.Id, file) : null;
 		var end = new PreviewEndInfo(row.Title, cover, plan.BuyPrice, BookPageText.PlusButton(plan.PlusMonthlyPrice), Member: plan.IncludedLine); // Slice 693 B4: a member's sheet offers Get for free, never a price or Dino Plus
 		IReadOnlyList<string> languages = PreviewCache.SwitchableLanguages(row.Item, StoryLanguages.Current().All); // Slice 693 B3: the language button shows when two or more of the user's languages have preview sound
-		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item)));
+		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item),
+			PlanNow: () => BookPagePlan.Choose(BookInputOf(row)))); // Slice 754 part D: asked again as the end sheet opens
 		page.Load(story);
 		return page;
 	}
