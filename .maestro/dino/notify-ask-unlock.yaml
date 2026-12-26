@@ -4,6 +4,8 @@
 # layout-check
 # expect-log: [NotifyAsk] shown onboarding=False
 # expect-log: [NotifyAsk] yes state=On
+# expect-log: [Tour] step 1 reached
+# Slice 701 part F: an old-app install (no tour state: the flow resets it after skip-first-run) is asked, then shown the tour from the Store; an updater who answered before gets the tour with no question.
 appId: uk.sirous.dinoreader.dbg
 name: First unlock asks about new book notifications
 ---
@@ -24,6 +26,12 @@ name: First unlock asks about new book notifications
     arguments:
       cmd: new-books
       mode: push-allow
+# Slice 701 part F: skip-first-run marks the tour done; an old-app install has no tour state, so the flow resets it.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: tour
+      mode: reset
 - runFlow:
     file: helpers/pass-grown-up-gate.yaml
 - extendedWaitUntil:
@@ -38,6 +46,12 @@ name: First unlock asks about new book notifications
     waitToSettleTimeoutMs: 800
 - assertNotVisible:
     id: NotifyAskPage
+# Slice 701 part F: the tour follows the answer, from the Store (T1).
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 60000
+- assertVisible: "Start with a free book"
 # Slice 692: an updater who answered the old play-time pop-up has a final answer: no page at the first unlock.
 - launchApp:
     # launchApp-restart: a fresh install for the updater case.
@@ -65,5 +79,22 @@ name: First unlock asks about new book notifications
       value: "true"
 - runFlow:
     file: helpers/pass-grown-up-gate.yaml
+- assertNotVisible:
+    id: NotifyAskPage
+# Slice 701 part F: the same updater with the tour never begun gets the tour at once, with no question before it. (Until here the tour was done, so none showed.)
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: tour
+      mode: reset
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 60000
 - assertNotVisible:
     id: NotifyAskPage

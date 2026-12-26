@@ -3,7 +3,16 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleURLTypes</key>
+	<!-- Slice 504 B4: the Debug merge replaces the whole CFBundleURLTypes array of Info.plist, so the app's own scheme (dinoreader, Sonos link) is repeated here; IosTestHookSchemeTests keeps the two in step. -->
 	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>uk.sirous.dinoreader.sonoslink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>dinoreader</string>
+			</array>
+		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
 			<string>uk.sirous.dinoreader.testhooks</string>

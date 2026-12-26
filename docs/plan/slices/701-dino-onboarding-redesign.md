@@ -1,7 +1,7 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); parts E and F left. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E left. No outside waits.*
 
 *Plan cleanup 2026-12-25: keep open. A, B and C are merged (#2495, #2523, #2527); D was in draft PR #2564 at that check and merged later that day (d2d71e00c); E and F are not started. Part C's merge-timing window was met (merged 2026-12-25 15:42 UTC). The animal-sounds finding below is not this slice's work: moved to Slice 745.*
 
@@ -497,11 +497,42 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - (`tools/desktop-vm/CLAUDE.md`, the `dino-onboarding*` bullet) `dino-onboarding-keys` also checks on each of the four setup steps that the logo or picture is left and the step is on the right half, that the listen step says its sentence and three rows, and that no notifications step comes. It no longer sets the tour done: setup ends on the tour's first step in the Store (Esc does nothing, the corner stays unlocked) and it leaves it there. `dino-onboarding` walks the five-step tour: a tap on a free book (T1), the tour set done (`tour.request`) while the second book comes from All books, then from `step2` the dots button, Ctrl+2, Ctrl+4 and Ctrl+L, which locks. `dino-onboarding-skip` sets the tour done before it locks. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 
 **F. Old-app users**
-**Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (over 20 lines), `src/Dino/DinoReader.Core/NewBooksPush.cs` (under 20 lines), `src/Dino/DinoReader.Core/TourSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/**` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `tools/desktop-vm/checks/**` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
 **Waits for:** C, D
+*Widened at the claim, 2026-12-26:* `GalleryPage.NotifyAsk.cs` and `NewBooksPush.cs` decide what the first unlock shows, and `Testing/**` and the VM checks keep every other test flow, which skips the first run, out of the tour.
 
-- [ ] **F1.** An install that never ran the new setup: at the first grown-up unlock, the notifications page (only if never answered, and not on Windows), then the tour from the Store. Both are recorded and never shown again, also when the app is closed half way (the tour resumes, the question does not repeat once answered).
+- [x] **F1.** (built; on 2026-12-26 the Android emulator and iPhone simulator flows reached the tour from the first unlock; the Windows check has not run) An install that never ran the new setup: at the first grown-up unlock, the notifications page (only if never answered, and not on Windows), then the tour from the Store. Both are recorded and never shown again, also when the app is closed half way (the tour resumes, the question does not repeat once answered).
 - [ ] **F2.** Android, iOS and Windows tasks; the `notify-ask-unlock` flow extended to the tour.
+  - Android and iOS are built and their flows passed. Left: the Windows check `tools/desktop-vm/checks/dino-old-user-tour.ps1` is written and has NOT RUN.
+
+*Built (part F, 2026-12-26):*
+- An install with no tour state gets, at its first grown-up unlock, the notifications page (only if never answered, not on Windows) and then the tour from T1. A lock that closes the question starts no tour.
+- An install that ran the new setup, or whose tour is saved or done, gets no second tour.
+- For tests, `skip-first-run` now marks a never-begun tour as done; the tour and old-app flows opt in with `tour mode=reset`.
+- Flows: `notify-ask-unlock.yaml` and `ios-notify-ask-unlock.yaml` go on to the tour; the new Windows check is opt-in.
+- No new event: the old-app tour counts the existing `tour_step`.
+
+*Checked (part F, on f0540616f):*
+- The full `test-map` run passed (17 groups as GitHub jobs, 2 local); the Android, Windows x64 and iOS compile builds exit 0.
+- Android emulator, 2026-12-26, 3 of 3 pass: `notify-ask-unlock` (the question is answered, then the tour's step 1 is reached; in the updater case there is no question and the tour is reached), `close-after-gate-no-crash` and `notify-ask-blocked-unlock` (no tour line in either).
+- iPhone simulator, 2026-12-26: `ios-notify-ask-unlock` PASS in 264 s, queue #48, run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51959937657. An earlier run, 51952076114, stopped at the first `StoryTile` wait, before any part F step; its cause is not known.
+- Windows VM, `dino-old-user-tour`: NOT RUN. Four tries on 2026-12-26: the harness needs 8 GB of free memory and had 4.2 to 7.3 GB (another session was using the emulator), and once another slice held the PC lock.
+
+#### From review (part F)
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701f-high.md` findings 4/4 "the tour begins after the question with no second check that the shelf is still unlocked"
+- Skipped #1 (`reviews/701f-high.md`): "no second check that the shelf is still unlocked" - small, listed and not fixed: that pass had no important finding
+- Skipped #2 (`reviews/701f-high.md`): "a tour that never began is not offered again until a lock and a new unlock" - small, listed and not fixed: that pass had no important finding
+- Skipped #3 (`reviews/701f-high.md`): "RunUnlockStepsAsync is about 32 lines" - small, listed and not fixed: that pass had no important finding
+- Skipped #4 (`reviews/701f-high.md`): "is covered only by source-text tests" - small, listed and not fixed: that pass had no important finding
+
+#### Not yet verified
+
+- [session] Windows VM: the old-app user's tour at the first unlock, never run: `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Package <Release test MSIX> -Check dino-old-user-tour`.
+
+#### Small review findings (not fixed)
+
+- 4 lines, moved to docs/plan/small-findings.md
 
 ## Verification
 
@@ -538,3 +569,4 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - `D:/ReadTheStupidText-worktrees/reviews/701e-high.md` (part E, level high): 2 important, both fixed; 3 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701e-medium.md` (level medium, on the fixes): 0 important, 2 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701e-medium-2.md` (level medium, on the fixes up to 9e087ed70): 0 important, 2 small; #2 fixed in these docs, #1 not a fault.
+- `D:/ReadTheStupidText-worktrees/reviews/701f-high.md` (part F, level high, on f0540616f): 0 important, 4 small, none fixed.

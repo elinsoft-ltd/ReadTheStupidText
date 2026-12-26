@@ -6,6 +6,9 @@ $script:ToolsRepoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $script:QuietMutexName = 'Global\RTST_QuietMachine'
 $script:ActivityPollMs = 1000
 $script:UnreadableActivitySeconds = 30
+. (Join-Path $PSScriptRoot '..\pc-lock-check.ps1')
+# Slice 713: the kinds that wait while another session has the PC lock. A build is not one: the PC lock lets builds go on, and the quiet lock still holds them off.
+$script:PcLockHeavyKinds = @('vm-*', 'flows-*')
 
 # The folder that holds every worktree of this repo (shared state and caches live there, not in any one worktree).
 function Get-WorktreesRoot {
@@ -92,7 +95,13 @@ function Restore-ProcessPriority($Previous) {
     try { (Get-Process -Id $PID).PriorityClass = $Previous } catch { }
 }
 
-# Registers a job; waits first while a quiet-machine run holds the lock or the concurrency limit would be broken (and says why).
+# Why a job of $Kind waits for the PC lock, or $null: a light kind, a caller already inside, or no lock in the way.
+function Get-PcLockConflict([string]$Kind) {
+    if (@($script:PcLockHeavyKinds | Where-Object { $Kind -like $_ }).Count -eq 0 -or (Test-PcLockInside)) { return $null }
+    return Get-PcLockHold
+}
+
+# Registers a job; waits first while a quiet-machine run or another session's PC lock is on, or the concurrency limit would be broken (and says why).
 # Checking and registering happen under one mutex, so two jobs starting together never both slip past the limit.
 # Pass the returned path to Stop-Activity in a finally.
 function Start-Activity([string]$Kind, [int]$WaitMinutes = 90) {
@@ -100,7 +109,7 @@ function Start-Activity([string]$Kind, [int]$WaitMinutes = 90) {
     $admit = New-Object System.Threading.Mutex($false, 'Global\RTST_ActivityAdmit')
     try {
         while ($true) {
-            $why = if (Test-QuietHeld) { 'a quiet-machine run (a recording or a timing run) is in progress' } else { $null }
+            $why = if (Test-QuietHeld) { 'a quiet-machine run (a recording or a timing run) is in progress' } else { Get-PcLockConflict $Kind }
             if (-not $why) {
                 try { $got = $admit.WaitOne([TimeSpan]::FromSeconds(30)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
                 if (-not $got) { $why = 'another job is registering' }
@@ -110,7 +119,7 @@ function Start-Activity([string]$Kind, [int]$WaitMinutes = 90) {
                         if (-not $why) {
                             # Register first, then look at the lock again: a timing run that took the lock in between sees this file or this job backs out.
                             $path = Write-ActivityFile $Kind
-                            if (-not (Test-QuietHeld)) { return $path }
+                            if (-not (Test-QuietHeld)) { Add-PcLockInside (Split-Path $path -Leaf); return $path }
                             Remove-Item $path -Force -ErrorAction SilentlyContinue
                             $why = 'a quiet-machine run (a recording or a timing run) is in progress'
                         }
@@ -125,19 +134,26 @@ function Start-Activity([string]$Kind, [int]$WaitMinutes = 90) {
 }
 
 function Stop-Activity([string]$Path) {
-    if ($Path) { Remove-Item $Path -Force -ErrorAction SilentlyContinue }
+    if ($Path) { Remove-Item $Path -Force -ErrorAction SilentlyContinue; Remove-PcLockInside (Split-Path $Path -Leaf) }
 }
 
-# Takes the quiet lock, then waits until no other job runs (both emulators' flows, the VM, builds). Returns the mutex for Exit-QuietMachine.
+# Takes the PC lock (no heavy work starts anywhere on this PC) and the quiet lock (no build of this repo starts either), then waits until the jobs that were
+# already running end (both emulators' flows, the VM, builds). Returns the mutex for Exit-QuietMachine, with the PC lock's handle on it.
 function Enter-QuietMachine([int]$WaitMinutes = 60) {
-    $deadline = (Get-Date).AddMinutes($WaitMinutes)   # one deadline for the mutex wait and the wait for busy jobs together
+    $deadline = (Get-Date).AddMinutes($WaitMinutes)   # one deadline for the PC lock, the mutex wait and the wait for busy jobs together
+    $pcLock = Request-PcLock 'a recording or a timing run' $deadline
+    try { return (Enter-QuietMutex $deadline $WaitMinutes | Add-Member -NotePropertyName PcLock -NotePropertyValue $pcLock -PassThru) }
+    catch { Release-PcLock $pcLock; throw }
+}
+
+function Enter-QuietMutex([datetime]$Deadline, [int]$WaitMinutes) {
     $mutex = New-Object System.Threading.Mutex($false, $script:QuietMutexName)
-    $left = [TimeSpan]::FromTicks([math]::Max([long]0, ($deadline - (Get-Date)).Ticks))
+    $left = [TimeSpan]::FromTicks([math]::Max([long]0, ($Deadline - (Get-Date)).Ticks))
     try { $got = $mutex.WaitOne($left) } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { throw "Another quiet-machine run (a recording or a timing run) held the machine for over $WaitMinutes minutes." }
     try {
         while (@(Get-LiveActivities | Where-Object { $_.pid -ne $PID }).Count -gt 0) {
-            if ((Get-Date) -gt $deadline) { throw "Builds or device runs were still busy after $WaitMinutes minutes." }
+            if ((Get-Date) -gt $Deadline) { throw "Builds or device runs were still busy after $WaitMinutes minutes." }
             $busy = (Get-LiveActivities | ForEach-Object { $_.kind }) -join ', '
             Write-Host "Waiting for the machine to go quiet (busy: $busy)..."
             Start-Sleep -Seconds 15
@@ -147,5 +163,6 @@ function Enter-QuietMachine([int]$WaitMinutes = 60) {
 }
 
 function Exit-QuietMachine($Mutex) {
-    if ($Mutex) { $Mutex.ReleaseMutex() }
+    if (-not $Mutex) { return }
+    try { $Mutex.ReleaseMutex() } finally { Release-PcLock $Mutex.PcLock }
 }

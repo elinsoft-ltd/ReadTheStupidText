@@ -8,7 +8,7 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 629 (mock <c>NotifyAskUnlock</c>): on an install that never answered about new book notifications, the first unlock covers the shelf with <see cref="OnboardingNotifyPage"/> (<see cref="NewBooksPushRules.UnlockSteps"/>). Locking (also by leaving the app) closes it with nothing decided, so it comes back at the next unlock.
+/// Slice 629 (mock <c>NotifyAskUnlock</c>): on an install that never answered about new book notifications, the first unlock covers the shelf with <see cref="OnboardingNotifyPage"/>, and (Slice 701 part F) an install whose tour never began then gets the tour (<see cref="NewBooksPushRules.UnlockSteps"/>). Locking (also by leaving the app) closes it with nothing decided, so it comes back at the next unlock.
 /// </summary>
 public partial class GalleryPage
 {
@@ -18,15 +18,17 @@ public partial class GalleryPage
 
 	private void AfterFirstUnlock()
 	{
-		if (NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked)[0] != UnlockStep.NotifyAsk)
+		var steps = NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked, TourSession.NeverStarted);
+		if (steps.Count == 0)
 		{
 			return;
 		}
 
-		_ = BackgroundWork.Run(FallbackArea.Store, AskAboutNewBooksAsync, FallbackReason.StoreFailed);
+		_ = BackgroundWork.Run(FallbackArea.Store, () => RunUnlockStepsAsync(steps), FallbackReason.StoreFailed);
 	}
 
-	private async Task AskAboutNewBooksAsync()
+	// Slice 701 part F: an install that never ran the new setup gets, at its first grown-up unlock, the question (only if never answered) and then the tour. A lock that closes the question decides nothing: neither follows.
+	private async Task RunUnlockStepsAsync(IReadOnlyList<UnlockStep> steps)
 	{
 		if (_notifyAskOpen)
 		{
@@ -41,7 +43,15 @@ public partial class GalleryPage
 				return; // the gate or another page is still up: the question waits for the next unlock
 			}
 
-			await ShowNotifyAskAsync();
+			if (steps.Contains(UnlockStep.NotifyAsk) && !await ShowNotifyAskAsync())
+			{
+				return;
+			}
+
+			if (steps.Contains(UnlockStep.Tour))
+			{
+				await MainThread.InvokeOnMainThreadAsync(() => TourSession.BeginForOldInstall());
+			}
 		}
 		finally
 		{

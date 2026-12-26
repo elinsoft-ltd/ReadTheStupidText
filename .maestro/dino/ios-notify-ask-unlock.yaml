@@ -1,11 +1,39 @@
-# Slice 692 (Verification, iOS line): an updater who never answered about new book notifications gets the new-books page at the first unlock, "Not now" closes it and it does not come back at a second unlock, and starting a story afterwards shows no system notification dialog (the old play-time pop-up is gone). Mirror: notify-ask-unlock.yaml (its first-unlock half) and ios-lock-gate-card.yaml (the iOS hook style).
+# Slice 692 (Verification, iOS line): an updater who never answered about new book notifications gets the new-books page at the first unlock, "Not now" closes it and it does not come back at a second unlock, and starting a story afterwards shows no system notification dialog (a smoke check only: iOS never had the old play-time pop-up, so this flow is no proof that it is gone on Android; `notify-ask-onboarding.yaml` is that guard). Mirror: notify-ask-unlock.yaml (its first-unlock half) and ios-lock-gate-card.yaml (the iOS hook style).
 # The unlock hook (openLink on dino-test://unlock) sets the grown-up mode, the same change GalleryPage reacts to for the real gate (GalleryPage.xaml.cs mode handler -> AfterFirstUnlock -> GalleryPage.NotifyAsk.cs), so the page logic is the real one; the 3 s hold and the sum are not driven.
 # LIMIT: the gate itself is not driven (unlock hook). The push stand-in (new-books mode=push-allow) makes push "available" and reaches nothing, so the page answers are the app's own, never a real iOS permission grant. "No dialog" is read only from the screen after the story plays: a dialog the app never raises and one the simulator suppresses look the same. The iOS job reads no log line, so the expect-log markers are not proven. No clearState on iOS.
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog. Notifications are left UNSET at launch (Maestro grants every permission by default and would hide a system dialog), so a system prompt would show.
 # expect-log: HOOK skip-first-run ok
 # expect-log: [NotifyAsk] shown onboarding=False
+# expect-log: [Tour] step 1 reached
 appId: uk.sirous.dinoreader.dbg
 name: iOS first unlock asks once, Not now sticks, a story starts with no system dialog
+# Leave the shelf locked and the pages closed even when the flow fails (the unlock hook keeps the shelf open 600 s and the flow ends with a book playing, so the next flow would start unlocked).
+# Same style as ios-lock-gate-card.yaml: Not now closes the question page, Back leaves the reader, a tap on the lock while unlocked locks at once.
+onFlowComplete:
+  - runFlow:
+      when:
+        visible:
+          id: NotifyAskNotNow
+      commands:
+        - tapOn:
+            id: NotifyAskNotNow
+            waitToSettleTimeoutMs: 300
+  - runFlow:
+      when:
+        visible:
+          id: ReadingBack
+      commands:
+        - tapOn:
+            id: ReadingBack
+            waitToSettleTimeoutMs: 300
+  - runFlow:
+      when:
+        visible:
+          id: LockChip
+      commands:
+        - tapOn:
+            id: GalleryLock
+            waitToSettleTimeoutMs: 300
 ---
 - launchApp:
     # No clearState: the simulator is a fresh install and the app keeps its data.
@@ -30,6 +58,11 @@ name: iOS first unlock asks once, Not now sticks, a story starts with no system 
     commands:
       - tapOn:
           text: Open
+# Slice 701 part F: skip-first-run marks the tour done; an old-app install has no tour state, so the flow resets it.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://tour?mode=reset"
 # (a) the first unlock shows the page.
 - openLink: "dino-test://unlock"
 - extendedWaitUntil:
@@ -57,6 +90,19 @@ name: iOS first unlock asks once, Not now sticks, a story starts with no system 
 - extendedWaitUntil:
     notVisible:
       id: NotifyAskPage
+    timeout: 15000
+# Slice 701 part F: the tour follows the closed question, from the Store (T1); the rest of the flow is about the question, so the tour is then set to done.
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://tour?mode=done"
+- extendedWaitUntil:
+    notVisible:
+      id: TourCard
     timeout: 15000
 # Lock (a tap on the lock while unlocked locks at once), then unlock a second time.
 - extendedWaitUntil:
@@ -87,14 +133,56 @@ name: iOS first unlock asks once, Not now sticks, a story starts with no system 
     visible:
       id: LockChip
     timeout: 30000
-# The page's retry loop gives up after about 5 s: hold 8 s, then it must not be there.
+# The page's own wait for a free shelf is NotifyAskMaxTries (12) x NotifyAskRetryMilliseconds (400 ms) = 4.8 s from the unlock (GalleryPage.NotifyAsk.cs); this hold starts after the chip showed, so it ends more than 8 s after the unlock, past that 4.8 s.
 - extendedWaitUntil:
     visible: "no-such-text-sleep"
     timeout: 8000
     optional: true
 - assertNotVisible:
     id: NotifyAskPage
-# (c) start a story: no system notification dialog.
+# Positive control for the check above (Slice 704c): once the saved answer is forgotten, the same lock and unlock cycle shows the page again, so the second unlock did run the ask code and "Not now sticks" was really tested.
+# (After Not now the code returns before anything visible or logged, so the second unlock alone cannot show that it ran.)
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockToast
+    timeout: 10000
+- openLink: "dino-test://new-books?mode=push-allow"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://unlock"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskPage
+    timeout: 30000
+- tapOn:
+    id: NotifyAskNotNow
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    notVisible:
+      id: NotifyAskPage
+    timeout: 15000
+# (c) start a story (a smoke check for a newly added iOS ask only: iOS never had the play-time pop-up, so this step cannot show it is gone; the guard for that is notify-ask-onboarding.yaml on Android): no system notification dialog.
 - openLink: "dino-test://open-book?id=three-little-pigs&play=1"
 - extendedWaitUntil:
     visible: ".*Open in.*"

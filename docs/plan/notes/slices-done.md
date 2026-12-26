@@ -514,6 +514,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 721 | Dino: purchases that never finish (every purchase says how it ended, and why) | built (part A merged; A1 probed 4 of 6 cases; two book cases not reached, in unverified.md) | #2451, #2585 | | [721-dino-purchases-that-never-finish.md](../slices/721-dino-purchases-that-never-finish.md) |
 | 737 | Dino: the privacy page the stores link matches the app's, and stays matched | built, merged #2521, #2540, item 7 with #2590 (7b455a894, 2026-12-26); the live-page check stays red until #2602 merges | #2521, #2540, #2590 | | [737](../slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md) |
 | 744 | Dino: "Not now" on an iPhone sends nothing to Google | built, merged #2590 (7b455a894, 2026-12-26); not verified on an iPhone; checks in unverified.md | #2590 | | [744](../slices/744-dino-iphone-not-now-sends-nothing-to-google.md) |
+| 498 | Dino: the new app icon everywhere | built, merged #1515, #2366, #2591 (a0240d548, 2026-12-26); B2 passed on the S21; the B3 check is in unverified.md | #1515, #2366, #2591 | | [498](../slices/498-dino-new-app-icon-everywhere.md) |
 
 ## Shared
 
@@ -717,6 +718,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 734 | GitHub checks run only when the change can affect what they check | built, merged #2519 (462e48073), #2507 (70cac686f), #2522 (457549f3d) (2026-12-25); checks in unverified.md | #2507, #2515, #2519, #2522 | | [734](../slices/734-checks-run-only-when-affected.md) |
 | 742 | GitHub's job picker counts an earlier pass by the same rule as the merge check | built, merged #2567 (30dd48f3b, 2026-12-25); what GitHub runs on later pushes is in unverified.md | #2567 | | [742](../slices/742-github-job-picker-same-rule-as-the-merge-check.md) |
 | 654 | Feedback loop 2026-12-15-0131: night-tooling and Dino leftovers (suite-note deadlock, guard tests, flaky test, stale rows) | done 2026-12-25 (plan-cleanup): merged #2147, #2148, #2312, #2317, #2319, #2320, #2367, #2371, #2512; items 50, 56, 57 moved out (Outstanding work and ClaudeSkills plan.md) | #2147, #2148, #2312, #2317, #2319, #2320, #2367, #2371, #2512 | | [654](../slices/654-feedback-loop-2026-12-15-0131-leftovers.md) |
+| 713 | The VM, emulator, phone and recording locks ask the PC lock first | built (items 0-4), merged #2608 (a70794210, 2026-12-26); item 5's two live checks are open, in unverified.md | #2608 | | [713](../slices/713-vm-emulator-phone-locks-ask-the-pc-lock.md) |
+| 733 | Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step | built, merged #2496, #2499, #2506, #2509, #2514, #2554, #2559, #2618 (ac8af39d7, 2026-12-26); checks in unverified.md | #2496, #2499, #2506, #2509, #2514, #2554, #2559, #2618 | | [733](../slices/733-mac-jobs-retry-every-step.md) |
 
 ## Batch ordering notes
 

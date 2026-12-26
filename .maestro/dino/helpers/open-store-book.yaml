@@ -5,6 +5,24 @@
 appId: uk.sirous.dinoreader.dbg
 name: Open a book's page from the Store (helper)
 ---
+# A short home (one row) has All books on screen already: tap it at once (run 50674205294: the helper's centred scroll gave up after 60 s there). Both steps are optional: when the button only counts as visible while off screen
+# the tap misses and the scroll below runs as before; a button that shows a moment later is found by that scroll as well, so the guard needs no wait. The wait is 30 s so a slow simulator is not given a second tap.
+- runFlow:
+    when:
+      visible:
+        id: StoreAllBooks
+      notVisible:
+        id: StoreAllBooksPage
+    commands:
+      - tapOn:
+          id: StoreAllBooks
+          waitToSettleTimeoutMs: 300
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: StoreAllBooksPage
+          timeout: 30000
+          optional: true
 # From the home (default or rich test list): open All books. When All books is already open (a flow came back to it with Back) the book is searched there.
 - runFlow:
     when:

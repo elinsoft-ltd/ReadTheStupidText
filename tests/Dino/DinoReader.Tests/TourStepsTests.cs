@@ -152,6 +152,28 @@ public class TourStepsTests
     }
 
     [Fact]
+    public void ATourNeverStartedIsNeitherSavedNorDone_AndEveryOtherStateIsNot()
+    {
+        Assert.True(new TourProgress(new MemoryStore()).NeverStarted); // an install from before the tour
+        Assert.False(new TourProgress(new MemoryStore { Step = (int)TourStep.Playlists }).NeverStarted); // half way: it resumes, never begins again
+        Assert.False(new TourProgress(new MemoryStore { Done = true }).NeverStarted); // done: never again
+
+        var afterSetup = new MemoryStore();
+        new TourProgress(afterSetup).Begin(); // the new setup's end
+        Assert.False(new TourProgress(afterSetup).NeverStarted); // so that install gets no second tour at its first unlock
+    }
+
+    [Fact]
+    public void OnceAnOldInstallBeganTheTourItNeverBeginsAgainAndAKillResumesIt()
+    {
+        var store = new MemoryStore();
+        Assert.True(new TourProgress(store).Begin());
+        Assert.False(new TourProgress(store).NeverStarted);
+        Assert.False(new TourProgress(store).Begin());
+        Assert.Equal(TourStep.FreeBook, new TourProgress(store).Current);
+    }
+
+    [Fact]
     public void EveryStepHasOneUsageNameAndDoneIsTheSixth()
     {
         Assert.Equal(["free_book", "book_menu", "playlists", "settings", "lock"], TourSteps.Order.Select(TourSteps.NameOf));
