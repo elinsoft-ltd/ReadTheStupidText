@@ -73,12 +73,13 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 **Touches, part A:** `worker/index.ts` (under 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines)
 **Waits for:** none
 
-- [ ] **A1.**
+- [x] **A1.**
   1. Probe first: reproduce the crash in a local Worker (first list request ends early while the list is being built, the next ones get 500 at once with "This promise was created by a request that has since ended"), and write down what else in `route` takes the `catalogue` argument. Write the result here before A2.
-- [ ] **A2.** No request ever waits on work another request started: `pending` and `sharedPending` go, on the apps' route and on the Sonos and Alexa ones. Only finished lists are kept between requests. Two requests that both need a list may both build it.
-- [ ] **A3.** The apps' list uses the shared catalogue copy: a held list up to 5 minutes old is served at once and refreshed after the answer. Only the list; covers, downloads and paid checks keep reading fresh.
-- [ ] **A4.** When a rebuild fails, the last good list (up to 30 minutes old) is served in place of a 503, and the failure is logged.
-- [ ] **A5.** Tests: a first request that ends early never breaks the next (it fails on today's code), served from the copy, refreshed after, served after a failed rebuild, 503 only when no list was ever read, a new or removed book appears within 5 minutes. A guard test refuses a promise kept in a module-level variable or map in `worker/`. Time `/api/stories` 5 times before and after the deploy and write both here.
+  2. Result 2026-12-26: not reproduced in a local Worker (the store-write guard refused the probe script; not worked around). In Node, with a first request whose R2 read never ends, the old code never answers the next request and the new code answers 200. The runtime's own 500 and its message are known from the production logs only. In `route` only the list takes `catalogue`; the tag cron, covers, downloads, audio and listening tracks do not.
+- [x] **A2.** No request ever waits on work another request started: `pending` and `sharedPending` go, on the apps' route and on the Sonos and Alexa ones. Only finished lists are kept between requests. Two requests that both need a list may both build it.
+- [x] **A3.** The apps' list uses the shared catalogue copy: a held list up to 5 minutes old is served at once and refreshed after the answer. Only the list; covers, downloads and paid checks keep reading fresh.
+- [x] **A4.** When a rebuild fails, the last good list (up to 30 minutes old) is served in place of a 503, and the failure is logged.
+- [ ] **A5.** Tests: a first request that ends early never breaks the next (it fails on today's code), served from the copy, refreshed after, served after a failed rebuild, 503 only when no list was ever read, a new or removed book appears within 5 minutes. A guard test refuses a promise kept in a module-level variable or map in `worker/`. Time `/api/stories` 5 times before and after the deploy and write both here. (Tests done; the time after the deploy and the count of 500s are written here after the merge.)
 
 **B. The shop shows books when the list cannot be fetched**
 **Touches, part B:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `.maestro/dino/store-server-errors.yaml` (over 20 lines), `.maestro/dino/ios-store-server-errors.yaml` (over 20 lines)
@@ -123,3 +124,13 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 - Part A live: `/api/stories` timed 5 times after the deploy, against 0.8 to 1.5 s before.
 - Android (emulator or the S21 dev app) and iOS simulator: server failing with a saved list shows books; first launch with a failing server recovers; code 3 shows the new text; a declined card shows its own.
 - No real payment is made on any device.
+
+## Review
+
+Part A:
+
+- `D:\ReadTheStupidText-worktrees\reviews\s754a-high.md`: one important finding (the apps could get a list up to 30 minutes old with nothing failed), fixed: the apps get a list over 5 minutes old only when a rebuild failed (`oldOnlyOnFailure`). Five of its six small findings fixed too; the sixth was the A1 result, now above.
+- `D:\ReadTheStupidText-worktrees\reviews\s754a-medium.md`: the check pass over those fixes, no important finding.
+- Small, left: a Sonos request gets a 5 to 30 minute old list at once while another request rebuilds; a failed rebuild answers with the list picked up before it, even if another request stored a newer one meanwhile; the rewritten test in `worker/downloads.test.mjs` covers the path without a shared copy only.
+- Alexa passes no shared copy, so it still answers 503 when its own rebuild fails.
+- `check-reader-schema.test.mjs` fails on `main` for `RecordSaveRules.cs` (Slice 735), which is on neither of its lists. That line and the "cached ~60 s" comment in `publish-store-books.mjs` go in their own small pull request, so that this production fix does not wait for script tests it does not touch.

@@ -106,7 +106,7 @@ function tracksOf(items: readonly ListItem[], origin: string): Track[] {
 }
 
 // The catalogue is this Worker's own list, asked for through the same handler the apps use, so the rules for what is offered live in one place.
-// That handler caches the built list per bucket for 60 s and shares one rebuild between concurrent callers (stories.ts currentEntries), so a SOAP call does not re-list R2 or re-read meta.json.
+// That handler caches the built list per bucket for 60 s (stories.ts currentEntries), so most SOAP calls do not re-list R2 or re-read meta.json; no call waits on another's rebuild (Slice 754 A2).
 // Slice 283 F1/F2: `catalogue` lets that handler serve the last good list while it rebuilds and keep the list in the colo's Cache API, so a cold isolate does not rebuild before answering Sonos.
 export async function loadTracks(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPrefix: string, serve: ObjectServer, catalogue?: CatalogueRuntime): Promise<Track[]> {
   const origin = new URL(request.url).origin;
