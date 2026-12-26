@@ -42,6 +42,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 744: Dino: "Not now" on an iPhone sends nothing to Google ([slice](slices/744-dino-iphone-not-now-sends-nothing-to-google.md))
+- [session] That "Not now" makes no request to firebaseinstallations.googleapis.com on the wire: needs a signed build or a real iPhone.
+- [session] On an iPhone or a simulator build with Firebase, a no after a yes and the one-time delete of an older version's registration: no run is recorded; the test of the iOS file only reads its source.
+
 ### Slice 735: Dino: a recording survives a failed save ([slice](slices/735-dino-recorded-take-survives-a-failed-save.md))
 - [phone] iPhone: a failed save keeps the take with Try again, and leaving asks first. The simulator run was not repeated: the repo's iOS flows say the simulator has no microphone (not tried in this slice).
 - [phone] iPhone edge swipe: with a new take waiting (saved or not), the swipe from the left edge does nothing, so the take is kept.
