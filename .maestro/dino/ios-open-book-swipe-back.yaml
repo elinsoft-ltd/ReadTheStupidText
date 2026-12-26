@@ -34,6 +34,7 @@ onFlowComplete:
     when:
       notVisible: ".*Gingerbread Man.*"
     commands:
+      # launchApp-restart: on iOS a hook goes in as launch arguments, one per launch, so the app must start again to receive it.
       - launchApp:
           arguments:
             cmd: import-test-book
