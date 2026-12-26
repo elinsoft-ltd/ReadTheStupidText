@@ -172,8 +172,100 @@ $t0 = [datetime]'2026-12-17T10:00:00'
 Assert-Equal 'the same process over the CPU limit is busy' $true (Test-ForeignBusy 1.0 $t0 2.0 $t0)
 Assert-Equal 'the same process under the CPU limit is not busy' $false (Test-ForeignBusy 1.0 $t0 1.2 $t0)
 Assert-Equal 'a reused PID (another start time) is not busy even with a large CPU difference' $false (Test-ForeignBusy 1.0 $t0 50.0 $t0.AddSeconds(1))
-$shotsSource = Get-Content $checkPath -Raw
-Assert-Equal 'the probe grab file is removed in a finally' $true ($shotsSource -match '(?s)finally \{ Remove-Item \$probe')
+
+# Slice 480 item 2b: a clip only copies pixels while it records and writes its PNGs after the last frame. The clip functions of the check run here on fake frames, so no screen is read.
+foreach ($name in 'Get-ClipOrigin', 'New-ClipFrame', 'New-ClipFrames', 'Remove-ClipFrames', 'Save-FramePng', 'Read-ClipFrames', 'Save-ClipFrames', 'Measure-GrabSeconds', 'Save-Clip') {
+    $clipFn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true)
+    Assert-Equal "$name exists in the check" $true ($null -ne $clipFn)
+    if ($clipFn) { Invoke-Expression $clipFn.Extent.Text }
+}
+$TargetWidth = 1920; $TargetHeight = 1080; $FootageFps = 10; $MaxRepeatedFrameFraction = 0.02
+$ResultsDir = Join-Path $script:ActivityDir 'clips'
+$null = New-Item -ItemType Directory -Force $ResultsDir
+if (Get-Command New-ClipFrame -ErrorAction SilentlyContinue) {   # the real frame, in this PowerShell's System.Drawing
+    $real = New-ClipFrame
+    Save-FramePng $real (Join-Path $ResultsDir 'real.png')
+    Assert-Equal 'a frame is 32 bits per pixel (the screen''s depth) at the clip size' '1920x1080 Format32bppRgb'"$($real.Bitmap.Width)x$($real.Bitmap.Height) $($real.Bitmap.PixelFormat)"
+    Assert-Equal 'a frame is written as a PNG' '137 80 78 71' (([IO.File]::ReadAllBytes((Join-Path $ResultsDir 'real.png'))[0..3]) -join ' ')
+    Remove-ClipFrames $real
+}
+
+if (-not ('NativeWindow' -as [type])) { Add-Type -TypeDefinition 'public static class NativeWindow { public static int[] Size = { 0, 0, 1920, 1080 }; public static int[] Client(System.IntPtr h) { return Size; } }' }
+function Initialize-NativeWindow { }
+function Get-DinoWindow { return [pscustomobject]@{ Current = [pscustomobject]@{ NativeWindowHandle = 1 } } }
+function Add-FakeDispose($Target) { return ($Target | Add-Member -MemberType ScriptMethod -Name Dispose -Value { $script:disposed++ } -PassThru) }
+function New-ClipFrame {
+    $script:made++
+    if ($script:made -eq $script:failFrameAt) { throw 'no memory for a frame' }
+    return [pscustomobject]@{ Id = 0; Bitmap = (Add-FakeDispose ([pscustomobject]@{})); Graphics = (Add-FakeDispose ([pscustomobject]@{})) }
+}
+function Invoke-FakeGrab {
+    $script:grabs++
+    $script:steps += 'grab'
+    if ($script:slowProbe -and $script:grabs -le $probeGrabs) { Start-Sleep -Milliseconds 110 }
+    if ($script:grabs -eq $script:failGrabAt) { throw 'the grab failed' }
+    if ($script:grabs -eq $script:slowGrabAt) { Start-Sleep -Milliseconds 350 }
+}
+function Copy-ScreenToFrame($Frame, $Origin) { Invoke-FakeGrab; $Frame.Id = $script:grabs }
+function Save-FramePng($Frame, $Path) {
+    $script:steps += 'encode'
+    if ($script:failEncode) { throw 'the disk is full' }
+    Set-Content -Path $Path -Value $Frame.Id
+}
+function Save-ClientScreenshot($Window, $Path, $Width, $Height) { Invoke-FakeGrab; $script:steps += 'encode'; Set-Content -Path $Path -Value $script:grabs }   # what a clip must no longer call
+function Reset-Clip([int]$SlowGrabAt = 0, [int]$FailGrabAt = 0, [int]$FailFrameAt = 0, [bool]$FailEncode = $false, [bool]$SlowProbe = $false) {
+    $script:slowProbe = $SlowProbe
+    $script:slowGrabAt = $SlowGrabAt;$script:failGrabAt = $FailGrabAt; $script:failFrameAt = $FailFrameAt; $script:failEncode = $FailEncode
+    $script:grabs = 0; $script:made = 0; $script:disposed = 0; $script:steps = @(); $script:ChoppyClips = @()
+    Remove-Item (Join-Path $ResultsDir '*') -Force
+}
+function Get-ClipFiles { return @(Get-ChildItem $ResultsDir -Filter 'footage-shelf-*.png' | Sort-Object Name) }
+$probeGrabs = 4   # one warm-up and three timed grabs before every clip
+
+Reset-Clip -SlowGrabAt ($probeGrabs + 3)
+$output = @(Save-Clip 'shelf' 1 @{ 0.3 = { $script:steps += 'action'; 'action output' } } -After { $script:steps += 'after' } 6>&1 | ForEach-Object { "$_" })
+$clipGrabs = $script:grabs - $probeGrabs
+$repeats = 10 - $clipGrabs
+$files = Get-ClipFiles
+Assert-Equal 'no frame is encoded before the last grab' $true ($script:steps -contains 'encode' -and [array]::IndexOf($script:steps, 'encode') -gt [array]::LastIndexOf($script:steps, 'grab'))
+Assert-Equal 'the after block runs between the last grab and the first encode' 'grab after encode' ($script:steps[([array]::IndexOf($script:steps, 'after') - 1)..([array]::IndexOf($script:steps, 'after') + 1)] -join ' ')
+Assert-Equal 'a due action runs once' 1 @($script:steps | Where-Object { $_ -eq 'action' }).Count
+Assert-Equal 'a slow grab repeats at least one frame' $true ($repeats -ge 1)
+Assert-Equal 'a clip with a slow grab still has every file' 10 $files.Count
+Assert-Equal 'the files show each grabbed frame, the late ones the frame before' $clipGrabs @($files | ForEach-Object { (Get-Content $_.FullName) } | Select-Object -Unique).Count
+$times = 'grab \d+ ms, encode \d+ ms per frame'   # the guest's console is lost: only the returned string and the choppy message reach the host
+Assert-Equal 'every repeated frame is counted, and the returned line carries the times' $true ($output[-1] -match "^CLIP shelf 10 frames \($repeats repeated for speed\) CHOPPY, $times`$")
+Assert-Equal 'the choppy clip is collected for the end of the run' 1 $script:ChoppyClips.Count
+Assert-Equal 'the choppy message carries the times' $true ($script:ChoppyClips[0] -match "the shelf clip is choppy.*; $times`$")
+Assert-Equal 'nothing else is returned or printed' 1 $output.Count
+Assert-Equal 'the captured rate is written for the host' '10' (Get-Content (Join-Path $ResultsDir 'footage-shelf.fps.txt'))
+Assert-Equal 'a clip makes its ten frames and the probe up front' 11 $script:made
+Assert-Equal 'every bitmap and graphics is disposed' ($script:made * 2) $script:disposed
+
+Reset-Clip
+$smooth = @(Save-Clip 'shelf' 1 6>&1 | ForEach-Object { "$_" })
+Assert-Equal 'a smooth clip returns the CLIP line followed by the times, and nothing else' $true ($smooth.Count -eq 1 -and $smooth[0] -match "^CLIP shelf 10 frames \(0 repeated for speed\), $times`$")
+Reset-Clip -SlowProbe $true
+$lowered = [string](Save-Clip 'shelf' 1)
+$loweredFps = Get-Content (Join-Path $ResultsDir 'footage-shelf.fps.txt')
+Assert-Equal 'a lowered capture rate is in the returned line' $true ([int]$loweredFps -lt 10 -and $lowered -match "^CLIP shelf $loweredFps frames \(\d+ repeated for speed\)( CHOPPY)?, capture lowered to $loweredFps fps, $times`$")
+
+Reset-Clip -FailGrabAt ($probeGrabs + 3)
+Assert-Equal 'a grab that throws fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 })
+Assert-Equal 'every frame is disposed when a grab throws' '11 made, 22 disposed' "$($script:made) made, $($script:disposed) disposed"
+Assert-Equal 'no file is left when a grab throws' 0 (Get-ClipFiles).Count
+Reset-Clip -FailGrabAt 2
+Assert-Equal 'a probe grab that throws fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 })
+Assert-Equal 'the probe frame is disposed when its grab throws' '1 made, 2 disposed' "$($script:made) made, $($script:disposed) disposed"
+Reset-Clip -FailEncode $true
+Assert-Equal 'an encode that throws fails the clip' 'the disk is full' (Test-Throws { Save-Clip 'shelf' 1 })
+Assert-Equal 'every frame is disposed when an encode throws' '11 made, 22 disposed' "$($script:made) made, $($script:disposed) disposed"
+Reset-Clip -FailFrameAt 5
+Assert-Equal 'a frame that cannot be made fails the clip' 'no memory for a frame' (Test-Throws { Save-Clip 'shelf' 1 })
+Assert-Equal 'the frames made before it are disposed' 8 $script:disposed   # the probe and three clip frames
+Reset-Clip
+[NativeWindow]::Size = 0, 0, 1280, 720
+Assert-Equal 'a window of the wrong size fails the clip' 'FAIL the window client area is 1280x720, not 1920x1080' (Test-Throws { Save-Clip 'shelf' 1 })
 
 Remove-Item $script:ActivityDir -Recurse -Force -ErrorAction SilentlyContinue
 if ($script:failed) { Write-Host "$($script:failed) recording-lock checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }

@@ -191,44 +191,113 @@ function Wait-VisibleText {
 
 function Save-Clip {
     # Captures $Seconds of the same area at $FootageFps frames per second as footage-<clip>-<nnnn>.png; $Actions maps a second (as a number) to the scriptblock to run at that moment.
-    # Frames the capture was too slow for repeat the previous one, so the clip keeps its real length. Returns "<clip> <frames> frames (<n> repeated for speed)" (the CLIP line, once);
+    # Frames the capture was too slow for repeat the previous one, so the clip keeps its real length. Returns "CLIP <clip> <frames> frames (<n> repeated for speed), grab <n> ms, encode <n> ms per frame" (the CLIP line,
+    # once; "capture lowered to <n> fps" comes before the times when it happened). Only the returned string and the check's failure message reach the host (the guest's console is lost), so the times go there;
     # never throws for choppiness: a choppy clip's message goes to $script:ChoppyClips and the check fails after every clip is recorded (Assert-ClipSmooth names the limit).
     # Slice 480 (third failed run: shelf 12/30, page 7/30): a 1920 x 1080 grab can take longer than 1/$FootageFps, so the clip's capture rate is lowered to what the grab can do (measured on 3 probe grabs
     # before the clip starts) instead of repeating frames; the rate goes to footage-<clip>.fps.txt next to the frames and the host encodes the clip at that rate, so frame count and length stay the real ones.
-    param([string] $Clip, [double] $Seconds, [hashtable] $Actions = @{})
-    $clipFps = Measure-ClipFps -MaxFps $FootageFps -GrabSeconds (Measure-GrabSeconds 3)
-    if ($clipFps -lt $FootageFps) { Write-Host "CLIP $Clip capture lowered to $clipFps fps (a grab takes longer than $([math]::Round(1000 / $FootageFps)) ms)" }
+    # Item 2b (a frame took 334 ms: window lookup, bitmap, PNG encode and disk write): the window is looked up and every bitmap made before the clip, a frame only copies pixels, and the PNGs are written after the last
+    # frame. $After runs right after the last frame, before that encoding (which takes seconds).
+    param([string] $Clip, [double] $Seconds, [hashtable] $Actions = @{}, [scriptblock] $After = {})
+    $origin = Get-ClipOrigin
+    $clipFps = Measure-ClipFps -MaxFps $FootageFps -GrabSeconds (Measure-GrabSeconds 3 $origin)
     Set-Content -Path (Join-Path $ResultsDir "footage-$Clip.fps.txt") -Value $clipFps -Encoding ascii
     $total = [int]($Seconds * $clipFps)
-    $watch = [System.Diagnostics.Stopwatch]::StartNew()
-    $due = @($Actions.Keys | Sort-Object)
-    $last = $null
-    $slow = 0
-    for ($i = 1; $i -le $total; $i++) {
-        while ($due.Count -gt 0 -and $watch.Elapsed.TotalSeconds -ge $due[0]) { & $Actions[$due[0]]; $due = @($due | Select-Object -Skip 1) }
-        $path = Join-Path $ResultsDir ('footage-{0}-{1:0000}.png' -f $Clip, $i)
-        if ($last -and $watch.Elapsed.TotalSeconds -gt $i / $clipFps) { Copy-Item $last $path; $slow++ }
-        else {
-            while ($watch.Elapsed.TotalSeconds -lt ($i - 1) / $clipFps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
-            Save-ClientScreenshot -Window (Get-DinoWindow) -Path $path -Width $TargetWidth -Height $TargetHeight | Out-Null
-            $last = $path
-        }
+    $frames = @(New-ClipFrames $total)
+    try {
+        $take = Read-ClipFrames -Frames $frames -Origin $origin -Fps $clipFps -Actions $Actions
+        & $After | Out-Null
+        Get-ClipOrigin | Out-Null   # throws when the app closed or its window changed size during the clip
+        $encodeSeconds = Save-ClipFrames -Clip $Clip -Frames $take.Shown
     }
-    try { return Assert-ClipSmooth -Clip $Clip -Total $total -Repeated $slow -MaxFraction $MaxRepeatedFrameFraction }
-    catch { $script:ChoppyClips += $_.Exception.Message; return "CLIP $Clip $total frames ($slow repeated for speed) CHOPPY" }
+    finally { Remove-ClipFrames $frames }
+    $times = "grab $([math]::Round($take.GrabSeconds * 1000)) ms, encode $([math]::Round($encodeSeconds * 1000)) ms per frame"
+    if ($clipFps -lt $FootageFps) { $times = "capture lowered to $clipFps fps, $times" }
+    try { return "$(Assert-ClipSmooth -Clip $Clip -Total $total -Repeated $take.Repeated -MaxFraction $MaxRepeatedFrameFraction), $times" }
+    catch { $script:ChoppyClips += "$($_.Exception.Message); $times"; return "CLIP $Clip $total frames ($($take.Repeated) repeated for speed) CHOPPY, $times" }
+}
+
+function Get-ClipOrigin {
+    # The app window's client area on the screen (x, y, width, height); throws unless it is exactly the target size, as Save-ClientScreenshot does.
+    Initialize-NativeWindow
+    $c = [NativeWindow]::Client([IntPtr](Get-DinoWindow).Current.NativeWindowHandle)
+    if ($c[2] -ne $TargetWidth -or $c[3] -ne $TargetHeight) { throw "FAIL the window client area is $($c[2])x$($c[3]), not ${TargetWidth}x${TargetHeight}" }
+    return $c
+}
+
+function New-ClipFrame {
+    # One frame's bitmap (32 bits per pixel, the screen's own depth, so CopyFromScreen has nothing to convert; about 8 MB, 40 frames about 330 MB in the 6 GB guest) and the Graphics that draws into it.
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = New-Object System.Drawing.Bitmap $TargetWidth, $TargetHeight, ([System.Drawing.Imaging.PixelFormat]::Format32bppRgb)
+    try { return [pscustomobject]@{ Bitmap = $bitmap; Graphics = [System.Drawing.Graphics]::FromImage($bitmap) } }
+    catch { $bitmap.Dispose(); throw }
+}
+
+function New-ClipFrames {
+    # $Count frames; when one cannot be made, the ones before it are disposed.
+    param([int] $Count)
+    $made = @()
+    try { for ($n = 0; $n -lt $Count; $n++) { $made += New-ClipFrame } }
+    catch { Remove-ClipFrames $made; throw }
+    return $made
+}
+
+function Remove-ClipFrames {
+    param([object[]] $Frames)
+    foreach ($frame in $Frames) { $frame.Graphics.Dispose(); $frame.Bitmap.Dispose() }
+}
+
+function Copy-ScreenToFrame {
+    # The grab: pixels only, no window lookup, no allocation, no file.
+    param($Frame, [int[]] $Origin)
+    $Frame.Graphics.CopyFromScreen($Origin[0], $Origin[1], 0, 0, $Frame.Bitmap.Size)
+}
+
+function Save-FramePng {
+    param($Frame, [string] $Path)
+    $Frame.Bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+}
+
+function Read-ClipFrames {
+    # Fills $Frames at $Fps and runs each due action. Returns Shown (the frame to show at each position; a late position shows the previous frame again), Repeated (how many did) and GrabSeconds (the mean real grab).
+    param([object[]] $Frames, [int[]] $Origin, [int] $Fps, [hashtable] $Actions)
+    $shown = @()
+    $repeated = 0
+    $due = @($Actions.Keys | Sort-Object)
+    $grabWatch = New-Object System.Diagnostics.Stopwatch
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    for ($i = 1; $i -le $Frames.Count; $i++) {
+        while ($due.Count -gt 0 -and $watch.Elapsed.TotalSeconds -ge $due[0]) { & $Actions[$due[0]] | Out-Null; $due = @($due | Select-Object -Skip 1) }
+        if ($shown.Count -gt 0 -and $watch.Elapsed.TotalSeconds -gt $i / $Fps) { $shown += $shown[-1]; $repeated++; continue }
+        while ($watch.Elapsed.TotalSeconds -lt ($i - 1) / $Fps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
+        $grabWatch.Start()
+        Copy-ScreenToFrame $Frames[$i - 1] $Origin
+        $grabWatch.Stop()
+        $shown += $Frames[$i - 1]
+    }
+    return [pscustomobject]@{ Shown = $shown; Repeated = $repeated; GrabSeconds = $grabWatch.Elapsed.TotalSeconds / [math]::Max(1, $Frames.Count - $repeated) }
+}
+
+function Save-ClipFrames {
+    # Writes footage-<clip>-<nnnn>.png for every position; returns the mean seconds per frame.
+    param([string] $Clip, [object[]] $Frames)
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    for ($i = 1; $i -le $Frames.Count; $i++) { Save-FramePng $Frames[$i - 1] (Join-Path $ResultsDir ('footage-{0}-{1:0000}.png' -f $Clip, $i)) }
+    return $watch.Elapsed.TotalSeconds / [math]::Max(1, $Frames.Count)
 }
 
 function Measure-GrabSeconds {
-    # Slice 480: the mean time of $Count real grabs of the clip's area (frames thrown away), after one warm-up grab that is not timed, so Save-Clip knows what the capture can do before the clip starts.
-    param([int] $Count)
-    $probe = Join-Path $ResultsDir 'probe-grab.tmp.png'
-    try {   # the probe file is removed even when a grab throws
-        Save-ClientScreenshot -Window (Get-DinoWindow) -Path $probe -Width $TargetWidth -Height $TargetHeight | Out-Null   # warm-up grab, excluded from the measurement
+    # Slice 480: the mean time of $Count real grabs of the clip's area (the same pixel-only grab the clip does, frames thrown away), after one warm-up grab that is not timed, so Save-Clip knows what the capture can do
+    # before the clip starts.
+    param([int] $Count, [int[]] $Origin)
+    $probe = New-ClipFrame
+    try {   # the probe frame is disposed even when a grab throws
+        Copy-ScreenToFrame $probe $Origin   # warm-up grab, excluded from the measurement
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
-        for ($n = 0; $n -lt $Count; $n++) { Save-ClientScreenshot -Window (Get-DinoWindow) -Path $probe -Width $TargetWidth -Height $TargetHeight | Out-Null }
+        for ($n = 0; $n -lt $Count; $n++) { Copy-ScreenToFrame $probe $Origin }
         $elapsed = $watch.Elapsed.TotalSeconds
     }
-    finally { Remove-Item $probe -Force -ErrorAction SilentlyContinue }
+    finally { Remove-ClipFrames $probe }
     return $elapsed / $Count
 }
 
@@ -385,8 +454,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
     [NativeKeys]::Chord(0x20)   # Space plays
     Start-Sleep -Seconds 2   # fixed-wait: the first words are read and the line is lit
     $notes += Save-Shot 'store-02-reading.png'
-    $notes += Save-Clip 'voices' 3
-    [NativeKeys]::Chord(0x20)   # Space pauses
+    $notes += Save-Clip 'voices' 3 -After { [NativeKeys]::Chord(0x20) }   # Space pauses, before the frames are encoded: else the reading goes on for seconds and can turn the page shot 04 shows
     $notes += Save-LanguageShots $pkg   # leaves the reading page first
     Unlock-Shelf
     $notes += Save-RecordShot
