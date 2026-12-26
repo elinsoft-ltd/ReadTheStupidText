@@ -193,7 +193,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private static void TraceMarked(string message)
     {
         PurchaseTrace.Line(message);
+#if DEBUG
         Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Purchases] {message}");
+#endif
     }
 
     /// <summary>Slice 648c (check2 finding 1): the one route of the front and network triggers: the retry's own lock is released before Changed is raised, and only when the answer turned (for example failed to loading).</summary>
