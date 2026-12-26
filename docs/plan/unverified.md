@@ -266,7 +266,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] iOS: Freddy in Farsi, pages 6, 7 and 11 and the shelf title.
 
 ### Slice 686: Night 2026-12-18-0330 follow-ups ([slice](slices/686-night-2026-12-18-0330-follow-ups.md))
-- [phone] Item 10: Pause on the read-aloud notification: `.maestro/dino/read-aloud-card-pause.yaml` failed twice on the emulator (AVD `RTST_Test`), the home screen still showing at the Pause assert; cause unknown. (live check 2026-12-23: failed, follow-up in Slice 686)
 - [phone] Item 10: Pause after the read-aloud service has died has no hook and no flow.
 - [phone] Item 7: time `subscription` and `subscription-renew` on the iOS simulator (no Mac was available; both ran on the S21 in 289 s and 309 s).
 

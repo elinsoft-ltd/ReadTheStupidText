@@ -4,7 +4,7 @@ Index of the plan. Every slice has its own file under `docs/plan/slices/`; the n
 
 ## Status
 
-Open slices only. Finished slices (695 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
+Open slices only. Finished slices (696 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
 ### Read The Stupid Text
 
@@ -16,7 +16,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | --- | --- | --- | --- | --- | --- |
 | 713 | The VM, emulator, phone and recording locks ask the PC lock first | planned (item 0 built: the test picker copy reads the PC lock; items 1-5 open, checked 2026-12-25; no outside waits) | | | [713](docs/plan/slices/713-vm-emulator-phone-locks-ask-the-pc-lock.md) |
 | 633 | Small tooling and cleanup follow-ups (collected) | in progress: items 1-6, 9-12, 16-19, 21 done; left: 8, 13, 14, 15 and the `ToUpper(culture)` part of 20, none built | #1982, #1986, #2468, #2541 | | [633](docs/plan/slices/633-small-tooling-and-cleanup-followups.md) |
-| 686 | Night 2026-12-18-0330 follow-ups: title-language cap of 20, owner native-read lines, render_all --langs, Alexa models in the book ship step, shelf flow, skip-ci not live, flake (11 items) | in progress: items 1-9 and 11 merged as PR #2314 (2026-12-22); open item 10 only (`read-aloud-card-pause` fails to open the notification shade on the emulator, third failure 2026-12-23; no PR open) | #2314 | | [slice](docs/plan/slices/686-night-2026-12-18-0330-follow-ups.md) |
 | 733 | Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step | in progress: parts A (#2496), B (#2499), C (#2554), D (#2506), E (#2509) merged 2026-12-24/25 and the iOS queue fix (#2559); A2 done; left: part F (store shot and Duo flow retries) | #2496, #2499, #2506, #2509, #2514, #2554, #2559 | | [733](docs/plan/slices/733-mac-jobs-retry-every-step.md) |
 | 743 | A changed Dino file runs only its own tests, and a base class also the tests of its subclasses | planned (new 2026-12-25, owner ask; parts A, B; no outside waits) | | | [743](docs/plan/slices/743-dino-file-runs-only-its-own-tests.md) |
 
@@ -107,8 +106,8 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 - **Owner step, due now (owner, 2026-12-13: "I will increase teh min version"; Slice 641: docs/plan/slices/641-dino-reader-schema-version.md):** ([downloads bucket](https://dash.cloudflare.com/985d711340bd2cf7bf5d71f04a7e84c9/r2/default/buckets/readthestupidtext-downloads), [full text](docs/plan/notes/2026-12-25-outstanding-detail.md))
 - **Slice 591 known risk (re-read 2026-12-25, origin/main):** the generic `catch (Exception ex)` in `StagedBookUpdates.ApplyOneAsync` (`src/Dino/DinoReader.App/StagedBookUpdates.cs`, lines 470-477, "swap failed, entry kept for the next apply") still calls `ReportApply(entry, BookUpdateResult.Failed)` on every apply (line 475). Small fix (report Failed once per entry and version, in that catch: `BookUpdateEvents.Report` counts every `Failed` on purpose), not a slice (Slice 591: docs/plan/slices/591-dino-book-update-failed-17-18.md).
-- **Not yet tried on a device:** 1066 checks across 361 slices (Dino Reader 852, Shared 201), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
-- **Small review findings:** of the 130 lines open on 2026-12-23, 20 are left in Slice 719 and 22 are in Slice 746 behind Slice 704; new ones collect in [docs/plan/small-findings.md](docs/plan/small-findings.md) (317 lines across 32 slices and one language PR).
+- **Not yet tried on a device:** 1065 checks across 361 slices (Dino Reader 851, Shared 201), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
+- **Small review findings:** of the 130 lines open on 2026-12-23, 20 are left in Slice 719 and 22 are in Slice 746 behind Slice 704; new ones collect in [docs/plan/small-findings.md](docs/plan/small-findings.md) (318 lines across 33 slices and one language PR).
 - Unrun check: `.maestro/dino/subscription-renew.yaml` on the iOS simulator (ran on the S21; Slice 686 review).
 - **The privacy check does not run after most merges:** `privacy-in-step.yml` triggers on push to `main`, but merges marked `[skip ci]` (batched releases, e.g. #2540 and #2557) start no run, so only the Monday cron and hand runs check it (read 2026-12-25: `gh run list --workflow privacy-in-step.yml` shows 3 runs, all `workflow_dispatch`, the newest, 51852453091, passed). Small fix: have the release step that follows a batch dispatch it. ([Slice 737](docs/plan/slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md))
 - **Slice 754 part A is merged (#2594), not deployed:** Workers Builds skipped 87c4502e2 (read 2026-12-26). After the next Worker deploy, check the Workers Logs for no 500 on `/api/stories` ([slice](docs/plan/slices/754-dino-shop-always-shows-books-prices-and-buy.md)).
