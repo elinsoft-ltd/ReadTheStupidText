@@ -15,6 +15,7 @@ import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, 
 import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
 import { holdUnsellable, productIdsToCheck, saleContentOf } from './publish-store-books.mjs';
+import { PUT_TRIES, putWithRetries } from './publish-store-books.mjs';
 import { PLAIN_INCLUDES, bookBuilderRunner, bookOrder,buildAudioPacks, byBookOutputs, deadlineOf, hideBuilderText, includesFor, parseBehind, publishBook, publishBuiltBook, runByBook, takeReadKeys, toolEnv } from './publish-store-books.mjs';
 
 // Slice 662: a new paid book is listed only when it can be bought.
@@ -830,6 +831,68 @@ test('runUploads sends only what is behind, in order, and reports it', () => {
         assert.deepEqual(sent, [`dinoreader/stories/${A}/cover.jpg`, `dinoreader/stories/${A}/story-v6.dino`, `dinoreader/stories/${A}/meta.json`]);
         assert.deepEqual(done, [{ id: A, version: 6 }]);
     });
+});
+
+// Slice 747: a failed put is tried again a few times before the book fails.
+const noRetryWait = { wait: () => {}, log: () => {} };
+
+test('Slice 747: a put that fails once then succeeds publishes the book, order kept, meta.json last', () => {
+    withStore([{ id: A, version: 6 }], (root) => {
+        const sent = [];
+        const logs = [];
+        const failed = new Set();
+        const put = (upload) => putWithRetries(upload.key, () => {
+            sent.push(upload.name);
+            if (upload.name === 'story-v6.dino' && !failed.has(upload.key)) { failed.add(upload.key); throw new Error('502'); }
+        }, { wait: () => {}, log: (line) => logs.push(line) });
+        const done = runUploads(planStoreUploads(readBuilt(root), []), root, { put, packageExists: () => false });
+        assert.deepEqual(done, [{ id: A, version: 6 }]);
+        assert.deepEqual(sent, ['cover.jpg', 'story-v6.dino', 'story-v6.dino', 'meta.json']);
+        assert.equal(logs.length, 1);
+        assert.match(logs[0], /story-v6\.dino/);
+        assert.match(logs[0], /try 1 of 3/);
+    });
+});
+
+test('Slice 747: a put that always fails is tried PUT_TRIES times, fails that book only, and its meta.json is never sent', () => {
+    withStore([{ id: A, version: 6 }, { id: B, version: 3 }], (root) => {
+        const sent = [];
+        const waits = [];
+        const put = (upload) => putWithRetries(upload.key, () => {
+            sent.push(upload.key);
+            if (upload.key.includes(A) && upload.name === 'story-v6.dino') throw new Error('wrangler upload exited with status 1.');
+        }, { wait: (seconds) => waits.push(seconds), log: () => {} });
+        assert.throws(() => runUploads(planStoreUploads(readBuilt(root), []), root, { put, packageExists: () => false }), (error) => {
+            assert.match(error.message, /1 store book\(s\) failed/);
+            assert.deepEqual(error.done, [{ id: B, version: 3 }]);
+            return true;
+        });
+        assert.equal(sent.filter((key) => key.endsWith(`${A}/story-v6.dino`)).length, PUT_TRIES);
+        assert.equal(sent.includes(`dinoreader/stories/${A}/meta.json`), false);
+        assert.equal(sent.includes(`dinoreader/stories/${B}/meta.json`), true);
+        assert.equal(waits.length, PUT_TRIES - 1);
+        assert.ok(waits[1] > waits[0]);
+    });
+});
+
+test('Slice 747: the same helper covers the free-bucket copy, and a failed public copy still only warns', () => {
+    const upload = { key: `dinoreader/stories/${A}/story-v6.dino`, path: '/s/a/story-v6.dino', name: 'story-v6.dino' };
+    let tries = 0;
+    const putFree = (item) => putWithRetries(item.key, () => { tries++; if (tries < 2) throw new Error('502'); }, noRetryWait);
+    const warnings = [];
+    const copy = withPublicCopy(() => {}, { putFree, readMeta: () => JSON.stringify({ access: 'free' }), warn: (line) => warnings.push(line) });
+    copy(upload);
+    assert.equal(tries, 2);
+    assert.deepEqual(warnings, []);
+    const failing = withPublicCopy(() => {}, { putFree: (item) => putWithRetries(item.key, () => { throw new Error('502'); }, noRetryWait), readMeta: () => JSON.stringify({ access: 'free' }), warn: (line) => warnings.push(line) });
+    failing(upload);
+    assert.equal(warnings.length, 1);
+});
+
+test('Slice 747: a spawn error is thrown as it is after the tries', () => {
+    let tries = 0;
+    assert.throws(() => putWithRetries('k', () => { tries++; throw new Error('spawn ENOENT'); }, noRetryWait), /spawn ENOENT/);
+    assert.equal(tries, PUT_TRIES);
 });
 
 test('Slice 265: the audio packs built in this run go up first, before the cover, package and meta.json', () => {

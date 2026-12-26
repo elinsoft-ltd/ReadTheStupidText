@@ -1423,18 +1423,48 @@ function runWrangler(args, capture) {
     return spawnSync(command, commandArgs, capture ? { encoding: 'utf8', env: process.env, maxBuffer: 1024 * 1024 } : { stdio: 'inherit', env: process.env });
 }
 
+/** Slice 747: wrangler does not retry an R2 put itself (4.177.0), so one Cloudflare 502 failed a whole book. Each put gets this many tries. */
+export const PUT_TRIES = 3;
+/** The wait before try n+1, in seconds: it grows with each failed try. */
+export const PUT_WAIT_SECONDS = [5, 15];
+
+function sleepSeconds(seconds) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+}
+
+/**
+ * Slice 747: runs `attempt` (it throws on a failed put) up to `tries` times, waiting between tries, and logs one line per retry.
+ * After the last try the last error is thrown as it is. Synchronous: the runner and the wait are passed in so a test never sleeps or starts wrangler.
+ */
+export function putWithRetries(key, attempt, { tries = PUT_TRIES, waits = PUT_WAIT_SECONDS, wait = sleepSeconds, log = console.log } = {}) {
+    for (let tryNumber = 1; ; tryNumber++) {
+        try {
+            return attempt();
+        } catch (error) {
+            if (tryNumber >= tries) throw error;
+            const seconds = waits[Math.min(tryNumber - 1, waits.length - 1)];
+            log(`Upload of ${key} failed on try ${tryNumber} of ${tries} (${error instanceof Error ? error.message : String(error)}); trying again in ${seconds} s.`);
+            wait(seconds);
+        }
+    }
+}
+
 function putToBucket(upload) {
     console.log(`Uploading ${upload.path} -> ${BUCKET_NAME}/${upload.key}`);
-    const result = runWrangler(wranglerArgs(upload));
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`wrangler upload of ${upload.key} exited with status ${result.status}.`);
+    putWithRetries(upload.key, () => {
+        const result = runWrangler(wranglerArgs(upload));
+        if (result.error) throw result.error;
+        if (result.status !== 0) throw new Error(`wrangler upload of ${upload.key} exited with status ${result.status}.`);
+    });
 }
 
 function putToFreeBucket(upload) {
     console.log(`Copying ${upload.path} -> ${FREE_BUCKET_NAME}/${upload.key}`);
-    const result = runWrangler(freeWranglerArgs(upload));
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`wrangler copy of ${upload.key} exited with status ${result.status}.`);
+    putWithRetries(upload.key, () => {
+        const result = runWrangler(freeWranglerArgs(upload));
+        if (result.error) throw result.error;
+        if (result.status !== 0) throw new Error(`wrangler copy of ${upload.key} exited with status ${result.status}.`);
+    });
 }
 
 /** Slice 570: the book folder's meta.json is read from disk each time (a meta rewritten by a version bump or by the access step is what counts). */
