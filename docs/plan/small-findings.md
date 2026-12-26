@@ -4,6 +4,10 @@ Findings the reviewers marked small and nobody promoted, moved here from each me
 
 The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-dino-small-review-findings.md`); those added after it, up to 2026-12-23, in Slice 719 (`docs/plan/slices/719-dino-small-review-findings-since-704.md`).
 
+### Slice 686: Night 2026-12-18-0330 follow-ups
+
+- .maestro/dino/read-aloud-card-pause.yaml:51 The comment quotes "Skipped 95 frames", a figure from the builder's own reproduction run that is not in the kept logs the reviewer read (reviews/686-s686-card-pause-medium.md #1)
+
 ### Slice 742: GitHub's job picker counts an earlier pass by the same rule as the merge check
 
 - .github/scripts/changed-since-pass.mjs:151 `handResolvedSince` does not read `merge-gate.json` `"checksGate": false` as `verify` does (no such key today) (reviews/742-high.md #1)
@@ -281,7 +285,7 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - tests/Dino/DinoReader.Tests/TurkishLanguageTests.cs:134 `new CultureInfo("crh")` is not a defined culture on every Windows version and can throw there (reviews/s704e-high.md #5)
 - src/Dino/DinoReader.Core/TurkishRules.cs:70 a speaker followed by a listener that is not in the first-name list ("dedi Pip Zeki'ye") still gets no speaker, the same silent miss as before (reviews/s704e-high.md #6)
 
-### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (part A)
+### Slice 698: Dino: the shop shows book titles, texts and previews in the story language (parts A, B)
 
 - `src/Dino/DinoReader.App/StorePage.xaml.cs:83` `ShopContentLanguage` reads `Preferences` on each property read (reviews/s698a-high.md #6)
 - `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:158` `BookInfo` and `BookLanguages` take direction only from the global handler (reviews/s698a-check.md #1)
@@ -292,6 +296,22 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:170` the book page author line hides when the story language has no credits, while the card falls back to the book's own language (reviews/s698a2-medium.md #3)
 - `.maestro/dino/dino-store-story-language.yaml:1` and `.maestro/dino/ios-store-story-language.yaml:1` the flow header says the shop has no language button, although the header shows a flag button (part A brief, no findings file)
 - "Prices couldn't load" shows on the dev app (no store products; not checked) (part A brief, no findings file)
+- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:192 B5 stays unticked: no test runs a switch updating each page and the shelf or a restart keeping the pick, and the page wiring is checked on source text (reviews/s698b-high.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs:81 a menu pick of the language already shown records no `shop_language_pick` (reviews/s698b-high.md #4)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:84 `ShopText` builds a full `BookText` on every `Title` and `Credits` read (reviews/s698b-high.md #6)
+- src/Dino/DinoReader.Core/ShopStoryLanguage.cs:33 the "app text stays in the app language" test cannot fail on a real regression (reviews/s698b-medium.md #1)
+- src/Dino/DinoReader.App/ShelfHeader.cs:362 on the Store home the title fit still reserves the shelf button's width, so the wider shop button can be squeezed on a narrow phone; not seen on a device (reviews/s698b-check.md #1)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1213 unfolding with a book page open leaves the two-pane home's own button hidden until the book page is backed out (reviews/s698b-check.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:161 the shelf's flag tap counts no `UiControls.Language` (`origin/main` behaves the same) (cloud review on PR #2563, medium at `e34e9d199`, #3)
+- src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs:56 `ApplyShopLanguageButtons` sets the home button twice per call (same PR #2563 review, #5)
+- src/Dino/DinoReader.App/ShelfHeader.cs:205 `ApplyFlagShape` sets the shelf colour on every non-shop apply, safe today (same PR #2563 review, #6)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1334 `ApplyBarHeaderRow` re-runs `ApplyLanguageButton` on every pass, idempotent (same PR #2563 review, #7)
+- .maestro/dino/ios-store-story-language.yaml the flow title regex was unverified on a device; the Android flow has since passed on the emulator, the iOS one has not run (same PR #2563 review, #8)
+- .maestro/dino/helpers/open-store-book.yaml the fast scroll in All books can jump past a card; two of seven emulator runs stopped there (likely, not proven; no app fault seen)
+- src/Dino/DinoReader.App/ReadingPage.xaml.cs the tablet's `SideTitle` takes no script font, so a Farsi title there would likely draw in a system font (not seen on a device; predates this part) (reviews/s698b-medium2.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.Shape.cs:85 `ApplyHomeSizes` redraws the home without bolding it, so headings likely lose bold after a fold or resize; read from code, same on `origin/main` (part B brief, no findings file)
+- Farsi card titles look lighter than the bold English ones: seen on the emulator, not compared with the board (part B brief, no findings file)
+- The Windows VM run of the dino-store check failed at the store-fake redraw ("no book in All books has both a free preview and cards in its If you like this one row"); not confirmed whether `main` does the same (part B brief, no findings file)
 
 ### Slice 734: GitHub checks run only when the change can affect what they check (parts A, B, C)
 
@@ -351,7 +371,7 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/AndroidCardScroll.cs:101 With a thumb resting elsewhere, a one-finger card swipe is ignored on Android but turns on iOS. (reviews/s731-check.md #3)
 - src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 No space between the statement and its trailing comment. (reviews/s731-check.md #4)
 
-### Slice 701: Dino: onboarding redesign (parts A, B, C)
+### Slice 701: Dino: onboarding redesign (parts A, B, C, D)
 
 - src/Dino/DinoReader.App/StoreClient.cs:871 code left dead by the picker removal (`RemoveFromShelfAsync`, `allowQuick`, `BookAccess.FirstRunOffer`); left for a later cleanup, small (reviews/701a-high.md #4)
 - src/Dino/DinoReader.App/OnboardingSteps.Route.cs:244 comments and docs still describe the old setup (also `Testing/CLAUDE.md`, `DinoTestCommands.FirstBooks.cs`, `StoreClient.cs`); wording only, small (reviews/701a-high.md #5)
@@ -371,6 +391,17 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/OnboardingListenPage.cs:444 the panel is not refitted on a text size change in place; not reproduced (reviews/701b-device-check.md #1)
 - src/Dino/DinoReader.App/OnboardingListenPage.cs:436 pixel rounding could make the panel's text scroll by a pixel or a line; inferred, not reproduced (reviews/701b-device-check.md #2)
 - src/Dino/DinoReader.App/OnboardingVoicePage.cs:279 Windows: a held Enter that left the listen step can press Record on the voice page; not reproduced (reviews/701b-device-check2.md #1)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1514 Windows: Ctrl+Tab and Ctrl+1 to 4 still switch tab under the layer, so T1 is left, small (reviews/701d-high.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:728 a lock press at T5 with no layer up, or while another action is running, ends the tour, small (reviews/701d-high.md #3)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:40 `tour_step` is counted before the step's layer shows, small (reviews/701d-high.md #5)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:1 `TourSession`, `TourLock` and `TourOverlay` have no unit tests, small (reviews/701d-high.md #6)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:244 the Store is pulled for a free book only once per run, with no hint afterwards, small (reviews/701d-medium.md #2)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:291 after backoff the ring can be up to 5 s late, small (reviews/701d-medium.md #3)
+- src/Dino/DinoReader.Core/TourSteps.cs:179 T1's baseline is never reset outside the test rewind, small (reviews/701d-medium.md #4)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:205 after setup and between steps the lock hold drops for one poll, small (reviews/701d-check.md #1)
+- src/Dino/DinoReader.App/Tour/TourOverlay.cs:123 a screen reader may announce a pop-up not yet shown, then stay silent when it shows, small (reviews/701d-check.md #2)
+- src/Dino/DinoReader.App/Tour/TourSession.cs:12 comments still say the layer is removed (also `src/Dino/DinoReader.App/CLAUDE.md`), small (reviews/701d-check.md #3)
+- src/Dino/DinoReader.Core/TourGeometry.cs:108 "0:30" may clip at a large system text size, small (reviews/701d-check2.md #2)
 
 ### Slice 723: Dino: the test sound packs carry the app's reader version
 
@@ -381,3 +412,14 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 ### Slice 725: Dino: first-run language names are cut off, and the iPad onboarding flow fails
 
 - src/Dino/DinoReader.App/OnboardingSteps.Languages.cs:276 `FitName`: sideways in 3 columns "Nederlands", "Українська" and "Português" are drawn at roughly 55-70% of the other names although there is spare room; cause not established (likely the fit shrinking more than needed; read from the picture, not measured); small (S21 check 2026-12-25, board card bug-language-names-shrunk-sideways)
+
+### Slice 735: Dino: a recording survives a failed save
+
+- `RecordPage.cs`: with an unsaved take on a page that is not visible, only `shown` is counted, no outcome.
+- `RecordPage.cs`: "Record again" over an unsaved take drops it with no `left_unsaved` count.
+- `RecordSaveRulesTests.cs`: the "Keep the old one" test covers only the slot's Drop, not the page's count and file delete.
+- `RecordPage.cs`: Undo of "Use Dino's voice" drops a held new take on another line and leaves its temp file (older than this slice; needs record, stop and Undo within 4 seconds).
+- `RecordPage.cs`: the edge swipe can turn on again if the page redraws while a save is in flight. The other redesign-review notes are in `s735-check-redesign.md`.
+- `RecordSplitTests.cs`: the source check of the saving rule would still pass if the condition were inverted.
+- `RecordPage.cs`: during a save from Next or Finish the recorder state stays idle and the wait overlay only shows after 500 ms, so Skip and Record again stay live for that time (`SkipAsync` and `StartRecordingAsync` do not look at `_busy`). Read in the code, not run.
+- `RecordPage.cs`: when a first take does not save, the dialog opens while the state is still `Stopping`, so the recording layout is what shows behind it. Read in the code, not run.

@@ -207,6 +207,8 @@ Self Test skips its Authentication tests for anonymous (found out at the first S
 
 ## Submission text (for the Sonos developer portal; the user pastes it)
 
+*2026-12-26 (Slice 716):* the "Longer description" below is out of date ("No sign-up, no account", no tracking, and only a one-way hash of the subscription proof kept, while `site/dino/privacy.html` lines 143-165 say the proof key itself is kept too). Replace it with the Service Description in [Slice 716](716-dino-sonos-new-logo-and-link-page.md) item 4 before any production submission.
+
 - **Service name:** Dino: Kids Books & Stories (Slice 412; "Dino Kids Stories" if the portal refuses its length: the portal's limit is not found yet, write it here when the user pastes the name)
 - **Short description (service-description):** Gentle picture-book stories for children aged 1 to 9, read aloud with a voice for every character.
 - **Promo (service-promo):** Bedtime stories from Dino: Kids Books & Stories, in English and more languages. Connect once through the Dino app.

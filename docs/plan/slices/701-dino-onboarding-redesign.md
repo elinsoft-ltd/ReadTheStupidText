@@ -393,19 +393,9 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1514 Windows: Ctrl+Tab and Ctrl+1 to 4 still switch tab under the layer, so T1 is left, small (reviews/701d-high.md #2)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:728 a lock press at T5 with no layer up, or while another action is running, ends the tour, small (reviews/701d-high.md #3)
-- src/Dino/DinoReader.App/Tour/TourSession.cs:40 `tour_step` is counted before the step's layer shows, small (reviews/701d-high.md #5)
-- src/Dino/DinoReader.App/Tour/TourSession.cs:1 `TourSession`, `TourLock` and `TourOverlay` have no unit tests, small (reviews/701d-high.md #6)
-- src/Dino/DinoReader.App/Tour/TourSession.cs:244 the Store is pulled for a free book only once per run, with no hint afterwards, small (reviews/701d-medium.md #2)
-- src/Dino/DinoReader.App/Tour/TourSession.cs:291 after backoff the ring can be up to 5 s late, small (reviews/701d-medium.md #3)
-- src/Dino/DinoReader.Core/TourSteps.cs:179 T1's baseline is never reset outside the test rewind, small (reviews/701d-medium.md #4)
-- src/Dino/DinoReader.App/Tour/TourSession.cs:205 after setup and between steps the lock hold drops for one poll, small (reviews/701d-check.md #1)
-- src/Dino/DinoReader.App/Tour/TourOverlay.cs:123 a screen reader may announce a pop-up not yet shown, then stay silent when it shows, small (reviews/701d-check.md #2)
-- src/Dino/DinoReader.App/Tour/TourSession.cs:12 comments still say the layer is removed (also `src/Dino/DinoReader.App/CLAUDE.md`), small (reviews/701d-check.md #3)
-- src/Dino/DinoReader.Core/TourGeometry.cs:108 "0:30" may clip at a large system text size, small (reviews/701d-check2.md #2)
+- 11 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-26)
 
 - (`src/Dino/DinoReader.App/CLAUDE.md`, the tour bullet) Never hide the tour layer as a whole: a hidden view is not laid out and has no size to measure a target into, so no card appears. Hide its parts and keep the layer itself input-transparent without cascade (`Tour/TourOverlay.cs`). This replaces that bullet's "built hidden" and "leaves no layer" wording. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 

@@ -731,7 +731,7 @@ Decisions while building (builder and coordinator):
 
 #### Lifted 2026-12-21 (part F, piece 3: the rule is in `src/Dino/DinoReader.App/CLAUDE.md`, Foldables line; pieces 1 and 2 were already in `src/Dino/DinoReader.App/CLAUDE.md`, `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` and `tools/desktop-vm/CLAUDE.md`)
 
-#### Rules to lift later (part F, piece 3; index pass)
+#### Rules to lift later (part F, piece 3; lifted before 2026-12-26, found already in `src/Dino/DinoReader.App/CLAUDE.md` line 112)
 
 - For `src/Dino/DinoReader.App/CLAUDE.md`: "A Duo or Fold inner screen under 760 wide is Tablet, from 760 two panes; the menu on an unfolded fold-out phone is the bottom bar." (Slice 648: docs/plan/slices/648-dino-store-redesign.md)
 
