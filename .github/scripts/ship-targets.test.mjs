@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { SKIP_NOTICE, TEST_TRACKS } from './play-upload.mjs';
+import { SKIP_NOTICE, TEST_TRACK } from './play-upload.mjs';
 import { jobState } from './test-map.mjs';
 import { ANDROID_ONLY_APP_FILES, CONTENT_MARKDOWN, GROUPS, RELEASE_FILES, IGNORED_PATTERNS, JOB_GROUPS, PRODUCTS, bumpKind, changedFilesSince, groupCommands, groupOutputs, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, pickGroups, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, suiteOutputs } from './ship-targets.mjs';
 
@@ -882,7 +882,7 @@ test('Slice 599: only release-dino.yml play-test-dino runs play-upload.mjs; no w
             assert.doesNotMatch(text, /play-upload\.mjs|androidpublisher/, file);
         }
     }
-    assert.deepEqual(TEST_TRACKS, ['internal', 'alpha']);
+    assert.equal(TEST_TRACK, 'internal');
     const script = readFileSync(fileURLToPath(new URL('./play-upload.mjs', import.meta.url)), 'utf8').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(script, /production|beta/i, 'play-upload.mjs must not name production, beta or Public beta');
     const catchUpScript = readFileSync(fileURLToPath(new URL('./play-alpha-catch-up.mjs', import.meta.url)), 'utf8').replace(/^\s*\/\/.*$/gm, '');
@@ -890,6 +890,8 @@ test('Slice 599: only release-dino.yml play-test-dino runs play-upload.mjs; no w
     const catchUp = readFileSync(`${WORKFLOWS_DIR}play-alpha-catch-up.yml`, 'utf8');
     const catchUpOn = catchUp.split(/^on:\r?\n/m)[1].split(/^\S/m)[0];
     assert.deepEqual([...catchUpOn.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]), ['schedule', 'workflow_dispatch']);
+    // Owner, 2026-12-26: closed testing (which Google reviews) is fed once a day: one cron, a fixed minute and hour.
+    assert.deepEqual([...catchUpOn.matchAll(/cron:\s*'([^']+)'/g)].map((m) => m[1]), ['17 5 * * *']);
     assert.match(catchUp, /- name: Refuse any ref but main\r?\n\s+env:\r?\n\s+REF: \$\{\{ github\.ref \}\}\r?\n\s+run: \|[\s\S]*?if \[ "\$REF" != "refs\/heads\/main" \]; then [^\n]*exit 1; fi/);
     assert.match(catchUp, /timeout-minutes: \d+/);
     const play = readFileSync(`${WORKFLOWS_DIR}play-submit.yml`, 'utf8');
