@@ -38,7 +38,7 @@ $BandColor = [System.Drawing.ColorTranslator]::FromHtml('#5B57E8')
 $TextColor = [System.Drawing.Color]::White
 $FontFolder = Join-Path $repoRoot 'src\Dino\DinoReader.App\Resources\Fonts'
 $MaxCaptionLines = 2           # a caption takes at most two lines, in every font (Slice 736: counted lines, not a height ratio)
-$MinLinePitch = 1.2            # the closest two lines may sit, from baseline to baseline, as a multiple of the font size: their accents and descenders do not touch
+$MinLinePitch = 1.15           # (about 1.2; 1.15 keeps Andika's two lines at 81 px inside the 228 px with room for rounding) the closest two lines may sit, from baseline to baseline, as a multiple of the font size: their accents and descenders do not touch
 $CjkBreakLangs = @('ja', 'zh') # these may break between any two characters; every other language breaks only at a space
 $RightToLeftLangs = @('fa', 'ar')
 $MinRtlDrawStringPx = 72       # right-to-left captions smaller than this are drawn as outlines (Add-CaptionText)
@@ -292,8 +292,8 @@ function New-CaptionFormat([string]$Lang) {
 function Get-CaptionFit([System.Drawing.Graphics]$G, [System.Drawing.FontFamily]$Family, [string]$Text, [int]$MaxWidth, [int]$BandHeight, [double]$StartFraction, [System.Drawing.StringFormat]$Format, [string]$Lang) {
     $style = [System.Drawing.FontStyle]::Regular
     $em = [double]$Family.GetEmHeight($style)
-    $boxEm = ([double]$Family.GetCellAscent($style) + [double]$Family.GetCellDescent($style)) / $em
     $naturalEm = [double]$Family.GetLineSpacing($style) / $em
+    $boxEm = [math]::Min($naturalEm, ([double]$Family.GetCellAscent($style) + [double]$Family.GetCellDescent($style)) / $em)
     $floorEm = [math]::Min($MinLinePitch, $naturalEm)
     $avail = $BandHeight - 24
     $anywhere = $CjkBreakLangs -contains $Lang
@@ -303,7 +303,7 @@ function Get-CaptionFit([System.Drawing.Graphics]$G, [System.Drawing.FontFamily]
         $lines = Get-CaptionLines $Text $MaxWidth $measure $anywhere
         if ($null -ne $lines) {
             $count = @($lines).Count
-            $box = $boxEm * $size
+            $box = $boxEm * $size   # one line's height: never more than the font's line spacing (Vazirmatn's win ascent plus descent, 1.709 em, is far above its 1.5625 em spacing)
             $pitch = $naturalEm * $size
             if ($count -gt 1) { $pitch = [math]::Min($pitch, ($avail - $box) / ($count - 1)) }
             if ($box -le $avail -and ($count -eq 1 -or $pitch -ge $floorEm * $size)) { return [pscustomobject]@{ Font = $font; Lines = @($lines); Pitch = $pitch; Box = $box; Size = $size } }
