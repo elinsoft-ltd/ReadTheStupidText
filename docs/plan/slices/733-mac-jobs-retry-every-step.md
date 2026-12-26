@@ -239,7 +239,8 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733f-high.md findings 8/8 "
 review read: D:/ReadTheStupidText-worktrees/reviews/s733f-medium.md findings 4/4 "The retry check only asks whether the retry itself fits"
 review read: D:/ReadTheStupidText-worktrees/reviews/s733f-medium-2.md findings 4/4 "The reserve counts only the flows' limits"
 review read: D:/ReadTheStupidText-worktrees/reviews/s733f-medium-3.md findings 0/0 "Important findings: 0"
-- High review (`s733f-high.md`): 1 important, fixed; small finding 2 fixed too. Check pass on those fixes (`s733f-medium-3.md`): clean.
+review read: D:/ReadTheStupidText-worktrees/reviews/s733f-medium-4.md findings 0/0 "Important findings: 0"
+- High review (`s733f-high.md`): 1 important, fixed; small finding 2 fixed too. Check pass on those fixes (`s733f-medium-3.md`): clean. Check pass after main was merged in (`s733f-medium-4.md`): clean.
 - Cloud review (`s733f-medium.md`): 1 important, fixed. Cloud check pass on that fix (`s733f-medium-2.md`): no important finding.
 - The small findings not fixed are listed below.
 
