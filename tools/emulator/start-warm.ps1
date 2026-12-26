@@ -160,6 +160,8 @@ function Select-FreeInstance {
 
 $mutex = if ($Instance -eq 'any') { Select-FreeInstance } else { Lock-Emulator $TimeoutSeconds }
 try {
+    # Slice 713: inside while the mutex is held (the snapshot lease must not wait for the PC lock under it). Keyed by PID, so a parent's mark stays.
+    Add-PcLockInside "emulator-start-$PID"
     if (Test-EmulatorPresent) {
         # Possibly still booting under another caller: wait for it instead of launching a second one.
         if (-not (Wait-BootCompleted $TimeoutSeconds)) { throw "$($script:Serial) is up but did not finish booting in $TimeoutSeconds s." }
@@ -171,5 +173,6 @@ try {
     if ($NetSpeed -or $NetDelay) { Set-NetThrottle $NetSpeed $NetDelay }
     Write-Host "Instance: $($script:EmuInstance) ($($script:Serial), AVD $($script:AvdName))"
 } finally {
+    Remove-PcLockInside "emulator-start-$PID"
     $mutex.ReleaseMutex()
 }

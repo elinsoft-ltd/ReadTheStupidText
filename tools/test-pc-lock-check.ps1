@@ -76,7 +76,10 @@ function Reset-Fake([hashtable]$Lock) {
     foreach ($name in $script:TouchedVariables) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
     $env:PC_LOCK_FILE = $script:LockFile
     Remove-Item $script:LockFile, $script:CallsFile, $script:ActivityDir, $script:LeaseDir, $script:EmulatorLeaseDir -Recurse -Force -ErrorAction SilentlyContinue
-    if (-not $Lock) { return }
+    if ($Lock) { Set-FakeLock $Lock }
+}
+# Session 'other' takes the lock, with the variables of this process left as they are.
+function Set-FakeLock([hashtable]$Lock) {
     $state = @{ state = 'locked'; token = 'theirs'; pid = 4242; session = 'other'; slice = '900'; step = 'timing run'; freeBy = '2030-01-02T03:04:05.000Z' }
     foreach ($key in $Lock.Keys) { $state[$key] = $Lock[$key] }
     [IO.File]::WriteAllText($script:LockFile, ($state | ConvertTo-Json))   # no BOM: node and ConvertFrom-Json read the same bytes
@@ -166,6 +169,27 @@ try {
     Assert-Equal 'picking a free emulator waits before it takes the pick mutex' $true ($text -match 'a free emulator instance waits' -and $script:FreeAtPick)
     Assert-Equal 'and does not ask again while it holds that mutex' 0 (Get-Calls)
     Assert-Equal 'and is no longer inside afterwards' $false (Test-PcLockInside)
+
+    # start-warm.ps1 under its start/stop mutex: only its snapshot lease function and its main part are loaded; the emulator start is a stub.
+    $lease = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Save-CleanSnapshotUnderLease' }, $true).Extent.Text
+    . ([scriptblock]::Create($lease))
+    $main = [scriptblock]::Create((@($ast.EndBlock.Statements | Select-Object -Last 2 | ForEach-Object { $_.Extent.Text }) -join "`n"))
+    $Instance = '1'; $NetSpeed = ''; $NetDelay = ''
+    function Save-CleanSnapshot { $script:SnapshotSaved = $true }
+    function Clear-InstalledKeys { }
+    # Someone else takes the PC lock during the boot, after the mutex is held.
+    function Start-Emulator { Set-FakeLock @{ looks = 3 }; Save-CleanSnapshotUnderLease }
+    Reset-Fake
+    $env:RTST_PC_LOCK_INSIDE = 'emulator-start-1@1'   # a mark of a parent process
+    $script:SnapshotSaved = $false
+    $text = & { . $main } 6>&1 | Out-String
+    Assert-Equal 'the clean-snapshot lease is not waited for under the start/stop mutex' $false ($text -match 'PC LOCK: ')
+    Assert-Equal 'and the snapshot is saved' $true $script:SnapshotSaved
+    Assert-Equal 'the start leaves only the mark it inherited' 'emulator-start-1@1' $env:RTST_PC_LOCK_INSIDE
+    function Start-Emulator { throw 'the boot failed' }
+    Reset-Fake
+    Assert-Equal 'a failed start throws' 'the boot failed' (Get-ThrownText { . $main })
+    Assert-Equal 'and leaves no mark' $false (Test-PcLockInside)
 
     foreach ($kind in 'vm-dino', 'flows-dino-i1') {
         Reset-Fake @{}

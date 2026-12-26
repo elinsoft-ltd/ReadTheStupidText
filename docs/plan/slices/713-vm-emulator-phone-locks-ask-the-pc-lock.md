@@ -50,3 +50,13 @@ Today the nearest thing is `Enter-QuietMachine` (`tools/emulator/activity.ps1`) 
 
 - Every VM lock, phone or emulator lease, `Lock-Emulator` and heavy activity asks the PC lock first through `tools/pc-lock-check.ps1`; a new lock or heavy step calls `Wait-PcLockFree` before it takes its own mutex or lock file, never while holding one. A step that needs the whole PC uses `Enter-QuietMachine` or `Enter-RecordingLock`.
 - A new activity kind that runs the VM, an emulator or a phone is named `vm-*` or `flows-*`, or is added to `$script:PcLockHeavyKinds` in `tools/emulator/activity.ps1`.
+
+#### From review
+
+- Skipped #2 (`reviews/s713-high.md`): "small tools/lease-common.ps1:127: the PC-lock wait has no deadline, so the callers' own time limits do not bound it." - small, listed and not fixed in this PR: the slice's Decision says the wait prints the holder and goes on by itself (`Start-Activity` does keep its deadline).
+- Skipped #3 (`reviews/s713-high.md`): "marker is checked only for a live PID, so it can outlive the lease it stood for." - small, listed and not fixed in this PR: only the owner's interactive terminal reaches it, agent tool calls start new processes.
+- Skipped #4 (`reviews/s713-high.md`): "small tools/emulator/activity.ps1:144: the PC lock is taken before the wait for work already running, so that wait counts against the 60-minute locked limit." - small, listed and not fixed in this PR: the order and the limits are the slice's own Decisions, and it needs a near-hour overlap.
+- Skipped #5 (`reviews/s713-high.md`): "small tools/pc-lock-check.ps1:78: any lock of the same session passes, including a `tools: ` one taken by a sibling process." - small, listed and not fixed in this PR: work item 1 says "held by this session" passes, and leases were not held for a recording before this change.
+- Skipped #6 (`reviews/s713-high.md`): "small tools/pc-lock-check.ps1:120: a same-session lock that is not yet `locked`, or belongs to another agent's step, yields a no-op handle." - small, listed and not fixed in this PR: it needs two agents of one session both wanting the whole PC.
+- Skipped #7 (`reviews/s713-high.md`): "small tools/pc-lock-check.ps1:13: after a self-test runs in-process in a terminal, processes started from that terminal skip the PC lock silently." - small, listed and not fixed in this PR: the owner's terminal only.
+- Skipped #8 (`reviews/s713-high.md`): "small tools/emulator/common.ps1:75: `stop.ps1` waits for the PC lock when adb shows no emulator." - small, listed and not fixed in this PR: uncommon, and it goes on once the lock is free.
