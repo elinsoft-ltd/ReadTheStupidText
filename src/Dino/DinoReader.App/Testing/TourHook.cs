@@ -16,6 +16,19 @@ internal static class TourHook
 	internal const string ModeState = "state";
 	private const string StepPrefix = "step";
 
+	/// <summary>
+	/// Slice 701 part F: <c>skip-first-run</c> calls this. Every install with no tour state would now get the tour at its first unlock, so a skipped first run marks a tour that never began as done; a flow about the tour
+	/// or an old-app user opts in with <c>tour mode=reset</c> afterwards. A tour already saved part way (or done) is left as it is.
+	/// </summary>
+	internal static void MarkDoneUnlessStarted()
+	{
+		var store = new PreferencesTourStore();
+		if (new TourProgress(store).NeverStarted)
+		{
+			store.Done = true;
+		}
+	}
+
 	/// <summary>Applies the mode; returns the outcome text that follows <c>HOOK tour</c>.</summary>
 	internal static string Apply(string mode)
 	{

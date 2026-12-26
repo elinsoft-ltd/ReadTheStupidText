@@ -1,11 +1,14 @@
 namespace DinoReader.Core;
 
-/// <summary>How the first-run and intro pages are arranged: one column, two panes, or (waits, offline, ready) one centred column.</summary>
+/// <summary>How the first-run and intro pages are arranged: one column, two panes, (waits, offline, ready) one centred column, or a setup step beside its picture (Slice 701 part E).</summary>
 public enum OnboardingMode
 {
     Stack,
     Split,
     Centred,
+
+    /// <summary>Boards <c>win_O1-O6</c> and <c>duo_O1-O6</c>: the logo or the picture on the left, the whole step on the right; on an open foldable each fills its own page.</summary>
+    Paired,
 }
 
 /// <summary>Which of the mock's size families a window belongs to; the pane widths, columns and button sizes follow it (Slice 325 part D, onboarding mock frames O1-O9).</summary>
@@ -21,11 +24,37 @@ public enum OnboardingFamily
 /// <summary>
 /// The first-run and intro skeleton for one window (Slice 325 part D, onboarding mock): <see cref="Mode"/> is <see cref="OnboardingMode.Stack"/> under 600 dp wide and
 /// <see cref="OnboardingMode.Split"/> from 600; <see cref="LeftPane"/> is the left pane's width in dp (0 when stacked); <see cref="Compact"/> is a stacked page under 700 dp tall
-/// (the iPhone 8 frames), which moves the icon beside the title and shrinks the buttons.
+/// (the iPhone 8 frames), which moves the icon beside the title and shrinks the buttons; a paired page is compact when its step pane is under <see cref="OnboardingLayout.PairedCompactBelow"/>.
 /// </summary>
 public readonly record struct OnboardingShape(OnboardingMode Mode, OnboardingFamily Family, double LeftPane, bool Compact)
 {
     public bool Split => Mode == OnboardingMode.Split;
+
+    public bool Paired => Mode == OnboardingMode.Paired;
+
+    /// <summary>A paired page's strip between the picture and the step that nothing may stand on: the fold, 0 in a window with none.</summary>
+    public double Gap { get; init; }
+
+    /// <summary>A paired page's step pane, in dp; 0 in every other mode.</summary>
+    public double StepPane { get; init; }
+}
+
+/// <summary>The drawn sizes of a paired setup page (Slice 701 part E, boards win_O1-O6 and duo_O1-O6): the step's paddings, the explaining rows' room, the logo on the left and the record button.</summary>
+public readonly record struct PairedSizes(double Side, double Top, double Bottom, double RowsTop, double RowsGap, double Record, double Mic, double RecordGap);
+
+/// <summary>The logo pane of the two language steps: the icon, its corner, the name's size and the space between them.</summary>
+public readonly record struct LogoSizes(double Icon, double Corner, double Name, double Gap);
+
+/// <summary>Inside a language button: the flag, the name's size, the side padding and the gap after the flag and before the tick.</summary>
+public readonly record struct LanguageTile(double Flag, double Name, double Padding, double Gap);
+
+/// <summary>The device's word in "Your voice stays only on this ...".</summary>
+public enum OnboardingDevice
+{
+    Phone,
+    Ipad,
+    Tablet,
+    Computer,
 }
 
 /// <summary>The grown-up gate's arrangement (Slice 363, mock Missing States G1-G3): the phone's bottom sheet, or one centred cream card.</summary>
@@ -143,19 +172,80 @@ public static class OnboardingLayout
         _ => PhoneLandscapePane,
     };
 
-    /// <summary>Language buttons per row (frames O1, OL1, OTL1): 2 stacked, 3 on a phone held sideways, 2 on the wide panes.</summary>
-    public static int LanguageColumns(OnboardingShape shape) =>
-        shape.Split && shape.Family == OnboardingFamily.PhoneLandscape ? 3 : 2;
+    /// <summary>Language buttons per row (frames O1, OL1, OTL1): 2 stacked, 3 on a phone held sideways, 2 on the wide panes; the story languages (<paramref name="stories"/>) of a compact paired page 3 where the names have the room (board duo_O2).</summary>
+    public static int LanguageColumns(OnboardingShape shape, bool stories = false) => shape switch
+    {
+        { Split: true, Family: OnboardingFamily.PhoneLandscape } => 3,
+        { Paired: true, Compact: true, StepPane: >= StoriesInThreeFrom } when stories => 3,
+        _ => 2,
+    };
+
+    /// <summary>From this window width a Windows setup page is paired; no Dino window is narrower than <see cref="WindowLayout.MinimumWindowWidth"/>.</summary>
+    public const double PairedFromWidth = 760;
+
+    /// <summary>The step pane beside the picture (boards win_O1-O6): 560, half the window when that is less, but never under <see cref="PairedStepMinimum"/>.</summary>
+    public const double PairedStep = 560;
+
+    public const double PairedStepMinimum = 400;
+
+    /// <summary>Under this width a step pane takes the sizes of the Duo's one screen (433 wide, boards duo_O1-O6), from it those of the Windows boards.</summary>
+    public const double PairedCompactBelow = 480;
+
+    // A Duo's one screen is 433 wide; on a narrower page the longest names would be too small to read in three columns.
+    private const double StoriesInThreeFrom = 430;
 
     /// <summary>
-    /// The shape of the two language steps (Slice 701, boards i8, px and pad): a touch tablet is one centred column (<see cref="LanguagesColumn"/>), every other window is <see cref="Shape(double, double, bool, bool, FoldScreen, FoldGutter?)"/>,
-    /// so Windows and the foldables keep their two panes.
+    /// The shape of the setup steps (Slice 701, boards i8, px, pad, win and duo): a foldable open with its fold in the window has the picture on one page and the step on the other, a Windows window the same side by side, a touch tablet
+    /// is one centred column (<see cref="LanguagesColumn"/>), and every other window is <see cref="Shape(double, double, bool, bool, FoldScreen, FoldGutter?)"/>.
     /// </summary>
     public static OnboardingShape LanguagesShape(double width, double height, bool windows, FoldScreen screen, FoldGutter? fold)
     {
+        if (FoldLayout.OnboardingPages(FoldLayout.OpenBookOf(screen, width, height, fold)) is { } pages)
+        {
+            return PairedShape(OnboardingFamily.TabletLandscape, pages.Heading.Width, pages.Choices.X - pages.Heading.Width, pages.Choices.Width);
+        }
+
+        if (windows && width >= PairedFromWidth)
+        {
+            double step = Math.Max(PairedStepMinimum, Math.Min(PairedStep, width / 2));
+            return PairedShape(OnboardingFamily.Windows, width - step, 0, step);
+        }
+
         OnboardingShape shape = Shape(width, height, windows, intro: false, screen, fold);
         bool tablet = shape.Family is OnboardingFamily.TabletPortrait or OnboardingFamily.TabletLandscape;
         return tablet && !screen.IsFoldable ? new OnboardingShape(OnboardingMode.Centred, shape.Family, 0, false) : shape;
+    }
+
+    private static OnboardingShape PairedShape(OnboardingFamily family, double picture, double gap, double step) =>
+        new(OnboardingMode.Paired, family, picture, step < PairedCompactBelow) { Gap = gap, StepPane = step };
+
+    /// <summary>
+    /// How wide the picture's column of a paired page is inside a view that starts <paramref name="inset"/> from the window's left edge (a side safe area): the picture's pane is measured from the window's edge, so the step still starts after the fold.
+    /// </summary>
+    public static double PairedPictureColumn(OnboardingShape shape, double inset) => Math.Max(0, shape.LeftPane - Math.Max(0, inset));
+
+    /// <summary>The paddings, rows and record button of a paired page: the Duo boards' when it is compact, else the Windows boards'.</summary>
+    public static PairedSizes PairedSizesOf(OnboardingShape shape) => shape.Compact
+        ? new PairedSizes(Side: 22, Top: 32, Bottom: 20, RowsTop: 14, RowsGap: 16, Record: 84, Mic: 35, RecordGap: 14)
+        : new PairedSizes(Side: 48, Top: 40, Bottom: 36, RowsTop: 18, RowsGap: 18, Record: 96, Mic: 40, RecordGap: 16);
+
+    /// <summary>The logo beside a language step (boards win_O1, win_O2, duo_O1 and duo_O2; the Duo draws it a little larger beside the story languages).</summary>
+    public static LogoSizes LogoSizesOf(OnboardingShape shape, bool stories) => (shape.Compact, stories) switch
+    {
+        (false, _) => new LogoSizes(Icon: 213, Corner: 28, Name: 32, Gap: 14),
+        (true, true) => new LogoSizes(Icon: 160, Corner: 24, Name: 28, Gap: 14),
+        (true, false) => new LogoSizes(Icon: 150, Corner: 24, Name: 26, Gap: 12),
+    };
+
+    /// <summary>The word for this device: a foldable is a phone also when it is open, though the system then calls it a tablet.</summary>
+    public static OnboardingDevice DeviceOf(FoldScreen screen, bool phone, bool tablet, bool ios)
+    {
+        if (screen.IsFoldable || phone)
+        {
+            return OnboardingDevice.Phone;
+        }
+
+        return tablet ? ios ? OnboardingDevice.Ipad : OnboardingDevice.Tablet : OnboardingDevice.Computer;
     }
 
     /// <summary>The centred column of the language steps on a tablet (boards pad_O1, pad_O2), and the page's padding above and below it.</summary>
@@ -179,9 +269,10 @@ public static class OnboardingLayout
         return list + LanguagesHeadRoom + (foot ? LanguagesFootRoom : 0) <= height - LanguagesColumnTop - LanguagesColumnBottom;
     }
 
-    /// <summary>A language button's height (boards i8, px, pad): 50 (44 on the iPhone 8), 56 on a tablet, 46 on a phone held sideways, 64 on the wide panes.</summary>
+    /// <summary>A language button's height (boards i8, px, pad, win, duo): 50 (44 on the iPhone 8 and a paired page), 56 on a tablet, 46 on a phone held sideways, 64 on the wide panes.</summary>
     public static double LanguageButtonHeight(OnboardingShape shape) => shape switch
     {
+        { Paired: true } => 44,
         { Mode: OnboardingMode.Centred } => 56,
         { Split: false, Compact: true } => 44,
         { Split: false } => 50,
@@ -189,18 +280,20 @@ public static class OnboardingLayout
         _ => 64,
     };
 
-    /// <summary>The space between two language buttons, both ways: 8 (6 on the iPhone 8), 10 on a tablet, 12 on the wide panes.</summary>
+    /// <summary>The space between two language buttons, both ways: 8 (6 on the iPhone 8 and a paired page), 10 on a tablet, 12 on the wide panes.</summary>
     public static double LanguageGap(OnboardingShape shape) => shape switch
     {
+        { Paired: true } => 6,
         { Mode: OnboardingMode.Centred } => 10,
         { Split: false, Compact: true } => 6,
         { Split: false } or { Family: OnboardingFamily.PhoneLandscape } => 8,
         _ => 12,
     };
 
-    /// <summary>The flag in a language button: 28 round (26 on the iPhone 8), 24 on a phone held sideways, 34 on the wide panes.</summary>
+    /// <summary>The flag in a language button: 28 round (26 on the iPhone 8 and a paired page), 24 on a phone held sideways, 34 on the wide panes.</summary>
     public static double FlagSize(OnboardingShape shape) => shape switch
     {
+        { Paired: true } => 26,
         { Split: false, Compact: true } => 26,
         { Split: false } => 28,
         { Family: OnboardingFamily.PhoneLandscape } => 24,
@@ -214,16 +307,36 @@ public static class OnboardingLayout
     public const double LanguageTileGap = 10;
     public const double LanguageTickSize = 18;
 
+    private const double LanguageNameSize = 16;
+    private const double LanguageNameTabletSize = 17;
+    private const double LanguageNamePairedSize = 15;
+
+    /// <summary>The sizes inside a language button; <paramref name="stories"/> is the story languages step, whose three columns on a compact paired page are drawn closer (board duo_O2).</summary>
+    public static LanguageTile LanguageTileOf(OnboardingShape shape, bool stories)
+    {
+        if (shape.Paired && LanguageColumns(shape, stories) > 2)
+        {
+            return new LanguageTile(Flag: 22, Name: 14, Padding: 8, Gap: 6);
+        }
+
+        double name = shape.Paired ? LanguageNamePairedSize : shape.Mode == OnboardingMode.Centred ? LanguageNameTabletSize : LanguageNameSize;
+        return new LanguageTile(FlagSize(shape), name, LanguageTilePadding, LanguageTileGap);
+    }
+
     // Device pixels are whole, so a name that fits to the last fraction of a dp can still be cut; and a fitted size is rounded down to this step.
     private const double LanguageNameSlack = 1;
     private const double LanguageNameSizeStep = 0.25;
 
     /// <summary>The width a language's name has in a button <paramref name="tileWidth"/> wide. A tick that is not shown takes no width and no gap.</summary>
-    public static double LanguageNameRoom(double tileWidth, double flag, bool picked, bool ticked)
+    public static double LanguageNameRoom(double tileWidth, double flag, bool picked, bool ticked) =>
+        LanguageNameRoom(tileWidth, new LanguageTile(flag, LanguageNameSize, LanguageTilePadding, LanguageTileGap), picked, ticked);
+
+    /// <summary>The same, for a button with the sizes of <paramref name="tile"/>.</summary>
+    public static double LanguageNameRoom(double tileWidth, LanguageTile tile, bool picked, bool ticked)
     {
         double border = picked ? 0 : LanguageTileBorder;
-        double tick = ticked ? LanguageTileGap + LanguageTickSize : 0;
-        return tileWidth - (2 * (LanguageTilePadding + border)) - flag - LanguageTileGap - tick - LanguageNameSlack;
+        double tick = ticked ? tile.Gap + LanguageTickSize : 0;
+        return tileWidth - (2 * (tile.Padding + border)) - tile.Flag - tile.Gap - tick - LanguageNameSlack;
     }
 
     /// <summary>
@@ -233,9 +346,10 @@ public static class OnboardingLayout
     public static double FittedNameSize(double size, double nameWidth, double room) =>
         nameWidth <= room || nameWidth <= 0 || room <= 0 ? size : Math.Floor(size * room / nameWidth / LanguageNameSizeStep) * LanguageNameSizeStep;
 
-    /// <summary>The heading of a language step: 28 (24 on the iPhone 8), 34 on a tablet, and the panes' sizes as before.</summary>
+    /// <summary>The heading of a setup step: 28 (24 on the iPhone 8), 34 on a tablet, 30 on a paired page (24 on a compact one), and the panes' sizes as before.</summary>
     public static double LanguagesHeading(OnboardingShape shape) => shape switch
     {
+        { Paired: true } => shape.Compact ? 24 : 30,
         { Mode: OnboardingMode.Centred } => 34,
         { Split: false, Compact: true } => 24,
         { Split: false } => 28,

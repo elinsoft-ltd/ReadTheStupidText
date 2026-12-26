@@ -16,6 +16,8 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private const double BodyWideSize = 15.5;
 	private const double HeadGap = 6;
 	private const double ListGap = 10;
+	private const double HeadPairedGap = 18;
+	private const double ListPairedGap = 4; // the shell adds its own space under the words
 	private const double ContinueTextSize = 18;
 	private const double ContinueEdge = 4;
 
@@ -27,6 +29,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	private readonly Label _heading = LanguageButtonGrid.Heading(AppResources.Onboarding_LanguagesTitle);
 	private readonly Label _body = new() { LineHeight = 1.4, FontFamily = DinoFonts.Ui, TextColor = DinoTokens.Get(DinoTokens.Body) };
 	private readonly CoralButton _continue = new() { Text = AppResources.Common_Continue, AutomationId = "OnboardingLanguagesContinue", TextSize = ContinueTextSize, EdgeDepth = ContinueEdge };
+	private readonly VerticalStackLayout _head;
 	private readonly OnboardingShell _shell;
 	private Size _windowSize;
 	private OnboardingShape? _shape;
@@ -43,8 +46,8 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		_body.Text = AppResources.Format(AppResources.Onboarding_LanguagesBody, StoryLanguages.NameInAppLanguage(_set.Main));
 		_languages = new LanguageButtonGrid(LanguageNames.All.OrderBy(l => l.Code == _set.Main ? 0 : 1), RowIdPrefix, UiControls.Pick, Toggle, fixedCode: _set.Main);
 		UiUsage.Press(_continue, UiControls.Continue, () => _ = _busy.RunAsync(ContinueAsync));
-		var left = new VerticalStackLayout { Spacing = HeadGap, Margin = new Thickness(0, 0, 0, ListGap), Children = { _heading, _body } };
-		_shell = new OnboardingShell(left, new ScrollView { Content = _languages }, _continue, stepBar: new OnboardingStepBar(OnboardingStep.StoryLanguages));
+		_head = new VerticalStackLayout { Children = { _heading, _body } };
+		_shell = new OnboardingShell(_head, new ScrollView { Content = _languages }, _continue, stepBar: new OnboardingStepBar(OnboardingStep.StoryLanguages)) { Stories = true };
 		Content = _shell;
 		ShowTicks();
 	}
@@ -104,9 +107,11 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		}
 	}
 
-	// One column: the heading and line on top, the list scrolling, Continue pinned; two panes (Windows, a fold): the heading and line left, the list and Continue right (WN2).
+	// One column: the heading and line on top, the list scrolling, Continue pinned; the same column beside the logo on Windows and an open foldable (win_O2, duo_O2); two panes on a phone held sideways: the heading and line left, the list and Continue right.
 	private void Place(OnboardingShape shape)
 	{
+		_head.Spacing = shape.Paired ? HeadPairedGap : HeadGap;
+		_head.Margin = new Thickness(0, 0, 0, shape.Paired ? ListPairedGap : ListGap);
 		(double width, double height) = OnboardingLayout.ContinueSize(shape);
 		_continue.SetSize(width, height);
 		_continue.HorizontalOptions = shape.Split ? LayoutOptions.End : LayoutOptions.Fill; // WN2: Continue sits right-aligned under the list
@@ -181,12 +186,8 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 /// </summary>
 internal sealed class LanguageButtonGrid : Grid
 {
-	private const double NameSize = 16;
-	private const double NameTabletSize = 17;
 	private const double Corner = 14;
 	private const double Line = OnboardingLayout.LanguageTileBorder;
-	private const double SidePadding = OnboardingLayout.LanguageTilePadding;
-	private const double InnerGap = OnboardingLayout.LanguageTileGap;
 	private const double FlagRingThickness = 1.5;
 	private const double TickSize = OnboardingLayout.LanguageTickSize;
 	private const int FitPasses = 3; // a scaled system font does not shrink quite in step with its size
@@ -198,8 +199,7 @@ internal sealed class LanguageButtonGrid : Grid
 	private readonly Action<string> _pressed;
 	private readonly bool _ticks;
 	private readonly List<LanguageCell> _cells = [];
-	private double _nameSize = NameSize;
-	private double _flagSize; // 0 until the buttons are placed
+	private LanguageTile? _tile; // null until the buttons are placed
 
 	/// <summary>Builds one button per language, in the given order. <paramref name="fixedCode"/> (the story languages step) is always ticked and cannot be pressed, and turns the ticks on.</summary>
 	public LanguageButtonGrid(IEnumerable<(string Code, string Name)> languages, string idPrefix, string control, Action<string> pressed, string? fixedCode = null)
@@ -233,6 +233,7 @@ internal sealed class LanguageButtonGrid : Grid
 	{
 		OnboardingMode.Split => "split",
 		OnboardingMode.Centred => "centred",
+		OnboardingMode.Paired => "paired",
 		_ => "stack",
 	};
 
@@ -241,7 +242,6 @@ internal sealed class LanguageButtonGrid : Grid
 		var label = new Label
 		{
 			Text = name,
-			FontSize = NameSize,
 			FontAttributes = FontAttributes.Bold,
 			FontFamily = DinoFonts.ForText(name, DinoFonts.Ui),
 			FlowDirection = DinoFonts.IsRightToLeft(code) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
@@ -250,11 +250,10 @@ internal sealed class LanguageButtonGrid : Grid
 			LineBreakMode = LineBreakMode.TailTruncation,
 		};
 		var tick = new IconView { Kind = IconKind.Check, Color = Colors.White, Size = TickSize, StrokeWidth = 3, VerticalOptions = LayoutOptions.Center, IsVisible = false };
-		tick.Margin = new Thickness(InnerGap, 0, 0, 0); // the gaps belong to the tick and the flag, so a tick that is not shown takes no width at all
 		var row = new Grid { ColumnSpacing = 0, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		row.Add(label, 1, 0);
 		row.Add(tick, 2, 0);
-		var face = new Border { StrokeThickness = Line, StrokeShape = new RoundRectangle { CornerRadius = Corner }, Padding = new Thickness(SidePadding, 0), Content = row };
+		var face = new Border { StrokeThickness = Line, StrokeShape = new RoundRectangle { CornerRadius = Corner }, Content = row };
 		var root = new Grid { Children = { face } };
 		Button? hit = canPress ? AddHit(root, code, name, id, control) : null;
 		var cell = new LanguageCell(code, root, face, row, label, tick, hit);
@@ -274,13 +273,13 @@ internal sealed class LanguageButtonGrid : Grid
 	// The name takes the shape's size, or a little less when it would be cut.
 	private void FitName(LanguageCell cell)
 	{
-		if (cell.Root.Width <= 0 || _flagSize <= 0 || cell.Name.Handler is null)
+		if (cell.Root.Width <= 0 || _tile is not { } tile || cell.Name.Handler is null)
 		{
 			return;
 		}
 
-		double room = OnboardingLayout.LanguageNameRoom(cell.Root.Width, _flagSize, cell.Picked, cell.Tick.IsVisible);
-		double size = _nameSize;
+		double room = OnboardingLayout.LanguageNameRoom(cell.Root.Width, tile, cell.Picked, cell.Tick.IsVisible);
+		double size = tile.Name;
 		cell.Name.FontSize = size;
 		for (int pass = 0; pass < FitPasses; pass++)
 		{
@@ -318,7 +317,6 @@ internal sealed class LanguageButtonGrid : Grid
 			cell.Face.Shadow = on ? new Shadow { Brush = DinoTokens.Get(DinoTokens.BrandEdge), Offset = new Point(0, EdgeDepth), Radius = 0, Opacity = 1 } : null!;
 			cell.Name.TextColor = on ? Colors.White : DinoTokens.Get(DinoTokens.Ink);
 			cell.Tick.IsVisible = on && _ticks;
-			cell.Face.Padding = new Thickness(on ? SidePadding - Line : SidePadding, 0); // a picked button has no border in the board, and its stroke is its own fill colour
 			cell.Root.Opacity = canPress ? 1 : WaitingOpacity;
 			if (cell.Hit is { } hit)
 			{
@@ -326,46 +324,58 @@ internal sealed class LanguageButtonGrid : Grid
 			}
 
 			cell.Picked = on;
+			PadFace(cell);
 			Describe(cell);
 			FitName(cell); // the tick takes room from the name
+		}
+	}
+
+	// A picked button has no border in the board, and its stroke is its own fill colour.
+	private void PadFace(LanguageCell cell)
+	{
+		if (_tile is { } tile)
+		{
+			cell.Face.Padding = new Thickness(cell.Picked ? tile.Padding - Line : tile.Padding, 0);
 		}
 	}
 
 	/// <summary>Re-places the same buttons in the shape's columns with its height, gap, flag and name size.</summary>
 	public void Place(OnboardingShape shape)
 	{
-		int columns = OnboardingLayout.LanguageColumns(shape);
+		int columns = OnboardingLayout.LanguageColumns(shape, stories: _ticks);
 		ColumnDefinitions = [.. Enumerable.Range(0, columns).Select(_ => new ColumnDefinition(GridLength.Star))];
 		RowDefinitions = [.. Enumerable.Range(0, OnboardingLayout.RowsFor(_cells.Count, columns)).Select(_ => new RowDefinition(GridLength.Auto))];
 		ColumnSpacing = RowSpacing = OnboardingLayout.LanguageGap(shape);
 		Padding = new Thickness(0, 0, 0, EdgeDepth); // the last row's edge is inside the scroll area
-		_nameSize = shape.Mode == OnboardingMode.Centred ? NameTabletSize : NameSize;
-		_flagSize = OnboardingLayout.FlagSize(shape);
+		LanguageTile tile = OnboardingLayout.LanguageTileOf(shape, stories: _ticks);
+		_tile = tile;
 		for (int i = 0; i < _cells.Count; i++)
 		{
 			GridCell place = OnboardingLayout.CellOf(i, columns);
 			SetRow((BindableObject)_cells[i].Root, place.Row); // the cast picks the static setter over Grid's own IView one
 			SetColumn((BindableObject)_cells[i].Root, place.Column);
 			_cells[i].Root.HeightRequest = OnboardingLayout.LanguageButtonHeight(shape);
-			_cells[i].Name.FontSize = _nameSize;
-			PlaceFlag(_cells[i], _flagSize);
+			_cells[i].Name.FontSize = tile.Name;
+			_cells[i].Tick.Margin = new Thickness(tile.Gap, 0, 0, 0); // the gaps belong to the tick and the flag, so a tick that is not shown takes no width at all
+			PadFace(_cells[i]);
+			PlaceFlag(_cells[i], tile);
 			FitName(_cells[i]); // a new shape of the same width raises no SizeChanged
 		}
 	}
 
-	private static void PlaceFlag(LanguageCell cell, double size)
+	private static void PlaceFlag(LanguageCell cell, LanguageTile tile)
 	{
 		if (cell.Row.Children.OfType<FlagRing>().FirstOrDefault() is { } old)
 		{
-			if (old.WidthRequest == size)
+			if (old.WidthRequest == tile.Flag)
 			{
-				return;
+				return; // every flag size has one gap (LanguageTileOf)
 			}
 
 			cell.Row.Children.Remove(old);
 		}
 
-		cell.Row.Add(new FlagRing(cell.Code, size, FlagRingThickness, FlagRingColour) { Margin = new Thickness(0, 0, InnerGap, 0) }, 0, 0);
+		cell.Row.Add(new FlagRing(cell.Code, tile.Flag, FlagRingThickness, FlagRingColour) { Margin = new Thickness(0, 0, tile.Gap, 0) }, 0, 0);
 	}
 
 	/// <summary>Presses the button that has the keyboard focus (Space on the Windows head); false when none has it.</summary>

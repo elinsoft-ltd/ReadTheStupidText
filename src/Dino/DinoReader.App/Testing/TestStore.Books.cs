@@ -7,11 +7,11 @@ namespace DinoReader.Testing;
 /// The Debug test shelf (Slice 261): books for a scripted flow that cannot download from the live store. A book comes in through the store client's own download (the test store's
 /// <c>testbook:</c> address), so it lands as any store book does: imported, recorded as a catalogue book, and the shelf is told. The <c>import-test-book</c> hook calls it for the
 /// books a flow names, and the <c>skip-first-run</c> hook starts it for all four (<see cref="StartAll"/>), so a flow that skips the first run still has a shelf; the gallery waits for it
-/// (<see cref="PendingAsync"/>, called by <see cref="StarterStories.InstallOnceAsync"/>) before its first read. Release has none of it.
+/// (<see cref="PendingAsync"/>, called by <see cref="StarterStories.InstallOnceAsync"/>) before its first read. The offline <c>full-shelf</c> hook (the Windows VM's Release test package) imports all four too. A shipped Release has none of it.
 /// </summary>
 internal static class TestBooks
 {
-	private const string AllWord = "all";
+	internal const string AllWord = "all";
 	private static Task _pending = Task.CompletedTask;
 
 	/// <summary>Completes when the books asked for by the last <see cref="StartAll"/> or <see cref="Start"/> are on the shelf (a failure is logged, not thrown).</summary>
