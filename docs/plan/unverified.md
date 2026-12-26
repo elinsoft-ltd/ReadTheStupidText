@@ -220,8 +220,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A released build.
 
 ### Slice 721: Dino: purchases that never finish (every purchase says how it ended, and why) ([slice](slices/721-dino-purchases-that-never-finish.md))
-- [phone] A1, two of six cases left: a book purchase sent to the background, and a book purchase with the declining test card. They start after the owner's step below.
-- [owner] **You:** agree once to Google's book purchase terms on the S21 | Open https://play.google.com/store/apps/details?id=uk.sirous.dinoreader on the S21, press Open, then Store, The Ugly Duckling, Buy, Agree. Close the next sheet with Back. No payment is made.
+- [phone] A1, two of six cases not reached: a book purchase sent to the background, and a book purchase with the declining test card. Google's one-time "Review and agree" terms screen comes before the payment sheet, and the owner does not have the phone (2026-12-26). No agent presses Agree for the owner.
 - [owner] iOS: the cancelled and failed cases of A2 and A3 on a sandbox account.
 - [phone] The full ten-minute wait before `abandoned` in one run of the app.
 - [session] **Watch:** the week after the release, Ninjalog shows no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code. (live check 2026-12-25: unreachable: auto mode blocked the Ninjalog read with the repo token)
