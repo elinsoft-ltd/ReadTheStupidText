@@ -22,6 +22,21 @@
 - [ ] 2. On iOS, a no after a yes also deletes the Firebase installation, as the policy says and as Android does.
 - [ ] 3. Then Slice 737 item 7: the policy correction, in the app repo's pages and on elinsoft.co.uk, effective date changed if it goes live on a later day.
 
+## Design (2026-12-26, read from the firebase-ios-sdk 12.19.0 source)
+
+- Nothing contacts Google when Firebase is only configured at launch (the Installations token prefetch is off, auto-init is off in `Info.plist`).
+- A no sets the clean-up pending only for a saved yes or a saved topic; `TurnOffAsync` cleans up only when a clean-up is pending or a topic is saved, the same rule as a start.
+- The clean-up turns auto-init off *before* the delete: with it on, `Messaging.deleteData` asks for a new token straight away, which registers the phone again.
+- On iOS the delete is `deleteData` and then `Installations.delete`.
+- `setAPNSToken` with no cached token creates and registers an installation whatever auto-init says, so the APNs token reaches Firebase only while the saved answer is yes (a yes then a no while offline gets the token late).
+- **Leftover registration of an older version (decided 2026-12-26): deleted.** An iPhone that answered no on an older version can hold a registration at Google, against what the policy says. The first start of this version deletes that installation once (`Installations.delete`, which creates none; "no installation" counts as done) and saves that it did; offline, it is tried again at the next start. A "Not now" given by this version marks it as not needed, so it calls nothing. Android never registered on a no (no-op there).
+
 ## Verification
 
 On an iPhone build with Firebase, a fresh install that taps "Not now" shows no request to `firebaseinstallations.googleapis.com`.
+
+## Owner's approval (2026-12-26)
+
+Asked whether to fix this first or submit 1.150.2 to Apple now, the owner answered "fix then submit that version". The fix, the release that carries it and Apple's review of that version are approved. The App Store submission itself is done by the coordinating session, not by the slice's build.
+
+The correction of the "contacts no other server" sentence on elinsoft.co.uk was approved on 2026-12-25 (Slice 737, *Owner's approval*).
