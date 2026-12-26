@@ -196,7 +196,14 @@ public static class BookAccess
         recorded is BookUnlock.Subscription or BookUnlock.FromBefore or BookUnlock.Free && boughtNow ? BookUnlock.Bought : recorded;
 
     /// <summary>Slice 666/667: a books read the device can trust to say "not owned": the store was reached, nothing was left out and the device had internet (a cold offline Play answer can be reachable, complete and empty, and must neither lock, stamp nor replace the kept set).</summary>
-    public static bool IsCompleteRead(bool reachable, bool incomplete, bool hasInternet) => reachable && !incomplete && hasInternet;
+    /// <remarks>Slice 754: the plans must have answered too (<paramref name="plansAnswered"/>): a plan opens every sold book, so a read that heard nothing about it cannot say what is locked.</remarks>
+    public static bool IsCompleteRead(bool reachable, bool incomplete, bool hasInternet, bool plansAnswered) => reachable && !incomplete && hasInternet && plansAnswered;
+
+    /// <summary>Slice 754: whether a read failed to say what the account owns although the store did answer something: the plans are missing beside the bought books (<paramref name="reachable"/>), or the bought books are missing beside the prices.</summary>
+    public static bool OwnershipFailed(bool reachable, bool plansAnswered, bool pricesAnswered) => reachable ? !plansAnswered : pricesAnswered;
+
+    /// <summary>Slice 754: whether a Restore got its answer: both halves (books and plans) answered, or whatever did answer already brought something back.</summary>
+    public static bool RestoreAnswered(bool booksAnswered, bool plansAnswered, bool foundAny) => foundAny || (booksAnswered && plansAnswered);
 
     /// <summary>
     /// Whether a book on the shelf may be opened (Slice 666, Decision 177, replacing Slice 384's Decisions 4 and 5). While the paid-books switch is on, a book the listing sells (<paramref name="sold"/>) opens only
@@ -357,13 +364,17 @@ public static class BookAccess
     public static bool PricesAnswered(bool reachable, bool pricesFailed, IReadOnlyDictionary<string, string> prices) =>
         !pricesFailed && (reachable || prices.Values.Any(HasPrice));
 
-    /// <summary>Slice 754: the products of a new read, with the plans the read before knew when this one gave no answer about the subscription: silence never takes away a running plan.</summary>
-    public static IReadOnlySet<string> KeepPlans(IReadOnlySet<string> before, IReadOnlySet<string> read, bool plansAnswered) =>
-        plansAnswered ? read : new HashSet<string>(read.Concat(before.Where(SubscriptionProducts.Is)));
+    /// <summary>Slice 754: the products after a new read. The store answers for the bought books and for the plans on their own: the half that answered replaces what was known, the silent half keeps it, so silence never takes away a running plan or a bought book.</summary>
+    public static IReadOnlySet<string> MergeAnswered(IReadOnlySet<string> before, IReadOnlySet<string> read, bool booksAnswered, bool plansAnswered) =>
+        booksAnswered && plansAnswered ? read : new HashSet<string>(read.Concat(before.Where(product => !Answered(product, booksAnswered, plansAnswered))));
 
-    /// <summary>As <see cref="KeepPlans(IReadOnlySet{string}, IReadOnlySet{string}, bool)"/>, for what is kept per product (the proofs).</summary>
-    public static IReadOnlyDictionary<string, T> KeepPlans<T>(IReadOnlyDictionary<string, T> before, IReadOnlyDictionary<string, T> read, bool plansAnswered) =>
-        plansAnswered ? read : read.Concat(before.Where(p => SubscriptionProducts.Is(p.Key) && !read.ContainsKey(p.Key))).ToDictionary(p => p.Key, p => p.Value);
+    /// <summary>As <see cref="MergeAnswered(IReadOnlySet{string}, IReadOnlySet{string}, bool, bool)"/>, for what is kept per product (the proofs, the times).</summary>
+    public static IReadOnlyDictionary<string, T> MergeAnswered<T>(IReadOnlyDictionary<string, T> before, IReadOnlyDictionary<string, T> read, bool booksAnswered, bool plansAnswered) =>
+        booksAnswered && plansAnswered
+            ? read
+            : read.Concat(before.Where(p => !Answered(p.Key, booksAnswered, plansAnswered) && !read.ContainsKey(p.Key))).ToDictionary(p => p.Key, p => p.Value);
+
+    private static bool Answered(string product, bool booksAnswered, bool plansAnswered) => SubscriptionProducts.Is(product) ? plansAnswered : booksAnswered;
 
     /// <summary>Whether a book already on the shelf may be updated from the store: not sold, or owned. A kept old copy gets no updates (and no request that would be refused).</summary>
     public static bool MayUpdate(bool paidBooksOn, StoreItem item, IReadOnlySet<string> owned) =>
@@ -456,9 +467,9 @@ public sealed record PriceAnswer(IReadOnlyDictionary<string, string> Prices, boo
 
 /// <summary>
 /// Slice 754: the products of one price read (<see cref="BookAccess.PriceProductsOf"/>), which also knows what to ask next when the group's product has no price, and who wants the prices before what the account owns has been read.
-/// A platform that only sees the ids treats it as the plain list it is; the caller then completes the answer itself. <paramref name="known"/> are the live prices the session has already.
+/// A platform that only sees the ids treats it as the plain list it is; the caller then completes the answer itself. What to ask next is decided from this read's answer alone, so a price that changed during the session is asked again.
 /// </summary>
-public sealed class PriceAsk(IReadOnlyCollection<StoreItem> items, IReadOnlyDictionary<string, string> known, Action<PriceAnswer>? early = null) : IReadOnlyCollection<string>
+public sealed class PriceAsk(IReadOnlyCollection<StoreItem> items, Action<PriceAnswer>? early = null) : IReadOnlyCollection<string>
 {
     private readonly string[] _products = BookAccess.PriceProductsOf(items);
 
@@ -470,7 +481,7 @@ public sealed class PriceAsk(IReadOnlyCollection<StoreItem> items, IReadOnlyDict
     /// <summary>The answer with the books' own prices when the store answered without the group's: <paramref name="query"/> is then asked once more. A failed answer is returned as it is (the retry schedule asks again); a failed second ask keeps the prices of the first and carries its own code.</summary>
     public async Task<PriceAnswer> CompleteAsync(PriceAnswer first, Func<IReadOnlyCollection<string>, Task<PriceAnswer>> query)
     {
-        string[] own = OwnAsked || first.Failed ? [] : BookAccess.OwnProductsToAsk(items, BookAccess.KeepPrices(known, first.Prices));
+        string[] own = OwnAsked || first.Failed ? [] : BookAccess.OwnProductsToAsk(items, first.Prices);
         if (own.Length == 0)
         {
             return first;
@@ -498,6 +509,195 @@ public sealed class PriceAsk(IReadOnlyCollection<StoreItem> items, IReadOnlyDict
     public IEnumerator<string> GetEnumerator() => ((IEnumerable<string>)_products).GetEnumerator();
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => _products.GetEnumerator();
+}
+
+/// <summary>Slice 754: a price group whose own product the store no longer has, although its books were priced one by one: every card has a price, so nothing else says it. Told once per session.</summary>
+public sealed class MissingGroupReport
+{
+    private int _taken;
+
+    /// <summary>The names of those groups (<see cref="PriceReport.GroupsOf"/>) in this read's <paramref name="prices"/>, the first time there are any, else null.</summary>
+    public string? Take(IEnumerable<StoreItem> items, IReadOnlyDictionary<string, string> prices)
+    {
+        StoreItem[] fallenBack = [.. items.Where(item => item.Sale == BookSale.Paid && item.PriceProductId is { } group
+            && !BookAccess.HasPrice(prices.GetValueOrDefault(group)) && BookAccess.PriceOf(item, prices) is not null)];
+        return fallenBack.Length > 0 && Interlocked.Exchange(ref _taken, 1) == 0 ? PriceReport.GroupsOf(fallenBack) : null;
+    }
+}
+
+/// <summary>Slice 754: whether the store's purchase sheet may open for a product.</summary>
+public enum SheetStep
+{
+    /// <summary>What the account owns has not been read: no sheet, the store is asked first.</summary>
+    Unknown,
+
+    /// <summary>The account does not own it and no running plan includes it: the sheet may open.</summary>
+    Open,
+
+    /// <summary>Owned, or included in a running plan: never a sheet.</summary>
+    Owned,
+
+    /// <summary>Bought and waiting for approval: never a second sheet.</summary>
+    Waiting,
+}
+
+/// <summary>
+/// Slice 754: the one owner of "has the store said what this account owns", for the bought books and for the plans on their own (Play answers them separately). Prices may be on screen before it has; no purchase sheet opens until it has
+/// (<see cref="StepFor"/>). Until then the last known purchases count as owned and a kept subscription that still grants counts as running (<see cref="Shown"/>), so an owned or included book never shows Buy.
+/// </summary>
+public sealed class OwnershipLedger
+{
+    private readonly object _lock = new();
+    private bool _books;
+    private bool _plans;
+    private TaskCompletionSource _noted = NewSignal();
+
+    /// <summary>Notes a read's answer. An answer without internet is the phone's own cache and says nothing certain, so that half is unread again; a half that did not answer stays as it was.</summary>
+    public void Note(bool booksAnswered, bool plansAnswered, bool hasInternet)
+    {
+        TaskCompletionSource noted;
+        lock (_lock)
+        {
+            _books = booksAnswered ? hasInternet : _books;
+            _plans = plansAnswered ? hasInternet : _plans;
+            noted = _noted;
+            _noted = NewSignal();
+        }
+
+        noted.TrySetResult();
+    }
+
+    /// <summary>What the cards count as owned: the store's answer (<paramref name="held"/>), with the kept books while the books are unread and the plans while they are unread and the kept record <paramref name="grants"/>.</summary>
+    public IReadOnlySet<string> Shown(IReadOnlySet<string> held, IReadOnlySet<string> kept, bool grants)
+    {
+        (bool books, bool plans) = Read();
+        IReadOnlySet<string> known = books ? held : KeptOwned.Union(held, kept);
+        return plans || !grants ? known : new HashSet<string>(known.Concat(SubscriptionProducts.All), StringComparer.Ordinal);
+    }
+
+    /// <summary>What a press on Buy or Subscribe may do now. <paramref name="book"/> is the listed book the product belongs to (null: not listed, so any plan might include it); <paramref name="shown"/> is <see cref="Shown"/>.</summary>
+    public SheetStep StepFor(string product, StoreItem? book, IReadOnlySet<string> shown, IReadOnlySet<string> pending)
+    {
+        bool isPlan = SubscriptionProducts.Is(product);
+        if ((isPlan ? SubscriptionProducts.All : (book?.Products ?? []).Prepend(product)).Any(shown.Contains))
+        {
+            return SheetStep.Owned;
+        }
+
+        (bool books, bool plans) = Read();
+        bool planMayOpen = book is null || book.Products.Any(SubscriptionProducts.Is);
+        if (isPlan ? !plans : !books || (planMayOpen && !plans))
+        {
+            return SheetStep.Unknown;
+        }
+
+        return pending.Contains(product) ? SheetStep.Waiting : SheetStep.Open;
+    }
+
+    /// <summary>
+    /// Asks what the account owns (<paramref name="read"/>) until <paramref name="decide"/> has an answer: from that read, or sooner from any read that notes one here (the one it is queued behind). <see cref="SheetStep.Unknown"/> when the read
+    /// ended or <paramref name="limit"/> passed without one; the read itself goes on. Throws on <paramref name="cancel"/>, never opening a sheet after it.
+    /// </summary>
+    public async Task<SheetStep> AskAsync(Func<SheetStep> decide, Func<Task> read, TimeSpan limit, CancellationToken cancel)
+    {
+        using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        Task timeUp = Task.Delay(limit, timer.Token);
+        Task ended = read();
+        _ = ended.ContinueWith(late => late.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default); // seen here: a read that throws after the wait ended is no unobserved exception
+        while (true)
+        {
+            cancel.ThrowIfCancellationRequested();
+            bool last = ended.IsCompleted || timeUp.IsCompleted; // both read before the decision, so an answer that lands in between is asked about once more, never missed
+            Task noted = Signal();
+            SheetStep step = decide();
+            if (step != SheetStep.Unknown || last)
+            {
+                timer.Cancel();
+                return step;
+            }
+
+            await Task.WhenAny(ended, noted, timeUp);
+        }
+    }
+
+    private (bool Books, bool Plans) Read()
+    {
+        lock (_lock)
+        {
+            return (_books, _plans);
+        }
+    }
+
+    private Task Signal()
+    {
+        lock (_lock)
+        {
+            return _noted.Task;
+        }
+    }
+
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+}
+
+/// <summary>
+/// Slice 754: one store read at a time, and the prices of whichever read is running let every page go on: a page that waits for its own read, queued behind one whose owned purchases never come, would else show "checking prices" for that
+/// read's whole time limit.
+/// </summary>
+public sealed class StoreReadGate : IDisposable
+{
+    private readonly SemaphoreSlim _one = new(1, 1);
+    private readonly object _lock = new();
+    private TaskCompletionSource _told = NewSignal();
+
+    public Task EnterAsync(CancellationToken cancel) => _one.WaitAsync(cancel);
+
+    /// <summary>The running read ended: the next one tells its own prices.</summary>
+    public void Leave()
+    {
+        lock (_lock)
+        {
+            _told = _told.Task.IsCompleted ? NewSignal() : _told;
+        }
+
+        _one.Release();
+    }
+
+    /// <summary>The running read has its prices and still waits for what the account owns.</summary>
+    public void TellPrices()
+    {
+        lock (_lock)
+        {
+            _told.TrySetResult();
+        }
+    }
+
+    /// <summary>
+    /// Runs <paramref name="read"/> (which enters and leaves this gate). A page that only needs prices (<paramref name="pageWaits"/>) gets <paramref name="soFar"/> as soon as any read has told them, its own read going on; every other caller
+    /// (a download that needs its proof, the read after a redeemed code) gets the whole answer.
+    /// </summary>
+    public async Task<T> ReadAsync<T>(Func<Task<T>> read, bool pageWaits, Func<T> soFar)
+    {
+        Task told = Told();
+        Task<T> running = read();
+        if (pageWaits)
+        {
+            await Task.WhenAny(running, told);
+        }
+
+        return pageWaits && !running.IsCompleted ? soFar() : await running;
+    }
+
+    public void Dispose() => _one.Dispose();
+
+    private Task Told()
+    {
+        lock (_lock)
+        {
+            return _told.Task;
+        }
+    }
+
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
 /// <summary>Slice 754: a time limit for a store call that has none of its own.</summary>

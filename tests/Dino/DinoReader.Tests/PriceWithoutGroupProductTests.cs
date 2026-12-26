@@ -22,7 +22,7 @@ public class PriceWithoutGroupProductTests
     [Fact]
     public async Task With_no_price_for_the_groups_product_the_same_read_asks_the_books_own_and_each_card_shows_its_own()
     {
-        var ask = new PriceAsk(Books, NoPrices);
+        var ask = new PriceAsk(Books);
         List<string> asked = [];
 
         PriceAnswer answer = await ask.CompleteAsync(new PriceAnswer(NoPrices), own => { asked.AddRange(own); return StoreWithoutGroup(own); });
@@ -46,12 +46,11 @@ public class PriceWithoutGroupProductTests
             return Task.FromResult(new PriceAnswer(NoPrices));
         }
 
-        await new PriceAsk(Books, NoPrices).CompleteAsync(new PriceAnswer(new Dictionary<string, string> { [Group] = "£1" }), Query);
-        await new PriceAsk(Books, new Dictionary<string, string> { [Group] = "£1" }).CompleteAsync(new PriceAnswer(NoPrices), Query); // priced earlier this session
-        await new PriceAsk([Book("a", group: null)], NoPrices).CompleteAsync(new PriceAnswer(NoPrices), Query); // an older listing asked them already
+        await new PriceAsk(Books).CompleteAsync(new PriceAnswer(new Dictionary<string, string> { [Group] = "£1" }), Query);
+        await new PriceAsk([Book("a", group: null)]).CompleteAsync(new PriceAnswer(NoPrices), Query); // an older listing asked them already
         Assert.Equal(0, asks);
 
-        var ask = new PriceAsk(Books, NoPrices);
+        var ask = new PriceAsk(Books);
         await ask.CompleteAsync(new PriceAnswer(NoPrices), Query);
         await ask.CompleteAsync(new PriceAnswer(NoPrices), Query);
         Assert.Equal(1, asks);
@@ -63,7 +62,7 @@ public class PriceWithoutGroupProductTests
     {
         var refused = new PriceAnswer(NoPrices, Failed: true, Code: 3);
 
-        PriceAnswer answer = await new PriceAsk(Books, NoPrices).CompleteAsync(refused, _ => throw new InvalidOperationException("asked"));
+        PriceAnswer answer = await new PriceAsk(Books).CompleteAsync(refused, _ => throw new InvalidOperationException("asked"));
 
         Assert.Same(refused, answer);
     }
@@ -73,7 +72,7 @@ public class PriceWithoutGroupProductTests
     {
         var plans = new Dictionary<string, string> { [SubscriptionProducts.Yearly] = "£9" };
 
-        PriceAnswer answer = await new PriceAsk(Books, NoPrices).CompleteAsync(new PriceAnswer(plans), _ => Task.FromResult(new PriceAnswer(NoPrices, Failed: true, Code: 6)));
+        PriceAnswer answer = await new PriceAsk(Books).CompleteAsync(new PriceAnswer(plans), _ => Task.FromResult(new PriceAnswer(NoPrices, Failed: true, Code: 6)));
 
         Assert.Equal((true, 6, "£9"), (answer.Failed, answer.Code, answer.Prices[SubscriptionProducts.Yearly]));
     }
@@ -100,7 +99,7 @@ public class PriceWithoutGroupProductTests
     public async Task Prices_are_told_early_only_when_the_owned_query_is_slow_and_there_are_prices()
     {
         List<PriceAnswer> told = [];
-        var ask = new PriceAsk(Books, NoPrices, told.Add);
+        var ask = new PriceAsk(Books, told.Add);
         var prices = new PriceAnswer(new Dictionary<string, string> { [Group] = "£1" });
         Task never = new TaskCompletionSource().Task;
 
@@ -117,7 +116,7 @@ public class PriceWithoutGroupProductTests
     public async Task With_the_groups_product_missing_and_the_owned_query_silent_the_own_prices_still_show()
     {
         PriceAnswer? told = null;
-        var ask = new PriceAsk(Books, NoPrices, answer => told = answer);
+        var ask = new PriceAsk(Books, answer => told = answer);
         Task never = new TaskCompletionSource().Task;
 
         PriceAnswer answer = await ask.CompleteAsync(new PriceAnswer(NoPrices), StoreWithoutGroup);
@@ -140,15 +139,34 @@ public class PriceWithoutGroupProductTests
     }
 
     [Fact]
-    public void A_plan_query_that_did_not_answer_keeps_the_running_plan_and_an_answer_replaces_it()
+    public async Task A_price_that_changed_during_the_session_is_asked_again_by_the_next_read()
     {
-        IReadOnlySet<string> before = new HashSet<string> { SubscriptionProducts.Subscription, Prefix + "refunded" };
-        IReadOnlySet<string> read = new HashSet<string> { Prefix + "a" };
-        IReadOnlyDictionary<string, string> proofs = new Dictionary<string, string> { [SubscriptionProducts.Subscription] = "token" };
+        PriceAnswer morning = await new PriceAsk(Books).CompleteAsync(new PriceAnswer(NoPrices), StoreWithoutGroup);
+        PriceAnswer evening = await new PriceAsk(Books).CompleteAsync(new PriceAnswer(NoPrices),
+            own => Task.FromResult(new PriceAnswer(own.ToDictionary(id => id, _ => "€2"), Currency: "EUR")));
 
-        Assert.Equal([SubscriptionProducts.Subscription, Prefix + "a"], BookAccess.KeepPlans(before, read, plansAnswered: false).Order().OrderByDescending(p => p == SubscriptionProducts.Subscription));
-        Assert.Equal(read, BookAccess.KeepPlans(before, read, plansAnswered: true));
-        Assert.Equal("token", BookAccess.KeepPlans(proofs, NoPrices, plansAnswered: false)[SubscriptionProducts.Subscription]);
-        Assert.Empty(BookAccess.KeepPlans(proofs, NoPrices, plansAnswered: true));
+        Assert.Equal("€2", BookAccess.PriceOf(Books[1], BookAccess.KeepPrices(morning.Prices, evening.Prices)));
+    }
+
+    [Fact]
+    public void An_earlier_live_price_of_the_groups_product_gives_way_too()
+    {
+        var earlier = new Dictionary<string, string> { [Group] = "£1" };
+        var read = new Dictionary<string, string> { [Prefix + "a"] = "£a" };
+
+        Assert.Equal("£a", BookAccess.PriceOf(Books[1], BookAccess.KeepPrices(BookAccess.PreferOwnPrices(earlier, read, Books), read)));
+    }
+
+    [Fact]
+    public void A_missing_group_product_is_told_once_per_session_and_only_when_its_books_have_prices()
+    {
+        var report = new MissingGroupReport();
+        var own = new Dictionary<string, string> { [Prefix + "a"] = "£a" };
+
+        Assert.Null(report.Take(Books, NoPrices)); // no price at all: the ordinary missing-price row says that
+        Assert.Null(report.Take(Books, new Dictionary<string, string>(own) { [Group] = "£1" }));
+        Assert.Null(report.Take([Book("a", group: null)], own));
+        Assert.Equal("standard", report.Take(Books, own));
+        Assert.Null(report.Take(Books, own));
     }
 }

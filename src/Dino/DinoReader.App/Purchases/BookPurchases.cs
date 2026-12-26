@@ -44,7 +44,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // Slice 384: the device's kept subscription record and per-book unlock records; the one shared store when the host registers none (the app has one process-wide instance).
     private readonly SubscriptionStore subscription = subscriptionStore ?? SubscriptionStore.Shared;
 
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly StoreReadGate _gate = new(); // one store read at a time
+    private readonly OwnershipLedger _ownership = new(); // Slice 754: whether the store has said what the account owns this session, books and plans on their own
+    private readonly MissingGroupReport _missingGroup = new(); // Slice 754: a price group without its own product while its books have prices, told once per session
     private PurchaseSnapshot _snapshot = PurchaseSnapshot.Empty;
 
     // Slice 390: the listing of the last read, re-read when the platform store reports an update (an approved Ask to Buy, a renewal, a refund).
@@ -99,6 +101,12 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     /// <summary>Slice 667: the owned products of the live snapshot together with the kept set of the last complete read (never the subscription's), so a cold offline start still knows what the account owned.</summary>
     public IReadOnlySet<string> OwnedKnown => KeptOwned.Union(Snapshot.Owned, subscription.KeptOwned);
+
+    /// <summary>
+    /// Slice 754: what a shop card counts as owned. As <see cref="Snapshot"/> once the store has answered; until then also the books the phone last knew as owned and, while the kept subscription record still grants, the plans, so an owned or
+    /// included book never shows Buy beside a price that came first (<see cref="OwnershipLedger.Shown"/>). For the cards and the Buy check only: nothing is stamped, saved or sent from it.
+    /// </summary>
+    public IReadOnlySet<string> OwnedShown => _ownership.Shown(Snapshot.Owned, subscription.KeptOwned, subscription.Grants);
 
     /// <summary>The Manage subscription link: the store's own page. Never throws; false when it could not be opened.</summary>
     public async Task<bool> ManageSubscriptionAsync()
@@ -181,20 +189,11 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     /// <summary>
     /// Asks the store again for the products of the listing. Never throws; a failure keeps the last snapshot and reports one store fallback.
-    /// Slice 754: an <paramref name="interactive"/> read (a page is waiting) also ends when the prices are in and the store is slow to say what the account owns; the read goes on and <see cref="Changed"/> tells the rest.
-    /// Any other read ends only when all of it is in: a download waits for it to hold its proof.
+    /// Slice 754: an <paramref name="interactive"/> read (a page is waiting) also ends when the prices are in, its own or those of the read it is queued behind, and the store is slow to say what the account owns; the read goes on and
+    /// <see cref="Changed"/> tells the rest. Any other read ends only when all of it is in: a download waits for it to hold its proof, and the read after a redeemed code for what was redeemed.
     /// </summary>
-    public async Task<PurchaseSnapshot> RefreshAsync(IEnumerable<StoreItem> items, CancellationToken cancel, bool interactive = false)
-    {
-        var pricesTold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task<PurchaseSnapshot> read = ReadAsync(items, restore: false, interactive, cancel, pricesTold: pricesTold);
-        if (interactive)
-        {
-            await Task.WhenAny(read, pricesTold.Task);
-        }
-
-        return interactive && !read.IsCompleted ? _snapshot : await read;
-    }
+    public Task<PurchaseSnapshot> RefreshAsync(IEnumerable<StoreItem> items, CancellationToken cancel, bool interactive = false) =>
+        _gate.ReadAsync(() => ReadAsync(items, restore: false, interactive, cancel), pageWaits: interactive, soFar: () => _snapshot);
 
     /// <summary>Slice 399: asks the store again for the listing the Store tab last gave (none yet: only the subscription, and "listed" stays unset so the Store's first listing is still the first), for a screen with no listing of its own (Settings, after a code was redeemed). Never throws.</summary>
     public Task<PurchaseSnapshot> RefreshLastListedAsync(CancellationToken cancel)
@@ -217,13 +216,66 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             RecordRestore(read);
         }
 
-        return read.Snapshot;
+        return read.Snapshot with { Reachable = Restored(read) }; // Slice 754: this read's own answer, so half an answer that found nothing is never told as "nothing to restore"
     }
 
-    /// <summary>Buys the product, then re-reads the store; returns how it ended. Never throws.</summary>
+    private static bool Restored(ReadResult read) =>
+        read.Fresh is { } fresh && BookAccess.RestoreAnswered(fresh.Reachable, fresh.Subscription is not null, fresh.Owned.Count > 0);
+
+    // Slice 754: the time limit of the read before a sheet; Play's own owned query has the same.
+    private static readonly TimeSpan OwnershipLimit = TimeSpan.FromSeconds(15);
+    private readonly object _ownershipReadLock = new();
+    private Task? _ownershipRead; // the read a Buy started: a second press while it runs joins it
+
+    /// <summary>Slice 754: true when a Buy of the product must first ask the store what the account owns, so the page can show its "checking purchases" wait.</summary>
+    public bool MustReadBeforeBuy(string productId, IEnumerable<StoreItem> items) => SheetStepFor(productId, items) == SheetStep.Unknown;
+
+    /// <summary>
+    /// Slice 754: whether the store's sheet may open for the product. Null: it may. Otherwise the press is over with no sheet: <see cref="BuyOutcome.Bought"/> (owned, or a running plan includes it), <see cref="BuyOutcome.Pending"/> (the read found it
+    /// waiting for approval) or <see cref="BuyOutcome.StoreUnreachable"/> (what the account owns is still unread after one read or 15 s). Throws only when <paramref name="cancel"/> is.
+    /// </summary>
+    public async Task<BuyOutcome?> CheckBeforeBuyAsync(string productId, IEnumerable<StoreItem> items, CancellationToken cancel)
+    {
+        StoreItem[] listed = [.. items];
+        SheetStep step = SheetStepFor(productId, listed);
+        if (step != SheetStep.Unknown)
+        {
+            return step == SheetStep.Owned ? BuyOutcome.Bought : null; // read already: a purchase known to be waiting is the store's to answer, as before
+        }
+
+        PurchaseTrace.Line($"buy check: product={productId} what the account owns is not read yet, asking first");
+        step = await _ownership.AskAsync(() => SheetStepFor(productId, listed), () => JoinOwnershipRead(listed), OwnershipLimit, cancel);
+        PurchaseTrace.Line($"buy check: product={productId} step={step}"); // the Debug-visible branch marker: Open is the only one that opens a sheet
+        return step switch
+        {
+            SheetStep.Open => null,
+            SheetStep.Owned => BuyOutcome.Bought,
+            SheetStep.Waiting => BuyOutcome.Pending,
+            _ => BuyOutcome.StoreUnreachable,
+        };
+    }
+
+    private SheetStep SheetStepFor(string productId, IEnumerable<StoreItem> items) =>
+        _ownership.StepFor(productId, items.FirstOrDefault(i => i.Products.Contains(productId)), OwnedShown, Snapshot.Pending);
+
+    // Never cancelled with the press: its answer lands on the cards whatever the person does meanwhile.
+    private Task JoinOwnershipRead(StoreItem[] listed)
+    {
+        lock (_ownershipReadLock)
+        {
+            return _ownershipRead is { IsCompleted: false } running ? running : _ownershipRead = ReadAsync(listed, restore: false, interactive: true, CancellationToken.None);
+        }
+    }
+
+    /// <summary>Buys the product, then re-reads the store; returns how it ended. Never throws. Slice 754: asks first what the account owns when that is unread (<see cref="CheckBeforeBuyAsync"/>); nothing is counted as started when no sheet opens.</summary>
     public async Task<BuyOutcome> BuyAsync(string productId, IEnumerable<StoreItem> items, CancellationToken cancel, bool withTrial = true)
     {
         StoreItem[] listed = [.. items];
+        if (await CheckBeforeBuyAsync(productId, listed, cancel) is { } settled)
+        {
+            return settled;
+        }
+
         string askedOffer = PurchaseDetail.OfferOf(withTrial);
         bool planHeld = SubscriptionProducts.Is(productId) && HoldsPlan; // Slice 721: before the store call, so a plan the account already had is never taken for this buy's doing
         OpenPurchase? open = BeginBuy(productId, listed, askedOffer, planHeld); // Slice 455: before the store call, so a sheet the person walks away from still shows as started
@@ -576,7 +628,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private void RecordRestore(ReadResult read)
     {
         PurchaseSnapshot? fresh = read.Fresh;
-        bool succeeded = fresh is { Reachable: true };
+        bool succeeded = Restored(read);
         bool anyBook = fresh is not null && fresh.Owned.Any(product => !SubscriptionProducts.Is(product));
         bool entitled = fresh?.Subscription is { } status && SubscriptionAccess.IsEntitled(status.State);
         _usage?.Record(new PurchaseCount(PurchaseDetail.Restore, PurchaseDetail.RestoreOutcome(succeeded, read.HadInternet, anyBook, entitled)));
@@ -677,11 +729,11 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
     }
 
-    private async Task<PurchaseSnapshot> ReadAsync(IEnumerable<StoreItem> items, bool restore, bool interactive, CancellationToken cancel, bool subscriptionOnly = false, TaskCompletionSource? pricesTold = null) =>
-        (await ReadCoreAsync(items, restore, interactive, cancel, subscriptionOnly, pricesTold)).Snapshot;
+    private async Task<PurchaseSnapshot> ReadAsync(IEnumerable<StoreItem> items, bool restore, bool interactive, CancellationToken cancel, bool subscriptionOnly = false) =>
+        (await ReadCoreAsync(items, restore, interactive, cancel, subscriptionOnly)).Snapshot;
 
-    // Slice 754: one ask of the platform store. When it answered without a price for the group's product and the platform did not ask the books' own products itself (Android does, before it reads what is owned), they are asked here; only the
-    // prices of that second answer are used. Windows is not asked again: its one answer holds every add-on of the app already.
+    // Slice 754: one ask of the platform store. When it answered without a price for the group's product and the platform did not ask the books' own products itself (Android and iOS do, before they read what is owned, so for them this asks
+    // nothing more; the Debug fake store does not), they are asked here; only the prices of that second answer are used. Windows is not asked again: its one answer holds every add-on of the app already.
     private async Task<PurchaseSnapshot> AskStoreAsync(PriceAsk ask, bool restore, bool interactive, CancellationToken cancel)
     {
         PurchaseSnapshot first = restore ? await platform.RestoreAsync(ask, cancel) : await platform.RefreshAsync(ask, interactive, cancel);
@@ -704,13 +756,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private static bool PricesAnswered(PurchaseSnapshot read) => BookAccess.PricesAnswered(read.Reachable, read.PricesFailed, read.Prices);
 
     // Slice 754: the prices are in and the store is still busy with what the account owns: they show now, and the owned set stays as it was. Runs inside the read's gate; the end of the read does all the counting.
-    private void ShowPricesEarly(PriceAnswer answer, TaskCompletionSource? told)
+    // Every page that waits for prices goes on, whichever read this is.
+    private void ShowPricesEarly(PriceAnswer answer)
     {
         PurchaseTrace.Line($"prices shown before the owned purchases answered: products={answer.Prices.Count}"); // the Debug-visible branch marker
         bool changed = NoteRead(HasInternet(), answer.Failed);
         _answered = true;
         changed |= KeepLivePrices(answer.Prices, answer.Currency, answer.TrialAvailable);
-        told?.TrySetResult();
+        _gate.TellPrices();
         if (changed)
         {
             RaiseChanged();
@@ -720,7 +773,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // The store's own prices of this session overlaid with an answer's; nothing about ownership changes. True when a card may show something else.
     private bool KeepLivePrices(IReadOnlyDictionary<string, string> prices, string? currency, bool? trialAvailable)
     {
-        _live = BookAccess.KeepPrices(_live, prices); // Slice 647: a failed or partial read never blanks a card
+        _live = BookAccess.KeepPrices(BookAccess.PreferOwnPrices(_live, prices, LastListed()), prices); // Slice 647: a failed or partial read never blanks a card; Slice 754: an earlier price of the group's product steps aside once this read priced its books one by one
         _liveCurrency = prices.Values.Any(BookAccess.HasPrice) && !string.IsNullOrWhiteSpace(currency) ? currency : _liveCurrency; // review 647bcd 4: a saved price in another currency is not shown beside these
         bool trialChanged = trialAvailable is not null && trialAvailable != _snapshot.TrialAvailable;
         _snapshot = _snapshot with { TrialAvailable = trialAvailable ?? _snapshot.TrialAvailable }; // a read that says nothing about the trial keeps the last answer, like the prices
@@ -730,7 +783,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // Slice 455: what one read did, for the restore count: the kept snapshot, what the store answered this time (null when the read threw) and whether the device had internet for it.
     private sealed record ReadResult(PurchaseSnapshot Snapshot, PurchaseSnapshot? Fresh, bool HadInternet);
 
-    private async Task<ReadResult> ReadCoreAsync(IEnumerable<StoreItem> items, bool restore, bool interactive, CancellationToken cancel, bool subscriptionOnly = false, TaskCompletionSource? pricesTold = null)
+    private async Task<ReadResult> ReadCoreAsync(IEnumerable<StoreItem> items, bool restore, bool interactive, CancellationToken cancel, bool subscriptionOnly = false)
     {
         StoreItem[] listed = [.. items];
         if (!subscriptionOnly) // an empty listing is never remembered: the Store's first listing stays the first
@@ -748,16 +801,17 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             await PrepareQuietlyAsync(cancel); // Slice 460: the launch read's wait for the window sits outside the gate, so a Restore press is not queued behind it
         }
 
-        await _gate.WaitAsync(cancel);
+        await _gate.EnterAsync(cancel);
         try
         {
             IReadOnlyList<OpenPurchase> askable = _openPurchases.Askable(platform.BuyStillOpen); // Slice 721: before the store is read, so a buy that only stops waiting during this read is left to the next one
             DateTimeOffset readStarted = _openPurchases.ReadStarting();
-            var ask = new PriceAsk(listed, _live, subscriptionOnly ? null : prices => ShowPricesEarly(prices, pricesTold)); // Slice 754: the same products, plus what to do when the group's one has no price or the owned purchases are slow
+            var ask = new PriceAsk(listed, subscriptionOnly ? null : ShowPricesEarly); // Slice 754: the same products, plus what to do when the group's one has no price or the owned purchases are slow
             PurchaseSnapshot read = NormaliseSubscription(await AskStoreAsync(ask, restore, interactive, cancel));
             bool hasInternet = HasInternet(); // read once per read: the only thing that says "store not reached"
             PriceProblem? problem = ReportReadProblems(listed, read, hasInternet);
             _answered = true; // the first answer is in (a good one or not): a saved price may show from here, never before
+            IReadOnlySet<string> ownedShownBefore = OwnedShown;
             bool subscriptionChanged = KeepSubscription(read, hasInternet);
             bool snapshotChanged = !subscriptionOnly && Keep(read, hasInternet); // nothing listed: the read says nothing about books, so Owned and Prices stand
             if (!subscriptionOnly && read.Reachable)
@@ -782,7 +836,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             bool firstRead = NoteCompletedRead(read, subscriptionOnly, hasInternet); // Slice 666: before Changed, so the shelf the event rebuilds knows a read completed
             RecordBought(listed); // before Changed: the shelf the event rebuilds must see the book as bought, not as opened by the subscription
             Retry.Note(read.Retryable, failed: noPrice); // Slice 647a: after the records above (review 647bcd 6): its end hook raises Changed, and the shelf it rebuilds must see them. A failed read that is not worth asking again ends the schedule at once
-            snapshotChanged |= shownChanged || answerBefore != Answer; // the retry schedule starting or ending is a change of what a missing price means
+            snapshotChanged |= shownChanged || answerBefore != Answer || !ownedShownBefore.SetEquals(OwnedShown); // the retry schedule starting or ending is a change of what a missing price means; Slice 754: so is a kept purchase the store now says is gone
             if (subscriptionChanged || snapshotChanged || firstRead)
             {
                 RaiseChanged(); // the shelf locks or opens its subscription books
@@ -811,7 +865,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
         finally
         {
-            _gate.Release();
+            _gate.Leave();
         }
     }
 
@@ -845,11 +899,11 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         };
     }
 
-    // Replaces the kept record with the store's answer when this read reached the store (the platform answered AND the device has internet: Play Billing answers from its on-device cache offline) and answered about
-    // the subscription; true when what the books depend on changed. Any other read keeps the record, its CheckedAt and its end date as they were, so the offline rule (Decision 6) can end the access.
+    // Replaces the kept record with the store's answer when this read answered about the subscription and the device has internet (Play Billing answers from its on-device cache offline), whether or not the bought books answered too
+    // (Slice 754: Play answers the two separately); true when what the books depend on changed. Any other read keeps the record, its CheckedAt and its end date as they were, so the offline rule (Decision 6) can end the access.
     private bool KeepSubscription(PurchaseSnapshot read, bool hasInternet)
     {
-        if (!read.Reachable || !hasInternet || read.Subscription is null)
+        if (!hasInternet || read.Subscription is null)
         {
 #if DEBUG
             Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Purchases] subscription kept (store not asked) state={subscription.Record?.State} grants={subscription.Grants}"); // the offline rule's branch: the kept record decides
@@ -873,7 +927,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private void StartEndCheck(PurchaseSnapshot read, bool hasInternet)
     {
         string? header = EndCheckHeader(read, hasInternet);
-        if (header is null && SonosProofRenewal.ProofIsDead(read.Reachable, hasInternet, read.Subscription))
+        if (header is null && SonosProofRenewal.ProofIsDead(reachable: read.Subscription is not null, hasInternet, read.Subscription))
         {
             Volatile.Write(ref _subscriptionProof, null); // Slice 439 (review 1, finding 8): a read that reached the store and found no entitled subscription (it lapsed) drops the proof, so the Link screen never sends a dead one
             SonosLinkedProof.NoteCurrent(null); // Slice 466 item 11: a renew still queued for the dropped proof is skipped
@@ -892,7 +946,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private string? EndCheckHeader(PurchaseSnapshot read, bool hasInternet)
     {
         bool realStore = platform.StoreName != PurchaseProofs.WindowsStore && platform is not SwitchablePurchases { Override: not null };
-        if (!realStore || !read.Reachable || !hasInternet || read.Subscription is not { } status || !SubscriptionAccess.IsEntitled(status.State))
+        if (!realStore || !hasInternet || read.Subscription is not { } status || !SubscriptionAccess.IsEntitled(status.State))
         {
             return null;
         }
@@ -951,8 +1005,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             return false;
         }
 
-        _readCompletedThisSession = BookAccess.IsCompleteRead(read.Reachable, read.Incomplete, hasInternet); // Slice 666/667: describes the LATEST books read only; an unreachable, incomplete or offline one turns it off, so it cannot lock, stamp FromBefore or save the kept set
-        if (_readCompletedThisSession)
+        _readCompletedThisSession = BookAccess.IsCompleteRead(read.Reachable, read.Incomplete, hasInternet, plansAnswered: read.Subscription is not null); // Slice 666/667/754: describes the LATEST books read only; an unreachable, incomplete or offline one, or one silent about the plans, turns it off, so it cannot lock or stamp FromBefore
+        if (KeptOwned.ShouldReplace(read.Reachable && !read.Incomplete, hasInternet)) // the kept set holds the bought books only, so it needs no answer about the plans
         {
             subscription.SaveKeptOwned(read.Owned); // Slice 667: a complete read with internet replaces the kept set (before the early return below), so a refund or another account follows the next one; offline the set stays as it was
             PurchaseTrace.Line($"kept owned saved books={subscription.KeptOwned.Count}"); // Slice 667: the Debug-visible branch marker
@@ -1009,6 +1063,11 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
 
         PriceProblem? problem = hasInternet ? PriceProblemOf(items, read) : null;
+        if (problem is null && hasInternet && PricesAnswered(read))
+        {
+            ReportMissingGroupOnce(items, read);
+        }
+
         if (read.Owned.Any(product => !read.Proofs.ContainsKey(product)))
         {
             fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // an owned book has no proof to send (Windows: no Store ID key), so its files are not asked for until the next read
@@ -1017,17 +1076,28 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         return problem;
     }
 
-    // Slice 754: the prices came but the store did not say what the account owns (Play's owned query timed out or failed): what was owned is kept, the read is asked again, and it is one store fallback per change, not one per read.
+    // Slice 754: the books' own products filled the cards, so nobody would hear that the group's product is gone from the store: the existing prices_missing row names the group, once per session.
+    private void ReportMissingGroupOnce(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read)
+    {
+        if (_missingGroup.Take(items, read.Prices) is { } groups)
+        {
+            PurchaseTrace.Line($"price problem {FallbackReason.PricesMissing}: no price for the group's own product groups={groups}, its books' own prices show");
+            fallbacks.ReportBook(FallbackArea.Store, FallbackReason.PricesMissing, groups);
+        }
+    }
+
+    // Slice 754: the store did not say all of what the account owns (Play's bought-books or plans query timed out or failed): what was known is kept, the read is asked again, and it is one store fallback per change, not one per read.
     private void ReportOwnershipFailedOnce(PurchaseSnapshot read, bool hasInternet)
     {
-        bool failed = !read.Reachable && hasInternet && PricesAnswered(read);
+        bool plansAnswered = read.Subscription is not null;
+        bool failed = hasInternet && BookAccess.OwnershipFailed(read.Reachable, plansAnswered, PricesAnswered(read));
         if (failed && !_reportedOwnershipFailed)
         {
-            PurchaseTrace.Line("the store gave prices but not what the account owns: the last known purchases are kept");
+            PurchaseTrace.Line($"the store did not say all the account owns (books={read.Reachable} plans={plansAnswered}): the last known purchases are kept");
             fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
         }
 
-        _reportedOwnershipFailed = failed || (_reportedOwnershipFailed && !read.Reachable); // only a read that heard about ownership ends it
+        _reportedOwnershipFailed = failed || (_reportedOwnershipFailed && !(read.Reachable && plansAnswered)); // only a read that heard about both ends it
     }
 
     // Slice 390: a read in which the store could not verify one entitlement (it is left out, the verified ones are the whole read) is one store fallback per change, not one per read.
@@ -1108,13 +1178,15 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             return _live;
         }
 
-        StoreItem[]? listed;
+        return BookAccess.PreferOwnPrices(Saved.Show(_live, DateTimeOffset.UtcNow, _liveCurrency), _live, LastListed());
+    }
+
+    private StoreItem[] LastListed()
+    {
         lock (_listedLock)
         {
-            listed = _lastListed;
+            return _lastListed ?? [];
         }
-
-        return BookAccess.PreferOwnPrices(Saved.Show(_live, DateTimeOffset.UtcNow, _liveCurrency), _live, listed ?? []);
     }
 
     // True when the shown prices changed (a saved price now fills a product the read gave none for).
@@ -1269,32 +1341,50 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     // A read the platform could not make keeps what was known; any other read replaces what is owned and pending even with no internet (a purchase made elsewhere still shows), and its prices
-    // overlay the last known ones (a price query that failed or timed out while the purchases query worked must not blank every card).
+    // overlay the last known ones (a price query that failed or timed out while the purchases query worked must not blank every card). Slice 754: the bought books and the plans answer on their own, so each half that answered is taken.
     // True when the snapshot changed (the caller raises Changed once, after the unlock records are brought up to date).
     private bool Keep(PurchaseSnapshot read, bool hasInternet)
     {
         bool flipped = NoteRead(hasInternet, !PricesAnswered(read));
         PurchaseSnapshot before = _snapshot;
-        if (!read.Reachable)
+        if (read.Reachable || PricesAnswered(read))
         {
-            return (PricesAnswered(read) && KeepLivePrices(read.Prices, read.Currency, read.TrialAvailable)) || flipped; // Slice 754: the prices came without an answer about ownership: they count, and what is owned stays
+            KeepLivePrices(read.Prices, read.Currency, read.TrialAvailable); // the prices count also when nothing was said about what is owned
         }
 
-        Interlocked.Exchange(ref _readAt, Stopwatch.GetTimestamp());
-        KeepLivePrices(read.Prices, read.Currency, read.TrialAvailable);
-        bool plansAnswered = read.Subscription is not null; // Slice 754: a plan query that did not answer never takes a running plan out of what is owned
-        read = read with
+        bool plansAnswered = read.Subscription is not null;
+        if (read.Reachable || plansAnswered)
         {
-            Owned = BookAccess.KeepPlans(before.Owned, read.Owned, plansAnswered),
-            Pending = BookAccess.KeepPlans(before.Pending, read.Pending, plansAnswered),
-            Proofs = BookAccess.KeepPlans(before.Proofs, read.Proofs, plansAnswered),
-            PurchasedAt = read.PurchasedAt is { } times && before.PurchasedAt is { } timesBefore ? BookAccess.KeepPlans(timesBefore, times, plansAnswered) : read.PurchasedAt ?? before.PurchasedAt,
-        };
-        _snapshot = read with { Prices = _snapshot.Prices, TrialAvailable = _snapshot.TrialAvailable };
+            _snapshot = MergeOwned(before, read, plansAnswered) with { Prices = _snapshot.Prices, TrialAvailable = _snapshot.TrialAvailable };
 #if DEBUG
-        Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Purchases] snapshot owned={read.Owned.Count} pending={read.Pending.Count} prices={read.Prices.Count(p => !SubscriptionProducts.Is(p.Key))}"); // the books' prices only: the paid-books flow counts them (Slice 346), the plans are the subscription flow's (Slice 384)
+            Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Purchases] snapshot owned={_snapshot.Owned.Count} pending={_snapshot.Pending.Count} prices={read.Prices.Count(p => !SubscriptionProducts.Is(p.Key))}"); // the books' prices only: the paid-books flow counts them (Slice 346), the plans are the subscription flow's (Slice 384)
 #endif
-        return flipped || before.TrialAvailable != _snapshot.TrialAvailable || before.PricesFailed != read.PricesFailed || before.Restricted != read.Restricted || !before.Owned.SetEquals(read.Owned) || !before.Pending.SetEquals(read.Pending) || !before.Prices.OrderBy(p => p.Key).SequenceEqual(_snapshot.Prices.OrderBy(p => p.Key));
+        }
+
+        if (read.Reachable && plansAnswered)
+        {
+            Interlocked.Exchange(ref _readAt, Stopwatch.GetTimestamp()); // half an answer is not fresh: the next listing asks again
+        }
+
+        NoteOwnership(read, hasInternet); // after the snapshot: a Buy that waits for it decides from what is in it
+        PurchaseSnapshot after = _snapshot;
+        return flipped || before.TrialAvailable != after.TrialAvailable || before.PricesFailed != after.PricesFailed || before.Restricted != after.Restricted || !before.Owned.SetEquals(after.Owned) || !before.Pending.SetEquals(after.Pending) || !before.Prices.OrderBy(p => p.Key).SequenceEqual(after.Prices.OrderBy(p => p.Key));
+    }
+
+    // The read's answer over what was known, the silent half kept (BookAccess.MergeAnswered). When only the plans answered, everything else about the last read stands.
+    private static PurchaseSnapshot MergeOwned(PurchaseSnapshot before, PurchaseSnapshot read, bool plansAnswered) => (read.Reachable ? read : before with { Subscription = read.Subscription }) with
+    {
+        Owned = BookAccess.MergeAnswered(before.Owned, read.Owned, read.Reachable, plansAnswered),
+        Pending = BookAccess.MergeAnswered(before.Pending, read.Pending, read.Reachable, plansAnswered),
+        Proofs = BookAccess.MergeAnswered(before.Proofs, read.Proofs, read.Reachable, plansAnswered),
+        PurchasedAt = read.PurchasedAt is { } times && before.PurchasedAt is { } timesBefore ? BookAccess.MergeAnswered(timesBefore, times, read.Reachable, plansAnswered) : read.PurchasedAt ?? before.PurchasedAt,
+    };
+
+    // Slice 754: iOS says "unknown" for an account with no subscription transaction; while the kept record still grants that is no answer about the plans (SubscriptionAccess.Merge keeps the record too), so its books stay included.
+    private void NoteOwnership(PurchaseSnapshot read, bool hasInternet)
+    {
+        bool plansKnown = read.Subscription is { } status && (status.State != SubscriptionState.Unknown || !subscription.Grants);
+        _ownership.Note(read.Reachable, plansKnown, hasInternet);
     }
 }
 
@@ -1388,7 +1478,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
     {
         PurchaseSnapshot snapshot = purchases.Snapshot;
         string? price = BookAccess.PriceOf(item, snapshot.Prices);
-        return BookAccess.Plan(SwitchKnownOn, item, onShelf, snapshot.Owned, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id));
+        return BookAccess.Plan(SwitchKnownOn, item, onShelf, purchases.OwnedShown, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id));
     }
 
     /// <summary>Slice 647 part C: what the Store page says about the prices as a whole (nothing, "checking prices", or the failure message with Try again), from the plans of the listed books.</summary>

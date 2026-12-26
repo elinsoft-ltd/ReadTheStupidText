@@ -3,47 +3,65 @@ using DinoReader.BookBuilder;
 
 namespace DinoReader.Tests;
 
-/// <summary>Slice 754 part C: the wiring of the price read in the two files no test project can compile (they need Play Billing and MAUI); the rules themselves are in <see cref="PriceWithoutGroupProductTests"/>.</summary>
+/// <summary>
+/// Slice 754 part C: that the app's files no test project can compile (Play Billing, StoreKit, MAUI) call the Core rules, and in the right order. The rules themselves are run in <see cref="PurchaseOwnershipTests"/> and
+/// <see cref="PriceWithoutGroupProductTests"/>.
+/// </summary>
 public class PurchaseStoreCodeSourceTests
 {
     private static string Source(params string[] path) =>
         Regex.Replace(File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path])), @"\s+", " ");
 
     private static readonly string Android = Source("Platforms", "Android", "Purchases", "AndroidPurchases.cs");
+    private static readonly string Ios = Source("Platforms", "iOS", "Purchases", "IosPurchases.cs");
     private static readonly string Purchases = Source("Purchases", "BookPurchases.cs");
+    private static readonly string Store = Source("StorePage.xaml.cs");
+
+    private static void InOrder(string source, params string[] parts)
+    {
+        int at = 0;
+        foreach (string part in parts)
+        {
+            int next = source.IndexOf(part, at, StringComparison.Ordinal);
+            Assert.True(next >= 0, $"missing, or out of order: {part}");
+            at = next + part.Length;
+        }
+    }
 
     [Fact]
-    public void Every_owned_query_on_Android_has_the_time_limit_of_the_other_Play_calls()
+    public void Every_owned_query_on_Android_has_the_time_limit_of_the_other_Play_calls_and_the_plans_failure_is_asked_again()
     {
         Assert.Contains("StoreTimeLimit.AnswerAsync(client.QueryPurchasesAsync(query), SetupTimeout)", Android);
         Assert.Single(Regex.Matches(Android, @"\.QueryPurchasesAsync\("));
+        Assert.Contains("PriceReadRetry.RetriesPlayRead(null, planFailure)", Android);
     }
 
     [Fact]
-    public void Android_asks_the_own_products_and_hands_the_prices_over_before_it_waits_for_ownership()
+    public void Both_phones_ask_the_own_products_and_hand_the_prices_over_before_they_wait_for_ownership_which_is_read_once()
     {
-        int own = Android.IndexOf("await ask.CompleteAsync(", StringComparison.Ordinal);
-        int told = Android.IndexOf("await ask.TellUnlessQuickAsync(", StringComparison.Ordinal);
-        int waited = Android.IndexOf("= await ownership;", StringComparison.Ordinal);
-
-        Assert.True(own > 0 && own < told && told < waited);
+        InOrder(Android, "await ask.CompleteAsync(", "= QueryOwnedAsync(client);", "await ask.TellUnlessQuickAsync(", "= await ownership;");
+        InOrder(Ios, "await ReadPricesAsync(", "= ReadEntitlementsAsync(bridge, cancel);", "await ask.TellUnlessQuickAsync(", "= await entitlements;", "await ask.CompleteAsync(");
+        Assert.Equal(2, Regex.Matches(Ios, @"ReadEntitlementsAsync\(").Count); // the one call and the method
     }
 
     [Fact]
-    public void A_read_with_no_answer_about_ownership_keeps_the_prices_and_never_replaces_what_is_owned()
+    public void No_platform_sheet_opens_before_the_ownership_check()
     {
-        int keep = Purchases.IndexOf("private bool Keep(", StringComparison.Ordinal);
-        int unreachable = Purchases.IndexOf("if (!read.Reachable) { return (PricesAnswered(read) && KeepLivePrices(", keep, StringComparison.Ordinal);
-        int replaced = Purchases.IndexOf("_snapshot = read with", keep, StringComparison.Ordinal);
-
-        Assert.True(keep > 0 && unreachable > keep && replaced > unreachable);
-        Assert.Contains("BookAccess.KeepPlans(before.Owned, read.Owned, plansAnswered)", Purchases[keep..replaced]);
+        InOrder(Purchases, "public async Task<BuyOutcome> BuyAsync(", "await CheckBeforeBuyAsync(productId, listed, cancel)", "BeginBuy(", "await PlatformBuyAsync(");
+        Assert.Single(Regex.Matches(Purchases, @"platform\.BuyAsync\("));
+        Assert.Contains("BookAccess.Plan(SwitchKnownOn, item, onShelf, purchases.OwnedShown,", Purchases);
     }
 
     [Fact]
-    public void A_platform_that_sees_only_ids_is_asked_for_the_own_products_by_BookPurchases()
+    public void Ownership_is_noted_after_the_snapshot_it_speaks_of_is_in_place() =>
+        InOrder(Purchases, "private bool Keep(", "_snapshot = MergeOwned(", "NoteOwnership(read, hasInternet);");
+
+    [Fact]
+    public void The_read_after_a_redeem_is_not_one_that_ends_at_the_prices()
     {
-        Assert.Contains("await ask.CompleteAsync(", Purchases);
-        Assert.Contains("platform.RefreshAsync(own, interactive: false, cancel)", Purchases);
+        int redeem = Store.IndexOf("Task<LookupResult> RefreshAfterRedeemAsync()", StringComparison.Ordinal);
+
+        Assert.True(redeem > 0);
+        InOrder(Store[redeem..], "ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None))");
     }
 }

@@ -65,8 +65,8 @@ public sealed class AndroidPurchases : IBookPurchases
             await ask.TellUnlessQuickAsync(new PriceAnswer(prices, pricesFailed, storeCode, currency, trialAvailable), ownership, OwnershipGrace); // Slice 754: prices already read never wait for a slow ownership query
         }
 
-        (HashSet<string> owned, HashSet<string> pending, Dictionary<string, string> proofs, int? ownedFailure, SubscriptionStatus? subscription, Dictionary<string, DateTimeOffset> purchasedAt) = await ownership;
-        bool retryRead = PriceReadRetry.RetriesPlayRead(pricesFailed ? storeCode ?? StoreCodes.None : null, ownedFailure); // Slice 647a: a failed ownership query is asked again
+        (HashSet<string> owned, HashSet<string> pending, Dictionary<string, string> proofs, int? ownedFailure, int? planFailure, SubscriptionStatus? subscription, Dictionary<string, DateTimeOffset> purchasedAt) = await ownership;
+        bool retryRead = PriceReadRetry.RetriesPlayRead(pricesFailed ? storeCode ?? StoreCodes.None : null, ownedFailure) || PriceReadRetry.RetriesPlayRead(null, planFailure); // Slice 647a: a failed ownership query is asked again; Slice 754: the plans' one too
         return new PurchaseSnapshot(prices, owned, pending, proofs, ownedFailure is null, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable, StoreCode: pricesFailed ? storeCode : null, Retryable: retryRead, Currency: currency);
     }
 
@@ -136,7 +136,12 @@ public sealed class AndroidPurchases : IBookPurchases
             PurchaseTrace.Line($"buy: the sheet did not open code={launched.ResponseCode} debug='{OneLine(launched.DebugMessage)}'");
             string? launchOffer = isPlan ? PurchaseDetail.OfferOf(withTrial && plans.TrialPlans.Contains(productId)) : null;
             LastBuyNote = new BuyNote(launchOffer, AlreadyOwned: launched.ResponseCode == BillingResponseCode.ItemAlreadyOwned, StoreCode: StoreCodes.OfPlay((int)launched.ResponseCode)); // Slice 455: Play refuses to launch the sheet for an owned item, and says so here
-            return launched.ResponseCode == BillingResponseCode.UserCancelled ? BuyOutcome.Cancelled : BuyOutcome.Failed;
+            return launched.ResponseCode switch
+            {
+                BillingResponseCode.UserCancelled => BuyOutcome.Cancelled,
+                BillingResponseCode.ItemAlreadyOwned => BuyOutcome.Bought, // Slice 754: no sheet and no charge: the account has it, so the page opens it as an owned one
+                _ => BuyOutcome.Failed,
+            };
         }
 
         if (await Task.WhenAny(attempt.Answer, sheet.Closed) != attempt.Answer)
@@ -357,8 +362,8 @@ public sealed class AndroidPurchases : IBookPurchases
         return answer;
     }
 
-    // Failure is the in-app query's wire code (StoreCodes.OfPlay) when it did not answer OK, else null.
-    private static async Task<(HashSet<string> Owned, HashSet<string> Pending, Dictionary<string, string> Proofs, int? Failure, SubscriptionStatus? Subscription, Dictionary<string, DateTimeOffset> PurchasedAt)> QueryOwnedAsync(BillingClient client)
+    // BooksFailure and PlansFailure are each query's own wire code (StoreCodes.OfPlay) when it did not answer OK, else null: the two answer separately (Slice 754).
+    private static async Task<(HashSet<string> Owned, HashSet<string> Pending, Dictionary<string, string> Proofs, int? BooksFailure, int? PlansFailure, SubscriptionStatus? Subscription, Dictionary<string, DateTimeOffset> PurchasedAt)> QueryOwnedAsync(BillingClient client)
     {
         var owned = new HashSet<string>();
         var pending = new HashSet<string>();
@@ -371,8 +376,9 @@ public sealed class AndroidPurchases : IBookPurchases
         await Task.WhenAll(bookAnswer, planAnswer);
         (IList<Purchase>? purchases, int code) = await bookAnswer;
         Collect(client, purchases, owned, pending, proofs, times);
-        SubscriptionStatus? subscription = SubscriptionOf(client, (await planAnswer).Purchases, owned, pending, proofs, times);
-        return (owned, pending, proofs, purchases is null ? code : null, subscription, times);
+        (IList<Purchase>? plans, int planCode) = await planAnswer;
+        SubscriptionStatus? subscription = SubscriptionOf(client, plans, owned, pending, proofs, times);
+        return (owned, pending, proofs, purchases is null ? code : null, plans is null ? planCode : null, subscription, times);
     }
 
     // Slice 384: Play lists a subscription purchase while it is active, in its trial, in grace or cancelled but not yet ended, and no longer once it has ended. The on-device purchase carries no end date, so the answer has none; BookPurchases then asks the Worker
