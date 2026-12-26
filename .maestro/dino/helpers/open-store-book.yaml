@@ -52,6 +52,24 @@ name: Open a book's page from the Store (helper)
     speed: 90
     centerElement: true
     timeout: 60000
+    optional: true
+# Centring can swipe a title already fully in view off the top, and the scroll above only goes down (S21, 2026-12-26): then scroll back up to it. Not optional, so a title missing from the list still fails here.
+- runFlow:
+    when:
+      notVisible:
+        text: ${TITLE}
+        childOf:
+          id: StoreAllBooksPage
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TITLE}
+            childOf:
+              id: StoreAllBooksPage
+          direction: UP
+          speed: 40
+          centerElement: false
+          timeout: 60000
 - tapOn:
     text: ${TITLE}
     childOf:
