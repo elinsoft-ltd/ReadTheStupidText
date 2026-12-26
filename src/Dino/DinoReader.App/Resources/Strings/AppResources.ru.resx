@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Его страницы, картинки и голоса будут удалены с этого телефона. Его можно снова добавить бесплатно из магазина.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Убрать</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>История на другом языке по-прежнему читается на своём языке, если для неё не включён перевод на мой язык.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Нажмите и удерживайте 3 секунды.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Нажмите и удерживайте 3 секунды</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Нажмите и удерживайте 2 секунды.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Нажмите и удерживайте 2 секунды</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Уголок для взрослых</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Закрыто</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Открыто</value></data>

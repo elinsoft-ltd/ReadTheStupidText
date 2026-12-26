@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Ses pages, images et voix seront supprimées de ce téléphone. Vous pourrez le rajouter gratuitement depuis la boutique.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Retirer</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Une histoire dans une autre langue est lue dans sa propre langue, sauf si « Traduire dans ma langue » est activé pour cette histoire.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Appuyez et maintenez 3 secondes.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Appuyez et maintenez 3 secondes</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Appuyez et maintenez 2 secondes.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Appuyez et maintenez 2 secondes</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Espace adultes</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Verrouillé</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Déverrouillé</value></data>

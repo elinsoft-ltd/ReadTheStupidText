@@ -151,8 +151,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Paginile, imaginile și vocile ei sunt eliminate de pe acest telefon. O poți adăuga din nou gratuit din Magazin.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Elimină</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>O poveste în altă limbă este citită tot în limba ei, dacă nu este activată opțiunea Tradu în limba mea pentru acea poveste.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Ține apăsat 3 secunde.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Ține apăsat 3 secunde</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Ține apăsat 2 secunde.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Ține apăsat 2 secunde</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Colțul adulților</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Blocat</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Deblocat</value></data>

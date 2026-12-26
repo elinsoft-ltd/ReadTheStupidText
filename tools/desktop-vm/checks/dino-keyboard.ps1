@@ -10,7 +10,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'   # Gate_HoldDescription on the HoldRing
+$HoldRingName = 'Press and hold for 2 seconds'   # Gate_HoldDescription on the HoldRing
 $TraceFileName = 'window-trace.log'
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B; $VkLeft = 0x25; $VkRight = 0x27; $VkDigit0 = 0x30; $VkTab = 0x09; $VkUp = 0x26; $VkDown = 0x28
 $HoldMs = 3600

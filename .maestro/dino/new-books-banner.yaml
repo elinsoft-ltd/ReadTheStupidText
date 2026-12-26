@@ -124,7 +124,7 @@ onFlowComplete:
     id: NewBooksCover-1
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: "Press and hold for 3 seconds.*"
+    visible: "Press and hold for 2 seconds.*"
     timeout: 15000
 - swipe:
     start: 50%, 74%
@@ -188,7 +188,7 @@ onFlowComplete:
     id: NewBooksOpenStore
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: "Press and hold for 3 seconds.*"
+    visible: "Press and hold for 2 seconds.*"
     timeout: 15000
 - swipe:
     start: 50%, 74%

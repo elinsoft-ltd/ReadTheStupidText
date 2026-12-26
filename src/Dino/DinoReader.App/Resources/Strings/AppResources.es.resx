@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Sus páginas, imágenes y voces se borran de este teléfono. Puedes volver a añadirlo gratis desde la tienda.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Quitar</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Un cuento en otro idioma se lee igualmente en su propio idioma, salvo que «Traducir a mi idioma» esté activado para ese cuento.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Mantén pulsado 3 segundos.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Mantén pulsado 3 segundos</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Mantén pulsado 2 segundos.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Mantén pulsado 2 segundos</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Zona de adultos</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Bloqueado</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Desbloqueado</value></data>

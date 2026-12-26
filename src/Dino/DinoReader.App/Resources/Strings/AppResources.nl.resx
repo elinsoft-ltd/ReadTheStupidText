@@ -150,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>De pagina’s, plaatjes en stemmen worden van deze telefoon verwijderd. Je kunt het gratis opnieuw toevoegen vanuit de winkel.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Weghalen</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Een verhaal in een andere taal wordt nog steeds in zijn eigen taal voorgelezen, tenzij Vertalen naar mijn taal voor dat verhaal aan staat.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Houd 3 seconden ingedrukt.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Houd 3 seconden ingedrukt</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Houd 2 seconden ingedrukt.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Houd 2 seconden ingedrukt</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Hoek voor volwassenen</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Vergrendeld</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Ontgrendeld</value></data>

@@ -724,7 +724,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		Debug.WriteLine($"Dino Reader lock {line}");
 	}
 
-	// The lock was tapped (Slice 418 decisions 11 and 12): locked opens the unlock popup (hold 3 seconds, then the sum); unlocked locks at once, with no question.
+	// The lock was tapped (Slice 418 decisions 11 and 12): locked opens the unlock popup (hold 2 seconds, then the sum); unlocked locks at once, with no question.
 	private void OnLockRequested()
 	{
 		if (_mode.IsGrownUp)

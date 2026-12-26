@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>صفحه‌ها، تصویرها و صداهای آن از این گوشی پاک می‌شوند. می‌توانید دوباره آن را رایگان از فروشگاه اضافه کنید.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>برداشتن</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>داستانی به زبان دیگر همچنان به زبان خودش خوانده می‌شود، مگر اینکه «ترجمه به زبان من» برای آن داستان روشن باشد.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>برای ۳ ثانیه فشار دهید و نگه دارید.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>برای ۳ ثانیه فشار دهید و نگه دارید</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>برای ۲ ثانیه فشار دهید و نگه دارید.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>برای ۲ ثانیه فشار دهید و نگه دارید</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>گوشهٔ بزرگ‌ترها</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>قفل‌شده</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>باز</value></data>

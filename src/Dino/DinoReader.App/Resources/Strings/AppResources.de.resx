@@ -151,8 +151,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Seiten, Bilder und Stimmen werden von diesem Handy entfernt. Du kannst es kostenlos wieder aus dem Laden hinzufügen.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Entfernen</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Eine Geschichte in einer anderen Sprache wird weiter in ihrer eigenen Sprache gelesen, außer „In meine Sprache übersetzen“ ist für diese Geschichte an.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Drücke und halte 3 Sekunden lang.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Drücken und 3 Sekunden halten</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Drücke und halte 2 Sekunden lang.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Drücken und 2 Sekunden halten</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Bereich für Erwachsene</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Gesperrt</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Entsperrt</value></data>

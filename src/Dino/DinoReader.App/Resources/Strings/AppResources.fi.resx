@@ -150,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Sen sivut, kuvat ja äänet poistetaan tästä puhelimesta. Voit lisätä sen uudelleen ilmaiseksi kaupasta.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Poista</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>Toisella kielellä oleva tarina luetaan edelleen omalla kielellään, ellei sen tarinan kohdalla ole valittu Käännä omalle kielelleni.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Paina ja pidä 3 sekuntia.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Paina ja pidä 3 sekuntia</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Paina ja pidä 2 sekuntia.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Paina ja pidä 2 sekuntia</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Aikuisten nurkka</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Lukittu</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Avattu</value></data>
