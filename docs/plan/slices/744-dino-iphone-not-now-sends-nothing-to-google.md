@@ -40,3 +40,9 @@ On an iPhone build with Firebase, a fresh install that taps "Not now" shows no r
 Asked whether to fix this first or submit 1.150.2 to Apple now, the owner answered "fix then submit that version". The fix, the release that carries it and Apple's review of that version are approved. The App Store submission itself is done by the coordinating session, not by the slice's build.
 
 The correction of the "contacts no other server" sentence on elinsoft.co.uk was approved on 2026-12-25 (Slice 737, *Owner's approval*).
+
+#### From review
+
+- Skipped #4 (`reviews/s744-high-2.md`): "A clean-up still pending from an older "not now" runs DeleteData first, which can register the phone before deleting it." - small, listed and not fixed in this PR; it needs an older clean-up that failed at every start so far and ends with no registration.
+- Skipped #5 (`reviews/s744-high-2.md`): "If leaving the topic fails but the delete works, the topic stays saved and the next start tries to leave it again." - small, listed and not fixed in this PR; it ends deleted, happens only after a yes, and the retry order predates this slice.
+- Skipped #2 (`reviews/s744-medium.md`): ""the single request" is not exact for an iPhone whose older "not now" left a clean-up pending." - small, listed and not fixed in this PR; the extra calls still only remove the registration.
