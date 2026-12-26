@@ -12,8 +12,8 @@ The Windows package does not honour a `MauiAsset` `LogicalName` that renames a f
 ## Work
 
 1. [x] (probe) Build the Windows package and list its contents: does it hold `pig.m4a` or `animal-pig.m4a`? **`pig.m4a`** (2026-12-26: the 26 Windows test packages already built between 2026-12-25 10:48 and 2026-12-26 18:41 were listed; all hold `pig.m4a` and `cow.m4a`, none holds `animal-pig.m4a`).
-2. [ ] Name the files on disk `animal-<kind>.m4a` and stop renaming them in the csproj (`LogicalName="%(Filename)%(Extension)"`), as the onboarding sample does.
-3. [ ] Update `AnimalSoundClipTests` (folder names are the asset names; the csproj line) and the credits in `STORE.md` if they name the files.
+2. [x] Name the files on disk `animal-<kind>.m4a` and stop renaming them in the csproj (`LogicalName="%(Filename)%(Extension)"`), as the onboarding sample does.
+3. [x] Update `AnimalSoundClipTests` (folder names are the asset names; the csproj line) and the credits in `STORE.md` if they name the files.
 
 **Analytics:** none: no new screen, button or choice; the existing `AnimalClipCopyFailed` fallback already reports a clip that could not be prepared.
 
