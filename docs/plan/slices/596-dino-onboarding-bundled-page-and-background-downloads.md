@@ -7,7 +7,9 @@
 
 *2026-12-21: the onboarding half moved to [Slice 701](701-dino-onboarding-redesign.md) (owner: the sample page is built there; this slice keeps only its background downloads). Items 1 and 3 moved there (parts B). Item 2 is gone: Slice 701 removes the "Choose your first books" step, so there is no picker to wait after. Owner decisions 2 to 4 above are superseded by the 2026-12-21 design (5 steps, Continue always live, Skip beside Record). Items 4 to 11 stay; they now apply to books added from the Store and the tour, and item 11 keeps only the flows and rules of items 4 to 10. This slice starts after Slice 701 part A (same files: `FirstBooksPage*.cs`, `OnboardingSteps*.cs`).*
 
-*Planned 2026-12-10.*
+*In progress (wave 2026-12-26), draft PR.*
+
+*Settled at the build (2026-12-26), the open point above on item 9: `shelf_arrived` fires once, the first time the shelf shows after setup and the tour have ended (finished or skipped) with at least one book added; the 20% threshold stays.*
 
 *Plan cleanup check 2026-12-23 (origin/main f79253957): keep open, not started; items 4-11 are the open own work, no outside wait. `git grep -w` for `DownloadPlan`, `CoverProgress`, `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade`, `Shelf_Updating` and `SlowInternet` in `src`/`worker` finds nothing; `ShowGetting` (`FirstBooksPage.cs:478,509`) and the `Gallery_UpdatingBooks` wait (`GalleryPage.xaml.cs:904`) are still there; no open 596 or 701 code PR. Slice 701 part A (A1-A7) is unticked, so the start condition is not met. Live `api/stories`: 4 of 23 books list a low-quality package (the same four as on 2026-12-10).*
 
