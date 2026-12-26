@@ -57,6 +57,7 @@ const NOT_READING = {
   LanguageNames: 'what a language is called on screen',
   ReadingLayoutRules: 'how the reading screen is laid out',
   RecordIntroRules: 'the introduction of the recording screen',
+  RecordSaveRules: 'what the recording screen does when a take fails to save',
   RecordStepRules: 'the steps of the recording screen',
   ScrollAnchorRules: 'where the shelf scrolls to',
   ShelfLockRules: 'which shelf books show a lock',

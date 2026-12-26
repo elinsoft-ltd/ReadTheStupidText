@@ -396,6 +396,86 @@ Assert-Equal 'themed: the check restores in a finally and never touches the netw
 Assert-Equal 'themed: a switch is noted as turned on before it is tapped' $true ($themedCheckSource -match '(?s)\$turnedOn \+= \$name.*Set-PaletteSwitch \$name \$true')
 Assert-Equal 'themed: the restore gets its own deadline, and the old one back' $true ($themedCheckSource -match '(?s)\$deadline = Get-ActiveDeadline.*Set-CheckDeadline \(Get-Date\)\.AddSeconds\(\$script:RestoreSeconds\).*Restore-Switches \$Size.*finally \{ Set-CheckDeadline \$deadline \}')
 
+# The restore against a fake phone: the check's own functions and constants (read from the script, which needs a phone to run), with adb and the screen dump faked. Its own scope, so no fake leaks.
+& {
+    $themedAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'checks\themed-icon.ps1'), [ref]$null, [ref]$null)
+    foreach ($statement in $themedAst.EndBlock.Statements) {
+        $isFunction = $statement -is [System.Management.Automation.Language.FunctionDefinitionAst]
+        $isConstant = $statement -is [System.Management.Automation.Language.AssignmentStatementAst] -and $statement.Left.Extent.Text.StartsWith('$script:')
+        if ($isFunction -or $isConstant) { . ([scriptblock]::Create($statement.Extent.Text)) }
+    }
+    $Phone = 'fake'
+    $script:StepWaitSeconds = 1
+    function Start-Sleep { }
+    function Assert-WithinBudget([string]$What) { if (Test-PastDeadline (Get-ActiveDeadline) (Get-Date)) { throw (New-BudgetExceededMessage $What) } }
+
+    # The phone as the check leaves it (both switches on and applied). Taps are told apart by their height on the screen.
+    function Reset-FakePhone {
+        $script:Fake = @{
+            Screen = 'home'; Master = $true; Themed = $true; AppliedMaster = $true; AppliedThemed = $true; Dumps = 0
+            FailDumps = @(); FailAll = $false; KeepUnapplied = $true; IgnoredApplies = 0; FailAllAfterApplyTap = $false
+        }
+    }
+    function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
+        $line = $Arguments -join ' '
+        if ($line -like '*am start*') {
+            $script:Fake.Screen = 'settings'
+            if (-not $script:Fake.KeepUnapplied) { $script:Fake.Master = $script:Fake.AppliedMaster; $script:Fake.Themed = $script:Fake.AppliedThemed }
+        }
+        if ($line -notlike '*input tap*') { return }
+        $y = [int]$Arguments[-1]
+        if ($script:Fake.Screen -eq 'settings') { $script:Fake.Screen = 'wallpaper' }
+        elseif ($script:Fake.Screen -eq 'wallpaper') { $script:Fake.Screen = 'palette' }
+        elseif ($y -lt 600) { $script:Fake.Master = -not $script:Fake.Master }
+        elseif ($y -lt 1500) { $script:Fake.Themed = -not $script:Fake.Themed }
+        else {
+            if ($script:Fake.FailAllAfterApplyTap) { $script:Fake.FailAll = $true }
+            if ($script:Fake.IgnoredApplies -gt 0) { $script:Fake.IgnoredApplies-- } else { $script:Fake.AppliedMaster = $script:Fake.Master; $script:Fake.AppliedThemed = $script:Fake.Themed }
+        }
+    }
+    function Get-PhoneDumpXml([string]$Phone) {
+        $script:Fake.Dumps++
+        if ($script:Fake.FailAll -or $script:Fake.FailDumps -contains $script:Fake.Dumps) { throw 'UIDUMP-UNAVAILABLE: fake' }
+        if ($script:Fake.Screen -eq 'settings') { return '<hierarchy>' + (New-TestNodeXml '' $script:WallpaperText 'false' '[0,100][1080,200]') + '</hierarchy>' }
+        if ($script:Fake.Screen -eq 'wallpaper') { return '<hierarchy>' + (New-TestNodeXml '' 'Colour palette' 'false' '[0,100][1080,200]') + '</hierarchy>' }
+        $dirty = $script:Fake.Master -ne $script:Fake.AppliedMaster -or $script:Fake.Themed -ne $script:Fake.AppliedThemed
+        $apply = (New-TestNodeXml "${dressroom}bottom_button" 'Apply' 'false' '[216,2040][864,2196]').Replace(' checked=', " enabled=`"$("$dirty".ToLower())`" checked=")
+        return '<hierarchy>' + (New-TestNodeXml "${dressroom}color_theme_switch_bar" '' 'false' '[0,300][1080,500]') +
+            (New-TestNodeXml "${dressroom}switch_toggle" '' "$($script:Fake.Master)".ToLower() '[900,340][1040,460]') +
+            (New-TestNodeXml "${dressroom}switch_app_icon" '' 'false' '[0,900][1080,1100]') +
+            (New-TestNodeXml "${dressroom}switch_toggle" '' "$($script:Fake.Themed)".ToLower() '[900,940][1040,1060]') + $apply + '</hierarchy>'
+    }
+    function Invoke-FakeRestore { return @(Invoke-SwitchRestore ([pscustomobject]@{ Width = 1080; Height = 2400 }) $firstSwitches @('master', 'themed')) }
+    function Get-FakeState { return "$($script:Fake.AppliedMaster),$($script:Fake.AppliedThemed)" }
+
+    $deadlineBefore = Get-ActiveDeadline
+    Reset-FakePhone
+    Assert-Equal 'themed restore: a fake phone with no failed dump is put back' 0 @(Invoke-FakeRestore).Count
+    Assert-Equal 'themed restore: both switches are off and applied' 'False,False' (Get-FakeState)
+    $cleanDumps = $script:Fake.Dumps
+    $broken = @(1..$cleanDumps | Where-Object { Reset-FakePhone; $script:Fake.FailDumps = @($_); @(Invoke-FakeRestore).Count -gt 0 -or (Get-FakeState) -ne 'False,False' })
+    Assert-Equal 'themed restore: one failed dump, wherever it falls, still puts both back with no problem' '' ($broken -join ',')
+    Reset-FakePhone; $script:Fake.FailDumps = @(1..($script:MaxSettingsScrolls + 1))
+    Assert-Equal 'themed restore: a whole try lost to failed dumps is tried again' 0 @(Invoke-FakeRestore).Count
+    Assert-Equal 'themed restore: the second try put both back' 'False,False' (Get-FakeState)
+    Reset-FakePhone; $script:Fake.IgnoredApplies = 1
+    Assert-Equal 'themed restore: an Apply that did not land is pressed again though the switches already show off' 0 @(Invoke-FakeRestore).Count
+    Assert-Equal 'themed restore: that second Apply is applied' 'False,False' (Get-FakeState)
+    Reset-FakePhone; $script:Fake.IgnoredApplies = 1; $script:Fake.KeepUnapplied = $false
+    Assert-Equal 'themed restore: a page that drops the unapplied change is tapped and applied again' 0 @(Invoke-FakeRestore).Count
+    Assert-Equal 'themed restore: the tapped-again switches are applied' 'False,False' (Get-FakeState)
+
+    $script:RestoreSeconds = 3
+    Reset-FakePhone; $script:Fake.FailAll = $true
+    $problems = @(Invoke-FakeRestore)
+    Assert-Equal 'themed restore: every dump failing names both switches' $true (($problems -join '; ') -like '*may still be on: master and themed switch*UIDUMP-UNAVAILABLE*')
+    Assert-Equal 'themed restore: every dump failing is tried more than once' $true ($script:Fake.Dumps -gt $script:MaxSettingsScrolls + 1)
+    Assert-Equal 'themed restore: the check deadline is put back' "$deadlineBefore" "$(Get-ActiveDeadline)"
+    Reset-FakePhone; $script:Fake.IgnoredApplies = 1; $script:Fake.FailAllAfterApplyTap = $true
+    $problems = @(Invoke-FakeRestore) -join '; '
+    Assert-Equal 'themed restore: a later failure keeps the earlier problem' $true ($problems -like '*restore not applied*' -and $problems -like '*restore failed*')
+}
+
 if ($failed) { Write-Host "$failed phone-lib checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All phone-lib checks pass (PowerShell $($PSVersionTable.PSVersion))."
 exit 0

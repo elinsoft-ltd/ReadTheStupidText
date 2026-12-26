@@ -37,21 +37,28 @@ $script:RestoreSeconds = 150   # the restore's own time: it runs also when the c
 
 function Get-ScreenNodes { return @(Read-NodesWithEnabled (Get-PhoneDumpXml $Phone)) }
 
-# Polls the screen until $Find (a scriptblock over the nodes) returns a node; throws "step <Step>: ..." with what was on screen when it never does. One failed dump (the launcher or the page is
-# redrawing) is only a poll without an answer; the end of the budget is not.
+# One poll of the screen: its nodes and what a failure message says of them. A failed dump (the launcher or the page is redrawing) is only a poll without an answer; the end of the budget is not.
+function Read-ScreenPoll {
+    try {
+        $nodes = @(Get-ScreenNodes)
+        return [pscustomobject]@{ Nodes = $nodes; Summary = (Format-ScreenSummary $nodes); Failed = $false }
+    } catch {
+        if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }
+        return [pscustomobject]@{ Nodes = @(); Summary = $_.Exception.Message; Failed = $true }
+    }
+}
+
+# Polls the screen until $Find (a scriptblock over the nodes) returns a node; throws "step <Step>: ..." with what was on screen when it never does.
 function Wait-ForNode([string]$Step, [scriptblock]$Find, [int]$Seconds = $script:StepWaitSeconds) {
     $until = (Get-Date).AddSeconds($Seconds)
     do {
         Assert-WithinBudget $Step
-        try { $seen = @(Get-ScreenNodes); $summary = Format-ScreenSummary $seen } catch {
-            if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }
-            $seen = @(); $summary = $_.Exception.Message
-        }
-        $node = & $Find $seen
+        $poll = Read-ScreenPoll
+        $node = & $Find $poll.Nodes
         if ($node) { return $node }
         Start-Sleep -Milliseconds 800
     } while ((Get-Date) -lt $until)
-    throw "step '$Step': not seen within $Seconds s ($summary)."
+    throw "step '$Step': not seen within $Seconds s ($($poll.Summary))."
 }
 
 function Find-TextNode($Nodes, [string]$Pattern) { return (@($Nodes | Where-Object { $_.Text -match $Pattern }) | Select-Object -First 1) }
@@ -69,7 +76,7 @@ function Read-Switches {
     $until = (Get-Date).AddSeconds($script:StepWaitSeconds)
     do {
         Assert-WithinBudget 'reading both switches'
-        $nodes = Get-ScreenNodes
+        $nodes = (Read-ScreenPoll).Nodes
         $states = @{ master = (Get-SwitchState $nodes $script:MasterRowId); themed = (Get-SwitchState $nodes $script:ThemedRowId) }
         if ($states.master -and $states.themed) { return $states }
         Start-Sleep -Milliseconds 800
@@ -84,11 +91,12 @@ function Open-PalettePage($Size) {
     $row = $null
     for ($i = 0; $i -le $script:MaxSettingsScrolls -and -not $row; $i++) {
         Assert-WithinBudget "find $($script:WallpaperText)"
-        $nodes = Get-ScreenNodes
-        $row = Find-TextNode $nodes ('^' + [regex]::Escape($script:WallpaperText) + '$')
-        if (-not $row) { Invoke-SwipeOn $Size 'Scroll' }
+        $poll = Read-ScreenPoll
+        $row = Find-TextNode $poll.Nodes ('^' + [regex]::Escape($script:WallpaperText) + '$')
+        # a failed dump says nothing about this view: it is read again, not scrolled past
+        if ($poll.Failed) { Start-Sleep -Milliseconds 800 } elseif (-not $row) { Invoke-SwipeOn $Size 'Scroll' }
     }
-    if (-not $row) { throw "step 'find $($script:WallpaperText)': not found in Settings after $($script:MaxSettingsScrolls) scrolls ($(Format-ScreenSummary $nodes))." }
+    if (-not $row) { throw "step 'find $($script:WallpaperText)': not found in Settings after $($script:MaxSettingsScrolls) scrolls ($($poll.Summary))." }
     $c = Get-NodeCentre $row; Invoke-TapAt $c.X $c.Y
     $palette = Wait-ForNode "open $($script:WallpaperText)" { param($n) Find-TextNode $n $script:PalettePattern }
     $c = Get-NodeCentre $palette; Invoke-TapAt $c.X $c.Y
@@ -167,27 +175,48 @@ function Read-CropPixels($Crop) {
     return $pixels
 }
 
-# Puts back only what this run turned on (themed first, then master), Apply when something was tapped, reopens the page and compares both switches with the first state. Returns the problems
-# (empty = as found); a switch that cannot be read or tapped is one of them, by name, and does not keep the other from going back.
-function Restore-Switches($Size, $First, [string[]]$TurnedOn) {
-    $problems = @(); $tapped = $false
-    Open-PalettePage $Size
-    foreach ($name in (Get-SwitchRestoreOrder $TurnedOn)) {
-        try { if (Set-PaletteSwitch $name $false) { $tapped = $true } } catch { $tapped = $true; $problems += "$name switch not put back: $($_.Exception.Message)" }
+# Apply for the restore. A try that tapped nothing follows one whose Apply was never confirmed: a greyed or missing button then means nothing is left to apply.
+function Complete-Apply([bool]$Tapped) {
+    if (-not $Tapped) {
+        $page = Wait-ForNode 'read the Apply button' { param($n) if (@($n).Count -gt 0) { [pscustomobject]@{ Finished = (Test-ApplyFinished $n) } } }
+        if ($page.Finished) { return }
     }
-    if ($tapped) { try { Invoke-ApplyAndWait } catch { $problems += "restore not applied: $($_.Exception.Message)" } }
-    Open-PalettePage $Size
-    return @($problems + @(Get-SwitchRestoreProblems $First (Read-Switches)))
+    Invoke-ApplyAndWait
 }
 
-# Restore-Switches on its own clock (RestoreSeconds), so a used-up budget does not leave the phone changed; the check's deadline is put back afterwards. Never throws: a failure is a problem naming the switches.
+# One try at putting back only what this run turned on (themed first, then master), Apply, then the page reopened and both switches compared with the first state. A switch that cannot be read or
+# tapped is a problem, by name, and does not keep the other from going back. Problems go into $Log as they happen, so a later throw keeps them; $Log.Unapplied stays set until a tap is known to be
+# applied. Returns whether the phone is as found.
+function Restore-Switches($Size, $First, [string[]]$TurnedOn, $Log) {
+    Open-PalettePage $Size
+    $tapped = $false
+    foreach ($name in (Get-SwitchRestoreOrder $TurnedOn)) {
+        try { if (Set-PaletteSwitch $name $false) { $tapped = $true } } catch { $tapped = $true; $Log.Problems += "$name switch not put back: $($_.Exception.Message)" }
+    }
+    if ($tapped) { $Log.Unapplied = $true }
+    if ($Log.Unapplied) { try { Complete-Apply $tapped; $Log.Unapplied = $false } catch { $Log.Problems += "restore not applied: $($_.Exception.Message)" } }
+    Open-PalettePage $Size
+    $left = @(Get-SwitchRestoreProblems $First (Read-Switches))
+    $Log.Problems += $left
+    return ($left.Count -eq 0 -and -not $Log.Unapplied)
+}
+
+# Restore-Switches on its own clock (RestoreSeconds), so a used-up budget does not leave the phone changed; it is tried again while that time lasts, and the check's deadline is put back afterwards.
+# Empty = as found. Never throws: otherwise it returns what every try collected, naming the switches.
 function Invoke-SwitchRestore($Size, $First, [string[]]$TurnedOn) {
     if (@($TurnedOn).Count -eq 0) { return @() }
     $deadline = Get-ActiveDeadline
+    $log = @{ Problems = @(); Unapplied = $false }
     try {
         Set-CheckDeadline (Get-Date).AddSeconds($script:RestoreSeconds)
-        return @(Restore-Switches $Size $First $TurnedOn)
-    } catch { return @("restore failed, may still be on: $($TurnedOn -join ' and ') switch: $($_.Exception.Message)") } finally { Set-CheckDeadline $deadline }
+        $until = Get-ActiveDeadline
+        do {
+            try { if (Restore-Switches $Size $First $TurnedOn $log) { return @() } }
+            catch { $log.Problems += "restore failed, may still be on: $($TurnedOn -join ' and ') switch: $($_.Exception.Message)" }
+            Start-Sleep -Milliseconds 800
+        } while ((Get-Date) -lt $until)
+        return @($log.Problems | Select-Object -Unique)
+    } finally { Set-CheckDeadline $deadline }
 }
 
 if ($App -ne 'dino') { return (New-CheckResult $false 'themed-icon runs on the Dino dev app only (RTST is in maintenance mode).') }
