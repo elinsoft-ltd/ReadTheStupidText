@@ -1,7 +1,7 @@
 ### Slice 750 — Dino: leftovers of the 2026-12-24-0033 night
 **Product:** Dino
 
-*Planned (2026-12-25, from the feedback loop of that night). No outside waits.*
+*In progress (claimed).*
 
 **Untried:** none
 
