@@ -100,7 +100,28 @@ Assert-Equal 'Turkish uses Andika' 'Andika-Regular.ttf' (Get-CaptionFontFile 'tr
 Assert-Throws 'a missing glyph fails' { Assert-CaptionGlyphs 'en' ([string][char]0x044F) }
 Assert-Throws 'a missing glyph in a system font fails' { Assert-CaptionGlyphs 'zh' ([string][char]0xE000) }
 
-# Font fit, with the phone frame's own band, start size and side margins (as New-FramedShot draws it): a caption too long for one line wraps to two lines at the same font size as a short one (never shrinks while two lines fit).
+# Get-CaptionLines (Slice 736) on a fake measure (10 px a character): explicit breaks, spaces only, and the Japanese and Chinese rules.
+function ConvertFrom-CodePoints([int[]]$CodePoints) { return (($CodePoints | ForEach-Object { [string][char]$_ }) -join '') }
+$fakeMeasure = { param($s) $s.Length * 10 }
+Assert-Equal 'a caption that fits is one line' 'aaa bbb' ((Get-CaptionLines 'aaa bbb' 80 $fakeMeasure $false) -join '|')
+Assert-Equal 'a long caption breaks at the last space that fits' 'aaa bbb|ccc' ((Get-CaptionLines 'aaa bbb ccc' 80 $fakeMeasure $false) -join '|')
+Assert-Equal 'an explicit break always counts, even when the caption would fit' 'aa|bb' ((Get-CaptionLines "aa`nbb" 80 $fakeMeasure $false) -join '|')
+Assert-Equal 'three explicit lines do not fit' $true ($null -eq (Get-CaptionLines "a`nb`nc" 80 $fakeMeasure $false))
+Assert-Equal 'a word wider than the line does not fit' $true ($null -eq (Get-CaptionLines 'aaaaaaaaaaaa bb' 80 $fakeMeasure $false))
+Assert-Equal 'three lines of words do not fit in two' $true ($null -eq (Get-CaptionLines 'aaaaaaa bbbbbbb ccccccc' 80 $fakeMeasure $false))
+Assert-Equal 'a space language never breaks inside a word' $true ($null -eq (Get-CaptionLines (ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0x56DB, 0x4E94, 0x516D) 50 $fakeMeasure $false))
+$cjk6 = ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0x56DB, 0x4E94, 0x516D
+Assert-Equal 'Chinese: six characters in a line of five break 3 and 3' '3|3' (((Get-CaptionLines $cjk6 50 $fakeMeasure $true) | ForEach-Object { $_.Length }) -join '|')
+$cjk7 = ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0x56DB, 0x4E94, 0x516D, 0x4E03
+Assert-Equal 'Chinese: seven in a line of six break 4 and 3, never 6 and 1' '4|3' (((Get-CaptionLines $cjk7 60 $fakeMeasure $true) | ForEach-Object { $_.Length }) -join '|')
+$withComma = ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0xFF0C, 0x56DB, 0x4E94
+Assert-Equal 'Chinese: no line starts with the comma' ((ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0xFF0C) + '|' + (ConvertFrom-CodePoints 0x56DB, 0x4E94)) ((Get-CaptionLines $withComma 50 $fakeMeasure $true) -join '|')
+Assert-Equal 'a line of one character and a comma is not a Chinese line' $false (Test-CjkLine (ConvertFrom-CodePoints 0x4E00, 0xFF0C))
+Assert-Equal 'a line may not start with the ideographic full stop' $false (Test-LineStartAllowed ([char]0x3002))
+Assert-Equal 'a line may not start with the prolonged sound mark' $false (Test-LineStartAllowed ([char]0x30FC))
+Assert-Equal 'a letter may start a line' $true (Test-LineStartAllowed ([char]0x4E00))
+
+# Font fit, with the phone frame's own band, start size and side margins (as New-FramedShot draws it): a caption takes at most two lines in every font, at the size English gets (never shrinks while two lines fit).
 $phone = Get-FrameSpec 'phone'
 $phoneBand = Get-BandHeight $phone.Height $phone.Band
 $phoneWidth = $phone.Width - 2 * [int]($phone.Width * 0.06)
@@ -112,42 +133,52 @@ $probe = New-Object System.Drawing.Bitmap(10, 10)
 $probe.SetResolution(72, 72)
 $pg = [System.Drawing.Graphics]::FromImage($probe)
 $pg.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-$pf = New-Object System.Drawing.StringFormat
-function Get-CaptionSize([string]$Lang, [string]$Text, [int]$Band, [double]$Start) {
-    $format = New-Object System.Drawing.StringFormat
-    $format.Alignment = [System.Drawing.StringAlignment]::Center
-    $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-    if ($RightToLeftLangs -contains $Lang) { $format.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft }
+# The lines and size a phone caption gets (the same call New-FramedShot makes); the font is disposed here, so only the numbers and lines come back.
+function Get-PhoneFit([string]$Lang, [string]$Text) {
+    $format = New-CaptionFormat $Lang
     try {
-        $font = Get-FittingFont $pg (Get-CaptionFamily $Lang) $Text $phoneWidth $Band $Start $format
-        try { return [int]$font.Size } finally { $font.Dispose() }
+        $fit = Get-CaptionFit $pg (Get-CaptionFamily $Lang) $Text $phoneWidth $phoneBand $phone.Start $format $Lang
+        try { return [pscustomobject]@{ Size = [int]$fit.Size; Lines = @($fit.Lines); Pitch = $fit.Pitch; Box = $fit.Box } } finally { $fit.Font.Dispose() }
     } finally { $format.Dispose() }
 }
 try {
-    $family = Get-CaptionFamily 'en'
-    $shortFont = Get-FittingFont $pg $family 'Stories in 22 languages' $phoneWidth $phoneBand $phone.Start $pf
-    $longFont = Get-FittingFont $pg $family 'A different voice for every character' $phoneWidth $phoneBand $phone.Start $pf
-    Assert-Equal 'a long caption keeps the short caption font size' $shortFont.Size $longFont.Size
-    $oneLine = $pg.MeasureString('Stories in 22 languages', $shortFont, $phoneWidth, $pf).Height
-    $twoLines = $pg.MeasureString('A different voice for every character', $longFont, $phoneWidth, $pf).Height
-    Assert-Equal 'the long caption wraps to a second line' $true ($twoLines -gt $oneLine * 1.5)
-    $shortFont.Dispose(); $longFont.Dispose()
+    $enFit = @{}
+    foreach ($k in $expected.Keys) { $enFit[$k] = Get-PhoneFit 'en' $expected[$k] }
+    $short = Get-PhoneFit 'en' 'Stories in 22 languages'
+    $long = Get-PhoneFit 'en' 'A different voice for every character'
+    Assert-Equal 'a long caption keeps the short caption font size' $short.Size $long.Size
+    Assert-Equal 'the short caption is one line' 1 $short.Lines.Count
+    Assert-Equal 'the long caption takes a second line' 2 $long.Lines.Count
+    Assert-Equal 'English starts at the start size on every phone shot' '81 81 81 81 81 81' (($expected.Keys | ForEach-Object { $enFit[$_].Size }) -join ' ')
 
-    # Every phone caption fits the band in at most two lines (Get-FittingFont throws when not); the sizes before and after Slice 714 are printed, a smaller one is marked.
-    Write-Host "Phone caption font px per shot ($($expected.Keys -join ' ')): band $oldBand start $oldStart -> band $phoneBand start $($phone.Start)"
+    # A long caption in Andika and one in Vazirmatn take two lines at the size English gets (before Slice 736 they shrank to one small line).
+    $andika = Get-PhoneFit 'uk' ([string]$captions.dino.'1-picture'.uk)
+    Assert-Equal 'Andika: the long Ukrainian caption takes two lines' 2 $andika.Lines.Count
+    Assert-Equal 'Andika: the long Ukrainian caption keeps the size English gets' $enFit['1-picture'].Size $andika.Size
+    $vazir = Get-PhoneFit 'ar' ([string]$captions.dino.'6-ages'.ar)
+    Assert-Equal 'Vazirmatn: the long Arabic caption takes at most two lines' $true ($vazir.Lines.Count -le 2)
+    Assert-Equal 'Vazirmatn: the long Arabic caption keeps the size English gets' $enFit['6-ages'].Size $vazir.Size
+    Assert-Equal 'two lines are never closer than the floor' $true ($andika.Pitch -ge $MinLinePitch * $andika.Size - 0.001)
+
+    # Every phone caption in every listing language: no smaller than English's, in at most two lines, a space language only broken at a space, Japanese and Chinese never with a line of one character. A smaller one fails, naming language, shot and both sizes.
+    Write-Host "Phone caption font px per shot ($($expected.Keys -join ' ')), lines in brackets"
     foreach ($lang in $listingLangs) {
-        $before = @(); $after = @(); $smaller = @()
+        $sizes = @()
         foreach ($k in $expected.Keys) {
             $text = [string]$captions.dino.$k.$lang
-            $old = Get-CaptionSize $lang $text $oldBand $oldStart
-            $new = Get-CaptionSize $lang $text $phoneBand $phone.Start
-            $before += $old; $after += $new
-            if ($new -lt $old) { $smaller += $k }
+            $f = Get-PhoneFit $lang $text
+            $sizes += "$($f.Size)($($f.Lines.Count))"
+            Assert-Equal "phone caption $lang $k is $($f.Size) px, English gets $($enFit[$k].Size) px (smaller fails)" $true ($f.Size -ge $enFit[$k].Size)
+            Assert-Equal "phone caption $lang $k takes at most two lines" $true ($f.Lines.Count -le 2)
+            if ($CjkBreakLangs -contains $lang) {
+                foreach ($line in $f.Lines) { Assert-Equal "phone caption $lang $k line '$line' is a good Japanese or Chinese line" $true (Test-CjkLine $line) }
+            } else {
+                Assert-Equal "phone caption $lang $k breaks only at a space" $text ($f.Lines -join ' ')
+            }
         }
-        $mark = if ($smaller) { "  SMALLER: $($smaller -join ' ')" } else { '' }
-        Write-Host "  $lang  $($before -join ' ') -> $($after -join ' ')$mark"
+        Write-Host "  $lang  $($sizes -join ' ')"
     }
-} finally { $pf.Dispose(); $pg.Dispose(); $probe.Dispose() }
+} finally { $pg.Dispose(); $probe.Dispose() }
 
 # One real render per form from a synthetic raw shot: exact output size, 24-bit (no alpha), the raw file untouched.
 function New-SolidPng([string]$Path, [int]$W, [int]$H, [System.Drawing.Color]$Color) {
@@ -209,6 +240,30 @@ try {
     New-SolidPng $bad 1080 1500 $red
     Assert-Throws 'a too-short phone shot fails the render' { New-FramedShot $bad (Join-Path $work 'out\bad.png') 'phone' 'x' 'en' @{ StatusPx = 63; NavPx = 0 } }
     Assert-Equal 'a failed render leaves no file' $false (Test-Path (Join-Path $work 'out\bad.png'))
+
+    # Slice 736: a real render of a two-line Andika and a two-line Vazirmatn caption has no text pixel in the first or last rows of the band (the lines sit close, the ink stays inside).
+    $phoneSpec = Get-FrameSpec 'phone'
+    $phoneRaw = Join-Path $work 'store-dino-phone-1-picture.png'
+    New-SolidPng $phoneRaw 1080 1731 $red
+    $twoLineCases = [ordered]@{ 'Andika uk 1-picture' = @('uk', '1-picture'); 'Andika ru 2-voices' = @('ru', '2-voices'); 'Vazirmatn ar 6-ages' = @('ar', '6-ages'); 'Vazirmatn fa 6-ages' = @('fa', '6-ages') }
+    foreach ($name in $twoLineCases.Keys) {
+        $lang = $twoLineCases[$name][0]; $key = $twoLineCases[$name][1]
+        $out = Join-Path $work "out\two-$lang-$key.png"
+        New-FramedShot $phoneRaw $out 'phone' ([string]$captions.dino.$key.$lang) $lang @{ StatusPx = $phoneSpec.StatusPx; NavPx = $phoneSpec.NavPx }
+        $img = [System.Drawing.Bitmap]::FromFile($out)
+        try {
+            $bandRows = Get-BandHeight $phoneSpec.Height $phoneSpec.Band
+            $edgeInk = 0; $inkRows = 0
+            for ($y = 0; $y -lt $bandRows; $y++) {
+                $rowInk = 0
+                for ($x = 0; $x -lt $img.Width; $x++) { if ($img.GetPixel($x, $y).G -gt 120) { $rowInk++ } }
+                if ($y -lt 2 -or $y -ge ($bandRows - 2)) { $edgeInk += $rowInk }
+                if ($rowInk -gt 0) { $inkRows++ }
+            }
+            Assert-Equal "$name`: no text pixel in the first or last two rows of the band" 0 $edgeInk
+            Assert-Equal "$name`: text is drawn" $true ($inkRows -gt 40)
+        } finally { $img.Dispose() }
+    }
 
     # StatusBox (Slice 444): the outer Duo's clock is painted over row by row; a box that cuts the clock or touches the app is refused; a form without a box keeps every pixel.
     # $Marks: black rectangles (x, y, width, height). The page is $red, 4 levels darker from row 300 down, so a painted row must follow its own row.

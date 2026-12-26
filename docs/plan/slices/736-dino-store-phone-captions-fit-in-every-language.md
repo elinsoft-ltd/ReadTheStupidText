@@ -21,9 +21,9 @@
 
 ## Work items
 
-- [ ] 1. A caption may take two lines in every font: decide by the number of drawn lines, not by a height ratio. Self-test: long captions in Andika and in Vazirmatn draw on two lines at the size English gets, and a caption shrunk below it fails the test.
-- [ ] 2. Korean wraps only between words; no line of one character in Chinese (an explicit break in `captions.json` is allowed). Self-test for both.
-- [ ] 3. Fix the script's stale help text and band comment (`reviews/s714-check2.md`).
+- [ ] 1. A caption may take two lines in every font: decide by the number of drawn lines, not by a height ratio. Self-test: long captions in Andika and in Vazirmatn draw on two lines at the size English gets, and a caption shrunk below it fails the test. *Code written (`Get-CaptionLines`, `Get-CaptionFit`, `Add-CaptionText`; self-tests in `test-store-captions.ps1`); self-test still to run on Windows.*
+- [ ] 2. Korean wraps only between words; no line of one character in Chinese (an explicit break in `captions.json` is allowed). Self-test for both. *Code written (the same functions; Chinese and Japanese break by the rule, `captions.json` unchanged); self-test still to run on Windows.*
+- [ ] 3. Fix the script's stale help text and band comment (`reviews/s714-check2.md`). *Help text and band comment rewritten; self-test still to run on Windows (the test file parses and runs with the script).*
 - [ ] 4. Re-render all phone sets in the 22 languages of `captions.json`, run the size check, look at a contact sheet of every language, and merge them in `elinsoft-ltd/dino-marketing`. Read that repo's open PRs first (PR 8 changes screenshots too).
 - [ ] 5. Look at shot 4 of the other captioned sets there (`iphone-6.9-captioned`, `ipad-13-captioned`, tablet); re-render any that still says 15, and write here which did. Looked 2026-12-25 (English shot 4): `iphone-6.9-captioned` and `ipad-13-captioned` (both hold only `en`) still say 15 and are to be re-rendered; `iphone-duo-outer-captioned` and `iphone-duo-inner-captioned` say 22; `tablet-framed` has no caption. PR 8 is open, conflicts with `main` and changes `iphone-6.9-captioned`.
 
