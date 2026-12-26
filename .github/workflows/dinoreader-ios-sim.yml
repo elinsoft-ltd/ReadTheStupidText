@@ -454,9 +454,11 @@ jobs:
           PLIST="$APP/Info.plist"
           BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
           PROCESS_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PLIST")"
-          echo "BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
-          echo "PROCESS_NAME=$PROCESS_NAME" >> "$GITHUB_ENV"
-          echo "APP_PATH=$PWD/$APP" >> "$GITHUB_ENV"   # Slice 748: the flow step installs the app again on a replacement simulator
+          {
+            echo "BUNDLE_ID=$BUNDLE_ID"
+            echo "PROCESS_NAME=$PROCESS_NAME"
+            echo "APP_PATH=$PWD/$APP"   # Slice 748: the flow step installs the app again on a replacement simulator
+          } >> "$GITHUB_ENV"
           echo "bundle id $BUNDLE_ID, process $PROCESS_NAME"
           xcrun simctl install "$SIM_UDID" "$APP"
 
