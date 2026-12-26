@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { makeGit } from './changed-since-pass.mjs';
 import {
-  OPEN_STATUSES, PROTECTED_WORKFLOWS, cancelDecided, decideAll, judgeRun, listOpenRuns, olderOpenRuns, pushChangesWhatItTests, workflowPath,
+  OPEN_STATUSES, PROTECTED_WORKFLOWS, cancelDecided, decideAll, isCurrentHead, judgeRun, listOpenRuns, olderOpenRuns, pushChangesWhatItTests, workflowPath,
 } from './cancel-superseded.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -128,6 +128,28 @@ test('judgeRun: any doubt cancels nothing (a head git cannot read, a workflow it
     assert.equal(judgeRun(openRun(1, { head_sha: old }), { ...base, base: 'no-such-branch', readWorkflow: () => WITH_PATHS }).cancel, false, 'a base git cannot find');
     assert.equal(judgeRun(openRun(1, { head_sha: old }), { ...base, readWorkflow: () => WITH_PATHS }).cancel, true, 'and with everything readable the same edit cancels');
   } finally { rmSync(repo.dir, { recursive: true, force: true }); }
+});
+
+test('judgeRun: a run of a NEWER head (a late job for an older push) or of a head that is no ancestor is never cancelled', () => {
+  const repo = makeRepo();
+  try {
+    repo.write('src/a.cs', 'a2'); const h2 = repo.commit('h2');
+    repo.write('src/a.cs', 'a3'); const h3 = repo.commit('h3');
+    assert.equal(judge(repo, h2, h3).cancel, true, 'the older head is superseded');
+    const late = judge(repo, h3, h2);
+    assert.equal(late.cancel, false, 'the job of h2 must not cancel the pending run of h3');
+    assert.match(late.why, /not an older commit/);
+    repo.git('switch', '-q', '-c', 'other', h2); repo.write('src/b.cs', 'other'); const sibling = repo.commit('sibling');
+    assert.equal(judge(repo, sibling, h3).cancel, false, 'a force-pushed away head is no ancestor: nothing is cancelled');
+  } finally { rmSync(repo.dir, { recursive: true, force: true }); }
+});
+
+test('isCurrentHead: only the head the pull request has right now, an error is a doubt', async () => {
+  const api = (head, fail) => async () => { if (fail) throw new Error('GET: HTTP 500'); return { head: { sha: head } }; };
+  assert.equal(await isCurrentHead(api('abc'), 'o/r', 5, 'abc'), true);
+  assert.equal(await isCurrentHead(api('def'), 'o/r', 5, 'abc'), false, 'a newer push already replaced it');
+  assert.equal(await isCurrentHead(api('abc', true), 'o/r', 5, 'abc'), false);
+  assert.equal(await isCurrentHead(api(undefined), 'o/r', 5, undefined), false);
 });
 
 // ---- the API ----

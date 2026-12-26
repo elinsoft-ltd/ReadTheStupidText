@@ -60,6 +60,8 @@ export function pushChangesWhatItTests({ files, listsChanged, workflowText }) {
 /** The files a push changed for one run: the pull request's own files between the run's head and the new one, plus every file resolved by hand in a merge in between. Throws on any git error. */
 export function pushedFiles(git, base, then, now) {
     git(['cat-file', '-e', `${then}^{commit}`]);
+    // Only a run of an OLDER head of this branch is superseded: a late job for an older push must never cancel the run of a newer head (review finding 1, s601-high.md).
+    if (git.run(['merge-base', '--is-ancestor', then, now]).status !== 0) throw new Error(`${then.slice(0, 9)} is not an older commit of ${now.slice(0, 9)}`);
     return [...new Set([...changedOwnFiles(git, base, then, now), ...handResolvedSince(git, base, now, then)])].sort();
 }
 
@@ -99,6 +101,16 @@ export async function listOpenRuns(api, repo) {
     return pages.flatMap((page) => page.workflow_runs ?? []);
 }
 
+/** True only when the pull request's head right now is `headSha`; an API error or a different head is false (cancel nothing). */
+export async function isCurrentHead(api, repo, prNumber, headSha) {
+    try {
+        const pull = await api('GET', `repos/${repo}/pulls/${prNumber}`);
+        return Boolean(headSha) && pull?.head?.sha === headSha;
+    } catch {
+        return false; // no-fallback: an unreadable head is a doubt, which cancels nothing
+    }
+}
+
 /** Cancels each decided run; one failed cancel (a fork's read-only token) is reported and does not stop the others. Returns the lines to print. */
 export async function cancelDecided(decisions, api, repo) {
     const lines = [];
@@ -119,6 +131,10 @@ async function main(env) {
     const api = apiOf(env);
     const git = makeGit(process.cwd());
     const repo = env.GITHUB_REPOSITORY;
+    if (!(await isCurrentHead(api, repo, env.PR_NUMBER, env.PR_HEAD_SHA))) {
+        console.log('cancelled nothing: a newer push has already replaced this head (its own job decides)');
+        return;
+    }
     const runs = await listOpenRuns(api, repo);
     const readWorkflow = (path) => { try { return readFileSync(path, 'utf8'); } catch { return null; } }; // no-fallback: no text means a doubt, which cancels nothing
     const context = { prNumber: env.PR_NUMBER, headSha: env.PR_HEAD_SHA, ownRunId: env.GITHUB_RUN_ID, git, base: env.BASE_REF ?? 'origin/main', readWorkflow };
