@@ -229,7 +229,6 @@ const READERS = {
     '.maestro/dino/helpers/open-store-book.yaml': { ...LINT, phonerun: PLANNED_ON_PHONE },
     '.maestro/dino/needs-file/*.yaml': LINT,
     '.maestro/dino/needs-file/store-shot-*.yaml': { ...LINT, 'emulator-rest': 'tools/emulator/test-store-screenshots.ps1:33' },
-    '.maestro/dino/needs-file/themed-icon-s21.yaml': { ...LINT, 'emulator-rest': 'tools/emulator/test-contact-sheet.ps1:45' },
     '.maestro/dino/report-problem-stub.mjs': { 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:42' },
     '.maestro/rtst/*.yaml': { ...LINT, phonerun: 'tools/phone/test-run-flows.ps1:136' },
     '.maestro/rtst/needs-file/*.yaml': LINT,
@@ -336,7 +335,6 @@ const picked = (file) => everyPicked(file).filter((g) => g.startsWith(PREFIX));
 for (const [file, folders] of [
     ['.maestro/dino/ios-release-stall-spans.yaml', [...EVERY_FLOW, 'emulator-rest']],
     ['.maestro/dino/needs-file/store-shot-phone.yaml', [...EVERY_FLOW, 'emulator-rest']],
-    ['.maestro/dino/needs-file/themed-icon-s21.yaml', [...EVERY_FLOW, 'emulator-rest']],
     ['.maestro/dino/subscription.yaml', [...EVERY_FLOW, 'emulator-rest', 'phonerun']],
     ['.maestro/dino/helpers/ios-hook.yaml', [...EVERY_FLOW, 'phonerun']],
     ['.maestro/dino/helpers/fold-state.yaml', EVERY_FLOW],

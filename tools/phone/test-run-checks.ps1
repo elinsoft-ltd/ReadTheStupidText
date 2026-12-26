@@ -660,6 +660,7 @@ $expected = [ordered]@{
     'reorder-frames'              = @{ Apps = 'dino'; Estimate = 300; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 604
     'short-lines'                 = @{ Apps = 'dino'; Estimate = 0; PerRun = $null; Pack = $false; Variant = 'debug' }   # retired (Slice 320 item 4): never planned, so no budget or pack pre-flight
     'tap-by-text'                 = @{ Apps = 'dino'; Estimate = 90; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 548
+    'themed-icon'                 = @{ Apps = 'dino'; Estimate = 180; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 498 B2
     'translate'                   = @{ Apps = 'rtst'; Estimate = 150; PerRun = $null; Pack = $true; Variant = 'debug' }
     'voice'                       = @{ Apps = 'rtst'; Estimate = 90; PerRun = $null; Pack = $true; Variant = 'debug' }
 }

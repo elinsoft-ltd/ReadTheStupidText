@@ -293,6 +293,296 @@ $ambient = ('RTST_PHONE_' + 'ALLOW_EMULATOR')
 $withAmbient = @(Get-ChildItem $PSScriptRoot -Recurse -Include *.ps1 | Where-Object { $_.Name -notlike 'test-*' -and (Get-Content $_.FullName -Raw) -match $ambient })
 Assert-Equal 'no tool reads the ambient emulator opt-in variable' 0 $withAmbient.Count
 
+# ---- Slice 498 B2: the themed-icon check's pure helpers (checks/_themedicon.ps1), on small dump texts; no phone is touched.
+. (Join-Path $PSScriptRoot 'checks\_themedicon.ps1')
+function New-TestNodeXml([string]$Id, [string]$Text, [string]$Checked, [string]$Bounds, [string]$Desc = '', [string]$Clickable = 'false') {
+    return "<node text=`"$Text`" resource-id=`"$Id`" package=`"com.samsung.android.app.dressroom`" content-desc=`"$Desc`" clickable=`"$Clickable`" checked=`"$Checked`" bounds=`"$Bounds`" />"
+}
+$dressroom = 'com.samsung.android.app.dressroom:id/'
+$pageXml = '<hierarchy>' +
+    (New-TestNodeXml "${dressroom}color_theme_switch_bar" '' 'false' '[0,300][1080,500]') +
+    (New-TestNodeXml "${dressroom}switch_toggle" '' 'false' '[900,340][1040,460]') +
+    (New-TestNodeXml "${dressroom}switch_app_icon" '' 'false' '[0,900][1080,1100]') +
+    (New-TestNodeXml "${dressroom}switch_toggle" '' 'true' '[900,940][1040,1060]') + '</hierarchy>'
+$pageNodes = @(Read-UiNodes $pageXml)
+$masterState = Get-SwitchState $pageNodes 'color_theme_switch_bar'
+$themedState = Get-SwitchState $pageNodes 'switch_app_icon'
+Assert-Equal 'themed: master switch read from inside its row (off)' $false $masterState.Checked
+Assert-Equal 'themed: themed switch read from inside its row (on), not the master toggle' $true $themedState.Checked
+Assert-Equal 'themed: master switch centre' '970,400' "$($masterState.X),$($masterState.Y)"
+Assert-Equal 'themed: a missing row gives null' $null (Get-SwitchState $pageNodes 'no_such_row')
+Assert-Equal 'themed: a row without a switch inside gives null' $null (Get-SwitchState @(Read-UiNodes ('<hierarchy>' + (New-TestNodeXml "${dressroom}switch_app_icon" '' 'false' '[0,900][1080,1100]') + '</hierarchy>')) 'switch_app_icon')
+Assert-Equal 'themed: tap plan taps only the off master' 'master' ((Get-SwitchTapPlan $masterState $themedState) -join ',')
+Assert-Equal 'themed: tap plan with both off, master first' 'master,themed' ((Get-SwitchTapPlan ([pscustomobject]@{ Checked = $false }) ([pscustomobject]@{ Checked = $false })) -join ',')
+Assert-Equal 'themed: tap plan with both on is empty' 0 @(Get-SwitchTapPlan ([pscustomobject]@{ Checked = $true }) ([pscustomobject]@{ Checked = $true })).Count
+Assert-Equal 'themed: restore order is themed first, only what was turned on' 'themed,master' ((Get-SwitchRestoreOrder @('master', 'themed')) -join ',')
+Assert-Equal 'themed: restore order of the master alone' 'master' ((Get-SwitchRestoreOrder @('master')) -join ',')
+$firstSwitches = @{ master = [pscustomobject]@{ Checked = $false }; themed = [pscustomobject]@{ Checked = $false } }
+Assert-Equal 'themed: restore problems empty when both are back' 0 @(Get-SwitchRestoreProblems $firstSwitches @{ master = [pscustomobject]@{ Checked = $false }; themed = [pscustomobject]@{ Checked = $false } }).Count
+$stillOn = @(Get-SwitchRestoreProblems $firstSwitches @{ master = [pscustomobject]@{ Checked = $false }; themed = [pscustomobject]@{ Checked = $true } })
+Assert-Equal 'themed: a switch still on is named' 'themed switch is on, it was off before the run' ($stillOn -join '|')
+Assert-Equal 'themed: an unreadable switch is named' 'master switch not readable after the restore' (@(Get-SwitchRestoreProblems $firstSwitches @{ master = $null; themed = [pscustomobject]@{ Checked = $false } }) -join '|')
+Assert-Equal 'themed: first-state line' 'master=off themed=on' (Format-SwitchStates @{ master = [pscustomobject]@{ Checked = $false }; themed = [pscustomobject]@{ Checked = $true } })
+Assert-Equal 'themed: screen size reads the physical size' '1080x2400' ((Get-ScreenSize @('Physical size: 1080x2400')) | ForEach-Object { "$($_.Width)x$($_.Height)" })
+Assert-Equal 'themed: screen size prefers the override' '720x1600' ((Get-ScreenSize @('Physical size: 1080x2400', 'Override size: 720x1600')) | ForEach-Object { "$($_.Width)x$($_.Height)" })
+Assert-Equal 'themed: no size line gives null' $null (Get-ScreenSize @('error'))
+$swipeUp = Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'Up'
+Assert-Equal 'themed: the drawer swipe on the S21 is the one found by hand' '540 1680 540 600' "$($swipeUp.X1) $($swipeUp.Y1) $($swipeUp.X2) $($swipeUp.Y2)"
+$swipeSmall = Get-SwipePoints ([pscustomobject]@{ Width = 720; Height = 1600 }) 'Up'
+Assert-Equal 'themed: the swipe is scaled to a smaller screen' '360 1120 360 400' "$($swipeSmall.X1) $($swipeSmall.Y1) $($swipeSmall.X2) $($swipeSmall.Y2)"
+Assert-Equal 'themed: an unknown swipe direction throws' $true $(try { Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'Sideways' | Out-Null; $false } catch { $true })
+$swipeBack = Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'Right'
+$swipeOn = Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'Left'
+Assert-Equal 'themed: the swipe back a page mirrors the swipe on' "$($swipeOn.X2) $($swipeOn.Y2) $($swipeOn.X1) $($swipeOn.Y1)" "$($swipeBack.X1) $($swipeBack.Y1) $($swipeBack.X2) $($swipeBack.Y2)"
+# The next drawer move (current page, pages, swipes so far, page 1 read, indicator ever read).
+Assert-Equal 'themed move: the last page read after page 1 ends the search' 'Done' (Get-DrawerMove 7 7 6 $true $true)
+Assert-Equal 'themed move: a lost swipe is sent again, though the swipes already equal the pages' 'Left' (Get-DrawerMove 6 7 6 $true $true)
+Assert-Equal 'themed move: a drawer opened on a later page is paged back first' 'Right' (Get-DrawerMove 4 7 0 $false $true)
+Assert-Equal 'themed move: opened on the last page is not the end' 'Right' (Get-DrawerMove 7 7 0 $false $true)
+Assert-Equal 'themed move: page 1 read, on it goes' 'Left' (Get-DrawerMove 1 7 3 $true $true)
+Assert-Equal 'themed move: one unreadable dump while paging back keeps the direction' 'Right' (Get-DrawerMove 0 7 2 $false $true)
+Assert-Equal 'themed move: one unreadable dump after many swipes does not end the search' 'Left' (Get-DrawerMove 0 7 8 $true $true)
+Assert-Equal 'themed move: a never readable indicator swipes on' 'Left' (Get-DrawerMove 0 10 8 $false $false)
+Assert-Equal 'themed move: a never readable indicator stops at the page count' 'GiveUp' (Get-DrawerMove 0 10 9 $false $false)
+Assert-Equal 'themed move: one swipe under the cap goes on' 'Left' (Get-DrawerMove 3 7 16 $true $true)
+Assert-Equal 'themed move: the cap ends it' 'GiveUp' (Get-DrawerMove 3 7 17 $true $true)
+$scroll = Get-SwipePoints ([pscustomobject]@{ Width = 1080; Height = 2400 }) 'Scroll'
+Assert-Equal 'themed: the Settings scroll is a slow drag of about a third of the screen, no fling' '540 1680 540 840 900' "$($scroll.X1) $($scroll.Y1) $($scroll.X2) $($scroll.Y2) $($scroll.Ms)"
+$drawerXml = '<hierarchy><node text="Dino Reader" resource-id="" package="com.sec.android.app.launcher" content-desc="" clickable="true" checked="false" bounds="[40,500][240,640]" />' +
+    '<node text="" resource-id="" package="com.sec.android.app.launcher" content-desc="Dino Reader Dev" clickable="true" checked="false" bounds="[300,500][500,640]" />' +
+    '<node text="Camera" resource-id="" package="com.sec.android.app.launcher" content-desc="" clickable="true" checked="false" bounds="[560,500][760,640]" /></hierarchy>'
+$drawerNodes = @(Read-UiNodes $drawerXml)
+$dinoLabels = @(Get-DinoLabelNodes $drawerNodes)
+Assert-Equal 'themed: both Dino labels are listed, no claim which is which' 2 $dinoLabels.Count
+Assert-Equal 'themed: the label comes from the text or the description' 'Dino Reader|Dino Reader Dev' (($dinoLabels | ForEach-Object { $_.Label }) -join '|')
+Assert-Equal 'themed: label bounds are quoted' "'Dino Reader' [40,500][240,640]; 'Dino Reader Dev' [300,500][500,640]" (Format-DinoLabels $dinoLabels)
+Assert-Equal 'themed: no Dino label says so' 'no Dino label' (Format-DinoLabels @())
+Assert-Equal 'themed: Dinosaur Park is not Dino' 0 @(Get-DinoLabelNodes @(Read-UiNodes '<hierarchy><node text="Dinosaurs" resource-id="" package="com.sec.android.app.launcher" content-desc="" clickable="true" checked="false" bounds="[0,0][10,10]" /></hierarchy>')).Count
+Assert-Equal 'themed: a Dino notification in the status bar is not an icon' 0 @(Get-DinoLabelNodes @(Read-UiNodes '<hierarchy><node text="" resource-id="" package="com.android.systemui" content-desc="Dino Reader notification: " clickable="false" checked="false" bounds="[100,20][140,60]" /></hierarchy>')).Count
+Assert-Equal 'themed: three labelled icons are not a drawer' $false (Test-DrawerOpen $drawerNodes)
+$launcherId = 'com.sec.android.app.launcher:id/'
+$appsView = '<node text="" resource-id="' + $launcherId + 'apps_view" package="com.sec.android.app.launcher" content-desc="" clickable="false" checked="false" bounds="[0,0][10,10]" />'
+Assert-Equal 'themed: a drawer container id is a drawer' $true (Test-DrawerOpen @(Read-UiNodes "<hierarchy>$appsView</hierarchy>"))
+Assert-Equal 'themed: another app with a drawer id is not the app drawer' $false (Test-DrawerOpen @(Read-UiNodes '<hierarchy><node text="" resource-id="p:id/drawer_layout" package="p" content-desc="" clickable="false" checked="false" bounds="[0,0][10,10]" /></hierarchy>'))
+$iconPage = @(1..16 | ForEach-Object { [pscustomobject]@{ Package = 'com.sec.android.app.launcher'; Text = "App $_"; Desc = ''; Id = "${launcherId}icon"; Clickable = $true } })
+Assert-Equal 'themed: a screenful of launcher icons without the dock is a drawer' $true (Test-DrawerOpen $iconPage)
+$homeDock = [pscustomobject]@{ Package = 'com.sec.android.app.launcher'; Text = ''; Desc = ''; Id = "${launcherId}hotseat_container"; Clickable = $false }
+Assert-Equal 'themed: the same icons with the dock are Home (the S21 Home of 2026-12-22 shows more than 12)' $false (Test-DrawerOpen ($iconPage + $homeDock))
+Assert-Equal 'themed: the dock wins over a drawer container (half-open drawer)' $false (Test-DrawerOpen (@(Read-UiNodes "<hierarchy>$appsView</hierarchy>") + $homeDock))
+Assert-Equal 'themed: 16 labelled nodes of another app are not a drawer' $false (Test-DrawerOpen @($iconPage | ForEach-Object { [pscustomobject]@{ Package = 'p'; Text = $_.Text; Desc = ''; Id = ''; Clickable = $true } }))
+# Home and the drawer's page indicator, with the S21's ids (made-up labels): only the dots inside applist_page_indicator count.
+function New-LauncherNodeXml([string]$IdName, [string]$Text, [string]$Desc, [string]$Bounds, [bool]$Selected = $false) {
+    $resource = if ($IdName) { "com.sec.android.app.launcher:id/$IdName" } else { '' }
+    return "<node text=`"$Text`" resource-id=`"$resource`" package=`"com.sec.android.app.launcher`" content-desc=`"$Desc`" clickable=`"true`" checked=`"false`" selected=`"$("$Selected".ToLower())`" bounds=`"$Bounds`" />"
+}
+function New-DrawerDotsXml([int]$Current, [int]$Pages) {
+    $dots = @(1..$Pages | ForEach-Object { $left = 100 + 40 * ($_ - 1); New-LauncherNodeXml '' '' "Page $_ of $Pages." "[$left,1969][$($left + 40),2019]" ($_ -eq $Current) })
+    return (New-LauncherNodeXml 'applist_page_indicator' '' '' '[0,1948][1080,2040]') + ($dots -join '')
+}
+$drawerDots = @(Read-UiNodes "<hierarchy>$(New-DrawerDotsXml 3 7)</hierarchy>")
+Assert-Equal 'themed: the page indicator gives the current page and the count' '3 of 7' ((Get-DrawerPage $drawerDots) | ForEach-Object { "$($_.Current) of $($_.Count)" })
+$homeXml = '<hierarchy>' + (New-LauncherNodeXml 'workspace_page_indicator' '' '' '[0,1884][1080,1976]') + (New-LauncherNodeXml '' '' 'Page 1 of 2., Default page' '[515,1905][565,1955]' $true) +
+    (New-LauncherNodeXml 'hotseat_container' '' '' '[0,1976][1080,2400]') + '</hierarchy>'
+$homeNodes = @(Read-UiNodes $homeXml)
+Assert-Equal 'themed: the Home page indicator is not the drawer''s' $null (Get-DrawerPage $homeNodes)
+Assert-Equal 'themed: a dot outside the drawer indicator does not count' '1 of 7' ((Get-DrawerPage (@(Read-UiNodes "<hierarchy>$(New-DrawerDotsXml 1 7)</hierarchy>") + $homeNodes)) | ForEach-Object { "$($_.Current) of $($_.Count)" })
+Assert-Equal 'themed: an indicator without dots cannot be read' $null (Get-DrawerPage @(Read-UiNodes "<hierarchy>$(New-LauncherNodeXml 'applist_page_indicator' '' '' '[0,1948][1080,2040]')</hierarchy>"))
+Assert-Equal 'themed: the hotseat means the home screen is seen' $true (Test-HomeSeen $homeNodes)
+Assert-Equal 'themed: the open drawer is not the home screen' $false (Test-HomeSeen $drawerDots)
+Assert-Equal 'themed: an empty dump is not the home screen' $false (Test-HomeSeen @())
+# The failure message: what was on screen, without the status bar's notifications.
+$statusBar = [pscustomobject]@{ Package = 'com.android.systemui'; Text = ''; Desc = 'Gmail notification: private'; Id = ''; Clickable = $false }
+Assert-Equal 'themed: the screen summary names packages, labels and ids, not SystemUI' 'on screen: packages com.sec.android.app.launcher; labels App 1, App 2; ids icon, hotseat_container' (Format-ScreenSummary (@($statusBar) + $iconPage[0..1] + $homeDock))
+Assert-Equal 'themed: the screen summary of an empty dump' 'on screen: nothing readable' (Format-ScreenSummary @())
+# The crop: numbers of the S21 Home of 2026-12-22 (icon and label in one node, icon drawn at y 742 to 912, label from 930), then a label node of its own under the icon.
+$iconNode = [pscustomobject]@{ Left = 41; Top = 707; Right = 290; Bottom = 996 }
+$box = Get-IconCropBox $iconNode 1080 2400
+Assert-Equal 'themed: a node holding icon and label is cropped to the icon inside it' '59,707 214x214' "$($box.Left),$($box.Top) $($box.Width)x$($box.Height)"
+Assert-Equal 'themed: that crop holds the whole icon and none of the label or the row above' $true ($box.Top -ge 707 -and $box.Top -le 742 -and ($box.Top + $box.Height) -ge 912 -and ($box.Top + $box.Height) -lt 930)
+$box = Get-IconCropBox ([pscustomobject]@{ Left = 40; Top = 900; Right = 240; Bottom = 950 }) 1080 2400
+Assert-Equal 'themed: a flat label node is cropped to the square above it' '40,700 200x200' "$($box.Left),$($box.Top) $($box.Width)x$($box.Height)"
+$box = Get-IconCropBox ([pscustomobject]@{ Left = 980; Top = 100; Right = 1180; Bottom = 150 }) 1080 2400
+Assert-Equal 'themed: the crop stays on the screen' '980,0 100x100' "$($box.Left),$($box.Top) $($box.Width)x$($box.Height)"
+Assert-Equal 'themed: an icon off the screen has no crop' $null (Get-IconCropBox ([pscustomobject]@{ Left = 1100; Top = 700; Right = 1300; Bottom = 950 }) 1080 2400)
+# Greyed controls: the themed row while the master is off, and Apply while nothing changed.
+$greyXml = '<hierarchy>' + (New-TestNodeXml "${dressroom}switch_app_icon" '' 'false' '[30,1313][1049,1481]') +
+    (New-TestNodeXml "${dressroom}switch_toggle" '' 'false' '[812,1313][995,1481]').Replace(' checked=', ' enabled="false" checked=') +
+    (New-TestNodeXml "${dressroom}bottom_button" 'Apply' 'false' '[216,2040][864,2196]').Replace(' checked=', ' enabled="ENABLED" checked=') + '</hierarchy>'
+$greyNodes = @(Read-NodesWithEnabled $greyXml.Replace('ENABLED', 'false'))
+Assert-Equal 'themed: every node is read, with its enabled state' 'True,False,False' (($greyNodes | ForEach-Object { $_.Enabled }) -join ',')
+Assert-Equal 'themed: a greyed switch says so' $false (Get-SwitchState $greyNodes 'switch_app_icon').Enabled
+Assert-Equal 'themed: a switch without the attribute counts as enabled' $true $masterState.Enabled
+Assert-Equal 'themed: Apply has finished when its button is greyed' $true (Test-ApplyFinished $greyNodes)
+Assert-Equal 'themed: Apply has not finished while its button can be tapped' $false (Test-ApplyFinished @(Read-NodesWithEnabled $greyXml.Replace('ENABLED', 'true')))
+Assert-Equal 'themed: Apply has finished when the page closed' $true (Test-ApplyFinished $iconPage)
+Assert-Equal 'themed: an empty dump proves nothing about Apply' $false (Test-ApplyFinished @())
+$tint = @(1..40 | ForEach-Object { , @(120, 60, 200) }) + @(1..40 | ForEach-Object { , @(110, 55, 190) }) + @(1..100 | ForEach-Object { , @(240, 240, 240) })
+Assert-Equal 'themed: one tint on a white background is one hue' 1 (Get-HueCount $tint)
+Assert-Equal 'themed: one tint is Themed' 'Themed' (Get-IconColourVerdict (Get-HueCount $tint))
+$fullColour = @(1..30 | ForEach-Object { , @(40, 160, 60) }) + @(1..30 | ForEach-Object { , @(240, 200, 30) }) + @(1..30 | ForEach-Object { , @(150, 90, 40) }) + @(1..30 | ForEach-Object { , @(220, 40, 150) })
+Assert-Equal 'themed: green, yellow, brown and magenta is four hues' 4 (Get-HueCount $fullColour)
+Assert-Equal 'themed: four hues is FullColour' 'FullColour' (Get-IconColourVerdict (Get-HueCount $fullColour))
+Assert-Equal 'themed: a grey crop has no coloured pixel' -1 (Get-HueCount @(1..20 | ForEach-Object { , @(128, 128, 128) }))
+Assert-Equal 'themed: a stray hue under 5 percent does not count' 1 (Get-HueCount (@(1..100 | ForEach-Object { , @(120, 60, 200) }) + @(, @(40, 160, 60))))
+Assert-Equal 'themed: version text' '1.2.3 (45)' (Get-InstalledVersionText @('    versionCode=45 minSdk=26', '    versionName=1.2.3'))
+Assert-Equal 'themed: a missing package says so' 'not installed' (Get-InstalledVersionText @('Unable to find package'))
+$themedCheckSource = Get-Content (Join-Path $PSScriptRoot 'checks\themed-icon.ps1') -Raw
+Assert-Equal 'themed: the check restores in a finally and never touches the network' $true (($themedCheckSource -match '(?s)finally \{[^}]*Invoke-SwitchRestore \$size') -and -not ($themedCheckSource -match '(?i)svc\W+(wifi|data)|airplane'))
+Assert-Equal 'themed: a switch is noted as turned on before it is tapped' $true ($themedCheckSource -match '(?s)\$turnedOn \+= \$name.*Set-PaletteSwitch \$name \$true')
+Assert-Equal 'themed: the restore gets its own deadline, and the old one back' $true ($themedCheckSource -match '(?s)\$deadline = Get-ActiveDeadline.*Set-CheckDeadline \(Get-Date\)\.AddSeconds\(\$script:RestoreSeconds\).*Restore-Switches \$Size.*finally \{ Set-CheckDeadline \$deadline \}')
+
+# The restore against a fake phone: the check's own functions and constants (read from the script, which needs a phone to run), with adb and the screen dump faked. Its own scope, so no fake leaks.
+& {
+    $themedAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'checks\themed-icon.ps1'), [ref]$null, [ref]$null)
+    foreach ($statement in $themedAst.EndBlock.Statements) {
+        $isFunction = $statement -is [System.Management.Automation.Language.FunctionDefinitionAst]
+        $isConstant = $statement -is [System.Management.Automation.Language.AssignmentStatementAst] -and $statement.Left.Extent.Text.StartsWith('$script:')
+        if ($isFunction -or $isConstant) { . ([scriptblock]::Create($statement.Extent.Text)) }
+    }
+    $Phone = 'fake'
+    $script:StepWaitSeconds = 1
+    function Start-Sleep { }
+    function Assert-WithinBudget([string]$What) { if (Test-PastDeadline (Get-ActiveDeadline) (Get-Date)) { throw (New-BudgetExceededMessage $What) } }
+
+    # The phone as the check leaves it (both switches on and applied). Taps are told apart by their height on the screen.
+    function Reset-FakePhone {
+        $script:Fake = @{
+            Screen = 'home'; Master = $true; Themed = $true; AppliedMaster = $true; AppliedThemed = $true; Dumps = 0
+            FailDumps = @(); FailAll = $false; KeepUnapplied = $true; IgnoredApplies = 0; FailAllAfterApplyTap = $false
+        }
+    }
+    function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
+        $line = $Arguments -join ' '
+        if ($line -like '*am start*') {
+            $script:Fake.Screen = 'settings'
+            if (-not $script:Fake.KeepUnapplied) { $script:Fake.Master = $script:Fake.AppliedMaster; $script:Fake.Themed = $script:Fake.AppliedThemed }
+        }
+        if ($line -notlike '*input tap*') { return }
+        $y = [int]$Arguments[-1]
+        if ($script:Fake.Screen -eq 'settings') { $script:Fake.Screen = 'wallpaper' }
+        elseif ($script:Fake.Screen -eq 'wallpaper') { $script:Fake.Screen = 'palette' }
+        elseif ($y -lt 600) { $script:Fake.Master = -not $script:Fake.Master }
+        elseif ($y -lt 1500) { $script:Fake.Themed = -not $script:Fake.Themed }
+        else {
+            if ($script:Fake.FailAllAfterApplyTap) { $script:Fake.FailAll = $true }
+            if ($script:Fake.IgnoredApplies -gt 0) { $script:Fake.IgnoredApplies-- } else { $script:Fake.AppliedMaster = $script:Fake.Master; $script:Fake.AppliedThemed = $script:Fake.Themed }
+        }
+    }
+    function Get-PhoneDumpXml([string]$Phone) {
+        $script:Fake.Dumps++
+        if ($script:Fake.FailAll -or $script:Fake.FailDumps -contains $script:Fake.Dumps) { throw 'UIDUMP-UNAVAILABLE: fake' }
+        if ($script:Fake.Screen -eq 'settings') { return '<hierarchy>' + (New-TestNodeXml '' $script:WallpaperText 'false' '[0,100][1080,200]') + '</hierarchy>' }
+        if ($script:Fake.Screen -eq 'wallpaper') { return '<hierarchy>' + (New-TestNodeXml '' 'Colour palette' 'false' '[0,100][1080,200]') + '</hierarchy>' }
+        $dirty = $script:Fake.Master -ne $script:Fake.AppliedMaster -or $script:Fake.Themed -ne $script:Fake.AppliedThemed
+        $apply = (New-TestNodeXml "${dressroom}bottom_button" 'Apply' 'false' '[216,2040][864,2196]').Replace(' checked=', " enabled=`"$("$dirty".ToLower())`" checked=")
+        return '<hierarchy>' + (New-TestNodeXml "${dressroom}color_theme_switch_bar" '' 'false' '[0,300][1080,500]') +
+            (New-TestNodeXml "${dressroom}switch_toggle" '' "$($script:Fake.Master)".ToLower() '[900,340][1040,460]') +
+            (New-TestNodeXml "${dressroom}switch_app_icon" '' 'false' '[0,900][1080,1100]') +
+            (New-TestNodeXml "${dressroom}switch_toggle" '' "$($script:Fake.Themed)".ToLower() '[900,940][1040,1060]') + $apply + '</hierarchy>'
+    }
+    function Invoke-FakeRestore { return @(Invoke-SwitchRestore ([pscustomobject]@{ Width = 1080; Height = 2400 }) $firstSwitches @('master', 'themed')) }
+    function Get-FakeState { return "$($script:Fake.AppliedMaster),$($script:Fake.AppliedThemed)" }
+
+    $deadlineBefore = Get-ActiveDeadline
+    Reset-FakePhone
+    Assert-Equal 'themed restore: a fake phone with no failed dump is put back' 0 @(Invoke-FakeRestore).Count
+    Assert-Equal 'themed restore: both switches are off and applied' 'False,False' (Get-FakeState)
+    $cleanDumps = $script:Fake.Dumps
+    $broken = @(1..$cleanDumps | Where-Object { Reset-FakePhone; $script:Fake.FailDumps = @($_); @(Invoke-FakeRestore).Count -gt 0 -or (Get-FakeState) -ne 'False,False' })
+    Assert-Equal 'themed restore: one failed dump, wherever it falls, still puts both back with no problem' '' ($broken -join ',')
+    Reset-FakePhone; $script:Fake.FailDumps = @(1..($script:MaxSettingsScrolls + 1))
+    Assert-Equal 'themed restore: a whole try lost to failed dumps is tried again' 0 @(Invoke-FakeRestore).Count
+    Assert-Equal 'themed restore: the second try put both back' 'False,False' (Get-FakeState)
+    Reset-FakePhone; $script:Fake.IgnoredApplies = 1
+    Assert-Equal 'themed restore: an Apply that did not land is pressed again though the switches already show off' 0 @(Invoke-FakeRestore).Count
+    Assert-Equal 'themed restore: that second Apply is applied' 'False,False' (Get-FakeState)
+    Reset-FakePhone; $script:Fake.IgnoredApplies = 1; $script:Fake.KeepUnapplied = $false
+    Assert-Equal 'themed restore: a page that drops the unapplied change is tapped and applied again' 0 @(Invoke-FakeRestore).Count
+    Assert-Equal 'themed restore: the tapped-again switches are applied' 'False,False' (Get-FakeState)
+
+    $script:RestoreSeconds = 3
+    Reset-FakePhone; $script:Fake.FailAll = $true
+    $problems = @(Invoke-FakeRestore)
+    Assert-Equal 'themed restore: every dump failing names both switches' $true (($problems -join '; ') -like '*may still be on: master and themed switch*UIDUMP-UNAVAILABLE*')
+    Assert-Equal 'themed restore: every dump failing is tried more than once' $true ($script:Fake.Dumps -gt $script:MaxSettingsScrolls + 1)
+    Assert-Equal 'themed restore: the check deadline is put back' "$deadlineBefore" "$(Get-ActiveDeadline)"
+    Reset-FakePhone; $script:Fake.IgnoredApplies = 1; $script:Fake.FailAllAfterApplyTap = $true
+    $problems = @(Invoke-FakeRestore) -join '; '
+    Assert-Equal 'themed restore: a later failure keeps the earlier problem' $true ($problems -like '*restore not applied*' -and $problems -like '*restore failed*')
+
+    # The drawer against a fake launcher: it may lose swipes up, and Dino sits on one of its pages.
+    function Reset-FakeDrawer([int]$Pages, [int]$DinoPage, [int]$LostSwipes = 0) {
+        $script:Fake = @{ Screen = 'home'; Page = 1; Pages = $Pages; DinoPage = $DinoPage; LostSwipes = $LostSwipes; Ups = 0; Lefts = 0; Rights = 0; Dumps = 0; FailDumps = @(); LostSideways = @(); Indicator = $true; HomeSeen = $true }
+    }
+    function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
+        $line = $Arguments -join ' '
+        if ($line -like '*KEYCODE_HOME*') { $script:Fake.Screen = 'home'; return }
+        if ($line -notlike '*input swipe*') { return }
+        if ($Arguments[3] -eq $Arguments[5]) {   # up: x stays
+            $script:Fake.Ups++
+            if ($script:Fake.Ups -gt $script:Fake.LostSwipes) { $script:Fake.Screen = 'drawer' }
+        } else {   # sideways: towards the left edge is the next page; the swipes numbered in LostSideways move nothing
+            $step = if ([int]$Arguments[5] -lt [int]$Arguments[3]) { $script:Fake.Lefts++; 1 } else { $script:Fake.Rights++; -1 }
+            if ($script:Fake.LostSideways -notcontains ($script:Fake.Lefts + $script:Fake.Rights)) { $script:Fake.Page = [Math]::Max(1, [Math]::Min($script:Fake.Pages, $script:Fake.Page + $step)) }
+        }
+    }
+    function Get-PhoneDumpXml([string]$Phone) {
+        $script:Fake.Dumps++
+        if ($script:Fake.FailDumps -contains $script:Fake.Dumps) { throw 'UIDUMP-UNAVAILABLE: fake' }
+        if ($script:Fake.Screen -eq 'home') {
+            if (-not $script:Fake.HomeSeen) { return '<hierarchy></hierarchy>' }
+            return '<hierarchy>' + (New-LauncherNodeXml 'hotseat_container' '' '' '[0,1976][1080,2400]') + '</hierarchy>'
+        }
+        $nodes = @(1..12 | ForEach-Object { New-LauncherNodeXml 'icon' "App $_" '' '[41,200][290,486]' })
+        if ($script:Fake.Page -eq $script:Fake.DinoPage) { $nodes += New-LauncherNodeXml 'icon' 'Dino' '' '[788,517][1037,803]' }
+        if ($script:Fake.Indicator) { $nodes += New-DrawerDotsXml $script:Fake.Page $script:Fake.Pages }
+        return '<hierarchy>' + ($nodes -join '') + '</hierarchy>'
+    }
+    $script:DrawerPollSeconds = 1
+    $size = [pscustomobject]@{ Width = 1080; Height = 2400 }
+    function Invoke-FakeDrawer([scriptblock]$Run) { try { & $Run | Out-Null; return 'ok' } catch { return $_.Exception.Message } }
+
+    Reset-FakeDrawer 7 7 1
+    Assert-Equal 'themed drawer: a lost first swipe is sent again from Home' 'ok' (Invoke-FakeDrawer { Get-DrawerReady $size })
+    Assert-Equal 'themed drawer: two swipes for the second round' 2 $script:Fake.Ups
+    Reset-FakeDrawer 7 7 99
+    $message = Invoke-FakeDrawer { Get-DrawerReady $size }
+    Assert-Equal 'themed drawer: never opening names the step, the swipes and the screen' $true ($message -like "step 'the app drawer is open'*4 rounds, 4 swipes sent*hotseat_container*")
+    Reset-FakeDrawer 7 7; $script:Fake.HomeSeen = $false
+    $message = Invoke-FakeDrawer { Get-DrawerReady $size }
+    Assert-Equal 'themed drawer: no swipe without the home screen' $true ($script:Fake.Ups -eq 0 -and $message -like "*4 rounds, 0 swipes sent*nothing readable*")
+    Reset-FakeDrawer 7 7; $script:Fake.FailDumps = @(1)
+    Assert-Equal 'themed drawer: a failed dump is a poll without an answer' 'ok' (Invoke-FakeDrawer { Get-DrawerReady $size })
+    Assert-Equal 'themed drawer: and costs no swipe' 1 $script:Fake.Ups
+
+    Reset-FakeDrawer 9 9; $script:Fake.Screen = 'drawer'
+    Assert-Equal 'themed pages: the indicator allows Dino on page 9' 'ok' (Invoke-FakeDrawer { if ((Find-DinoOnDrawer $size).Label -ne 'Dino') { throw 'no label' } })
+    Assert-Equal 'themed pages: 8 sideways swipes to page 9' 8 $script:Fake.Lefts
+    Reset-FakeDrawer 7 0; $script:Fake.Screen = 'drawer'
+    $message = Invoke-FakeDrawer { Find-DinoOnDrawer $size }
+    Assert-Equal 'themed pages: it stops at the last page of the indicator' $true ($script:Fake.Lefts -eq 6 -and $message -like "step 'find Dino in the drawer'*after 6 sideways pages of 7*")
+    Reset-FakeDrawer 20 0; $script:Fake.Screen = 'drawer'; $script:Fake.Indicator = $false
+    $message = Invoke-FakeDrawer { Find-DinoOnDrawer $size }
+    Assert-Equal 'themed pages: an unreadable indicator gives 10 pages' $true ($script:Fake.Lefts -eq 9 -and $message -like '*after 9 sideways pages of 10*')
+    Reset-FakeDrawer 7 2; $script:Fake.Screen = 'drawer'; $script:Fake.FailDumps = @(2)
+    Assert-Equal 'themed pages: a page whose dump failed is read again' 'ok' (Invoke-FakeDrawer { if ((Find-DinoOnDrawer $size).Label -ne 'Dino') { throw 'no label' } })
+    Assert-Equal 'themed pages: not swiped past' 1 $script:Fake.Lefts
+    $findDino = { if ((Find-DinoOnDrawer $size).Label -ne 'Dino') { throw 'no label' } }
+    Reset-FakeDrawer 7 7; $script:Fake.Screen = 'drawer'; $script:Fake.LostSideways = @(3)
+    Assert-Equal 'themed pages: a lost sideways swipe still reaches the last page' 'ok' (Invoke-FakeDrawer $findDino)
+    Assert-Equal 'themed pages: the lost swipe is sent again' 7 $script:Fake.Lefts
+    Reset-FakeDrawer 7 2; $script:Fake.Screen = 'drawer'; $script:Fake.Page = 5
+    Assert-Equal 'themed pages: a drawer opened on a later page finds Dino on an earlier one' 'ok' (Invoke-FakeDrawer $findDino)
+    Assert-Equal 'themed pages: by paging back' '3,0' "$($script:Fake.Rights),$($script:Fake.Lefts)"
+    Reset-FakeDrawer 7 0; $script:Fake.Screen = 'drawer'; $script:Fake.Page = 7; $script:Fake.LostSideways = @(2)
+    $message = Invoke-FakeDrawer { Find-DinoOnDrawer $size }
+    Assert-Equal 'themed pages: from the last page it goes back to page 1, then to the end' '7,6' "$($script:Fake.Rights),$($script:Fake.Lefts)"
+    Assert-Equal 'themed pages: and then says Dino is not there' $true ($message -like "step 'find Dino in the drawer'*after 13 sideways pages of 7*")
+    Reset-FakeDrawer 7 7; $script:Fake.Screen = 'drawer'; $script:Fake.LostSideways = @(1..50)
+    $message = Invoke-FakeDrawer { Find-DinoOnDrawer $size }
+    Assert-Equal 'themed pages: a launcher that loses every swipe ends at the cap' $true ($script:Fake.Lefts -eq 17 -and $message -like '*after 17 sideways pages of 7*')
+}
+
 if ($failed) { Write-Host "$failed phone-lib checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All phone-lib checks pass (PowerShell $($PSVersionTable.PSVersion))."
 exit 0
