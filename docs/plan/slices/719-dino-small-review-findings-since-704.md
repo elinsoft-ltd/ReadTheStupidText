@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*In progress (the 20 free lines, 2026-12-26), draft PR.*
+
 *In progress: unparked 2026-12-25 (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49) with 77 of 130 lines ticked; the 6 Korean book lines are done too (2026-12-25, PR #2532), so the other 47 follow Slice 704. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.*
 
 *Cleanup check 2026-12-25 (origin/main 0af775356): keep open with 20 lines, none of them waiting. Slice 704 parts B (#2375), D (#2533) and E (#2547) are merged and A and C are not (`wave-step.mjs merged ... 704`: not done), so the status line above is replaced on two points. 4 lines were already fixed on `main`, 1 was only an unrun check, and 22 lines in files parts A and C still hold moved to Slice 746, "Dino: small review findings held by Slice 704 parts A and C". The `worker/stories.ts` change (973e54eb9, merged 05:14Z) is live: `wrangler deployments list` shows later production deploys, the last at 2026-12-25T21:45Z. The `korean-clips-719` folder is gone.*
