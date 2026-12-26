@@ -80,6 +80,7 @@ None.
 - [phone] The Windows head: Esc on the leaving dialog was not run.
 - [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow.
 - Done 2026-12-26: the Worker rule for `record_save_failed` is live (Workers Builds succeeded on `cbc3e4398`, read that day), before any app version sends the event.
+- Live check 2026-12-26 (iPhone simulator run [51847574008](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51847574008), b4fc7d534): `record-save-fails.yaml` failed at "Assertion 'id: StoryTile is visible' failed". Follow-up: fix the flow's header (drop the iOS claim) or make it run on iOS.
 
 ## Release order (read 2026-12-25, not run)
 
