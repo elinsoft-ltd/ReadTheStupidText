@@ -346,6 +346,140 @@ public class ShopStoryLanguageTests
         Assert.Matches(@"private void ApplyTitle\(string title, string language\)\s*\{\s*TitleLabel\.Text = title;[^}]*ApplyPreviewTitleFont\(\);[^}]*FitOverlayTransport\(\);", page);
     }
 
+    // Slice 698 B5: the pick's rules (Core `StoryPick`) over a fake store; `StoryLanguages` hands it the preferences.
+    private sealed class FakeStore
+    {
+        public string? Value;
+        public StoryLanguageSet Set = StoryLanguageSet.Create(English, [Farsi]);
+
+        public StoryPick Open() => new(() => Set, () => Value, v => Value = v, () => Value = null);
+    }
+
+    [Fact]
+    public void A_pick_survives_a_restart_because_a_second_pick_over_the_same_store_reads_it()
+    {
+        var store = new FakeStore();
+        store.Open().Set(Farsi);
+
+        Assert.Equal(Farsi, store.Open().Current());
+    }
+
+    [Fact]
+    public void One_real_change_tells_every_subscriber_once_and_picking_the_shown_language_tells_nobody()
+    {
+        var store = new FakeStore();
+        StoryPick pick = store.Open();
+        var home = new List<string>();
+        var shelf = new List<string>();
+        pick.Changed += home.Add;
+        pick.Changed += shelf.Add;
+
+        pick.Set(Farsi);
+        pick.Set(Farsi);
+        pick.Set(English);
+        pick.Set(English);
+
+        Assert.Equal([Farsi, English], home);
+        Assert.Equal([Farsi, English], shelf);
+    }
+
+    [Fact]
+    public void A_pick_outside_the_set_reads_as_the_app_language_and_tells_nobody()
+    {
+        var store = new FakeStore();
+        StoryPick pick = store.Open();
+        int told = 0;
+        pick.Changed += _ => told++;
+
+        pick.Set("de");
+
+        Assert.Equal((English, 0), (pick.Current(), told));
+    }
+
+    [Fact]
+    public void Saving_the_sides_forgets_a_pick_that_left_the_set_and_keeps_one_that_stayed()
+    {
+        var store = new FakeStore();
+        StoryPick pick = store.Open();
+        pick.Set(Farsi);
+
+        pick.ForgetIfLeft(StoryLanguageSet.Create(English, [Farsi]));
+        Assert.Equal(Farsi, store.Value);
+
+        pick.ForgetIfLeft(StoryLanguageSet.Create(English, []));
+        Assert.Null(store.Value);
+    }
+
+    [Fact]
+    public void The_language_set_is_read_at_every_call_never_captured_once()
+    {
+        var store = new FakeStore();
+        StoryPick pick = store.Open();
+        pick.Set(Farsi);
+        Assert.Equal(Farsi, pick.Current());
+
+        store.Set = StoryLanguageSet.Create("de", []);
+
+        Assert.Equal("de", pick.Current());
+    }
+
+    [Fact]
+    public void StoryLanguages_keeps_its_keys_and_hands_the_pick_rules_to_StoryPick()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "StoryLanguages.cs"));
+
+        Assert.Contains("\"dino.story.sides\"", source);
+        Assert.Contains("\"dino.story.reading\"", source);
+        Assert.Contains("Rules.Set(language)", source);
+        Assert.Contains("Rules.ForgetIfLeft(set);", source);
+        Assert.Contains("Rules.Changed += language => PickChanged?.Invoke(language);", source);
+    }
+
+    [Fact]
+    public void The_shop_redraw_covers_the_home_All_books_and_an_open_book_page()
+    {
+        string page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "StorePage.xaml.cs"));
+        int start = page.IndexOf("private void RedrawForStoryLanguage()", StringComparison.Ordinal);
+        string redraw = page[start..page.IndexOf("private void CountShopStoryLanguage()", start, StringComparison.Ordinal)];
+
+        Assert.Contains("RenderHome();", redraw);
+        Assert.Contains("RenderAllBooksIfOpen();", redraw);
+        Assert.Matches(@"if \(_bookOpen && _bookRow is \{ \} row\)\s*\{\s*FillBookHeader\(row\);\s*RefreshBookPage\(\);", redraw);
+        Assert.Contains("MainThread.BeginInvokeOnMainThread(RedrawForStoryLanguage)", page);
+    }
+
+    [Fact]
+    public void The_shelf_redraws_its_button_and_titles_on_a_pick_and_both_pages_subscribe_and_unsubscribe()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string gallery = File.ReadAllText(Path.Combine(app, "GalleryPage.xaml.cs"));
+        string store = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
+        int start = gallery.IndexOf("private void OnStoryPickChanged(string language)", StringComparison.Ordinal);
+        string handler = gallery[start..gallery.IndexOf("RequestShelfCheckAsync() =>", start, StringComparison.Ordinal)];
+
+        Assert.Contains("ApplyLanguageButton();", handler);
+        Assert.Contains("RequestShelfCheckAsync", handler);
+        foreach (string page in new[] { gallery, store })
+        {
+            Assert.Contains("StoryLanguages.PickChanged += OnStoryPickChanged;", page);
+            Assert.Contains("StoryLanguages.PickChanged -= OnStoryPickChanged;", page);
+        }
+    }
+
+    [Theory]
+    [InlineData("Store/StorePage.ShopLanguage.cs", "StoryLanguages.SetPick(language)")]
+    [InlineData("Reading/ReadingPage.Preview.cs", "SwitchLanguageAsync(")]
+    [InlineData("Reading/StoryLanguageChoice.cs", "StoryLanguages.SetPick(language)")]
+    [InlineData("GalleryPage.xaml.cs", "StoryLanguages.SetPick(picked)")]
+    public void The_shop_the_preview_and_the_shelf_save_the_pick_only_through_StoryLanguages_SetPick(string file, string call)
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string source = File.ReadAllText(Path.Combine(app, file));
+
+        Assert.Contains(call, source);
+        Assert.DoesNotContain("dino.story.reading", source);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
