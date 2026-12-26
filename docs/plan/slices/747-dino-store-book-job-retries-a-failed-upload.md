@@ -31,8 +31,18 @@ Cloud review, medium, on `43f49f42f`: 0 important, 1 small.
 
 - Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s747-medium.md`): "The tests build their own `put` from `putWithRetries`" - marked small and not promoted; only important findings are fixed.
 
-The reviewer's notes, not findings: a failure that can never succeed (missing file, bad credentials) now waits 20 s before failing; a wrangler killed by a signal still reports "status null".
+review read: D:/ReadTheStupidText-worktrees/reviews/s747-high.md findings 3/3 "one 502 on a read can still fail a book"
+
+High review on `2b0f42ef1` (the change is 105 code lines with its tests, over the limit for a medium review alone): 0 important, 3 small.
+
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s747-high.md`): "Bucket reads made during an upload are not retried" - marked small; older than this slice and outside its work items.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s747-high.md`): "A put that keeps failing now costs 3 wrangler runs and 20 s" - marked small; a slower run, no wrong result.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/s747-high.md`): "Test gap, already listed in the slice file" - marked small; the same finding as medium #1.
+
+The medium reviewer's notes, not findings: a failure that can never succeed (missing file, bad credentials) now waits 20 s before failing; a wrangler killed by a signal still reports "status null".
 
 #### Small review findings (not fixed)
 
-- .github/scripts/publish-store-books.test.mjs:836 the tests build their own `put` from `putWithRetries`, so the wrapping inside `putToBucket` / `putToFreeBucket` itself is not run by a test (reviews/s747-medium.md #1)
+- .github/scripts/publish-store-books.test.mjs:836 the tests build their own `put` from `putWithRetries`, so the wrapping inside `putToBucket` / `putToFreeBucket` itself is not run by a test (reviews/s747-medium.md #1, reviews/s747-high.md #3)
+- .github/scripts/publish-store-books.mjs:1518 bucket reads during an upload (`packageInBucket`, `packageSizeInBucket`, `metaInBucket`) are still tried once, so a 502 on a read can still fail a book; older than this slice, which covers uploads and copies only (reviews/s747-high.md #1)
+- .github/scripts/publish-store-books.mjs:1463 a put that keeps failing costs 3 wrangler runs and 20 s of waiting per file, with no overall cap (reviews/s747-high.md #2)
