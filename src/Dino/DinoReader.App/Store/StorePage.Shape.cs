@@ -21,7 +21,7 @@ public partial class StorePage
 		_contentWidth = contentWidth;
 		if (windowWidth > 0 && windowHeight > 0)
 		{
-			StoreSizes next = StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
+			StoreSizes next = TourSizes(windowWidth, windowHeight) ?? StoreLayout.SizesOf(windowWidth, windowHeight, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
 			if (next != _sizes)
 			{
 				StoreSizes before = _sizes;

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>导览第 {0} 步，共 {1} 步</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>点一本免费图书，把它放到你的书架上。</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>点任意封面上的 ⋮，可以录音、移动或移除图书。</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>点 ⋮ 试一试。</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>选几本书，Dino 会一本接一本地读下去。</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>声音、语言和你的套餐，都在一个地方。</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>这样孩子就只能阅读。30 秒后会自动上锁。</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>录制声音</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>用你自己的声音读角色的台词。</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>移动</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>把书放到书架上的新位置。</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>移除</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>把一本书从书架上拿下来。</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>睡前</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>为一天的结尾排好安静的故事。</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>乘车</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>路上也有故事陪伴。</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>一本接一本</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>换书时不用再点。</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>声音</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>选择由谁来读：Dino 或你录制的声音。</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>语言</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>更改应用和故事的语言。</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>你的套餐</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>查看包含的内容并进行管理。</value></data>
+</root>

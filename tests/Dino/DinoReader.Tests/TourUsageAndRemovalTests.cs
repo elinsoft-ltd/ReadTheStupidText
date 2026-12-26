@@ -168,6 +168,35 @@ public class TourUsageAndRemovalTests
         Assert.Contains("freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);", home);
     }
 
+    // Slice 701 part E: the five steps and done are counted by the one session every window shares, so Windows and an open foldable count as a phone does; the wide halves of the tour count nothing themselves.
+    [Fact]
+    public void TheStepsAreCountedOnWindowsAndAnOpenFoldableAsOnAPhone()
+    {
+        string folder = Path.Combine(Root, "src", "Dino", "DinoReader.App", "Tour");
+        string session = App("Tour", "TourSession.cs");
+
+        Assert.Contains("CountOnce(now);", session);
+        foreach (string word in new[] { "WINDOWS", "IsWindows", "FoldState", "TourLook", "DevicePlatform" })
+        {
+            Assert.DoesNotContain(word, session);
+        }
+
+        foreach (string file in Directory.GetFiles(folder, "*.cs").Where(f => Path.GetFileName(f) != "TourSession.cs"))
+        {
+            Assert.DoesNotContain("UsageEventName.TourStep", File.ReadAllText(file));
+        }
+    }
+
+    [Fact]
+    public void TheNarrowRailKeepsTheMenusOwnButtonsAndTheirIds()
+    {
+        string stacked = App("Tour", "CornerTabs.Stacked.cs");
+
+        Assert.Contains("item.Add(_hits[i], 0, 0);", stacked); // the bar's and the rail's own buttons: counted once, the same AutomationIds, the tour's step moves on
+        Assert.DoesNotContain("AutomationId =", stacked);
+        Assert.DoesNotContain("NewHit(", stacked);
+    }
+
     [Fact]
     public void EveryBreakOffFindsTheLayerAndTheHoldGone()
     {

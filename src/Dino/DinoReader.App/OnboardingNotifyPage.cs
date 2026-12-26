@@ -9,7 +9,7 @@ using Path = Microsoft.Maui.Controls.Shapes.Path;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 629 (Slice 701, boards <c>i8_O6</c>, <c>px_O6</c> and <c>pad_O6</c>): the page that asks the grown-up whether Dino may say when there are new books, with an example of the weekly alert. As the last onboarding step
+/// Slice 629 (Slice 701, boards <c>i8_O6</c>, <c>px_O6</c>, <c>pad_O6</c> and <c>duo_O6</c>): the page that asks the grown-up whether Dino may say when there are new books, with an example of the weekly alert. As the last onboarding step
 /// it carries the step bar; on an install that never answered it covers the shelf at the first unlock and has none. "Yes, tell me" saves the yes and asks the phone; a phone that blocks notifications
 /// shows the way to its settings instead. <c>answered</c> gets true for yes, false for "Not now" and null when the first-unlock page is closed by Back with nothing decided.
 /// </summary>
@@ -25,6 +25,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	private const double CardCorner = 18;
 	private const double CoverCorner = 6;
 	private const double HeadingGap = 20;
+	private const double HeadingPairedGap = 12; // the shell adds its own space under it
 	private const double BodyGap = 20;
 	private const double FootGap = 6;
 	private const double MainTextSize = 18;
@@ -58,6 +59,10 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	private readonly Border _circle = new() { StrokeThickness = 0, BackgroundColor = Colors.White, HorizontalOptions = LayoutOptions.Center };
 	private readonly Border _panel = new() { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = PanelCorner }, BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint) };
 	private readonly Label _note = new() { LineHeight = 1.4, FontFamily = DinoFonts.Ui, TextColor = DinoTokens.Get(DinoTokens.Body), HorizontalTextAlignment = TextAlignment.Center };
+	private readonly OnboardingExplainer _explainer = new(
+		AppResources.OnboardingWide_NotifyLead,
+		new OnboardingRow(OnboardingExplainer.PagesIcon, AppResources.OnboardingWide_NotifyWhenTitle, AppResources.OnboardingWide_NotifyWhenBody),
+		new OnboardingRow(OnboardingExplainer.SettingsIcon, AppResources.OnboardingWide_NotifyChoiceTitle, AppResources.OnboardingWide_NotifyChoiceBody)); // a paired page's words, in place of the paragraph (board duo_O6)
 	private readonly Grid _head = new(); // the heading of the question, or of the blocked state
 	private readonly ScrollView _scroll = new();
 	private readonly VerticalStackLayout _foot = new() { Spacing = FootGap };
@@ -101,7 +106,8 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		return true;
 	}
 
-	// The heading on top, the panel and the paragraph under it (scrolling when the text is too large for the page), the two buttons pinned; two panes put the heading on the left.
+	// The heading on top, the panel and the paragraph under it (scrolling when the text is too large for the page), the two buttons pinned; two panes put the heading on the left. An open foldable has the panel alone on its left page
+	// and the heading, the timing as rows and the buttons on the right one.
 	private OnboardingShell BuildShell(bool onboarding)
 	{
 		_circle.Content = _bell;
@@ -113,7 +119,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		}
 
 		_foot.SizeChanged += (_, _) => Dispatcher.Dispatch(FitFoot);
-		return new OnboardingShell(_head, _scroll, _foot, stepBar: onboarding ? new OnboardingStepBar(OnboardingStep.Notifications) : null);
+		return new OnboardingShell(_head, _scroll, _foot, stepBar: onboarding ? new OnboardingStepBar(OnboardingStep.Notifications) : null) { RightIsPicture = true, Middle = _explainer };
 	}
 
 	protected override void OnAppearing()
@@ -164,6 +170,9 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	{
 		Sizes sizes = Sizes.Of(shape);
 		SizeHeading();
+		_explainer.Place(OnboardingLayout.PairedSizesOf(shape));
+		_note.IsVisible = !shape.Paired;
+		_panel.StrokeShape = new RoundRectangle { CornerRadius = shape.Paired ? 0 : PanelCorner }; // it fills the whole pane there
 		_panel.Padding = new Thickness(sizes.PanelSide, PanelEdge);
 		_card.Padding = sizes.CardPadding;
 		_cardRow.ColumnSpacing = sizes.CardGap;
@@ -182,19 +191,20 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		if (_shape is { } shape && _head.Children.FirstOrDefault() is Label heading)
 		{
 			heading.FontSize = OnboardingLayout.LanguagesHeading(shape);
+			heading.Margin = new Thickness(0, 0, 0, shape.Paired ? HeadingPairedGap : HeadingGap);
 		}
 	}
 
 	// The panel fills what the paragraph leaves of the page and gives way first: the bell shrinks, then goes, before anything has to scroll.
 	private void FitPanel()
 	{
-		if (_shape is not { } shape || _scroll.Height <= 0 || _note.Height <= 0)
+		if (_shape is not { } shape || _scroll.Height <= 0 || (!shape.Paired && _note.Height <= 0))
 		{
 			return;
 		}
 
 		Sizes sizes = Sizes.Of(shape);
-		double free = Math.Max(0, _scroll.Height - _note.Height - BodyGap);
+		double free = shape.Paired ? _scroll.Height : Math.Max(0, _scroll.Height - _note.Height - BodyGap);
 		double room = free - (2 * PanelEdge) - (_card.IsVisible ? _card.Height + sizes.PanelGap : 0);
 		double circle = room < MinCircle ? 0 : Math.Min(sizes.Circle, Math.Floor(room));
 		SizeBell(circle);
@@ -242,6 +252,7 @@ internal sealed class OnboardingNotifyPage : ContentPage
 	private void ShowBlocked()
 	{
 		_card.IsVisible = false; // no alert will come: only the bell stays in the panel
+		_explainer.Say(AppResources.NewBooksPush_DeniedBody, rows: false);
 		Label title = LanguageButtonGrid.Heading(AppResources.NewBooksPush_DeniedTitle);
 		title.AutomationId = "NotifyAskBlocked";
 		Say(title, AppResources.NewBooksPush_DeniedBody);
@@ -428,15 +439,18 @@ internal sealed class OnboardingNotifyPage : ContentPage
 		Padding = new Thickness(0),
 	};
 
-	/// <summary>The drawn sizes of the panel, the example card and the paragraph (boards i8_O6, px_O6 and pad_O6).</summary>
+	/// <summary>The drawn sizes of the panel, the example card and the paragraph (boards i8_O6, px_O6, pad_O6 and duo_O6).</summary>
 	private sealed record Sizes(double Circle, double PanelGap, double PanelSide, Thickness CardPadding, double CardGap, double Icon, double IconCorner, double Header, double Line, Size Cover, double Note)
 	{
 		private static readonly Sizes Compact = new(Circle: 120, PanelGap: 28, PanelSide: 20, new Thickness(14, 12), CardGap: 12, Icon: 40, IconCorner: 10, Header: 13, Line: 14, new Size(34, 46), Note: 15);
 		private static readonly Sizes Phone = Compact with { Circle = 150, PanelGap = 32, PanelSide = 24 };
 		private static readonly Sizes Tablet = new(Circle: 200, PanelGap: 36, PanelSide: 56, new Thickness(18, 16), CardGap: 14, Icon: 52, IconCorner: 12, Header: 15, Line: 18, new Size(44, 60), Note: 17);
 
+		private static readonly Sizes Paired = Compact with { Circle = 130, PanelGap = 24, PanelSide = 40 };
+
 		public static Sizes Of(OnboardingShape shape) => shape switch
 		{
+			{ Mode: OnboardingMode.Paired } => Paired,
 			{ Mode: OnboardingMode.Centred } => Tablet,
 			{ Split: false, Compact: false } => Phone,
 			_ => Compact,

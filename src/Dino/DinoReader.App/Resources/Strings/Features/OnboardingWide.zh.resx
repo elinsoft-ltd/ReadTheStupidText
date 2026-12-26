@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnboardingWide_ListenLead" xml:space="preserve"><value>Dino 朗读故事，孩子看着图画一起跟读。</value></data>
+  <data name="OnboardingWide_FollowTitle" xml:space="preserve"><value>跟着看</value></data>
+  <data name="OnboardingWide_FollowBody" xml:space="preserve"><value>正在朗读的那一行会亮成黄色。</value></data>
+  <data name="OnboardingWide_SpeakerTitle" xml:space="preserve"><value>谁在说话</value></data>
+  <data name="OnboardingWide_SpeakerBody" xml:space="preserve"><value>标签会显示是哪个角色在说话。</value></data>
+  <data name="OnboardingWide_SwitchTitle" xml:space="preserve"><value>切换语言</value></data>
+  <data name="OnboardingWide_SwitchBody" xml:space="preserve"><value>点一下旗帜，就能用另一种语言听同一页。</value></data>
+  <data name="OnboardingWide_NotifyLead" xml:space="preserve"><value>每周最多通知一次，在星期六傍晚。</value></data>
+  <data name="OnboardingWide_NotifyWhenTitle" xml:space="preserve"><value>什么时候通知</value></data>
+  <data name="OnboardingWide_NotifyWhenBody" xml:space="preserve"><value>只在商店有新书的那一周。</value></data>
+  <data name="OnboardingWide_NotifyChoiceTitle" xml:space="preserve"><value>由您决定</value></data>
+  <data name="OnboardingWide_NotifyChoiceBody" xml:space="preserve"><value>您可以随时在“设置”中关闭。</value></data>
+</root>

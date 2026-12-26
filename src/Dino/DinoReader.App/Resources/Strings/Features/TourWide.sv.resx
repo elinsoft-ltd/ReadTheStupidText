@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>Rundtur, steg {0} av {1}</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>Tryck på en gratisbok för att lägga den på din hylla.</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>Tryck på ⋮ på ett omslag för att spela in röster, flytta eller ta bort en bok.</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>Tryck på ⋮ för att prova.</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>Välj några böcker så läser Dino dem efter varandra.</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>Röster, språk och din plan, allt på ett ställe.</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>Då kan ditt barn bara läsa. Den låser sig själv efter 30 sekunder.</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>Spela in röster</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>Läs en figurs repliker med din egen röst.</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>Flytta</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>Ge boken en ny plats på din hylla.</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>Ta bort</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>Ta ner en bok från din hylla.</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>Läggdags</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>Lägg upp lugna berättelser till slutet av dagen.</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>Bilresor</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>Berättelserna fortsätter på vägen.</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>Efter varandra</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>Du behöver inte trycka mellan böckerna.</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>Röster</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>Välj vem som läser: Dino eller en röst du har spelat in.</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>Språk</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>Byt språk i appen och berättelserna.</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>Din plan</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>Se vad som ingår och hantera den.</value></data>
+</root>

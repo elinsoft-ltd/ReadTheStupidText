@@ -14,14 +14,24 @@ function Get-DinoWindow {
 }
 
 Invoke-Check -ResultFile $ResultFile -Body {
-    $null = Get-InstalledPackage $PackageName   # proves the package is installed before the UI is touched
+    $package = Get-InstalledPackage $PackageName   # proves the package is installed before the UI is touched
     Wait-Until { (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingSkipStep') -or (Test-UnlockedCornerShown (Get-DinoWindow)) } 30 'FAIL neither the voice intro nor the unlocked Store shows (dino-onboarding-keys should have left the app on one of them)' | Out-Null
     $skip = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingSkipStep'
     $route = if ($skip) { 'Skip on the voice step' } else { 'the Store setup ended in, then a tap on the lock' }
     if ($skip) {
+        # Slice 701 part E, board win_O5: the voice step is the last of four, and Skip has a row of its own under the record button.
+        if (-not (Find-UiaExact (Get-DinoWindow) 'Step 4 of 4')) { throw "FAIL the voice step's bar does not read 'Step 4 of 4'" }
+        $record = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord'
+        if (-not $record) { throw 'FAIL the voice step has no record button' }
+        if ($skip.Current.BoundingRectangle.Top -lt $record.Current.BoundingRectangle.Bottom) { throw 'FAIL Skip is not under the record button on the voice step' }
         Invoke-Uia $skip
         Wait-Until { (Test-UnlockedCornerShown (Get-DinoWindow)) -or (Test-LockedShelfShown (Get-DinoWindow)) } 60 'FAIL Skip on the voice step did not end setup' | Out-Null
     }
+    Assert-NoNotificationsStep (Get-DinoWindow)
+    # Slice 701 part E: on the empty shelf setup ends on the tour's first step in the Store. This check is about the end of setup, so the tour is set done here: the corner stays unlocked in the Store and no pop-up stands over the checks after it.
+    if (Test-UnlockedCornerShown (Get-DinoWindow)) { Wait-TourTitle { Get-DinoWindow } $TourT1Title 30 | Out-Null }
+    Set-TourMode $package 'done'
+    Wait-NoTour { Get-DinoWindow }
     if (Test-UnlockedCornerShown (Get-DinoWindow)) { Enter-KidsShelf }   # an empty shelf ends setup in the unlocked Store
     Wait-Until { Test-LockedShelfShown (Get-DinoWindow) } 60 "FAIL no locked shelf (the lock does not read locked) after $route" | Out-Null
     Start-Sleep -Seconds 1   # fixed-wait: the shelf finishes laying out before the screenshot

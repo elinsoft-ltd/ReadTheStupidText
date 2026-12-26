@@ -125,11 +125,15 @@ internal static class OnboardingText
 	private const double SkipLongSidePadding = 10;
 	private const int LongWord = 8;
 
-	/// <summary>"Your voice stays only on this phone / iPad / tablet / computer" (boards i8_O5 and pad_O5). An unfolding phone is a phone.</summary>
-	public static string StaysTitle() => DeviceInfo.Idiom == DeviceIdiom.Tablet
-			? OperatingSystem.IsIOS() ? AppResources.Onboarding_StaysTitle_Ipad : AppResources.Onboarding_StaysTitle_Tablet
-		: DeviceInfo.Idiom == DeviceIdiom.Phone ? AppResources.Onboarding_StaysTitle_Phone
-		: AppResources.Onboarding_StaysTitle_Device;
+	/// <summary>"Your voice stays only on this phone / iPad / tablet / computer" (boards i8_O5, pad_O5, win_O5 and duo_O5). An unfolding phone is a phone, also when it is open.</summary>
+	public static string StaysTitle() =>
+		OnboardingLayout.DeviceOf(FoldState.Screen, DeviceInfo.Idiom == DeviceIdiom.Phone, DeviceInfo.Idiom == DeviceIdiom.Tablet, OperatingSystem.IsIOS()) switch
+		{
+			OnboardingDevice.Phone => AppResources.Onboarding_StaysTitle_Phone,
+			OnboardingDevice.Ipad => AppResources.Onboarding_StaysTitle_Ipad,
+			OnboardingDevice.Tablet => AppResources.Onboarding_StaysTitle_Tablet,
+			_ => AppResources.Onboarding_StaysTitle_Device,
+		};
 
 	/// <summary>"Skip" beside the record button (board i8_O5): a plain text link in the brand colour, with a button's press target. <paramref name="skipped"/> runs after the press is counted.</summary>
 	public static Button SkipStepButton(Action skipped)
@@ -143,10 +147,13 @@ internal static class OnboardingText
 		return UiUsage.Press(skip, UiControls.Skip, skipped);
 	}
 
-	/// <summary>The link's phone size, or the tablet's (board pad_O5) when <paramref name="wide"/>. On a phone a long word is set smaller, so it still fits beside the record button on a 375 wide screen.</summary>
-	public static void SizeSkip(Button skip, bool wide)
+	/// <summary>
+	/// The link's phone size, or the tablet's (board pad_O5) when <paramref name="wide"/>. On a phone a long word is set smaller, so it still fits beside the record button on a 375 wide screen; with a row of its own
+	/// (<paramref name="ownRow"/>, boards win_O5 and duo_O5) it keeps its size.
+	/// </summary>
+	public static void SizeSkip(Button skip, bool wide, bool ownRow = false)
 	{
-		bool longWord = !wide && skip.Text.Length > LongWord;
+		bool longWord = !wide && !ownRow && skip.Text.Length > LongWord;
 		double height = wide ? SkipWideHeight : SkipHeight;
 		skip.HeightRequest = height;
 		skip.CornerRadius = (int)(height / 2);
