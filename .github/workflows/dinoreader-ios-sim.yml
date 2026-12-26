@@ -1123,6 +1123,8 @@ jobs:
           forbidden=0
           while IFS= read -r marker; do
             [ -n "$marker" ] || continue
+            # one shared log for every flow of the list: a line another flow of the list expects is not judged
+            if grep -qxF -- "$marker" <<<"$(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//')"; then echo "forbidden marker also expected by a flow of the list, not judged: $marker"; continue; fi
             if MARKER="$marker" perl -ne 'BEGIN { $m = quotemeta($ENV{MARKER}) } $f = 1 if /(?<!\S)$m(?!\w|[.\/-]\w)/; END { exit($f ? 0 : 1) }' <<<"$LOG"; then
               forbidden=$((forbidden + 1)); echo "::error::LOG MARKER FORBIDDEN BUT FOUND: $marker"
             fi
