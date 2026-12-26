@@ -6,10 +6,15 @@
 #   ios-sim-replace.sh replace <old-udid> <app-path>   old one booted: prints udid=<old>. Else save what is readable of its app log,
 #                                                      make a new simulator with ios-sim-boot.sh (the same SIM_DEVICE_PATTERNS), install
 #                                                      the app, print udid=<new>. Exit 1 when no new simulator could be made.
+#   ios-sim-replace.sh is-booted <udid>                exit 0 when the simulator is listed as booted; 1 when not, or when the list hangs.
 #   ios-sim-replace.sh wait-booted <udid>              `simctl bootstatus -b`, really cut off after the cap (TERM, then KILL).
 #   ios-sim-replace.sh force-loss <udid>               delete the simulator (the switch of the `force_sim_loss` input); prints the udid it deleted.
 #   SIM_REPLACE_BOOT_SECONDS    cap of the replacement's boot (default 600)
 #   SIM_BOOTSTATUS_SECONDS      cap of wait-booted (default 300)
+#   SIM_BOOTED_SECONDS          cap of `list devices booted` (default 20)
+#   SIM_LOG_SECONDS             cap of the old simulator's `log show` (default 60)
+#   SIM_CONTAINER_SECONDS       cap of the old simulator's `get_app_container` (default 20)
+#   SIM_FORCE_LOSS_SECONDS      cap of each force-loss call (default 60)
 #   SIM_KILL_GRACE_SECONDS      seconds between TERM and KILL (default 5)
 #   SIM_LOST_LOG                file that gets the old simulator's app log lines (default $RUNNER_TEMP/sim-lost-log.txt)
 set -uo pipefail
@@ -17,6 +22,10 @@ set -uo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BOOT_CAP="${SIM_REPLACE_BOOT_SECONDS:-600}"
 BOOTSTATUS_CAP="${SIM_BOOTSTATUS_SECONDS:-300}"
+BOOTED_CAP="${SIM_BOOTED_SECONDS:-20}"
+LOG_CAP="${SIM_LOG_SECONDS:-60}"
+CONTAINER_CAP="${SIM_CONTAINER_SECONDS:-20}"
+FORCE_LOSS_CAP="${SIM_FORCE_LOSS_SECONDS:-60}"
 GRACE="${SIM_KILL_GRACE_SECONDS:-5}"
 LOST_LOG="${SIM_LOST_LOG:-${RUNNER_TEMP:-/tmp}/sim-lost-log.txt}"
 
@@ -55,10 +64,20 @@ run_capped() {
   return "$rc"
 }
 
+# A wedged CoreSimulatorService hangs any simctl call, so each one on the way to a replacement is capped. A cut-off list means not booted.
 is_booted() {
-  local booted
-  booted="$(xcrun simctl list devices booted < /dev/null || true)"
-  grep -q "$1" <<<"$booted"
+  local list rc=0
+  list="$(mktemp)"
+  run_capped "$BOOTED_CAP" "$list" xcrun simctl list devices booted || rc=$?
+  [ "$rc" != 124 ] && grep -q "$1" "$list"
+}
+
+# capped_into <seconds> <file> <command...>: a command that was cut off leaves the file empty.
+capped_into() {
+  local cap="$1" file="$2" rc=0
+  shift 2
+  run_capped "$cap" "$file" "$@" || rc=$?
+  [ "$rc" != 124 ] || : > "$file"
 }
 
 cmd_wait_booted() {
@@ -69,18 +88,22 @@ cmd_wait_booted() {
 
 cmd_force_loss() {
   say "FORCED SIM LOSS: deleting simulator $1 now (force_sim_loss)"
-  xcrun simctl shutdown "$1" < /dev/null >&2 || true
-  xcrun simctl delete "$1" < /dev/null >&2 || say "::warning::FORCED SIM LOSS: simctl delete $1 failed"
+  run_capped "$FORCE_LOSS_CAP" - xcrun simctl shutdown "$1" || true
+  run_capped "$FORCE_LOSS_CAP" - xcrun simctl delete "$1" || say "::warning::FORCED SIM LOSS: simctl delete $1 failed"
 }
 
 # What is still readable of the old simulator's app log goes to the lost-log file, so the log checks later in the job can still read it.
 save_old_log() {
-  local old="$1" process="${PROCESS_NAME:-}" data
+  local old="$1" process="${PROCESS_NAME:-}" log container data
   [ -n "$process" ] || return 0
+  log="$(mktemp)"
+  container="$(mktemp)"
+  capped_into "$LOG_CAP" "$log" xcrun simctl spawn "$old" log show --last 60m --style compact --predicate "process == \"$process\""
+  capped_into "$CONTAINER_CAP" "$container" xcrun simctl get_app_container "$old" "${BUNDLE_ID:-}" data
+  data="$(cat "$container")"
   {
     echo "--- app log of lost simulator $old ---"
-    xcrun simctl spawn "$old" log show --last 60m --style compact --predicate "process == \"$process\"" < /dev/null 2>/dev/null || true
-    data="$(xcrun simctl get_app_container "$old" "${BUNDLE_ID:-}" data < /dev/null 2>/dev/null || true)"
+    cat "$log"
     if [ -n "$data" ] && [ -f "$data/Library/test-hook.log" ]; then cat "$data/Library/test-hook.log"; fi
   } >> "$LOST_LOG" 2>/dev/null || true
 }
@@ -95,7 +118,8 @@ cmd_replace() {
   say "::warning::simulator $old is not booted: saving its app log where readable, then making a new simulator"
   save_old_log "$old"
   out="$(mktemp)"
-  run_capped "$BOOT_CAP" "$out" env RETRY_ATTEMPT=2 SIM_SETTLE_SECONDS="${SIM_SETTLE_SECONDS:-20}" bash "$DIR/ios-sim-boot.sh" || {
+  # An empty GITHUB_ENV: the boot script must not hand the later steps a simulator that has no app yet; it is written below, after the install.
+  run_capped "$BOOT_CAP" "$out" env RETRY_ATTEMPT=2 GITHUB_ENV= SIM_SETTLE_SECONDS="${SIM_SETTLE_SECONDS:-20}" bash "$DIR/ios-sim-boot.sh" || {
     say "::warning::the replacement simulator could not be made or booted (see the lines above)"
     return 1
   }
@@ -107,13 +131,15 @@ cmd_replace() {
   say "REPLACEMENT SIM: $old -> $new"
   say "REPLACEMENT SIM: installing the app on $new"
   run_capped 300 - xcrun simctl install "$new" "$app" || { say "::warning::the app could not be installed on the replacement $new"; return 1; }
+  if [ -n "${GITHUB_ENV:-}" ]; then echo "SIM_UDID=$new" >> "$GITHUB_ENV"; fi
   say "::warning::the replacement simulator $new starts with a clean app state: nothing a flow wrote on $old (data, logs, signed-in state) is there"
   echo "udid=$new"
 }
 
 case "${1:-}" in
   replace) cmd_replace "${2:?old udid}" "${3:?app path}" ;;
+  is-booted) is_booted "${2:?udid}" ;;
   wait-booted) cmd_wait_booted "${2:?udid}" ;;
   force-loss) cmd_force_loss "${2:?udid}" ;;
-  *) echo "usage: ios-sim-replace.sh replace <old-udid> <app> | wait-booted <udid> | force-loss <udid>" >&2; exit 2 ;;
+  *) echo "usage: ios-sim-replace.sh replace <old-udid> <app> | is-booted <udid> | wait-booted <udid> | force-loss <udid>" >&2; exit 2 ;;
 esac

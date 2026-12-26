@@ -832,8 +832,8 @@ jobs:
             # Slice 754: up to 3 retries, not 1: on 2026-12-26 the simulator dropped out in 6 of 14 runs, in runs 51931293492 and 51941925316 also in the retry. A flow that fails on a booted simulator is never retried.
             for retry in 1 2 3; do
               [ "$one" != "0" ] || break
-              BOOTED="$(xcrun simctl list devices booted < /dev/null || true)"
-              if grep -q "$SIM_UDID" <<<"$BOOTED"; then break; fi
+              # Slice 748: capped; a list that hangs counts as not booted, so it leads to the retry.
+              if bash .github/scripts/ios-sim-replace.sh is-booted "$SIM_UDID" < /dev/null; then break; fi
               echo "::warning::$flow_file failed (exit $one) and simulator $SIM_UDID is not booted: waiting for bootstatus, then retry $retry of 3"
               wait_sim_booted
               replace_lost_sim "$flow_file"

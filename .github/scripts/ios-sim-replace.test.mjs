@@ -14,32 +14,42 @@ const BASH = process.platform === 'win32' && existsSync(GIT_BASH) ? GIT_BASH : '
 const OLD = 'AAAAAAAA-1111-2222-3333-444444444444';
 
 // `mode`: how the pretend simulator service behaves. booted = the old device is listed as booted; back-after-wait = same;
-// dead = not booted, a new one can be made; refuses = not booted, `simctl create` refuses; hangs = bootstatus of the new one never ends.
+// dead = not booted, a new one can be made; refuses = not booted, `simctl create` refuses; hangs = bootstatus of the new one never ends;
+// log-hangs = `log show` of the old one never ends; list-hangs = `list devices booted` never ends; install-fails = `simctl install` fails.
+// A hung call ignores TERM and ends by itself after 40 s, so a missing cap fails a test instead of leaving a process behind.
+const HANG = 'trap "" TERM; for _ in $(seq 1 40); do sleep 1; done';
+
 function run(subcommand, mode, extraEnv = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'replace-')).replace(/\\/g, '/');
     writeFileSync(join(dir, 'calls'), '');
+    writeFileSync(join(dir, 'github_env'), '');
     const bootedList = mode === 'booted' ? `    rtst-sim (${OLD}) (Booted)` : '    other (BBBBBBBB-0000-0000-0000-000000000000) (Booted)';
-    const bootstatus = mode === 'hangs' ? 'trap "" TERM; while :; do sleep 1; done' : 'return 0';
+    const listBooted = mode === 'list-hangs' ? HANG : `printf '== iOS 27 ==\\n${bootedList}\\n'`;
+    const bootstatus = mode === 'hangs' ? HANG : 'return 0';
     const create = mode === 'refuses' ? 'echo "Incompatible device" >&2; return 1' : 'echo UDID-NEW';
+    const spawn = mode === 'log-hangs' ? HANG : 'echo "app log line [Marker] seen"';
+    const install = mode === 'install-fails' ? 'return 1' : 'return 0';
     const stub = `xcrun() {
   echo "$*" >> "${dir}/calls"
   case "$*" in
     "simctl list runtimes available") echo "iOS 27 (27) - ${id}iOS-27-2" ;;
     "simctl list devicetypes") echo "iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17)" ;;
-    "simctl list devices booted") printf '== iOS 27 ==\\n${bootedList}\\n' ;;
+    "simctl list devices booted") ${listBooted} ;;
     "simctl list devices") printf '== iOS 27 ==\\n    rtst-sim (${OLD}) (Shutdown)\\n' ;;
     "simctl create "*) ${create} ;;
     "simctl bootstatus "*) ${bootstatus} ;;
-    "simctl spawn "*) echo "app log line [Marker] seen" ;;
+    "simctl spawn "*) ${spawn} ;;
     "simctl get_app_container "*) return 1 ;;
+    "simctl install "*) ${install} ;;
     *) return 0 ;;
   esac
 }
 export -f xcrun
-RUNNER_TEMP='${dir}' PROCESS_NAME=DinoReader BUNDLE_ID=uk.test GITHUB_ENV='' SIM_SETTLE_SECONDS=0 bash "${script}" ${subcommand}`;
+RUNNER_TEMP='${dir}' PROCESS_NAME=DinoReader BUNDLE_ID=uk.test GITHUB_ENV='${dir}/github_env' SIM_SETTLE_SECONDS=0 bash "${script}" ${subcommand}`;
     const started = Date.now();
     const result = spawnSync(BASH, ['-c', stub], { encoding: 'utf8', env: { ...process.env, ...extraEnv } });
-    return { ...result, seconds: (Date.now() - started) / 1000, calls: readFileSync(join(dir, 'calls'), 'utf8'), dir };
+    const read = (name) => readFileSync(join(dir, name), 'utf8');
+    return { ...result, seconds: (Date.now() - started) / 1000, calls: read('calls'), githubEnv: read('github_env'), dir };
 }
 
 test('a simulator that is back is kept: no new one is made', () => {
@@ -107,4 +117,47 @@ test('force-loss deletes the simulator and says so with its udid', () => {
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, new RegExp(`FORCED SIM LOSS: deleting simulator ${OLD}`));
     assert.match(r.calls, new RegExp(`simctl delete ${OLD}`));
+});
+
+const SHORT_CAPS = { SIM_BOOTED_SECONDS: '1', SIM_LOG_SECONDS: '1', SIM_KILL_GRACE_SECONDS: '1' };
+
+test('a `log show` that hangs on the lost simulator is cut off and the replacement still happens', () => {
+    const r = run(`replace ${OLD} /app/Dino.app`, 'log-hangs', SHORT_CAPS);
+
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout.trim(), 'udid=UDID-NEW');
+    assert.ok(r.seconds < 30, `took ${r.seconds} s`);
+    assert.match(r.stderr, /did not finish in 1 s: stopping it/);
+});
+
+test('a `list devices booted` that hangs counts as not booted and the replacement still happens', () => {
+    const r = run(`replace ${OLD} /app/Dino.app`, 'list-hangs', SHORT_CAPS);
+
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout.trim(), 'udid=UDID-NEW');
+    assert.ok(r.seconds < 30, `took ${r.seconds} s`);
+    assert.match(r.stderr, /did not finish in 1 s: stopping it/);
+});
+
+test('is-booted answers by exit code, and a hung list is cut off and is not booted', () => {
+    assert.equal(run(`is-booted ${OLD}`, 'booted', SHORT_CAPS).status, 0);
+    assert.equal(run(`is-booted ${OLD}`, 'dead', SHORT_CAPS).status, 1);
+    const hung = run(`is-booted ${OLD}`, 'list-hangs', SHORT_CAPS);
+    assert.equal(hung.status, 1, hung.stderr);
+    assert.ok(hung.seconds < 30, `took ${hung.seconds} s`);
+});
+
+test('the new udid reaches $GITHUB_ENV once, after the app is installed', () => {
+    const r = run(`replace ${OLD} /app/Dino.app`, 'dead');
+
+    assert.equal(r.githubEnv, 'SIM_UDID=UDID-NEW\n');
+});
+
+test('a failed install exits 1 and leaves $GITHUB_ENV without the new simulator', () => {
+    const r = run(`replace ${OLD} /app/Dino.app`, 'install-fails');
+
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout.trim(), '');
+    assert.match(r.stderr, /could not be installed on the replacement UDID-NEW/);
+    assert.equal(r.githubEnv, '');
 });
