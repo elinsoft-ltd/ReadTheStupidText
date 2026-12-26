@@ -108,7 +108,7 @@ public partial class StorePage
 			ApplySubscriptionCard();
 		}
 
-		if (!_client.Sales.SwitchKnownOn)
+		if (!SoldHere)
 		{
 #if DEBUG
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[DinoPlus] page not opened: books are not sold");

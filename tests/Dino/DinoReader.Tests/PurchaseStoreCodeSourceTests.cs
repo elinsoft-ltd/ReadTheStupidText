@@ -50,6 +50,7 @@ public class PurchaseStoreCodeSourceTests
         InOrder(Purchases, "public async Task<BuyOutcome> BuyAsync(", "EndedWithoutAsking(productId, listed, withTrial) : await CheckBeforeBuyAsync(productId, listed, cancel, withTrial)", "BeginBuy(", "await PlatformBuyAsync(");
         Assert.Single(Regex.Matches(Purchases, @"platform\.BuyAsync\("));
         Assert.Contains("BookAccess.Plan(SwitchKnownOn, item, onShelf, purchases.OwnedShown,", Purchases);
+        Assert.Contains("BookAccess.Plan(SoldHere, item, onShelf, _client.Sales.Purchases.OwnedShown,", Store); // the shop's cards
         Assert.Contains("BookAccess.BoughtProduct(row.Item, _client.Sales.Purchases.OwnedShown)", Source("Store", "StorePage.BookPage.cs")); // the book page says "bought" from the same set as the card
     }
 
@@ -100,7 +101,11 @@ public class PurchaseStoreCodeSourceTests
 
     [Fact]
     public void A_Subscribe_whose_promised_trial_changed_is_counted_before_the_press_ends() => // Slice 754
-        InOrder(Store, "private async Task SubscribeAsync(string plan)", "if (withTrial != trialPromised)", "CountLeftBeforeSheet(plan, _allRows.Select(r => r.Item), trialPromised);", "return;", "BuyAsync(plan, ");
+        InOrder(Store, "private async Task SubscribeAsync(string plan)", "if (withTrial != trialPromised || !SoldHere)", "CountLeftBeforeSheet(plan, _allRows.Select(r => r.Item), trialPromised);", "return;", "BuyAsync(plan, ");
+
+    [Fact]
+    public void A_Buy_opens_no_sheet_when_the_settings_made_the_book_free_during_the_check() => // Slice 754
+        InOrder(Store, "private async Task BuyAsync(StoreRow row)", "BuyOutcome? settled = await CheckOwnedFirstAsync(product);", "if (settled is null && !SoldHere)", "CountLeftBeforeSheet(product, ", "return;", "settled ?? await _wait.RunAsync(", "Purchases.BuyAsync(product, ");
 
     [Fact]
     public void Every_platforms_plan_verdict_goes_through_the_one_mapping_and_every_Windows_query_has_a_limit() // Slice 754: the mapping is run in PriceReadRetryTests
