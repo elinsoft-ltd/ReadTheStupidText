@@ -9,7 +9,7 @@
 
 **Untried:** none
 
-**Touches:** `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new) (over 20 lines), `tools/test-pc-lock-check.ps1` (new) (over 20 lines), `tools/test-recording-lock.ps1` (under 20 lines), `tools/emulator/test-activity.ps1` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches:** `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new) (over 20 lines), `tools/test-pc-lock-check.ps1` (new) (over 20 lines), `tools/test-recording-lock.ps1` (under 20 lines), `tools/emulator/test-activity.ps1` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines)
 
 **Migrations:** none
 
@@ -27,14 +27,24 @@ Today the nearest thing is `Enter-QuietMachine` (`tools/emulator/activity.ps1`) 
 - Asked at four points: `Enter-VmLock`, `Request-Lease` (phone and emulator leases), `Lock-Emulator`, and `Start-Activity`. The holder of the PC lock itself passes each of them.
 - A holder that is already inside finishes; only a new request waits. The wait prints who holds the PC lock and the latest time it ends, then goes on by itself.
 - `Enter-QuietMachine` and the recording lock take the PC lock through the same helper instead of their own wait, so a recording or a timing step is one lock on the whole PC. The lock's limits apply: 30 minutes pending, 60 minutes locked.
+- (Item 3, settled at the build, 2026-12-26) `pc-lock.mjs` sees only the host test run as heavy work, not this repo's VM runs, emulator flows or builds. So `Enter-QuietMachine` and `Enter-RecordingLock` take the PC lock first, which replaces their own hold-off of new work, and then, under it, still wait with the existing deadline for work that was already running (registered activities of other processes; for a recording also busy MSBuild, qemu and node). With no lock script the quiet mutex keeps two recordings apart and holds new activities off as before. Both `Exit-` functions release both locks, also after a failure.
+- The heavy activity kinds are `vm-*` and `flows-*`, listed once in `$script:PcLockHeavyKinds` (`tools/emulator/activity.ps1`). Builds do not ask the PC lock; the quiet mutex still holds them.
+- A process that holds a VM lock, a lease or a live activity is marked as inside (`RTST_PC_LOCK_INSIDE`, inherited by its children) and is not made to wait at its next lock. `Lock-Emulator` is not asked when the emulator already runs, so stopping one never waits. `start-warm.ps1 -Instance any` asks before it takes the mutex under which an instance is picked, and not again while it holds it.
+- The admin-only copy of `_common.ps1` that the elevated VM refresh runs has no `pc-lock-check.ps1` beside it and does not ask: an elevated run must not start a script a normal session can edit.
+- Self-tests (`test-*.ps1`) never ask the PC lock of the machine they run on (`RTST_PC_LOCK_OFF`, set by the helper when a test loads it).
 
 **Work items**
 
 - [x] **0.** *(copied 2026-12-24 from ClaudeSkills c4a33c8, which also brings its Slice 582: a test group GitHub runs waits for the push instead of running on the PC)* Copy ClaudeSkills' `skills/test-map/test-map.mjs` over `.github/scripts/test-map.mjs` again, the way `.github/CLAUDE.md` says (a byte copy, no script): `cp ~/.claude/skills/test-map/test-map.mjs .github/scripts/test-map.mjs` in the worktree, so local test runs here wait while the PC lock is pending or locked. Verify: `node --test .github/scripts/test-map-copy.test.mjs` passes, and a test run (`node .github/scripts/test-map.mjs run`) started while `node ~/.claude/skills/pc-lock/pc-lock.mjs status` shows `locked` prints that it waits.
-- [ ] **1.** `tools/pc-lock-check.ps1`: `Wait-PcLockFree` (returns at once when the lock is free, held by this session, or the script is missing; else waits and prints the holder and the latest end time) and `Request-PcLock` / `Release-PcLock` for a step that needs the whole PC.
-- [ ] **2.** `Enter-VmLock`, `Request-Lease` and `Lock-Emulator` call `Wait-PcLockFree` before they take their own lock; a caller that already holds it is not asked again.
-- [ ] **3.** `Start-Activity` calls it for the heavy kinds (builds on the VM, flows, emulator and phone runs); `Enter-QuietMachine` and `Enter-RecordingLock` take and release the PC lock, and their own wait for other activities goes.
-- [ ] **4.** `tools/test-pc-lock-check.ps1` with a fake `pc-lock.mjs`: free passes; pending and locked for someone else wait; the holder passes; a missing script passes; a lease held before pending is kept until released and refused on the next request.
+- [x] **1.** `tools/pc-lock-check.ps1`: `Wait-PcLockFree` (returns at once when the lock is free, held by this session, or the script is missing; else waits and prints the holder and the latest end time) and `Request-PcLock` / `Release-PcLock` for a step that needs the whole PC.
+- [x] **2.** `Enter-VmLock`, `Request-Lease` and `Lock-Emulator` call `Wait-PcLockFree` before they take their own lock; a caller that already holds it is not asked again.
+- [x] **3.** `Start-Activity` calls it for the heavy kinds (builds on the VM, flows, emulator and phone runs); `Enter-QuietMachine` and `Enter-RecordingLock` take and release the PC lock, and their own wait for other activities goes.
+- [x] **4.** `tools/test-pc-lock-check.ps1` with a fake `pc-lock.mjs`: free passes; pending and locked for someone else wait; the holder passes; a missing script passes; a lease held before pending is kept until released and refused on the next request.
 - [ ] **5.** Verified live (PC lock): with the lock taken by one session, a second session's VM run and emulator lease wait and then run when it is freed; the times are written here.
 
 **Verification.** `tools/test-pc-lock-check.ps1` and `tools/test-recording-lock.ps1` green; item 5 on this PC.
+
+**For CLAUDE.md** (`tools/CLAUDE.md`)
+
+- Every VM lock, phone or emulator lease, `Lock-Emulator` and heavy activity asks the PC lock first through `tools/pc-lock-check.ps1`; a new lock or heavy step calls `Wait-PcLockFree` before it takes its own mutex or lock file, never while holding one. A step that needs the whole PC uses `Enter-QuietMachine` or `Enter-RecordingLock`.
+- A new activity kind that runs the VM, an emulator or a phone is named `vm-*` or `flows-*`, or is added to `$script:PcLockHeavyKinds` in `tools/emulator/activity.ps1`.

@@ -144,16 +144,18 @@ function Test-InstanceTaken {
 
 # -Instance any: the first free instance, chosen under a machine-wide lock so two callers never pick the same one.
 function Select-FreeInstance {
+    Wait-PcLockFree 'a free emulator instance'   # Slice 713: before the mutex, never while holding it (other callers would wait behind it)
     $pick = New-Object System.Threading.Mutex($false, 'Global\RTST_EmulatorPick')
     try { $got = $pick.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { throw 'Another caller is choosing an emulator instance.' }
+    Add-PcLockInside 'emulator-pick'   # so Lock-Emulator does not ask again under the mutex
     try {
         foreach ($candidate in 1..$script:InstanceCount) {
             Set-EmulatorInstance $candidate
             if (-not (Test-InstanceTaken)) { return Lock-Emulator $TimeoutSeconds }
         }
         throw "Both emulator instances are running (in use). Wait for one to be stopped, or pass -Instance 1|2 to reuse one on purpose."
-    } finally { $pick.ReleaseMutex() }
+    } finally { Remove-PcLockInside 'emulator-pick'; $pick.ReleaseMutex() }
 }
 
 $mutex = if ($Instance -eq 'any') { Select-FreeInstance } else { Lock-Emulator $TimeoutSeconds }

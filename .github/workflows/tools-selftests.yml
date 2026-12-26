@@ -483,6 +483,9 @@ jobs:
       - name: Recording lock and choppy-clip self-test (${{ matrix.shell }})
         run: ./tools/test-recording-lock.ps1
 
+      - name: PC lock check self-test (${{ matrix.shell }})
+        run: ./tools/test-pc-lock-check.ps1
+
       - name: test-targets self-test (${{ matrix.shell }})
         run: ./tools/test-test-targets.ps1
 

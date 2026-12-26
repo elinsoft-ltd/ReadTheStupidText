@@ -1,6 +1,9 @@
 # Shared by New-TestVm.ps1, Reset-TestVm.ps1 and Invoke-DesktopTest.ps1 (dot-source it).
 # Slice 163: docs/plan/slices/163-desktop-tests-in-hyperv-vm.md
 
+# Slice 713. Not there in the admin-only copy that Register-ElevatedRunner.ps1 makes: an elevated refresh runs no script a session can edit, so it does not ask the PC lock.
+$script:HasPcLock = Test-Path (Join-Path $PSScriptRoot '..\pc-lock-check.ps1')
+if ($script:HasPcLock) { . (Join-Path $PSScriptRoot '..\pc-lock-check.ps1') }
 $script:DefaultVmRoot = 'D:\ReadTheStupidText-worktrees\_desktop-vm'
 $script:VmName = 'rtst-desktop-test'
 $script:CheckpointName = 'clean'
@@ -462,13 +465,16 @@ function Enter-VmLock {
     $script:VmLock = New-Object System.Threading.Mutex($false, $script:LockName)
     $started = Get-Date
     while ($true) {
-        try { if ($script:VmLock.WaitOne(5000)) { return } } catch [System.Threading.AbandonedMutexException] { return }
+        if ($script:HasPcLock) { Wait-PcLockFree 'the test VM' }   # asked before every try: the PC lock may have been taken during the wait
+        try { $got = $script:VmLock.WaitOne(5000) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+        if ($got) { if ($script:HasPcLock) { Add-PcLockInside 'vm' }; return }
         Write-Host ("  VM busy (another desktop test or build holds it), waiting {0:N0} s... (Ctrl+C to give up)" -f ((Get-Date) - $started).TotalSeconds)
     }
 }
 
 function Exit-VmLock {
     if ($script:VmLock) { try { $script:VmLock.ReleaseMutex() } catch { } $script:VmLock.Dispose(); $script:VmLock = $null }
+    if ($script:HasPcLock) { Remove-PcLockInside 'vm' }
 }
 
 function Get-GuestLicense {
