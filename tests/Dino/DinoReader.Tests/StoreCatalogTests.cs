@@ -116,6 +116,23 @@ public class StoreCatalogTests
         Assert.Equal((3, 6, "Beatrix Potter"), (item.AgeMin, item.AgeMax, item.Author));
     }
 
+    [Fact]
+    public void Parse_ReadsTheAuthorsOneByOne_AndFallsBackToTheOneAuthorText()
+    {
+        string two = $$"""{"stories":[{{Entry().Replace("\"minutes\"", "\"author\":\"A and B\",\"authors\":[\" A \",\"b\",\"a\",\"\",7],\"minutes\"")}}]}""";
+        StoreItem item = Assert.Single(StoreCatalog.Parse(two));
+        Assert.Equal("A and B", item.Author);
+        Assert.Equal(["A", "b"], item.AuthorNames);
+
+        string solo = $$"""{"stories":[{{Entry().Replace("\"minutes\"", "\"author\":\"Solo\",\"minutes\"")}}]}""";
+        Assert.Equal(["Solo"], Assert.Single(StoreCatalog.Parse(solo)).AuthorNames);
+
+        string wrongTyped = $$"""{"stories":[{{Entry().Replace("\"minutes\"", "\"author\":\"Solo\",\"authors\":\"A, B\",\"minutes\"")}}]}""";
+        Assert.Equal(["Solo"], Assert.Single(StoreCatalog.Parse(wrongTyped)).AuthorNames);
+
+        Assert.Empty(Assert.Single(StoreCatalog.Parse($$"""{"stories":[{{Entry()}}]}""")).AuthorNames);
+    }
+
     [Theory]
     [InlineData("\"ageMin\":9,\"ageMax\":4")]
     [InlineData("\"ageMin\":3")]

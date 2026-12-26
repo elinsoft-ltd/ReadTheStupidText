@@ -94,6 +94,7 @@ const MAX_TITLE_LENGTH = 200;
 const MAX_LANGUAGE_LENGTH = 12;
 const MAX_CREDITS_LENGTH = 200;
 const MAX_AUTHOR_LENGTH = 100;
+const MAX_AUTHORS = 4;
 const MAX_AGE = 18;
 /** Slice 717 A3: the one limit on languages per map (titles, credits, blurbs and audio). The app keeps as many (StoreCatalog.MaxTitleLanguages and MaxAudioLanguages); SmallFindings719RulesTests fails when one of the three changes alone. */
 export const MAX_LANGUAGES_PER_MAP = 50;
@@ -160,6 +161,8 @@ export interface StoryMeta {
   readonly ageMax: number | null;
   /** Slice 112: the author the store filters by ("Beatrix Potter"). */
   readonly author: string | null;
+  /** Owner 2026-12-26: the book's authors one by one (at most 4, each trimmed and at most 100 characters, repeats dropped); null when meta lists none. `author` stays the one combined line older apps read. */
+  readonly authors: readonly string[] | null;
   /** Slice 159: the title per language code ("fa": "..."), the store builder's copy of the book's bundled translations; null when the entry has none. */
   readonly titles: Readonly<Record<string, string>> | null;
   /** Slice 192: the credit line per language code, the store builder's copy of the book's `creditsByLanguage`; null when the entry has none (the card then shows `credits`). */
@@ -398,6 +401,17 @@ export function offeredAudio(meta: StoryMeta, folder: Folder): Record<string, Au
   return listed.length > 0 ? Object.fromEntries(listed) : null;
 }
 
+/** Owner 2026-12-26: the `authors` list of a book's meta: strings only, each trimmed, blank or over-long ones and repeats (letter case ignored) dropped, at most 4; null when nothing is left or the value is no array. */
+export function parseAuthors(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const names: string[] = [];
+  for (const entry of raw) {
+    const name = boundedText(entry, MAX_AUTHOR_LENGTH);
+    if (name !== null && names.length < MAX_AUTHORS && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  return names.length > 0 ? names : null;
+}
+
 function boundedText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -463,6 +477,7 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     ageMin: ages.ageMin,
     ageMax: ages.ageMax,
     author: boundedText(raw["author"], MAX_AUTHOR_LENGTH),
+    authors: parseAuthors(raw["authors"]),
     titles: parseTitles(raw["titles"]),
     creditsByLanguage: parseCreditsByLanguage(raw["creditsByLanguage"]),
     blurbs: parseBlurbs(raw["blurbs"]),
@@ -559,6 +574,8 @@ export interface ListItem {
   readonly ageMin: number | null;
   readonly ageMax: number | null;
   readonly author: string | null;
+  /** Owner 2026-12-26: the authors one by one; null when the book lists none (older apps ignore it and read `author`). */
+  readonly authors: readonly string[] | null;
   /** Slice 437: the date the book was added to the store (meta's `added`, YYYY-MM-DD), null when meta has none; Sonos orders "New stories" by it. */
   readonly added: string | null;
   /** Slice 470: the exact UTC time the book first went live (ISO 8601); null when unknown. */
@@ -684,6 +701,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     ageMin: entry.meta.ageMin,
     ageMax: entry.meta.ageMax,
     author: entry.meta.author,
+    authors: entry.meta.authors,
     added: entry.meta.added,
     addedAt: entry.meta.addedAt,
     titles: inOlderAppsOrder(entry.meta.titles),
