@@ -29,6 +29,19 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 300000
+# skip-first-run adds the test books only on a fresh install; after another flow on the same install the shelf may lack the Gingerbread Man, so import it (one hook per launch).
+- runFlow:
+    when:
+      notVisible: ".*Gingerbread Man.*"
+    commands:
+      - launchApp:
+          arguments:
+            cmd: import-test-book
+            id: gingerbread-man
+      - extendedWaitUntil:
+          label: "the Gingerbread Man is on the shelf"
+          visible: ".*Gingerbread Man.*"
+          timeout: 120000
 # launchApp-restart: a fresh app on the shelf opens the book on page 6, so the open book starts from a known page.
 - launchApp:
     arguments:
