@@ -1,7 +1,7 @@
 ### Slice 745 — Dino: animal sounds play on Windows
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-26 (commit 989025e42, in a cloud batch), PR #2635, not released yet.*
 
 **Touches:** `src/Dino/DinoReader.App/Resources/Raw/animal-sounds/**` (renames), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.Core/AnimalSoundClips.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AnimalSoundClipTests.cs` (under 20 lines), `STORE.md` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` (under 20 lines)
 
@@ -22,3 +22,26 @@ The Windows package does not honour a `MauiAsset` `LogicalName` that renames a f
 - Unit tests green.
 - The Windows package lists `animal-pig.m4a`; on Windows the clip is copied into the cache with no `animal_clip` fallback logged.
 - Android and iOS: the package still holds `animal-pig.m4a`.
+
+*Verified 2026-12-26 on head 989025e42:*
+
+- `AnimalSoundClipTests`: 24 of 24 in the cloud run.
+- GitHub runs green: tests 52015887928 (shared, shared-windows), dinoreader 52015887841 (test, test-windows, suite), release-scripts 52015887881, dinoreader-windows 52015887854 (x64 and ARM64), dinoreader-android 52015887835.
+- Windows test package `dino-windows-e7c54c66468f`: 15 `animal-<kind>.m4a` in the package root, no bare animal name.
+- Android debug package `dino-android-dbg-e7c54c66468f`: 15 `assets/animal-<kind>.m4a`, no bare name.
+
+**Untried:** on Windows, the app starting, a page turning and a voiced read copying an animal clip with this package; the iOS package's contents.
+
+## Not yet verified
+
+- [session] Windows VM: the app starts, a book opens and its page turns with this package. Not run on 2026-12-26, tried twice: first the PC had under 8 GB of free memory, which the VM start needs, then Slice 565 held the PC lock for a measurement. Command: `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book -Package <msix>`; `dino-page-turn` runs only in the full default list.
+- [session] Windows VM: a voiced read of a page with an animal copies the clip into the cache folder `animal-sounds-<version>` with no `animal_clip` fallback logged. No scripted check starts a voiced read of such a page and looks in that folder, so this needs one; not run.
+- [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents.
+
+## Review
+
+`D:/ReadTheStupidText-worktrees/reviews/s745-medium.md` (medium, head 989025e42, Important findings: 0, no small findings).
+
+*From review:* no findings skipped
+
+review read: D:/ReadTheStupidText-worktrees/reviews/s745-medium.md findings 0/0 "all 15 clips are renamed to animal-<kind>.m4a on disk"
