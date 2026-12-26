@@ -8,7 +8,7 @@
 import { readFileSync, realpathSync, writeFileSync, renameSync, mkdirSync, mkdtempSync, rmSync, existsSync, lstatSync, linkSync, readdirSync } from 'node:fs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { constants, cpus, homedir, tmpdir } from 'node:os';
+import { constants, cpus, homedir, tmpdir, getPriority, setPriority } from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -680,7 +680,17 @@ async function readsHash(root, def) {
   return sha1(files.map((f) => `${f}\0${blobs.get(f) ?? 'missing'}\n`).join(''));
 }
 
+// Slice 604 C3: test files run at once, fewer on a machine with fewer processors, never below 1.
+export const TEST_CONCURRENCY = 6;
+export const testConcurrency = (cpuCount = cpus().length) => Math.max(1, Math.min(TEST_CONCURRENCY, cpuCount));
+// Slice 604 C4: the run lowers its own priority once, never raises one already lower; a failure is logged, the run goes on.
+export function lowerPriority(log = () => {}, set = setPriority, get = getPriority) {
+  try {
+    if (get() < constants.priority.PRIORITY_BELOW_NORMAL) set(constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch (e) { log(`could not lower the run's priority: ${e.message}`); }
+}
 const REPORTERS = (passedFile) => ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${import.meta.url}`, `--test-reporter-destination=${passedFile}`];
+export const nodeTestArgs = (passedFile, wanted) => ['--test', `--test-concurrency=${testConcurrency()}`, ...REPORTERS(passedFile), ...wanted];
 const resultLines = (passedFile) => (existsSync(passedFile) ? readFileSync(passedFile, 'utf8').split('\n').filter(Boolean) : []);
 
 // ---- no test file twice in one run (Slice 592) ----
@@ -742,7 +752,7 @@ async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], in
   // At the time limit, read before the tree kill: a file the kill ends is written as failed while `node --test` still runs.
   let atLimit;
   const beforeKill = () => { atLimit = resultLines(passedFile); };
-  const r = done(await spawnWhileListening('node', ['--test', ...REPORTERS(passedFile), ...wanted], { ...spawnOpts, timeout: limit, beforeKill }), wanted.length);
+  const r = done(await spawnWhileListening('node', nodeTestArgs(passedFile, wanted), { ...spawnOpts, timeout: limit, beforeKill }), wanted.length);
   const now = atLimit ?? resultLines(passedFile);
   const passedTests = slashed.filter((t) => now.includes(t) || !wanted.includes(t));
   const failedTests = wanted.filter((t) => !now.includes(t));
@@ -1910,6 +1920,7 @@ async function cmdRun(argv, io) {
   const list = readList(opts.list);
   const problems = listProblems(list);
   if (problems.length) throw new Error(`the test list is invalid:\n${problems.join('\n')}`);
+  lowerPriority((t) => io.err(t));
   io.out(whereLine(opts.root));
   if (!(await checksPass(opts, list, io))) return 1;
   return runGroups(opts, list, io, howStarted(argv));
