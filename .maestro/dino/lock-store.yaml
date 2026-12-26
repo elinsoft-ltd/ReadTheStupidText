@@ -96,14 +96,17 @@ onFlowComplete:
       id: StoreHome
     timeout: 30000
 # Each round ends in a wait for something that never shows (3 s, always the whole 3 s), so 9 rounds last at least 27 s, longer than the 20 s short time, by construction and not by a guess at the swipe speed;
-# the longest gap between two touches stays about 3 s plus one swipe, far under the 20 s.
+# the settle wait of each swipe is capped (waitToSettleTimeoutMs: 300): without the cap, on a PC at 100% CPU the first UP swipe took 13.0 s and the first DOWN swipe 18.8 s (Maestro waits for the screen to settle), and with the 3 s wait the gap between two touches passed 20 s (d81543a41);
+# with the cap the longest gap between two touches is about 3 s plus one swipe, far under the 20 s.
 - repeat:
     times: 9
     commands:
       - swipe:
           direction: UP
+          waitToSettleTimeoutMs: 300
       - swipe:
           direction: DOWN
+          waitToSettleTimeoutMs: 300
       - extendedWaitUntil:
           visible:
             id: LockSleepNeverShown
@@ -138,14 +141,16 @@ onFlowComplete:
     visible:
       id: LockChip
     timeout: 30000
-# The same 9 rounds of 3 s (at least 27 s), longer than the short time by construction.
+# The same 9 rounds of 3 s (at least 27 s), longer than the short time by construction, with the same capped settle wait on each swipe (see Part 1).
 - repeat:
     times: 9
     commands:
       - swipe:
           direction: UP
+          waitToSettleTimeoutMs: 300
       - swipe:
           direction: DOWN
+          waitToSettleTimeoutMs: 300
       - extendedWaitUntil:
           visible:
             id: LockSleepNeverShown
@@ -308,8 +313,10 @@ onFlowComplete:
     commands:
       - swipe:
           direction: UP
+          waitToSettleTimeoutMs: 300
       - swipe:
           direction: DOWN
+          waitToSettleTimeoutMs: 300
 - assertVisible:
     id: LockChip
 - runFlow:
