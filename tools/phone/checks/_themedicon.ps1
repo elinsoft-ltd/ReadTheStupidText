@@ -1,0 +1,132 @@
+# Pure helpers for checks/themed-icon.ps1 (Slice 498 B2). Dot-sourced after common.ps1 (Read-UiNodes, Get-NodeCentre); no adb in here, so test-phone-lib.ps1 needs no device.
+
+$script:DressroomPackage = 'com.samsung.android.app.dressroom'
+$script:SwitchToggleId = 'switch_toggle'
+$script:MasterRowId = 'color_theme_switch_bar'
+$script:ThemedRowId = 'switch_app_icon'
+$script:ApplyButtonId = 'bottom_button'
+$script:SwipeFromHeight = 2400   # the swipe `540 1680 540 600` was found by hand on the 1080x2400 S21
+$script:SwipeFromWidth = 1080
+$script:DinoLabelPattern = '^Dino\b'
+$script:HueBins = 12
+$script:MinColouredShare = 0.05   # a hue bin counts when it holds at least this share of the coloured pixels
+$script:ThemedMaxHues = 2         # one tint (plus its neighbouring bin) is a themed icon; three or more hues is the full-colour dino
+
+# The row node (by its resource id's last part) and the switch inside it: the first switch_toggle whose bounds lie in the row's. $null when either is missing.
+function Get-SwitchState($Nodes, [string]$RowId) {
+    $row = @($Nodes | Where-Object { $_.Id -and $_.Id.EndsWith(":id/$RowId", [StringComparison]::Ordinal) }) | Select-Object -First 1
+    if (-not $row) { return $null }
+    $toggle = @($Nodes | Where-Object {
+        $_.Id -and $_.Id.EndsWith(":id/$($script:SwitchToggleId)", [StringComparison]::Ordinal) -and
+        $_.Left -ge $row.Left -and $_.Right -le $row.Right -and $_.Top -ge $row.Top -and $_.Bottom -le $row.Bottom
+    }) | Select-Object -First 1
+    if (-not $toggle) { return $null }
+    $centre = Get-NodeCentre $toggle
+    return [pscustomobject]@{ Checked = [bool]$toggle.Checked; X = $centre.X; Y = $centre.Y }
+}
+
+# The first node whose resource id ends with ":id/<IdName>"; $null when none.
+function Find-NodeByIdName($Nodes, [string]$IdName) {
+    return (@($Nodes | Where-Object { $_.Id -and $_.Id.EndsWith(":id/$IdName", [StringComparison]::Ordinal) }) | Select-Object -First 1)
+}
+
+# `wm size` prints "Physical size: 1080x2400" (and "Override size: ..." when changed; the override is what the screen really is). $null when neither line is there.
+function Get-ScreenSize([string[]]$Lines) {
+    $override = @($Lines | ForEach-Object { [regex]::Match("$_", 'Override size:\s*(\d+)x(\d+)') } | Where-Object { $_.Success }) | Select-Object -First 1
+    $physical = @($Lines | ForEach-Object { [regex]::Match("$_", 'Physical size:\s*(\d+)x(\d+)') } | Where-Object { $_.Success }) | Select-Object -First 1
+    $match = if ($override) { $override } else { $physical }
+    if (-not $match) { return $null }
+    return [pscustomobject]@{ Width = [int]$match.Groups[1].Value; Height = [int]$match.Groups[2].Value }
+}
+
+# The drawer-opening swipe (540,1680 to 540,600 on 1080x2400) scaled to the real screen; Direction 'Up' opens the drawer, 'Left' pages sideways.
+function Get-SwipePoints($Size, [string]$Direction) {
+    $w = $Size.Width; $h = $Size.Height
+    $x = [int]($w * 540 / $script:SwipeFromWidth)
+    switch ($Direction) {
+        'Up' { return [pscustomobject]@{ X1 = $x; Y1 = [int]($h * 1680 / $script:SwipeFromHeight); X2 = $x; Y2 = [int]($h * 600 / $script:SwipeFromHeight); Ms = 250 } }
+        'Down' { return [pscustomobject]@{ X1 = $x; Y1 = [int]($h * 600 / $script:SwipeFromHeight); X2 = $x; Y2 = [int]($h * 1680 / $script:SwipeFromHeight); Ms = 250 } }
+        'Left' { return [pscustomobject]@{ X1 = [int]($w * 0.85); Y1 = [int]($h * 0.5); X2 = [int]($w * 0.15); Y2 = [int]($h * 0.5); Ms = 250 } }
+        default { throw "Get-SwipePoints: unknown direction '$Direction' (Up, Down or Left)." }
+    }
+}
+
+# The app drawer is open when the launcher shows a drawer container (an id that names the apps view) or, failing that, a screenful of labelled icons. Both ids are a guess until read on the phone.
+function Test-DrawerOpen($Nodes, [int]$MinLabels = 12) {
+    $named = @($Nodes | Where-Object { $_.Id -match '(?i)apps_?(view|list|pages|container)|all_apps|drawer' })
+    if ($named.Count -gt 0) { return $true }
+    $labelled = @($Nodes | Where-Object { $_.Clickable -and ($_.Text -or $_.Desc) -and $_.Package -cne 'com.android.systemui' })
+    return ($labelled.Count -ge $MinLabels)
+}
+
+# Every node labelled as Dino (text or description), with its bounds, in dump order. The dev app and the store app can both show "Dino Reader", so nothing here says which is which.
+function Get-DinoLabelNodes($Nodes) {
+    return @($Nodes | Where-Object { ($_.Text -match $script:DinoLabelPattern) -or ($_.Desc -match $script:DinoLabelPattern) } | ForEach-Object {
+        [pscustomobject]@{ Label = $(if ($_.Text) { $_.Text } else { $_.Desc }); Left = $_.Left; Top = $_.Top; Right = $_.Right; Bottom = $_.Bottom }
+    })
+}
+
+function Format-DinoLabels($Labels) {
+    if (@($Labels).Count -eq 0) { return 'no Dino label' }
+    return ((@($Labels) | ForEach-Object { "'$($_.Label)' [$($_.Left),$($_.Top)][$($_.Right),$($_.Bottom)]" }) -join '; ')
+}
+
+# Pixels are @(r,g,b) triples (0-255). The hue bins (of $script:HueBins) holding at least MinColouredShare of the coloured pixels; grey, white and near-black pixels (low saturation or value) are not coloured.
+# A themed icon is one tint on the theme's background; the full-colour dino is green, yellow, brown and more. Returns -1 when no pixel is coloured (a blank or purely grey crop).
+function Get-HueCount($Pixels) {
+    $bins = @(0) * $script:HueBins
+    $coloured = 0
+    foreach ($p in $Pixels) {
+        $r = $p[0] / 255.0; $g = $p[1] / 255.0; $b = $p[2] / 255.0
+        $max = [Math]::Max($r, [Math]::Max($g, $b)); $min = [Math]::Min($r, [Math]::Min($g, $b)); $d = $max - $min
+        if ($max -lt 0.2 -or $d -lt 0.15 * $max) { continue }
+        $hue = if ($max -eq $r) { 60 * ((($g - $b) / $d) % 6) } elseif ($max -eq $g) { 60 * ((($b - $r) / $d) + 2) } else { 60 * ((($r - $g) / $d) + 4) }
+        if ($hue -lt 0) { $hue += 360 }
+        $bins[[int][Math]::Floor($hue / (360 / $script:HueBins)) % $script:HueBins]++
+        $coloured++
+    }
+    if ($coloured -eq 0) { return -1 }
+    return @($bins | Where-Object { $_ -ge $script:MinColouredShare * $coloured }).Count
+}
+
+# 'Themed' (at most ThemedMaxHues hues, or a purely grey crop), 'FullColour' (more); 'Blank' is not decided here: the agent looks at the picture.
+function Get-IconColourVerdict([int]$HueCount) {
+    if ($HueCount -le $script:ThemedMaxHues) { return 'Themed' }
+    return 'FullColour'
+}
+
+# Which switches to tap to reach "themed icons on": the master first (the themed row is greyed until it is on), then the themed row; only a switch that is off. $null state = the node was not found (the caller fails).
+function Get-SwitchTapPlan($Master, $Themed) {
+    $plan = @()
+    if ($Master -and -not $Master.Checked) { $plan += 'master' }
+    if ($Themed -and -not $Themed.Checked) { $plan += 'themed' }
+    return $plan
+}
+
+# The restore order: themed icons first, then the master, and only the ones this run turned on (the names Get-SwitchTapPlan returned and the check really tapped).
+function Get-SwitchRestoreOrder([string[]]$TurnedOn) {
+    return @('themed', 'master' | Where-Object { $TurnedOn -ccontains $_ })
+}
+
+# The switches that are not back at their first state, by name; empty when the phone is as it was found.
+function Get-SwitchRestoreProblems($First, $After) {
+    $problems = @()
+    foreach ($name in 'master', 'themed') {
+        if (-not $After.$name) { $problems += "$name switch not readable after the restore"; continue }
+        if ($After.$name.Checked -ne $First.$name.Checked) { $problems += "$name switch is $(if ($After.$name.Checked) { 'on' } else { 'off' }), it was $(if ($First.$name.Checked) { 'on' } else { 'off' }) before the run" }
+    }
+    return $problems
+}
+
+# The first-state record written before any tap: "master=on themed=off".
+function Format-SwitchStates($States) {
+    return ((@('master', 'themed') | ForEach-Object { "$_=$(if (-not $States.$_) { 'unknown' } elseif ($States.$_.Checked) { 'on' } else { 'off' })" }) -join ' ')
+}
+
+# versionName and versionCode from `dumpsys package <pkg>` lines; 'not installed' when the package has none.
+function Get-InstalledVersionText([string[]]$PackageDump) {
+    $name = @($PackageDump | ForEach-Object { [regex]::Match("$_", 'versionName=(\S+)') } | Where-Object { $_.Success }) | Select-Object -First 1
+    $code = @($PackageDump | ForEach-Object { [regex]::Match("$_", 'versionCode=(\d+)') } | Where-Object { $_.Success }) | Select-Object -First 1
+    if (-not $name) { return 'not installed' }
+    return "$($name.Groups[1].Value) ($(if ($code) { $code.Groups[1].Value } else { 'no code' }))"
+}
