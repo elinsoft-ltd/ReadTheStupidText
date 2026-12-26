@@ -185,7 +185,7 @@ Part D check pass (`reviews/s754d-check2.md`: two important findings, fixed). (1
 - Skipped #2 (`reviews/s754d-check.md`): "A sheet that opens while a blocked phone asks the store again has Buy (no price) and Dino Plus." - small, listed, not fixed.
 - Skipped #3 (`reviews/s754d-check.md`): "A purchase waiting for approval still gets Buy and Dino Plus on the end sheet (older than this fix)." - small, listed, not fixed.
 - review read: `reviews/s754d-check2.md` findings 4/4 "The store's buying sheet can open over a shelf that has locked again."
-- review read: `reviews/s754d-check3.md` findings 1/1 "the slice's Analytics line omits the rows for a shelf press with no book or product"; the line is corrected.
+- review read: `reviews/s754d-check3.md` findings 1/1 "The Analytics line does not name the new shelf rows." (the line is corrected)
 
 Part D on Android (emulator, 2026-12-26, parts B, C and D together): `store-payments-blocked`, `store-purchase-finishing`, `store-server-errors`, `store-ownership-silent`, `store-ownership-silent-earlier-plan`, `store-prices-retry`, `store-not-for-sale`, `paid-books`, `subscription`, `dino-plus-page`, `store-preview` and `store-locked-shelf-buy` pass; the "can't take payments" text is whole in English, Farsi and German in the shop, on a book's page, after a preview and on the locked shelf. A press on a locked book gives one `started` and one outcome. "Purchases turned off" (iPhone) has unit tests only. Seen, not part of this slice: in Farsi a system alert is laid out left to right, so its last full stop sits at the wrong end.
 
