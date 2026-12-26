@@ -114,6 +114,7 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 - [ ] **E1.** Store fallback rows carry the source (our server, Google, Apple, Microsoft), the call site, the HTTP status, the network kind, the try and the elapsed ms, from closed lists and numbers only. New fields are appended; no stored position moves.
 - [ ] **E2.** An iOS price time-out sends its own code in place of -1.
 - [ ] **E3.** `store_list`, `store_offer` and `payments_blocked` as on the Analytics line, each with a test that it fires once with its fields, on Android, iOS and Windows.
+  - From part B's reviews: one failed load of the book list counts once, not once per try (up to four rows today), and a purchase started before any settings were read still counts as shown and started (`StorePage.xaml.cs`, `s754b-check.md` finding 2).
 - [ ] **E4.** The Worker accepts the new fields and events, and is live before an app version that sends them.
 - [ ] **E5.** The privacy page, `PRIVACY.md` and `STORE.md` name the new fields.
 
@@ -123,3 +124,10 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 - Part A live: `/api/stories` timed 5 times after the deploy, against 0.8 to 1.5 s before.
 - Android (emulator or the S21 dev app) and iOS simulator: server failing with a saved list shows books; first launch with a failing server recovers; code 3 shows the new text; a declined card shows its own.
 - No real payment is made on any device.
+
+#### From review
+- Skipped #4 (`reviews/s754b-high.md`): "a book page open on a book the live list no longer has stays on an orphaned row with Buy." - small, listed, not fixed.
+- Skipped #6 (`reviews/s754b-high.md`): "fetched settings equal to the default raise no change event, so the rows keep Buy." - small, listed, not fixed.
+- Skipped #7 (`reviews/s754b-high.md`): "the Dino Plus page stays open when the settings arrive and say nothing is sold." - small, listed, not fixed.
+- Skipped #9 (`reviews/s754b-high.md`): "each of the four asks reports its own fallback, so one failed load now counts four in the store error rows." - small, listed, not fixed; left for part E.
+- Skipped #10 (`reviews/s754b-high.md`): "after Cancel on a first load the page says 'You're offline'." - small, listed, not fixed.

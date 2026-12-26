@@ -2,7 +2,7 @@
 # The pretend store makes one test book (gingerbread-man) owned but not on the shelf, so its Store row offers Get; the Debug test store then refuses the download with 429 (the strip says "Too many tries"), then 503 ("Something went wrong on the server"), then answers ok again and Try again puts the book on the shelf and the strip goes. Every hook goes as openLink.
 # ORDER: inside the flow the pretend store (fake-purchases, paid and owned) goes on in the first launch's arguments and the first-run page is awaited BEFORE skip-first-run (openLink): skip-first-run puts the starter books on the shelf and takes an owned book with them, so run the other way round the sold book says "On the shelf" and no Get pill exists (Slice 630 device run 49065798730). Mirror: store-server-errors.yaml. Independent of run order between flows. This flow sells gingerbread-man and ends with it on the shelf; ios-store-payment-required sells three-little-pigs (no clearState on iOS), so neither flow finds the other's book on the shelf. Only a rerun of this flow after it finished would find the book already there. The price is passed as a bare number (a dollar sign does not survive the URL). The iOS job drops the expect-log lines, so "[StoreError] row kind=TooManyRequests" and "kind=ServerError" are unread: the proof is the strip text on screen, in English only. The 402 and 404 half is ios-store-payment-required.yaml.
 # iOS only: the first launch passes the fake-purchases arguments (no clearState: it must be the app's first run, so the first-run page shows), every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
-# Slice 754 B4, a failed LIST (the test store's offline mode): with a saved list (the last one the test store answered with in this run) the shop opens on its books; after a restart nothing is saved, so the shop says "Getting the books..." with Cancel, asks again after 2, 5 and 15 s and shows the books and a Buy by itself once the store answers. A second book (three-little-pigs) is sold and not owned for that Buy: it stays off the shelf, as ios-store-payment-required needs it. Against the old behaviour both openings end on the "You're offline" page.
+# Slice 754 B4, a failed LIST (the test store's offline mode): with a saved list (the last one the test store answered with in this run) the shop opens on its books; after a restart nothing is saved, so the shop says "Getting the books..." with Cancel, asks again after 2, 5 and 15 s and shows the books and a Buy by itself once the store answers. A second book (tortoise-and-hare) is sold and not owned for that Buy. It is that book and not three-little-pigs because the live store sells it: on the simulator the first live read hides every book the live list sells, so a free live book (three-little-pigs) has to stay unsold here or the shelf is empty (Testing/CLAUDE.md, Slice 648c). Against the old behaviour both openings end on the "You're offline" page.
 # Not driven here: settings (the paid-books switch) that arrive after the list; no hook makes them unknown (StoreListRunPageTests covers the rule).
 # expect-log: [StoreList] shown=Saved
 # expect-log: [StoreList] ask again
@@ -46,7 +46,7 @@ onFlowComplete:
     arguments:
       cmd: fake-purchases
       mode: "on"
-      paid: "gingerbread-man,three-little-pigs"
+      paid: "gingerbread-man,tortoise-and-hare"
       owned: "gingerbread-man"
       price: "0.99"
       buy: ok
@@ -87,7 +87,7 @@ onFlowComplete:
       id: StoryTile
     timeout: 60000
 # This hook reads the store's list first (what it then says about the sound pack does not matter here), so the test store has a last list; then the list fails.
-- openLink: "dino-test://fetch-audio-pack?id=tortoise-and-hare&lang=en"
+- openLink: "dino-test://fetch-audio-pack?id=three-little-pigs&lang=en"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 20000
@@ -292,7 +292,7 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 60000
-- openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
+- openLink: "dino-test://fake-purchases?mode=on&paid=tortoise-and-hare&price=0.99&buy=ok"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 20000
@@ -337,10 +337,10 @@ onFlowComplete:
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
-      TITLE: ".*Three Little Pigs.*"
+      TITLE: ".*Tortoise.*"
 - scrollUntilVisible:
     element:
-      text: "Buy .*Three Little Pigs.*"
+      text: "Buy .*Tortoise.*"
       childOf:
         id: StoreBookPage
     speed: 90
