@@ -50,7 +50,13 @@ public partial class GalleryPage
 
 			if (steps.Contains(UnlockStep.Tour))
 			{
-				await MainThread.InvokeOnMainThreadAsync(() => TourSession.BeginForOldInstall());
+				await MainThread.InvokeOnMainThreadAsync(() =>
+				{
+					if (TourSession.BeginForOldInstall())
+					{
+						ApplyShape(); // no page closes here, so nothing else asks: an open foldable gets the tour's narrow rail from this pass
+					}
+				});
 			}
 		}
 		finally

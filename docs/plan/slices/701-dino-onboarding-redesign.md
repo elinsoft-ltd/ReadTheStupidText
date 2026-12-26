@@ -427,6 +427,7 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - 7 of 7 flows pass. At 2250x1688: `dino-fold-onboarding-setup`, `dino-fold-onboarding-tour`, `dino-fold-onboarding-relayout`, `dino-fold-onboarding-skip`. At 1080x2400: `onboarding-skip`, `onboarding-phone`, `onboarding-tour`.
 - In the measured frames the ring's centre is within 2 px of the logged `TourRing` rectangle (3 px in one frame taken mid-relayout). This was measured against the logged rectangle, not the drawn button.
 - Closing the app at T3 resumes at T3 (`onboarding-tour`, phone size).
+- After the fix to the old-install tour (9b15aea30 plus that fix, at 2250x1688): the new flow `dino-fold-old-install-tour` passes (`chrome=rail railWidth=84 columns=4`, then T1 placed as a pair) and `dino-fold-onboarding-tour` passes again. The new flow was not seen failing on a build without the fix; the unit test was.
 
 *Checked (Windows VM, 2026-12-26, Release package of 9e087ed70):*
 - `dino-onboarding` (with its keys) and `dino-onboarding-skip` pass. Setup and tour were walked to the end; Esc did nothing on any step.
@@ -461,7 +462,7 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 
 - [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye.
 - [session] Windows: whether Enter opens the dimmed story-language picker during the tour's first step; its focus outline and tooltip were on screen.
-- [session] iOS: `ios-fold-onboarding-setup`, `ios-fold-onboarding-tour`, `ios-onboarding-phone` on an iPad Pro 13 and `ios-onboarding-tour` on an iPhone are queued on the iOS simulator queue, results pending. The first `ios-onboarding-tour` run (51968354618) died because the simulator lost its runtime before the app launched.
+- [session] iOS: `ios-onboarding-phone` on an iPad Pro 13 (the `pad_*` setup boards) and `ios-onboarding-tour` on an iPhone have not run. Their runs stopped before any flow started: 51968354618 (the simulator lost its runtime before the app launched) and 51980909802 (the cold-start step reached its 6 minute limit after the launch command returned; whether the app was alive was not read). Run both through `tools/dino/ios-queue/queue.mjs`.
 - [session] The fold boards were looked at on contact sheets only, not one by one.
 - [session] No flow or VM check takes a language, so Farsi O2 and T5 are not seen on the wide layout.
 - [session] No flow asserts that the shelf tiles' fold padding is gone after the tour.
@@ -477,20 +478,25 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:23 during the Duo tour the Reorder layer's cells sit about 23 px off the covers; no tour step opens Reorder (reviews/701e-medium.md #1)
 - src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:46 a tile whose book is not found keeps its fold padding until it is bound again (reviews/701e-medium.md #2)
 - src/Dino/DinoReader.App/FirstRunPage.xaml.cs:197 in a sideways phone window the first language page is not laid out for about 2 s after start on a Debug emulator. Likely cause, read from code and frames: the page's shell is measured before the first `LayOut`/`Place`. Part E did not change the file (seen on the emulator, not from a review file).
+- tools/desktop-vm/checks/dino-old-user-tour.ps1:4 its comment says `dino-onboarding-keys` leaves the tour done; it now leaves it at T1 (reviews/701e-merge.md #2)
 
 #### From review (part E)
 
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701e-high.md` findings 5/5 "does not put the covers where boards duo_T2 to duo_T5 draw them"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701e-medium.md` findings 2/2 "the layer's cells sit about 23 px off the real covers"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/701e-medium-2.md` findings 2/2 "only a test flow and its comments are affected"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-merge.md` findings 2/2 "begins from the gallery without a new chrome pass"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-merge-2.md` findings 0/0 "PASS, no findings."
 - Applied: #1 and #2 (important) of `701e-high.md`: the Duo tour shelf draws two pairs with the wide gap over the fold, and the T1 hint refreshes on fold and unfold.
 - Applied: #2 (small) of `701e-medium-2.md`, with these docs: the line saying `screenshot-frames.json` had no entries is gone.
+- Applied: #1 (important) of `701e-merge.md`: the old-install tour (part F) asks for the shelf's chrome when it begins (`GalleryPage.NotifyAsk.cs`), so an open foldable gets the narrow rail; test `TheOldInstallTourAsksForTheShelfsChromeWhenItBegins` and flow `dino-fold-old-install-tour`.
 - Skipped #3 (`reviews/701e-high.md`): "Skip is a Start-aligned overlay in the same row as the full-width record block" - small, listed and not fixed in the PR that found it
 - Skipped #4 (`reviews/701e-high.md`): "so no row here exercises a real Windows window size" - small, listed and not fixed in the PR that found it
 - Skipped #5 (`reviews/701e-high.md`): "an allocation on the layout path for nothing" - small, listed and not fixed in the PR that found it
 - Skipped #1 (`reviews/701e-medium.md`): "the layer's cells sit about 23 px off the real covers" - small, listed and not fixed: that pass had no important finding
 - Skipped #2 (`reviews/701e-medium.md`): "keeps its fold padding after the tour until it is rebound" - small, listed and not fixed: that pass had no important finding
 - Skipped #1 (`reviews/701e-medium-2.md`): "only a test flow and its comments are affected" - not a fault: `dino-fold-onboarding-setup` passed on the emulator on 9e087ed70, and the runner requires each `expect-log` line, `shape=split` among them
+- Skipped #2 (`reviews/701e-merge.md`): "part E's `dino-onboarding-keys` now leaves it at T1" - small, listed and not fixed in the PR that found it
 
 #### For CLAUDE.md
 
@@ -569,4 +575,6 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - `D:/ReadTheStupidText-worktrees/reviews/701e-high.md` (part E, level high): 2 important, both fixed; 3 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701e-medium.md` (level medium, on the fixes): 0 important, 2 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701e-medium-2.md` (level medium, on the fixes up to 9e087ed70): 0 important, 2 small; #2 fixed in these docs, #1 not a fault.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-merge.md` (level medium, on the merge of main 9b15aea30): 1 important, fixed; 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-merge-2.md` (level medium, on that fix): 0 findings.
 - `D:/ReadTheStupidText-worktrees/reviews/701f-high.md` (part F, level high, on f0540616f): 0 important, 4 small, none fixed.

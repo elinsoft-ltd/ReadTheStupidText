@@ -222,6 +222,15 @@ public class TourUsageAndRemovalTests
         Assert.Contains("TourSession.NeverStarted", ask); // an install that ran the new setup has a saved step or a done tour: no second question or tour
     }
 
+    // Slice 701 merge review 1: without the question no page closes, so only this call gets an open foldable the tour's narrow rail (part E).
+    [Fact]
+    public void TheOldInstallTourAsksForTheShelfsChromeWhenItBegins()
+    {
+        string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
+
+        Assert.Matches(@"InvokeOnMainThreadAsync\(\(\) =>\s*\{\s*if \(TourSession\.BeginForOldInstall\(\)\)\s*\{\s*ApplyShape\(\);", ask);
+    }
+
     [Fact]
     public void AnOldInstallBeginsTheTourOnceAndCountsItsFirstStep()
     {
