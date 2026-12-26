@@ -52,7 +52,9 @@ The correction of the "contacts no other server" sentence on elinsoft.co.uk was 
 - Fixed, `reviews/s744-medium.md` #1 (important, check pass on the fixes): the subscription end-date check and Android's test-purchase check are named where the pages list what leaves the device.
 - Fixed, `D:/elinsoft-site-worktrees/reviews/s744-high.md` #1 and #2 (small, punctuation; the site's review found no important finding).
 - Skipped #3 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "This app downloads no such packs, so nothing starts that component" - small, listed and not fixed in this PR.
-- Skipped #4 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "nothing else links out" - small, listed and not fixed in this PR.
+- Fixed after the owner's answer, `D:/elinsoft-site-worktrees/reviews/s744-high.md` #4 ("nothing else links out"), with the second site review below.
+- review read: `D:/elinsoft-site-worktrees/reviews/s744-high-2.md` findings 5/5: 3 important (outside links, the subscription as a purchase, what the ungated tour opens) and #4 (the link page is Dino's own) fixed; #5 ("meant for a grown-up" is checked by nothing) reworded.
+- review read: `D:/elinsoft-site-worktrees/reviews/s744-medium.md`, check pass: no important finding; 1 small listed (the pages do not say which outside links open without the check during setup and the tour).
 - Skipped #5 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "the network permission is also used for purchase and subscription checks" - small, listed and not fixed in this PR.
 - Skipped #6 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "the app language also goes to Google in the topic name" - small, listed and not fixed in this PR.
 - Skipped #7 (`D:/elinsoft-site-worktrees/reviews/s744-high.md`): "an Android phone also sends a bought book's proof after the purchase" - small, listed and not fixed in this PR.
@@ -67,7 +69,8 @@ The correction of the "contacts no other server" sentence on elinsoft.co.uk was 
 - src/Dino/DinoReader.Core/NewBooksPush.cs:359 If leaving the topic fails but the delete works, the topic stays saved and the next start tries to leave it again (reviews/s744-high-2.md #5)
 - site/dino/privacy.html:139 "the single request" is not exact for an iPhone whose older "not now" left a clean-up pending (reviews/s744-medium.md #2)
 - elinsoft-site src/pages/dino/privacy.astro:215 "downloads no such packs, so nothing starts that component" is false on Android: the background music download starts the foreground download service (D:/elinsoft-site-worktrees/reviews/s744-high.md #3)
-- elinsoft-site src/pages/dino/privacy.astro:65 "nothing else links out" is false: the terms page, this privacy page, Manage subscription, the store's update or review page and the Sonos return address also open (D:/elinsoft-site-worktrees/reviews/s744-high.md #4)
+- elinsoft-site src/pages/dino/privacy.astro:65 The pages do not say which outside links open without the grown-ups gate during first setup and its tour (D:/elinsoft-site-worktrees/reviews/s744-medium.md #1)
+- site/dino/index.html:139 The public site still says a new install starts by choosing books in the story store; that step is gone (code check, 2026-12-26)
 - elinsoft-site src/pages/dino/privacy.astro:212 The network permission is said to be used only for downloads, counts, reports and the offline check, but purchases, Sonos, the notification and the settings fetch use it too (D:/elinsoft-site-worktrees/reviews/s744-high.md #5)
 - elinsoft-site src/pages/dino/privacy.astro:61 Only the anonymous counts are said to carry settings off the device, but after a yes the app language goes to Google in the topic name (D:/elinsoft-site-worktrees/reviews/s744-high.md #6)
 - elinsoft-site src/pages/dino/privacy.astro:75 "Buying books" leaves out that Android also sends a bought book's proof after the purchase to ask whether it was a test one (D:/elinsoft-site-worktrees/reviews/s744-high.md #7)
