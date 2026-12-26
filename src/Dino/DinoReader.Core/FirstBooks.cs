@@ -62,7 +62,7 @@ public enum BackgroundResult
     Failed,
     Cancelled,
 
-    /// <summary>Slice 596: the store refused the book (no purchase, or one that is not valid): no retry can change it, so the book leaves the queue.</summary>
+    /// <summary>Slice 596: the store refused a user-started Get for good (the purchase is not valid, also after the lag retries): the book leaves the queue.</summary>
     Refused,
 }
 

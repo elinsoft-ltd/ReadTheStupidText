@@ -100,14 +100,14 @@ public class ShelfArrivalWiringTests
     }
 
     [Fact]
-    public void A_refused_book_is_told_apart_by_the_stores_answer_and_leaves_an_earlier_runs_saved_jobs_too()
+    public void A_refused_or_landed_book_leaves_an_earlier_runs_saved_jobs_too()
     {
         string queue = App("FirstBookPrefetch.cs");
 
-        Assert.Contains("BackgroundJobRules.NotDone(outcome, store.DownloadErrorFor(item.Id)?.Kind)", Member(queue, "private async Task<BackgroundResult> RunPackageAsync("));
+        Assert.Contains("BackgroundJobRules.NotDone(outcome, store.DownloadErrorFor(item.Id)?.Kind, afterLagRetries: ride?.Waiting is not null)", Member(queue, "private async Task<BackgroundResult> RunPackageAsync("));
         string next = Member(queue, "private async Task<bool> RunNextJobAsync()");
-        Assert.Contains("counted == BackgroundResult.Refused", next);
-        Assert.True(next.IndexOf("_unresumed.RemoveAll(", StringComparison.Ordinal) is var removed && removed >= 0 && removed < next.IndexOf("Save();\n\t\t\tcancel.Dispose();", StringComparison.Ordinal));
+        int removed = next.IndexOf("_unresumed.RemoveAll(old => BackgroundJobRules.DoneWith(old, job, counted));", StringComparison.Ordinal);
+        Assert.True(removed >= 0 && removed < next.IndexOf("Save();\n\t\t\tcancel.Dispose();", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -71,12 +71,21 @@ public static class BackgroundJobRules
     }
 
     /// <summary>
-    /// Slice 596: what a package download that did not end Done counts as. The store's refusal (402, no purchase; 403, the purchase is not valid) is permanent for the queue; every other failure is tried again.
+    /// Slice 596: what a package download that did not end Done counts as. Permanent for the queue is only a 403 (the purchase is not valid) that came after the purchase-lag retries of a user-started Get
+    /// (<paramref name="afterLagRetries"/>): the store row says why. A 402 (the proof may not be readable yet), a 403 of a resumed or retried job and every other failure stay as failed, with Try again.
     /// </summary>
-    public static BackgroundResult NotDone(DownloadOutcome outcome, HttpErrorKind? error) =>
+    public static BackgroundResult NotDone(DownloadOutcome outcome, HttpErrorKind? error, bool afterLagRetries) =>
         outcome == DownloadOutcome.Cancelled ? BackgroundResult.Cancelled
-        : error is HttpErrorKind.PaymentRequired or HttpErrorKind.Forbidden ? BackgroundResult.Refused
+        : error == HttpErrorKind.Forbidden && afterLagRetries ? BackgroundResult.Refused
         : BackgroundResult.Failed;
+
+    /// <summary>Slice 596: true when a job an earlier run saved is done with now that <paramref name="ended"/> ended: its own package landed (or had nothing left to fetch), or its book was refused.</summary>
+    public static bool DoneWith(BackgroundJob saved, BackgroundJob ended, BackgroundResult counted) => counted switch
+    {
+        BackgroundResult.Refused => string.Equals(saved.BookId, ended.BookId, StringComparison.OrdinalIgnoreCase),
+        BackgroundResult.Done => ended.Kind == BackgroundJobKind.Package && BackgroundJobStore.SameJob(saved, ended),
+        _ => false,
+    };
 
     /// <summary>
     /// The result that counts once a job ended: a job of an old generation (the grown-up cancelled) is Cancelled whatever it returned and is forgotten; a Cancelled result of a current job (a joined download another owner

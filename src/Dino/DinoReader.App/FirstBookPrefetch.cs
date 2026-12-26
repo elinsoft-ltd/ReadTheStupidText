@@ -315,11 +315,7 @@ public sealed partial class BackgroundBooks(StoreClient store)
 		{
 			counted = _queue.Settle(result);
 			_jobCancel = null;
-			if (counted == BackgroundResult.Refused)
-			{
-				_unresumed.RemoveAll(old => string.Equals(old.BookId, job.BookId, StringComparison.OrdinalIgnoreCase)); // Slice 596: an earlier run's saved twin would keep the cover
-			}
-
+			_unresumed.RemoveAll(old => BackgroundJobRules.DoneWith(old, job, counted)); // Slice 596: an earlier run's saved twin would keep the cover, or count as a failed book on the banner
 			Save();
 			cancel.Dispose();
 		}
@@ -371,7 +367,7 @@ public sealed partial class BackgroundBooks(StoreClient store)
 		DownloadOutcome outcome = await FetchFirstAsync(job, item, ride, mainLanguage, cancel);
 		if (outcome != DownloadOutcome.Done)
 		{
-			return BackgroundJobRules.NotDone(outcome, store.DownloadErrorFor(item.Id)?.Kind);
+			return BackgroundJobRules.NotDone(outcome, store.DownloadErrorFor(item.Id)?.Kind, afterLagRetries: ride?.Waiting is not null); // only a Get with a row to show the wait retries the purchase lag
 		}
 
 		if (ride is null)

@@ -213,3 +213,6 @@ Small findings, listed and not fixed in PR #2602:
 - Skipped #10 (`reviews/s596-onb-bg-dl-high.md`): "`download_plan` can be sent twice in one run." - small.
 - Skipped #11 (`reviews/s596-onb-bg-dl-high.md`): "`store_download` is counted twice when a Store Get joins an already running resumed job." - small.
 - Skipped #12 (`reviews/s596-onb-bg-dl-high.md`): "The slow-internet pop-up can be used up unread, and Back or Esc is not counted." - small.
+- Skipped #3 (`reviews/s596-onb-bg-dl-check.md`): "The fix added a second `using DinoReader.Core;` (compiler warning CS0105)." - small.
+- Skipped #4 (`reviews/s596-onb-bg-dl-check.md`): "A swapped book can still drop out of a playlist in two narrow cases." - small.
+- Skipped #5 (`reviews/s596-onb-bg-dl-check.md`): "A swap marker with no FreshId deletes every copy whose id is not OldId, without checking that the OldId copy exists." - small.

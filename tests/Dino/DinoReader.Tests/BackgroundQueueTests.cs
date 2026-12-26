@@ -254,13 +254,33 @@ public class BackgroundQueueTests
     }
 
     [Theory]
-    [InlineData(DownloadOutcome.Failed, HttpErrorKind.PaymentRequired, BackgroundResult.Refused)]
-    [InlineData(DownloadOutcome.Failed, HttpErrorKind.Forbidden, BackgroundResult.Refused)]
-    [InlineData(DownloadOutcome.Failed, HttpErrorKind.ServerError, BackgroundResult.Failed)]
-    [InlineData(DownloadOutcome.Failed, null, BackgroundResult.Failed)]
-    [InlineData(DownloadOutcome.Cancelled, HttpErrorKind.Forbidden, BackgroundResult.Cancelled)]
-    public void Only_the_stores_refusal_is_permanent(DownloadOutcome outcome, HttpErrorKind? error, BackgroundResult result) =>
-        Assert.Equal(result, BackgroundJobRules.NotDone(outcome, error));
+    [InlineData(DownloadOutcome.Failed, HttpErrorKind.Forbidden, true, BackgroundResult.Refused)]
+    [InlineData(DownloadOutcome.Failed, HttpErrorKind.Forbidden, false, BackgroundResult.Failed)] // a resumed or retried job: the purchase may not have synced yet
+    [InlineData(DownloadOutcome.Failed, HttpErrorKind.PaymentRequired, true, BackgroundResult.Failed)] // no proof yet: the platform store's read may be late
+    [InlineData(DownloadOutcome.Failed, HttpErrorKind.PaymentRequired, false, BackgroundResult.Failed)]
+    [InlineData(DownloadOutcome.Failed, HttpErrorKind.ServerError, true, BackgroundResult.Failed)]
+    [InlineData(DownloadOutcome.Failed, null, true, BackgroundResult.Failed)]
+    [InlineData(DownloadOutcome.Cancelled, HttpErrorKind.Forbidden, true, BackgroundResult.Cancelled)]
+    public void Only_a_final_refusal_of_a_users_get_is_permanent(DownloadOutcome outcome, HttpErrorKind? error, bool afterLagRetries, BackgroundResult result) =>
+        Assert.Equal(result, BackgroundJobRules.NotDone(outcome, error, afterLagRetries));
+
+    [Fact]
+    public void A_saved_book_that_landed_is_done_with_and_its_saved_sound_is_kept()
+    {
+        Assert.True(BackgroundJobRules.DoneWith(Package(Lion) with { Attempts = 2 }, Package(Lion), BackgroundResult.Done));
+        Assert.False(BackgroundJobRules.DoneWith(Pack(Lion, "fa"), Package(Lion), BackgroundResult.Done));
+        Assert.False(BackgroundJobRules.DoneWith(Package(Fox), Package(Lion), BackgroundResult.Done));
+        Assert.False(BackgroundJobRules.DoneWith(Package(Lion), Pack(Lion, "fa"), BackgroundResult.Done));
+        Assert.False(BackgroundJobRules.DoneWith(Package(Lion), Package(Lion), BackgroundResult.Failed));
+    }
+
+    [Fact]
+    public void A_refused_book_is_done_with_in_every_saved_job()
+    {
+        Assert.True(BackgroundJobRules.DoneWith(Package(Lion), Package(Lion), BackgroundResult.Refused));
+        Assert.True(BackgroundJobRules.DoneWith(Pack(Lion, "fa"), Package(Lion), BackgroundResult.Refused));
+        Assert.False(BackgroundJobRules.DoneWith(Package(Fox), Package(Lion), BackgroundResult.Refused));
+    }
 
     [Fact]
     public void A_refused_book_leaves_the_queue_and_its_cover_and_the_other_books_go_on()
