@@ -27,6 +27,7 @@ on:
       # Slice 726d: the rest of what .claude/test-map.json sends to scripts-node, so GitHub's pass covers them.
       - 'tools/dino/content/**'
       - '.claude/store-writes.json'
+      - '.claude/test-map.json'
       - '.gitattributes'
       - 'Directory.Build.props'
       - 'GitVersion.yml'

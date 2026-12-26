@@ -128,6 +128,12 @@ public class StorySegmenterTests
         Assert.Equal("Lucy ran off.", segments[2].Text);
     }
 
+    // A scanned page's lines and regions, with the page text the app makes of them.
+    private sealed record PageReading(IReadOnlyList<PageLine> Lines, IReadOnlyList<PageRegion>? Regions = null)
+    {
+        public string Text => ImportedText.PageText(ImportedText.IncludedLines(Lines, Regions).Select(l => l.Text));
+    }
+
     // The Bright Stadium page (Slice 79): a sign over a four-line story block, the sign classed as background.
     private static PageReading BrightStadium()
     {
@@ -163,27 +169,20 @@ public class StorySegmenterTests
     [Fact]
     public void Toggling_the_sign_puts_it_back_and_toggling_again_removes_it()
     {
-        PageDraft draft = PageDraft.ForPicture("a.jpg", BrightStadium());
-
-        PageDraft included = draft.WithRegionToggled(0);
-        PageDraft left = included.WithRegionToggled(0);
+        PageReading included = WithSignToggled(BrightStadium());
+        PageReading left = WithSignToggled(included);
 
         Assert.StartsWith("BRIGHT STADIUM", included.Text);
         Assert.DoesNotContain("BRIGHT", left.Text);
     }
 
-    [Fact]
-    public void Toggling_replaces_the_typed_text_with_the_recomposed_one()
-    {
-        PageDraft typed = PageDraft.ForPicture("a.jpg", BrightStadium()).WithText("My own words");
-
-        Assert.StartsWith("BRIGHT STADIUM", typed.WithRegionToggled(0).Text);
-    }
+    private static PageReading WithSignToggled(PageReading reading) =>
+        reading with { Regions = [reading.Regions![0].Toggled(), .. reading.Regions.Skip(1)] };
 
     [Fact]
     public void Story_page_with_regions_survives_the_json_round_trip()
     {
-        PageReading reading = BrightStadium().WithRegionToggled(0);
+        PageReading reading = WithSignToggled(BrightStadium());
         var story = new Story("0123456789abcdef0123456789abcdef", "T", "en", DateTimeOffset.UnixEpoch, [PageOf(reading)], [], CoverStyle.Colour, 0, "narrator");
 
         Story back = StoryJson.Deserialize(StoryJson.Serialize(story));
@@ -264,29 +263,6 @@ public class StorySegmenterTests
 
         Assert.NotEmpty(Story.BreakMapOf([Page(spaced)]).HeadingBreaks);
         Assert.Empty(Story.BreakMapOf([Page(text.Replace("hill", "mountain"))]).HeadingBreaks);
-    }
-
-    [Fact]
-    public void A_toggle_that_changes_nothing_keeps_the_typed_text()
-    {
-        PageReading reading = BrightStadium();
-        var empty = new PageRegion(new NormalizedRect(0, 0, 0.1, 0.1), [], Background: true);
-        PageDraft draft = PageDraft.ForPicture("a.jpg", reading with { Regions = [.. reading.Regions!, empty] }).WithText("My own words");
-
-        Assert.Equal("My own words", draft.WithRegionToggled(reading.Regions!.Count).Text);
-        Assert.Equal("My own words", draft.WithRegionToggled(99).Text);
-    }
-
-    [Fact]
-    public void Typed_text_is_told_from_the_readings_own()
-    {
-        PageDraft draft = PageDraft.ForPicture("a.jpg", BrightStadium());
-
-        Assert.False(draft.HasEditedText);
-        Assert.False(draft.WouldReplace(draft.Text));
-        Assert.True(draft.WouldReplace("My own words"));
-        Assert.True(draft.WithText("My own words").HasEditedText);
-        Assert.False(draft.WithText(draft.Text).HasEditedText);
     }
 
     [Fact]
