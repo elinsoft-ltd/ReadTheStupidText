@@ -2209,23 +2209,19 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		// no-tap-count: as above, the store sheet's outcome is the fact that matters and the store holds it
 		if (TileOf(sender) is { } tile && _mode.IsGrownUp)
 		{
-			await _busy.RunAsync(() => BuyLapsedBookAsync(tile.Story.Id));
+			await _busy.RunAsync(() => BuyLapsedBookAsync(tile.Story));
 		}
 	}
 
-	private async Task BuyLapsedBookAsync(string bookId)
+	private async Task BuyLapsedBookAsync(Story story)
 	{
 		StoreClient store = _services.GetRequiredService<StoreClient>();
-		BookPurchases purchases = store.Sales.Purchases;
 		StoreListing listing = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, _ => store.ListAsync(CancellationToken.None));
-		StoreItem? item = listing.Items.FirstOrDefault(i => string.Equals(i.Id, bookId, StringComparison.OrdinalIgnoreCase));
-		BuyOutcome outcome = BuyOutcome.Failed;
-		if (item?.Products.FirstOrDefault(p => !SubscriptionProducts.Is(p)) is { } product)
-		{
-			purchases.RecordShown(product, listing.Items); // Slice 455: the buy prompt of a locked book opened (once per press, not per redraw)
-			outcome = await OwnedFirstCheck.RunAsync(_wait, purchases, product, [.. listing.Items], () => _mode.IsGrownUp, CancellationToken.None) // Slice 754: as the shop: what the account owns comes before the sheet, with Cancel
-				?? await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, _ => purchases.BuyAsync(product, listing.Items, CancellationToken.None, ownedChecked: true));
-		}
+		IReadOnlyList<StoreItem> saved = listing.Items.Count > 0 ? [] : (await store.SavedListAsync())?.Items ?? []; // Slice 754 part D: a failed list still sells a book the phone knows
+		BuyOutcome outcome = await BuyFromShelfAsync(store.Sales.Purchases, ShelfBuy.Of(story, listing.Items, saved, store.ListedItem));
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfBuy] outcome={outcome} book={story.SourceId}"); // the store-locked-shelf-buy flows' marker
+#endif
 
 		if (outcome == BuyOutcome.Failed && _mode.IsGrownUp)
 		{
@@ -2238,12 +2234,25 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		else if (outcome == BuyOutcome.StoreUnreachable && _mode.IsGrownUp
 			&& await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel)))
 		{
-			await BuyLapsedBookAsync(bookId); // Slice 647a: the store could not be asked: Try again
+			await BuyLapsedBookAsync(story); // Slice 647a: the store could not be asked: Try again
 		}
 		else if (_mode.IsGrownUp && PurchaseText.Of(outcome) is { } text && await SayPaymentAnswerAsync(outcome, text))
 		{
-			await BuyLapsedBookAsync(bookId);
+			await BuyLapsedBookAsync(story);
 		}
+	}
+
+	// The press itself: the store's sheet for the book's own product, or why no sheet can open.
+	private async Task<BuyOutcome> BuyFromShelfAsync(BookPurchases purchases, ShelfBuy buy)
+	{
+		if (buy.Product is not { } product)
+		{
+			return buy.End == ShelfBuyEnd.NotForSale ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
+		}
+
+		purchases.RecordShown(product, buy.Listed); // Slice 455: the buy prompt of a locked book opened (once per press, not per redraw)
+		return await OwnedFirstCheck.RunAsync(_wait, purchases, product, [.. buy.Listed], () => _mode.IsGrownUp, CancellationToken.None) // Slice 754: as the shop: what the account owns comes before the sheet, with Cancel
+			?? await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, _ => purchases.BuyAsync(product, buy.Listed, CancellationToken.None, ownedChecked: true));
 	}
 
 	// Slice 754 part D: as the shop says it (StorePage.SayPaymentAnswerAsync). True: the person asked to try again.

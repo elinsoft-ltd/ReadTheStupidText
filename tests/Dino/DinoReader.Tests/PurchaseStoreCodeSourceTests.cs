@@ -71,7 +71,14 @@ public class PurchaseStoreCodeSourceTests
     {
         string check = Source("Store", "StorePage.BuyCheck.cs");
         InOrder(check, "CheckOwnedFirstAsync(string product) => OwnedFirstCheck.RunAsync(", "static class OwnedFirstCheck", "AppResources.Wait_CheckingPurchases, canCancel: true", "CheckBeforeBuyAsync(", "return BuyOutcome.Cancelled;", "CountLeftBeforeSheet(");
-        InOrder(Source("GalleryPage.xaml.cs"), "private async Task BuyLapsedBookAsync(", "await OwnedFirstCheck.RunAsync(_wait, purchases, product,", "?? await _wait.RunAsync(", "purchases.BuyAsync(product, listing.Items, CancellationToken.None, ownedChecked: true)");
+        InOrder(Source("GalleryPage.xaml.cs"), "private async Task<BuyOutcome> BuyFromShelfAsync(", "await OwnedFirstCheck.RunAsync(_wait, purchases, product,", "?? await _wait.RunAsync(", "purchases.BuyAsync(product, buy.Listed, CancellationToken.None, ownedChecked: true)");
+    }
+
+    [Fact]
+    public void The_shelfs_Buy_hands_on_the_book_itself_and_what_the_phone_knows() // Slice 754 part D: the choice is run in ShelfLockRulesTests
+    {
+        InOrder(Source("GalleryPage.xaml.cs"), "BuyLapsedBookAsync(tile.Story)", "private async Task BuyLapsedBookAsync(Story story)", "store.ListAsync(", "store.SavedListAsync()", "ShelfBuy.Of(story, listing.Items, saved, store.ListedItem)");
+        Assert.DoesNotContain("BuyLapsedBookAsync(tile.Story.Id)", Source("GalleryPage.xaml.cs"));
     }
 
     [Fact]

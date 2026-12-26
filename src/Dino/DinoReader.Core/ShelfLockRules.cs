@@ -47,6 +47,44 @@ public static class ShelfLockRules
         string.Join('|', lockedBooks.Select(book => $"{book.Id}={book.Price}"));
 }
 
+/// <summary>How a press on a locked shelf book's Buy goes on (Slice 754 part D).</summary>
+public enum ShelfBuyEnd
+{
+    /// <summary>The book's own product is known: ask what the account owns, then open the store's sheet.</summary>
+    Buy,
+
+    /// <summary>The list could not be had and the phone does not know the book: the store cannot be reached, with Try again.</summary>
+    StoreUnreachable,
+
+    /// <summary>The store's list leaves the book out, or it has no product of its own: not for sale now.</summary>
+    NotForSale,
+}
+
+/// <summary>The choice behind that press: <see cref="Product"/> (only with <see cref="ShelfBuyEnd.Buy"/>) and the list it is bought from.</summary>
+public sealed record ShelfBuy(ShelfBuyEnd End, string? Product, IReadOnlyList<StoreItem> Listed)
+{
+    /// <param name="story">The shelf's book. The store knows it by <see cref="Story.SourceId"/>; its <see cref="Story.Id"/> is new at every import.</param>
+    /// <param name="fetched">The list just asked for; empty when that failed.</param>
+    /// <param name="saved">The last list kept on the phone, used when <paramref name="fetched"/> is empty.</param>
+    /// <param name="known">The entry the phone already knows for a store id (<c>StoreClient.ListedItem</c>).</param>
+    public static ShelfBuy Of(Story story, IReadOnlyList<StoreItem> fetched, IReadOnlyList<StoreItem> saved, Func<string, StoreItem?> known)
+    {
+        string storeId = story.SourceId ?? string.Empty;
+        StoreItem? item = fetched.Count > 0 ? Find(fetched, storeId) : known(storeId) ?? Find(saved, storeId);
+        if (item is null)
+        {
+            return new(fetched.Count > 0 ? ShelfBuyEnd.NotForSale : ShelfBuyEnd.StoreUnreachable, null, []);
+        }
+
+        IReadOnlyList<StoreItem> listed = fetched.Count > 0 ? fetched : [item, .. saved.Where(other => other.Id != item.Id)];
+        string? product = item.Products.FirstOrDefault(p => !SubscriptionProducts.Is(p));
+        return new(product is null ? ShelfBuyEnd.NotForSale : ShelfBuyEnd.Buy, product, listed);
+    }
+
+    private static StoreItem? Find(IReadOnlyList<StoreItem> items, string storeId) =>
+        items.FirstOrDefault(item => string.Equals(item.Id, storeId, StringComparison.OrdinalIgnoreCase));
+}
+
 /// <summary>
 /// One locked-shelf rebuild at a time (Slice 556): a check that finds one running marks one more as wanted; the running one repeats once when it ends if the key still differs.
 /// Not thread-safe by itself: the page calls it on the UI thread.
