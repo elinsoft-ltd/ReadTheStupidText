@@ -1,7 +1,7 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E left. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E merged as PR #2617 (4f015fd8d, 2026-12-26), two of its iOS flows never started; E and F not released yet. Left: F2's check and those two flows. No outside waits.*
 
 *Plan cleanup 2026-12-25: keep open. A, B and C are merged (#2495, #2523, #2527); D was in draft PR #2564 at that check and merged later that day (d2d71e00c); E and F are not started. Part C's merge-timing window was met (merged 2026-12-25 15:42 UTC). The animal-sounds finding below is not this slice's work: moved to Slice 745.*
 
@@ -462,23 +462,16 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 
 - [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye.
 - [session] Windows: whether Enter opens the dimmed story-language picker during the tour's first step; its focus outline and tooltip were on screen.
-- [session] iOS: `ios-onboarding-phone` on an iPad Pro 13 (the `pad_*` setup boards) and `ios-onboarding-tour` on an iPhone have not run. Their runs stopped before any flow started: 51968354618 (the simulator lost its runtime before the app launched) and 51980909802 (the cold-start step reached its 6 minute limit after the launch command returned; whether the app was alive was not read). Run both through `tools/dino/ios-queue/queue.mjs`.
+- [session] iOS: `ios-onboarding-phone` on an iPad Pro 13 (the `pad_*` setup boards) and `ios-onboarding-tour` on an iPhone have not run. Their runs stopped before any flow started: 51968354618 (the simulator lost its runtime before the app launched) and 51980909802 (the cold-start step reached its 6 minute limit after the launch command returned; whether the app was alive was not read). Run both through `tools/dino/ios-queue/queue.mjs`: they wait in the queue as #62 (`ios-onboarding-tour`) and #65 (`ios-onboarding-phone`); `queue.mjs run 62 65` from a checkout of `main` carries them.
 - [session] The fold boards were looked at on contact sheets only, not one by one.
 - [session] No flow or VM check takes a language, so Farsi O2 and T5 are not seen on the wide layout.
 - [session] No flow asserts that the shelf tiles' fold padding is gone after the tour.
 - [session] Vendor docs: `DisplayCutout.SafeInsetRight` is confirmed as used. `Element.ChildAdded` is confirmed as used, but its timing against the handler and `CollectionView` items is not.
-- [session] The `dino-onboarding*` lines of `tools/desktop-vm/CLAUDE.md` are out of date (new wording under *For CLAUDE.md* below).
 - [session] The 213 px logo on the Windows and Duo setup may look soft (`dino_logo.png`, csproj).
 
 #### Small review findings (part E, not fixed)
 
-- src/Dino/DinoReader.App/OnboardingVoicePage.cs:89 on layouts that are not paired, Skip is drawn over the record button's row with no width cap, so a long word in a large system font could reach over the button (reviews/701e-high.md #3)
-- tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs:76 no row of this test uses a real Windows window size any more (reviews/701e-high.md #4)
-- src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs:109 `LogPlaced` builds its log line on every layout pass, also in release builds where nothing records it (reviews/701e-high.md #5)
-- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:23 during the Duo tour the Reorder layer's cells sit about 23 px off the covers; no tour step opens Reorder (reviews/701e-medium.md #1)
-- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:46 a tile whose book is not found keeps its fold padding until it is bound again (reviews/701e-medium.md #2)
-- src/Dino/DinoReader.App/FirstRunPage.xaml.cs:197 in a sideways phone window the first language page is not laid out for about 2 s after start on a Debug emulator. Likely cause, read from code and frames: the page's shell is measured before the first `LayOut`/`Place`. Part E did not change the file (seen on the emulator, not from a review file).
-- tools/desktop-vm/checks/dino-old-user-tour.ps1:4 its comment says `dino-onboarding-keys` leaves the tour done; it now leaves it at T1 (reviews/701e-merge.md #2)
+- 7 lines, moved to docs/plan/small-findings.md
 
 #### From review (part E)
 
@@ -498,7 +491,7 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - Skipped #1 (`reviews/701e-medium-2.md`): "only a test flow and its comments are affected" - not a fault: `dino-fold-onboarding-setup` passed on the emulator on 9e087ed70, and the runner requires each `expect-log` line, `shape=split` among them
 - Skipped #2 (`reviews/701e-merge.md`): "part E's `dino-onboarding-keys` now leaves it at T1" - small, listed and not fixed in the PR that found it
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-26)
 
 - (`tools/desktop-vm/CLAUDE.md`, the `dino-onboarding*` bullet) `dino-onboarding-keys` also checks on each of the four setup steps that the logo or picture is left and the step is on the right half, that the listen step says its sentence and three rows, and that no notifications step comes. It no longer sets the tour done: setup ends on the tour's first step in the Store (Esc does nothing, the corner stays unlocked) and it leaves it there. `dino-onboarding` walks the five-step tour: a tap on a free book (T1), the tour set done (`tour.request`) while the second book comes from All books, then from `step2` the dots button, Ctrl+2, Ctrl+4 and Ctrl+L, which locks. `dino-onboarding-skip` sets the tour done before it locks. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 

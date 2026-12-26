@@ -1,7 +1,7 @@
 ### Slice 698 — The shop shows book titles, texts and previews in the story language
 **Product:** Dino
 
-*In progress: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; part B merged as PR #2563 (2767db398), B5's last tests built 2026-12-26 in PR #2623; left: part C.*
+*In progress: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; part B merged as PR #2563 (2767db398), B5's last tests merged as PR #2623 (5e9e0d9ab, 2026-12-26), not released yet; left: part C.*
 
 **Untried:** none
 **Analytics:** `store_story_language` when the shop shows its books in a story language other than the app language, once per language per app run (`language`): how many families browse the shop in another language, and which. Part B: `shop_language_pick`, one count per choice on the shop's language button or the preview's switch (`language` = the one chosen; detail `<where>:<outcome>`, where `home`, `all_books`, `book_page`, `preview`; outcome `saved`, `cancelled`, `failed`: the shop's menu closed with no pick is `cancelled`; a preview switch is `saved` after its sound loaded, `cancelled` by the wait's Cancel, the end sheet or leaving, `failed` when the sound is missing or offline), no book; a saved pick also counts the existing `story_language_switched`; the button's tap is the existing `tap` count of the language control
@@ -167,13 +167,7 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - review read: `reviews/s698b-2-flowfix.md` findings 2/2 "waits about 6 s on every passing call"
 
 #### Small review findings (not fixed)
-- 25 lines (parts A and B), moved to docs/plan/small-findings.md
-- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:427 the wiring between `StoryLanguages` and `StoryPick` is checked by text only, not that the read, write and remove lambdas all use `PickKey` (reviews/s698b-2-high.md #1)
-- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:435 the source check asserts exact text, so a parameter rename or a method-group subscription fails it with no behaviour change (reviews/s698b-2-high.md #2)
-- src/Dino/DinoReader.App/StoryLanguages.cs:21 `Current()` and `Rules.Current()` mean different things and read alike; rename the field or the `StoryPick` method (reviews/s698b-2-high.md #4)
-- src/Dino/DinoReader.Core/StoryPick.cs:15 the constructor takes four delegates with no null checks (reviews/s698b-2-high.md #5)
-- .maestro/dino/helpers/open-store-book.yaml:57 the new `when: notVisible` guard waits about 6 s on every passing call (43 calls in 25 flows); a bare UP `scrollUntilVisible` should not (reviews/s698b-2-flowfix.md #1)
-- .maestro/dino/helpers/open-store-book.yaml:54 a title swiped off by the centring costs the full 60 s before the UP scroll starts, and a missing title fails after about 120 s (reviews/s698b-2-flowfix.md #2)
+- 31 lines (parts A and B), moved to docs/plan/small-findings.md
 
 #### For CLAUDE.md (lifted 2026-12-25)
 - `src/Dino/DinoReader.App/CLAUDE.md`, the "Story languages" line: the store's book content (titles, credits, "about this book") follows `StoryLanguages.ShopContentLanguage()`; only its app text stays in `MyLanguage` (this replaces "the store ... never `StoryLanguages.Pick()`" for book content). (Slice 698: docs/plan/slices/698-dino-shop-story-language.md)
