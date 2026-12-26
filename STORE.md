@@ -494,21 +494,21 @@ and loudness-matched into a short AAC `.m4a`; licence pages read 2026-11-03. Bea
 
 | File | Sound, author, source |
 | --- | --- |
-| `cat.m4a` | "cat meow" by tuberatanka, https://freesound.org/people/tuberatanka/sounds/110011/ |
-| `bee.m4a` | "Insects - Bee; Honeybee, Buzz, Close Perspective" by TheKingOfGeeks360, https://freesound.org/people/TheKingOfGeeks360/sounds/846433/ |
-| `bird.m4a` | "BIRDSong_Blackcap, Recording 9 _JW Audio" by JW_Audio, https://freesound.org/people/JW_Audio/sounds/827197/ |
-| `duck.m4a` | "single quack from a duck" by Mikes-MultiMedia, https://freesound.org/people/Mikes-MultiMedia/sounds/418509/ |
-| `frog.m4a` | "Frog.ogg" by egomassive, https://freesound.org/people/egomassive/sounds/536759/ |
-| `goat.m4a` | "goat.mp3" by saha213131, https://freesound.org/people/saha213131/sounds/683259/ |
-| `hen.m4a` | "chicken sound - clucking.wav" by chanyatenn, https://freesound.org/people/chanyatenn/sounds/424076/ |
-| `horse.m4a` | "horse neigh shortened.wav" by shadoWisp, https://freesound.org/people/shadoWisp/sounds/269571/ |
-| `rooster.m4a` | "Rooster Crow 1" by BenjaminNelan, https://freesound.org/people/BenjaminNelan/sounds/435508/ |
-| `cow.m4a` | "Moo 3 - Moo Moo the Cow" by manofham, https://freesound.org/people/manofham/sounds/700380/ |
-| `owl.m4a` | "owl_hooting_000102_0145S3 002-070 000-002 068-074.wav" by Gerent, https://freesound.org/people/Gerent/sounds/558396/ |
-| `sheep.m4a` | "bah bala oveja/baa bleat sheep.WAV" by SergioJbs, https://freesound.org/people/SergioJbs/sounds/669872/ |
-| `pig.m4a` | "oink.wav" by krzpia, https://freesound.org/people/krzpia/sounds/510974/ |
-| `mouse.m4a` | "Mouse Squeaks.wav" by shyguy014, https://freesound.org/people/shyguy014/sounds/463789/ |
-| `dog.m4a` | "Ladrido [Bark]" by SmirnoffLulo, https://freesound.org/people/SmirnoffLulo/sounds/585873/ |
+| `animal-cat.m4a` | "cat meow" by tuberatanka, https://freesound.org/people/tuberatanka/sounds/110011/ |
+| `animal-bee.m4a` | "Insects - Bee; Honeybee, Buzz, Close Perspective" by TheKingOfGeeks360, https://freesound.org/people/TheKingOfGeeks360/sounds/846433/ |
+| `animal-bird.m4a` | "BIRDSong_Blackcap, Recording 9 _JW Audio" by JW_Audio, https://freesound.org/people/JW_Audio/sounds/827197/ |
+| `animal-duck.m4a` | "single quack from a duck" by Mikes-MultiMedia, https://freesound.org/people/Mikes-MultiMedia/sounds/418509/ |
+| `animal-frog.m4a` | "Frog.ogg" by egomassive, https://freesound.org/people/egomassive/sounds/536759/ |
+| `animal-goat.m4a` | "goat.mp3" by saha213131, https://freesound.org/people/saha213131/sounds/683259/ |
+| `animal-hen.m4a` | "chicken sound - clucking.wav" by chanyatenn, https://freesound.org/people/chanyatenn/sounds/424076/ |
+| `animal-horse.m4a` | "horse neigh shortened.wav" by shadoWisp, https://freesound.org/people/shadoWisp/sounds/269571/ |
+| `animal-rooster.m4a` | "Rooster Crow 1" by BenjaminNelan, https://freesound.org/people/BenjaminNelan/sounds/435508/ |
+| `animal-cow.m4a` | "Moo 3 - Moo Moo the Cow" by manofham, https://freesound.org/people/manofham/sounds/700380/ |
+| `animal-owl.m4a` | "owl_hooting_000102_0145S3 002-070 000-002 068-074.wav" by Gerent, https://freesound.org/people/Gerent/sounds/558396/ |
+| `animal-sheep.m4a` | "bah bala oveja/baa bleat sheep.WAV" by SergioJbs, https://freesound.org/people/SergioJbs/sounds/669872/ |
+| `animal-pig.m4a` | "oink.wav" by krzpia, https://freesound.org/people/krzpia/sounds/510974/ |
+| `animal-mouse.m4a` | "Mouse Squeaks.wav" by shyguy014, https://freesound.org/people/shyguy014/sounds/463789/ |
+| `animal-dog.m4a` | "Ladrido [Bark]" by SmirnoffLulo, https://freesound.org/people/SmirnoffLulo/sounds/585873/ |
 
 ### Dino: audio packs of a store book (Slice 246 B2)
 
