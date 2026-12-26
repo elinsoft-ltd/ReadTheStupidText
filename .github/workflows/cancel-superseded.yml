@@ -1,0 +1,39 @@
+name: cancel-superseded
+
+# ClaudeSkills Slice 601 item 5, problem B. The pull request workflows have `cancel-in-progress: false`: a push no longer kills the run that is testing the older head, because a
+# cancelled run is no pass and a notes or empty commit made everything run again. The newer run waits for the running one, then skips what it passed (changed-since-pass.mjs).
+# This job runs on every push to a pull request and cancels an older open run only when the push changed something that run tests: the pull request's own files that start the
+# run's workflow, a file resolved by hand in a merge, a list file of changed-since-pass.mjs or the workflow itself (.github/scripts/cancel-superseded.mjs). It never cancels `pr-gate`
+# or itself, cancels nothing on any doubt (that costs time, never a wrong result), and never fails: `all-checks` (pr-gate.yml) waits for it like any other check.
+# No `paths:` list on purpose: any push may leave an older run pointless, and the script reads nothing but git and the runs list.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [synchronize]
+
+permissions:
+  actions: write # cancel a run
+  contents: read
+
+concurrency:
+  group: cancel-superseded-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cancel-superseded:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Cancel the older runs this push made pointless
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/cancel-superseded.mjs

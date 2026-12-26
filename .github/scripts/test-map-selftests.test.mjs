@@ -102,6 +102,7 @@ const READERS = {
         'emulator-rest': 'tools/emulator/common.ps1:4',
         phone: 'tools/phone/common.ps1:288',
         phonerun: 'tools/phone/common.ps1:288',
+        root: 'tools/emulator/common.ps1:4',
         scan: SCAN,
     },
     'tools/path-length.ps1': {
@@ -119,6 +120,7 @@ const READERS = {
         scan: SCAN,
     },
     'tools/recording-lock.ps1': { root: 'tools/test-recording-lock.ps1:21', scan: SCAN },
+    'tools/pc-lock-check.ps1': { ...everyGroup('tools/emulator/activity.ps1:9'), 'desktop-vm': 'tools/desktop-vm/_common.ps1:6', scan: SCAN },
     'tools/test-targets.ps1': { root: 'tools/test-test-targets.ps1:8', scan: SCAN },
     'tools/test-*.ps1': { root: 'tools/test-test-targets.ps1:8', scan: SCAN },
     'tools/test-switch-param-assign.ps1': { scan: SCAN },
@@ -152,6 +154,7 @@ const READERS = {
         'emulator-nobuild': 'tools/emulator/test-no-build.ps1:8',
         'emulator-rest': 'tools/emulator/test-speed.ps1:7',
         phonerun: 'tools/phone/test-run-flows.ps1:8',
+        root: 'tools/test-pc-lock-check.ps1:19',
         scan: 'tools/emulator/test-build-key.ps1:9',
     },
     'tools/emulator/build-cache.ps1': {
@@ -229,7 +232,6 @@ const READERS = {
     '.maestro/dino/helpers/open-store-book.yaml': { ...LINT, phonerun: PLANNED_ON_PHONE },
     '.maestro/dino/needs-file/*.yaml': LINT,
     '.maestro/dino/needs-file/store-shot-*.yaml': { ...LINT, 'emulator-rest': 'tools/emulator/test-store-screenshots.ps1:33' },
-    '.maestro/dino/needs-file/themed-icon-s21.yaml': { ...LINT, 'emulator-rest': 'tools/emulator/test-contact-sheet.ps1:45' },
     '.maestro/dino/report-problem-stub.mjs': { 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:42' },
     '.maestro/rtst/*.yaml': { ...LINT, phonerun: 'tools/phone/test-run-flows.ps1:136' },
     '.maestro/rtst/needs-file/*.yaml': LINT,
@@ -336,7 +338,6 @@ const picked = (file) => everyPicked(file).filter((g) => g.startsWith(PREFIX));
 for (const [file, folders] of [
     ['.maestro/dino/ios-release-stall-spans.yaml', [...EVERY_FLOW, 'emulator-rest']],
     ['.maestro/dino/needs-file/store-shot-phone.yaml', [...EVERY_FLOW, 'emulator-rest']],
-    ['.maestro/dino/needs-file/themed-icon-s21.yaml', [...EVERY_FLOW, 'emulator-rest']],
     ['.maestro/dino/subscription.yaml', [...EVERY_FLOW, 'emulator-rest', 'phonerun']],
     ['.maestro/dino/helpers/ios-hook.yaml', [...EVERY_FLOW, 'phonerun']],
     ['.maestro/dino/helpers/fold-state.yaml', EVERY_FLOW],

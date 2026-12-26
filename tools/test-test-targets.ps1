@@ -55,12 +55,13 @@ $dinoAreas = @('dino-scanners', 'dino-wiring', 'dino-store', 'dino-shelf', 'dino
 # Slice 703 part A: the Python tests, and the download hold self-test that any tools/emulator/ change adds (it sorts before the other tool groups).
 $toolsPython = Get-GroupCommand 'tools-python'
 $downloadHold = @(Get-GroupCommand 'tools-download-hold-powershell'; Get-GroupCommand 'tools-download-hold-pwsh')
-# The list's own order: what an unknown or unreadable change prints. The two desktop-VM groups are `manual` (a check that needs a PC run), so an unknown file never selects them (Slice 699 part C).
 $sherpaPins = Get-GroupCommand 'shared-sherpa-pins'   # Slice 707 C1: the small groups a workflow or CI script line picks
 $packsWorkflow = Get-GroupCommand 'shared-packs-workflow'
 $noTestBooks = Get-GroupCommand 'dino-no-test-books'
 $skillSize = Get-GroupCommand 'skill-size'   # Slice 707 B3: the group a SKILL.md edit picks
-$allGroups = @($dinoTests1, $dinoTests2, $dinoTests3, $sharedTests, $sharedDebug, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $scriptsNodeOwner, $workerNode,$toolsNode, $skillSize, $toolsPython) +$downloadHold + $allSelftests + @($sherpaPins, $packsWorkflow, $dinoContent, $noTestBooks) + $dinoAreas
+$dinoOther = Get-GroupCommand 'dino-other'
+# The list's own order: what an unknown or unreadable change prints. The two desktop-VM groups are `manual` (a check that needs a PC run), so an unknown file never selects them (Slice 699 part C).
+$allGroups = @($dinoTests1, $dinoTests2, $dinoTests3, $sharedTests, $sharedDebug, $sharedGuards, $sharedDino, $sharedWinTests, $scriptsNode, $scriptsNodeOwner, $workerNode, $toolsNode, $skillSize, $toolsPython) + $downloadHold + $allSelftests + @($sherpaPins, $packsWorkflow, $dinoContent, $noTestBooks) + $dinoAreas
 
 # Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
 function Assert-NoRtst([string]$Name, [string[]]$Files) {
@@ -102,7 +103,12 @@ Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only 
 Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests1, $dinoTests2, $dinoTests3)
 Assert-Lines 'Slice 704 D1: a file name with a comma is one file, not an unknown half that names every group' @('tests/Dino/DinoReader.Tests/Last, first.cs') @($dinoTests1, $dinoTests2, $dinoTests3)
 Assert-Lines 'Slice 616: an RTST test file prints nothing to run (RTST is dropped)' @('tests/Rtst/ReadTheStupidText.Tests/A.cs') @()
-Assert-Lines 'test tooling alone names no build line and runs the self-tests that load it' @('tools/lease-common.ps1') (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'scan'))
+Assert-Lines 'test tooling alone names no build line and runs the self-tests that load it' @('tools/lease-common.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phone', 'phonerun', 'root', 'scan')))
+Assert-Lines 'Slice 719: a SKILL.md runs only the skill size test' @('.claude/skills/create-dino-story/SKILL.md') @($skillSize)
+Assert-Lines 'Slice 719: a change of only the test list runs the Node tests that read it and this self-test' @('.claude/test-map.json') (@($scriptsNode) + (Get-SelftestCommands @('root')))
+foreach ($words in 'create-dino-story/fa-forbidden.json', 'create-dino-story/fa-glossary.md', 'dino-storytelling/farsi-vowel-glossary.md') {
+    Assert-Lines "Slice 719: $words runs the Dino group that reads it" @(".claude/skills/$words") @($dinoOther)
+}
 Assert-Lines 'Slice 726: a Windows check script runs the self-tests that read it, not the emulator or phone ones' @('tools/desktop-vm/checks/dino-store.ps1') (Get-SelftestCommands @('desktop-vm', 'root', 'scan'))
 Assert-Lines 'Slice 726: a phone self-test runs the phone groups, the emulator-rest one that reads the folder and the scanners' @('tools/phone/test-run-checks.ps1') (Get-SelftestCommands @('emulator-rest', 'phone', 'phonerun', 'scan'))
 $lintFlows = 'pwsh -NoProfile -Command ./tools/emulator/lint-flows.ps1'
@@ -113,11 +119,14 @@ $selfTests = @($lintFlows, $lintSelfTest, $contactSheet)
 $dinoFlowSelftests = Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'emulator-rest')
 $rtstFlowSelftests = Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'phonerun')
 Assert-Lines 'Slice 376 item 4: a flow edit names the flow lint and the self-tests, no build' @('.maestro/dino/back-cover.yaml') (@($dinoFlowSelftests) + $selfTests)
+Assert-Lines 'Slice 719: an ios-* flow also runs the Dino group and the Node test (queue.test.mjs reads its header)' @('.maestro/dino/ios-subscription-flip.yaml') (@($dinoOther, $toolsNode) + $dinoFlowSelftests + $selfTests)
+Assert-Lines 'Slice 719: a store-shot flow also runs the Dino group whose tests read it' @('.maestro/dino/store-shot-ios-1-picture.yaml') (@($dinoOther) + $dinoFlowSelftests + $selfTests)
+Assert-Lines 'Slice 719: the Duo record flow also runs the Node test that reads it' @('.maestro/dino/store-shot-ios-duo-3-record.yaml') (@($dinoOther, $toolsNode) + $dinoFlowSelftests + $selfTests)
 Assert-Lines 'Slice 376 item 4: an RTST flow edit names them too' @('.maestro/rtst/speed.yaml') (@($rtstFlowSelftests) + $selfTests)
 Assert-Lines 'Slice 376 item 4: a manifest edit names them' @('tools/emulator/screenshot-frames.json') ($downloadHold + (Get-SelftestCommands @('emulator-lint', 'emulator-lintselftest', 'emulator-rest')) + $selfTests)
 Assert-Lines 'Slice 376 item 8: a lint fixture names them' @('tools/emulator/fixtures/lint/shot-listed.yaml') ($downloadHold + (Get-SelftestCommands @('emulator-lintselftest')) + $selfTests)
 Assert-Lines 'Slice 376 item 8: the lint self-test names them' @('tools/emulator/test-lint-flows.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-lintselftest', 'scan')) + $selfTests)
-Assert-Lines 'Slice 376 item 8: common.ps1 (dot-sourced by the lint) names them' @('tools/emulator/common.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phonerun', 'scan')) + $selfTests)
+Assert-Lines 'Slice 376 item 8: common.ps1 (dot-sourced by the lint) names them' @('tools/emulator/common.ps1') ($downloadHold + (Get-SelftestCommands @('emulator-build', 'emulator-lint', 'emulator-lintselftest', 'emulator-nobuild', 'emulator-rest', 'phonerun', 'root', 'scan')) + $selfTests)
 $publicName = 'node tools/dino/check-public-name.mjs'
 Assert-Lines 'Slice 699: a store-listing note reaches no test, and still names the public-name check, no build' @('docs/store-listings/dino/app-review-notes.md') @($publicName)
 Assert-Lines 'Slice 635 item 65: a site page names the Worker tests and the public-name check, no build' @('site/index.html') @($workerNode, $publicName)
@@ -153,7 +162,8 @@ try {
     Set-Content -LiteralPath (Join-Path $fixtureScripts 'test-map.mjs') -Value 'process.exit(3);'
     Set-Content -LiteralPath (Join-Path $fixtureScripts 'ship-targets.mjs') -Value 'process.exit(0);'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../.claude/test-map.json') -Destination (Join-Path $fixtureClaude 'test-map.json')
-    $failLines = @(& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>$null | ForEach-Object { "$_" } | Where-Object { $allGroups -contains $_ })
+    $notGroups = @($dinoAndroid, $dinoWindows, $publicName) + $selfTests   # everything else must be a known group, so a group missing from $allGroups shows (Slice 719)
+    $failLines = @(& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>$null | ForEach-Object { "$_" } | Where-Object { $notGroups -notcontains $_ })
     if (($failLines -join "`n") -ne ($allGroups -join "`n")) { $failed++; Write-Host "FAIL: a failing pick should print every group; got: $($failLines -join ' | ')" }
     $failNote = (& $script -Checks -RepoRoot $fixture -Files @('tests/Dino/DinoReader.Tests/A.cs') 6>&1 | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object { "$_" }) -join "`n"
     if ($failNote -notmatch 'test-map\.mjs pick failed.*every test group runs') { $failed++; Write-Host "FAIL: the pick-failure note is missing; got: $failNote" }

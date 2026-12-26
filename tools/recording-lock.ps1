@@ -1,7 +1,7 @@
 # Slice 480: the recording lock. Dot-sourced, not run.
 # Every video recording (VM footage such as dino-store-shots, emulator or phone screen recordings, any promo footage captured on this PC) runs alone on the machine:
-# a recording takes the machine-wide quiet lock (Slice 180, tools/emulator/activity.ps1), waits until no build, flows run or VM run is registered, and holds every
-# new build, flows run and VM run off (Start-Activity waits on the lock) until the recording ends. A busy host made the first trailer's clips freeze and jump.
+# a recording takes the PC lock (Slice 713, tools/pc-lock-check.ps1) and this repo's quiet lock (Slice 180, tools/emulator/activity.ps1), waits until no build, flows run
+# or VM run is registered, and holds every new one off until the recording ends. A busy host made the first trailer's clips freeze and jump.
 # Usage: $lock = Enter-RecordingLock ... try { <record> } finally { Exit-RecordingLock $lock }
 . (Join-Path $PSScriptRoot 'emulator\activity.ps1')
 
