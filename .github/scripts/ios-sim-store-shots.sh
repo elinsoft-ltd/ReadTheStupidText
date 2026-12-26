@@ -130,18 +130,6 @@ SHELF_PREP_FAILED=no
 LIMIT_HIT=no
 # Set when a simulator did not come back after a restart: the rest of that device is skipped.
 SIM_BROKEN=no
-# Fail fast (ClaudeSkills device-test-pipeline section 5): when the first FAIL_FAST_AFTER shots (or clips) a device really attempts all fail twice and none
-# came out, the rest of that device is stopped with one ::error:: line instead of spending its whole budget failing (iOS run 45491086879: the iPad shot
-# for most of an hour and got 0). After an early success the device also stops once FAIL_FAST_AFTER + 1 attempted units fail in a row (a device that
-# broke mid-run). A shot kept from a resumed run is not an attempt and counts neither way.
-FAIL_FAST_AFTER="${FAIL_FAST_AFTER:-2}"
-case "$FAIL_FAST_AFTER" in
-  '' | *[!0-9]* | 0) echo "::error::FAIL_FAST_AFTER must be a whole number of at least 1, not '$FAIL_FAST_AFTER'"; exit 1 ;;
-esac
-UNITS_OK=0
-UNITS_FAILED=0
-UNITS_FAILED_IN_A_ROW=0
-FAIL_FAST_HIT=no
 # Set to "yes" by a unit that was kept from a resumed run instead of attempted.
 UNIT_KEPT=no
 UNITS=()
@@ -713,62 +701,29 @@ stop_when_shelfprep_failed() {
   echo "::error::$label: store-shot-ios-shelfprep failed; no clip or shot is taken on $label because the shelf is not the full 12-book shelf"
 }
 
-fail_fast_reset() {
-  UNITS_OK=0
-  UNITS_FAILED=0
-  UNITS_FAILED_IN_A_ROW=0
-  FAIL_FAST_HIT=no
-}
-
-# Counts one finished unit (its return code in $2) and stops the device once the first FAIL_FAST_AFTER attempted units all failed,
-# or FAIL_FAST_AFTER + 1 failed in a row after an earlier success.
-fail_fast_count() {
-  local label="$1" rc="$2"
-  [ "$UNIT_KEPT" = "yes" ] && return 0
-  if [ "$rc" -eq 0 ]; then
-    UNITS_OK=$((UNITS_OK + 1))
-    UNITS_FAILED_IN_A_ROW=0
-    return 0
-  fi
-  UNITS_FAILED=$((UNITS_FAILED + 1))
-  UNITS_FAILED_IN_A_ROW=$((UNITS_FAILED_IN_A_ROW + 1))
-  [ "$FAIL_FAST_HIT" = "no" ] || return 0
-  if [ "$UNITS_OK" -eq 0 ] && [ "$UNITS_FAILED" -ge "$FAIL_FAST_AFTER" ]; then
-    FAIL_FAST_HIT=yes
-    echo "::error::$label: the first $UNITS_FAILED shots or clips attempted all failed (or found no time left) and none came out; the rest of $label is stopped (fail fast) instead of using the whole budget. Fix the cause in the log above, then rerun."
-  elif [ "$UNITS_FAILED_IN_A_ROW" -gt "$FAIL_FAST_AFTER" ]; then
-    FAIL_FAST_HIT=yes
-    echo "::error::$label: $UNITS_FAILED_IN_A_ROW shots or clips in a row failed (or found no time left) after $UNITS_OK came out; the rest of $label is stopped (fail fast). Fix the cause in the log above, then rerun."
-  fi
-}
-
-# Prints why a unit is skipped and returns 0 when the device is stopped (simulator gone, wrong shelf, fail fast).
+# Prints why a unit is skipped and returns 0 when the device is stopped (simulator gone, wrong shelf).
 unit_skipped() {
   local label="$1" name="$2"
   if [ "$SIM_BROKEN" = "yes" ]; then
     problem "$label: $name skipped, the simulator is not usable"
   elif [ "$SHELF_PREP_FAILED" = "yes" ]; then
     problem "$label: $name skipped, store-shot-ios-shelfprep failed so the shelf is not the full one"
-  elif [ "$FAIL_FAST_HIT" = "yes" ]; then
-    problem "$label: $name skipped, fail fast (see the fail-fast error above)"
   else
     return 1
   fi
 }
 
-# Every unit in order on the booted simulator; one that failed does not stop the next, unless the first ones all failed (fail fast) or the simulator did not come back.
+# Every unit in order on the booted simulator; one that failed does not stop the next, unless the shelf set-up failed or the simulator did not come back.
 run_units() {
   local label="$1" accepted="$2" udid="$3" bundle_id="$4" unit index=0 rc
   SIM_BROKEN=no
   SHELF_PREP_FAILED=no
-  fail_fast_reset
   for unit in "${UNITS[@]}"; do
     index=$((index + 1))
     unit_skipped "$label" "$(basename "$unit" .yaml)" && continue
     rc=0
     run_unit "$label" "$accepted" "$udid" "$bundle_id" "$unit" "$index" || rc=$?
     [ "$rc" -eq 0 ] || stop_when_shelfprep_failed "$label" "$unit"
-    fail_fast_count "$label" "$rc"
   done
 }
 
