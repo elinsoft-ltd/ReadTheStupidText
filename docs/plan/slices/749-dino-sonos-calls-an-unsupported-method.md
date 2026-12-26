@@ -25,7 +25,8 @@ So the linked home likely calls a method we lack. Not proven: a too-large or non
 ## Work
 
 1. [ ] (probe) Find the action name. Workers observability is on (`wrangler.jsonc`); read the invocation logs' `SOAPAction` header for a fault time if a tool can reach them. Otherwise ship item 2 and read the next row.
-2. [ ] Count the action name in the fault row from a closed list of Sonos SMAPI action names (current Sonos docs); never free text from the request body.
+   - Probe run on the PC 2026-12-26: not found. The Workers Observability query API answered 403 to the stored read-only analytics token. `dino_usage` holds 16 `Server.ServiceUnknownError:unparsed` rows from 2026-12-22 01:18:03 to 2026-12-26 09:16:10 UTC (15 GB, 1 US). Items 1 and 3 stay open until the next row after the deploy names the action; no action is guessed.
+2. [x] Count the action name in the fault row from a closed list of Sonos SMAPI action names (current Sonos docs); never free text from the request body. Built: `faultEvent` accepts the 29 actions of portType SonosSoap in the Sonos WSDL 1.19.6 (read 2026-12-26: the answered ones from `SonosAction`, the other 20 in `UNANSWERED_SMAPI_ACTIONS` in `worker/sonos-fault-usage.ts`); exact case; anything else and no name stay `unparsed`. Tests in `sonos-fault-usage.test.mjs` and `sonos.test.mjs`.
 3. [ ] For the action Sonos really calls, answer it as the Sonos docs require, with a worker test.
 
 ## Verification
