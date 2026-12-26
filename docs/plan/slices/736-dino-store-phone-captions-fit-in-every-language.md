@@ -3,7 +3,7 @@
 
 *Plan cleanup, 2026-12-25: **keep open**, nothing built yet, no outside wait (the picker holds it only for queue order). Every claim below was read again on `origin/main` and `dino-marketing` `main` and holds: line 39 and `Get-FittingFont` (line spacing 1.61 Andika, 1.56 Vazirmatn); `phone-captioned` has 21 folders and no `hi`; `captions.json` has 22 languages for all six shots; `ko` shot 1 breaks inside a word, `zh` shot 3 leaves one character, `uk` shot 2 is one small line.*
 
-*Planned (new 2026-12-25, left by Slice 714). No outside waits. Nothing is sent to a store by this slice.*
+*In progress (claimed).*
 
 **Untried:** none
 
