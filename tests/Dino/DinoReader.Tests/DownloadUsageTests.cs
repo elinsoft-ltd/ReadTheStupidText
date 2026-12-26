@@ -72,13 +72,14 @@ public class DownloadUsageTests
     }
 
     [Fact]
-    public void Shelf_arrived_is_sent_once_when_the_shelf_is_in_front_after_the_tour()
+    public void Shelf_arrived_is_sent_once_and_only_on_an_install_that_saw_the_tour()
     {
         string arrivals = App("GalleryPage.Arrivals.cs");
         int start = arrivals.IndexOf("private void CountShelfArrived()", StringComparison.Ordinal);
         string body = arrivals[start..arrivals.IndexOf("private string? ArrivedDetail", start, StringComparison.Ordinal)];
 
         Assert.True(body.IndexOf("if (DownloadQuality.ArrivalCounted)", StringComparison.Ordinal) < body.IndexOf("UiUsage.Downloads(UsageEventName.ShelfArrived, detail);", StringComparison.Ordinal));
+        Assert.Contains("DownloadQuality.ArrivalDue &&", body);
         Assert.True(body.IndexOf("DownloadQuality.ArrivalCounted = true;", StringComparison.Ordinal) < body.IndexOf("UiUsage.Downloads(", StringComparison.Ordinal), "marked before it is sent, so it is never sent twice");
         Assert.Contains("TourSession.Current is not null", body);
         Assert.Contains("\t\tCheckFirstLook();", App("GalleryPage.xaml.cs"));

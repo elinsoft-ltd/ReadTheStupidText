@@ -9,7 +9,7 @@
 
 *In progress (wave 2026-12-26), draft PR.*
 
-*Settled at the build (2026-12-26), the open point above on item 9: `shelf_arrived` fires once, the first time the shelf shows after setup and the tour have ended (finished or skipped) with at least one book added; the 20% threshold stays.*
+*Settled after the review (2026-12-26, coordinator), the open point above on item 9: `shelf_arrived` is taken once, 20 seconds after the shelf first shows with at least one book added after setup (during the tour or after it), and reports what is ready at that moment; it is taken whether or not the shelf is still in front; a failed download counts as not ready; the 20% threshold stays.*
 
 *Plan cleanup check 2026-12-23 (origin/main f79253957): keep open, not started; items 4-11 are the open own work, no outside wait. `git grep -w` for `DownloadPlan`, `CoverProgress`, `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade`, `Shelf_Updating` and `SlowInternet` in `src`/`worker` finds nothing; `ShowGetting` (`FirstBooksPage.cs:478,509`) and the `Gallery_UpdatingBooks` wait (`GalleryPage.xaml.cs:904`) are still there; no open 596 or 701 code PR. Slice 701 part A (A1-A7) is unticked, so the start condition is not met. Live `api/stories`: 4 of 23 books list a low-quality package (the same four as on 2026-12-10).*
 
@@ -161,7 +161,7 @@ Rules (`worker/CLAUDE.md`, `src/Dino/DinoReader.App/CLAUDE.md`): closed lists on
 |---|---|---|---|
 | Did the parent hear the page or skip it | `intro_step` (existing) | `listen:tried` (Continue) · `listen:skipped` (Skip) | leaving Listen |
 | Which button they pressed | `tap` (existing) | `listen:continue` (existing) · `listen:skip` (new control) | on press |
-| How many books were ready on reaching the shelf (the kill-criterion number) | `shelf_arrived` (new) | `<none\|some\|all>:<quick\|standard\|hd>` | once, the first time the shelf shows after onboarding |
+| How many books were ready on reaching the shelf (the kill-criterion number) | `shelf_arrived` (new) | `<none\|some\|all>:<quick\|standard\|hd>` | once, 20 seconds after the shelf first shows with a book added after setup |
 | How often the internet is judged slow, and on what device | `download_plan` (new) | `<phone\|tablet>:<normal\|slow\|high_only>` | once per run, when the 3-second judgement is made (or skipped because of "only high quality") |
 | Each first download's result | `first_download` (new) | `<quick\|standard\|hd>:<done\|failed\|retried>` | per book in the queue |
 | Each quiet re-download's result | `quality_upgrade` (new) | `<quick\|standard>:<standard\|hd>:<done\|failed>` | per book; version updates keep `book_update` |
@@ -204,3 +204,12 @@ Stops firing, on purpose: `wait_shown`/`wait_cancelled` `getting_file:*` and `ge
 - Watch (kill criterion from the scope doc): one week after the release that carries this slice reaches the stores, read `shelf_arrived` on `dino_usage`; if `none:*` is above 20% of first launches, write a slice for a "Your first book is almost ready" state on the shelf.
 - The two Watch lines about low-quality packages (Slice 463 item 7, Slice 532) are out of date: the live list shows them since 2026-12-10.
 - Slice 488's row: it builds on this slice's Listen page.
+
+#### From review
+
+Small findings, listed and not fixed in PR #2602:
+
+- Skipped #9 (`reviews/s596-onb-bg-dl-high.md`): "A copy staged while another tab is open is not swapped in on return to Books." - small.
+- Skipped #10 (`reviews/s596-onb-bg-dl-high.md`): "`download_plan` can be sent twice in one run." - small.
+- Skipped #11 (`reviews/s596-onb-bg-dl-high.md`): "`store_download` is counted twice when a Store Get joins an already running resumed job." - small.
+- Skipped #12 (`reviews/s596-onb-bg-dl-high.md`): "The slow-internet pop-up can be used up unread, and Back or Esc is not counted." - small.

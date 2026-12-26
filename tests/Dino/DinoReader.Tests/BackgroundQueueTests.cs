@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Sirous.Reading.Application.Net;
 
 namespace DinoReader.Tests;
 
@@ -164,12 +165,53 @@ public class BackgroundQueueTests
     }
 
     [Fact]
-    public void A_job_past_its_retry_budget_is_dropped_at_resume_and_one_at_the_budget_stays()
+    public void A_book_past_its_retry_budget_waits_as_a_failed_one_and_one_at_the_budget_runs()
     {
-        BackgroundJob[] saved = [Package(Lion, BackgroundJobRules.MaxRetryLaunches), Package(Fox, BackgroundJobRules.MaxRetryLaunches + 1)];
+        BackgroundJob[] saved = [Package(Lion, BackgroundJobRules.MaxRetryLaunches), Package(Fox, BackgroundJobRules.MaxRetryLaunches + 1), Pack(Fox, "fa", BackgroundJobRules.MaxRetryLaunches + 1)];
+        BackgroundQueueModel queue = new();
 
-        Assert.Equal([Package(Lion, BackgroundJobRules.MaxRetryLaunches)], BackgroundJobStore.ResumeJobs(saved, Ids(), [], "en"));
+        Assert.Equal(3, queue.Add(BackgroundJobStore.ResumeJobs(saved, Ids(), [], "en")));
+
+        Assert.Equal([new QueuedBook(Lion, QueuedBookState.Queued), new QueuedBook(Fox, QueuedBookState.Failed)], queue.Books());
+        Assert.Equal(1, queue.BooksFailed);
+        Assert.Equal(Lion, queue.TakeNext()!.BookId);
+        queue.Settle(BackgroundResult.Done);
+        Assert.Null(queue.TakeNext()); // nothing of the given-up book runs by itself
+        Assert.Equal(2, queue.Retry(Fox)); // its Try again takes the book and its sound
     }
+
+    [Fact]
+    public void A_shelf_books_sound_past_its_retry_budget_is_dropped_at_resume() =>
+        Assert.Empty(BackgroundJobStore.ResumeJobs([Pack(Lion, "fa", BackgroundJobRules.MaxRetryLaunches + 1)], Ids(Lion), [], "en"));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_book_asked_for_again_starts_its_retry_budget_over(bool fromTheStore)
+    {
+        BackgroundQueueModel queue = new();
+        queue.Add([Package(Pigs)]);
+        for (int failed = 0; failed <= BackgroundJobRules.MaxRetryLaunches; failed++)
+        {
+            queue.TakeNext();
+            queue.Settle(BackgroundResult.Failed);
+            _ = fromTheStore ? queue.Add([Package(Pigs)]) : queue.Retry();
+        }
+
+        BackgroundJob asked = Assert.Single(queue.Snapshot()); // what a closed app would save during the fresh try
+
+        Assert.Equal(1, asked.Attempts); // one earlier failure is kept, so the count says "retried"
+        Assert.Equal([asked], BackgroundJobStore.ResumeJobs([asked], Ids(), [], "en"));
+        Assert.True(BackgroundJobRules.WithinRetryBudget(asked));
+    }
+
+    [Theory]
+    [InlineData(0, false, QueuedBookState.Queued)]
+    [InlineData(2, false, QueuedBookState.Queued)]
+    [InlineData(0, true, QueuedBookState.Queued)]
+    [InlineData(1, true, QueuedBookState.Failed)]
+    public void A_saved_book_that_failed_before_shows_as_failed_while_the_list_cannot_be_read(int attempts, bool listUnread, QueuedBookState expected) =>
+        Assert.Equal(expected, BackgroundJobRules.UnresumedState(Package(Pigs, attempts), listUnread));
 
     [Theory]
     [InlineData(BackgroundJobKind.Package, false, true, false, JobVerdict.Drop)]
@@ -209,6 +251,30 @@ public class BackgroundQueueTests
 
         Assert.Equal(1, queue.Failed);
         Assert.Equal(Fox, queue.TakeNext()!.BookId);
+    }
+
+    [Theory]
+    [InlineData(DownloadOutcome.Failed, HttpErrorKind.PaymentRequired, BackgroundResult.Refused)]
+    [InlineData(DownloadOutcome.Failed, HttpErrorKind.Forbidden, BackgroundResult.Refused)]
+    [InlineData(DownloadOutcome.Failed, HttpErrorKind.ServerError, BackgroundResult.Failed)]
+    [InlineData(DownloadOutcome.Failed, null, BackgroundResult.Failed)]
+    [InlineData(DownloadOutcome.Cancelled, HttpErrorKind.Forbidden, BackgroundResult.Cancelled)]
+    public void Only_the_stores_refusal_is_permanent(DownloadOutcome outcome, HttpErrorKind? error, BackgroundResult result) =>
+        Assert.Equal(result, BackgroundJobRules.NotDone(outcome, error));
+
+    [Fact]
+    public void A_refused_book_leaves_the_queue_and_its_cover_and_the_other_books_go_on()
+    {
+        BackgroundQueueModel queue = new();
+        queue.Add([Package(Lion), Pack(Lion, "fa"), Package(Fox)]);
+        queue.TakeNext();
+
+        BackgroundResult counted = queue.Settle(BackgroundResult.Refused);
+
+        Assert.Equal(BackgroundResult.Refused, counted);
+        Assert.Equal(0, queue.BooksFailed);
+        Assert.Equal([new QueuedBook(Fox, QueuedBookState.Queued)], queue.Books());
+        Assert.Equal([Package(Fox)], queue.Snapshot()); // nothing of the refused book is saved for the next launch
     }
 
     [Fact]
@@ -338,7 +404,7 @@ public class BackgroundQueueTests
     }
 
     [Fact]
-    public void A_job_failed_for_a_missing_listing_keeps_its_place_until_the_retry_budget_is_spent()
+    public void A_job_failed_for_a_missing_listing_is_saved_and_kept_for_the_next_launch()
     {
         BackgroundQueueModel queue = new();
         queue.Add([Package(Pigs)]);
@@ -349,6 +415,5 @@ public class BackgroundQueueTests
         BackgroundJob failed = Assert.Single(queue.Snapshot());
         Assert.Equal(1, failed.Attempts);
         Assert.Single(BackgroundJobStore.ResumeJobs([failed], Ids(), [], "en"));
-        Assert.Empty(BackgroundJobStore.ResumeJobs([failed with { Attempts = BackgroundJobRules.MaxRetryLaunches + 1 }], Ids(), [], "en"));
     }
 }

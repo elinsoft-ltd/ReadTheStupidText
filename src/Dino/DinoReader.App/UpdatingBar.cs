@@ -15,7 +15,7 @@ internal sealed class UpdatingBar : VerticalStackLayout
 	private const double TextSize = 12.5;
 	private static readonly Color Track = Color.FromArgb("#ECE7FF");
 	private static readonly Color Fill = Color.FromArgb("#5B57E8");
-	private static readonly LiveTileViews<UpdatingBar> Live = new();
+	private static readonly LiveTileViews<UpdatingBar> Live = new(bar => bar.Refresh());
 
 	private Grid? _bar;
 	private Label? _text;
@@ -38,6 +38,9 @@ internal sealed class UpdatingBar : VerticalStackLayout
 			bar.Refresh();
 		}
 	}
+
+	/// <summary>The shelf is watched again: a bar whose fetch ended or moved while nobody listened is put right.</summary>
+	public static void RefreshAll() => Live.RedrawAll();
 
 	private void Refresh()
 	{

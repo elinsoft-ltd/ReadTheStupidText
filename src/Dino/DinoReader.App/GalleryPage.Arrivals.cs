@@ -43,6 +43,8 @@ public partial class GalleryPage
 		staged.MayStartSwap = () => _appeared && ShelfFreeForSwap();
 		staged.Staged += OnBookUpdateStaged;
 		staged.Swapped += OnBooksSwapped;
+		ArrivingCover.RefreshAll(); // what failed, moved or ended while the shelf was away; its unchanged tiles are not built again
+		UpdatingBar.RefreshAll();
 	}
 
 	private void UnwatchArrivals()
@@ -130,10 +132,9 @@ public partial class GalleryPage
 		}
 	}
 
-	// A new copy of a book replaced the old one under a new id: a tap that came with the old tile waits for a swap that runs (behind the usual loading state) and goes on with the copy on the shelf now.
-	private async Task<Story> CurrentCopyAsync(Story story)
+	// A swap that runs is waited for behind the usual loading state.
+	private async Task WaitForSwapAsync(Task swap)
 	{
-		Task swap = _services.GetRequiredService<StagedBookUpdates>().SwapOf(story.SourceId);
 		if (!swap.IsCompleted)
 		{
 			await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_GettingBook, canCancel: false, async _ =>
@@ -142,7 +143,14 @@ public partial class GalleryPage
 				return true;
 			});
 		}
+	}
 
+	private Task SwapsEndedAsync() => WaitForSwapAsync(_services.GetRequiredService<StagedBookUpdates>().SwapEnded);
+
+	// A new copy of a book replaced the old one under a new id: a tap that came with the old tile waits for a swap that runs and goes on with the copy on the shelf now.
+	private async Task<Story> CurrentCopyAsync(Story story)
+	{
+		await WaitForSwapAsync(_services.GetRequiredService<StagedBookUpdates>().SwapOf(story.SourceId));
 		if (story.SourceId is null || await _library.GetAsync(story.Id) is not null)
 		{
 			return story;
@@ -219,7 +227,8 @@ public partial class GalleryPage
 		ShowSlowInternetIfDue();
 	}
 
-	// shelf_arrived: the first time the shelf is in front after the tour that ends the setup. An install that finished its tour before this version never saw the tour here, so it is never counted.
+	// shelf_arrived: taken once, ShelfArrivalTimer.TakenAfter after the shelf first shows with a book added after setup (during the tour or after it). An install that finished its tour before this version never saw
+	// the tour here, so it is never counted.
 	private void CountShelfArrived()
 	{
 		if (DownloadQuality.ArrivalCounted)
@@ -230,12 +239,22 @@ public partial class GalleryPage
 		if (TourSession.Current is not null)
 		{
 			DownloadQuality.ArrivalDue = true;
-			return;
 		}
 
-		if (!DownloadQuality.ArrivalDue || !_appeared || _listHidden || _items.Count == 0 || ArrivedDetail(_lastShelfStories) is not { } detail)
+		if (DownloadQuality.ArrivalDue && _appeared && !_listHidden && _items.Count > 0)
 		{
-			return;
+			BackgroundWork.Run(FallbackArea.Library, () => DownloadQuality.ArrivalTimer.StartAsync(TakeShelfArrivedAsync));
+		}
+	}
+
+	// Reads the shelf and the queue as they are now: the shelf may be behind another page by this time. A book still downloading or failed is not ready.
+	private async Task TakeShelfArrivedAsync()
+	{
+		await ReadyToListAsync();
+		IReadOnlyList<Story> stories = await _library.ListAsync();
+		if (DownloadQuality.ArrivalCounted || ArrivedDetail(stories) is not { } detail)
+		{
+			return; // no book is added any more: the next look at the shelf with one starts the wait again
 		}
 
 		DownloadQuality.ArrivalCounted = true;

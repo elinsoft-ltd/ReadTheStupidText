@@ -51,18 +51,16 @@ public static class BackgroundJobStore
     public static bool SameJob(BackgroundJob a, BackgroundJob b) => JobComparer.Instance.Equals(a, b);
 
     /// <summary>
-    /// The jobs to run at the next launch: the saved ones minus a job past its retry budget, a book package whose book is already on the shelf and a pack of a book that is not on the shelf (it was deleted) unless
-    /// that book's package is kept, with a main-language pack job first for every shelf book in <paramref name="booksMissingMainPack"/> that has none queued, and no job twice.
+    /// The jobs of the next launch: the saved ones minus a book package whose book is already on the shelf, a pack of a shelf book past its retry budget and a pack of a book that is not on the shelf (it was deleted)
+    /// unless that book's package is kept, with a main-language pack job first for every shelf book in <paramref name="booksMissingMainPack"/> that has none queued, and no job twice.
+    /// Slice 596: a book's package stays past its budget, with its packs; <see cref="BackgroundQueueModel.Add"/> parks such a job as failed, so the book never vanishes from the shelf.
     /// </summary>
     public static IReadOnlyList<BackgroundJob> ResumeJobs(IEnumerable<BackgroundJob> saved, ISet<string> onShelf, IEnumerable<string> booksMissingMainPack, string mainLanguage)
     {
-        List<BackgroundJob> kept = saved
-            .Where(BackgroundJobRules.WithinRetryBudget)
-            .Where(job => job.Kind != BackgroundJobKind.Package || !onShelf.Contains(job.BookId))
-            .ToList();
-        HashSet<string> keptPackages = kept.Where(job => job.Kind == BackgroundJobKind.Package).Select(job => job.BookId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<BackgroundJob> all = saved.ToList();
+        HashSet<string> keptPackages = all.Where(job => job.Kind == BackgroundJobKind.Package && !onShelf.Contains(job.BookId)).Select(job => job.BookId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<BackgroundJob> result = booksMissingMainPack.Where(onShelf.Contains).Select(id => new BackgroundJob(id, BackgroundJobKind.Pack, mainLanguage)).ToList();
-        result.AddRange(kept.Where(job => job.Kind == BackgroundJobKind.Package || onShelf.Contains(job.BookId) || keptPackages.Contains(job.BookId)));
+        result.AddRange(all.Where(job => keptPackages.Contains(job.BookId) || (job.Kind == BackgroundJobKind.Pack && onShelf.Contains(job.BookId) && BackgroundJobRules.WithinRetryBudget(job))));
         return result.Distinct(JobComparer.Instance).ToList();
     }
 

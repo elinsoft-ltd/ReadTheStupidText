@@ -40,7 +40,7 @@ public static class DownloadUsage
 
     public static IReadOnlyList<string> UpgradeResults { get; } = [Done, Failed];
 
-    /// <summary>How many of the books added so far open at the first look at the shelf, and the quality of the first of them; null with no book added (nothing is counted yet).</summary>
+    /// <summary>How many of the books added so far open when the count is taken (<see cref="ShelfArrivalTimer"/>), and the quality of the first of them; null with no book added (nothing is counted yet).</summary>
     public static string? ShelfArrived(int ready, int added, BookVariant first)
     {
         if (added <= 0)

@@ -24,7 +24,7 @@ public sealed partial class BackgroundBooks(StoreClient store)
 	public event Action<StoreItem>? BookLanded;
 
 	/// <summary>Books whose package failed and that wait for Try again (the shelf's banner).</summary>
-	public int BooksFailed { get { lock (_gate) { return _queue.BooksFailed; } } }
+	public int BooksFailed { get { lock (_gate) { return _queue.BooksFailed + UnreadFailedBooks(); } } }
 
 	/// <summary>Jobs not yet finished; 0 when the queue is idle.</summary>
 	public int Remaining { get { lock (_gate) { return _queue.Remaining; } } }
@@ -65,7 +65,11 @@ public sealed partial class BackgroundBooks(StoreClient store)
 	}
 
 	/// <summary>The banner's Try again: every failed job goes back into the queue (also while it runs).</summary>
-	public void Retry() => RetryJobs(queue => queue.Retry());
+	public void Retry()
+	{
+		RetryUnread(_ => true);
+		RetryJobs(queue => queue.Retry());
+	}
 
 	private void RetryJobs(Func<BackgroundQueueModel, int> retry)
 	{
@@ -137,16 +141,14 @@ public sealed partial class BackgroundBooks(StoreClient store)
 
 			if (saved.Count > 0 && !await ResumeSavedAsync(saved))
 			{
-				lock (_gate)
-				{
-					_resumed = false; // a listing that could not be read leaves the jobs saved and asks again at the next show
-				}
+				AskAgainLater(); // a listing that could not be read
 			}
 		}
 		catch (Exception ex)
 		{
-			// no-fallback: a failed resume leaves the saved jobs where they are; the next launch tries again
+			// no-fallback: a failed resume leaves the saved jobs where they are; the next show or a Try again asks again
 			Debug.WriteLine($"Dino Reader could not resume the first-run queue: {ex.Message}");
+			AskAgainLater();
 		}
 	}
 
@@ -178,7 +180,7 @@ public sealed partial class BackgroundBooks(StoreClient store)
 			_unresumed.Clear();
 		}
 
-		IReadOnlyList<BackgroundJob> jobs = BackgroundJobStore.ResumeJobs(saved, onShelf, missing, main);
+		IReadOnlyList<BackgroundJob> jobs = [.. BackgroundJobStore.ResumeJobs(saved, onShelf, missing, main).Where(job => !IsGivenUpAndGone(job))];
 		Log($"resume saved={saved.Count} jobs={jobs.Count}");
 		if (jobs.Count == 0)
 		{
@@ -194,6 +196,9 @@ public sealed partial class BackgroundBooks(StoreClient store)
 		Start(jobs, main); // saves the queue, so the dropped jobs leave the saved value with it
 		return true;
 	}
+
+	// Slice 596: a job past its retry budget never runs by itself, so the worker's own "gone from the store" drop would never reach it: it is dropped here.
+	private bool IsGivenUpAndGone(BackgroundJob job) => !BackgroundJobRules.WithinRetryBudget(job) && store.LiveListingRead && store.ListedItem(job.BookId) is null;
 
 	// Slice 459 (check pass #6): a throwing subscriber never reaches the worker, so it cannot stop the queue or turn a landed book into a failed job. Called outside the lock.
 	private void RaiseChanged()
@@ -310,6 +315,11 @@ public sealed partial class BackgroundBooks(StoreClient store)
 		{
 			counted = _queue.Settle(result);
 			_jobCancel = null;
+			if (counted == BackgroundResult.Refused)
+			{
+				_unresumed.RemoveAll(old => string.Equals(old.BookId, job.BookId, StringComparison.OrdinalIgnoreCase)); // Slice 596: an earlier run's saved twin would keep the cover
+			}
+
 			Save();
 			cancel.Dispose();
 		}
@@ -361,7 +371,7 @@ public sealed partial class BackgroundBooks(StoreClient store)
 		DownloadOutcome outcome = await FetchFirstAsync(job, item, ride, mainLanguage, cancel);
 		if (outcome != DownloadOutcome.Done)
 		{
-			return outcome == DownloadOutcome.Cancelled ? BackgroundResult.Cancelled : BackgroundResult.Failed;
+			return BackgroundJobRules.NotDone(outcome, store.DownloadErrorFor(item.Id)?.Kind);
 		}
 
 		if (ride is null)

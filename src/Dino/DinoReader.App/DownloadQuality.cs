@@ -1,5 +1,7 @@
 using DinoReader.Core;
 
+using DinoReader.Core;
+
 namespace DinoReader;
 
 /// <summary>
@@ -35,7 +37,10 @@ internal static class DownloadQuality
 		set => Preferences.Default.Set(PopupShownKey, value);
 	}
 
-	/// <summary>The setup's tour was seen running on this install, so its end is the first arrival on the shelf (an install set up before Slice 596 is never counted).</summary>
+	/// <summary>The wait before <c>shelf_arrived</c> is taken; one per run of the app.</summary>
+	public static ShelfArrivalTimer ArrivalTimer { get; } = new(delay => Task.Delay(delay));
+
+	/// <summary>The setup's tour was seen running on this install, so <c>shelf_arrived</c> is owed (an install set up before Slice 596 is never counted).</summary>
 	public static bool ArrivalDue
 	{
 		get => Preferences.Default.Get(ArrivalDueKey, false);

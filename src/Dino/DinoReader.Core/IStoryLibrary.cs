@@ -25,6 +25,9 @@ public interface IStoryLibrary
     /// <summary>Removes the story's folder with its pictures. Deleting an unknown id does nothing.</summary>
     Task DeleteAsync(string id);
 
+    /// <summary>Slice 596: a book's new copy (<paramref name="newId"/>) takes the old one's place in the stored shelf order; called before the old copy is deleted. A library with no stored order has nothing to move.</summary>
+    Task ReplaceInOrderAsync(string oldId, string newId) => Task.CompletedTask;
+
     /// <summary>The folder that holds the story's files (page images), whether or not it exists yet.</summary>
     string FolderOf(string id);
 

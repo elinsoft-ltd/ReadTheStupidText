@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
 using DinoReader.Core;
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 
 namespace DinoReader;
 
@@ -12,6 +15,7 @@ public sealed partial class BackgroundBooks
 	private readonly ConcurrentDictionary<string, Ride> _rides = new(StringComparer.OrdinalIgnoreCase);
 	private readonly ConcurrentDictionary<string, int> _percents = new(StringComparer.OrdinalIgnoreCase);
 	private int _highOnlyCounted;
+	private bool _listUnread; // the last resume could not read the store's list (guarded by _gate)
 
 	/// <summary>The one judgement of this run of the app (its first book).</summary>
 	public LinkJudgement Link { get; } = new();
@@ -58,7 +62,50 @@ public sealed partial class BackgroundBooks
 	}
 
 	/// <summary>The retry badge on one failed cover.</summary>
-	public void Retry(string bookId) => RetryJobs(queue => queue.Retry(bookId));
+	public void Retry(string bookId)
+	{
+		RetryUnread(job => string.Equals(job.BookId, bookId, StringComparison.OrdinalIgnoreCase));
+		RetryJobs(queue => queue.Retry(bookId));
+	}
+
+	// Callers hold _gate. The books of an earlier run shown as failed because the store's list could not be read.
+	private int UnreadFailedBooks() =>
+		_unresumed.Count(job => job.Kind == BackgroundJobKind.Package && BackgroundJobRules.UnresumedState(job, _listUnread) == QueuedBookState.Failed && !_queue.PackageQueued(job.BookId));
+
+	// The jobs stay saved and the next show or Try again resumes them.
+	private void AskAgainLater()
+	{
+		lock (_gate)
+		{
+			_resumed = false;
+			_listUnread = true;
+		}
+
+		RaiseChanged(); // the covers of the books that failed before now say so
+	}
+
+	// Try again on a book of an earlier run: it has no job in the queue yet, so the store's list is asked for again, with a fresh retry budget.
+	private void RetryUnread(Func<BackgroundJob, bool> wanted)
+	{
+		lock (_gate)
+		{
+			if (!_listUnread || !_unresumed.Any(wanted))
+			{
+				return;
+			}
+
+			for (int i = 0; i < _unresumed.Count; i++)
+			{
+				_unresumed[i] = wanted(_unresumed[i]) ? BackgroundJobRules.AskedAgain(_unresumed[i]) : _unresumed[i];
+			}
+
+			_listUnread = false;
+			Save();
+		}
+
+		RaiseChanged();
+		_ = BackgroundWork.Run(FallbackArea.Store, ResumeAsync, FallbackReason.StoreFailed);
+	}
 
 	/// <summary>The books not on the shelf yet, the one downloading first. A book no listing names has no cover to show and is left out.</summary>
 	public IReadOnlyList<ArrivingBook> Arrivals()
@@ -67,7 +114,7 @@ public sealed partial class BackgroundBooks
 		lock (_gate)
 		{
 			books = _queue.Books().ToList();
-			books.AddRange(_unresumed.Where(job => job.Kind == BackgroundJobKind.Package).Select(job => new QueuedBook(job.BookId, QueuedBookState.Queued))); // saved by an earlier run, waiting for the store's list
+			books.AddRange(_unresumed.Where(job => job.Kind == BackgroundJobKind.Package).Select(job => new QueuedBook(job.BookId, BackgroundJobRules.UnresumedState(job, _listUnread)))); // saved by an earlier run, waiting for the store's list
 		}
 
 		return books.DistinctBy(book => book.BookId, StringComparer.OrdinalIgnoreCase)

@@ -6,8 +6,8 @@ using Sirous.Reading.Application;
 namespace DinoReader;
 
 /// <summary>Slice 596: the views of the shelf's tiles that are on screen, held weakly (as <c>TileOverlay</c> does), so the page can tell one book's cover to redraw itself without building its tile again.</summary>
-internal sealed class LiveTileViews<T>
-	where T : View
+internal sealed class LiveTileViews<T>(Action<T> redraw)
+	where T : Layout // a layout's iOS view is a MauiView, safe for Loaded and Unloaded (LifecycleSubscriptionTests, Slice 274)
 {
 	private readonly List<WeakReference<T>> _views = [];
 
@@ -17,8 +17,21 @@ internal sealed class LiveTileViews<T>
 		{
 			Forget(view); // Loaded can come again without Unloaded
 			_views.Add(new WeakReference<T>(view));
+			redraw(view); // what changed while it was off the screen
 		};
 		view.Unloaded += (_, _) => Forget(view);
+	}
+
+	/// <summary>Every view on screen redraws itself: the page was away and heard nothing. Main thread only.</summary>
+	public void RedrawAll()
+	{
+		foreach (WeakReference<T> reference in _views.ToList())
+		{
+			if (reference.TryGetTarget(out T? view))
+			{
+				redraw(view);
+			}
+		}
 	}
 
 	/// <summary>The views of the book <paramref name="bookId"/>. Main thread only.</summary>
@@ -52,7 +65,7 @@ internal sealed class ArrivingCover : Grid
 	private const uint ShakeStepMs = 45;
 	private const long OneTapMs = 300;
 	private static readonly double[] ShakeSteps = [-6, 6, -4, 4, 0];
-	private static readonly LiveTileViews<ArrivingCover> Live = new();
+	private static readonly LiveTileViews<ArrivingCover> Live = new(cover => cover.Refresh());
 
 	public static readonly BindableProperty CornerProperty = BindableProperty.Create(nameof(Corner), typeof(CornerRadius), typeof(ArrivingCover), new CornerRadius(16),
 		propertyChanged: (view, _, corner) => ((ArrivingCover)view).ApplyCorner((CornerRadius)corner));
@@ -83,6 +96,9 @@ internal sealed class ArrivingCover : Grid
 			cover.Refresh();
 		}
 	}
+
+	/// <summary>The shelf is watched again: every cover shows where its book stands now.</summary>
+	public static void RefreshAll() => Live.RedrawAll();
 
 	/// <summary>A tap on a book that is not ready: a small shake of its cover, nothing else.</summary>
 	public static void Shake(string bookId)

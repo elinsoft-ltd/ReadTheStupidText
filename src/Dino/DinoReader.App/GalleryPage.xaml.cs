@@ -2413,6 +2413,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyTabShape();
 		CheckLockedShelf();
 		SyncTabViews();
+		CountShelfArrived(); // Slice 596: the tour switches to Books with the dark cover already built, and this is when the shelf first shows with it
 	}
 
 	private PlaylistsTab NewPlaylistsTab()
@@ -2427,21 +2428,26 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Slice 598 item 4: Play on a card builds the queue (skipped books left out) and opens its first book on the reading page in playlist mode. A lapsed book never opens (ReadAsync's rule); nothing playable starts nothing.
-	private async Task PlayPlaylistAsync(Playlist playlist)
+	private Task PlayPlaylistAsync(Playlist tapped) => RunGrownUpAsync(async () =>
 	{
+		// Slice 596: a book being swapped for its new copy is waited for, and the shelf and the playlist are read again: the new copy has a new id.
+		await SwapsEndedAsync();
+		IReadOnlyList<Story> stories = await _library.ListAsync();
 		BookSales sales = _services.GetRequiredService<BookSales>();
-		List<ShelfEntry> shelf = [.. _lastShelfStories.Select(story => new ShelfEntry(story.Id, sales.IsLocked(story)))];
+		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, sales.IsLocked(story)))];
+		PlaylistState state = await _services.GetRequiredService<PlaylistStore>().LoadAsync();
+		Playlist playlist = state.WithBuiltIn(AppResources.Playlists_AllBooksName, shelf).FirstOrDefault(now => now.Id == tapped.Id) ?? tapped;
 		var reading = new PlaylistReading(playlist, PlaylistRules.PlayableIds(playlist, shelf));
 		string? first = reading.Queue.Start();
-		Story? story = first is null ? null : _lastShelfStories.FirstOrDefault(s => s.Id == first);
+		Story? story = first is null ? null : stories.FirstOrDefault(s => s.Id == first);
 		PlaylistLog.Write($"play '{playlist.Id}' playable={reading.Count} first={first ?? "none"}");
 		if (story is null)
 		{
 			return; // nothing playable: the card line already says so
 		}
 
-		await RunGrownUpAsync(() => _actions.ReadAsync(Navigation, story, ReadOrigins.Corner, page => page.PlaylistMode = reading));
-	}
+		await _actions.ReadAsync(Navigation, story, ReadOrigins.Corner, page => page.PlaylistMode = reading);
+	});
 
 	// Slice 598 item 8: the music list opens on the Playlists tab itself (the "Background music list" button is there), never on Settings.
 	private Task OpenMusicListAsync()

@@ -1640,7 +1640,8 @@ public partial class StorePage : ContentView, ICornerTabView
 			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true))); // a redeem may wait for a sign-in sheet: the generous exclusive cap, so the overlay always ends
 	}
 
-	private async Task GetAsync(StoreRow row)
+	// settleFirst false (the tour, which leaves the Store at once): the book is queued before any wait; the download waits for the purchase read itself.
+	private async Task GetAsync(StoreRow row, bool settleFirst = true)
 	{
 		row.SetState(StoreRowState.Downloading);
 		// The filters in use when Get was tapped, not when the download ends. The author picker is gone (Slice 648 D), so the author value is always false; the event keeps its two values (Slice 134).
@@ -1651,7 +1652,11 @@ public partial class StorePage : ContentView, ICornerTabView
 		int run = row.Run;
 		try
 		{
-			await SettlePurchasesBehindWaitAsync();
+			if (settleFirst)
+			{
+				await SettlePurchasesBehindWaitAsync();
+			}
+
 			outcome = await _client.Background.AddFromStoreAsync(row.Item, new Progress<double>(row.SetProgress), new Progress<bool>(waiting => row.SetWaitingForStore(waiting, run)), cancel); // Slice 596: every book goes through the one queue
 		}
 		catch (Exception ex)

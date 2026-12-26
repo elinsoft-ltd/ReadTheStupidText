@@ -114,7 +114,7 @@ public static class UsageEventName
     public const string DinoPlusOpened = "dino_plus_opened";
     public const string FilterApplied = "filter_applied";
 
-    // Slice 596: the background downloads, all about no book (details: DownloadUsage). shelf_arrived: once per install, at the first look at the shelf after setup and the tour; download_plan: once per run, when the link is judged
+    // Slice 596: the background downloads, all about no book (details: DownloadUsage). shelf_arrived: once per install, 20 seconds after the shelf first shows with a book added after setup (during the tour or after it); download_plan: once per run, when the link is judged
     // (or not judged because of "only high quality"); first_download: each try of a book's first download; quality_upgrade: each book fetched again in a better quality.
     public const string ShelfArrived = "shelf_arrived";
     public const string DownloadPlan = "download_plan";

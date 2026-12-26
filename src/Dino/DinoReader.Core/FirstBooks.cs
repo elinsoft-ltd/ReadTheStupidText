@@ -61,6 +61,9 @@ public enum BackgroundResult
     Done,
     Failed,
     Cancelled,
+
+    /// <summary>Slice 596: the store refused the book (no purchase, or one that is not valid): no retry can change it, so the book leaves the queue.</summary>
+    Refused,
 }
 
 /// <summary>One background fetch: a book's package (with its main pack) or one language's pack of a book on the shelf. <paramref name="Attempts"/> counts the times it failed (kept across launches; <see cref="BackgroundJobRules.MaxRetryLaunches"/>).</summary>

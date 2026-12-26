@@ -29,12 +29,13 @@ public partial class StorePage
 	}
 
 	// Slice 596: no waiting. The book goes in the background queue and the shelf opens at once, where its dark cover shows how far it is; a failed one waits there with its Try again.
+	// The purchase read is not waited for here (the Store is hidden at once, and the book would not be on the shelf until it ended): the download itself waits for it.
 	private void TourGet(StoreRow row)
 	{
 		UiUsage.Tap(UiControls.Book); // the press the tap is, counted once, as every cover press is
 		if (row.State is not (StoreRowState.Downloaded or StoreRowState.Downloading)) // one on its way already is not asked for twice
 		{
-			BackgroundWork.Run(FallbackArea.Store, () => GetAsync(row), FallbackReason.StoreFailed);
+			BackgroundWork.Run(FallbackArea.Store, () => GetAsync(row, settleFirst: false), FallbackReason.StoreFailed); // queued before the tab switch below
 		}
 
 		TourSession.Tapped(TourStep.FreeBook);
