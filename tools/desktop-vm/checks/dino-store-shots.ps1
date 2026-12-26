@@ -1,7 +1,9 @@
 # after: dino-onboarding-skip
 # Slice 434: the Microsoft Store desktop shots of Dino Reader, and the landscape footage for the store trailer. Opt-in (not in the default Dino list). The VM is offline by design, so nothing here uses the network: all eight added books are imported from packages the host staged
 # (fetch-shelf-packages.mjs <folder> --include-free), and the Store tab (shot 06) is the test store the DINO_TEST_BOOKS package compiles in (its four books carry their age ranges):
-#   .\Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots -WithShelfPackages <folder from fetch-shelf-packages.mjs --include-free> -CopyOut <host folder>
+#   .\Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots -WithShelfPackages <folder from fetch-shelf-packages.mjs --include-free> -WithShelfAudio <folder of sound packs> -CopyOut <host folder>
+# Slice 480 item 2e: the reading clips and shots must show a book that is really being read, so The Three Little Pigs' sound packs (en, es, ja) come from the host too (-WithShelfAudio) and the check fails when the "no sound" chip
+# shows, when the book is not being read, or when a clip that must move stands still ($ClipMotion).
 # 1. Sets the guest display to exactly 1920 x 1080 (Set-ScreenResolution; logs the ChangeDisplaySettings return code, and on a refusal the modes the adapter offers) at 100% scale. The VM's video adapter tops out at 1920 x 1200, so no larger mode exists.
 # 2. Asks the app for the 12-book shelf (the full-shelf hook, through the request file the Release test package watches) and waits for its "HOOK full-shelf ok" line.
 # 3. Puts the Dino window in the FullScreen presenter (the fullscreen hook, through fullscreen.request) so its CLIENT area is the whole 1920 x 1080 display, and captures that area only (never the desktop), printing every size; any other size throws.
@@ -23,6 +25,22 @@ $ThreeLittlePigsId = '966400017c494fb5b045786f53852c9e'   # "id" in content/dino
 $FootageFps = 10
 $MaxRepeatedFrameFraction = 0.02   # Slice 480: a clip with more than 2% of its frames repeated for speed is choppy (a loaded host), so the check fails; the clips here are 30 or 40 frames, so in practice zero repeats are allowed (one is 2.5% or 3.3%)
 $script:ChoppyClips = @()   # the failure messages of the choppy clips; the check fails with all of them after the last clip
+$script:PictureFaults = @()   # what a clip or shot shows wrongly (no sound, a paused book, a still clip); collected like $script:ChoppyClips, so every picture is there to look at
+$SamplePixels = 8   # the grid of Get-FrameSamples
+$ChangedGrey = 24   # a sample differs when its grey (0-255) moved by more than this
+# What must change in a clip between its first frame and a later one: the area looked at (x, y, width, height) and the smallest part of its samples that must differ. Measured on run 5 and 6's clips: unchanged frames 0.0;
+# an arrow step on the shelf 0.0014 to 0.012 of the whole frame; a page turn 0.30 of the picture (a new highlight changes none of it); a new highlight 0.032 to 0.072 of the whole frame. 'record' is a still screen by design.
+$ClipMotion = @{
+    shelf     = @{ Area = 0, 0, 1920, 1080; Min = 0.0005; Missing = 'nothing moves' }
+    page      = @{ Area = 24, 96, 592, 712; Min = 0.2; Missing = 'the page does not turn (its picture stays the same)' }
+    voices    = @{ Area = 640, 96, 1256, 712; Min = 0.01; Missing = 'the lit words do not move on' }
+    languages = @{ Area = 640, 96, 1256, 712; Min = 0.01; Missing = 'the words do not change language' }
+}
+$PauseName = 'Pause'   # the play button's name while the book is being read (Reading_Pause)
+$PlayName = 'Play'   # and while it is not (Reading_Play); while a sentence loads it has a third name
+$SoundNoteIds = 'ReadingAudioStatus', 'ReadingSoundNote'   # SoundStatusPill and PackRepairCard: any words about missing sound on the reading page
+$LastSentenceOfPage1 = 2   # The Three Little Pigs in English, counted from 0: page 1 holds sentences 0 to 2, and 2 takes 5.8 s to read
+$FirstSentenceOfPage2 = 3   # 2.4 s, then sentence 4 on the same page takes 3.3 s
 $script:HeldKeys = @()   # the virtual keys a clip has pressed and not released yet (Send-KeyDown, Send-KeyUp)
 $HookOk = 'HOOK full-shelf ok'
 $HookFailed = 'HOOK full-shelf failed'
@@ -199,17 +217,20 @@ function Save-Clip {
     # before the clip starts) instead of repeating frames; the rate goes to footage-<clip>.fps.txt next to the frames and the host encodes the clip at that rate, so frame count and length stay the real ones.
     # Item 2b (a frame took 334 ms: window lookup, bitmap, PNG encode and disk write): the window is looked up and every bitmap made before the clip, a frame only copies pixels, and the PNGs are written after the last
     # frame. $After runs right after the last frame, before that encoding (which takes seconds).
-    param([string] $Clip, [double] $Seconds, [hashtable] $Actions = @{}, [scriptblock] $After = {})
+    # Item 2e: $Before runs right before the first frame, when the bitmaps are made; a clip named in $ClipMotion is checked for movement after the encoding.
+    param([string] $Clip, [double] $Seconds, [hashtable] $Actions = @{}, [scriptblock] $After = {}, [scriptblock] $Before = {})
     $origin = Get-ClipOrigin
     $clipFps = Measure-ClipFps -MaxFps $FootageFps -GrabSeconds (Measure-GrabSeconds 3 $origin)
     Set-Content -Path (Join-Path $ResultsDir "footage-$Clip.fps.txt") -Value $clipFps -Encoding ascii
     $total = [int]($Seconds * $clipFps)
     $frames = @(New-ClipFrames $total)
     try {
+        & $Before | Out-Null
         $take = Read-ClipFrames -Frames $frames -Origin $origin -Fps $clipFps -Actions $Actions
         & $After | Out-Null
         Get-ClipOrigin | Out-Null   # throws when the app closed or its window changed size during the clip
         $encodeSeconds = Save-ClipFrames -Clip $Clip -Frames $take.Shown
+        Test-ClipMotion -Clip $Clip -Frames $take.Shown
     }
     finally { Remove-ClipFrames $frames }
     $times = "grab $([math]::Round($take.GrabSeconds * 1000)) ms, encode $([math]::Round($encodeSeconds * 1000)) ms per frame"
@@ -349,6 +370,121 @@ function Assert-ClipSmooth {
     return $line
 }
 
+function Add-PictureFault {
+    # One line per fault, however often it is seen.
+    param([string] $Message)
+    if ($script:PictureFaults -notcontains $Message) { $script:PictureFaults += $Message }
+}
+
+function Get-FrameSamples {
+    # The grey (0-255) of every $SamplePixels-th pixel of $Area (x, y, width, height) of a frame's bitmap.
+    param($Frame, [int[]] $Area)
+    $samples = New-Object System.Collections.Generic.List[int]
+    for ($y = $Area[1]; $y -lt $Area[1] + $Area[3]; $y += $SamplePixels) {
+        for ($x = $Area[0]; $x -lt $Area[0] + $Area[2]; $x += $SamplePixels) {
+            $p = $Frame.Bitmap.GetPixel($x, $y)
+            $samples.Add([int](0.299 * $p.R + 0.587 * $p.G + 0.114 * $p.B))
+        }
+    }
+    return , $samples.ToArray()
+}
+
+function Measure-ChangedPart {
+    # Pure: the part (0 to 1) of the samples that differ by more than $ChangedGrey.
+    param([int[]] $Before, [int[]] $After)
+    $changed = 0
+    for ($i = 0; $i -lt $Before.Count; $i++) { if ([math]::Abs($Before[$i] - $After[$i]) -gt $ChangedGrey) { $changed++ } }
+    return $changed / [math]::Max(1, $Before.Count)
+}
+
+function Test-ClipMotion {
+    # Slice 480 item 2e: records a fault, naming the clip, when no frame differs enough from the first one ($ClipMotion). Looks at the last frame first, so a moving clip takes one comparison.
+    param([string] $Clip, [object[]] $Frames)
+    $motion = $ClipMotion[$Clip]
+    if (-not $motion) { return }
+    $first = Get-FrameSamples $Frames[0] $motion.Area
+    $most = 0.0
+    for ($i = $Frames.Count - 1; $i -gt 0; $i--) {
+        $most = [math]::Max($most, (Measure-ChangedPart $first (Get-FrameSamples $Frames[$i] $motion.Area)))
+        if ($most -ge $motion.Min) { return }
+    }
+    Add-PictureFault "FAIL the $Clip clip has no changed frame: $($motion.Missing) in $($Frames.Count) frames (at most $([math]::Round(100 * $most, 2))% of the samples differ from the first frame, at least $(100 * $motion.Min)% must)"
+}
+
+function Install-ShelfAudio {
+    # Slice 480 item 2e: moves the sound packs the host staged in LocalState\shelf-audio\<book id>\<language>-v<n> (-WithShelfAudio) to LocalState\audio-packs, where the app looks for them when it opens a book. Only after the
+    # full-shelf hook: at its start the app deletes the packs of books that are not on the shelf (AudioPackStore), and the onboarding checks start the app before the pigs are on it.
+    param($Package)
+    $state = Get-LocalState $Package
+    $staged = Join-Path $state 'shelf-audio'
+    $packs = @(if (Test-Path $staged) { Get-ChildItem $staged -Directory | ForEach-Object { Get-ChildItem $_.FullName -Directory } })
+    if (-not $packs.Count) { throw 'FAIL no sound pack was staged, so no book can be read aloud: run Invoke-DesktopTest.ps1 with -WithShelfAudio <folder>' }
+    foreach ($pack in $packs) {
+        $book = Join-Path (Join-Path $state 'audio-packs') $pack.Parent.Name
+        $null = New-Item -ItemType Directory -Force $book
+        Move-Item $pack.FullName (Join-Path $book $pack.Name)
+    }
+    return "sound packs $(@($packs | ForEach-Object Name) -join ', ')"
+}
+
+function Get-ReadingState {
+    # What the play button says: 'reading' (it shows Pause), 'stopped' (it shows Play) or 'loading'.
+    $window = Get-DinoWindow
+    if (Find-UiaExact $window $PauseName) { return 'reading' }
+    if (Find-UiaExact $window $PlayName) { return 'stopped' }
+    return 'loading'
+}
+
+function Set-ReadingState {
+    # Slice 480 item 2e: waits until the play button says $Wanted ('reading' or 'stopped') and presses Space only when it says the opposite, once, after $GraceSeconds (a book that was just opened starts reading by itself).
+    # Returns whether it got there within $TimeoutSec.
+    param([string] $Wanted, [double] $GraceSeconds = 0, [double] $TimeoutSec = 20)
+    $opposite = if ($Wanted -eq 'reading') { 'stopped' } else { 'reading' }
+    $pressed = $false
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($watch.Elapsed.TotalSeconds -lt $TimeoutSec) {
+        $now = Get-ReadingState
+        if ($now -eq $Wanted) { return $true }
+        if ($now -eq $opposite -and -not $pressed -and $watch.Elapsed.TotalSeconds -ge $GraceSeconds) { [NativeKeys]::Chord(0x20); $pressed = $true }
+        Start-Sleep -Milliseconds 200   # fixed-wait: poll
+    }
+    return $false
+}
+
+function Suspend-Reading {
+    if (-not (Set-ReadingState 'stopped')) { throw "FAIL the book did not pause (the play button never said $PlayName)" }
+}
+
+function Set-ReadingMark {
+    # Pauses the book and moves its mark to $Sentence (from 0) with the arrow keys: a paused book only moves the mark, one sentence a press, and stops at the first one, so 12 Lefts from the first pages always end there.
+    param([int] $Sentence)
+    Suspend-Reading
+    foreach ($key in (@(0x25) * 12) + (@(0x27) * $Sentence)) { [NativeKeys]::Chord($key); Start-Sleep -Milliseconds 50 }   # fixed-wait: two presses stay two
+}
+
+function Test-BeingRead {
+    # Slice 480 item 2e: records a fault, naming the clip or shot, when words about missing sound show or when the play button does not say Pause.
+    param([string] $What)
+    $window = Get-DinoWindow
+    foreach ($id in $SoundNoteIds) {
+        $note = Find-UiaVisibleById $window $id
+        if ($note) { Add-PictureFault "FAIL $What shows the no-sound chip: '$($note.Current.Name)'" }
+    }
+    $state = Get-ReadingState
+    if ($state -ne 'reading') { Add-PictureFault "FAIL $What does not show a book being read: the play button says '$state', not $PauseName" }
+}
+
+function Save-ReadingShot {
+    # A shot of the reading page while the book is being read; $GraceSeconds as in Set-ReadingState.
+    param([string] $Name, [double] $GraceSeconds = 0)
+    $null = Set-ReadingState 'reading' $GraceSeconds   # when it never does, Test-BeingRead says so
+    Start-Sleep -Seconds 1   # fixed-wait: the page has drawn and the line is lit
+    Test-BeingRead $Name
+    $note = Save-Shot $Name
+    Test-BeingRead $Name
+    return $note
+}
+
 function Open-FirstBook {
     # Opens The Three Little Pigs on the reading page through the open-book hook (its request file holds the story id), never through the shelf tiles: the zoomed window shows one shelf row, so the titles of the second read empty.
     # Waits for the hook's outcome line, then for the visible title in $Language on the reading page (the language shots reopen the book in es and ja: run 8 log).
@@ -392,6 +528,17 @@ function Set-StoryLanguage {
     if ($line -notmatch "HOOK story-language ok $Code") { throw "FAIL $line" }
 }
 
+function Test-StillsMotion {
+    # Test-ClipMotion for a clip made of saved pictures.
+    param([string] $Clip, [string[]] $Paths)
+    Add-Type -AssemblyName System.Drawing
+    $frames = @()
+    try {
+        foreach ($path in $Paths) { $frames += [pscustomobject]@{ Bitmap = New-Object System.Drawing.Bitmap $path } }
+        Test-ClipMotion $Clip $frames
+    } finally { foreach ($frame in $frames) { $frame.Bitmap.Dispose() } }
+}
+
 function Save-LanguageShots {
     # Shot 04: the same book and page in English, Spanish and Japanese (one still each, store-04-lang-<code>.png), and the 'languages' clip from them: 10 frames (1 s) of each still.
     param($Package)
@@ -402,11 +549,11 @@ function Save-LanguageShots {
         Set-StoryLanguage $Package $code
         Open-FirstBook $Package $code
         Wait-VisibleText $LanguageTitleFragments[$code] "the reading page in $code (story-language hook outcome ok, then the book reopened)"
-        Start-Sleep -Seconds 2   # fixed-wait: the page text settles in the picked language
         $name = "store-04-lang-$code.png"
-        $notes += Save-Shot $name
+        $notes += Save-ReadingShot $name 10
         $stills += (Join-Path $ResultsDir $name)
     }
+    Test-StillsMotion 'languages' $stills
     $frame = 0
     foreach ($still in $stills) {
         for ($i = 0; $i -lt $FootageFps; $i++) { $frame++; Copy-Item $still (Join-Path $ResultsDir ('footage-languages-{0:0000}.png' -f $frame)) }
@@ -472,21 +619,22 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $notes += Set-GuestDisplay
     $notes += Assert-StoreScale
     $notes += Request-FullShelf $pkg
+    $notes += Install-ShelfAudio $pkg   # after the pigs are on the shelf, before their book opens
     $notes += 'window ' + (Set-StoreWindow $pkg)
     Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryTitle' } 20 'the shelf is not showing' | Out-Null
     $notes += Save-Clip 'shelf' 3 (New-KeyPresses 0x27 0.5, 1.2, 1.9, 2.5)   # Right arrows along the shelf
     $notes += Save-Shot 'store-05-shelf.png'
     Open-FirstBook $pkg
-    $notes += Save-Shot 'store-01-page.png'
-    $notes += Save-Clip 'page' 3 (New-KeyPresses 0x27 1.0)   # Right turns the page
-    [NativeKeys]::Chord(0x20)   # Space plays
-    Start-Sleep -Seconds 2   # fixed-wait: the first words are read and the line is lit
-    $notes += Save-Shot 'store-02-reading.png'
-    $notes += Save-Clip 'voices' 3 -After { [NativeKeys]::Chord(0x20) }   # Space pauses, before the frames are encoded: else the reading goes on for seconds and can turn the page shot 04 shows
-    $notes += Save-LanguageShots $pkg   # leaves the reading page first
+    $notes += Save-ReadingShot 'store-01-page.png' 10   # the book starts reading by itself
+    # The page clip starts while page 1's last sentence is read, so the Right press at 1.0 s turns the page. Each clip ends paused, before its frames are encoded, so the book does not read on for those seconds.
+    $notes += Save-Clip 'page' 3 (New-KeyPresses 0x27 1.0) -Before { Set-ReadingMark $LastSentenceOfPage1; $null = Set-ReadingState 'reading'; Test-BeingRead 'the page clip' } -After { Test-BeingRead 'the page clip'; Suspend-Reading }
+    $notes += Save-ReadingShot 'store-02-reading.png'
+    # The voices clip has no key press: page 2's first sentence (2.4 s) is under way when it starts, so the lit words move on to the next sentence inside its 3 s. The wait is while the book is paused, so the page has drawn.
+    $notes += Save-Clip 'voices' 3 -Before { Set-ReadingMark $FirstSentenceOfPage2; Start-Sleep -Milliseconds 700; $null = Set-ReadingState 'reading'; Test-BeingRead 'the voices clip' } -After { Test-BeingRead 'the voices clip'; Suspend-Reading }
+    $notes += Save-LanguageShots $pkg   # the book is paused here; leaves the reading page first
     Unlock-Shelf
     $notes += Save-RecordShot
     $notes += Save-AgesShot
-    if ($script:ChoppyClips.Count) { throw ((@($script:ChoppyClips) + "all clips: $($notes -join '; ')") -join ' | ') }   # every clip is recorded first, then the run fails once
+    if ($script:ChoppyClips.Count + $script:PictureFaults.Count) { throw ((@($script:ChoppyClips) + @($script:PictureFaults) + "all clips: $($notes -join '; ')") -join ' | ') }   # every clip is recorded first, then the run fails once
     $notes -join '; '
 }

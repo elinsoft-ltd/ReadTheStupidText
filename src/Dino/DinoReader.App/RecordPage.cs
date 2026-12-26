@@ -126,6 +126,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_recorder = recorder;
 		_player = player;
 		NavigationPage.SetHasNavigationBar(this, false);
+		NavigationPage.SetHasBackButton(this, false); // Slice 480: MAUI draws its own back arrow over a pushed page on Windows, even with no navigation bar
 		SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
 		BackgroundColor = DinoTokens.Get(DinoTokens.Sand);
 		_wait = new WaitController(_waitOverlay);

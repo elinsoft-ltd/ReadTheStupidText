@@ -6,6 +6,7 @@
     xmlns:res="clr-namespace:DinoReader.Resources.Strings"
     BackgroundColor="{StaticResource Sand}"
     NavigationPage.HasNavigationBar="False"
+    NavigationPage.HasBackButton="False"
     SafeAreaEdges="Container">
 
     <!-- Slice 438: the screen Sonos opens when a home adds Dino (design "Setting 1 · Once: Sonos opens the Dino app", docs/design/sonos/Link.dc.html).

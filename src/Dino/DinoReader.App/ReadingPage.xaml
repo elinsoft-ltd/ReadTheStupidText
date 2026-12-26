@@ -7,6 +7,7 @@
     xmlns:res="clr-namespace:DinoReader.Resources.Strings"
     BackgroundColor="{StaticResource Cream}"
     NavigationPage.HasNavigationBar="False"
+    NavigationPage.HasBackButton="False"
     SafeAreaEdges="Container">
 
     <!-- Reading screen (mock screens 3, 4, 5 and 12): back and the text / picture
