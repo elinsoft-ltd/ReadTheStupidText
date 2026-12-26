@@ -1057,11 +1057,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_shelfGeometry = TourShelf(chrome, _shelfGeometry) with { Top = 0 }; // beside a rail the title row (ContentHeader) carries the space above the grid
 		}
 
-		WindowShapeSeam.ShelfGeometry shelfOnPage = rail ? _shelfGeometry.BesideRail(chrome.RailWidth) : _shelfGeometry; // the layer spans the whole page, so beside a rail it starts where the shelf list starts on the page
+		WindowShapeSeam.ShelfGeometry shelfOnPage = rail ? TourReorder(chrome, _shelfGeometry).BesideRail(chrome.RailWidth) : _shelfGeometry; // the layer spans the whole page, so beside a rail it starts where the shelf list starts on the page
 		bool tablet = chrome.IsTabletPortrait; // the corner's and the shelf's classification are one now
 		bool useShelf = WindowShapeSeam.ReorderUsesShelfGeometry(tablet, _windowSize.Width, _windowSize.Height); // no mock frame for a tablet or a phone held sideways
 		_reorderGeometry = ReorderShape(tablet, useShelf, shelfOnPage);
 		_reorder.Reshape(_reorderGeometry); // a rotation or resize while the mode is open re-fits it
+		PadTourTiles(); // before the key: a book that came or went moves the others to another column
 		if (grownUp != _shapeGrownUp)
 		{
 			_anchorBookId = null; // the other state lists other tiles (a lapsed book is hidden while locked): its first book is not this one's
@@ -1413,7 +1414,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The list's own sides and top: a pure function of the chrome (CornerLayout.BooksGeometry, ShelfTitleRules.Geometry), never of the list's measured size (a layout cycle on the VM, Slice 235 part C).
 	private void ApplyShelfMargin(WindowShapeSeam.ShelfGeometry geometry)
 	{
-		var margin = new Thickness(geometry.Left, ShelfBanners.IsVisible ? ListTopUnderBanner : geometry.Top, geometry.Right, 0);
+		var margin = new Thickness(geometry.ListSides.Left, ShelfBanners.IsVisible ? ListTopUnderBanner : geometry.Top, geometry.ListSides.Right, 0);
 		if (StoryList.Margin != margin)
 		{
 			StoryList.Margin = margin;
@@ -2104,6 +2105,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void OnTileCoverSizeChanged(object? sender, EventArgs e)
 	{
 		using var span = MainThreadSpans.Measure(nameof(OnTileCoverSizeChanged)); // also the tile's BindingContextChanged handler (GalleryPage.xaml)
+		PadTourTile((sender as Element)?.Parent as Layout);
 		if (sender is Grid tile && tile.Children.OfType<Border>().FirstOrDefault(child => child.AutomationId == "LapsedLockBadge") is { } badge && tile.Width > 0)
 		{
 			// Slice 690: a translation, not a margin: a margin follows the cover's height into the tile's measure, and beside the rail the tile's size then changed on every pass for ever.

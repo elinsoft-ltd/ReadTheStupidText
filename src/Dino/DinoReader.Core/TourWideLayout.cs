@@ -16,6 +16,16 @@ public enum TourLook
 /// <summary>What the layer stands on for one step: its look, its size and, on an open foldable, the two screens and the width of the rail on the left one. Dp, in the layer's own space (the window's).</summary>
 public readonly record struct TourStage(TourLook Look, TourStep Step, double Width, double Height, BookPages? Pages, double Rail);
 
+/// <summary>The four covers of the Duo tour's shelf row: their width and the left edge of each, in the window's space.</summary>
+public readonly record struct TourShelfCovers(double Cover, double First, double Second, double Third, double Fourth)
+{
+    /// <summary>The space between the two covers of one screen.</summary>
+    public double PairGap => Second - First - Cover;
+
+    /// <summary>The space between the second cover and the third, over the fold.</summary>
+    public double FoldGap => Third - Second - Cover;
+}
+
 /// <summary>
 /// The tour on Windows and on an open foldable (Slice 701 part E, items E2 and E4), pure: the ring and the pop-up for a measured target, and the narrow rail, the shelf's 2 + 2 covers and the Store's two rows per screen that an open
 /// foldable shows while the tour runs. Everything follows the window's width and the fold in it, never a device's name; every other window keeps <see cref="TourGeometry.Layout"/>.
@@ -199,6 +209,7 @@ public static class TourWideLayout
     /// <summary>
     /// The shelf's grid while the tour runs on an open foldable (boards duo_T2 to duo_T5): four columns in the list right of the rail, two covers on each screen with the middle gap on the fold, so no cover lies on it.
     /// <paramref name="rail"/> is the rail's width and <paramref name="rightInset"/> what the system keeps free at the right, which the list does not reach.
+    /// This is the even grid, which the Reorder layer keeps (it knows one gap); the shelf itself stands as the boards draw it, <see cref="PairedShelf"/>.
     /// </summary>
     public static WindowShapeSeam.ShelfGeometry Shelf(BookPages pages, double windowWidth, double rail, double rightInset)
     {
@@ -208,6 +219,36 @@ public static class TourWideLayout
         double end = windowWidth - Math.Max(0, rightInset);
         double half = Math.Max(0, Math.Min(fold - rail - ShelfSide, end - fold - ShelfSide));
         return new WindowShapeSeam.ShelfGeometry(fold - half - rail, 0, end - fold - half, ShelfColumns, gap, ShelfRowGap);
+    }
+
+    /// <summary>The space between the two covers on one screen on the Duo boards (duo_T2 to duo_T5: 104 and 266 are 148 wide, so 14 apart).</summary>
+    public const double ShelfPairGap = 14;
+
+    /// <summary>
+    /// Where the four covers stand on the Duo boards (duo_T2 to duo_T5), from the fold and not from a device: each screen holds one pair, <see cref="ShelfPairGap"/> apart, centred in its screen's room (the left one
+    /// right of the rail, the right one up to <paramref name="rightInset"/>), so the gap over the fold is the two screens' rests together (82 on the boards' 867). The covers are as wide as the narrower screen allows with
+    /// <see cref="ShelfSide"/> clear at each end of its pair (148 on 867). X is in the window's space, the rail included.
+    /// </summary>
+    public static TourShelfCovers ShelfCovers(BookPages pages, double windowWidth, double rail, double rightInset)
+    {
+        double foldLeft = pages.Left.X + pages.Left.Width;
+        double foldRight = pages.Right.X;
+        double end = windowWidth - Math.Max(0, rightInset);
+        double leftRoom = Math.Max(0, foldLeft - rail);
+        double rightRoom = Math.Max(0, end - foldRight);
+        double cover = Math.Max(0, (Math.Min(leftRoom, rightRoom) - (2 * ShelfSide) - ShelfPairGap) / 2);
+        double pair = (2 * cover) + ShelfPairGap;
+        double first = rail + ((leftRoom - pair) / 2);
+        double third = foldRight + ((rightRoom - pair) / 2);
+        return new TourShelfCovers(cover, first, first + cover + ShelfPairGap, third, third + cover + ShelfPairGap);
+    }
+
+    /// <summary>The shelf list's geometry that puts its covers where <see cref="ShelfCovers"/> says: two gaps, one inside a screen and one over the fold.</summary>
+    public static WindowShapeSeam.ShelfGeometry PairedShelf(BookPages pages, double windowWidth, double rail, double rightInset)
+    {
+        TourShelfCovers covers = ShelfCovers(pages, windowWidth, rail, rightInset);
+        double right = windowWidth - Math.Max(0, rightInset) - covers.Fourth - covers.Cover;
+        return new WindowShapeSeam.ShelfGeometry(covers.First - rail, 0, right, ShelfColumns, ShelfPairGap, ShelfRowGap, covers.FoldGap);
     }
 
     /// <summary>The Store's numbers while the tour runs on an open foldable (board duo_T1): covers 92 wide and 12 apart, 16 at the sides, titles of 19. The rest are a tablet's.</summary>

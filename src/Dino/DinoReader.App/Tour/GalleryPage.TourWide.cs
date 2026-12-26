@@ -17,7 +17,47 @@ public partial class GalleryPage
 		grownUp && TourPages() is not null ? CornerLayout.NarrowRailOf(_windowSize.Width, SideInsets.Of(this).Left) : null;
 
 	private WindowShapeSeam.ShelfGeometry TourShelf(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
+		chrome.Narrow && TourPages() is { } pages ? TourWideLayout.PairedShelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
+
+	// The Reorder layer has one gap for all its columns, so it keeps the even grid, whose middle gap lies on the fold.
+	private WindowShapeSeam.ShelfGeometry TourReorder(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
 		chrome.Narrow && TourPages() is { } pages ? TourWideLayout.Shelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
+
+	private bool _tourTilesPadded; // the shelf's tiles carry the fold's gap, so the pass after the tour takes it off again
+
+	// The wide gap over the fold: the list's grid has one gap, so each tile keeps the rest free on its outer side (ShelfGeometry.PadOf). Without a fold gap nothing is touched.
+	private void PadTourTiles()
+	{
+		bool pad = _shelfGeometry.FoldPad > 0;
+		if (!pad && !_tourTilesPadded)
+		{
+			return;
+		}
+
+		_tourTilesPadded = pad;
+		List<Layout> tiles = [.. ((IVisualTreeElement)StoryList).GetVisualChildren().OfType<Layout>()];
+		tiles.ForEach(PadTourTile);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Tour] shelf gap={_shelfGeometry.GapX:0} foldGap={_shelfGeometry.FoldGap:0} padded={tiles.Count}");
+#endif
+	}
+
+	// One tile, when it is bound (a recycled one takes its new column's room) and on every pass. The room follows the tile's place only, never its size, so it cannot feed a layout back.
+	private void PadTourTile(Layout? tile)
+	{
+		if (tile is null || (_shelfGeometry.FoldPad <= 0 && tile.Padding == default))
+		{
+			return;
+		}
+
+		int index = tile.BindingContext is StoryTile { Story.Id: { } id } ? _items.ToList().FindIndex(item => item is StoryTile shown && shown.Story.Id == id) : -1;
+		(double left, double right) = _shelfGeometry.PadOf(Math.Max(0, index));
+		var room = new Thickness(left, 0, right, 0);
+		if (index >= 0 && tile.Padding != room)
+		{
+			tile.Padding = room;
+		}
+	}
 
 	// The covers' place follows the fold, so a pass at another width or fold is another shape.
 	private string TourShapeKey(ChromeShape chrome) => chrome.Narrow ? $"{_windowSize.Width}|{FoldState.Gutter}" : string.Empty;
@@ -43,7 +83,7 @@ public partial class GalleryPage
 		{
 			_tourRail = new TourRail(CornerLayout.SizesOf(chrome));
 			Grid.SetRowSpan(_tourRail, GalleryRoot.RowDefinitions.Count);
-			GalleryRoot.Children.Insert(0, _tourRail);
+			GalleryRoot.Children.Insert(GalleryRoot.Children.IndexOf(ContentHost) + 1, _tourRail); // over the list, whose empty outer room reaches under the rail (ShelfGeometry.ListSides) and would take its taps
 		}
 
 		_tourRail.IsVisible = true;

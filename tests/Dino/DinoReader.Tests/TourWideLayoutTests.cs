@@ -214,6 +214,76 @@ public partial class TourLayoutTests
         Assert.Equal(148, cover, 0);
     }
 
+    [Fact]
+    public void The_duos_four_covers_stand_where_board_duo_T3_draws_them()
+    {
+        TourShelfCovers covers = TourWideLayout.ShelfCovers(Open(TourStep.BookMenu).Pages!.Value, 867, Rail, 0);
+
+        Assert.Equal(148, covers.Cover, 1.0);
+        Assert.Equal(104, covers.First, 1.0); // board: 104, 266, 496, 658 (148 wide)
+        Assert.Equal(266, covers.Second, 1.0);
+        Assert.Equal(496, covers.Third, 1.0);
+        Assert.Equal(658, covers.Fourth, 1.0);
+        Assert.Equal(14, covers.PairGap, 6);
+        Assert.Equal(82, covers.FoldGap, 1.0);
+    }
+
+    [Fact]
+    public void A_shelf_with_no_fold_gap_is_the_even_grid_it_was()
+    {
+        WindowShapeSeam.ShelfGeometry shelf = new(16, 0, 18, 3, 14, 16);
+
+        Assert.Equal(0, shelf.FoldGap);
+        Assert.Equal(0, shelf.FoldPad);
+        Assert.Equal((16.0, 18.0), shelf.ListSides);
+        Assert.All(Enumerable.Range(0, 6), index => Assert.Equal((0.0, 0.0), shelf.PadOf(index)));
+    }
+
+    // The list draws even cells with GapX between them inside ListSides, and each tile keeps its PadOf free: that must put every cover where ShelfCovers (the board) says.
+    [Theory]
+    [MemberData(nameof(OpenFoldables))]
+    public void The_lists_own_grid_puts_the_covers_where_the_boards_draw_them(FoldDevice device, double width, double height, double fold, double hinge)
+    {
+        foreach (double inset in new double[] { 0, 40 })
+        {
+            BookPages pages = Open(TourStep.BookMenu, device, width, height, fold, hinge).Pages!.Value;
+            TourShelfCovers covers = TourWideLayout.ShelfCovers(pages, width, Rail, inset);
+            WindowShapeSeam.ShelfGeometry shelf = TourWideLayout.PairedShelf(pages, width, Rail, inset);
+            double start = Rail + shelf.ListSides.Left;
+            double cell = (width - inset - shelf.ListSides.Right - start - ((shelf.Columns - 1) * shelf.GapX)) / shelf.Columns;
+            double[] expected = [covers.First, covers.Second, covers.Third, covers.Fourth];
+
+            Assert.Equal(4, shelf.Columns);
+            for (int index = 0; index < 8; index++) // two rows
+            {
+                (double left, double right) = shelf.PadOf(index);
+                Assert.Equal(expected[index % 4], start + ((index % 4) * (cell + shelf.GapX)) + left, 6);
+                Assert.Equal(covers.Cover, cell - left - right, 6);
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(OpenFoldables))]
+    public void Each_screens_pair_is_tight_and_centred_in_its_screen_whatever_the_foldable(FoldDevice device, double width, double height, double fold, double hinge)
+    {
+        foreach (double inset in new double[] { 0, 40 })
+        {
+            BookPages pages = Open(TourStep.BookMenu, device, width, height, fold, hinge).Pages!.Value;
+            TourShelfCovers covers = TourWideLayout.ShelfCovers(pages, width, Rail, inset);
+            double foldLeft = pages.Left.X + pages.Left.Width;
+            double leftRest = covers.First - Rail;
+            double rightRest = covers.Third - pages.Right.X;
+
+            Assert.Equal(TourWideLayout.ShelfPairGap, covers.PairGap, 6);
+            Assert.True(covers.FoldGap > covers.PairGap, "the fold gap is wider than the gap in a screen");
+            Assert.Equal(leftRest, foldLeft - (covers.Second + covers.Cover), 6); // the left pair is centred in its screen
+            Assert.Equal(rightRest, (width - inset) - (covers.Fourth + covers.Cover), 6); // so is the right one
+            Assert.True(leftRest >= TourWideLayout.ShelfSide - 0.001 && rightRest >= TourWideLayout.ShelfSide - 0.001);
+            Assert.True(covers.Second + covers.Cover <= foldLeft - FoldLayout.CreaseMargin + 0.001 && covers.Third >= pages.Right.X + FoldLayout.CreaseMargin - 0.001);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(OpenFoldables))]
     public void The_shelf_has_two_covers_on_each_screen_and_none_on_the_fold(FoldDevice device, double width, double height, double fold, double hinge)

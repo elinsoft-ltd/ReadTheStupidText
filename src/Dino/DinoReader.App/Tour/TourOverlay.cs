@@ -216,7 +216,7 @@ internal sealed partial class TourOverlay : AbsoluteLayout
 	private void SetWords(TourStep step)
 	{
 		(string title, string body, string? hint) = _look == TourLook.Paired ? PairedWordsOf(step) : WordsOf(step);
-		if (_words == step && _title.Text == title && _body.Text == body)
+		if (_words == step && _title.Text == title && _body.Text == body && _hint.Text == (hint ?? string.Empty)) // the hint too: at T1 only the wide card has one, so a fold or an unfold changes nothing else
 		{
 			return;
 		}
