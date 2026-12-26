@@ -132,7 +132,7 @@
 
 - [x] **C1.** `lock-store.yaml` and `helpers/locks-by-itself.yaml` (Slice 691, reviews/s691-medium-3.md #1-#7):
   - `lock-store.yaml:176` nothing proves the Part 4 tap loop lasts longer than the 20 s short time. Fixed: each tap is followed by a 2 s wait for an id that never shows (12 rounds, at least 24 s by construction); the flow fails if free-preview taps stop restarting the time.
-  - `lock-store.yaml:97` the scroll loops are sized by guess against 20 s. Fixed (Parts 1 and 3): 9 rounds of swipe up, swipe down and a 3 s never-shown wait, at least 27 s by construction, each gap between touches about 3 s plus a swipe.
+  - `lock-store.yaml:97` the scroll loops are sized by guess against 20 s. Fixed (Parts 1 and 3): 9 rounds of swipe up, swipe down and a 3 s never-shown wait, at least 27 s by construction, each gap between touches about 3 s plus a swipe. The first PC run failed in Part 1 (two swipes took 13.0 s and 18.8 s on a busy PC, so the app locked, as it should at 20 s); every loop swipe now has `waitToSettleTimeoutMs: 300`; the rerun's longest swipe was 2.6 s and its longest gap between touches 8.9 s.
   - `helpers/locks-by-itself.yaml:28` the helper cannot tell an early lock from an on-time one. Fixed: after the chip shows it waits 8 s (never-shown id) and asserts `LockChip` again before waiting for the toast, so a lock after 3 s fails every try.
   - `lock-store.yaml:10` the marker `HOOK lock-seconds` also matches the `real` line. Fixed: `# expect-log: HOOK lock-seconds 20` (the app logs `lock-seconds <n>`, `DinoTestCommands.LockSeconds`; the matcher ends the text at a word boundary).
   - `lock-store.yaml:213` a retry after a failure inside the reader fails with a misleading error. Fixed: every Part 5 attempt first taps `ReadingBack` when it is visible. The second half (an intermittent fault passing on one of three tries) is closed: the retry exists because the toast shows 3 s only, a steady fault fails all three tries, and removing it would make the flow flaky.
@@ -165,8 +165,51 @@
   - `dino-redesign-store-settings.yaml:109` `GalleryLock` proves the control exists, not the "Unlocked" chip (reviews/690-medium-3.md #4). Closed: the flow no longer asserts `GalleryLock`; it asserts `LockChip` where the title row is shown, and the comment says a sub page beside a rail has none by design.
   - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5). Fixed: the step "Check the expect-log markers" also reads `# expect-no-log:` lines (same word-boundary rule) and fails when one is in the app log (15 changed workflow lines). It reads the whole run's log, so a forbidden line that another flow of the same list expects is not judged (printed instead).
 
+*Built (part C):* in PR #2616 (part C of 704), on `feat/s704c`, head 59e3087a0 with `main` merged in.
+
+**Analytics:** none: only scripted device checks and a workflow step change, nothing a user sees.
+
+## Review
+
+`D:/ReadTheStupidText-worktrees/reviews/s704c-high.md` (level high): 1 important, fixed; 8 small, not fixed.
+
+`D:/ReadTheStupidText-worktrees/reviews/s704c-medium.md` (level medium, on that fix): 0 important, 4 small, not fixed.
+
+`D:/ReadTheStupidText-worktrees/reviews/s704c-medium-2.md` (level medium, on the lock-store timing fix): 0 important, 3 small, not fixed.
+
+`D:/ReadTheStupidText-worktrees/reviews/s704c-medium-3.md` (level medium, on the merge of `main` into the branch): 0 important, 0 small.
+
+*From review (part C):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704c-high.md` findings 9/9 "judged against one log for the whole run"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704c-medium.md` findings 4/4 "The skip compares whole lines"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704c-medium-2.md` findings 3/3 "the cap only limits the settle wait"
+- The important finding (high #1) is fixed: a forbidden line that another flow of the list expects is not judged. Its second case is still open as a small finding (medium #1).
+
+#### Small review findings (not fixed)
+- `.github/workflows/dinoreader-ios-sim.yml:1159` `exit 1` runs before the `[Record] intro` and `[Shelf]` dumps, so they are skipped when this step fails (reviews/s704c-high.md #2)
+- `.github/workflows/dinoreader-ios-sim.yml:1149` the forbidden check passes with no warning when the log could not be read (reviews/s704c-high.md #3)
+- `.maestro/dino/helpers/open-store-book.yaml:24` a missed tap on All books waits the full 30 s with no touch, long enough for a 20 s lock (reviews/s704c-high.md #4)
+- `.maestro/dino/helpers/locks-by-itself.yaml:32` the 8 s early-lock wait counts from when the chip is seen, not from the unlock, so a slow simulator can go red on a correct build (reviews/s704c-high.md #5)
+- `.maestro/dino/ios-notify-ask-unlock.yaml:28` the clean-up checks `LockChip` straight after `ReadingBack`, so it can skip the lock; the comment at line 10 names a flow that does it differently (reviews/s704c-high.md #6)
+- `.maestro/dino/ios-notify-ask-unlock.yaml:3` the LIMIT line still says the iOS job reads no log line; the same is in `ios-lock-gate-card.yaml:3` and `ios-preview-language.yaml:8` (reviews/s704c-high.md #7)
+- `.github/workflows/dinoreader-ios-sim.yml:1154` a forbidden marker ending in `=` would never match on iOS, unlike the Android matcher; no flow has one (reviews/s704c-high.md #8)
+- `docs/plan/slices/704-dino-small-review-findings.md:147` some C3 and C4 "fixed" or "closed" lines describe code already on the base or in files this part does not change (reviews/s704c-high.md #9)
+- `.github/workflows/dinoreader-ios-sim.yml:1153` the skip compares whole lines while the check matches by word boundary, so a list with `close-question-no-crash` and `first-run-to-settings` would fail; no iOS list holds both (reviews/s704c-medium.md #1)
+- `.github/workflows/dinoreader-ios-sim.yml:1153` the skip turns the guard off for the whole list, including the flow that forbids the line (reviews/s704c-medium.md #2)
+- `.github/workflows/dinoreader-ios-sim.yml:1158` a skipped marker is not counted in the step summary (reviews/s704c-medium.md #3)
+- `.github/workflows/dinoreader-ios-sim.yml:1153` the expected markers are read again on every loop pass (reviews/s704c-medium.md #4)
+- `.maestro/dino/lock-store.yaml:100` the comment says the longest gap is about 3 s plus one swipe, but the cap limits only the settle wait (reviews/s704c-medium-2.md #1)
+- `.maestro/dino/lock-store.yaml:99` the comment holds run history instead of only the rule (reviews/s704c-medium-2.md #2)
+- `.maestro/dino/lock-store.yaml:106` the 300 is written on six swipes in three loops, so a later change can miss one (reviews/s704c-medium-2.md #3)
+
+Device results (2026-12-26, Android emulator): `lock-store` PASS (477 s, at bf27cf2e9), `dino-redesign-store-settings` PASS (305 s), `store-preview` PASS (239 s; the helper's new tap-at-once path on All books was skipped both times, so it was not exercised). `lint-flows`: 303 flows, 0 findings, 1 warning. The last two runs (`dino-redesign-store-settings`, `store-preview`) were at an earlier head of the branch, before `main` was merged in.
+
+Device result, iPhone simulator (2026-12-26, run 51968354618, 59e3087a0): `lock-store` PASS (1078 s). In Part 3 the helper's early-lock check failed once and its retry passed: the unlock link took about 12 s there, the slow-simulator case of s704c-high #5. The marker step passed with 0 forbidden lines.
+
 #### Not yet verified (part C)
-- [pc] None of the changed flows ran here (no phone, no simulator, no pwsh): the lock-store timing, the third unlock in `ios-notify-ask-unlock.yaml`, the helper's All books tap, the `Pause` asserts in `ios-preview-language.yaml`, the iOS marker step failing on a forbidden line, and `lint-flows.ps1` with its tests.
+- [cloud] iPhone simulator: the third unlock in `ios-notify-ask-unlock.yaml` and the `Pause` asserts in `ios-preview-language.yaml`. Two runs never reached these steps: 51954399819 (d81543a41) failed earlier in both flows, cause not proven; in 51968354618 (59e3087a0) the simulator's iOS runtime was gone before either flow ran a step. No app crash report in either run. Queued again as #60 and #61 (`node tools/dino/ios-queue/queue.mjs status` shows the answer; after the merge they run on `main`).
+- [cloud] The iOS marker step failing on a forbidden line: the matcher was tried on made-up logs only (it finds `left=30`, not `left=300`); a red run on a real forbidden line has not been seen.
+- [cloud] The helper's tap-at-once path on All books (`helpers/open-store-book.yaml`).
 
 **D. The test list and its tooling (Slice 699)**
 **Touches, part D:** `tools/test-targets.ps1` (over 20 lines), `tools/test-test-targets.ps1` (over 20 lines), `tools/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines, to run the self-test when the list changes), `.github/scripts/ship-targets.test.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
