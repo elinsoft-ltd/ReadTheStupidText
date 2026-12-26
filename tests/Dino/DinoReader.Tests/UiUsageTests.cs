@@ -189,7 +189,7 @@ public sealed class UiUsageTests
     {
         string voice = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "OnboardingVoicePage.cs"));
 
-        Assert.Matches(@"row\.Add\(record, 1\);[^}]*row\.Add\(_skip, 0\);", voice);
+        Assert.Matches(@"_foot\.Children\.Add\(_recordBlock\);[^}]*_foot\.Children\.Add\(_skip\);", voice);
         Assert.Contains("if (action != DinoKeyAction.PickContinue || _skip.IsFocused)", voice);
         Assert.DoesNotContain("LineHeight", voice);
     }

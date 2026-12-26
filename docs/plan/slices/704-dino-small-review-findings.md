@@ -5,7 +5,7 @@
 
 *Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
 
-*In progress: parts B (PR #2375, 494f8f38d), D (PR #2533, 0aaad530b) and E (PR #2547, 8754a1cb3) merged 2026-12-25; parts A and C open. Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
+*In progress: parts B (PR #2375, 494f8f38d), D (PR #2533, 0aaad530b) and E (PR #2547, 8754a1cb3) merged 2026-12-25, part C merged as PR #2616 (2bf1dd746, 2026-12-26); part A open. Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
 
 **Unparked 2026-12-25, every part.** Owner: "unpark 704". Part B resumes from `feat/s704b` (merge `main` in first), part E from `feat/s704e` (draft PR #2380). The Slice 719 lines marked "Waits for Slice 704" follow once the part that holds their files has merged.
 
@@ -165,7 +165,7 @@
   - `dino-redesign-store-settings.yaml:109` `GalleryLock` proves the control exists, not the "Unlocked" chip (reviews/690-medium-3.md #4). Closed: the flow no longer asserts `GalleryLock`; it asserts `LockChip` where the title row is shown, and the comment says a sub page beside a rail has none by design.
   - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5). Fixed: the step "Check the expect-log markers" also reads `# expect-no-log:` lines (same word-boundary rule) and fails when one is in the app log (15 changed workflow lines). It reads the whole run's log, so a forbidden line that another flow of the same list expects is not judged (printed instead).
 
-*Built (part C):* in PR #2616 (part C of 704), on `feat/s704c`, head 59e3087a0 with `main` merged in.
+*Built (part C):* merged as PR #2616 (2bf1dd746, 2026-12-26), part C of 704, branch `feat/s704c`, head 59e3087a0 with `main` merged in.
 
 **Analytics:** none: only scripted device checks and a workflow step change, nothing a user sees.
 
@@ -186,21 +186,7 @@
 - The important finding (high #1) is fixed: a forbidden line that another flow of the list expects is not judged. Its second case is still open as a small finding (medium #1).
 
 #### Small review findings (not fixed)
-- `.github/workflows/dinoreader-ios-sim.yml:1159` `exit 1` runs before the `[Record] intro` and `[Shelf]` dumps, so they are skipped when this step fails (reviews/s704c-high.md #2)
-- `.github/workflows/dinoreader-ios-sim.yml:1149` the forbidden check passes with no warning when the log could not be read (reviews/s704c-high.md #3)
-- `.maestro/dino/helpers/open-store-book.yaml:24` a missed tap on All books waits the full 30 s with no touch, long enough for a 20 s lock (reviews/s704c-high.md #4)
-- `.maestro/dino/helpers/locks-by-itself.yaml:32` the 8 s early-lock wait counts from when the chip is seen, not from the unlock, so a slow simulator can go red on a correct build (reviews/s704c-high.md #5)
-- `.maestro/dino/ios-notify-ask-unlock.yaml:28` the clean-up checks `LockChip` straight after `ReadingBack`, so it can skip the lock; the comment at line 10 names a flow that does it differently (reviews/s704c-high.md #6)
-- `.maestro/dino/ios-notify-ask-unlock.yaml:3` the LIMIT line still says the iOS job reads no log line; the same is in `ios-lock-gate-card.yaml:3` and `ios-preview-language.yaml:8` (reviews/s704c-high.md #7)
-- `.github/workflows/dinoreader-ios-sim.yml:1154` a forbidden marker ending in `=` would never match on iOS, unlike the Android matcher; no flow has one (reviews/s704c-high.md #8)
-- `docs/plan/slices/704-dino-small-review-findings.md:147` some C3 and C4 "fixed" or "closed" lines describe code already on the base or in files this part does not change (reviews/s704c-high.md #9)
-- `.github/workflows/dinoreader-ios-sim.yml:1153` the skip compares whole lines while the check matches by word boundary, so a list with `close-question-no-crash` and `first-run-to-settings` would fail; no iOS list holds both (reviews/s704c-medium.md #1)
-- `.github/workflows/dinoreader-ios-sim.yml:1153` the skip turns the guard off for the whole list, including the flow that forbids the line (reviews/s704c-medium.md #2)
-- `.github/workflows/dinoreader-ios-sim.yml:1158` a skipped marker is not counted in the step summary (reviews/s704c-medium.md #3)
-- `.github/workflows/dinoreader-ios-sim.yml:1153` the expected markers are read again on every loop pass (reviews/s704c-medium.md #4)
-- `.maestro/dino/lock-store.yaml:100` the comment says the longest gap is about 3 s plus one swipe, but the cap limits only the settle wait (reviews/s704c-medium-2.md #1)
-- `.maestro/dino/lock-store.yaml:99` the comment holds run history instead of only the rule (reviews/s704c-medium-2.md #2)
-- `.maestro/dino/lock-store.yaml:106` the 300 is written on six swipes in three loops, so a later change can miss one (reviews/s704c-medium-2.md #3)
+- 15 lines, moved to docs/plan/small-findings.md
 
 Device results (2026-12-26, Android emulator): `lock-store` PASS (477 s, at bf27cf2e9), `dino-redesign-store-settings` PASS (305 s), `store-preview` PASS (239 s; the helper's new tap-at-once path on All books was skipped both times, so it was not exercised). `lint-flows`: 303 flows, 0 findings, 1 warning. The last two runs (`dino-redesign-store-settings`, `store-preview`) were at an earlier head of the branch, before `main` was merged in.
 

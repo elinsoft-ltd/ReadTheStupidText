@@ -75,6 +75,7 @@ function groupProblems(name, group) {
   if (kinds.length !== 1 || !isText(group[kinds[0]])) return [`group ${name}: needs exactly one non-empty "command" or "picker" (the two allowed keys; "manual", "why" and the like do not count)`];
   if ('short' in group && group.short !== true) return [`group ${name}: "short" is \`true\` or left out`];
   if (group.short === true && group.manual === true) return [`group ${name}: "short" and "manual" do not go together (a manual group has its own lock)`];
+  if ('pairs' in group && !(isText(group.pairs) && 'picker' in group)) return [`group ${name}: "pairs" needs a command that prints one "<test file><tab><changed file>" line per picked test, and a "picker" beside it`];
   if ('reads' in group && !isText(group.reads)) return [`group ${name}: "reads" needs a command that prints the files its tests read, one per line`];
   if ('github' in group && !(isText(group.github?.workflow) && isText(group.github?.job))) return [`group ${name}: "github" needs a non-empty "workflow" (the workflow file's path) and "job" (the job name as GitHub shows it)`];
   return [];
@@ -718,7 +719,7 @@ function keepPasses(run, group, tree, passed, root) {
 
 // `passedBefore` (the test files that passed on this very code) leaves only the rest of a picker group to run, and so does
 // `inThisRun` (test file -> the earlier group of this run that passed it on this tree).
-async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], inThisRun = new Map(), log = () => {}, limitMs = 0 } = {}) {
+async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], inThisRun = new Map(), log = () => {}, limitMs = 0, keep: keepIn = {} } = {}) {
   const t0 = Date.now();
   // TEST_MAP_GROUP_TIMEOUT_MS is a test seam: the limit counts from this start, never from the wait for the lock.
   const spawnOpts = { cwd: root, env, encoding: 'utf8', timeout: limitMs || Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || GROUP_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 };
@@ -739,13 +740,17 @@ async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], in
   if (picked.stderr?.trim()) log(picked.stderr.trim()); // what the picker says beside its list, such as a changed file with no test of its own
   if (!tests.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [] };
   const slashed = tests.map((t) => t.replace(/\\/g, '/'));
-  const left = slashed.filter((t) => !passedBefore.includes(t));
-  const due = left.length ? left : slashed;
-  if (due.length < slashed.length) log(`rerunning only the ${due.length} of ${slashed.length} test file(s) that did not pass on this code: ${due.join(', ')}`);
+  const keep = await keepStage(def, files, listFile, spawnOpts, slashed, { root, ...keepIn });
+  if (keep.kept.size) log(`${keep.kept.size} of ${slashed.length} test file(s) not run again, passed ${keep.since} with the same changed files and the same test file: ${[...keep.kept].join(', ')}`);
+  const unkept = slashed.filter((t) => !keep.kept.has(t));
+  if (!unkept.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [], per: keep.next([], []) };
+  const left = unkept.filter((t) => !passedBefore.includes(t));
+  const due = left.length ? left : unkept;
+  if (due.length < unkept.length) log(`rerunning only the ${due.length} of ${unkept.length} test file(s) that did not pass on this code: ${due.join(', ')}`);
   const wanted = due.filter((t) => !inThisRun.has(t));
   const taken = Object.fromEntries(due.filter((t) => inThisRun.has(t)).map((t) => [t, inThisRun.get(t)]));
   if (wanted.length < due.length) log(`${due.length - wanted.length} of ${due.length} test file(s) not run again, passed earlier in this run on the same files: ${Object.entries(taken).map(([t, group]) => `${t} (${group})`).join(', ')}`);
-  if (!wanted.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [], taken };
+  if (!wanted.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [], taken, per: keep.next(due, due) };
   const passedFile = join(tmpDir, 'passed.txt');
   rmSync(passedFile, { force: true });
   const limit = limitMs || Number(env.TEST_MAP_GROUP_TIMEOUT_MS) || groupTimeoutMs(wanted.length);
@@ -759,7 +764,44 @@ async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], in
   // Over the time limit, a file with no result was too slow; otherwise every file that did not pass failed.
   const slowFiles = r.tooSlow ? failedTests.filter((t) => !now.includes(`${FAILED_MARK}${t}`)) : [];
   const failedFiles = r.exit === 0 ? [] : failedTests.filter((t) => !slowFiles.includes(t));
-  return { ...r, passedTests, failedTests, failedFiles, slowFiles, taken, passedHere: wanted.filter((t) => now.includes(t)) };
+  const passedHere = wanted.filter((t) => now.includes(t));
+  return { ...r, passedTests, failedTests, failedFiles, slowFiles, taken, passedHere, per: keep.next(wanted, passedHere) };
+}
+
+// ---- a pass kept per test file (Slice 596) ----
+// A test file's pass counts in a later run while the changed files that picked it, their blobs and the test file's own blob are
+// all the same. Only for a group with a `pairs` command (one `<test><tab><changed file>` line per pick). Everything reruns on
+// `run --force`, without `pairs`, when `pairs` fails or leaves a picked test out, and when a file that decides the picks changed.
+// Named from parts: a script's full name in a source makes every test that reaches this file depend on it (select-tests.mjs).
+const PICK_DECIDERS = ['folder-groups', 'test-map'].map((name) => `skills/test-map/${name}.mjs`);
+const noKeep = { kept: new Set(), since: '', next: () => undefined };
+const blobOf = (blobs, f) => blobs.get(f) ?? 'deleted';
+
+async function readPairs(def, listFile, spawnOpts, slashed) {
+  const r = await spawnWhileListening(def.pairs.replaceAll('{changed}', `"${listFile}"`), [], { ...spawnOpts, shell: true });
+  if (r.status !== 0 || r.error) return null;
+  const by = new Map();
+  for (const line of (r.stdout ?? '').split(/\r?\n/)) {
+    const [test, changed] = line.split('\t').map((s) => s?.trim().replace(/\\/g, '/'));
+    if (test && changed) by.set(test, [...(by.get(test) ?? []), changed]);
+  }
+  return slashed.every((t) => by.has(t)) ? by : null;
+}
+
+async function keepStage(def, files, listFile, spawnOpts, slashed, { root, perTest, blobs, os = null, force = false } = {}) {
+  if (!def.pairs || files.some((f) => PICK_DECIDERS.includes(f))) return noKeep;
+  const by = await readPairs(def, listFile, spawnOpts, slashed);
+  if (!by) return noKeep;
+  const have = blobs ?? workingBlobs(root);
+  const passFor = (t) => ({ os, by: Object.fromEntries([...new Set(by.get(t))].sort().map((f) => [f, blobOf(have, f)])), own: blobOf(have, t) });
+  const same = (t) => { const p = perTest?.[t]; const now = passFor(t); return !!p && p.os === now.os && p.own === now.own && JSON.stringify(p.by) === JSON.stringify(now.by); };
+  const kept = new Set(force || !perTest ? [] : slashed.filter(same));
+  const at = [...kept].map((t) => perTest[t].at).sort()[0];
+  const next = (ran, passed) => {
+    const carried = Object.entries(perTest ?? {}).filter(([t]) => kept.has(t) || (slashed.includes(t) && !ran.includes(t)));
+    return { ...Object.fromEntries(carried), ...Object.fromEntries(passed.map((t) => [t, { ...passFor(t), at: new Date().toISOString() }])) };
+  };
+  return { kept, since: at ? `at ${at}` : '', next };
 }
 
 // Slice 567d D4, D7: what a failed or too slow group leaves in the record for the next run of the same code.
@@ -2268,11 +2310,11 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ord
   let reads;
   let onSameCode;
   try {
-    if (record.groups[name]?.exit === 0) run.unfinished(name, { exit: null, ms: 0, ran: 0, at: new Date().toISOString(), ...tested });
+    if (record.groups[name]?.exit === 0) run.unfinished(name, { exit: null, ms: 0, ran: 0, at: new Date().toISOString(), ...tested, ...(record.groups[name].perTest ? { perTest: record.groups[name].perTest } : {}) });
     reads = await readsHash(opts.root, list.groups[name]); // before the tests, so a file changed while they run is not in the pass
     // A failure over other read files is not on this code: neither its passed test files nor its time-outs count.
     onSameCode = !list.groups[name].reads || (reads && prior?.reads === reads) ? prior : null;
-    const known = { passedBefore: opts.force ? [] : onSameCode?.passedTests, inThisRun: passedInRun(run, now.tree), log: (line) => io.out(`${name}: ${line}`), limitMs: asShort ? shortLimitMs() : 0 };
+    const known = { passedBefore: opts.force ? [] : onSameCode?.passedTests, inThisRun: passedInRun(run, now.tree), log: (line) => io.out(`${name}: ${line}`), limitMs: asShort ? shortLimitMs() : 0, keep: { perTest: record.groups[name]?.perTest, blobs: now.blobs, os: half, force: opts.force } };
     r = await runCommand(opts.root, halfDef(list.groups[name], half), testable(list, files), tmpDir, env, known);
   } finally {
     lock?.release();
@@ -2283,7 +2325,7 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ord
   }
   if (run.several) keepPasses(run, name, now.tree, r.passedHere, opts.root);
   const notes = failureNotes(r, onSameCode);
-  const entry = { exit: r.exit, ms: r.ms, ran: r.ran, at: new Date().toISOString(), ...tested, ...(reads ? { reads } : {}), ...(Object.keys(r.taken ?? {}).length ? { taken: r.taken } : {}), ...notes };
+  const entry = { exit: r.exit, ms: r.ms, ran: r.ran, at: new Date().toISOString(), ...tested, ...(reads ? { reads } : {}), ...(r.per ? { perTest: r.per } : {}), ...(Object.keys(r.taken ?? {}).length ? { taken: r.taken } : {}), ...notes };
   io.out(`${name}: ${outcomeLine(r, notes.tooSlow)} in ${r.ms} ms, ${r.ran} test command(s)`);
   if (r.exit !== 0) io.out(tailOf(r.tail));
   const row = { group: name, status: RAN, exit: r.exit, seconds: Math.round(r.ms / 100) / 10, commands: r.ran, cases: countCases(r.tail), failed: r.failedFiles, slow: r.slowFiles };

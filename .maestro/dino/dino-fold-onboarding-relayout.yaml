@@ -1,5 +1,5 @@
 # Slice 403 items 3, 8: folding and unfolding on an onboarding page keeps it usable. First run (no skip-first-run) on the story-languages step: fold-state outer, inner, outer, and after each switch the step is still on screen and its Continue button taps through
-# (the last tap ends setup in the Store, since the shelf is empty: Slice 701). Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable).
+# (that tap goes on to the listen step; Continue there and Skip on the voice step end setup in the Store, since the shelf is empty: Slice 701). Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable).
 # Fails if a fold change rebuilds the step blank, drops its button, or restarts onboarding.
 # expect-log: HOOK fold-state ok fold8-outer
 # expect-log: HOOK fold-state ok fold8-inner
@@ -62,6 +62,20 @@ name: Folding and unfolding on an onboarding page keeps it usable
 - tapOn:
     id: OnboardingLanguagesContinue
     waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
 - extendedWaitUntil:
     visible:
       id: StoreHome
