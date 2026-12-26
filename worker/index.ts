@@ -22,7 +22,7 @@ import type { EventsEnv, RtstEventsEnv } from "./events";
 import { ninjalogTee } from "./ninjalog";
 import type { NinjalogEnv } from "./ninjalog";
 import { handleStories, isStoryPath, refreshStoreTags } from "./stories";
-import type { WindowsTicketSource } from "./stories";
+import type { CatalogueRuntime, WindowsTicketSource } from "./stories";
 import { serviceTicket } from "./entitlements/microsoft";
 import { createPaidGate } from "./entitlements/gate";
 import type { PaidGate, StoreCallLimit } from "./entitlements/gate";
@@ -115,11 +115,16 @@ function paidGateFor(env: Env): { readonly gate: PaidGate; readonly ticket: Wind
   return { gate: createPaidGate(options), ticket: windowsTicketFor(env, enabled, fetcher), subscription: createSubscriptionSource(options), purchaseTest: createTestSource(options) }; // Slice 502: the purchase-test route too; Slice 384: the subscription route shares the gate's switch and store-call limit
 }
 
-function serveStories(request: Request, url: URL, env: Env, site: ResolvedSite): Promise<Response> | Response {
+// Slice 283 F1/F2, Slice 754 A3 (the apps' list too): the catalogue rebuild runs after the answer and its list is kept in the colo's Cache API.
+function catalogueFor(ctx: ExecutionContext): CatalogueRuntime {
+  return { defer: (work) => ctx.waitUntil(work), shared: caches.default };
+}
+
+function serveStories(request: Request, url: URL, env: Env, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   const paid = paidGateFor(env);
-  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, undefined, paid.purchaseTest);
+  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, catalogueFor(ctx), paid.purchaseTest);
 }
 
 // Slice 283: Dino Reader's anonymous Sonos music service (worker/sonos.ts).
@@ -131,8 +136,7 @@ function serveSonos(request: Request, url: URL, env: Env & EventsEnv & NinjalogE
   // ctx.waitUntil is called as a method (destructuring it throws "Illegal invocation"); the play is counted after the answer is sent.
   const defer = (work: Promise<unknown>) => ctx.waitUntil(work);
   const usage = { dataset: env.DINO_USAGE, telemetryEnabled: telemetryCheck(env, APP_CONFIG_KEY), defer, tee: ninjalogTee(env, defer) };
-  // Slice 283 F1/F2: the catalogue rebuild runs after the answer and its list is kept in the colo's Cache API.
-  const catalogue = { defer: usage.defer, shared: caches.default };
+  const catalogue = catalogueFor(ctx);
   const forwarded = withPath(request, url, site.path);
   if (isSonosReportingPath(site.path)) return handleSonosReporting(forwarded, env, pathPrefix, serveObject, usage, catalogue); // Slice 436: the players' play reports are the only place a Sonos play is counted
   // Slice 439: a linked home's subscription proof is checked with the paid gate's switch, store-call limit and cache (paidGateFor), never a second copy of them.
@@ -225,7 +229,7 @@ async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & 
   const site = resolveSite(url.hostname, url.pathname);
   // Slice 423: printed-book short links, Dino host only (the RTST host has no /book/ and falls through to the assets).
   if (site.product === Product.DinoReader && isBookLinkPath(site.path)) return handleBookLink(site.path, env.BOOK_LINK_TARGET, url.origin);
-  if (isStoryPath(site.path)) return serveStories(request, url, env, site);
+  if (isStoryPath(site.path)) return serveStories(request, url, env, site, ctx);
   if (isSonosPath(site.path) || isSonosReportingPath(site.path)) return serveSonos(request, url, env, site, ctx);
   if (isAlexaPath(site.path)) return serveAlexa(request, url, env, site, ctx);
   if (isStatsPath(site.path)) {
