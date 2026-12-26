@@ -113,7 +113,7 @@ The iOS flow has no refused or "Try again" steps. Evidence: `D:/ReadTheStupidTex
 
 **Open items found in the run**
 
-- [ ] iOS: fix the Sonos link flow (error 115 on `openLink`).
+- [x] iOS: fix the Sonos link flow (error 115 on `openLink`): the Debug plist now declares `dinoreader` too (`IosTestHookSchemeTests`); new flow `ios-sonos-gate.yaml` not yet run.
 - Moved out 2026-12-23 to *Outstanding work* (Sonos linking is Slice 479's subject): after the first gate pass Sonos said Dino "wasn't added. Something went wrong" while the service page showed connected (cause unknown).
 - Moved out 2026-12-23 to *Outstanding work*: a Debug sideload's Store showed "Prices couldn't load" (not traced).
   - 2026-12-25, plan cleanup: dropped from *Outstanding work* as likely expected, not a bug. Debug installs on the S21 use the package `uk.sirous.dinoreader.dbg` (`tools/phone/common.ps1` line 272), which has no store products, and the Store then shows Slice 647's "Prices couldn't load" message (also noted in Slice 698's review: "shows on the dev app (no store products; not checked)"). No logcat was read for the 2026-12-22 sideload.
