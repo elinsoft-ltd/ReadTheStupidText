@@ -8,7 +8,7 @@
 
 **Analytics:** none: fix of an existing gesture
 
-**Touches:** `src/Dino/DinoReader.App/RecordSwipeBack.cs`, `src/Dino/DinoReader.App/Platforms/iOS/RecordSwipeBack.ios.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.Core/SwipeBackHolds.cs` (new), `tests/Dino/DinoReader.Tests/SwipeBackHoldsTests.cs` (new), `.maestro/dino/ios-picture-swipe-back.yaml` (new), `.claude/test-map.json`, `tools/emulator/screenshot-frames.json`
+**Touches:** `src/Dino/DinoReader.App/RecordSwipeBack.cs`, `src/Dino/DinoReader.App/Platforms/iOS/RecordSwipeBack.ios.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.Core/SwipeBackHolds.cs` (new), `tests/Dino/DinoReader.Tests/SwipeBackHoldsTests.cs` (new), `.maestro/dino/ios-picture-swipe-back.yaml` (new), `.maestro/dino/ios-open-book-swipe-back.yaml` (new), `.claude/test-map.json`, `tools/emulator/screenshot-frames.json`
 
 context7: quota used up; Apple's page on `interactiveContentPopGestureRecognizer` (https://developer.apple.com/tutorials/data/documentation/uikit/uinavigationcontroller/interactivecontentpopgesturerecognizer.json) and MAUI's source (https://raw.githubusercontent.com/dotnet/maui/main/src/Controls/src/Core/Compatibility/Handlers/NavigationPage/iOS/NavigationRenderer.cs, which sets only the edge recogniser's delegate).
 
