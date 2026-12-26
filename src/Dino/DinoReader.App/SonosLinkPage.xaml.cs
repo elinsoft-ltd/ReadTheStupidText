@@ -85,6 +85,13 @@ public partial class SonosLinkPage : ContentPage
 			{
 				await OpenSonosAsync(pending);
 			}
+#if DEBUG
+			else if (DinoReader.Testing.SonosTestHandBack.TryTake())
+			{
+				Log("test hand-back"); // Slice 504 B4: no Worker, no store, no remembered proof; straight to the gate and the opening
+				await OpenSonosAsync(DinoReader.Testing.SonosTestHandBack.Callback);
+			}
+#endif
 			else
 			{
 				await ConnectAsync(language);
@@ -233,6 +240,7 @@ public partial class SonosLinkPage : ContentPage
 		try
 		{
 			await Launcher.Default.OpenAsync(callback);
+			Log("sonos opened");
 		}
 		catch (Exception ex)
 		{

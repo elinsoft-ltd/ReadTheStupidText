@@ -454,7 +454,10 @@ public static class FoldLayout
             gutter.X - (windowWidth / 2));
     }
 
-    /// <summary>Which pane of the wide onboarding a step puts on which page (items 8): the cream pane with the heading left, everything the child taps right. Null with no open book.</summary>
+    /// <summary>
+    /// Which pane of the wide onboarding a step puts on which page (item 8; Slice 701 part E, boards duo_O1-O6): the logo or the picture on the left page (<c>Heading</c>), the whole step with everything that is tapped on the right one
+    /// (<c>Choices</c>). Null with no open book.
+    /// </summary>
     public static (PageRect Heading, PageRect Choices)? OnboardingPages(BookPages? pages) =>
         pages is { } book ? (book.Left, book.Right) : null;
 }

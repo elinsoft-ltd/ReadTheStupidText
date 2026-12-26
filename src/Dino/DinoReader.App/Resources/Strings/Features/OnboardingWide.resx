@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnboardingWide_ListenLead" xml:space="preserve"><value>Dino reads the story aloud while your child follows along in the pictures.</value></data>
+  <data name="OnboardingWide_FollowTitle" xml:space="preserve"><value>Follow along</value></data>
+  <data name="OnboardingWide_FollowBody" xml:space="preserve"><value>The line being read lights up in yellow.</value></data>
+  <data name="OnboardingWide_SpeakerTitle" xml:space="preserve"><value>Who is talking</value></data>
+  <data name="OnboardingWide_SpeakerBody" xml:space="preserve"><value>A tag shows which character is speaking.</value></data>
+  <data name="OnboardingWide_SwitchTitle" xml:space="preserve"><value>Switch language</value></data>
+  <data name="OnboardingWide_SwitchBody" xml:space="preserve"><value>Tap a flag to hear the same page in your other language.</value></data>
+  <!-- Slice 701: the day named here, in every language file, is the day the alert is sent on: SATURDAY in tools/dino/new-books-push/send.mjs. NewBooksPushTextTests fails when they differ. -->
+  <data name="OnboardingWide_NotifyLead" xml:space="preserve"><value>At most one alert a week, on Saturday evening.</value></data>
+  <data name="OnboardingWide_NotifyWhenTitle" xml:space="preserve"><value>When we tell you</value></data>
+  <data name="OnboardingWide_NotifyWhenBody" xml:space="preserve"><value>Only in weeks with new books in the Store.</value></data>
+  <data name="OnboardingWide_NotifyChoiceTitle" xml:space="preserve"><value>Your choice</value></data>
+  <data name="OnboardingWide_NotifyChoiceBody" xml:space="preserve"><value>Turn it off any time in Settings.</value></data>
+</root>

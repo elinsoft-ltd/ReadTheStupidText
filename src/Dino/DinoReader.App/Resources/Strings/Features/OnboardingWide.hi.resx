@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnboardingWide_ListenLead" xml:space="preserve"><value>Dino कहानी ज़ोर से पढ़ता है और आपका बच्चा तस्वीरों में साथ-साथ चलता है।</value></data>
+  <data name="OnboardingWide_FollowTitle" xml:space="preserve"><value>साथ-साथ पढ़ें</value></data>
+  <data name="OnboardingWide_FollowBody" xml:space="preserve"><value>जो पंक्ति पढ़ी जा रही है, वह पीली हो जाती है।</value></data>
+  <data name="OnboardingWide_SpeakerTitle" xml:space="preserve"><value>कौन बोल रहा है</value></data>
+  <data name="OnboardingWide_SpeakerBody" xml:space="preserve"><value>एक लेबल दिखाता है कि कौन-सा पात्र बोल रहा है।</value></data>
+  <data name="OnboardingWide_SwitchTitle" xml:space="preserve"><value>भाषा बदलें</value></data>
+  <data name="OnboardingWide_SwitchBody" xml:space="preserve"><value>यही पेज अपनी दूसरी भाषा में सुनने के लिए किसी झंडे पर टैप करें।</value></data>
+  <data name="OnboardingWide_NotifyLead" xml:space="preserve"><value>हफ़्ते में ज़्यादा से ज़्यादा एक सूचना, शनिवार शाम को।</value></data>
+  <data name="OnboardingWide_NotifyWhenTitle" xml:space="preserve"><value>हम कब बताते हैं</value></data>
+  <data name="OnboardingWide_NotifyWhenBody" xml:space="preserve"><value>सिर्फ़ उन हफ़्तों में जब स्टोर में नई किताबें हों।</value></data>
+  <data name="OnboardingWide_NotifyChoiceTitle" xml:space="preserve"><value>आपकी मर्ज़ी</value></data>
+  <data name="OnboardingWide_NotifyChoiceBody" xml:space="preserve"><value>इसे सेटिंग्स में कभी भी बंद किया जा सकता है।</value></data>
+</root>

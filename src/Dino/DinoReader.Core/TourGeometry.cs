@@ -111,7 +111,7 @@ public static class TourGeometry
     }
 
     // The hole keeps HoleSideMargin from both sides of the layer, cut by the same amount left and right so it stays centred on its target; a target only a few dp wide keeps at least half its hole.
-    private static TourRect KeptInside(TourRect hole, double layerWidth)
+    internal static TourRect KeptInside(TourRect hole, double layerWidth)
     {
         double over = Math.Max(HoleSideMargin - hole.X, hole.Right - (layerWidth - HoleSideMargin));
         double cut = Math.Clamp(over, 0, hole.Width / 4);
@@ -152,11 +152,20 @@ public enum TourSide
 {
     Below,
     Above,
+
+    /// <summary>Right of the hole, the pointer on the pop-up's left edge (Windows' rail, <see cref="TourWideLayout"/>).</summary>
+    Beside,
+
+    /// <summary>On the other screen of an open foldable, with no pointer.</summary>
+    Across,
 }
 
 /// <summary>The tour's picture, in the layer's own coordinates: the hole and its corner radius, the pop-up's rectangle (its height already cut to the room), the side, and the pointer's centre along the pop-up's edge facing the hole.</summary>
 public sealed record TourLayout(TourRect Hole, double HoleRadius, TourRect Card, TourSide Side, double PointerX, double CardMaxHeight)
 {
+    /// <summary>The pointer's centre down the pop-up's left edge (<see cref="TourSide.Beside"/>); null when it sits on the top or bottom edge.</summary>
+    public double? PointerY { get; init; }
+
     /// <summary>True when the hole and the pop-up share no area (always true for a layout <see cref="TourGeometry.Layout"/> returns).</summary>
-    public bool CardClearOfHole => Card.Bottom <= Hole.Y + 0.0001 || Card.Y >= Hole.Bottom - 0.0001;
+    public bool CardClearOfHole => Card.Bottom <= Hole.Y + 0.0001 || Card.Y >= Hole.Bottom - 0.0001 || Card.X >= Hole.Right - 0.0001 || Card.Right <= Hole.X + 0.0001;
 }

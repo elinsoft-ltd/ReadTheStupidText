@@ -121,15 +121,18 @@ function Test-LeaseBlocks($Held, [string]$Owner, [string]$Kind) {
 }
 
 # $true and the lease is written (or renewed by the same owner); $false when another owner holds it. Read, decision and write are one guarded step,
-# and an expired lease is replaced under the same guard.
+# and an expired lease is replaced under the same guard. A free device is asked of the PC lock first, before that guard (Slice 713); renewing a held lease is not.
 function Request-Lease([string]$Key, [string]$Owner, [int]$Minutes, [int64]$Now = 0, [string]$Kind = 'phone') {
     if ($Minutes -lt 1 -or $Minutes -gt $script:MaxLeaseMinutes) { throw "Lease minutes must be 1 to $($script:MaxLeaseMinutes) (got $Minutes)." }
-    return (Invoke-WithLeaseLock $Key {
+    if (-not (Read-Lease $Key $Now $Kind)) { Wait-PcLockFree "the $Kind lease for $Key" }
+    $taken = Invoke-WithLeaseLock $Key {
         $held = Read-Lease $Key $Now $Kind
         if (Test-LeaseBlocks $held $Owner $Kind) { return $false }
         Write-Lease $Key $Owner $Minutes $Now $Kind
         return $true
-    } $Kind)
+    } $Kind
+    if ($taken) { Add-PcLockInside "lease-$Kind-$Key" }
+    return $taken
 }
 
 function Remove-Lease([string]$Key, [string]$Owner, [int64]$Now = 0, [string]$Kind = 'phone') {
@@ -137,6 +140,7 @@ function Remove-Lease([string]$Key, [string]$Owner, [int64]$Now = 0, [string]$Ki
         $held = Read-Lease $Key $Now $Kind
         if ($held -and $held.Owner -ne $Owner) { return $false }
         Remove-Item (Get-LeasePath $Key $Kind) -Force -ErrorAction SilentlyContinue
+        Remove-PcLockInside "lease-$Kind-$Key"
         return $true
     } $Kind)
 }

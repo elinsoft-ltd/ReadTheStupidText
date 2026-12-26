@@ -33,6 +33,8 @@ param(
     [string] $WithPack,
     # Slice 434: host folder made by .github/scripts/fetch-shelf-packages.mjs (<id>\story-v<n>.dino per book; run it with --include-free, the VM is offline); each package is copied into the guest app's LocalState\full-shelf\<id>.dino after the install, for the dino-store-shots full shelf.
     [string] $WithShelfPackages,
+    # Slice 480: host folder of ready sound packs (<book id>\<language>-v<n>\manifest.json and its clips, as the app keeps them in LocalState\audio-packs); staged in the guest app's LocalState\shelf-audio after the install. The dino-store-shots check moves them to audio-packs once the books are on the shelf (the app sweeps packs of other books when it starts).
+    [string] $WithShelfAudio,
     # Slice 225 item 20: the VM start needs this much free physical memory (GB); below it the script stops at once with a plain message, before the build and before Start-VM.
     # (Two starts failed late with 0x8007000E and 0x800705AA at about 6.9 GB free on 2026-10-31.)
     [double] $MinFreeMemoryGB = 8
@@ -50,6 +52,7 @@ if ($App -eq 'auto') {
     if ($Check -or $CopyOut) { throw '-Check and -CopyOut belong to one app; name it with -App rtst or -App dino, not -App auto.' }
     if ($WithPack) { throw '-WithPack belongs to one app (a pack id is per app); name it with -App rtst or -App dino, not -App auto.' }
     if ($WithShelfPackages) { throw '-WithShelfPackages belongs to the dino app; name it with -App dino, not -App auto.' }
+    if ($WithShelfAudio) { throw '-WithShelfAudio belongs to the dino app; name it with -App dino, not -App auto.' }
     $touched = @(& "$PSScriptRoot\..\test-targets.ps1" -Platform windows -Raw)
     if ($env:RTST_ALLOW_TESTS -ne '1') { $touched = @($touched | Where-Object { "$_" -ne 'rtst' }) }   # Slice 510: RTST is skipped, not failed
     if ($touched.Count -eq 0) { Write-Host 'NO WINDOWS APP IS TOUCHED BY THIS CHANGE: no desktop test ran. That is a skip, not a test pass.'; exit 0 }
@@ -154,6 +157,41 @@ function Copy-ShelfPackagesToGuest {
         Move-Item "$stage\*" $target -Force
     }
     Write-Host "Copied $($files.Count) shelf packages into the VM."
+}
+
+function Get-ShelfAudioPacks {
+    # Slice 480: the sound pack folders under $HostDir (<book id>\<language>-v<n>, each with a manifest.json); throws when there is none, when a folder is not laid out like that or when a pack has no manifest, so a wrong folder fails before the VM starts.
+    param([string] $HostDir)
+    $root = (Resolve-Path $HostDir -ErrorAction Stop).Path
+    $packs = @(Get-ChildItem $root -Directory | ForEach-Object { Get-ChildItem $_.FullName -Directory })
+    if (-not $packs.Count) { throw "-WithShelfAudio ${HostDir}: no sound pack in it (expected <book id>\<language>-v<n>\manifest.json)." }
+    foreach ($pack in $packs) {
+        if ($pack.Parent.Name -notmatch '^[0-9a-f]{32}$' -or $pack.Name -notmatch '^[a-z]{2}(-[A-Za-z]+)?-v[1-9]\d*$') { throw "-WithShelfAudio ${HostDir}: $($pack.Parent.Name)\$($pack.Name) is not <book id>\<language>-v<n>." }
+        if (-not (Test-Path (Join-Path $pack.FullName 'manifest.json'))) { throw "-WithShelfAudio ${HostDir}: $($pack.Parent.Name)\$($pack.Name) has no manifest.json." }
+    }
+    return $packs
+}
+
+function Copy-ShelfAudioToGuest {
+    # Slice 480: the VM has no network, so a book has no sound there. Stages the packs in LocalState\shelf-audio, not in audio-packs: see -WithShelfAudio.
+    param($Session, [string] $PackageName, [string] $HostDir)
+    $packs = @(Get-ShelfAudioPacks $HostDir)
+    $stage = "$($script:GuestWorkDir)\shelf-audio"
+    Invoke-Command -Session $Session -ArgumentList $stage, @($packs | ForEach-Object { $_.Parent.Name } | Select-Object -Unique) -ScriptBlock {
+        param($dir, $books)
+        Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue   # no leftover of an earlier run
+        foreach ($book in $books) { New-Item -ItemType Directory -Force -Path "$dir\$book" | Out-Null }
+    }
+    foreach ($pack in $packs) { Copy-Item -ToSession $Session -Path $pack.FullName -Destination "$stage\$($pack.Parent.Name)\$($pack.Name)" -Recurse -Force }
+    Invoke-Command -Session $Session -ArgumentList $PackageName, $stage -ScriptBlock {
+        param($name, $stage)
+        $pkgDir = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter "${name}_*" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $pkgDir) { throw "no Packages\${name}_* folder in the guest: the package is not installed for this user" }
+        $state = Join-Path $pkgDir.FullName 'LocalState'
+        New-Item -ItemType Directory -Force -Path $state | Out-Null
+        Move-Item $stage (Join-Path $state 'shelf-audio') -Force
+    }
+    Write-Host "Copied $($packs.Count) sound packs into the VM: $(@($packs | ForEach-Object Name) -join ', ')."
 }
 
 function Copy-ResultFiles {
@@ -261,6 +299,7 @@ $memoryProblem = $null
 if (Test-VmRunning) { Write-Host 'Free-memory guard skipped: the test VM is already running (it already holds its memory).' }
 else { $memoryProblem = Get-MemoryProblem (Get-FreeMemoryGB) $MinFreeMemoryGB }
 if ($memoryProblem) { Write-Host "$($script:PreflightNoGo): $memoryProblem"; exit $script:PreflightExitCode }
+if ($WithShelfAudio) { $null = Get-ShelfAudioPacks $WithShelfAudio }   # Slice 480: a wrong folder is found now, not after the VM start and the install
 $msix = Find-Package
 # Slice 434: the footage clips are encoded on the host at CopyOut, after a run of 10+ minutes; a missing ffmpeg is found now, before the VM starts, not when the results are about to be lost.
 if ($CopyOut -and @($AppProfile.Checks) -contains 'dino-store-shots' -and -not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { throw 'dino-store-shots with -CopyOut needs ffmpeg on the host PATH to encode the footage clips (winget install Gyan.FFmpeg); the VM was not started.' }
@@ -335,6 +374,7 @@ try {
     Write-Host "Installed $($AppProfile.Name) $version in the VM from $msix"
     if ($WithPack) { Copy-PackToGuest -Session $session -PackageName $AppProfile.Name -PackId $WithPack }  # Slice 215: after the install, before the pack probe
     if ($WithShelfPackages) { Copy-ShelfPackagesToGuest -Session $session -PackageName $AppProfile.Name -HostDir $WithShelfPackages }   # Slice 434
+    if ($WithShelfAudio) { Copy-ShelfAudioToGuest -Session $session -PackageName $AppProfile.Name -HostDir $WithShelfAudio }   # Slice 480
     Assert-GuestPreflight -Session $session -Only @('voice-pack') -Final
     foreach ($check in $AppProfile.Checks) {
         if ($Sabotage -eq 'KillApp' -and $check -ne $AppProfile.Checks[0]) {

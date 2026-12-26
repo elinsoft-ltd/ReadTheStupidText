@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>Обзор, шаг {0} из {1}</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>Нажмите на бесплатную книгу, чтобы поставить её на полку.</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>Нажмите ⋮ на любой обложке, чтобы записать голоса, переместить или удалить книгу.</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>Нажмите ⋮, чтобы попробовать.</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>Выберите несколько книг, и Дино прочитает их одну за другой.</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>Голоса, языки и ваш тариф — всё в одном месте.</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>Тогда ребёнок сможет только читать. Блокировка включится сама через 30 секунд.</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>Записать голоса</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>Прочитайте реплики персонажа своим голосом.</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>Переместить</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>Поставьте книгу на новое место на полке.</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>Удалить</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>Уберите книгу с полки.</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>Перед сном</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>Подберите спокойные истории на конец дня.</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>Поездки в машине</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>Истории продолжаются в пути.</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>Одна за другой</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>Не нужно нажимать между книгами.</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>Голоса</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>Выберите, кто читает: Дино или записанный вами голос.</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>Языки</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>Смените язык приложения и историй.</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>Ваш тариф</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>Посмотрите, что входит в тариф, и управляйте им.</value></data>
+</root>

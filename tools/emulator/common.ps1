@@ -70,7 +70,9 @@ function Get-InstalledKey([string]$App) {
     return (Get-Content $file -Raw -ErrorAction SilentlyContinue).Trim()
 }
 
+# Asks the PC lock first (Slice 713), except when the emulator already runs: then nothing new starts, and stopping it must not wait for a holder who waits for it to go quiet.
 function Lock-Emulator([int]$TimeoutSeconds) {
+    if (-not (Test-EmulatorPresent)) { Wait-PcLockFree "the emulator $($script:Serial)" }
     $mutex = New-Object System.Threading.Mutex($false, $script:MutexName)
     try { $got = $mutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { throw 'Another start/stop of the warm emulator is still running.' }
