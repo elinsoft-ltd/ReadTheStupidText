@@ -208,6 +208,9 @@ Part E (`D:\ReadTheStupidText-worktrees\reviews\s754e-high.md`: two important fi
 - Skipped #1 (`reviews/s754e-check.md`): "A failed price query's row can carry a later network than the one it failed on." - small, listed, not fixed.
 - Skipped #2 (`reviews/s754e-check.md`): "A read that throws after line 1023 counted it is counted a second time." - small, listed, not fixed.
 - Skipped #3 (`reviews/s754e-check.md`): "Two rows from the retried purchase read send tryNo -1, which `events.md` gives to a call nobody retries." - small, listed, not fixed.
+- Skipped #1 (`reviews/s754e-check2.md`): "A shelf press ended before its sheet reports 0 seconds, however long it waited." - small, listed, not fixed.
+- Skipped #3 (`reviews/s754e-check2.md`): "The "one cancelled count" tests run a hand-written copy of the count, not `BookPurchases.CountLeftBeforeSheet`." - small, listed, not fixed.
+- review read: `reviews/s754e-check2.md` findings 3/3 "The `purchase` row does not describe the shelf's ends that came in with the merge." (the row is corrected)
 
 Part D (`D:\ReadTheStupidText-worktrees\reviews\s754d-high.md`: four important findings, fixed). (1) The free preview's end sheet offers no Buy and no Dino Plus button while payments are blocked or turned off, or while the purchase is being finished; it asks the plan again as it opens, and a member keeps "Get for free". (2) A Buy whose own check was told no payment can be taken ends with that message, not "Couldn't reach the store", also on a phone with a sign of an earlier purchase. (3) The Dino Plus page shows loading, not the internet text, while the store is asked again. (4) The missing event for "being finished" is `purchase_finishing` on the Analytics line, built in part E3. Small, left:
 
