@@ -1,7 +1,7 @@
 ### Slice 748 — Dino: an iOS simulator run survives a simulator that dies mid-batch
 **Product:** Dino
 
-*Planned (2026-12-25, moved out by the plan cleanup from the Slice 660 item 10 Watch line, which fired). No outside waits.*
+*In progress (claimed).*
 
 **Untried:** that a freshly created simulator works on the same runner after the first one is lost
 
