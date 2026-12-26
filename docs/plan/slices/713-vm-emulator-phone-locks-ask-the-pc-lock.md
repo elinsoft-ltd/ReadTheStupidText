@@ -9,9 +9,11 @@
 
 **Untried:** none
 
-**Touches:** `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new) (over 20 lines), `tools/test-pc-lock-check.ps1` (new) (over 20 lines), `tools/test-recording-lock.ps1` (under 20 lines), `tools/emulator/test-activity.ps1` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines)
+**Touches:** `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new) (over 20 lines), `tools/test-pc-lock-check.ps1` (new) (over 20 lines), `tools/test-recording-lock.ps1` (under 20 lines), `tools/emulator/test-activity.ps1` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `tools/emulator/start-warm.ps1` (under 20 lines), `tools/test-test-targets.ps1` (under 20 lines), `.github/scripts/test-map.mjs` (under 20 lines)
 
 **Migrations:** none
+
+*2026-12-26, before the review: `.github/scripts/test-map.mjs` is copied from the owner's original again (byte copy, as item 0 says). The original changed since (its Slice 604: fewer test files at once, lower priority), so `test-map-copy.test.mjs` failed here and on `origin/main`.*
 
 *2026-12-26, at the claim: `.github/scripts/test-map.mjs` left the Touches line (item 0 is merged, PR 2431); the recording-lock and activity self-tests (item 3 changes what they assert), the self-test workflow, and the test that checks its map were added.*
 
