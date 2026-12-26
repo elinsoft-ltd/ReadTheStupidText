@@ -1,11 +1,11 @@
 ### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
 **Product:** Shared
 
-*Plan cleanup 2026-12-25: keep open, only part F is left.* A2 is done live (`git ls-remote --tags origin 'dino-ios-v*'` lists v1.149.15, v1.149.16, v1.150.0 and v1.150.1), so it is ticked. Part G's heading became a plain heading so the picker no longer offers it again (built in PR #2559 on `fix/ios-queue-stuck`, which `wave-step merged` does not count as part G). The wait on PR #2460 under parts B and F is over (merged 2026-12-24). The line below that says A2 stays open is replaced by this note.
+*Built: parts A to G merged, the last (F) as PR #2618 (ac8af39d7, 2026-12-26). Open checks are in `docs/plan/unverified.md`.* Plan cleanup 2026-12-25: A2 is done live (`git ls-remote --tags origin 'dino-ios-v*'` lists v1.149.15, v1.149.16, v1.150.0 and v1.150.1), so it is ticked. Part G's heading became a plain heading so the picker no longer offers it again (built in PR #2559 on `fix/ios-queue-stuck`, which `wave-step merged` does not count as part G). The wait on PR #2460 under parts B and F is over (merged 2026-12-24). The line below that says A2 stays open is replaced by this note.
 
 *Release run 51770805333 (dino-v1.149.16), read 2026-12-25: nothing left.* Attempt 1: `build-dinoios` got no Mac ("The job was not acquired by Runner of type hosted even after multiple attempts") and nothing was published. Attempt 2: the build ran, the release was published with its `.ipa`, and the marker was made; it ended `failure` only because `testflight-submit-dino` (`macos-26`) got no Mac, with the same message. Decision 4 gives that job no retry, and the later versions reached TestFlight (`testflight-submit-dino` succeeded in runs 51821665203, v1.150.0, and 51841344658, v1.150.1). Run 51841344658 had the same no-Mac iPhone build on attempt 1 and succeeded on attempt 2.
 
-*In progress (planned 2026-12-24, owner ask): parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; part C merged as PR #2554 (0c060444a) and part G (the iOS queue) as PR #2559 (6a7434abf), both 2026-12-25; part F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.*
+History (planned 2026-12-24, owner ask), as of 2026-12-25: parts A (PR #2496, caa7f241e, merged 2026-12-24), B (PR #2499, 74058580a), D (PR #2506, 99dffe3ea) and E (PR #2509, 933360ba7), the last three merged 2026-12-25; part C merged as PR #2554 (0c060444a) and part G (the iOS queue) as PR #2559 (6a7434abf), both 2026-12-25; part F left, and A2 stays open until a real release makes the marker. PR #2460, which parts B to F waited for, is merged.
 
 **Owner (2026-12-24):** "we should add the retry for all the steps. not just these 2. mac resource is not availble and is hard to get. we need to be resilience".
 
@@ -229,7 +229,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733e-high.md findings 4/4 "
 - [x] **F2.** The Duo flows in `dinoreader-ios-sim` get one more try each. A retry starts only when it fits the step's limit, and the limits are raised for it. When flow 1 (the shelf) fails twice the others cannot run, as today.
 - [x] **F3.** Write the exception beside the rule: a store picture or video is tried twice; a test is never rerun (`tools/CLAUDE.md`'s rule stays for tests; the "no per-flow retry" words for Duo in `.github/CLAUDE.md` go).
 
-**Built (2026-12-26, PR #2618):**
+**Built (2026-12-26, merged as PR #2618, ac8af39d7):**
 - F1: `store-screenshots` has no fail-fast stop left (`ios-sim-store-shots.sh`). A shot or clip that fails twice no longer stops the rest of the device.
 - F2: every outer Duo flow gets a second try when `ios-sim-duo-retry-fits.sh` says it fits (the flows after it keep room for their first try). The outer Duo step is 210 min (12600 s), it was 170 on main. The job limit is 360 min for every Duo run (an outer one had 330 on main).
 - F3: the exception is written in `.github/CLAUDE.md`.
@@ -245,16 +245,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733f-medium-4.md findings 0
 - The small findings not fixed are listed below.
 
 #### Small review findings (not fixed)
-- `.github/workflows/dinoreader-ios-sim.yml:708` the second Duo try runs on the same simulator with no restart, so a stuck simulator or a left-over alert would fail it the same way; not reproduced (reviews/s733f-high.md #3)
-- `.github/workflows/dinoreader-ios-sim.yml:704` the fit check does not count a failed try's diagnosis, kill grace and picture upload (reviews/s733f-high.md #4, reviews/s733f-medium-2.md #1)
-- `.github/workflows/dinoreader-ios-sim.yml:630` `DUO_STEP_START` is taken after the step's setup, so those seconds are not counted against the step limit (reviews/s733f-medium-2.md #4, reviews/s733f-medium.md #3)
-- `.github/workflows/dinoreader-ios-sim.yml:596` a failed upload marks the try failed, so a flow that passed runs again whole (reviews/s733f-medium.md #2)
-- `.github/workflows/dinoreader-ios-sim.yml:631` `DUO_FLOW_COUNT=7` and the literal 1200 repeat the flow glob and the flow limit, and nothing checks them (reviews/s733f-high.md #7, reviews/s733f-medium-2.md #2)
-- `.github/workflows/dinoreader-ios-sim.yml:690` after a second try the draft can hold one try's video beside the other try's `commands.json` (reviews/s733f-high.md #6)
-- `.github/scripts/ios-sim-store-shots.sh:723` when shot 1 (which fills the shelf) fails twice, every later shot still runs twice on a short shelf and uses up the budget (reviews/s733f-high.md #5)
-- `.github/scripts/ios-sim-store-shots.sh:717` no single end-of-device error line when every attempted shot or clip failed (reviews/s733f-medium.md #4)
-- `.github/scripts/ios-sim-duo-retry-fits.test.mjs:85` the workflow wiring test does not check the 5th argument or the `flow_index` increment (reviews/s733f-medium-2.md #3)
-- `.github/scripts/ios-sim-duo-retry-fits.test.mjs:10` the test calls plain `bash` with a Windows path, which from PowerShell may resolve to WSL bash; not run that way (reviews/s733f-high.md #8)
+- 10 lines, moved to docs/plan/small-findings.md
 
 *Not yet verified (part F):* nothing ran on a real Mac. These show by themselves in the next store picture run that has a failing shot; it is no owner step.
 - `[cloud]` a failed Duo flow gets its second try.

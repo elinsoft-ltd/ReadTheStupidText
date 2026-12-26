@@ -1,7 +1,7 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
-*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F built 2026-12-26 (PR #2619), its Windows check not run; part E left. No outside waits.*
+*In progress (planned 2026-12-21): part A merged as PR #2495 (d5094379c, 2026-12-25); part B merged as PR #2523 (d48f0256a, 2026-12-25); part C merged as PR #2527 (bfd8b3362, 2026-12-25); part D merged as PR #2564 (d2d71e00c, 2026-12-25); part F merged as PR #2619 (49204cd2b, 2026-12-26), its Windows check not run; part E left. No outside waits.*
 
 *Plan cleanup 2026-12-25: keep open. A, B and C are merged (#2495, #2523, #2527); D was in draft PR #2564 at that check and merged later that day (d2d71e00c); E and F are not started. Part C's merge-timing window was met (merged 2026-12-25 15:42 UTC). The animal-sounds finding below is not this slice's work: moved to Slice 745.*
 
@@ -445,10 +445,7 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:51` the tour begins after the question with no second check that the shelf is still unlocked, so a lock right after the answer saves T1 and counts `free_book` with nothing shown (reviews/701f-high.md #1)
-- `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:40` if a modal stays up past the shelf wait (about 4.8 s), the tour is not offered again until a lock and a new unlock (reviews/701f-high.md #2)
-- `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:31` `RunUnlockStepsAsync` is about 32 lines and does more than one thing (reviews/701f-high.md #3)
-- `docs/plan/slices/701-dino-onboarding-redesign.md:417` the order of question, tour and lock close is unit-tested only by source-text checks; the Android and iPhone flows have run since the review, the Windows check has not (reviews/701f-high.md #4)
+- 4 lines, moved to docs/plan/small-findings.md
 
 ## Verification
 

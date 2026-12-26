@@ -5,7 +5,7 @@
 
 *Plan-cleanup check 2026-12-23 (origin/main f79253957): verdict **keep open**, own work left = B1, B2, B4. No commit since 2026-12-22 changes their files, no VM or S21 findings for them exist, and `gh run list --workflow dinoreader-ios-sim.yml` shows no run of the B4 flows (the one success, 51196275501, ran Slice 672's `ios-release-stall-spans.yaml`). The check and flow for B1 and B2 are on `main`. None of the three waits on an outside event. Google Play read live (public page, and an API edit opened and deleted): the new icon and feature graphic are live, so the 2026-12-02 review is over; phone screenshots 6 and 7 still show the old "Book hug" icon in the shelf header, and the public data safety page still links https://dinoreader.sirous.uk/privacy. That store follow-up is due and is a plan.md line, not this slice's work. The store states under *Outstanding / Watch* below (Play in review, App Store 1.137.0, Microsoft 1.137.1 and Submission 120) are old records, replaced by this note and the 2026-12-08 one.*
 
-**Status:** built 2026-12-26 (reopened 2026-12-21): the icon files, tooling and store pages are built, and B1 to B4 of Part B are done with their proof (2026-12-22 to 26); B2 (Android themed icon) passed on the S21 on 2026-12-26. No splash picture was seen on the VM (see B1). Part B's tooling and hook merged as PR #2366 (3bd4cad8c); B2 is on branch `feat/s498-2`, not yet merged. Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
+**Status:** built 2026-12-26 (reopened 2026-12-21): the icon files, tooling and store pages are built, and B1 to B4 of Part B are done with their proof (2026-12-22 to 26); B2 (Android themed icon) passed on the S21 on 2026-12-26. No splash picture was seen on the VM (see B1). Part B's tooling and hook merged as PR #2366 (3bd4cad8c); B2 merged as PR #2591 (a0240d548, 2026-12-26). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
 
 
 *Plan-cleanup check 2026-12-08 (G1): side finding VM `dino-onboarding-keys` is stale: Slice 531's full 13-check VM run passed 2026-12-07 (exit 0), so no rerun is owed. Microsoft Store read live (`partner-center-read.yml` run 48095445611): pending submission 1152921505702640925 (Certification), lastPublished 1152921505702619079 (Published); submission 1152921505702582975 is no longer pending and draft Submission 120 is not listed by the API. Play review cannot be read by API; stays a Watch line. Verdict unchanged: close.*
@@ -173,7 +173,7 @@ B2 pull request, findings files in `D:/ReadTheStupidText-worktrees/reviews/`:
 
 - `src/Dino/DinoReader.App/Testing/CLAUDE.md` should list the Debug hook `dino-wait [mode=show|off]`, which holds the `dino_wait` overlay on the Backup or first-books page. (Slice 498: docs/plan/slices/498-dino-new-app-icon-everywhere.md)
 
-#### For README.md
+#### For README.md (lifted 2026-12-26)
 
 - `tools/phone/README.md` (not the root README): in the `themed-icon` line, the last sentence "Not yet run on the S21." becomes "Passed on the S21 2026-12-26 (142 s); its PASS is not the verdict, look at the crops."
 
@@ -187,17 +187,4 @@ B2 pull request, findings files in `D:/ReadTheStupidText-worktrees/reviews/`:
 #### Small review findings (not fixed)
 
 - 7 lines, moved to docs/plan/small-findings.md
-- tools/phone/checks/themed-icon.ps1:129 the check can pass without a picture of the dev app's icon (reviews/498-high.md #2)
-- tools/phone/checks/_themedicon.ps1:48 any non-empty dump without the Apply button counts as Apply finished (reviews/498-high.md #3)
-- tools/phone/checks/themed-icon.ps1:223 the check reports PASS even when every crop reads FullColour or -1 hues (reviews/498-high.md #4)
-- tools/phone/checks/_themedicon.ps1:137 a blank or grey crop (-1 hues) is reported "Themed" (reviews/498-high.md #5)
-- tools/phone/checks/_themedicon.ps1:95 the crop takes in drawer background around the icon (reviews/498-high.md #6)
-- tools/phone/checks/_themedicon.ps1:86 failure messages quote up to 12 labels from the screen (reviews/498-high.md #7)
-- tools/phone/checks/themed-icon.ps1:43 a check of about three minutes prints no progress line (reviews/498-high.md #8)
-- tools/phone/checks/themed-icon.ps1:193 a retry cannot put themed back once the master is off (reviews/498-check.md #1)
-- tools/phone/checks/themed-icon.ps1:79 failed dumps on the first switch read no longer say why (reviews/498-check.md #3)
-- tools/phone/checks/themed-icon.ps1:97 failed dumps use up the Settings scroll attempts (reviews/498-check.md #4)
-- tools/phone/checks/themed-icon.ps1:159 any non-empty dump counts as a read drawer page (reviews/498-medium2.md #2)
-- tools/phone/checks/themed-icon.ps1:146 DrawerPollSeconds (5 s) does not bound a round, and EstimateSeconds is still 180 (reviews/498-medium2.md #3)
-- tools/phone/checks/themed-icon.ps1:171 the failure message counts every swipe sent but calls them "sideways pages" (reviews/498-medium3.md #1)
-- tools/phone/checks/_themedicon.ps1:80 with no dump naming the current page, a lost swipe or a later start page ends the search early (reviews/498-medium3.md #2)
+- 14 lines (B2), moved to docs/plan/small-findings.md
