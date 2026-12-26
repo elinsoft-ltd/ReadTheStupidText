@@ -129,6 +129,13 @@ Assert-Equal 'a line of one character and a comma is not a Chinese line' $false 
 Assert-Equal 'a line may not start with the ideographic full stop' $false (Test-LineStartAllowed ([char]0x3002))
 Assert-Equal 'a line may not start with the prolonged sound mark' $false (Test-LineStartAllowed ([char]0x30FC))
 Assert-Equal 'a letter may start a line' $true (Test-LineStartAllowed ([char]0x4E00))
+Assert-Equal 'spaced: a sentence end that is not the most even place still breaks after it' 'Ab.|cd ef gh ij' ((Get-CaptionLines 'Ab. cd ef gh ij' 120 $fakeMeasure $false) -join '|')
+Assert-Equal 'spaced: a sentence-end break that does not fit takes the most even pair' 'Ab. cd|ef gh ij' ((Get-CaptionLines 'Ab. cd ef gh ij' 100 $fakeMeasure $false) -join '|')
+Assert-Equal 'spaced: a comma gives no preference' 'Ab, cd|ef gh ij' ((Get-CaptionLines 'Ab, cd ef gh ij' 120 $fakeMeasure $false) -join '|')
+$danda = [string][char]0x0964
+Assert-Equal 'spaced: the Devanagari danda ends a sentence' "Ab$danda|cd ef gh ij" ((Get-CaptionLines "Ab$danda cd ef gh ij" 120 $fakeMeasure $false) -join '|')
+foreach ($code in 0x2E, 0x21, 0x3F, 0x061F, 0x0964) { Assert-Equal "U+$($code.ToString('X4')) ends a sentence" $true (Test-SentenceEnd ([char]$code)) }
+Assert-Equal 'a comma does not end a sentence' $false (Test-SentenceEnd ([char]0x2C))
 
 # Font fit, with the phone frame's own band, start size and side margins (as New-FramedShot draws it): a caption takes at most two lines in every font, at the size English gets (never shrinks while two lines fit).
 $phone = Get-FrameSpec 'phone'

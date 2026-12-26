@@ -237,6 +237,9 @@ function Test-LineStartAllowed([char]$Ch) {
     return (@('ClosePunctuation', 'FinalQuotePunctuation', 'OtherPunctuation') -notcontains [char]::GetUnicodeCategory($Ch).ToString())
 }
 
+# Pure: true when this character ends a sentence: full stop, exclamation mark, question mark, the Arabic question mark (U+061F) and the Devanagari danda (U+0964).
+function Test-SentenceEnd([char]$Ch) { return (@(0x2E, 0x21, 0x3F, 0x061F, 0x0964) -contains [int]$Ch) }
+
 # Pure: false when a line may not end with this character (an opening bracket or quote).
 function Test-LineEndAllowed([char]$Ch) { return (@('OpenPunctuation', 'InitialQuotePunctuation') -notcontains [char]::GetUnicodeCategory($Ch).ToString()) }
 
@@ -248,7 +251,8 @@ function Test-CjkLine([string]$Line) {
 
 # Pure (Slice 736): the lines of a caption, or $null when it does not fit in $MaxCaptionLines lines of $MaxWidth. $Measure is a scriptblock that takes a string and returns its width, so the same function serves the measuring and the drawing.
 # An explicit line break in the caption always counts. Otherwise one line when it fits; else two, the most even pair (the smallest wider line; on a tie the longer first line): with $BreakAnywhere (Japanese, Chinese) between any two characters, only pairs that Test-CjkLine
-# accepts, and when some such pair's first line ends with closing or other punctuation (a sentence or clause end, not U+30FC) only those; else (every language written with spaces, Korean included) only at a space. A word wider than the line leaves no pair, so the size does not fit.
+# accepts, and when some such pair's first line ends with closing or other punctuation (a sentence or clause end, not U+30FC) only those; else (every language written with spaces, Korean included) only at a space, and when some such pair's first line ends a
+# sentence (Test-SentenceEnd, not a comma) only those. A word wider than the line leaves no pair, so the size does not fit.
 function Get-CaptionLines([string]$Text, [double]$MaxWidth, [scriptblock]$Measure, [bool]$BreakAnywhere) {
     $whole = $Text.Trim()
     if ($whole -match '[\r\n]') {
@@ -271,7 +275,8 @@ function Get-CaptionLines([string]$Text, [double]$MaxWidth, [scriptblock]$Measur
         $widest = [math]::Max($firstWidth, $secondWidth)
         if ($widest -lt $bestWidth) { $best = @($first, $second); $bestWidth = $widest }
         $last = $first[$first.Length - 1]
-        if ($BreakAnywhere -and $last -ne [char]0x30FC -and -not (Test-LineStartAllowed $last) -and $widest -lt $bestEndWidth) { $bestEnd = @($first, $second); $bestEndWidth = $widest }
+        $preferred = if ($BreakAnywhere) { $last -ne [char]0x30FC -and -not (Test-LineStartAllowed $last) } else { Test-SentenceEnd $last }
+        if ($preferred -and $widest -lt $bestEndWidth) { $bestEnd = @($first, $second); $bestEndWidth = $widest }
     }
     if ($bestEnd) { return , $bestEnd }
     if ($best) { return , $best }
