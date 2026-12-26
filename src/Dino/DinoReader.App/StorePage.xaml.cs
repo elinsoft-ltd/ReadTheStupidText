@@ -711,6 +711,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		bool withTrial = _planShowsTrial; // the buy follows what the card promises now (review 4): an Ended card shows no trial, so the sheet starts none; read after the live price is in
 		if (withTrial != trialPromised)
 		{
+			_client.Sales.Purchases.CountLeftBeforeSheet(plan, _allRows.Select(r => r.Item), trialPromised); // Slice 754: a press that opened no sheet has its one outcome too
 			return; // the live read changed the trial the card promised: the redrawn card shows the new offer and the sheet waits for a new press (slice design, 2026-12-19)
 		}
 

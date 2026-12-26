@@ -19,7 +19,7 @@ public class PurchaseOwnershipTests
 
     private sealed class Shop(string[]? kept = null, bool grants = false)
     {
-        private readonly StoreReadGate _gate = new();
+        private readonly StoreReadGate<string> _gate = new();
         private IReadOnlySet<string> _held = new HashSet<string>();
         private IReadOnlySet<string> _pending = new HashSet<string>();
         private string _prices = "none";
@@ -39,26 +39,24 @@ public class PurchaseOwnershipTests
         // One read: the prices at once, told early unless the store is quick, then what the account owns.
         public Task<string> Refresh(Task<Answer> store, bool pageWaits) => _gate.ReadAsync(() => ReadAsync(store), pageWaits, () => _prices);
 
-        public async Task<string> ReadAsync(Task<Answer> store)
+        public Task<string> ReadAsync(Task<Answer> store, bool afterPurchase = false, string answer = "all") => _gate.RunAsync(async turn =>
         {
-            await _gate.EnterAsync(TestEnd);
-            try
+            int started = Ledger.ReadStarting();
+            var ask = new PriceAsk([Pigs], _ =>
             {
-                int started = Ledger.ReadStarting();
-                var ask = new PriceAsk([Pigs], _ =>
-                {
-                    _prices = "early";
-                    _gate.TellPrices();
-                });
-                await ask.TellUnlessQuickAsync(new PriceAnswer(new Dictionary<string, string> { [Own] = "£1" }), store, TimeSpan.FromMilliseconds(10));
-                Keep(await store, started);
-                return _prices = "all";
-            }
-            finally
+                _prices = "early";
+                _gate.TellPrices(turn);
+            });
+            await ask.TellUnlessQuickAsync(new PriceAnswer(new Dictionary<string, string> { [Own] = "£1" }), store, TimeSpan.FromMilliseconds(10));
+            Answer said = await store;
+            if (!_gate.TryKeep(turn))
             {
-                _gate.Leave();
+                return "ended";
             }
-        }
+
+            Keep(said, started);
+            return _prices = answer;
+        }, afterPurchase, TestEnd);
 
         public void Keep(Answer answer, int started, bool hasInternet = true)
         {
@@ -143,7 +141,9 @@ public class PurchaseOwnershipTests
         Assert.Equal(SheetStep.Open, shop.Step());
         int before = shop.Ledger.ReadStarting(); // a read that runs while the code is redeemed
 
-        shop.Ledger.NoteRedeem();
+        shop.Ledger.RedeemOpening();
+        Assert.True(shop.Ledger.NoteStoreUpdate()); // the store reports the redeemed code
+        Assert.False(shop.Ledger.NoteStoreUpdate()); // a later update is not the code again
         Assert.Equal((SheetStep.Unknown, SheetStep.Unreachable), (shop.Step(), shop.Step(stage: AskStage.Over)));
         Assert.Equal(SheetStep.Unreachable, shop.Step(SubscriptionProducts.Yearly, AskStage.Over));
 
@@ -157,6 +157,121 @@ public class PurchaseOwnershipTests
         Assert.Equal(SheetStep.Owned, shop.Step());
     }
 
+    [Fact]
+    public async Task An_opened_redeem_screen_alone_is_worth_the_long_wait_and_never_a_refusal()
+    {
+        var shop = new Shop();
+        await shop.ReadAsync(Says([], false));
+        shop.Ledger.RedeemOpening();
+        shop.Ledger.NoteRedeemScreen(); // whether a code was entered nobody says
+        Assert.Equal((SheetStep.Unknown, SheetStep.Unknown), (shop.Step(), shop.Step(stage: AskStage.ShortLimitPassed)));
+
+        Task<SheetStep> silent = shop.Press(() => Never, Short, Short * 10);
+        await Task.Delay(Short * 3, TestEnd);
+        Assert.False(silent.IsCompleted); // past the short limit
+        Assert.Equal(SheetStep.Open, await silent);
+        Assert.Equal(SheetStep.Open, shop.Step(SubscriptionProducts.Yearly, AskStage.Over));
+
+        await shop.ReadAsync(Says([], false));
+        Assert.Equal(SheetStep.Open, shop.Step()); // answered: no wait any more
+    }
+
+    [Fact]
+    public void A_store_update_with_no_redeem_screen_before_it_is_no_redeemed_code() => Assert.False(new OwnershipLedger().NoteStoreUpdate());
+
+    [Fact]
+    public async Task The_read_after_a_purchase_ends_one_the_store_never_answers_and_whoever_waited_for_it_gets_the_new_answer()
+    {
+        var shop = new Shop();
+        var silent = new TaskCompletionSource<Answer>();
+        Task<string> leftover = shop.ReadAsync(silent.Task); // the check before the sheet left it running
+        Task<string> download = shop.Refresh(Says([Own], false), pageWaits: false); // queued behind it
+        Task<SheetStep> press = shop.Press(() => leftover, Long, Long);
+        var bought = new TaskCompletionSource<Answer>();
+
+        Task<string> page = shop.ReadAsync(bought.Task, afterPurchase: true, answer: "after the purchase");
+        await Task.Delay(Short, TestEnd);
+        Assert.False(leftover.IsCompleted || page.IsCompleted); // both wait for the one read
+        bought.SetResult(new Answer([Own], false));
+
+        Assert.Equal("after the purchase", await page.WaitAsync(Guard, TestEnd));
+        Assert.Equal("after the purchase", await leftover.WaitAsync(Guard, TestEnd));
+        Assert.Equal(SheetStep.Owned, await press);
+        Assert.Equal("all", await download.WaitAsync(Guard, TestEnd)); // the gate is free for the next one
+
+        silent.SetResult(new Answer([], false)); // from before the purchase
+        await Task.Delay(Short, TestEnd);
+        Assert.Equal(StoreAction.Get, shop.Card);
+    }
+
+    [Fact]
+    public async Task A_read_after_a_purchase_that_fails_ends_everybodys_wait_and_the_next_read_runs()
+    {
+        var shop = new Shop();
+        Task<string> leftover = shop.ReadAsync(Never);
+
+        Assert.Equal("all", await shop.ReadAsync(Says(null, null), afterPurchase: true).WaitAsync(Guard, TestEnd));
+        Assert.Equal("all", await leftover.WaitAsync(Guard, TestEnd));
+        await shop.ReadAsync(Says([Own], false)).WaitAsync(Guard, TestEnd); // the retry
+        Assert.Equal(StoreAction.Get, shop.Card);
+    }
+
+    [Fact]
+    public async Task A_read_that_has_its_answer_is_not_ended_and_the_read_after_a_purchase_is_the_next()
+    {
+        var gate = new StoreReadGate<string>();
+        var writing = new TaskCompletionSource<string>();
+        List<string> order = [];
+        Task<string> Read(string name, bool afterPurchase, Task<string>? end = null, CancellationToken? cancel = null) => gate.RunAsync(async turn =>
+        {
+            Assert.True(gate.TryKeep(turn));
+            string answer = end is null ? name : await end;
+            order.Add(name);
+            return answer;
+        }, afterPurchase, cancel ?? TestEnd).WaitAsync(Guard, TestEnd);
+
+        using var left = new CancellationTokenSource();
+        Task<string> running = Read("running", afterPurchase: false, writing.Task);
+        Task<string> gone = Read("gone", afterPurchase: false, cancel: left.Token);
+        Task<string> queued = Read("queued", afterPurchase: false);
+        Task<string> bought = Read("bought", afterPurchase: true);
+        await left.CancelAsync();
+        writing.SetResult("kept");
+
+        Assert.Equal(["kept", "queued", "bought"], await Task.WhenAll(running, queued, bought));
+        Assert.Equal(["running", "bought", "queued"], order);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => gone);
+    }
+
+    [Fact]
+    public async Task An_ended_read_tells_no_prices_and_a_second_purchase_ends_the_read_of_the_first()
+    {
+        var gate = new StoreReadGate<string>();
+        StoreReadGate<string>.Turn? first = null;
+        Task<string> ended = gate.RunAsync(turn => new TaskCompletionSource<string>(first = turn).Task, endsRunning: false, TestEnd);
+        Task<string> firstPurchase = gate.RunAsync(_ => new TaskCompletionSource<string>().Task, endsRunning: true, TestEnd);
+        var answer = new TaskCompletionSource<string>();
+        Task<string> page = gate.ReadAsync(() => ended, pageWaits: true, () => "early");
+        gate.TellPrices(first!);
+        await Task.Delay(Short, TestEnd);
+        Assert.False(gate.IsRunning(first!) || gate.TryKeep(first!) || page.IsCompleted);
+
+        Task<string> secondPurchase = gate.RunAsync(_ => answer.Task, endsRunning: true, TestEnd);
+        answer.SetResult("second");
+        Assert.Equal(["second", "second", "second", "second"], await Task.WhenAll(ended, firstPurchase, page, secondPurchase).WaitAsync(Guard, TestEnd));
+    }
+
+    [Theory]
+    [InlineData(BuyOutcome.Bought, false, true)]
+    [InlineData(BuyOutcome.Bought, true, true)] // "already owned"
+    [InlineData(BuyOutcome.Pending, false, true)]
+    [InlineData(BuyOutcome.Cancelled, false, false)]
+    [InlineData(BuyOutcome.Failed, false, false)]
+    [InlineData(BuyOutcome.StoreUnreachable, false, false)]
+    [InlineData(BuyOutcome.NotForSale, false, false)]
+    public void The_page_waits_for_the_read_after_the_sheet_unless_it_was_cancelled_or_refused(BuyOutcome outcome, bool alreadyOwned, bool waits) =>
+        Assert.Equal(waits, BuyCheck.NeedsRead(outcome, alreadyOwned));
+
     // The slice's promise: no sign on the phone and nothing owned means the sheet always opens, whatever the store does or does not say. Every combination of sign, books answer, plans answer, network and time.
     [Fact]
     public void Every_combination_follows_the_rule_and_with_no_sign_the_sheet_always_opens()
@@ -164,7 +279,7 @@ public class PurchaseOwnershipTests
         HalfAnswer[] halves = Enum.GetValues<HalfAnswer>();
         (bool IsPlan, bool PlanMayOpen)[] presses = [(false, true), (false, false), (true, false)];
         int seen = 0;
-        foreach (PurchaseSign signs in Enumerable.Range(0, 64).Select(bits => (PurchaseSign)bits))
+        foreach (PurchaseSign signs in Enumerable.Range(0, 128).Select(bits => (PurchaseSign)bits))
         foreach (HalfAnswer said in halves)
         foreach (HalfAnswer plansSaid in halves)
         foreach (bool network in new[] { true, false })
@@ -188,10 +303,15 @@ public class PurchaseOwnershipTests
                 Assert.True(step == (answered || stage != AskStage.Waiting ? SheetStep.Open : SheetStep.Unknown), at);
             }
 
+            if (signs == PurchaseSign.RedeemScreen && !owned)
+            {
+                Assert.True(step == (answered || stage == AskStage.Over ? SheetStep.Open : SheetStep.Unknown), at); // the longer wait, never a refusal
+            }
+
             seen++;
         }
 
-        Assert.Equal(64 * 3 * 3 * 2 * 3 * 3, seen);
+        Assert.Equal(128 * 3 * 3 * 2 * 3 * 3, seen);
     }
 
     [Theory]
@@ -209,6 +329,9 @@ public class PurchaseOwnershipTests
     [InlineData(PurchaseSign.PendingPlan, HalfAnswer.None, HalfAnswer.NotOwned, true, SheetStep.Waiting)]
     [InlineData(PurchaseSign.OwnedBook | PurchaseSign.PendingBook, HalfAnswer.None, HalfAnswer.None, true, SheetStep.Open)] // a book's signs say nothing about a plan
     [InlineData(PurchaseSign.RedeemedCode, HalfAnswer.None, HalfAnswer.None, true, SheetStep.Unreachable)]
+    [InlineData(PurchaseSign.RedeemScreen, HalfAnswer.None, HalfAnswer.None, false, SheetStep.Open)]
+    [InlineData(PurchaseSign.RedeemScreen | PurchaseSign.OwnedBook, HalfAnswer.None, HalfAnswer.None, false, SheetStep.Unreachable)]
+    [InlineData(PurchaseSign.RedeemScreen | PurchaseSign.EndedPlan, HalfAnswer.NotOwned, HalfAnswer.None, true, SheetStep.Open)]
     public void Each_sign_counts_only_for_its_own_unanswered_half(PurchaseSign signs, HalfAnswer books, HalfAnswer plans, bool isPlan, SheetStep expected) =>
         Assert.Equal(expected, SheetRule.Decide(signs, books, plans, isPlan, planMayOpen: true, AskStage.Over));
 
@@ -278,10 +401,12 @@ public class PurchaseOwnershipTests
     [Fact]
     public async Task After_a_read_ended_the_next_page_waits_for_prices_of_its_own()
     {
-        var gate = new StoreReadGate();
-        await gate.EnterAsync(TestEnd);
-        gate.TellPrices();
-        gate.Leave();
+        var gate = new StoreReadGate<string>();
+        await gate.RunAsync(turn =>
+        {
+            gate.TellPrices(turn);
+            return Task.FromResult("all");
+        }, endsRunning: false, TestEnd);
         var next = new TaskCompletionSource<string>();
 
         Task<string> page = gate.ReadAsync(() => next.Task, pageWaits: true, () => "early");

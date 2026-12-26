@@ -88,7 +88,7 @@ public sealed class AndroidPurchases : IBookPurchases
         {
             PurchaseTrace.Line("buy: the store could not be asked"); // Slice 647a
             LastBuyNote = new BuyNote(null, StoreCode: refused is { } code ? StoreCodes.OfPlay(code) : StoreCodes.PurchaseUnreachable); // Slice 721: Play's own refusal, or no answer at all
-            return isPlan ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable;
+            return isPlan ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable; // Slice 754: a plan's code decides (BuyTimeAsk.Verdict)
         }
 
         if (Platform.CurrentActivity is not { } activity)
@@ -115,7 +115,7 @@ public sealed class AndroidPurchases : IBookPurchases
             PurchaseTrace.Line($"buy: the product ask gave no product plan={isPlan}"); // Slice 647a: a book's own product is asked at Buy time
             int noProduct = asked == ProductAsk.NotSold ? StoreCodes.PurchaseNotForSale : isPlan ? StoreCodes.PurchaseNoProduct : StoreCodes.PurchaseUnreachable;
             LastBuyNote = new BuyNote(null, StoreCode: StoreCodes.IsCode(askCode) ? askCode : noProduct);
-            return isPlan ? BuyOutcome.Failed : asked == ProductAsk.NotSold ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
+            return BuyTimeAsk.WithoutProduct(asked, isPlan, mayPass: askCode is { } failure && PriceReadRetry.RetriesPlay(failure));
         }
 
         using var sheet = new PlaySheet(activity); // Slice 721: from before the sheet opens, so its first cover is seen

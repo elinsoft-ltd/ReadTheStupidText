@@ -565,8 +565,11 @@ public enum PurchaseSign
     /// <summary>A purchase of a plan waits for approval.</summary>
     PendingPlan = 16,
 
-    /// <summary>A code was redeemed in this session and no read has answered since: it may have been for a book or for a plan.</summary>
+    /// <summary>A redeemed code was reported by the store in this session and no read has answered since: it may have been for a book or for a plan.</summary>
     RedeemedCode = 32,
+
+    /// <summary>The store's redeem screen was opened in this session and no read has answered since. Nobody says whether a code was entered, so it is worth the wait but never a refusal.</summary>
+    RedeemScreen = 64,
 }
 
 /// <summary>Slice 754: what the store said this session about one half (the bought books, or the plans) of what the account owns.</summary>
@@ -593,8 +596,8 @@ public enum AskStage
 /// <summary>Slice 754: the one rule of the check before the store's sheet. It refuses only with a reason; a store that says nothing is no reason, so an account with no purchase and no sign of one can always reach the sheet.</summary>
 public static class SheetRule
 {
-    private const PurchaseSign BookSigns = PurchaseSign.OwnedBook | PurchaseSign.PendingBook | PurchaseSign.RedeemedCode;
-    private const PurchaseSign PlanSigns = PurchaseSign.RunningPlan | PurchaseSign.EndedPlan | PurchaseSign.PendingPlan | PurchaseSign.RedeemedCode;
+    private const PurchaseSign BookSigns = PurchaseSign.OwnedBook | PurchaseSign.PendingBook | PurchaseSign.RedeemedCode | PurchaseSign.RedeemScreen;
+    private const PurchaseSign PlanSigns = PurchaseSign.RunningPlan | PurchaseSign.EndedPlan | PurchaseSign.PendingPlan | PurchaseSign.RedeemedCode | PurchaseSign.RedeemScreen;
 
     /// <summary>What a press may do now. <paramref name="isPlan"/> is a Subscribe press; <paramref name="planMayOpen"/> is a book that a plan includes. Never <see cref="SheetStep.Unknown"/> once <paramref name="stage"/> is <see cref="AskStage.Over"/>.</summary>
     public static SheetStep Decide(PurchaseSign signs, HalfAnswer books, HalfAnswer plans, bool isPlan, bool planMayOpen, AskStage stage)
@@ -613,8 +616,9 @@ public static class SheetRule
             return SheetStep.Unknown;
         }
 
-        bool endedPlanOnly = unconfirmed == PurchaseSign.EndedPlan && books != HalfAnswer.None; // the store does answer and only its plans query failed: an old plan alone never keeps a shopper out
-        if (unconfirmed != PurchaseSign.None && !endedPlanOnly)
+        PurchaseSign refusing = unconfirmed & ~PurchaseSign.RedeemScreen; // an opened redeem screen was worth the wait and no more
+        bool endedPlanOnly = refusing == PurchaseSign.EndedPlan && books != HalfAnswer.None; // the store does answer and only its plans query failed: an old plan alone never keeps a shopper out
+        if (refusing != PurchaseSign.None && !endedPlanOnly)
         {
             return SheetStep.Unreachable;
         }
@@ -644,7 +648,9 @@ public sealed class OwnershipLedger
     private bool _books;
     private bool _plans;
     private int _redeems;
-    private bool _redeemed;
+    private bool _redeemed; // the store reported a purchase after the redeem screen opened, and no read has answered since
+    private bool _redeemScreen; // the redeem screen opened, and no read has answered since
+    private bool _awaitsRedeemUpdate; // a redeem screen was opened this session, and the store has reported nothing since
     private TaskCompletionSource _noted = NewSignal();
 
     /// <summary>To be taken right before the store is asked, and given to <see cref="Note"/> with the answer.</summary>
@@ -656,16 +662,48 @@ public sealed class OwnershipLedger
         }
     }
 
-    /// <summary>The store's redeem screen opened: what the account owns may have changed, so it is unread until a read that starts after this answers.</summary>
-    public void NoteRedeem()
+    /// <summary>The store's redeem screen is about to open: an update the store reports from now on is the code being redeemed (<see cref="NoteStoreUpdate"/>), also while the screen is still open.</summary>
+    public void RedeemOpening()
     {
         lock (_lock)
         {
-            _redeems++;
-            _redeemed = true;
-            _books = false;
-            _plans = false;
+            _awaitsRedeemUpdate = true;
         }
+    }
+
+    /// <summary>The store's redeem screen opened: what the account owns may have changed, so it is unread until a read that starts after this answers.</summary>
+    public void NoteRedeemScreen()
+    {
+        lock (_lock)
+        {
+            _redeemScreen = true;
+            Unread();
+        }
+    }
+
+    /// <summary>The store reported by itself that the account's purchases changed. The first time after the redeem screen opened, that is the code being redeemed: a full sign, until a read that starts after this answers. True when it was.</summary>
+    public bool NoteStoreUpdate()
+    {
+        lock (_lock)
+        {
+            if (!_awaitsRedeemUpdate)
+            {
+                return false;
+            }
+
+            _awaitsRedeemUpdate = false;
+            _redeemed = true;
+            Unread();
+            return true;
+        }
+    }
+
+    // The caller holds the lock. A read that is already under way asked the store too early to count.
+    private void Unread()
+    {
+        _redeems++;
+        _books = false;
+        _plans = false;
     }
 
     /// <summary>
@@ -681,6 +719,7 @@ public sealed class OwnershipLedger
             _books = booksAnswered ? certain : _books;
             _plans = plansAnswered ? certain : _plans;
             _redeemed &= !(_books && _plans);
+            _redeemScreen &= !(_books && _plans);
             noted = _noted;
             _noted = NewSignal();
         }
@@ -713,7 +752,7 @@ public sealed class OwnershipLedger
             | (planKnown ? PurchaseSign.RunningPlan : PurchaseSign.None)
             | (endedPlan ? PurchaseSign.EndedPlan : PurchaseSign.None)
             | (pending.Any(SubscriptionProducts.Is) ? PurchaseSign.PendingPlan : PurchaseSign.None)
-            | (Redeemed() ? PurchaseSign.RedeemedCode : PurchaseSign.None);
+            | RedeemSigns();
         return SheetRule.Decide(signs, Said(books, bookKnown), Said(plans, planKnown), isPlan, planMayOpen, stage);
     }
 
@@ -746,11 +785,11 @@ public sealed class OwnershipLedger
         }
     }
 
-    private bool Redeemed()
+    private PurchaseSign RedeemSigns()
     {
         lock (_lock)
         {
-            return _redeemed;
+            return (_redeemed ? PurchaseSign.RedeemedCode : PurchaseSign.None) | (_redeemScreen ? PurchaseSign.RedeemScreen : PurchaseSign.None);
         }
     }
 
@@ -775,44 +814,147 @@ public sealed class OwnershipLedger
 
 /// <summary>
 /// Slice 754: one store read at a time, and the prices of whichever read is running let every page go on: a page that waits for its own read, queued behind one whose owned purchases never come, would else show "checking prices" for that
-/// read's whole time limit.
+/// read's whole time limit. The read after a purchase does not queue behind another one: it ends it (<see cref="RunAsync"/>).
 /// </summary>
-public sealed class StoreReadGate : IDisposable
+/// <typeparam name="T">What a whole read answers.</typeparam>
+public sealed class StoreReadGate<T>
 {
-    private readonly SemaphoreSlim _one = new(1, 1);
+    /// <summary>One read's place at this gate.</summary>
+    public sealed class Turn
+    {
+        internal TaskCompletionSource Entered { get; } = NewSignal();
+
+        internal TaskCompletionSource<Task<T>> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously); // the read's own answer, or that of the read that ended it
+
+        internal bool Answered { get; set; }
+    }
+
     private readonly object _lock = new();
+    private readonly LinkedList<Turn> _waiting = new();
+    private Turn? _running;
     private TaskCompletionSource _told = NewSignal();
 
-    public Task EnterAsync(CancellationToken cancel) => _one.WaitAsync(cancel);
+    /// <summary>
+    /// Runs <paramref name="read"/> when no other read runs, and returns its answer. <paramref name="endsRunning"/> (the read after a purchase) does not wait for one the store has not answered: that one is over at once, the store's late
+    /// answer to it is not kept (<see cref="TryKeep"/>), and whoever waits for it gets this read's answer.
+    /// </summary>
+    public async Task<T> RunAsync(Func<Turn, Task<T>> read, bool endsRunning, CancellationToken cancel)
+    {
+        cancel.ThrowIfCancellationRequested();
+        var turn = new Turn();
+        Enter(turn, endsRunning);
+        using (cancel.Register(() => StopWaiting(turn, cancel)))
+        {
+            await turn.Entered.Task;
+        }
 
-    /// <summary>The running read ended: the next one tells its own prices.</summary>
-    public void Leave()
+        await Task.WhenAny(LeaveAfterAsync(turn, read(turn)), turn.Answer.Task); // the second alone: a purchase ended the read, which goes on by itself and is not waited for
+        return await await turn.Answer.Task;
+    }
+
+    /// <summary>The store answered: true when the read may keep what it said, and from here on nothing ends it; false when a purchase ended the read meanwhile, so the answer is thrown away.</summary>
+    public bool TryKeep(Turn turn)
     {
         lock (_lock)
         {
-            _told = _told.Task.IsCompleted ? NewSignal() : _told;
+            return turn.Answered = _running == turn;
         }
+    }
 
-        _one.Release();
+    /// <summary>False once a purchase ended the read.</summary>
+    public bool IsRunning(Turn turn)
+    {
+        lock (_lock)
+        {
+            return _running == turn;
+        }
     }
 
     /// <summary>The running read has its prices and still waits for what the account owns.</summary>
-    public void TellPrices()
+    public void TellPrices(Turn turn)
     {
         lock (_lock)
         {
-            _told.TrySetResult();
+            if (_running == turn)
+            {
+                _told.TrySetResult();
+            }
+        }
+    }
+
+    private void Enter(Turn turn, bool endsRunning)
+    {
+        lock (_lock)
+        {
+            if (_running is null)
+            {
+                Start(turn);
+            }
+            else if (!endsRunning)
+            {
+                _waiting.AddLast(turn);
+            }
+            else if (_running.Answered)
+            {
+                _waiting.AddFirst(turn); // it only writes down its answer now
+            }
+            else
+            {
+                Turn ended = _running;
+                Start(turn);
+                ended.Answer.SetResult(turn.Answer.Task.Unwrap());
+            }
+        }
+    }
+
+    // The caller holds the lock. The prices told so far were the last read's: this one tells its own.
+    private void Start(Turn? turn)
+    {
+        _told = _told.Task.IsCompleted ? NewSignal() : _told;
+        _running = turn;
+        turn?.Entered.SetResult();
+    }
+
+    private void StopWaiting(Turn turn, CancellationToken cancel)
+    {
+        lock (_lock)
+        {
+            if (_waiting.Remove(turn))
+            {
+                turn.Entered.SetCanceled(cancel);
+            }
+        }
+    }
+
+    private async Task LeaveAfterAsync(Turn turn, Task<T> read)
+    {
+        await Task.WhenAny(read);
+        lock (_lock)
+        {
+            if (_running != turn)
+            {
+                return; // ended by a purchase: the gate is not this read's any more
+            }
+
+            Turn? next = _waiting.First?.Value;
+            if (next is not null)
+            {
+                _waiting.RemoveFirst();
+            }
+
+            Start(next);
+            turn.Answer.SetResult(read);
         }
     }
 
     /// <summary>
-    /// Runs <paramref name="read"/> (which enters and leaves this gate). A page that only needs prices (<paramref name="pageWaits"/>) gets <paramref name="soFar"/> as soon as any read has told them, its own read going on; every other caller
+    /// Runs <paramref name="read"/> (which goes through <see cref="RunAsync"/>). A page that only needs prices (<paramref name="pageWaits"/>) gets <paramref name="soFar"/> as soon as any read has told them, its own read going on; every other caller
     /// (a download that needs its proof, the read after a redeemed code) gets the whole answer.
     /// </summary>
-    public async Task<T> ReadAsync<T>(Func<Task<T>> read, bool pageWaits, Func<T> soFar)
+    public async Task<TPage> ReadAsync<TPage>(Func<Task<TPage>> read, bool pageWaits, Func<TPage> soFar)
     {
         Task told = Told();
-        Task<T> running = read();
+        Task<TPage> running = read();
         if (pageWaits)
         {
             await Task.WhenAny(running, told);
@@ -820,8 +962,6 @@ public sealed class StoreReadGate : IDisposable
 
         return pageWaits && !running.IsCompleted ? soFar() : await running;
     }
-
-    public void Dispose() => _one.Dispose();
 
     private Task Told()
     {
