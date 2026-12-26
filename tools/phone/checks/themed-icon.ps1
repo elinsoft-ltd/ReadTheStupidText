@@ -6,8 +6,9 @@
   All through adb and uiautomator dumps (Samsung One UI 7, English phone), nothing in the app is touched:
   1. Settings > Wallpaper and style > Colour palette. Reads the master switch (color_theme_switch_bar) and the "Apply palette to app icons" switch (switch_app_icon) and writes both to
      themed-icon-first-state.txt in the output folder BEFORE any tap. Taps only a switch that is off (master first: the themed row is greyed until it is on), then Apply, and waits until the page confirms or closes.
-  2. Home, the drawer swipe (scaled from 1080x2400 to the real screen), a dump proves the drawer is open, then at most 6 sideways pages until a node labelled Dino shows. Every Dino label is listed with its bounds
-     (the dev app and the store app can both be there; the check does not say which is which).
+  2. In up to 4 rounds: Home, a dump shows the home screen, the drawer swipe (scaled from 1080x2400 to the real screen), a dump proves the drawer is open. Then sideways, from page 1, until a node labelled Dino
+     shows or the last page of the drawer's page indicator was read (over 10 pages when it can't be read). Every Dino label is listed with its bounds (the dev app and the store app can both be there; the check
+     does not say which is which).
   3. Proof: screencap themed-icon-s21.png plus one crop per Dino icon; the detail line quotes the paths, the installed versions of both packages and how many hues each crop has (few = themed, many = full colour).
      The hue count is a helper, not the verdict: an agent still looks at the picture.
   4. finally: puts back only the switches this run turned on, themed icons first, then the master, Apply, reopens the page and reads both again. A switch not back at its first state fails the check, by name.
@@ -29,7 +30,10 @@ $script:SettingsPackage = 'com.android.settings'
 $script:WallpaperText = 'Wallpaper and style'
 $script:PalettePattern = '^Colou?r palette$'   # whole text: a Settings row's summary may name the palette too
 $script:MaxSettingsScrolls = 12
-$script:MaxDrawerPages = 6
+$script:DefaultDrawerPages = 10   # the drawer's page limit when its page indicator can't be read
+$script:DrawerRounds = 4          # Home and swipe again: a launcher that is redrawing (after the palette change) can lose a swipe
+$script:DrawerPollSeconds = 5     # one round's wait for Home, and then for the open drawer
+$script:HomeSettleSeconds = 1
 $script:StepWaitSeconds = 20
 $script:ScreenshotName = 'themed-icon-s21.png'
 
@@ -48,17 +52,24 @@ function Read-ScreenPoll {
     }
 }
 
-# Polls the screen until $Find (a scriptblock over the nodes) returns a node; throws "step <Step>: ..." with what was on screen when it never does.
-function Wait-ForNode([string]$Step, [scriptblock]$Find, [int]$Seconds = $script:StepWaitSeconds) {
+# Polls the screen until $Find (a scriptblock over the nodes) returns something or the seconds are up; Node is then $null. Summary is what the last poll saw.
+function Search-Screen([string]$Step, [scriptblock]$Find, [int]$Seconds) {
     $until = (Get-Date).AddSeconds($Seconds)
     do {
         Assert-WithinBudget $Step
         $poll = Read-ScreenPoll
         $node = & $Find $poll.Nodes
-        if ($node) { return $node }
+        if ($node) { break }
         Start-Sleep -Milliseconds 800
     } while ((Get-Date) -lt $until)
-    throw "step '$Step': not seen within $Seconds s ($($poll.Summary))."
+    return [pscustomobject]@{ Node = $node; Summary = $poll.Summary }
+}
+
+# Search-Screen that must find it: throws "step <Step>: ..." with what was on screen when it never does.
+function Wait-ForNode([string]$Step, [scriptblock]$Find, [int]$Seconds = $script:StepWaitSeconds) {
+    $seen = Search-Screen $Step $Find $Seconds
+    if ($seen.Node) { return $seen.Node }
+    throw "step '$Step': not seen within $Seconds s ($($seen.Summary))."
 }
 
 function Find-TextNode($Nodes, [string]$Pattern) { return (@($Nodes | Where-Object { $_.Text -match $Pattern }) | Select-Object -First 1) }
@@ -121,23 +132,46 @@ function Invoke-ApplyAndWait {
     Wait-ForNode 'Apply confirmed or the page closed' { param($n) Test-ApplyFinished $n } | Out-Null
 }
 
+# In rounds: Home, the home screen seen, a short settle, the swipe, then a few seconds for the open drawer. A round that shows no home screen sends no swipe.
 function Get-DrawerReady($Size) {
-    Invoke-Adb $Phone @('shell', 'input', 'keyevent', 'KEYCODE_HOME') | Out-Null
-    Start-Sleep -Seconds 1
-    Invoke-SwipeOn $Size 'Up'
-    Wait-ForNode 'the app drawer is open' { param($n) if (Test-DrawerOpen $n) { [pscustomobject]@{ Open = $true } } } | Out-Null
+    $step = 'the app drawer is open'
+    $swipes = 0
+    for ($round = 1; $round -le $script:DrawerRounds; $round++) {
+        Assert-WithinBudget $step
+        Invoke-Adb $Phone @('shell', 'input', 'keyevent', 'KEYCODE_HOME') | Out-Null
+        $seen = Search-Screen $step { param($n) Test-HomeSeen $n } $script:DrawerPollSeconds
+        if (-not $seen.Node) { continue }
+        Start-Sleep -Seconds $script:HomeSettleSeconds
+        Invoke-SwipeOn $Size 'Up'
+        $swipes++
+        $seen = Search-Screen $step { param($n) Test-DrawerOpen $n } $script:DrawerPollSeconds
+        if ($seen.Node) { return }
+    }
+    throw "step '$step': not seen after $($script:DrawerRounds) rounds, $swipes swipes sent ($($seen.Summary))."
 }
 
-# Pages sideways, at most MaxDrawerPages times, until a Dino label shows; returns every Dino label of that page.
+# Pages sideways until a Dino label shows or the drawer indicator's last page was read, from page 1 (Get-DrawerMove; DefaultDrawerPages swipes' worth when the indicator can't be read); returns every Dino label
+# of that page. A page whose dump failed is read again, not swiped past.
 function Find-DinoOnDrawer($Size) {
-    for ($page = 0; $page -le $script:MaxDrawerPages; $page++) {
-        Assert-WithinBudget 'find Dino in the drawer'
-        $nodes = Get-ScreenNodes
-        $labels = @(Get-DinoLabelNodes $nodes)
+    $step = 'find Dino in the drawer'
+    $pages = $script:DefaultDrawerPages
+    $swipes = 0
+    $fromFirst = $false; $indicated = $false
+    while ($true) {
+        $seen = Search-Screen $step { param($n) if (@($n).Count -gt 0) { [pscustomobject]@{ Nodes = $n } } } $script:StepWaitSeconds
+        if (-not $seen.Node) { throw "step '$step': the screen could not be read for $($script:StepWaitSeconds) s after $swipes sideways pages ($($seen.Summary))." }
+        $labels = @(Get-DinoLabelNodes $seen.Node.Nodes)
         if ($labels.Count -gt 0) { return $labels }
-        if ($page -lt $script:MaxDrawerPages) { Invoke-SwipeOn $Size 'Left' }
+        $page = Get-DrawerPage $seen.Node.Nodes
+        $current = 0
+        if ($page) { $pages = $page.Count; $current = [int]$page.Current }
+        if ($current -gt 0) { $indicated = $true }
+        if ($current -eq 1) { $fromFirst = $true }
+        $move = Get-DrawerMove $current $pages $swipes $fromFirst $indicated
+        if ($move -ceq 'Done' -or $move -ceq 'GiveUp') { throw "step '$step': no node labelled Dino after $swipes sideways pages of $pages ($($seen.Summary))." }
+        Invoke-SwipeOn $Size $move
+        $swipes++
     }
-    throw "step 'find Dino in the drawer': no node labelled Dino after $($script:MaxDrawerPages) sideways pages ($(Format-ScreenSummary $nodes))."
 }
 
 function Save-ScreenShot([string]$OutDir) {

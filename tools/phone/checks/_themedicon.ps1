@@ -12,6 +12,7 @@ $script:HueBins = 12
 $script:MinColouredShare = 0.05   # a hue bin counts when it holds at least this share of the coloured pixels
 $script:ThemedMaxHues = 2         # one tint (plus its neighbouring bin) is a themed icon; three or more hues is the full-colour dino
 $script:LauncherPackage = 'com.sec.android.app.launcher'
+$script:PageIndicatorId = 'applist_page_indicator'
 $script:IconInsideMinRatio = 0.6  # a node at least this tall for its width holds the icon and its label (the S21's launcher icons are 249x289); a flatter one is the label alone
 $script:IconHeightShare = 0.74    # the icon's share of such a node, from its top (icon at 12 to 71 percent, label from 77 percent, measured on the S21's Home)
 
@@ -57,7 +58,7 @@ function Get-ScreenSize([string[]]$Lines) {
     return [pscustomobject]@{ Width = [int]$match.Groups[1].Value; Height = [int]$match.Groups[2].Value }
 }
 
-# The drawer-opening swipe (540,1680 to 540,600 on 1080x2400) scaled to the real screen; Direction 'Up' opens the drawer, 'Left' pages sideways, 'Scroll' drags a list up by a third of the screen, slowly, so no row is flung past.
+# The drawer-opening swipe (540,1680 to 540,600 on 1080x2400) scaled to the real screen; Direction 'Up' opens the drawer, 'Left' pages sideways and 'Right' pages back, 'Scroll' drags a list up by a third of the screen, slowly, so no row is flung past.
 function Get-SwipePoints($Size, [string]$Direction) {
     $w = $Size.Width; $h = $Size.Height
     $x = [int]($w * 540 / $script:SwipeFromWidth)
@@ -65,15 +66,49 @@ function Get-SwipePoints($Size, [string]$Direction) {
         'Up' { return [pscustomobject]@{ X1 = $x; Y1 = [int]($h * 1680 / $script:SwipeFromHeight); X2 = $x; Y2 = [int]($h * 600 / $script:SwipeFromHeight); Ms = 250 } }
         'Scroll' { return [pscustomobject]@{ X1 = $x; Y1 = [int]($h * 0.70); X2 = $x; Y2 = [int]($h * 0.35); Ms = 900 } }
         'Left' { return [pscustomobject]@{ X1 = [int]($w * 0.85); Y1 = [int]($h * 0.5); X2 = [int]($w * 0.15); Y2 = [int]($h * 0.5); Ms = 250 } }
-        default { throw "Get-SwipePoints: unknown direction '$Direction' (Up, Scroll or Left)." }
+        'Right' { return [pscustomobject]@{ X1 = [int]($w * 0.15); Y1 = [int]($h * 0.5); X2 = [int]($w * 0.85); Y2 = [int]($h * 0.5); Ms = 250 } }
+        default { throw "Get-SwipePoints: unknown direction '$Direction' (Up, Scroll, Left or Right)." }
     }
 }
 
-# Only the launcher's own nodes count. The hotseat (the dock of Home) on screen means Home, which also shows a screenful of labelled icons, so it is never an open drawer. Without it the drawer is open when a
-# container id names the apps view or, failing that, a screenful of labelled icons shows. The container ids are a guess until an open drawer is dumped on the phone.
+# The next move after a drawer page without Dino was read. $Current is that dump's page (0: not readable), $Pages the indicator's page count or the default, $FromFirst whether page 1 was read, $Indicated whether
+# any dump so far named its page. 'Right' pages back to page 1 (the drawer can open on a later one), 'Left' goes on, 'Done' = the last page was read, 'GiveUp' = the swipes are used up. Pages reached count, not
+# swipes sent, so a lost swipe is sent again; with no page ever named, only the swipes can be counted.
+function Get-DrawerMove([int]$Current, [int]$Pages, [int]$Swipes, [bool]$FromFirst, [bool]$Indicated) {
+    if ($FromFirst -and $Current -ge $Pages) { return 'Done' }
+    if ($Swipes -ge 2 * $Pages + 3) { return 'GiveUp' }
+    if (-not $Indicated) { if ($Swipes -ge $Pages - 1) { return 'GiveUp' } else { return 'Left' } }
+    if ($FromFirst) { return 'Left' }
+    return 'Right'
+}
+
+# The home screen is up when the launcher shows its hotseat (the dock).
+function Test-HomeSeen($Nodes) {
+    return (@($Nodes | Where-Object { $_.Package -ceq $script:LauncherPackage -and $_.Id -match ':id/hotseat' }).Count -gt 0)
+}
+
+# The open drawer's page indicator: its "Page N of M." nodes are the dots inside applist_page_indicator (Home has its own indicator under another id), the selected one is the current page. $null when it can't be read.
+function Get-DrawerPage($Nodes) {
+    $launcher = @($Nodes | Where-Object { $_.Package -ceq $script:LauncherPackage })
+    $bar = Find-NodeByIdName $launcher $script:PageIndicatorId
+    if (-not $bar) { return $null }
+    $current = $null; $count = $null
+    foreach ($node in $launcher) {
+        $page = [regex]::Match("$($node.Desc)", '^Page (\d+) of (\d+)\.')
+        if (-not $page.Success -or $node.Left -lt $bar.Left -or $node.Right -gt $bar.Right -or $node.Top -lt $bar.Top -or $node.Bottom -gt $bar.Bottom) { continue }
+        $count = [int]$page.Groups[2].Value
+        if ($node.Selected) { $current = [int]$page.Groups[1].Value }
+    }
+    if (-not $count) { return $null }
+    return [pscustomobject]@{ Current = $current; Count = $count }
+}
+
+# Only the launcher's own nodes count. Home (Test-HomeSeen) also shows a screenful of labelled icons, so it is never an open drawer. Without it the drawer is open when a
+# container id names the apps view or, failing that, a screenful of labelled icons shows. On the S21 (dumps of 2026-12-26) the open drawer's ids are apps_screen, applist_container,
+# applist_fast_recycler_view and applist_page_indicator: the name pattern matches none of them, so there the screenful of labelled icons is what says open.
 function Test-DrawerOpen($Nodes, [int]$MinLabels = 12) {
     $launcher = @($Nodes | Where-Object { $_.Package -ceq $script:LauncherPackage })
-    if (@($launcher | Where-Object { $_.Id -match ':id/hotseat' }).Count -gt 0) { return $false }
+    if (Test-HomeSeen $launcher) { return $false }
     if (@($launcher | Where-Object { $_.Id -match '(?i)apps_?(view|list|pages|container)|all_apps|drawer' }).Count -gt 0) { return $true }
     return (@($launcher | Where-Object { $_.Clickable -and ($_.Text -or $_.Desc) }).Count -ge $MinLabels)
 }

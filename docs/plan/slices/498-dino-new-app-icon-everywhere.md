@@ -5,7 +5,7 @@
 
 *Plan-cleanup check 2026-12-23 (origin/main f79253957): verdict **keep open**, own work left = B1, B2, B4. No commit since 2026-12-22 changes their files, no VM or S21 findings for them exist, and `gh run list --workflow dinoreader-ios-sim.yml` shows no run of the B4 flows (the one success, 51196275501, ran Slice 672's `ios-release-stall-spans.yaml`). The check and flow for B1 and B2 are on `main`. None of the three waits on an outside event. Google Play read live (public page, and an API edit opened and deleted): the new icon and feature graphic are live, so the 2026-12-02 review is over; phone screenshots 6 and 7 still show the old "Book hug" icon in the shelf header, and the public data safety page still links https://dinoreader.sirous.uk/privacy. That store follow-up is due and is a plan.md line, not this slice's work. The store states under *Outstanding / Watch* below (Play in review, App Store 1.137.0, Microsoft 1.137.1 and Submission 120) are old records, replaced by this note and the 2026-12-08 one.*
 
-**Status:** reopened 2026-12-21, In progress, NOT BUILT as a whole: the icon files, tooling and store pages are built; of Part B, B1, B3 and B4 are done (2026-12-22 to 25) and B2 (Android themed icon) is not done. Part B's tooling and hook merged as PR #2366 (3bd4cad8c). Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
+**Status:** built 2026-12-26 (reopened 2026-12-21): the icon files, tooling and store pages are built, and B1 to B4 of Part B are done with their proof (2026-12-22 to 26); B2 (Android themed icon) passed on the S21 on 2026-12-26. No splash picture was seen on the VM (see B1). Part B's tooling and hook merged as PR #2366 (3bd4cad8c); B2 is on branch `feat/s498-2`, not yet merged. Owner, 2026-12-21: "all 4 should be reopened. add a sub part for actually running them, and getting the results". The slice is done only when every item of Part B has its Verify proof.
 
 
 *Plan-cleanup check 2026-12-08 (G1): side finding VM `dino-onboarding-keys` is stale: Slice 531's full 13-check VM run passed 2026-12-07 (exit 0), so no rerun is owed. Microsoft Store read live (`partner-center-read.yml` run 48095445611): pending submission 1152921505702640925 (Certification), lastPublished 1152921505702619079 (Published); submission 1152921505702582975 is no longer pending and draft Submission 120 is not listed by the API. Play review cannot be read by API; stays a Watch line. Verdict unchanged: close.*
@@ -49,19 +49,23 @@ The picture is not in git yet: the plan PR stays docs-only, so item 1 adds it, c
 
 No store push item: the store pages for the icon are done (item 9).
 
+**Analytics:** none: B2 is test tooling only, nothing a user sees changes.
+
 - [x] B1. Add a VM check to `tools/desktop-vm/checks/` (registered in `Invoke-DesktopTest.ps1`) that captures the Windows Start tile, the taskbar icon and the splash of the packaged Dino app, then run it on the VM. **Verify:** `Invoke-DesktopTest.ps1 -App dino -Check <name>` exit 0, the three PNGs written (paths quoted), and each viewed: the new dino shows, not the old "Book hug" tile.
   - *2026-12-22: NOT done. The check is built (`tools/desktop-vm/checks/dino-icon-capture.ps1`: numbered splash frames `dino-icon-splash-NN.png` plus taskbar and Start pictures; the Start search types "Dino"). The VM was not started: free memory was 3.7-5.6 GB, under the 8 GB gate.*
   - *2026-12-25 (replaces the line above): done by Slice 719's VM run. `vm-icon.log` in `D:/ReadTheStupidText-worktrees/reviews/s719-icon/` says `PASS  dino-icon-capture` (the same run's three other checks failed and passed on a rerun without an emulator, so that run's own exit was not 0). Viewed there: `dino-icon-start.png` and `dino-icon-taskbar.png` show the new dino, no old tile. No splash picture was caught: `dino-icon-splash-01.png` to `-09.png` are a blank window, then the app's first page (which shows the new icon). The splash asset files are checked only by `DinoIconFilesTests`.*
-- [ ] B2. Android themed (monochrome) icon on the S21: turn themed icons on (Wallpaper and style; there is no adb route, so use `tools/phone` UI automation or `uiautomator`) and screenshot the launcher. **Verify:** the screenshot shows the monochrome dino tinted by the theme, not a blank or the full-colour icon; the file path is quoted. If no automated route turns themed icons on, say exactly which step failed and what was tried.
+- [x] B2. Android themed (monochrome) icon on the S21: turn themed icons on (Wallpaper and style; there is no adb route, so use `tools/phone` UI automation or `uiautomator`) and screenshot the launcher. **Verify:** the screenshot shows the monochrome dino tinted by the theme, not a blank or the full-colour icon; the file path is quoted. If no automated route turns themed icons on, say exactly which step failed and what was tried.
   - *2026-12-22: NOT done, failed twice. The flow is built (`.maestro/dino/needs-file/themed-icon-s21.yaml`); the colour-palette master switch must be on before the themed-icons row works (the flow does that and restores it). Step 8 cannot find Dino because the Maestro swipe (step 7) does not open the One UI app drawer; `adb shell input swipe 540 1680 540 600 250` by hand does. Resume: let a phone script do the swipe and the screenshot instead of Maestro (a redesign, not another gesture tweak).*
   - *2026-12-26, redesign (replaces the flow): a phone check, `tools/phone/checks/themed-icon.ps1`, run as `tools/phone/run-checks.ps1 -App dino -Checks themed-icon`, all through adb and uiautomator dumps. Build:*
     - *Header line `# check: Apps=dino EstimateSeconds=180 NeedsPack=false Variant=debug`; same shape as `checks/tap-by-text.ps1` (dot-sources, `New-CheckResult`, `Assert-WithinBudget`). `tap.ps1` is made for the dev app's own package, so the check finds nodes with the `common.ps1` dump helpers and taps their centre itself. Reuse existing helpers and look for a name clash before adding a function (`tools/CLAUDE.md:68`).*
     - *Turn on: Settings (`com.android.settings`), scroll to "Wallpaper and style", "Colour palette" (match `Colou?r palette`), row "Apply palette to app icons". Ids in `com.samsung.android.app.dressroom`: master switch `switch_toggle` inside `color_theme_switch_bar`; themed-icon switch `switch_toggle` inside `switch_app_icon` (greyed until the master is on); Apply is `bottom_button`. Read both switches first, write their state to a file in the check's output folder before any tap, tap only a switch that is off, press Apply only when something changed, and wait until the page confirms or closes before pressing Home.*
-    - *Launcher: Home, `input swipe 540 1680 540 600 250` (scaled from 1080x2400 to the real screen size), check by a dump that the app drawer is open, page sideways at most 6 times until a node labelled as Dino shows. The dev app and the store app can both be there with the same kind of label, so the check lists every Dino label with its bounds instead of claiming which is which.*
+    - *Launcher: up to 4 rounds of Home, wait until a dump shows the home screen (its hotseat), a short settle, `input swipe 540 1680 540 600 250` (scaled from 1080x2400 to the real screen size), then a few seconds for a dump that shows the app drawer open. Then page sideways until a node labelled as Dino shows or the page indicator's last page was read (back to page 1 first when the drawer opened on a later one; a lost swipe is sent again, at most 2 x pages + 3 swipes; over 10 pages when the indicator can't be read); a page whose dump failed is read again, not swiped past. The dev app and the store app can both be there with the same kind of label, so the check lists every Dino label with its bounds instead of claiming which is which.*
     - *Proof: `screencap` as `themed-icon-s21.png` plus one crop per Dino icon in the check's output folder. The detail line quotes the paths, the installed versions of both packages, and whether the crop's colours are few hues (themed) or many (full colour). The hue count is a pure helper with a self-test; an agent still looks at the picture.*
     - *Restore in a `finally`: put back only the switches this run turned on, themed icons first and then the master, Apply, reopen the page and read both again; a switch not back at its first state fails the check and says so by name. Each step that cannot find its node fails with that step's name.*
     - *Pure helpers (switch state and centre from a dump, swipe scaling, Dino labels, hue count) go in `checks/_themedicon.ps1`, tested in `tools/phone/test-phone-lib.ps1` with small dump texts. No phone is touched by a self-test.*
     - *Delete `.maestro/dino/needs-file/themed-icon-s21.yaml` with its line in `.claude/test-map.json`, its two rows in `.github/scripts/test-map-selftests.test.mjs` and its entry in `tools/emulator/screenshot-frames.json`. This also settles the five faults Slice 746 lists for that flow: the file is gone. One line for the check in `tools/phone/README.md` if that file lists checks.*
+  - *2026-12-26, first S21 run: failed at the drawer step just after the palette change. A probe without a palette change opened the drawer with the same swipe 4 times out of 4, so the launcher was likely still redrawing and lost the one swipe (not proven). Dino was also on drawer page 7 of 7, the last page the old limit reached. Changed: the drawer is opened in rounds, the page limit follows the page indicator, and a failed dump no longer ends the paging. Rerun on the S21 the same day: PASS (next line).*
+  - *2026-12-26 (replaces the 2026-12-22 and first-run lines above): done. `themed-icon` PASS on the S21 (R3CR30FQT0V, One UI 7) in 142 s, `run-checks.ps1 -App dino -Checks themed-icon -NoBuild`, build key 13d855cd3510. The drawer page shows two Dino icons (dev 99.0.0 and store 1.149.13; the picture does not say which is which), both the one-tone dino on the theme's blue tint like their neighbours: head, striped cap, glasses, book and tail recognisable, not blank, not full colour, not cut off. An agent looked at all the pictures, the coordinator at crop 1. Both switches were put back to their first state (master=off themed=off). Pictures, local only (the full page shows other apps, so it is never committed): `D:/ReadTheStupidText-worktrees/reviews/498-shots/b2/themed-icon-s21.png`, `themed-icon-crop-1.png`, `themed-icon-crop-2.png`.*
 - [x] B3. Add a Debug test hook (`src/Dino/DinoReader.App/Testing/`) that shows the `dino_wait` hop overlay (BackupPage and FirstBooksPage), with a unit test, then run it. **Verify:** the log line `HOOK dino-wait ok` and a screenshot of each page's overlay showing the new picture (not stretched), paths quoted.
   - *Done 2026-12-22: PASS on the S21 (R3CR30FQT0V), log `HOOK dino-wait ok` for both pages; `D:/ReadTheStupidText-worktrees/reviews/498-shots/b3/dino-wait-first-books.png` and `dino-wait-backup.png` in the same folder show the new dino. Built: the Debug hook `dino-wait`, `.maestro/dino/dino-wait-overlay.yaml` and a unit test. The picture renders about 270x229, probably the hop animation (not confirmed).*
 - [x] B4. iOS in-app pages and the 1024 icon without alpha, from the CI iOS job: `gh workflow run dinoreader-ios-sim.yml` (pipeline) and read the in-app pages in its screenshots; check `AppIcon-1024-light.png` has no alpha channel. **Verify:** run id and `conclusion: success`; the pages viewed (list them); `magick identify -format "%[channels]" AppIcon-1024-light.png` prints `srgb` with no `a` (output quoted).
@@ -85,6 +89,8 @@ No store push item: the store pages for the icon are done (item 9).
 - Test added: `ThePlayFeatureGraphic_Is1024By500` in `DinoIconFilesTests`.
 - Part B (2026-12-22): also 3 new entries in `tools/emulator/screenshot-frames.json`.
 - Part B test note: the `test-map` tools self-tests hit their 600 s limit and gave no result (already planned as Slice 705).
+- B2 (2026-12-26): the Maestro flow is replaced by the phone check `tools/phone/checks/themed-icon.ps1`. As it ended, the drawer is opened in up to 4 rounds, the paging follows the drawer's page indicator from page 1, and a lost swipe is sent again.
+- B2 (2026-12-26): the exempt line `RecordSaveRules` was added to `.github/scripts/check-reader-schema.test.mjs`, a line `main` lacked (CI).
 
 ## From review
 
@@ -111,6 +117,38 @@ B2 high pass (2026-12-26): important finding 1 (one failed screen dump abandoned
 - Skipped #7 (`reviews/498-high.md`): "failure messages quote up to 12 labels from the screen" - small, not fixed here: local console output on a failed step only; the risk is pasting it into a public slice file.
 - Skipped #8 (`reviews/498-high.md`): "a check of about three minutes prints no progress line." - small, not fixed here: `checks/_device.ps1` asks for one every 15 s.
 
+B2 check pass on the first fixes (2026-12-26): no important finding; small 2 was fixed by the later drawer changes (`Find-DinoOnDrawer` now reads a failed screen again, through `Search-Screen`); small 1, 3 and 4 not fixed:
+
+- Skipped #1 (`reviews/498-check.md`): "a retry cannot put themed back once the master is off." - small, not fixed here: it needs a themed tap that fails while the master tap lands, which no run has shown; a switch left on is reported by name, so nothing passes silently.
+- Skipped #3 (`reviews/498-check.md`): "failed dumps on the first switch read no longer say why." - small, not fixed here: the check still fails with that step's name before any switch is tapped, so only the explanation in the message is poorer.
+- Skipped #4 (`reviews/498-check.md`): "failed dumps use up the Settings scroll attempts." - small, not fixed here: it shows only on a phone whose dumps keep failing, the step then fails by name, and the restore tries the page again while its own time lasts.
+
+B2 medium pass after the first device run (2026-12-26): important finding 1 (a lost sideways swipe ended the paging before the last page) fixed; small 2-3 listed, not fixed:
+
+- Skipped #2 (`reviews/498-medium2.md`): "Any non-empty dump counts as a read drawer page, including one with only status bar nodes, another window or the Home screen." - small, not fixed here: no dump or path seen on the S21 produces either.
+- Skipped #3 (`reviews/498-medium2.md`): "DrawerPollSeconds (5 s) does not bound a round, because each poll runs the full dump chain, and EstimateSeconds is still 180." - small, not fixed here: the run's budget still ends the check and the restore still runs.
+
+B2 last check pass (2026-12-26): no important finding; small 1-2 not fixed:
+
+- Skipped #1 (`reviews/498-medium3.md`): "The failure message counts every swipe sent" - small, not fixed here: it is the wording of a failed run's message only and changes neither where the search goes nor whether it fails.
+- Skipped #2 (`reviews/498-medium3.md`): "When no dump ever names the current page, only swipes are counted" - small, not fixed here: the S21's dots do mark the page shown, so the one phone this runs on does not take that path; if it did, the check would fail, not pass wrongly.
+
+B2 findings files read (in `D:/ReadTheStupidText-worktrees/reviews/`):
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/498-high.md findings 8/8 "one failed screen dump during the restore abandons it and leaves the switches on."
+- review read: D:/ReadTheStupidText-worktrees/reviews/498-check.md findings 4/4 "a retry cannot put themed back once the master is off."
+- review read: D:/ReadTheStupidText-worktrees/reviews/498-medium2.md findings 3/3 "one lost sideways swipe ends the check before the last page is read."
+- review read: D:/ReadTheStupidText-worktrees/reviews/498-medium3.md findings 2/2 "The failure message counts every swipe sent (lost ones and swipes back to page 1 too)"
+
+## Review
+
+B2 pull request, findings files in `D:/ReadTheStupidText-worktrees/reviews/`:
+
+- `reviews/498-high.md`: 1 important, fixed; 7 small, skipped.
+- `reviews/498-check.md`: 0 important; 4 small (3 skipped, 1 fixed by the later drawer changes).
+- `reviews/498-medium2.md`: 1 important, fixed; 2 small, skipped (after the first device run).
+- `reviews/498-medium3.md`: 0 important; 2 small, skipped.
+
 ## Device results
 
 - Emulator: launcher icon PASS, in-app `dino_icon` PASS.
@@ -118,6 +156,7 @@ B2 high pass (2026-12-26): important finding 1 (one failed screen dump abandoned
 - Windows: the MSIX build and its packaged assets PASS, checked on the asset contact sheet.
 - `site/dino` served locally: brandmark and favicon PASS.
 - Tests: Dino 5460, Shared 1809, RTST 630, all pass.
+- S21, themed (monochrome) icon (2026-12-26): PASS, see B2.
 - Logs: `D:\ReadTheStupidText-worktrees\reviews\498-vm\`.
 
 ## Outstanding / Watch
@@ -134,13 +173,31 @@ B2 high pass (2026-12-26): important finding 1 (one failed screen dump abandoned
 
 - `src/Dino/DinoReader.App/Testing/CLAUDE.md` should list the Debug hook `dino-wait [mode=show|off]`, which holds the `dino_wait` overlay on the Backup or first-books page. (Slice 498: docs/plan/slices/498-dino-new-app-icon-everywhere.md)
 
+#### For README.md
+
+- `tools/phone/README.md` (not the root README): in the `themed-icon` line, the last sentence "Not yet run on the S21." becomes "Passed on the S21 2026-12-26 (142 s); its PASS is not the verdict, look at the crops."
+
 #### Not yet verified
 
 - B1: settled 2026-12-25 for the Start search result and the taskbar (see B1). No splash picture was seen on the VM.
-- B2: the Android themed icon on the S21 (the flow fails at step 8; needs a phone script for the drawer swipe and screenshot).
+- B2: settled 2026-12-26 (see B2).
 - B4: settled 2026-12-25 (see B4).
 - B3: whether the `dino_wait` picture rendering about 270x229 is only the hop animation (not confirmed).
 
 #### Small review findings (not fixed)
 
 - 7 lines, moved to docs/plan/small-findings.md
+- tools/phone/checks/themed-icon.ps1:129 the check can pass without a picture of the dev app's icon (reviews/498-high.md #2)
+- tools/phone/checks/_themedicon.ps1:48 any non-empty dump without the Apply button counts as Apply finished (reviews/498-high.md #3)
+- tools/phone/checks/themed-icon.ps1:223 the check reports PASS even when every crop reads FullColour or -1 hues (reviews/498-high.md #4)
+- tools/phone/checks/_themedicon.ps1:137 a blank or grey crop (-1 hues) is reported "Themed" (reviews/498-high.md #5)
+- tools/phone/checks/_themedicon.ps1:95 the crop takes in drawer background around the icon (reviews/498-high.md #6)
+- tools/phone/checks/_themedicon.ps1:86 failure messages quote up to 12 labels from the screen (reviews/498-high.md #7)
+- tools/phone/checks/themed-icon.ps1:43 a check of about three minutes prints no progress line (reviews/498-high.md #8)
+- tools/phone/checks/themed-icon.ps1:193 a retry cannot put themed back once the master is off (reviews/498-check.md #1)
+- tools/phone/checks/themed-icon.ps1:79 failed dumps on the first switch read no longer say why (reviews/498-check.md #3)
+- tools/phone/checks/themed-icon.ps1:97 failed dumps use up the Settings scroll attempts (reviews/498-check.md #4)
+- tools/phone/checks/themed-icon.ps1:159 any non-empty dump counts as a read drawer page (reviews/498-medium2.md #2)
+- tools/phone/checks/themed-icon.ps1:146 DrawerPollSeconds (5 s) does not bound a round, and EstimateSeconds is still 180 (reviews/498-medium2.md #3)
+- tools/phone/checks/themed-icon.ps1:171 the failure message counts every swipe sent but calls them "sideways pages" (reviews/498-medium3.md #1)
+- tools/phone/checks/_themedicon.ps1:80 with no dump naming the current page, a lost swipe or a later start page ends the search early (reviews/498-medium3.md #2)
