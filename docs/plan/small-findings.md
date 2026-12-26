@@ -368,6 +368,12 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/Store/StorePage.Shape.cs:85 `ApplyHomeSizes` redraws the home without bolding it, so headings likely lose bold after a fold or resize; read from code, same on `origin/main` (part B brief, no findings file)
 - Farsi card titles look lighter than the bold English ones: seen on the emulator, not compared with the board (part B brief, no findings file)
 - The Windows VM run of the dino-store check failed at the store-fake redraw ("no book in All books has both a free preview and cards in its If you like this one row"); not confirmed whether `main` does the same (part B brief, no findings file)
+- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:427 the wiring between `StoryLanguages` and `StoryPick` is checked by text only, not that the read, write and remove lambdas all use `PickKey` (reviews/s698b-2-high.md #1)
+- tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs:435 the source check asserts exact text, so a parameter rename or a method-group subscription fails it with no behaviour change (reviews/s698b-2-high.md #2)
+- src/Dino/DinoReader.App/StoryLanguages.cs:21 `Current()` and `Rules.Current()` mean different things and read alike; rename the field or the `StoryPick` method (reviews/s698b-2-high.md #4)
+- src/Dino/DinoReader.Core/StoryPick.cs:15 the constructor takes four delegates with no null checks (reviews/s698b-2-high.md #5)
+- .maestro/dino/helpers/open-store-book.yaml:57 the new `when: notVisible` guard waits about 6 s on every passing call (43 calls in 25 flows); a bare UP `scrollUntilVisible` should not (reviews/s698b-2-flowfix.md #1)
+- .maestro/dino/helpers/open-store-book.yaml:54 a title swiped off by the centring costs the full 60 s before the UP scroll starts, and a missing title fails after about 120 s (reviews/s698b-2-flowfix.md #2)
 
 ### Slice 734: GitHub checks run only when the change can affect what they check (parts A, B, C)
 
@@ -441,7 +447,7 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/AndroidCardScroll.cs:101 With a thumb resting elsewhere, a one-finger card swipe is ignored on Android but turns on iOS. (reviews/s731-check.md #3)
 - src/Dino/DinoReader.App/Platforms/iOS/IosCardScroll.cs:45 No space between the statement and its trailing comment. (reviews/s731-check.md #4)
 
-### Slice 701: Dino: onboarding redesign (parts A, B, C, D, F)
+### Slice 701: Dino: onboarding redesign (parts A, B, C, D, E, F)
 
 - src/Dino/DinoReader.App/StoreClient.cs:871 code left dead by the picker removal (`RemoveFromShelfAsync`, `allowQuick`, `BookAccess.FirstRunOffer`); left for a later cleanup, small (reviews/701a-high.md #4)
 - src/Dino/DinoReader.App/OnboardingSteps.Route.cs:244 comments and docs still describe the old setup (also `Testing/CLAUDE.md`, `DinoTestCommands.FirstBooks.cs`, `StoreClient.cs`); wording only, small (reviews/701a-high.md #5)
@@ -476,6 +482,13 @@ The lines open on 2026-12-21 are planned in Slice 704 (`docs/plan/slices/704-din
 - src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:40 if a modal stays up past the shelf wait (about 4.8 s), the tour is not offered again until a lock and a new unlock (reviews/701f-high.md #2)
 - src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:31 `RunUnlockStepsAsync` is about 32 lines and does more than one thing (reviews/701f-high.md #3)
 - docs/plan/slices/701-dino-onboarding-redesign.md:417 the order of question, tour and lock close is unit-tested only by source-text checks; the Android and iPhone flows have run since the review, the Windows check has not (reviews/701f-high.md #4)
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:89 on layouts that are not paired, Skip is drawn over the record button's row with no width cap, so a long word in a large system font could reach over the button (reviews/701e-high.md #3)
+- tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs:76 no row of this test uses a real Windows window size any more (reviews/701e-high.md #4)
+- src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs:109 `LogPlaced` builds its log line on every layout pass, also in release builds where nothing records it (reviews/701e-high.md #5)
+- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:23 during the Duo tour the Reorder layer's cells sit about 23 px off the covers; no tour step opens Reorder (reviews/701e-medium.md #1)
+- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:46 a tile whose book is not found keeps its fold padding until it is bound again (reviews/701e-medium.md #2)
+- src/Dino/DinoReader.App/FirstRunPage.xaml.cs:197 in a sideways phone window the first language page is not laid out for about 2 s after start on a Debug emulator. Likely cause, read from code and frames: the page's shell is measured before the first `LayOut`/`Place`. Part E did not change the file (seen on the emulator, not from a review file).
+- tools/desktop-vm/checks/dino-old-user-tour.ps1:4 its comment says `dino-onboarding-keys` leaves the tour done; it now leaves it at T1 (reviews/701e-merge.md #2)
 
 ### Slice 723: Dino: the test sound packs carry the app's reader version
 
