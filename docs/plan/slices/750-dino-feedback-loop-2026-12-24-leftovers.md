@@ -12,7 +12,7 @@
 **Why.** Four audit agents and one verifier read the night's sessions; these items had no record. Note: `docs/plan/notes/2026-12-24-0033-feedback-loop.md`.
 
 **A. The five leftovers**
-**Touches, part A:** the Touches line above
+**Touches, part A:** `docs/plan/small-findings.md` (over 20 lines), `docs/plan/unverified.md` (under 20 lines), `docs/plan/slices/714-dino-store-screenshot-layout-defects.md` (under 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FoldLayoutTests.cs` (under 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-a.yaml` (new, over 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-b.yaml` (new, over 20 lines), `.maestro/dino/store-shot-ios-duo-record-langs-c.yaml` (new, over 20 lines), `.maestro/dino/helpers/duo-record-shot.yaml` (new, over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `tools/emulator/store-captions.ps1` (over 20 lines), `tools/emulator/test-store-captions.ps1` (under 20 lines)
 **Waits for:** none
 
 - [ ] **A1.** iPhone Duo shelf: the second row of covers loses a few points under the tab bar. **Read 2026-12-26, no code changed.** Still there. Raw outer picture (1398 x 2034 px = 466 x 678 pt): second-row covers start at y 1215 px (405 pt), a cover is about 183 pt tall, so the bottom edge ends at about 588 pt and the tab bar's top is at about 581 pt: about 7 pt (20 px) cut, and the second row's titles lie below the bar (Slice 714 item 3: "A second row of covers shows, with its titles below the tab bar"). The cause is Slice 714 Decision 6, not the mock: `FoldLayout.OuterDuoHeaderReach = 160` (`src/Dino/DinoReader.Core/FoldLayout.cs:376`, used at :380) starts the covers below the clock and ring (ring bottom 151 pt, so 9 pt of clearance). Mock F (`docs/design/dino-reader/2026-12-25-duo-outer-shelf/project/OptF.dc.html`, 656 pt tall) has a 68 pt header (14 + 44 + 10) and shows both rows whole with their titles above the bar; it does not draw the clock. The list scrolls, so the second row is reachable. **Decided by the session, 2026-12-26** (Slice 714 marks Decision 6 as the session's own, not the owner's): lower `OuterDuoHeaderReach` from 160 to 153. The owner asked for full width and for nothing under the clock and ring; the ring ends at 151 pt, so both still hold with 2 pt left, and the second row's covers end at about 581 pt, the bar's top. Its titles stay below the bar, as Slice 714 item 3 accepts. **Left:** the code change with its test (batch 2), then one simulator look: no cover cut by the bar, nothing under the ring.
@@ -52,7 +52,7 @@
   - tools/phone/checks/_themedicon.ps1:80 with no dump naming the current page, a lost swipe or a later start page ends the search early (reviews/498-medium3.md #2)
 
 **C. Privacy page, public site copy and the other sites**
-**Touches, part C:** `site/dino/privacy.html` (under 20 lines), `site/dino/index.html` (under 20 lines), `check-elinsoft-privacy.mjs` (under 20 lines), `check-elinsoft-privacy.test.mjs` (under 20 lines); other repos: `elinsoft-site` (`src/pages/dino/privacy.astro`, `src/data/links.ts`), `sirous.uk` (`src/data/products.ts`)
+**Touches, part C:** `site/dino/privacy.html` (under 20 lines), `site/dino/index.html` (under 20 lines), `.github/scripts/check-elinsoft-privacy.mjs` (under 20 lines), `.github/scripts/check-elinsoft-privacy.test.mjs` (under 20 lines); other repos, named in the items: elinsoft-site (its privacy page and links file) and sirous.uk (its products file)
 **Waits for:** none
 
 - [ ] **C1.** Privacy page and site text (Slices 744, 737, 720b, 664):
@@ -537,7 +537,7 @@
   - src/Dino/DinoReader.Core/TurkishRules.cs:70 a speaker followed by a listener that is not in the first-name list ("dedi Pip Zeki'ye") still gets no speaker, the same silent miss as before (reviews/s704e-high.md #6)
 
 **U. The agent board plugin (another repo)**
-**Touches, part U:** other repo: the agent-board plugin (`plugin/scripts/hooks/session-done.mjs`, `plugin/scripts/report-progress.mjs`, `plugin/scripts/report-progress.test.mjs`, `src/domain/steps.ts`); none of these files is in this repo
+**Touches, part U:** `docs/plan/slices/750-dino-feedback-loop-2026-12-24-leftovers.md` (under 20 lines); the code is all in another repo, the agent-board plugin, and the items name its files
 **Waits for:** none
 
 - [ ] **U1.** Slice 715 (helper board reports):
