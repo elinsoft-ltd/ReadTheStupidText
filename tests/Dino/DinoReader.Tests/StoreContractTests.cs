@@ -79,7 +79,8 @@ public sealed class StoreContractTests
         Assert.Equal("Retold for Dino Reader.", item.Credits);
         Assert.Equal((1, 8), (item.AgeMin, item.AgeMax));
         Assert.Equal(("standard", "uk.sirous.dinoreader.book.goldilocks"), (item.PriceGroup, item.PriceProductId));
-        Assert.Equal("Traditional", item.Author);
+        Assert.Equal("Traditional and Ashkan Sirous", item.Author);
+        Assert.Equal(["Traditional", "Ashkan Sirous"], item.AuthorNames); // owner 2026-12-26: two authors listed one by one
         Assert.Equal("Goldlöckchen", item.Titles!["de"]);
         Assert.Equal("Neu erzählt für Dino.", item.CreditsByLanguage!["de"]);
         Assert.Equal([StoreTag.New], item.TagList);
@@ -108,6 +109,7 @@ public sealed class StoreContractTests
         Assert.Equal(4, item.Minutes);
         Assert.Equal((2, 6), (item.AgeMin, item.AgeMax));
         Assert.Equal("Aesop", item.Author);
+        Assert.Equal(["Aesop"], item.AuthorNames); // no `authors` in the listing: the one author text
         Assert.Equal("شیر و موش", item.TitleIn("fa"));
         Assert.Equal([StoreTag.New], item.TagList); // Slice 643: one of the newest books in the fixture
         Assert.Equal(3_000_000, item.Bytes);
@@ -136,7 +138,7 @@ public sealed class StoreContractTests
         // Finding 2: a made-up book, so the test never depends on which real store books exist or have audio (the audio object is checked below from a made-up audio-cast.json).
         var spec = new StoreStorySpec("7d0e5a4e000040008000000000000b01", "Contract Sample", "", "Once upon a time there was a small dino.\n\nThe end.", 0, "Sample", 2, 6, "Sample Author", [], 1, "2026-01-01",
             new Dictionary<string, string> { ["fa"] = "x" }, new Dictionary<string, string> { ["fa"] = "y" }, "0123",
-            Blurbs: new Dictionary<string, string> { ["en"] = "A small dino." }, Themes: ["fairy-tales"]);
+            Blurbs: new Dictionary<string, string> { ["en"] = "A small dino." }, Themes: ["fairy-tales"], Authors: ["Sample Author"]);
         Story story = StarterBuilder.Build(spec.Id, spec.Title, spec.Text, spec.ColourIndex);
 
         using JsonDocument built = JsonDocument.Parse(StoreBuilder.MetaJson(spec, story, 1000, 2000, 500));
