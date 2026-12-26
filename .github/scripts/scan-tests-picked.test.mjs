@@ -65,6 +65,7 @@ const LISTS = {
   [`${DINO}AnimalSoundClipTests.cs`]: [`${APP}Resources/Raw/animal-sounds/zz-new.m4a`],
   [`${DINO}FullShelfPlanTests.cs`]: ['.maestro/dino/store-shot-ios-zz-new.yaml', '.maestro/dino/needs-file/store-shot-zz-new.yaml'],
   [`${DINO}PreviewShelfGuardTests.cs`]: [APP_CS],
+  [`${DINO}PushedPageBackArrowSourceGuardTests.cs`]: [APP_CS],
   [`${DINO}IosAppLanguagesTests.cs`]: [`${APP}Resources/Strings/AppResources.zz.resx`],
   [`${DINO}LifecycleSubscriptionTests.cs`]: [APP_CS],
   [`${DINO}AutomationIdAssignmentTests.cs`]: [APP_CS],
