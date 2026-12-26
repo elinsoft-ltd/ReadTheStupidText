@@ -25,10 +25,13 @@ public partial class StorePage
 
 		HomeRows.ChildAdded -= OnHomeRowAdded;
 		HomeRows.ChildAdded += OnHomeRowAdded;
+		_tourSizes = TourWideLayout.StoreSizesOf(windowWidth, TourRailWidth()); // before the columns: the page's own _sizes is assigned only after this returns
 		PlaceTourColumns();
 		QueueTourRows(); // rows drawn before the fold opened
-		return TourWideLayout.StoreSizesOf(windowWidth, TourRailWidth());
+		return _tourSizes;
 	}
+
+	private StoreSizes? _tourSizes;
 
 	private double TourRailWidth() => CornerLayout.NarrowRail + SideInsets.Of(this).Left;
 
@@ -123,7 +126,7 @@ public partial class StorePage
 	// Slice 757 (board duo_T1): a row's sideways scroll view shows whole covers only while the tour runs, so the ring's edge never runs through a peeking cover; the next book is still a scroll away.
 	private void NarrowTourRows(double leftRoom, double rightRoom)
 	{
-		StoreSizes sizes = _sizes;
+		StoreSizes sizes = _tourSizes ?? _sizes;
 		foreach (View row in _tourGrid!.Children.OfType<VerticalStackLayout>())
 		{
 			double room = Grid.GetColumn(row) == LeftScreen ? leftRoom : rightRoom;
