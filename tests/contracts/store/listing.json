@@ -12,7 +12,8 @@
       "credits": "Retold for Dino Reader.",
       "ageMin": 1,
       "ageMax": 8,
-      "author": "Traditional",
+      "author": "Traditional and Ashkan Sirous",
+      "authors": ["Traditional", "Ashkan Sirous"],
       "added": "2026-11-20",
       "addedAt": "2026-11-20T09:15:00.000Z",
       "titles": {
@@ -83,6 +84,7 @@
       "ageMin": 2,
       "ageMax": 6,
       "author": "Aesop",
+      "authors": null,
       "added": "2026-10-01",
       "addedAt": null,
       "titles": {

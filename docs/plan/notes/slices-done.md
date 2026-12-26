@@ -506,6 +506,10 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 728 | Do more with fewer GitHub Mac jobs | built: parts A (#2488), C (#2484), D (#2487) merged 2026-12-24 and B (#2566) merged 2026-12-25; the after numbers are Watch lines | #2482, #2484, #2487, #2488, #2566 | | [728](../slices/728-mac-jobs-second-place.md) |
 | 738 | Dino: on the open iPhone Duo the side menu and bottom bar reach the screen edge | built (PR #2556, merged 2026-12-25) | #2556 | | [738](../slices/738-dino-inner-duo-side-menu-reaches-the-edge.md) |
 | 725 | Dino: first-run language names cut off, and the iPad onboarding flow fails | built, merged #2565 (9d9608165, 2026-12-25); docs only, no code; S21 and iPad Pro 13-inch simulator checks passed | #2565 | | [725](../slices/725-dino-first-run-language-names-and-ipad-flow.md) |
+| 414 | Dino: tune the iOS keyword field from search impressions 4-6 weeks after the new name is live | built, merged #2588 (a568badf6, 2026-12-26); item 2 closed "no change", nothing to push | #2588 | | [414](../slices/414-dino-ios-keyword-tuning.md) |
+| 716 | Dino: the new logo on Sonos, and Sonos opens the link page by itself | built: logos (#2494) and en-US portal texts (#2586, merged 2026-12-26) are in the Sonos sandbox, not published to production; the S21 look is in unverified.md | #2494, #2586 | | [716](../slices/716-dino-sonos-new-logo-and-link-page.md) |
+| 735 | Dino: a recording survives a failed save | built, merged #2553 (d0beb0d55, 2026-12-25); the Worker rule is deployed (Workers Builds success on cbc3e4398, read 2026-12-26) | #2553 | | [735](../slices/735-dino-recorded-take-survives-a-failed-save.md) |
+| 686 | Night 2026-12-18-0330 follow-ups: title-language cap of 20, owner native-read lines, render_all --langs, Alexa models in the book ship step, shelf flow, skip-ci not live, flake (11 items) | built, merged #2314 (1b2063c9a, 2026-12-22) and #2595 (43fea0d55, 2026-12-26); open checks in unverified.md | #2314, #2595 | | [686](../slices/686-night-2026-12-18-0330-follow-ups.md) |
 
 ## Shared
 

@@ -1,7 +1,7 @@
 // The free Dino Reader story store (Slice 92, Decisions 94-99). Stories are uploaded by hand into the
 // `DOWNLOADS` R2 bucket (layout in download-keys.mjs: dinoreader/stories/<id>/{meta.json, cover.jpg,
 // story-v<n>.dino}). This answers:
-//   GET /api/stories                  the list of complete stories (60 s listing cache)
+//   GET /api/stories                  the list of complete stories (a held copy up to 5 min old, refreshed after the answer: sharedEntries)
 //   GET /api/stories/<id>/cover       the cover picture
 //   GET /api/stories/<id>/preview?v=<n>   Slice 648 E2: a paid book's 2-page preview package (preview-v<n>.dino), no proof; /preview-audio/<lang>?v=<n> its sound (preview-audio-<lang>-v<n>.zip); a free book has none (404)
 //   GET /api/stories/<id>/download    the newest package; add ?v=<n> for that version, which is cached for a day
@@ -81,11 +81,12 @@ const LIST_CACHE_CONTROL = "public, max-age=60";
 const COVER_CACHE = "public, max-age=3600";
 // Slice 283 F1/F2: how long the colo's shared list is served without waiting for a rebuild, how long the Cache API keeps it (a stale copy beats none), how long a caller waits for a rebuild while an older list is held, and its cache key (never fetched).
 const SHARED_FRESH_MS = 5 * 60_000;
-const SHARED_HOLD_SECONDS = 30 * 60; // Slice 436 C1: staleness bound: isolate list fresh 60 s, a held list up to SHARED_FRESH_MS (5 min) served while refreshing; one older is rebuilt before the answer (a new listening track shows within about 5 min), and is kept up to 30 min only as the list to fall back on when the rebuild fails or runs past 3 s
+const SHARED_HOLD_SECONDS = 30 * 60; // Slice 436 C1: staleness bound: isolate list fresh 60 s, a held list up to SHARED_FRESH_MS (5 min) served while refreshing; one older is rebuilt before the answer (a new listening track shows within about 5 min), and is kept up to 30 min only as the list to fall back on when the rebuild fails (Sonos: or runs past 3 s; sharedEntries)
 const SHARED_HOLD_MS = SHARED_HOLD_SECONDS * 1000;
 const REBUILD_BUDGET_MS = 3000;
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
+const REBUILD_NOTE_MS = 10_000; // how long one request's running rebuild keeps the others from starting theirs (the slowest list seen took 10 s)
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
 const SHARED_SCHEMA_VERSION = 5; // Slice 470: 2 adds meta.addedAt; Slice 643: 3 moves tags from meta to the entry; Slice 648 A: 4 adds meta.blurbs, meta.themes and entry.heldInside; Slice 648 E: 5 adds entry.heldPreview and entry.heldPreviewAudio
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
@@ -94,6 +95,7 @@ const MAX_TITLE_LENGTH = 200;
 const MAX_LANGUAGE_LENGTH = 12;
 const MAX_CREDITS_LENGTH = 200;
 const MAX_AUTHOR_LENGTH = 100;
+const MAX_AUTHORS = 4;
 const MAX_AGE = 18;
 /** Slice 717 A3: the one limit on languages per map (titles, credits, blurbs and audio). The app keeps as many (StoreCatalog.MaxTitleLanguages and MaxAudioLanguages); SmallFindings719RulesTests fails when one of the three changes alone. */
 export const MAX_LANGUAGES_PER_MAP = 50;
@@ -160,6 +162,8 @@ export interface StoryMeta {
   readonly ageMax: number | null;
   /** Slice 112: the author the store filters by ("Beatrix Potter"). */
   readonly author: string | null;
+  /** Owner 2026-12-26: the book's authors one by one (at most 4, each trimmed and at most 100 characters, repeats dropped); null when meta lists none. `author` stays the one combined line older apps read. */
+  readonly authors: readonly string[] | null;
   /** Slice 159: the title per language code ("fa": "..."), the store builder's copy of the book's bundled translations; null when the entry has none. */
   readonly titles: Readonly<Record<string, string>> | null;
   /** Slice 192: the credit line per language code, the store builder's copy of the book's `creditsByLanguage`; null when the entry has none (the card then shows `credits`). */
@@ -398,6 +402,17 @@ export function offeredAudio(meta: StoryMeta, folder: Folder): Record<string, Au
   return listed.length > 0 ? Object.fromEntries(listed) : null;
 }
 
+/** Owner 2026-12-26: the `authors` list of a book's meta: strings only, each trimmed, blank or over-long ones and repeats (letter case ignored) dropped, at most 4; null when nothing is left or the value is no array. */
+export function parseAuthors(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const names: string[] = [];
+  for (const entry of raw) {
+    const name = boundedText(entry, MAX_AUTHOR_LENGTH);
+    if (name !== null && names.length < MAX_AUTHORS && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  return names.length > 0 ? names : null;
+}
+
 function boundedText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -463,6 +478,7 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     ageMin: ages.ageMin,
     ageMax: ages.ageMax,
     author: boundedText(raw["author"], MAX_AUTHOR_LENGTH),
+    authors: parseAuthors(raw["authors"]),
     titles: parseTitles(raw["titles"]),
     creditsByLanguage: parseCreditsByLanguage(raw["creditsByLanguage"]),
     blurbs: parseBlurbs(raw["blurbs"]),
@@ -559,6 +575,8 @@ export interface ListItem {
   readonly ageMin: number | null;
   readonly ageMax: number | null;
   readonly author: string | null;
+  /** Owner 2026-12-26: the authors one by one; null when the book lists none (older apps ignore it and read `author`). */
+  readonly authors: readonly string[] | null;
   /** Slice 437: the date the book was added to the store (meta's `added`, YYYY-MM-DD), null when meta has none; Sonos orders "New stories" by it. */
   readonly added: string | null;
   /** Slice 470: the exact UTC time the book first went live (ISO 8601); null when unknown. */
@@ -684,6 +702,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     ageMin: entry.meta.ageMin,
     ageMax: entry.meta.ageMax,
     author: entry.meta.author,
+    authors: entry.meta.authors,
     added: entry.meta.added,
     addedAt: entry.meta.addedAt,
     titles: inOlderAppsOrder(entry.meta.titles),
@@ -712,10 +731,18 @@ interface CachedStories {
   readonly entries: readonly StoryEntry[];
 }
 
-/** Per-isolate listing cache, keyed by bucket object so a test's fake never sees another's. */
+// Slice 754 A2: only finished data may live at module level, never a promise. An isolate serves many requests, and a promise dies with the
+// request that made it: a later request awaiting it is killed with a 500 (1 in 10 book lists, December 2026). A test refuses one in worker/.
+/** Per-isolate listing cache of the callers with no runtime (Alexa), keyed by bucket object so a test's fake never sees another's. */
 const cache = new WeakMap<R2Bucket, CachedStories>();
-/** Slice 283 review 1: the Sonos path's own isolate list, never `cache`, so the apps' /api/stories answer does not depend on Sonos traffic. */
+/** The isolate's list for the callers with a runtime: the apps' /api/stories (Slice 754 A3) and Sonos. */
 const sharedCache = new WeakMap<R2Bucket, CachedStories>();
+
+/** Two requests may build at once: the list whose build started later stays, whichever ends last. */
+function keepNewest(lists: WeakMap<R2Bucket, CachedStories>, bucket: R2Bucket, built: CachedStories): void {
+  const kept = lists.get(bucket);
+  if (kept === undefined || kept.at <= built.at) lists.set(bucket, built);
+}
 
 async function listStoryKeys(bucket: R2Bucket, prefix: string = STORIES_PREFIX): Promise<string[]> {
   const keys: string[] = [];
@@ -800,11 +827,13 @@ async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, work
  * Slice 283 F2: what the Worker lends the listing so a new isolate or colo need not rebuild it on the request path.
  * `defer` finishes work after the answer (the Worker's `ctx.waitUntil`); `shared` is the colo's Cache API (`caches.default`);
  * `rebuildBudgetMs` is how long a caller waits for a rebuild while an older list is held (F1).
+ * `oldOnlyOnFailure` (the apps' list) has no such budget: see `sharedEntries`.
  */
 export interface CatalogueRuntime {
   readonly defer?: (work: Promise<unknown>) => void;
   readonly shared?: SharedCatalogue;
   readonly rebuildBudgetMs?: number;
+  readonly oldOnlyOnFailure?: boolean;
 }
 
 /** The two Cache API calls used (`caches.default` has both). */
@@ -812,8 +841,6 @@ export interface SharedCatalogue {
   match(request: Request): Promise<Response | undefined>;
   put(request: Request, response: Response): Promise<void>;
 }
-
-const pending = new WeakMap<R2Bucket, Promise<readonly StoryEntry[] | null>>();
 
 function sharedKey(): Request {
   return new Request(SHARED_CATALOGUE_URL);
@@ -868,37 +895,34 @@ async function writeShared(runtime: CatalogueRuntime | undefined, built: CachedS
   }
 }
 
-// The apps' list (no runtime) is origin/main's code unchanged: a 60 s isolate cache, one shared rebuild, null (503) on failure.
-async function refreshEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
+// The list with no runtime (Alexa): a 60 s isolate cache, each caller builds its own when it is stale, null (503) on failure.
+async function plainEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
+  const cached = cache.get(bucket);
+  if (cached && Date.now() - cached.at < LISTING_CACHE_MS) return cached.entries;
   try {
-    const entries = await buildEntries(bucket, db);
-    cache.set(bucket, { at: Date.now(), entries });
-    return entries;
+    const built = { at: Date.now(), entries: await buildEntries(bucket, db) };
+    keepNewest(cache, bucket, built);
+    return built.entries;
   } catch {
     return null;
-  } finally {
-    pending.delete(bucket);
   }
 }
 
-function appEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
-  const cached = cache.get(bucket);
-  if (cached && Date.now() - cached.at < LISTING_CACHE_MS) return Promise.resolve(cached.entries);
-  const inFlight = pending.get(bucket);
-  if (inFlight) return inFlight;
-  const started = refreshEntries(bucket, db);
-  pending.set(bucket, started);
-  return started;
+/** A note that a request of this isolate is rebuilding, so the others that hold a list serve it and start no rebuild of their own (the apps only while it is under `SHARED_FRESH_MS` old). */
+interface RebuildNote {
+  readonly at: number;
 }
 
-const sharedPending = new WeakMap<R2Bucket, Promise<readonly StoryEntry[] | null>>();
+const rebuildNotes = new WeakMap<R2Bucket, RebuildNote>();
 const rebuildFailedAt = new WeakMap<R2Bucket, number>();
 
 // Slice 283 F4: a failed rebuild is one console line with the error's name only (no ids or titles), logged here and nowhere else.
 async function refreshShared(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
+  const note: RebuildNote = { at: Date.now() };
+  rebuildNotes.set(bucket, note);
   try {
-    const built = { at: Date.now(), entries: await buildEntries(bucket, db) };
-    sharedCache.set(bucket, built);
+    const built = { at: note.at, entries: await buildEntries(bucket, db) };
+    keepNewest(sharedCache, bucket, built);
     rebuildFailedAt.delete(bucket);
     const writing = writeShared(runtime, built);
     if (runtime.defer !== undefined) runtime.defer(writing);
@@ -909,17 +933,21 @@ async function refreshShared(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1
     console.warn(`catalogue rebuild failed: ${errorName(error)}`);
     return null;
   } finally {
-    sharedPending.delete(bucket);
+    if (rebuildNotes.get(bucket) === note) rebuildNotes.delete(bucket);
   }
 }
 
+/** This request's own rebuild; its promise is never kept for another request. */
 function rebuild(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
-  const inFlight = sharedPending.get(bucket);
-  if (inFlight) return inFlight;
   const started = refreshShared(bucket, runtime, db);
-  sharedPending.set(bucket, started);
-  runtime.defer?.(started); // finishes after a caller already answered from the older list
+  runtime.defer?.(started); // finishes, and keeps its list, after this caller answered from the older one or hung up
   return started;
+}
+
+/** Another request started a rebuild that has not ended. The note is trusted only for `REBUILD_NOTE_MS`: a killed request never takes its own away. */
+function rebuildRunning(bucket: R2Bucket): boolean {
+  const note = rebuildNotes.get(bucket);
+  return note !== undefined && Date.now() - note.at < REBUILD_NOTE_MS;
 }
 
 /** The newer of the isolate's own list and the colo's shared one; neither is discarded for being old (F1). */
@@ -937,6 +965,7 @@ function afterBudget(entries: readonly StoryEntry[], runtime: CatalogueRuntime):
 }
 
 async function rebuildOrKeep(bucket: R2Bucket, held: CachedStories, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
+  if (runtime.oldOnlyOnFailure) return (await rebuild(bucket, runtime, db)) ?? held.entries;
   const slow = afterBudget(held.entries, runtime);
   try {
     return (await Promise.race([rebuild(bucket, runtime, db), slow.promise])) ?? held.entries;
@@ -950,32 +979,43 @@ function recentlyFailed(bucket: R2Bucket): boolean {
   return failedAt !== undefined && Date.now() - failedAt < REBUILD_BACKOFF_MS;
 }
 
+// This request's own build failed with no list held: another request of a cold burst may have stored one since (Slice 754 A4).
+async function storedMeanwhile(bucket: R2Bucket, runtime: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
+  const own = sharedCache.get(bucket);
+  if (own !== undefined && Date.now() - own.at < SHARED_HOLD_MS) return own.entries;
+  return (await readShared(runtime))?.entries ?? null;
+}
+
 /**
- * The Sonos list (a runtime was passed). Slice 283 F1/F2: the isolate's list is fresh for a minute. A list up to `SHARED_FRESH_MS` old
- * (here or in the colo's Cache API) is served at once while a rebuild runs after the answer, when the caller can defer work. An older
- * one is served when the rebuild fails or runs past `REBUILD_BUDGET_MS`; after a failure R2 is not tried again for `REBUILD_BACKOFF_MS`.
- * Concurrent callers share one rebuild. Null only when no list was ever read and the bucket can't be read.
+ * The apps' and the Sonos list (a runtime was passed). Slice 283 F1/F2: the isolate's list is fresh for a minute. A list up to
+ * `SHARED_FRESH_MS` old (here or in the colo's Cache API) is served at once while a rebuild runs after the answer, when the caller can
+ * defer work. An older one, up to `SHARED_HOLD_MS`:
+ * - the apps (`oldOnlyOnFailure`, Slice 754 A4/A5) get it only when a rebuild failed (their own, or one in the last `REBUILD_BACKOFF_MS`,
+ *   when R2 is not tried again); otherwise each request builds its own and waits for it, also while another request is building;
+ * - Sonos also gets it when its rebuild runs past `REBUILD_BUDGET_MS` or another request's is running.
+ * With no list held each caller builds its own (A2: nobody waits on another request) and, if that fails, takes one stored meanwhile.
+ * Null only when no list of the last `SHARED_HOLD_MS` is held and the bucket can't be read.
  */
 async function sharedEntries(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   const stored = sharedCache.get(bucket);
-  // Review 4: the isolate's own list is served at most SHARED_FRESH_MS old; an older one is treated as not held.
-  const own = stored !== undefined && Date.now() - stored.at < SHARED_FRESH_MS ? stored : undefined;
-  if (own && Date.now() - own.at < LISTING_CACHE_MS) return own.entries;
-  if (own && recentlyFailed(bucket)) return own.entries;
-  const held = newest(own, await readShared(runtime));
-  if (held === null) return rebuild(bucket, runtime, db);
-  if (recentlyFailed(bucket)) return held.entries;
-  if (runtime.defer !== undefined && Date.now() - held.at < SHARED_FRESH_MS) {
-    sharedCache.set(bucket, held);
+  const age = stored === undefined ? Infinity : Date.now() - stored.at;
+  if (stored && age < LISTING_CACHE_MS) return stored.entries;
+  if (stored && age < SHARED_FRESH_MS && (recentlyFailed(bucket) || rebuildRunning(bucket))) return stored.entries;
+  const held = newest(age < SHARED_HOLD_MS ? stored : undefined, await readShared(runtime));
+  if (held === null) return (await rebuild(bucket, runtime, db)) ?? storedMeanwhile(bucket, runtime);
+  const fresh = Date.now() - held.at < SHARED_FRESH_MS;
+  if (recentlyFailed(bucket) || (rebuildRunning(bucket) && (fresh || !runtime.oldOnlyOnFailure))) return held.entries;
+  if (runtime.defer !== undefined && fresh) {
+    keepNewest(sharedCache, bucket, held);
     void rebuild(bucket, runtime, db);
     return held.entries;
   }
   return rebuildOrKeep(bucket, held, runtime, db);
 }
 
-/** Complete stories; null when the bucket can't be read (never "empty"); a failed read is not cached. Without a runtime this is the apps' list, as on main. */
+/** Complete stories; null when the bucket can't be read (never "empty"); a failed read is not cached. */
 function currentEntries(bucket: R2Bucket, runtime: CatalogueRuntime | undefined, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
-  return runtime === undefined ? appEntries(bucket, db) : sharedEntries(bucket, runtime, db);
+  return runtime === undefined ? plainEntries(bucket, db) : sharedEntries(bucket, runtime, db);
 }
 
 // A cover or download is checked against the story's own folder, not the cached listing, so a story that was

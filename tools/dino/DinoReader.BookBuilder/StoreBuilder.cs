@@ -120,6 +120,11 @@ internal static class StoreBuilder
             meta["blurbs"] = new SortedDictionary<string, string>(blurbs.ToDictionary(b => b.Key, b => b.Value), StringComparer.Ordinal); // Slice 648 A1: one sentence per language for the store card; not part of BookHash
         }
 
+        if (spec.Authors is { Count: > 0 } authors)
+        {
+            meta["authors"] = authors; // Owner 2026-12-26: the authors one by one for the shop's "From the same author"; `author` stays the one combined line older apps read
+        }
+
         if (StoreThemeIds(spec.Themes) is { Count: > 0 } themes)
         {
             meta["themes"] = themes; // Slice 648 A1: one or two wire ids (StoreThemes.WireId); the Worker keeps only known ones
