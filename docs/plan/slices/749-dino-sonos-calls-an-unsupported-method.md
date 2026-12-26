@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (2026-12-25, moved out of the Slice 438 and 479 Watch lines by the plan cleanup). No outside waits.*
+*In progress (claimed).*
 
 **Untried:** that the faults come from the linked home calling a method we lack (the action name has not been seen)
 
