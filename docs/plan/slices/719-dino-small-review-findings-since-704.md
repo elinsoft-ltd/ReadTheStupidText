@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*In progress (the 20 free lines, 2026-12-26), draft PR.*
+*Built 2026-12-26: the 20 lines free since 2026-12-25 are done in PR #2596, not merged; every work-item box is ticked.*
 
-*In progress: unparked 2026-12-25 (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49) with 77 of 130 lines ticked; the 6 Korean book lines are done too (2026-12-25, PR #2532), so the other 47 follow Slice 704. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.*
+History (2026-12-25): unparked (owner: "unpark 704", "gemini credits is fixed"). First part merged as PR #2501 (cd7c46b49) with 77 of 130 lines ticked; the 6 Korean book lines are done too (2026-12-25, PR #2532), so the other 47 follow Slice 704. The `worker/stories.ts` change is not live until the driver's next batched release deploys the Worker.
 
 *Cleanup check 2026-12-25 (origin/main 0af775356): keep open with 20 lines, none of them waiting. Slice 704 parts B (#2375), D (#2533) and E (#2547) are merged and A and C are not (`wave-step.mjs merged ... 704`: not done), so the status line above is replaced on two points. 4 lines were already fixed on `main`, 1 was only an unrun check, and 22 lines in files parts A and C still hold moved to Slice 746, "Dino: small review findings held by Slice 704 parts A and C". The `worker/stories.ts` change (973e54eb9, merged 05:14Z) is live: `wrangler deployments list` shows later production deploys, the last at 2026-12-25T21:45Z. The `korean-clips-719` folder is gone.*
 
@@ -293,8 +293,22 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - Skipped #4 (`reviews/s719-2-high.md`): "The `FlavourWords` deletion is deferred to the slice's "Next ReaderSchema bump" list, but the folder rule that sends a schema bump there names only the two Korean changes, so it is likely to be missed." - small, not promoted: listed here, not fixed in the PR that found it
 - Skipped #5 (`reviews/s719-2-high.md`): "Deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests, the same fault the ticked line closes." - small, not promoted: listed here, not fixed in the PR that found it
 
+review read: D:/ReadTheStupidText-worktrees/reviews/s719-2-high.md findings 5/5 "then execute 0 steps and exit 1"
+
+review read: D:/ReadTheStupidText-worktrees/reviews/s719-2-check.md findings 2/2 "A book skipped for an inside-picture, high-res-picture or shared-id problem"
+
+- Applied #1 (`reviews/s719-2-high.md`): the download-hold self-test step has no `if:` and is the first test step of `tool-tests`, so the PC runner runs it again.
+- Applied #2 (`reviews/s719-2-high.md`), promoted: the public log keeps more of BookBuilder's fixed reasons, also for a book that validates and then does not build, with test cases.
+- Applied #3 (`reviews/s719-2-high.md`), promoted: an `ios-*` flow edit also picks `tools-node`.
+- Skipped #1 (`reviews/s719-2-check.md`): "A book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason." - small, not promoted: listed here, not fixed in the PR that found it
+- Skipped #2 (`reviews/s719-2-check.md`): "With no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run." - small, not promoted: listed here, not fixed in the PR that found it
+
 #### Small review findings (not fixed)
 - 6 lines, moved to docs/plan/small-findings.md.
+- Skipped #4 (`reviews/s719-2-high.md`): "The `FlavourWords` deletion is deferred to the slice's "Next ReaderSchema bump" list, but the folder rule that sends a schema bump there names only the two Korean changes, so it is likely to be missed." - small, not promoted (the *For CLAUDE.md* rule at the end of *Build record* covers it once lifted)
+- Skipped #5 (`reviews/s719-2-high.md`): "Deleting `PageDraft.cs` leaves `PageRegion.Toggled()` and `ImportedText.PageText` (`ImportedText.cs:7`) with callers only in tests, the same fault the ticked line closes." - small, not promoted
+- Skipped #1 (`reviews/s719-2-check.md`): "A book skipped for an inside-picture, high-res-picture or shared-id problem still shows `<text hidden>` as the reason." - small, not promoted
+- Skipped #2 (`reviews/s719-2-check.md`): "With no `if:`, the download-hold self-test is skipped when an earlier setup step fails, while the test steps after it still run." - small, not promoted
 
 ## Build record
 
@@ -306,7 +320,19 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 
 #### Changed while building
 - The two Korean reading fixes (아직, 굳 and 곧) were built, then taken out with their tests: each can change how a Korean text is split, and a `ReaderSchema.Version` bump alone means republishing every store book.
+
+#### Built, second part (2026-12-26, PR #2596): the 20 free lines
+- Test list and workflows: `ios-*` flows pick `dino-other` and `tools-node`, `store-shot-*` flows pick `dino-other` (the Duo record flow also `tools-node`), the Farsi rule files pick `dino-other`, three tool scripts also pick the download-hold groups, and a change to the list itself also picks `scripts-node`; `dinoreader.yml` and `release-scripts.yml` start to match.
+- `tool-tests` in `tools-selftests.yml`: one failing test step no longer hides the others, and each Python folder runs on its own.
+- `publish-store-books.mjs`: a paid starter's public files are cleaned again, the per-book steps are in `bookSteps`, and the public log keeps BookBuilder's fixed reasons while a book's words stay hidden.
+- `PageDraft.cs` is deleted; the test scripts and the help text of `tools/test-targets.ps1` are updated.
+
+#### Changed while building, second part
 - The reader-schema self-test was already red from `main` (Slice 735 added `RecordSaveRules.cs` without listing it), so `check-reader-schema.test.mjs` exempts it with the same line as PR #2594.
+- The `FlavourWords` word lists stay until the next `ReaderSchema.Version` bump, because deleting them edits files `check-reader-schema.mjs` guards.
+
+#### Checks, second part
+- The check pass ran the `Slice 719` tests of `publish-store-books.test.mjs` (20 pass), `check-reader-schema.test.mjs` (12 pass), `tools/test-run-selftests-ci-form.ps1` and `tools/test-test-targets.ps1` (all pass); it ran no full suite (`reviews/s719-2-check.md`).
 
 #### Shared test picker
 - `.github/scripts/test-map.mjs` is a byte copy of ClaudeSkills `skills/test-map/test-map.mjs`. Its 9 lines were fixed there in ClaudeSkills Slice 586 (PR #963, merged), and the copy here was refreshed from ClaudeSkills `origin/main` on 2026-12-25.
@@ -321,6 +347,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - `KoreanRules.cs`: add 아직 to `NonNameWords` (its last string becomes `"같, 많, 깊, 높, 아직"`).
 - `KoreanNames.cs`: add 굳 and 곧 to `AdjectiveStemEndings` (it becomes `["없", "같", "굳", "곧"]`).
 - `FlavourWords.cs`: delete it with `LanguageRules.Flavours`, `LanguageRules.FlavourWordLists` and the `Flavours:` argument of every language's rules file; nothing reads the lists (added 2026-12-26).
+- `AnimalGuessAge.cs:8`: its comment names `FlavourWords.Diminutives` and `FlavourWords.Small`; reword it in the same change.
 
 #### Checks
 - All 21 test-map groups passed on `a77b7be38`: 20 on GitHub, `scripts-node-owner` on the PC. control-chars, line-endings and actionlint exit 0.
@@ -343,6 +370,9 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 #### For CLAUDE.md (lifted 2026-12-25)
 - (`src/Dino/DinoReader.Core/CLAUDE.md`) The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests. (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
 
+#### For CLAUDE.md
+- (`src/Dino/DinoReader.Core/CLAUDE.md`, replaces the rule that starts "The next change that raises `ReaderSchema.Version`") The next change that raises `ReaderSchema.Version` also adds 아직 to `NonNameWords` in `KoreanRules.cs` and 굳, 곧 to `AdjectiveStemEndings` in `KoreanNames.cs`, with their tests, and deletes `FlavourWords.cs` with `LanguageRules.Flavours`, `LanguageRules.FlavourWordLists` and every rules file's `Flavours:` argument (nothing reads the lists). (Slice 719: docs/plan/slices/719-dino-small-review-findings-since-704.md)
+
 #### Left small by the Korean clips review
 - Skipped #1 (`reviews/s719k-content-high.md`): happy-birthday-seagull and good-enough still speak their Korean ending and now-story lines with a sentence-like title bare (no quoting); they need the same `spoken` forms and 4 new clips. Small, older than this change, listed here and not fixed.
 
@@ -354,3 +384,5 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s719-check.md findings 0/0 "
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check-2.md` (check pass over `a77b7be38..a9b2c7b65`): 0 important, 0 small.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check-3.md` (check pass over the merge of main `8d72fcf5f` and the script refresh `af5a15377`): 0 important, 0 small.
 - `D:\ReadTheStupidText-worktrees\reviews\s719-check-4.md` (check pass over the merge of main `44d0ccb4c`): 0 important, 0 small.
+- `D:\ReadTheStupidText-worktrees\reviews\s719-2-high.md` (second part): 1 important, fixed; 2 small promoted and fixed; 2 small not fixed.
+- `D:\ReadTheStupidText-worktrees\reviews\s719-2-check.md` (check pass of the second part's fixes): 0 important, 2 small.
