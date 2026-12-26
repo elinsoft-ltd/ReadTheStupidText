@@ -5,7 +5,11 @@
 
 *Cleanup check 2026-12-23: keep open, work items 1-4 not built (on `origin/main` there is no `testflight-upload-api.mjs` and `testflight-submit-dino` still says `runs-on: macos-26`). App Store Connect read live: the newest Dino build is 1.149.9 (20261222.142844, VALID); 1.149.10 and 1.149.11 are not there. Slice 711 has since published the reader 2 book sounds, so the order condition under "Getting the newest build up now" is met: `gh run rerun 51345318685 --failed` is due, when the owner asks.*
 
-*Planned (new 2026-12-23).*
+*In progress (planned 2026-12-23): stopped by the owner 2026-12-24, resumed by the owner 2026-12-26; draft PR #2492 open, not merged.*
+
+**Decision (owner, 2026-12-26):** asked whether the night should resume this slice after the 2026-12-24 stop: "resume it." The stop is lifted and the night resumes it.
+
+**resume:** start at work item 1 (the probe). Branch `feat/s710` (last commit dd2df8d4e, 2026-12-24), draft PR #2492, holds the upload script, its tests and the branch's own resume note in this file. The probe workflow `.github/workflows/testflight-probe.yml` was never committed, and on 2026-12-26 the worktree `s710` no longer exists and no other worktree under `D:\ReadTheStupidText-worktrees` holds the file: write it again. **Pushing it to `feat/s710` with its push trigger is the upload** to TestFlight.
 
 **Unparked 2026-12-23** (owner: "unpark 710 and 711"). It was parked the same day for the freeze on new work in the night run. Ready to start.
 

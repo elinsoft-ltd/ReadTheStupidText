@@ -4,6 +4,8 @@
 
 *Planned 2026-12-26 (owner ask; plan line only, not built in this change). No outside waits, but it starts after the two-authors-per-book change (owner, same message), because the fix and that change touch the same author field.*
 
+**Decision (owner, 2026-12-26):** asked "For a retold tale, who counts as the author?" on the "same author" shelf: "Original writer only". The shelf groups by the original writer only; a retelling credit does not group books.
+
 **Untried:** that the five books really carry the same author text in their own book info (not read yet: the book files are in the private repo `elinsoft-ltd/dino-content`, not in this checkout)
 
 **Analytics:** none.
@@ -20,6 +22,7 @@
 
 - [ ] 1. Read the author text of every shipped book (the live `/api/stories` list or the book info in `dino-content`) and write down which books share an author and who the real original author of each is. The owner gives the answer for any book where the info does not say.
 - [ ] 2. Decide, with the owner, what "same author" means: the original author only, or also the retelling credit. Record it as a numbered Decision.
+  - Answered 2026-12-26: the original writer only (see the Decision line above). Left: the numbered entry in `docs/plan/decisions.md`.
 - [ ] 3. Fix the author text of the five books (and any other wrongly grouped book found in item 1) in `dino-content`, push with `content.mjs push --slice 751`, merge that content pull request first, then this repo's `content.lock` pull request.
 - [ ] 4. A test in `DinoReader.Tests` that two books with different original authors are not grouped, and that books sharing one of two authors are (after the two-authors change).
 - [ ] 5. Check whether `reader-schema-bump` applies (author is listing text, so probably not) and say so in the pull request.

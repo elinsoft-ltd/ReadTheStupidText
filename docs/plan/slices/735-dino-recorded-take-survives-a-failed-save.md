@@ -1,7 +1,7 @@
 ### Slice 735 — Dino: a recording survives a failed save
 **Product:** Dino
 
-*In progress (claimed).*
+*Built, merged as PR #2553 (d0beb0d55, 2026-12-25); the Worker deploy is still to confirm (see Release order and Not yet verified).*
 
 **Untried:** none
 
