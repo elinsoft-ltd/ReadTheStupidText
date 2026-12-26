@@ -133,4 +133,4 @@ Part A:
 - `D:\ReadTheStupidText-worktrees\reviews\s754a-medium.md`: the check pass over those fixes, no important finding.
 - Small, left: a Sonos request gets a 5 to 30 minute old list at once while another request rebuilds; a failed rebuild answers with the list picked up before it, even if another request stored a newer one meanwhile; the rewritten test in `worker/downloads.test.mjs` covers the path without a shared copy only.
 - Alexa passes no shared copy, so it still answers 503 when its own rebuild fails.
-- `check-reader-schema.test.mjs` failed on `main` for `RecordSaveRules.cs` (Slice 735), which was on neither of its lists; it is on the exempt list now.
+- `check-reader-schema.test.mjs` fails on `main` for `RecordSaveRules.cs` (Slice 735), which is on neither of its lists. That line and the "cached ~60 s" comment in `publish-store-books.mjs` go in their own small pull request, so that this production fix does not wait for script tests it does not touch.

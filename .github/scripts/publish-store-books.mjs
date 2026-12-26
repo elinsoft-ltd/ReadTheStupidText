@@ -47,7 +47,7 @@
  *               Exits 0 and writes `ran built audio_failed build_status failed left` to GITHUB_OUTPUT; the workflow's last steps fail the job from them.
  *               Refuses --dry-run. BookBuilder's output is shown (and kept in --build-errors) only with the book sentences hidden: the log is public.
  *   --dry-run  print the plan, upload nothing, need no token
- *   --verify    fail when any built book is still behind the live list (retried: the Worker may answer from a list up to 5 minutes old and refresh it after)
+ *   --verify    fail when any built book is still behind the live list (retried: the list is cached ~60 s)
  * Env: STORE_API_URL (default https://dinoreader.sirous.uk/api/stories), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
  */
 
