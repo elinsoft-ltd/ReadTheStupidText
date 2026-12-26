@@ -2224,7 +2224,7 @@ async function runOneGroup(opts, list, start, run, latestRecord, tmpDir, io, ord
   const lockFile = asShort ? shortLockPath() : lockPath();
   if (!isManual(list, name)) run.noteDoing(`waiting for the ${asShort ? 'short' : 'host'} test lock before group ${name}`);
   run.askedAt = Date.now();
-  const lock = isManual(list, name) ? null : await waitForLock({ root: resolve(opts.root), what: `group ${name}` }, { log: io.out, file: lockFile });
+  const lock = isManual(list, name) ? null :await waitForLock({ root: resolve(opts.root), what: `group ${name}` }, { log: io.out, file: lockFile });
   run.queuedMs += Date.now() - run.askedAt;
   run.askedAt = undefined;
   // The load is the one just before the first test; after a wait, the one measured before it is old.
@@ -2583,37 +2583,4 @@ function isEntryPoint(argvPath, moduleUrl) {
   try { return realpathSync.native(argvPath) === realpathSync.native(self); } catch { return resolve(argvPath) === resolve(self); }
 }
 
-// ---- a repo's copy hands over to the installed program (Slice 601) ----
-// The installed file is updated in place while a test runs, and the node test reporter is loaded from it by URL in child
-// processes: keep its default export compatible.
-export const VERSION = 1;
-const COPY_PATH_END = '.github/scripts/test-map.mjs';
-const NO_HANDOVER_ENV = 'TEST_MAP_NO_HANDOVER';
-const VERSION_LINE = /^export const VERSION = (\d+);/m;
-const installedPath = (env) => join(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'skills', 'test-map', 'test-map.mjs');
-
-const versionOf = (file) => {
-  try { return Number(VERSION_LINE.exec(readFileSync(file, 'utf8'))?.[1]) || 0; } catch { return 0; }
-};
-
-// The installed program to run in place of this copy, or null: only `run`, only a repo's copy, never inside a GitHub job or
-// a cloud session, never when switched off, only when the installed one exports a version equal or higher.
-export function handoverProgram(argv, { program = fileURLToPath(import.meta.url), env = process.env, own = VERSION } = {}) {
-  if (argv[0] !== 'run' || !program.replaceAll('\\', '/').endsWith(COPY_PATH_END)) return null;
-  if (env.GITHUB_ACTIONS === 'true' || env.CLAUDE_CODE_REMOTE === 'true' || env[NO_HANDOVER_ENV]) return null;
-  const installed = installedPath(env);
-  return existsSync(installed) && versionOf(installed) >= own ? installed : null;
-}
-
-// Runs the installed program with the same arguments and gives its exit code; the root stays the copy's repository.
-function handOver(installed, argv, program = fileURLToPath(import.meta.url)) {
-  const rooted = argv.includes('--root') ? argv : [...argv, '--root', defaultRoot(process.cwd(), program)];
-  console.log(`test-map: the installed program runs this (${installed}, version ${versionOf(installed)}), not the copy ${program} (version ${VERSION})`);
-  return spawnSync(process.execPath, [installed, ...rooted], { stdio: 'inherit' }).status ?? 2;
-}
-
-if (isEntryPoint(process.argv[1], import.meta.url)) {
-  const argv = process.argv.slice(2);
-  const installed = handoverProgram(argv);
-  process.exit(installed ? handOver(installed, argv) : await main(argv));
-}
+if (isEntryPoint(process.argv[1], import.meta.url)) process.exit(await main(process.argv.slice(2)));
