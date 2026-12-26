@@ -60,7 +60,7 @@ onFlowComplete:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 3 seconds.*"
+    visible: "Press and hold for 2 seconds.*"
     timeout: 15000
 # Maestro's longPressOn ends at 3000 ms, just short of the 3 s hold: a swipe of equal start and end held 3600 ms presses the ring.
 - swipe:

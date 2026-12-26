@@ -15,7 +15,7 @@ namespace DinoReader;
 
 /// <summary>
 /// Whether a screen reader or Switch Access is driving the phone. The grown-up gate's "hold for
-/// 3 seconds" step becomes a plain button then (mock screen 6b); the sum stays. TalkBack shows
+/// 2 seconds" step becomes a plain button then (mock screen 6b); the sum stays. TalkBack shows
 /// as touch exploration; Switch Access is found by its exact Google service id. Other accessibility services
 /// (a password manager, a dictation or autofill tool) do not count, so they don't weaken the
 /// gate. On iOS, VoiceOver and Switch Control count; on Windows, any screen reader counts: Narrator via its running process, NVDA/JAWS via the system flag (Slice 67).

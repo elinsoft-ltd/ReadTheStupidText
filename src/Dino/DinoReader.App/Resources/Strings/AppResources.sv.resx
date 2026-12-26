@@ -150,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Dess sidor, bilder och röster tas bort från den här telefonen. Du kan lägga till den igen gratis från butiken.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Ta bort</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>En saga på ett annat språk läses fortfarande på sitt eget språk, om inte Översätt till mitt språk är på för den sagan.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Tryck och håll i 3 sekunder.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Tryck och håll i 3 sekunder</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Tryck och håll i 2 sekunder.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Tryck och håll i 2 sekunder</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Vuxenhörnan</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Låst</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Upplåst</value></data>

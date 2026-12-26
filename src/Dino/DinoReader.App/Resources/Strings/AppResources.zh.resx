@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>它的页面、图片和声音将从这部手机中删除。你可以随时从商店免费重新添加。</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>移除</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>其他语言的故事仍会用它自己的语言朗读，除非该故事开启了“翻译成我的语言”。</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>请按住 3 秒。</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>请按住 3 秒</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>请按住 2 秒。</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>请按住 2 秒</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>家长角</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>已锁定</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>已解锁</value></data>

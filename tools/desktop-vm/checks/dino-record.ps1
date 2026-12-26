@@ -9,7 +9,7 @@
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName, [Parameter(Position = 1)] [string] $AlertTextsBase64)
 . "$PSScriptRoot\_lib.ps1"
 
-$HoldRingName = 'Press and hold for 3 seconds'
+$HoldRingName = 'Press and hold for 2 seconds'
 $HoldMs = 3500
 $TraceFileName = 'window-trace.log'
 $VkEscape = 0x1B; $VkR = 0x52; $VkS = 0x53

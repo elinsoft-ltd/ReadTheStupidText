@@ -149,8 +149,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>ستُحذف صفحاتها وصورها وأصواتها من هذا الهاتف. يمكنك إضافتها من جديد مجانًا من المتجر.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>إزالة</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>تُقرأ القصة بلغة أخرى بلغتها الأصلية، ما لم يكن خيار «الترجمة إلى لغتي» مفعّلًا لتلك القصة.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>اضغط مطولاً لمدة 3 ثوانٍ.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>اضغط مطولاً لمدة 3 ثوانٍ</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>اضغط مطولاً لمدة ثانيتين.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>اضغط مطولاً لمدة ثانيتين</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>ركن الكبار</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>مقفل</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>مفتوح</value></data>

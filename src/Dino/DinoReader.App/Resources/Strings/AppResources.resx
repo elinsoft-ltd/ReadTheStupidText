@@ -150,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Its pages, pictures and voices are removed from this phone. You can add it again for free from the Store.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Remove</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>A story in another language is still read in its own language, unless Translate to my language is on for that story.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Press and hold for 3 seconds.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Press and hold for 3 seconds</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Press and hold for 2 seconds.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Press and hold for 2 seconds</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Grown-ups’ corner</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Locked</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Unlocked</value></data>

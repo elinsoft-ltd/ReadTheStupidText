@@ -60,7 +60,7 @@ onFlowComplete:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 3 seconds.*"
+    visible: "Press and hold for 2 seconds.*"
     timeout: 15000
 - assertVisible: Cancel
 - tapOn: Cancel

@@ -151,8 +151,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>이 책의 쪽, 그림, 목소리가 이 휴대전화에서 지워져요. 스토어에서 다시 무료로 추가할 수 있어요.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>빼기</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>다른 언어로 된 이야기는 그 이야기에 ‘내 언어로 번역’을 켜지 않으면 원래 언어로 읽어요.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>3초 동안 길게 누르세요.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>3초 동안 길게 누르세요</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>2초 동안 길게 누르세요.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>2초 동안 길게 누르세요</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>어른 공간</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>잠김</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>잠금 해제됨</value></data>

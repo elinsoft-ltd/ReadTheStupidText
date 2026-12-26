@@ -150,8 +150,8 @@
   <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Dens sider, billeder og stemmer fjernes fra denne telefon. Du kan lægge den på hylden igen gratis fra butikken.</value></data>
   <data name="Book_RemoveConfirm" xml:space="preserve"><value>Fjern</value></data>
   <data name="Language_Footer" xml:space="preserve"><value>En historie på et andet sprog bliver stadig læst på sit eget sprog, medmindre Oversæt til mit sprog er slået til for den historie.</value></data>
-  <data name="Gate_HoldBody" xml:space="preserve"><value>Tryk og hold nede i 3 sekunder.</value></data>
-  <data name="Gate_HoldDescription" xml:space="preserve"><value>Tryk og hold nede i 3 sekunder</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Tryk og hold nede i 2 sekunder.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Tryk og hold nede i 2 sekunder</value></data>
   <data name="Gallery_CornerTitle" xml:space="preserve"><value>Voksenhjørnet</value></data>
   <data name="Lock_Locked" xml:space="preserve"><value>Låst</value></data>
   <data name="Lock_Unlocked" xml:space="preserve"><value>Låst op</value></data>
