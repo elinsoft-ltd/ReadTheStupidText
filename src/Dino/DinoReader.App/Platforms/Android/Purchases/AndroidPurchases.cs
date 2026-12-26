@@ -139,7 +139,7 @@ public sealed class AndroidPurchases : IBookPurchases
             return launched.ResponseCode switch
             {
                 BillingResponseCode.UserCancelled => BuyOutcome.Cancelled,
-                BillingResponseCode.ItemAlreadyOwned => BuyOutcome.Bought, // Slice 754: no sheet and no charge: the account has it, so the page opens it as an owned one
+                BillingResponseCode.ItemAlreadyOwned => BuyOutcome.Bought, // Slice 754: no sheet and no charge; Play's cache may be stale, so BookPurchases reads the account once more before the page is told it is owned
                 _ => BuyOutcome.Failed,
             };
         }

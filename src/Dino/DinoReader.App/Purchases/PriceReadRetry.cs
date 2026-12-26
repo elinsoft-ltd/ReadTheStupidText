@@ -253,6 +253,39 @@ public static class BuyTimeAsk
         outcome == BuyOutcome.NotForSale && !hasInternet() ? BuyOutcome.StoreUnreachable : outcome;
 }
 
+/// <summary>Slice 754: what the check before the store's sheet (<see cref="SheetRule"/>) means for the press on Buy, and how a press it ended without a sheet is counted.</summary>
+public static class BuyCheck
+{
+    /// <summary>Null: the sheet opens. Else the press is over. <paramref name="asked"/> is false when nothing had to be read: a purchase already known to be waiting is then the store's to answer.</summary>
+    public static BuyOutcome? Ended(SheetStep step, bool asked) => step switch
+    {
+        SheetStep.Owned => BuyOutcome.Bought,
+        SheetStep.Unreachable or SheetStep.Unknown => BuyOutcome.StoreUnreachable,
+        SheetStep.Waiting when asked => BuyOutcome.Pending,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned"; the others are failed, or cancelled by the person, with a code of the check (a waiting purchase is not counted as pending again: that
+    /// count belongs to the purchase itself). The Worker keeps a code only on a failed row until Slice 754 part E.
+    /// </summary>
+    public static PurchaseCount Count(OpenPurchase press, BuyOutcome ended, int seconds) => ended switch
+    {
+        BuyOutcome.Bought => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
+        BuyOutcome.Cancelled => press.Ended(PurchaseDetail.Cancelled, seconds) with { StoreCode = StoreCodes.PurchaseCheckCancelled },
+        BuyOutcome.Pending => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckWaiting),
+        _ => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckUnanswered),
+    };
+
+    /// <summary>What the page is told after the store said "already owned" and the account was read again: owned opens the book; anything else is a purchase that did not go through, said as such, never silence (Play's cache was stale; the next press works).</summary>
+    public static BuyOutcome AfterAlreadyOwned(SheetStep read) => read switch
+    {
+        SheetStep.Owned => BuyOutcome.Bought,
+        SheetStep.Waiting => BuyOutcome.Pending,
+        _ => BuyOutcome.Failed,
+    };
+}
+
 /// <summary>Slice 647a: the products the store has answered for this session, so Buy asks for a book's own product only once.</summary>
 public sealed class AskedProducts
 {

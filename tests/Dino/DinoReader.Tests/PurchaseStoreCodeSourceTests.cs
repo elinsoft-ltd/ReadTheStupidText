@@ -47,14 +47,58 @@ public class PurchaseStoreCodeSourceTests
     [Fact]
     public void No_platform_sheet_opens_before_the_ownership_check()
     {
-        InOrder(Purchases, "public async Task<BuyOutcome> BuyAsync(", "await CheckBeforeBuyAsync(productId, listed, cancel)", "BeginBuy(", "await PlatformBuyAsync(");
+        InOrder(Purchases, "public async Task<BuyOutcome> BuyAsync(", "EndedWithoutAsking(productId, listed, withTrial) : await CheckBeforeBuyAsync(productId, listed, cancel, withTrial)", "BeginBuy(", "await PlatformBuyAsync(");
         Assert.Single(Regex.Matches(Purchases, @"platform\.BuyAsync\("));
         Assert.Contains("BookAccess.Plan(SwitchKnownOn, item, onShelf, purchases.OwnedShown,", Purchases);
+        Assert.Contains("BookAccess.BoughtProduct(row.Item, _client.Sales.Purchases.OwnedShown)", Source("Store", "StorePage.BookPage.cs")); // the book page says "bought" from the same set as the card
     }
 
     [Fact]
     public void Ownership_is_noted_after_the_snapshot_it_speaks_of_is_in_place() =>
-        InOrder(Purchases, "private bool Keep(", "_snapshot = MergeOwned(", "NoteOwnership(read, hasInternet);");
+        InOrder(Purchases, "private bool Keep(", "_snapshot = MergeOwned(", "NoteOwnership(read, hasInternet, ownershipStarted);");
+
+    [Fact]
+    public void Every_press_the_check_ends_is_counted_also_when_the_person_cancels() // Slice 754
+    {
+        InOrder(Purchases, "Task<BuyOutcome?> CheckBeforeBuyAsync(", "return EndedWithoutAsking(", "_ownership.AskAsync(", "CountEnded(productId, listed, withTrial, ended, pressed);", "catch (OperationCanceledException)", "CountEnded(productId, listed, withTrial, BuyOutcome.Cancelled, pressed);", "throw;");
+        InOrder(Purchases, "private void CountEnded(", "BeginBuy(", "_openPurchases.Settle(", "BuyCheck.Count(");
+        Assert.Equal(2, Regex.Matches(Store, @"ownedChecked: true").Count); // Buy and Subscribe asked already, under the wait with Cancel
+    }
+
+    [Fact]
+    public void The_shop_and_the_shelfs_locked_books_run_one_check_under_a_wait_with_Cancel_before_they_buy() // Slice 754
+    {
+        string check = Source("Store", "StorePage.BuyCheck.cs");
+        InOrder(check, "CheckOwnedFirstAsync(string product) => OwnedFirstCheck.RunAsync(", "static class OwnedFirstCheck", "AppResources.Wait_CheckingPurchases, canCancel: true", "CheckBeforeBuyAsync(", "return BuyOutcome.Cancelled;", "CountLeftBeforeSheet(");
+        InOrder(Source("GalleryPage.xaml.cs"), "private async Task BuyLapsedBookAsync(", "await OwnedFirstCheck.RunAsync(_wait, purchases, product,", "?? await _wait.RunAsync(", "purchases.BuyAsync(product, listing.Items, CancellationToken.None, ownedChecked: true)");
+    }
+
+    [Fact]
+    public void A_Subscribe_that_reaches_no_store_says_so_in_the_check_and_at_the_sheet() => // Slice 754
+        InOrder(Store, "private async Task SubscribeAsync(string plan)", "await OfferSubscribeAgainAsync(plan, settled);", "BuyAsync(plan, ", "await OfferSubscribeAgainAsync(plan, outcome);");
+
+    [Fact]
+    public void The_redeem_screen_makes_ownership_unread_and_the_start_of_a_read_is_noted_before_the_store_is_asked() // Slice 754
+    {
+        InOrder(Purchases, "await platform.RedeemCodeAsync()", "_ownership.NoteRedeem();");
+        InOrder(Purchases, "int ownershipStarted = _ownership.ReadStarting();", "await AskStoreAsync(ask, restore,");
+    }
+
+    [Fact]
+    public void Already_owned_is_told_to_the_page_only_after_the_account_was_read_again() => // Slice 754
+        InOrder(Purchases, "public async Task<BuyOutcome> BuyAsync(", "await CountAndReadAfterBuyAsync(", "return note.AlreadyOwned ? AfterAlreadyOwned(productId, listed) : outcome;");
+
+    [Fact]
+    public void The_long_limit_of_a_press_is_30_s_above_any_one_store_calls_own_and_Try_again_joins_the_read_that_still_runs() // Slice 754
+    {
+        static int Seconds(string source, string name) => int.Parse(Regex.Match(source, $@" {name} = TimeSpan\.FromSeconds\((\d+)\)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        int limit = Seconds(Purchases, "SignLimit");
+
+        Assert.Equal(5, Seconds(Purchases, "NoSignLimit"));
+        Assert.Equal(30, limit);
+        Assert.True(limit > Seconds(Android, "SetupTimeout") && limit > Seconds(Ios, "QueryTimeout"));
+        InOrder(Purchases, "private Task JoinOwnershipRead(", "if (_ownershipRead is { IsCompleted: false } running && _ownershipReadStarted == now)", "return running;", "_ownershipRead = ReadAsync(listed, restore: false, interactive: true, CancellationToken.None);");
+    }
 
     [Fact]
     public void The_read_after_a_redeem_is_not_one_that_ends_at_the_prices()

@@ -248,7 +248,7 @@ public partial class StorePage
 		PurchaseSnapshot snapshot = _client.Sales.Purchases.Snapshot;
 		StoreCardPlan card = _client.Sales.PlanFor(row.Item, row.State == StoreRowState.Downloaded);
 		string? monthly = snapshot.Prices.GetValueOrDefault(SubscriptionProducts.Monthly);
-		bool bought = BookAccess.BoughtProduct(row.Item, snapshot.Owned) is not null;
+		bool bought = BookAccess.BoughtProduct(row.Item, _client.Sales.Purchases.OwnedShown) is not null; // Slice 754: as the card, also before the store has answered
 		bool gone = row.Error?.Kind == HttpErrorKind.NotFound;
 		PriceNotice notice = PriceNoticeNow();
 		return new BookPageInput(card, row.IsFree, _client.Sales.IsIncluded(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice,

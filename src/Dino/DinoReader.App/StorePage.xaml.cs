@@ -704,7 +704,7 @@ public partial class StorePage : ContentView, ICornerTabView
 
 		if (await CheckOwnedFirstAsync(plan) is { } settled) // Slice 754
 		{
-			await EndSubscribeCheckAsync(plan, settled);
+			await OfferSubscribeAgainAsync(plan, settled);
 			return;
 		}
 
@@ -715,12 +715,14 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		BuyOutcome outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false,
-			_ => _client.Sales.Purchases.BuyAsync(plan, _allRows.Select(r => r.Item), CancellationToken.None, withTrial));
+			_ => _client.Sales.Purchases.BuyAsync(plan, _allRows.Select(r => r.Item), CancellationToken.None, withTrial, ownedChecked: true));
 		await ReplanRowsAsync();
 		if (_mode.IsGrownUp && outcome == BuyOutcome.Failed)
 		{
 			await AlertAsync(AppResources.Store_BuyFailed);
 		}
+
+		await OfferSubscribeAgainAsync(plan, outcome); // Slice 754: the sheet call itself may not reach the store, now that an unanswered check goes on to it
 	}
 
 	// Review 647bcd 9: a saved plan price may be on the card, but a plan can be bought only after a live read (Play's offer tokens exist only then). With no live price for the plan, the store is asked first under the wait overlay;
@@ -1254,7 +1256,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		HideRestoreMessage(); // a buy changes what the last restore counted
 		_client.Sales.Purchases.RecordShown(product, _allRows.Select(r => r.Item)); // Slice 455: the paid book's buy prompt opened (once per press, as the Gallery's lapsed-book Buy does)
 		BuyOutcome outcome = await CheckOwnedFirstAsync(product) ?? await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, // Slice 754: what the account owns comes before the sheet
-			_ => _client.Sales.Purchases.BuyAsync(product, _allRows.Select(r => r.Item), CancellationToken.None));
+			_ => _client.Sales.Purchases.BuyAsync(product, _allRows.Select(r => r.Item), CancellationToken.None, ownedChecked: true));
 		await ReplanRowsAsync();
 		if (!_mode.IsGrownUp)
 		{

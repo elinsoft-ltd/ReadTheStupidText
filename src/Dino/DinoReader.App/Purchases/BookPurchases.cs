@@ -222,56 +222,100 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private static bool Restored(ReadResult read) =>
         read.Fresh is { } fresh && BookAccess.RestoreAnswered(fresh.Reachable, fresh.Subscription is not null, fresh.Owned.Count > 0);
 
-    // Slice 754: the time limit of the read before a sheet; Play's own owned query has the same.
-    private static readonly TimeSpan OwnershipLimit = TimeSpan.FromSeconds(15);
+    // Slice 754: how long a press on Buy waits for what the account owns. Short: with no sign of an earlier purchase the store's sheet then opens by itself. Long: with a sign, room for a slow but healthy read
+    // (longer than any one store call: 15 s on Android, 20 s on iOS) before the page says the store was not reached. A read still running then goes on, and Try again joins it (JoinOwnershipRead).
+    private static readonly TimeSpan NoSignLimit = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan SignLimit = TimeSpan.FromSeconds(30);
     private readonly object _ownershipReadLock = new();
     private Task? _ownershipRead; // the read a Buy started: a second press while it runs joins it
+    private int _ownershipReadStarted; // OwnershipLedger.ReadStarting when it began: one from before a redeemed code is not joined
 
     /// <summary>Slice 754: true when a Buy of the product must first ask the store what the account owns, so the page can show its "checking purchases" wait.</summary>
-    public bool MustReadBeforeBuy(string productId, IEnumerable<StoreItem> items) => SheetStepFor(productId, items) == SheetStep.Unknown;
+    public bool MustReadBeforeBuy(string productId, IEnumerable<StoreItem> items) => SheetStepFor(productId, items, AskStage.Waiting) == SheetStep.Unknown;
 
     /// <summary>
-    /// Slice 754: whether the store's sheet may open for the product. Null: it may. Otherwise the press is over with no sheet: <see cref="BuyOutcome.Bought"/> (owned, or a running plan includes it), <see cref="BuyOutcome.Pending"/> (the read found it
-    /// waiting for approval) or <see cref="BuyOutcome.StoreUnreachable"/> (what the account owns is still unread after one read or 15 s). Throws only when <paramref name="cancel"/> is.
+    /// Slice 754: whether the store's sheet may open for the product (<see cref="SheetRule"/>). Null: it may, and the caller then passes <c>ownedChecked</c> to <see cref="BuyAsync"/>. Otherwise the press is over with no sheet, and counted:
+    /// <see cref="BuyOutcome.Bought"/> (owned, or a running plan includes it), <see cref="BuyOutcome.Pending"/> (the read found it waiting for approval) or <see cref="BuyOutcome.StoreUnreachable"/> (the phone holds a sign of an earlier
+    /// purchase and the store did not answer). Throws only when <paramref name="cancel"/> is.
     /// </summary>
-    public async Task<BuyOutcome?> CheckBeforeBuyAsync(string productId, IEnumerable<StoreItem> items, CancellationToken cancel)
+    public async Task<BuyOutcome?> CheckBeforeBuyAsync(string productId, IEnumerable<StoreItem> items, CancellationToken cancel, bool withTrial = true)
     {
         StoreItem[] listed = [.. items];
-        SheetStep step = SheetStepFor(productId, listed);
-        if (step != SheetStep.Unknown)
+        if (!MustReadBeforeBuy(productId, listed))
         {
-            return step == SheetStep.Owned ? BuyOutcome.Bought : null; // read already: a purchase known to be waiting is the store's to answer, as before
+            return EndedWithoutAsking(productId, listed, withTrial);
         }
 
         PurchaseTrace.Line($"buy check: product={productId} what the account owns is not read yet, asking first");
-        step = await _ownership.AskAsync(() => SheetStepFor(productId, listed), () => JoinOwnershipRead(listed), OwnershipLimit, cancel);
-        PurchaseTrace.Line($"buy check: product={productId} step={step}"); // the Debug-visible branch marker: Open is the only one that opens a sheet
-        return step switch
+        long pressed = Stopwatch.GetTimestamp();
+        try
         {
-            SheetStep.Open => null,
-            SheetStep.Owned => BuyOutcome.Bought,
-            SheetStep.Waiting => BuyOutcome.Pending,
-            _ => BuyOutcome.StoreUnreachable,
-        };
+            SheetStep step = await _ownership.AskAsync(stage => SheetStepFor(productId, listed, stage), () => JoinOwnershipRead(listed), NoSignLimit, SignLimit, cancel);
+            cancel.ThrowIfCancellationRequested();
+            bool answered = !MustReadBeforeBuy(productId, listed);
+            PurchaseTrace.Line($"buy check: product={productId} step={step} answered={answered}"); // the Debug-visible branch marker: Open is the only one that opens a sheet, answered=False when it opens although the store did not say what the account owns
+            BuyOutcome? ended = BuyCheck.Ended(step, asked: true);
+            CountEnded(productId, listed, withTrial, ended, pressed);
+            return ended;
+        }
+        catch (OperationCanceledException)
+        {
+            // no-fallback: the person ended the press; it is counted as cancelled and the cancel goes on to the caller
+            CountEnded(productId, listed, withTrial, BuyOutcome.Cancelled, pressed);
+            throw;
+        }
     }
 
-    private SheetStep SheetStepFor(string productId, IEnumerable<StoreItem> items) =>
-        _ownership.StepFor(productId, items.FirstOrDefault(i => i.Products.Contains(productId)), OwnedShown, Snapshot.Pending);
+    /// <summary>Slice 754: counts a press whose check said the sheet may open, but which the page ended before it did (the person left, or the grown-up lock came back).</summary>
+    public void CountLeftBeforeSheet(string productId, IEnumerable<StoreItem> items, bool withTrial) =>
+        CountEnded(productId, [.. items], withTrial, BuyOutcome.Cancelled, Stopwatch.GetTimestamp());
+
+    private BuyOutcome? EndedWithoutAsking(string productId, StoreItem[] listed, bool withTrial)
+    {
+        BuyOutcome? ended = BuyCheck.Ended(SheetStepFor(productId, listed, AskStage.Over), asked: false);
+        CountEnded(productId, listed, withTrial, ended, Stopwatch.GetTimestamp());
+        return ended;
+    }
+
+    // Slice 754: a press the check ended is a started purchase with its one outcome, like any other (BuyCheck.Count); nothing for a press whose sheet opens, which BuyAsync counts.
+    private void CountEnded(string productId, StoreItem[] listed, bool withTrial, BuyOutcome? ended, long pressed)
+    {
+        if (ended is not { } outcome || _usage is not { } usage || BeginBuy(productId, listed, PurchaseDetail.OfferOf(withTrial), planHeld: false) is not { } press)
+        {
+            return;
+        }
+
+        int seconds = (int)Stopwatch.GetElapsedTime(pressed).TotalSeconds;
+        _openPurchases.Settle(press, OpenPurchases.ByAnswer, _ => BuyCheck.Count(press, outcome, seconds), usage.Record);
+    }
+
+    private SheetStep SheetStepFor(string productId, IEnumerable<StoreItem> items, AskStage stage) =>
+        _ownership.StepFor(productId, items.FirstOrDefault(i => i.Products.Contains(productId)), OwnedShown, Snapshot.Pending, SheetRule.IsEndedPlan(subscription.Record, subscription.Grants), stage);
 
     // Never cancelled with the press: its answer lands on the cards whatever the person does meanwhile.
     private Task JoinOwnershipRead(StoreItem[] listed)
     {
         lock (_ownershipReadLock)
         {
-            return _ownershipRead is { IsCompleted: false } running ? running : _ownershipRead = ReadAsync(listed, restore: false, interactive: true, CancellationToken.None);
+            int now = _ownership.ReadStarting();
+            if (_ownershipRead is { IsCompleted: false } running && _ownershipReadStarted == now)
+            {
+                return running;
+            }
+
+            _ownershipReadStarted = now;
+            return _ownershipRead = ReadAsync(listed, restore: false, interactive: true, CancellationToken.None);
         }
     }
 
-    /// <summary>Buys the product, then re-reads the store; returns how it ended. Never throws. Slice 754: asks first what the account owns when that is unread (<see cref="CheckBeforeBuyAsync"/>); nothing is counted as started when no sheet opens.</summary>
-    public async Task<BuyOutcome> BuyAsync(string productId, IEnumerable<StoreItem> items, CancellationToken cancel, bool withTrial = true)
+    /// <summary>
+    /// Buys the product, then re-reads the store; returns how it ended. Never throws. Slice 754: asks first what the account owns when that is unread (<see cref="CheckBeforeBuyAsync"/>), unless the page just did
+    /// (<paramref name="ownedChecked"/>): then only what is known now is looked at, so one press never waits twice.
+    /// </summary>
+    public async Task<BuyOutcome> BuyAsync(string productId, IEnumerable<StoreItem> items, CancellationToken cancel, bool withTrial = true, bool ownedChecked = false)
     {
         StoreItem[] listed = [.. items];
-        if (await CheckBeforeBuyAsync(productId, listed, cancel) is { } settled)
+        if ((ownedChecked ? EndedWithoutAsking(productId, listed, withTrial) : await CheckBeforeBuyAsync(productId, listed, cancel, withTrial)) is { } settled)
         {
             return settled;
         }
@@ -319,7 +363,15 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
 
         await CountAndReadAfterBuyAsync(open, productId, listed, outcome, askedOffer, note, cancel);
-        return outcome;
+        return note.AlreadyOwned ? AfterAlreadyOwned(productId, listed) : outcome;
+    }
+
+    // Slice 754: the store said "already owned" and the account was read once more (above): the page opens the item only when that read lists it.
+    private BuyOutcome AfterAlreadyOwned(string productId, StoreItem[] listed)
+    {
+        SheetStep read = SheetStepFor(productId, listed, AskStage.Over);
+        PurchaseTrace.Line($"buy: already owned says the store, the read after it says {read} product={productId}"); // the Debug-visible branch marker
+        return BuyCheck.AfterAlreadyOwned(read);
     }
 
     private bool HoldsPlan => SubscriptionActive || Snapshot.Owned.Any(SubscriptionProducts.Is);
@@ -581,6 +633,12 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         try
         {
             bool opened = await platform.RedeemCodeAsync();
+            if (opened)
+            {
+                _ownership.NoteRedeem(); // Slice 754: after the screen (iOS answers once its sheet is closed), so a read that ran beside it never counts as the answer about what was redeemed
+                PurchaseTrace.Line("redeem screen opened: what the account owns is unread until the store answers again");
+            }
+
             _usage?.Record(new PurchaseCount(PurchaseDetail.Code, opened ? PurchaseDetail.Started : PurchaseDetail.Failed)); // Slice 455: the store's redeem screen returns no result; iOS counts code.bought when a later read finds the redemption
             return opened;
         }
@@ -807,13 +865,14 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             IReadOnlyList<OpenPurchase> askable = _openPurchases.Askable(platform.BuyStillOpen); // Slice 721: before the store is read, so a buy that only stops waiting during this read is left to the next one
             DateTimeOffset readStarted = _openPurchases.ReadStarting();
             var ask = new PriceAsk(listed, subscriptionOnly ? null : ShowPricesEarly); // Slice 754: the same products, plus what to do when the group's one has no price or the owned purchases are slow
+            int ownershipStarted = _ownership.ReadStarting(); // Slice 754: before the store is asked, so an answer from before a redeemed code is known as old
             PurchaseSnapshot read = NormaliseSubscription(await AskStoreAsync(ask, restore, interactive, cancel));
             bool hasInternet = HasInternet(); // read once per read: the only thing that says "store not reached"
             PriceProblem? problem = ReportReadProblems(listed, read, hasInternet);
             _answered = true; // the first answer is in (a good one or not): a saved price may show from here, never before
             IReadOnlySet<string> ownedShownBefore = OwnedShown;
             bool subscriptionChanged = KeepSubscription(read, hasInternet);
-            bool snapshotChanged = !subscriptionOnly && Keep(read, hasInternet); // nothing listed: the read says nothing about books, so Owned and Prices stand
+            bool snapshotChanged = !subscriptionOnly && Keep(read, hasInternet, ownershipStarted); // nothing listed: the read says nothing about books, so Owned and Prices stand
             if (!subscriptionOnly && read.Reachable)
             {
                 _readProducts = products;
@@ -1343,7 +1402,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // A read the platform could not make keeps what was known; any other read replaces what is owned and pending even with no internet (a purchase made elsewhere still shows), and its prices
     // overlay the last known ones (a price query that failed or timed out while the purchases query worked must not blank every card). Slice 754: the bought books and the plans answer on their own, so each half that answered is taken.
     // True when the snapshot changed (the caller raises Changed once, after the unlock records are brought up to date).
-    private bool Keep(PurchaseSnapshot read, bool hasInternet)
+    private bool Keep(PurchaseSnapshot read, bool hasInternet, int ownershipStarted)
     {
         bool flipped = NoteRead(hasInternet, !PricesAnswered(read));
         PurchaseSnapshot before = _snapshot;
@@ -1366,7 +1425,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             Interlocked.Exchange(ref _readAt, Stopwatch.GetTimestamp()); // half an answer is not fresh: the next listing asks again
         }
 
-        NoteOwnership(read, hasInternet); // after the snapshot: a Buy that waits for it decides from what is in it
+        NoteOwnership(read, hasInternet, ownershipStarted); // after the snapshot: a Buy that waits for it decides from what is in it
         PurchaseSnapshot after = _snapshot;
         return flipped || before.TrialAvailable != after.TrialAvailable || before.PricesFailed != after.PricesFailed || before.Restricted != after.Restricted || !before.Owned.SetEquals(after.Owned) || !before.Pending.SetEquals(after.Pending) || !before.Prices.OrderBy(p => p.Key).SequenceEqual(after.Prices.OrderBy(p => p.Key));
     }
@@ -1381,10 +1440,10 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     };
 
     // Slice 754: iOS says "unknown" for an account with no subscription transaction; while the kept record still grants that is no answer about the plans (SubscriptionAccess.Merge keeps the record too), so its books stay included.
-    private void NoteOwnership(PurchaseSnapshot read, bool hasInternet)
+    private void NoteOwnership(PurchaseSnapshot read, bool hasInternet, int ownershipStarted)
     {
         bool plansKnown = read.Subscription is { } status && (status.State != SubscriptionState.Unknown || !subscription.Grants);
-        _ownership.Note(read.Reachable, plansKnown, hasInternet);
+        _ownership.Note(read.Reachable, plansKnown, hasInternet, ownershipStarted);
     }
 }
 

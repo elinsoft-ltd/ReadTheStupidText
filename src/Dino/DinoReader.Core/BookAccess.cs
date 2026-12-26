@@ -528,10 +528,10 @@ public sealed class MissingGroupReport
 /// <summary>Slice 754: whether the store's purchase sheet may open for a product.</summary>
 public enum SheetStep
 {
-    /// <summary>What the account owns has not been read: no sheet, the store is asked first.</summary>
+    /// <summary>What the account owns has not been read and the press may still wait for it: no sheet yet.</summary>
     Unknown,
 
-    /// <summary>The account does not own it and no running plan includes it: the sheet may open.</summary>
+    /// <summary>Nothing speaks against it: the sheet opens.</summary>
     Open,
 
     /// <summary>Owned, or included in a running plan: never a sheet.</summary>
@@ -539,27 +539,148 @@ public enum SheetStep
 
     /// <summary>Bought and waiting for approval: never a second sheet.</summary>
     Waiting,
+
+    /// <summary>The phone holds a sign that the account may have it and the store did not say: no sheet, the page says the store was not reached and offers Try again.</summary>
+    Unreachable,
+}
+
+/// <summary>Slice 754: what this phone itself knows that may mean the account already has the item. It only counts while the store has not answered about that half (the books, or the plans).</summary>
+[Flags]
+public enum PurchaseSign
+{
+    None = 0,
+
+    /// <summary>The book was last known as bought.</summary>
+    OwnedBook = 1,
+
+    /// <summary>A purchase of the book waits for approval.</summary>
+    PendingBook = 2,
+
+    /// <summary>The kept subscription record still grants access.</summary>
+    RunningPlan = 4,
+
+    /// <summary>The kept subscription record is of a plan that ended (it may have been renewed elsewhere).</summary>
+    EndedPlan = 8,
+
+    /// <summary>A purchase of a plan waits for approval.</summary>
+    PendingPlan = 16,
+
+    /// <summary>A code was redeemed in this session and no read has answered since: it may have been for a book or for a plan.</summary>
+    RedeemedCode = 32,
+}
+
+/// <summary>Slice 754: what the store said this session about one half (the bought books, or the plans) of what the account owns.</summary>
+public enum HalfAnswer
+{
+    None,
+    NotOwned,
+    Owned,
+}
+
+/// <summary>Slice 754: how long a press on Buy or Subscribe has waited for what the account owns.</summary>
+public enum AskStage
+{
+    /// <summary>Within the short limit, the read still runs.</summary>
+    Waiting,
+
+    /// <summary>The short limit passed, the read still runs.</summary>
+    ShortLimitPassed,
+
+    /// <summary>The read ended, with an answer or without, or the long limit passed: nothing more to wait for.</summary>
+    Over,
+}
+
+/// <summary>Slice 754: the one rule of the check before the store's sheet. It refuses only with a reason; a store that says nothing is no reason, so an account with no purchase and no sign of one can always reach the sheet.</summary>
+public static class SheetRule
+{
+    private const PurchaseSign BookSigns = PurchaseSign.OwnedBook | PurchaseSign.PendingBook | PurchaseSign.RedeemedCode;
+    private const PurchaseSign PlanSigns = PurchaseSign.RunningPlan | PurchaseSign.EndedPlan | PurchaseSign.PendingPlan | PurchaseSign.RedeemedCode;
+
+    /// <summary>What a press may do now. <paramref name="isPlan"/> is a Subscribe press; <paramref name="planMayOpen"/> is a book that a plan includes. Never <see cref="SheetStep.Unknown"/> once <paramref name="stage"/> is <see cref="AskStage.Over"/>.</summary>
+    public static SheetStep Decide(PurchaseSign signs, HalfAnswer books, HalfAnswer plans, bool isPlan, bool planMayOpen, AskStage stage)
+    {
+        bool plansCount = isPlan || planMayOpen;
+        if ((!isPlan && books == HalfAnswer.Owned) || (plansCount && plans == HalfAnswer.Owned))
+        {
+            return SheetStep.Owned;
+        }
+
+        bool booksOpen = !isPlan && books == HalfAnswer.None;
+        bool plansOpen = plansCount && plans == HalfAnswer.None;
+        PurchaseSign unconfirmed = signs & ((booksOpen ? BookSigns : PurchaseSign.None) | (plansOpen ? PlanSigns : PurchaseSign.None));
+        if ((booksOpen || plansOpen) && MustWait(unconfirmed, stage))
+        {
+            return SheetStep.Unknown;
+        }
+
+        bool endedPlanOnly = unconfirmed == PurchaseSign.EndedPlan && books != HalfAnswer.None; // the store does answer and only its plans query failed: an old plan alone never keeps a shopper out
+        if (unconfirmed != PurchaseSign.None && !endedPlanOnly)
+        {
+            return SheetStep.Unreachable;
+        }
+
+        bool waits = isPlan ? !plansOpen && signs.HasFlag(PurchaseSign.PendingPlan) : !booksOpen && signs.HasFlag(PurchaseSign.PendingBook);
+        return waits ? SheetStep.Waiting : SheetStep.Open;
+    }
+
+    /// <summary>
+    /// Whether a kept record is of a plan that ended. A store that knows no plan at all also leaves an Expired record, with no product and no end date: that is the store's own "never had one", so it is no sign (else every returning Android
+    /// shopper would carry one).
+    /// </summary>
+    public static bool IsEndedPlan(SubscriptionRecord? record, bool grants) =>
+        record is not null && !grants && (SubscriptionAccess.IsEntitled(record.State) || record.ProductId is not null || record.EndsAt is not null);
+
+    private static bool MustWait(PurchaseSign unconfirmed, AskStage stage) => unconfirmed == PurchaseSign.None ? stage == AskStage.Waiting : stage != AskStage.Over;
 }
 
 /// <summary>
-/// Slice 754: the one owner of "has the store said what this account owns", for the bought books and for the plans on their own (Play answers them separately). Prices may be on screen before it has; no purchase sheet opens until it has
-/// (<see cref="StepFor"/>). Until then the last known purchases count as owned and a kept subscription that still grants counts as running (<see cref="Shown"/>), so an owned or included book never shows Buy.
+/// Slice 754: the one owner of "has the store said what this account owns", for the bought books and for the plans on their own (Play answers them separately). Prices may be on screen before it has; a press on Buy then waits for it a
+/// moment (<see cref="AskAsync"/>) and <see cref="SheetRule"/> decides. Until the store has answered the last known purchases count as owned and a kept subscription that still grants counts as running (<see cref="Shown"/>), so an owned or
+/// included book never shows Buy.
 /// </summary>
 public sealed class OwnershipLedger
 {
     private readonly object _lock = new();
     private bool _books;
     private bool _plans;
+    private int _redeems;
+    private bool _redeemed;
     private TaskCompletionSource _noted = NewSignal();
 
-    /// <summary>Notes a read's answer. An answer without internet is the phone's own cache and says nothing certain, so that half is unread again; a half that did not answer stays as it was.</summary>
-    public void Note(bool booksAnswered, bool plansAnswered, bool hasInternet)
+    /// <summary>To be taken right before the store is asked, and given to <see cref="Note"/> with the answer.</summary>
+    public int ReadStarting()
+    {
+        lock (_lock)
+        {
+            return _redeems;
+        }
+    }
+
+    /// <summary>The store's redeem screen opened: what the account owns may have changed, so it is unread until a read that starts after this answers.</summary>
+    public void NoteRedeem()
+    {
+        lock (_lock)
+        {
+            _redeems++;
+            _redeemed = true;
+            _books = false;
+            _plans = false;
+        }
+    }
+
+    /// <summary>
+    /// Notes a read's answer. An answer without internet is the phone's own cache and says nothing certain, so that half is unread again, and so is one of a read that started (<paramref name="started"/>) before a code was redeemed; a half that
+    /// did not answer stays as it was.
+    /// </summary>
+    public void Note(bool booksAnswered, bool plansAnswered, bool hasInternet, int started)
     {
         TaskCompletionSource noted;
         lock (_lock)
         {
-            _books = booksAnswered ? hasInternet : _books;
-            _plans = plansAnswered ? hasInternet : _plans;
+            bool certain = hasInternet && started == _redeems;
+            _books = booksAnswered ? certain : _books;
+            _plans = plansAnswered ? certain : _plans;
+            _redeemed &= !(_books && _plans);
             noted = _noted;
             _noted = NewSignal();
         }
@@ -575,48 +696,61 @@ public sealed class OwnershipLedger
         return plans || !grants ? known : new HashSet<string>(known.Concat(SubscriptionProducts.All), StringComparer.Ordinal);
     }
 
-    /// <summary>What a press on Buy or Subscribe may do now. <paramref name="book"/> is the listed book the product belongs to (null: not listed, so any plan might include it); <paramref name="shown"/> is <see cref="Shown"/>.</summary>
-    public SheetStep StepFor(string product, StoreItem? book, IReadOnlySet<string> shown, IReadOnlySet<string> pending)
+    /// <summary>
+    /// What a press on Buy or Subscribe may do now (<see cref="SheetRule"/>). <paramref name="book"/> is the listed book the product belongs to (null: not listed, so any plan might include it); <paramref name="shown"/> is <see cref="Shown"/>;
+    /// <paramref name="endedPlan"/> is <see cref="SheetRule.IsEndedPlan"/>.
+    /// </summary>
+    public SheetStep StepFor(string product, StoreItem? book, IReadOnlySet<string> shown, IReadOnlySet<string> pending, bool endedPlan, AskStage stage)
     {
         bool isPlan = SubscriptionProducts.Is(product);
-        if ((isPlan ? SubscriptionProducts.All : (book?.Products ?? []).Prepend(product)).Any(shown.Contains))
-        {
-            return SheetStep.Owned;
-        }
-
-        (bool books, bool plans) = Read();
         bool planMayOpen = book is null || book.Products.Any(SubscriptionProducts.Is);
-        if (isPlan ? !plans : !books || (planMayOpen && !plans))
-        {
-            return SheetStep.Unknown;
-        }
-
-        return pending.Contains(product) ? SheetStep.Waiting : SheetStep.Open;
+        string[] own = isPlan ? [] : [product, .. (book?.Products ?? []).Where(p => !SubscriptionProducts.Is(p))];
+        (bool books, bool plans) = Read();
+        bool bookKnown = own.Any(shown.Contains);
+        bool planKnown = SubscriptionProducts.All.Any(shown.Contains);
+        PurchaseSign signs = (bookKnown ? PurchaseSign.OwnedBook : PurchaseSign.None)
+            | (own.Any(pending.Contains) ? PurchaseSign.PendingBook : PurchaseSign.None)
+            | (planKnown ? PurchaseSign.RunningPlan : PurchaseSign.None)
+            | (endedPlan ? PurchaseSign.EndedPlan : PurchaseSign.None)
+            | (pending.Any(SubscriptionProducts.Is) ? PurchaseSign.PendingPlan : PurchaseSign.None)
+            | (Redeemed() ? PurchaseSign.RedeemedCode : PurchaseSign.None);
+        return SheetRule.Decide(signs, Said(books, bookKnown), Said(plans, planKnown), isPlan, planMayOpen, stage);
     }
 
+    private static HalfAnswer Said(bool answered, bool owned) => !answered ? HalfAnswer.None : owned ? HalfAnswer.Owned : HalfAnswer.NotOwned;
+
     /// <summary>
-    /// Asks what the account owns (<paramref name="read"/>) until <paramref name="decide"/> has an answer: from that read, or sooner from any read that notes one here (the one it is queued behind). <see cref="SheetStep.Unknown"/> when the read
-    /// ended or <paramref name="limit"/> passed without one; the read itself goes on. Throws on <paramref name="cancel"/>, never opening a sheet after it.
+    /// Asks what the account owns (<paramref name="read"/>) until <paramref name="decide"/> has an answer: from that read, or sooner from any read that notes one here (the one it is queued behind), or because <paramref name="shortLimit"/>
+    /// passed and nothing speaks against the sheet, or because the read ended or <paramref name="longLimit"/> passed; the read itself goes on. Throws on <paramref name="cancel"/>, never opening a sheet after it.
     /// </summary>
-    public async Task<SheetStep> AskAsync(Func<SheetStep> decide, Func<Task> read, TimeSpan limit, CancellationToken cancel)
+    public async Task<SheetStep> AskAsync(Func<AskStage, SheetStep> decide, Func<Task> read, TimeSpan shortLimit, TimeSpan longLimit, CancellationToken cancel)
     {
         using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        Task timeUp = Task.Delay(limit, timer.Token);
+        Task shortUp = Task.Delay(shortLimit, timer.Token);
+        Task longUp = Task.Delay(longLimit, timer.Token);
         Task ended = read();
         _ = ended.ContinueWith(late => late.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default); // seen here: a read that throws after the wait ended is no unobserved exception
         while (true)
         {
             cancel.ThrowIfCancellationRequested();
-            bool last = ended.IsCompleted || timeUp.IsCompleted; // both read before the decision, so an answer that lands in between is asked about once more, never missed
+            AskStage stage = ended.IsCompleted || longUp.IsCompleted ? AskStage.Over : shortUp.IsCompleted ? AskStage.ShortLimitPassed : AskStage.Waiting; // read before the decision, so an answer that lands in between is asked about once more, never missed
             Task noted = Signal();
-            SheetStep step = decide();
-            if (step != SheetStep.Unknown || last)
+            SheetStep step = decide(stage);
+            if (step != SheetStep.Unknown || stage == AskStage.Over)
             {
                 timer.Cancel();
                 return step;
             }
 
-            await Task.WhenAny(ended, noted, timeUp);
+            await Task.WhenAny(ended, noted, stage == AskStage.Waiting ? shortUp : longUp);
+        }
+    }
+
+    private bool Redeemed()
+    {
+        lock (_lock)
+        {
+            return _redeemed;
         }
     }
 
