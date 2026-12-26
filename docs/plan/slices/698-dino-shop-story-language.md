@@ -1,7 +1,9 @@
 ### Slice 698 — The shop shows book titles, texts and previews in the story language
 **Product:** Dino
 
-*In progress: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; part B merged as PR #2563 (2767db398), B5's last tests merged as PR #2623 (5e9e0d9ab, 2026-12-26), not released yet; left: part C.*
+*In progress: part A merged as PR #2529 (a531bd5c7) and its follow-up 698a2 as PR #2545 (440f0d7bd), 2026-12-25; part B merged as PR #2563 (2767db398), B5's last tests merged as PR #2623 (5e9e0d9ab, 2026-12-26), in GitHub releases from dino-v1.150.4, not yet served by the App Store; left: part C.*
+
+*2026-12-26 plan-cleanup check (newest): keep open, only C1-C5 left. Read on origin/main 307dd3b17: `git tag --contains 2767db398` lists dino-v1.150.4 to 1.150.9 (dino-v1.150.9 published 2026-12-26 20:06 UTC); the App Store lookup serves 1.149.1 (Play not read); `StoreLayout.DuoPreviewWords` is still 21, so part C is not built; part B, which part C waits for, is done; the picker holds 698c only for a file clash with draft PR #2622; the design folder is on main.*
 
 **Untried:** none
 **Analytics:** `store_story_language` when the shop shows its books in a story language other than the app language, once per language per app run (`language`): how many families browse the shop in another language, and which. Part B: `shop_language_pick`, one count per choice on the shop's language button or the preview's switch (`language` = the one chosen; detail `<where>:<outcome>`, where `home`, `all_books`, `book_page`, `preview`; outcome `saved`, `cancelled`, `failed`: the shop's menu closed with no pick is `cancelled`; a preview switch is `saved` after its sound loaded, `cancelled` by the wait's Cancel, the end sheet or leaving, `failed` when the sound is missing or offline), no book; a saved pick also counts the existing `story_language_switched`; the button's tap is the existing `tap` count of the language control

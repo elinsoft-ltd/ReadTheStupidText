@@ -1,6 +1,8 @@
 ### Slice 743 — A changed Dino file runs only its own tests, and a base class also the tests of its subclasses
 **Product:** Shared
 
+*Checked 2026-12-26 (plan cleanup): keep open, nothing built (`origin/main` has no `dino-own-tests.mjs` and no `dino-own` group). ClaudeSkills Slice 592 is built (2026-12-25, PRs #977 and #987), and this repo's `test-map.mjs` is the same file as ClaudeSkills `main`'s. Not a wait: the picker held part A only for a `.claude/test-map.json` clash with draft PR #2621.*
+
 *Planned 2026-12-25 (owner's ask; no outside waits).*
 
 **Untried:** a test list group whose test classes are worked out from the changed files (not a fixed list), run by GitHub's `test` job and counted by the merge check; this repo's Dino groups all have a fixed command today
@@ -78,6 +80,6 @@ Own base classes in `src/Dino`: `SettingsSubPage` (7 pages, in `SettingsPage.cs`
 
 ## Out of scope
 
-- ClaudeSkills' own list: Slice 592 there builds the same rule.
+- ClaudeSkills' own list: Slice 592 there built the same rule (2026-12-25, PRs #977 and #987).
 - What the release runs: all tests, as today.
 - Device, emulator and Windows VM checks.

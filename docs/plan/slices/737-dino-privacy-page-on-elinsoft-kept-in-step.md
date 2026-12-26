@@ -55,7 +55,7 @@ Item 1 is not done: draft PR https://github.com/elinsoft-ltd/elinsoft-site/pull/
 ## Not yet verified
 
 - [cloud] The live page after the deploy (item 5).
-- [cloud] A run of `privacy-in-step.yml` on GitHub. (Settled 2026-12-25: hand-started runs 51822032654 and 51841321861 ran it; the second log names the real difference. No run from a merge yet: merges marked `[skip ci]` start none.)
+- [cloud] A run of `privacy-in-step.yml` on GitHub. (Settled 2026-12-25: hand-started runs 51822032654 and 51841321861 ran it; the second log names the real difference. No run from a merge yet: merges marked `[skip ci]` start none.) Plan-cleanup 2026-12-26: a merge has started one since (push run 51925997910, #2590), and for `[skip ci]` merges the batched release (ClaudeSkills `batch-release.mjs`) hand-starts every workflow the merge would have started, this one included (dispatched runs 51922510765 and 51935638865, seconds before that batch's release-dino), so no extra release step is needed.
 - Live check 2026-12-25: both fail. Run 51841321861 and the script run by hand report the live https://elinsoft.co.uk/dino/privacy effective 10 December 2026 against 25 December 2026 in the repo; https://github.com/elinsoft-ltd/elinsoft-site/pull/18 is still an open draft (item 1). Since then PR 18 is merged and the check passes (item 5).
 
 ## Review

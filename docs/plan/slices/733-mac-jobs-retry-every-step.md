@@ -1,6 +1,8 @@
 ### Slice 733 — Mac jobs: publish Dino without the iPhone build when no Mac comes, and retry every download and setup step
 **Product:** Shared
 
+*Plan cleanup 2026-12-26: the first real `store-screenshots` runs with parts B, C and D happened (both 2026-12-26, attempt 1, both SHAs before part F). Run 51912201837 (`main`): preflight "every service answers", the setup steps and the helper steps (workload, NuGet restore, `npm ci`, book fetch) passed, then `failure` in "Take the shots on the simulator": two iPad 13 shots failed twice (5 of 7), which is not a retry or preflight step. Run 51917167564 (`feat/s504-4`): success. The first-release-with-no-Mac *Watch* has not fired: every `build-dinoios` job that ran in the release runs from 51821665203 to 52000223661 succeeded.*
+
 *Built: parts A to G merged, the last (F) as PR #2618 (ac8af39d7, 2026-12-26). Open checks are in `docs/plan/unverified.md`.* Plan cleanup 2026-12-25: A2 is done live (`git ls-remote --tags origin 'dino-ios-v*'` lists v1.149.15, v1.149.16, v1.150.0 and v1.150.1), so it is ticked. Part G's heading became a plain heading so the picker no longer offers it again (built in PR #2559 on `fix/ios-queue-stuck`, which `wave-step merged` does not count as part G). The wait on PR #2460 under parts B and F is over (merged 2026-12-24). The line below that says A2 stays open is replaced by this note.
 
 *Release run 51770805333 (dino-v1.149.16), read 2026-12-25: nothing left.* Attempt 1: `build-dinoios` got no Mac ("The job was not acquired by Runner of type hosted even after multiple attempts") and nothing was published. Attempt 2: the build ran, the release was published with its `.ipa`, and the marker was made; it ended `failure` only because `testflight-submit-dino` (`macos-26`) got no Mac, with the same message. Decision 4 gives that job no retry, and the later versions reached TestFlight (`testflight-submit-dino` succeeded in runs 51821665203, v1.150.0, and 51841344658, v1.150.1). Run 51841344658 had the same no-Mac iPhone build on attempt 1 and succeeded on attempt 2.
@@ -129,7 +131,7 @@ third review: actionlint SC2016 comment fix in dinoreader-ios-sim.yml after the 
 
 **Not yet verified:**
 - `[cloud]` a retry, a time limit, the outside-cause marker, the Maestro release-zip fallback and the simulator re-boot clean-up on a real Mac.
-- `[cloud]` `store-screenshots` has not run with the new steps.
+- (settled 2026-12-26: it ran, see the note under **Product**) `store-screenshots` with the new steps.
 - Seen 2026-12-25: the signed Release restore and publish and the two release uploads ran in `release-dino` run 51841344658 (`dino-v1.150.1` carries the `.ipa` and the dSYM zips).
 
 **C. The setup actions**
@@ -160,7 +162,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733c-high.md findings 4/4 "
 - `[cloud]` a setup step hitting its time limit on a real Mac.
 - `[cloud]` the outside-cause failure after 3 failed tries of checkout or .NET.
 - `[cloud]` the Node fallback (the image has Node 24, the job asks 26, so it cannot succeed today).
-- `[cloud]` `store-screenshots` has not run with these steps.
+- (settled 2026-12-26: it ran, see the note under **Product**) `store-screenshots` with these steps.
 
 **D. Check the services before asking for a Mac**
 **Touches, part D:** `.github/scripts/mac-preflight.mjs` (new) (over 20 lines), `.github/scripts/mac-preflight.test.mjs` (new) (over 20 lines), `.github/workflows/dinoreader-ios.yml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.github/workflows/store-screenshots.yml` (under 20 lines), `.claude/test-map.json` (under 20 lines)

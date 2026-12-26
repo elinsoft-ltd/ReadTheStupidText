@@ -1,6 +1,8 @@
 ### Slice 747 — Dino: the store book job retries a failed upload
 **Product:** Dino
 
+*Plan cleanup 2026-12-26: PR #2629 is merged (2026-12-26 20:13 UTC), all three work items are on `main` and the `release-scripts` run on `43f49f42f` passed (1150 tests, 0 fail). Verdict: close; the Watch line moved to plan.md's Outstanding work.*
+
 *Built 2026-12-26 (PR #2629); not yet exercised live, see the Watch line below.*
 
 **Touches:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines)
@@ -21,7 +23,7 @@
 
 **Checks** (on `43f49f42f`): the `scripts-node` GitHub job passed (1150 tests, 1148 pass, 0 fail, 2 skipped) and `scripts-node-owner` passed. No device check applies (CI script).
 
-*Watch:* no real Cloudflare 502 has hit the new code; the first one shows in the store book job's log as "Upload of <key> failed on try 1 of 3".
+*Watch* (moved to plan.md's Outstanding work, 2026-12-26): no real Cloudflare 502 has hit the new code; the first one shows in the store book job's log as "Upload of <key> failed on try 1 of 3".
 
 #### From review
 

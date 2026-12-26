@@ -1,6 +1,8 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
-**Status:** built 2026-12-26 (items 1 to 6; PR #2589 and dino-marketing PR #26, merge 4baf3a4). Left: only the owner's two store changes (Play preview video, Microsoft Store trailer).
+**Status:** closed 2026-12-26: items 1 to 6 built (PR #2589; dino-marketing PR #26, its merge 4baf3a4 in that repo). The two store changes (Play preview video, Microsoft Store trailer), sent only on the owner's ask, are in *Outstanding work*.
+
+*Plan cleanup 2026-12-26 (check): close. Read live: PR #2589 and dino-marketing PR #26 MERGED today; the render's sha256 matches item 4; `j7EsKF6VTSU` watch page is public (not unlisted), 20 s; a Play edit opened, read and deleted at 21:43Z shows a preview video only in en-GB, still `5-XsKgwvaA4` (17 listings); the public Microsoft catalog for 9N9VHRLCZXN5 lists no video. No owner ask to push either (user-says). Moved out: the two store changes and the marketing repo's "15 languages" line (under Follow-ups) to Outstanding work.*
 
 **Decision (owner, 2026-12-26):** asked whether the night may upload the new trailer to YouTube as unlisted, made for kids: "yes, upload as public and made for kids". The YouTube upload in item 5 is approved as **public** (not unlisted) and made for kids. The Play preview-video and Microsoft Store trailer pushes still wait on the owner's own ask that turn.
 

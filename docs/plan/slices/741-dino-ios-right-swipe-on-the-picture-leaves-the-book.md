@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Plan cleanup 2026-12-26: keep open. Item 2 is built on main (ticked). Left: item 3's open book; draft PR #2624 holds a flow for it that has not been run. The `[owner]` real iPhone check is listed under Not yet verified and does not hold the slice.*
+
 *Built, merged as PR #2551 (a92969d31, 2026-12-25); the open book and a real iPhone are not checked.*
 
 **Untried:** none
@@ -25,7 +27,7 @@ iOS 26's swipe-back-anywhere gesture of the navigation stack (`InteractiveConten
 ## Work items
 
 - [x] 1. Reproduce it on the iPhone simulator, and record whether a build before Slice 731 does the same.
-- [ ] 2. A right swipe on the reading page turns back a page. The back button still leaves the book. A swipe that starts at the screen edge stays as the system does it; this slice decides nothing else about the edge swipe.
+- [x] 2. A right swipe on the reading page turns back a page. The back button still leaves the book. A swipe that starts at the screen edge stays as the system does it; this slice decides nothing else about the edge swipe. (Merged in PR #2551; simulator runs under Verification.)
   - Keep the two existing callers working: recording and a locked playlist screen switch off both swipes, and leaving the reading page must not give back a gesture one of them still holds.
 - [ ] 3. Check it on all reading views: each reading mode (`ReadingMode`: Text, PictureOnly, PictureAndText), upright, stacked and sideways, and the open book.
 - [x] 4. A test of what can be decided without a device, and a flow that swipes right on the picture and checks the page number.
