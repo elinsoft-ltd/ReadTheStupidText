@@ -1,7 +1,7 @@
 ### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
-*2026-12-26: A1 probed on the S21 store app 1.149.13; 4 of the 6 cases reached. Left: the book purchase sent to the background and the book purchase declined, waiting on the owner (see Not yet verified).*
+*2026-12-26: A1 probed on the S21 store app 1.149.13; 4 of the 6 cases reached. Left: the book purchase sent to the background and the book purchase declined, waiting on the owner (see Not yet verified). Merged as PR #2585 (f3684c73e); docs only.*
 
 *Plan cleanup 2026-12-25: keep open, only A1 left, and it can be run now. The S21's store app `uk.sirous.dinoreader` is 1.149.13 (versionCode 1149013), installed from Play (`dumpsys package`: installer `com.android.vending`, updated 2026-12-24 15:26), and tag `dino-v1.149.13` contains part A (f8765af9c), so "needs the store package from a Play test track" is met. The licence-test account is recorded in Slice 358 (ticked 2026-11-14, `ashkan.sirous@gmail.com`; not re-read today). Worker: `PURCHASE_OUTCOMES` on `main` has `abandoned`, and `wrangler deployments list` shows deployments on 2026-12-25, after the merge. iOS: the App Store has 1.149.1, which is older than part A; `dino-ios-v1.150.1` holds it. The Play production version was not read. The week-after-release log read is now a Watch line in `plan.md`, not part of this slice.*
 

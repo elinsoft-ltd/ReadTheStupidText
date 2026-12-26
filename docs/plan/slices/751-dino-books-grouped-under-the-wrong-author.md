@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned 2026-12-26 (owner ask; plan line only, not built in this change). No outside waits, but it starts after the two-authors-per-book change (owner, same message), because the fix and that change touch the same author field.*
+*Planned 2026-12-26 (owner ask; plan line only, not built in this change). No outside waits, but it starts after the two-authors-per-book change (owner, same message), because the fix and that change touch the same author field. 2026-12-26: the two-authors change merged as PR #2583.*
 
 **Decision (owner, 2026-12-26):** asked "For a retold tale, who counts as the author?" on the "same author" shelf: "Original writer only". The shelf groups by the original writer only; a retelling credit does not group books.
 

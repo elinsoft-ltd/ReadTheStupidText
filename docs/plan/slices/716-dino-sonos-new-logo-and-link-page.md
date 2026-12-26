@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-24, merged as PR #2494 (12e374ea6); the portal upload (item 2b) was done 2026-12-25 and the portal texts (item 4) 2026-12-26. All work items are done; only the look at the logo and texts in the Sonos app on the S21 is left, under* Not yet verified.
+*Built 2026-12-24, merged as PR #2494 (12e374ea6); the portal upload (item 2b) was done 2026-12-25 and the portal texts (item 4) 2026-12-26, merged as PR #2586 (a6887cf24). All work items are done; only the look at the logo and texts in the Sonos app on the S21 is left, under* Not yet verified.
 
 **Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `tools/dino/icon/{make-sonos-logos.mjs,sonos-logos.test.mjs,package.json,package-lock.json,README.md}`
 
