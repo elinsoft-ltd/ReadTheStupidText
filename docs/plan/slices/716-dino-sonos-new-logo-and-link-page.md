@@ -2,9 +2,7 @@
 
 **Product:** Dino
 
-*Plan-cleanup check 2026-12-25: keep open for item 4 only. PR #2494 is MERGED (2026-12-24T21:47:37Z, `gh pr view`) and the 12 logo files are on `origin/main`. The look at the logo on the S21 stays under* Not yet verified *and does not hold the slice. The **Untried** line below is from planning: item 1 has since tried it on an added second account (a first-time add is still not covered). Item 4 is kept as own work: the* Why *quotes the owner on the old name as well as the old logo. The portal texts could not be re-read (no Chrome tool in this check), and `git grep` finds no copy of them in the repo. The `pr-gate.mjs` gap under* For plan.md *is fixed on `origin/main` (`withoutSuperseded`, `1f5c4ef29`, Slice 733e), so no line is added for it; the Sonos fault Watch is already in `plan.md` under Slices 438 and 479.*
-
-*Built 2026-12-24, merged as PR #2494 (12e374ea6); the portal upload (item 2b) was done 2026-12-25; item 4 and the look on the S21 are left.*
+*Built 2026-12-24, merged as PR #2494 (12e374ea6); the portal upload (item 2b) was done 2026-12-25 and the portal texts (item 4) 2026-12-26. All work items are done; only the look at the logo and texts in the Sonos app on the S21 is left, under* Not yet verified.
 
 **Touches:** `docs/design/dino-reader/sonos/*.{svg,png}`, `tools/dino/icon/{make-sonos-logos.mjs,sonos-logos.test.mjs,package.json,package-lock.json,README.md}`
 
@@ -29,7 +27,16 @@ A link completed on 2026-12-22 (`sonos_link` `app_link`, `confirm_ok` from Dino 
      - 2026-12-25: all four files replaced and saved, then Send (distribution type DEVELOPMENT, the owner's Sonos account only): "ICS has successfully received your integration". The look in the Sonos app is under *Not yet verified*. The old files are in git before `e43552409`.
 3. [x] Only if nothing opens in item 1: Slice 479 item C2 as written there (custom scheme as `appUrl`, else no `appUrl`), with Worker tests, then repeat item 1.
    - Not needed: item 1 opened the Link screen. No Worker change.
-4. [ ] `[chrome]` Found 2026-12-25 in the server response to Send: the en-US `service-promo` and `service-description` still say "Dino Book Reader", and the description says "No sign-up, no account". Correct the name and check each sentence against today's app (paid books, the link to the app) in the portal's Localization Resources, every language there, then Send again.
+4. [x] `[chrome]` Found 2026-12-25 in the server response to Send: the en-US `service-promo` and `service-description` still say "Dino Book Reader", and the description says "No sign-up, no account". Correct the name and check each sentence against today's app (paid books, the link to the app) in the portal's Localization Resources, every language there, then Send again.
+   - Done 2026-12-26 in the Sonos portal (sandbox integration `a6BPs000000qWNBMA2`), in the owner's signed-in Chrome. en-US is the only language in Localization Resources.
+   - Service Summary, unchanged, already right: "Gentle picture-book stories for children aged 1 to 9, read aloud with a voice for every character."
+   - Service Description, old: "Dino Book Reader is a free children's reading app. This service plays its free story-store books as listening tracks: pick a language, pick a book, press play. Books are read by a narrator and character voices. No sign-up, no account, no advertising, no tracking. The service keeps no information about households, speakers or listeners; each play only adds one anonymous count (book, language, length, day and country)."
+   - Service Description, new: "Dino: Kids Books & Stories is a children's story app. This service plays its story books as listening tracks, read by a narrator and character voices. A grown-up connects your Sonos home once through the Dino app and chooses the story language; then pick a book and press play. Some books are free, the others play with a Dino subscription. No advertising. To disconnect, remove Dino in the Sonos app."
+   - Service Promo, old: "Free bedtime stories from Dino Book Reader, in English and more languages. No account needed."
+   - Service Promo, new: "Bedtime stories from Dino: Kids Books & Stories, in English and more languages. Connect once through the Dino app."
+   - Explicit Filter Description: empty, left alone.
+   - Checked against: `site/dino/privacy.html` (linking, language choice, unlinking), Decision 175 (paid books on Sonos only with a subscription), `docs/store-listings/dino/play.md` (no ads, some stories free), `tools/dino/public-name.json` (the name).
+   - Send pressed once, distribution type DEVELOPMENT, the owner's Sonos account only: "ICS has successfully received your integration". The server response holds both new texts and no "Dino Book Reader". Not published to production.
 
 *Changed while building:*
 - No Worker file changed, so `worker/sonos-link.ts` and `worker/sonos*.test.mjs` left the Touches line.
@@ -42,6 +49,7 @@ A link completed on 2026-12-22 (`sonos_link` `app_link`, `confirm_ok` from Dino 
 ## Review
 
 - `D:/ReadTheStupidText-worktrees/reviews/s716-high.md`: high, 0 important, 6 small, no second review.
+- Item 4 (2026-12-26) is docs only plus a portal edit: no code review applies.
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s716-high.md findings 6/6 "a rename of the app leaves the support banner's dino at the old x"
@@ -59,9 +67,10 @@ A link completed on 2026-12-22 (`sonos_link` `app_link`, `confirm_ok` from Dino 
 #### Not yet verified
 
 - [owner] ~~Sign in to the Sonos developer portal in Chrome~~ Done 2026-12-25: owner, "sonos is logged i".
-- [phone] After the Send: the Sonos app on the S21 shows the new logo.
+- [phone] After the Send: the Sonos app on the S21 shows the new logo and the new description. Not looked at on 2026-12-26.
 
 #### For plan.md (index pass)
 
-- New *Outstanding work* line (Shared, CI), a gap left by Slice 728 part C: `.github/scripts/pr-gate.mjs` ignores a cancelled run that a newer one replaced, but still counts that old run's cancelled check runs as failures. Seen on PR #2494 at `8ee658c6f`, 2026-12-24: the push and "ready for review" came 10 seconds apart, run 51667242071 was cancelled, and `all-checks` in run 51667267571 failed after 10 minutes on `reader-schema`, `no-tracked-books` and `test-map-check`, all three green in that same run. Likely fix: of several check runs with one name, count only the newest, with a test. Until then, let the draft's `pr-gate` finish before `gh pr ready`.
+- The row for 716 becomes *built*; widen its `[phone]` line in `docs/plan/unverified.md` to "After the Send: the Sonos app on the S21 shows the new logo and the new description. Not looked at on 2026-12-26."
+- `docs/plan/slices/283-dino-sonos-music-service.md`, *Submission text* (about lines 207-214): its "Longer description" is out of date ("No sign-up, no account", no tracking, and only a one-way hash of the subscription proof kept, while `site/dino/privacy.html` lines 143-165 say the proof key itself is kept too). Replace it with the new Service Description (item 4) before any production submission.
 - Watch line on `Server.ServiceUnknownError:unparsed`: the rows keep coming (5 on 2026-12-22, 2 on 12-23, 4 on 12-24, newest 16:24:37) and a row cannot name the method, since `worker/sonos-fault-usage.ts` writes `unparsed` for any method that is not one of the service's own. Workers logs were not read. Keep it on the Watch line, no longer pointing to this slice.
