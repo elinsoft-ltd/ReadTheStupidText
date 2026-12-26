@@ -38,6 +38,25 @@ test('waits on a workflow run that has not completed, but not on its own run', (
   assert.equal(verdict([], [], OWN, [{ id: 8, name: 'x', status: 'completed', conclusion: 'success' }], '7').verdict, Verdict.Pass);
 });
 
+// ClaudeSkills Slice 601 item 5: pull request workflows no longer cancel the running run, so the newest push's run sits `pending` in its concurrency group (no job, no check run yet) until the older one ends.
+test('a run of the head that waits in its concurrency group (pending, no check run yet) holds the gate; the gate passes only once it has run', () => {
+  const waiting = [{ id: 8, name: 'dinoreader', status: 'pending', event: 'pull_request', workflow_id: 3, head_branch: 'b', run_number: 5 }];
+  const result = verdict([run('suite', 'completed', 'success')], [], OWN, waiting, '7');
+  assert.equal(result.verdict, Verdict.Pending);
+  assert.deepEqual(result.waiting, ['dinoreader (workflow run)']);
+  for (const status of ['queued', 'waiting', 'requested', 'in_progress']) assert.equal(verdict([], [], OWN, [{ ...waiting[0], status }], '7').verdict, Verdict.Pending, status);
+  const done = [{ ...waiting[0], status: 'completed', conclusion: 'success', check_suite_id: 4 }];
+  assert.equal(verdict([{ ...run('suite', 'completed', 'success'), check_suite: { id: 4 } }], [], OWN, done, '7').verdict, Verdict.Pass);
+});
+
+test('a pending run is not "superseded" by a cancelled older run, and a cancelled run that never started does not hold the gate once a newer one ran', () => {
+  const base = { name: 'dinoreader', event: 'pull_request', workflow_id: 3, head_branch: 'b' };
+  const replaced = { ...base, id: 1, run_number: 4, status: 'completed', conclusion: 'cancelled', check_suite_id: 10 };
+  const pending = { ...base, id: 2, run_number: 5, status: 'pending' };
+  assert.equal(verdict([], [], OWN, [replaced, pending], '7').verdict, Verdict.Pending, 'the newer run still waits');
+  assert.equal(verdict([], [], OWN, [replaced, { ...pending, status: 'completed', conclusion: 'success' }], '7').verdict, Verdict.Pass, 'the newer run finished green');
+});
+
 test('a failure with something still running reports the waiting list', () => {
   const result = verdict([run('windows', 'completed', 'failure')], [], OWN, [{ id: 8, name: 'ios', status: 'queued' }], '7');
   assert.equal(result.verdict, Verdict.Fail);

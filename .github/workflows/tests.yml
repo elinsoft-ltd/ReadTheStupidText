@@ -65,7 +65,7 @@ permissions:
 # group that cancels; every other run is keyed by its run id and never collides.
 concurrency:
   group: tests-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.run_id, inputs.suite) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false # a push no longer cancels a pull request's running run; cancel-superseded.yml does it when the push changed what that run tests (ClaudeSkills Slice 601 item 5)
 
 jobs:
   # Slice 368: which suites a pull request needs. A tray-only change skips the shared suite, a change to the shared tests alone

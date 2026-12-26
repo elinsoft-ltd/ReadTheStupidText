@@ -76,7 +76,7 @@ permissions:
 
 concurrency:
   group: dinoreader-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false # a push no longer cancels a pull request's running run; cancel-superseded.yml does it when the push changed what that run tests (ClaudeSkills Slice 601 item 5)
 
 jobs:
   # Slice 699 part C: the `paths:` list above is only a coarse trigger; this job asks the list (.claude/test-map.json) whether the change needs Dino's suite (group dino-tests).
