@@ -108,7 +108,7 @@ public partial class GalleryPage
 /// <summary>What the system keeps free at a window's two sides, in dp (a camera strip, the notch of a phone held sideways); 0 while the view has no window and on Windows.</summary>
 internal readonly record struct SideInsets(double Left, double Right)
 {
-	public static SideInsets Of(View view)
+	public static SideInsets Of(VisualElement view)
 	{
 #if IOS
 		if (view.Handler?.PlatformView is UIKit.UIView { Window: { } window })
