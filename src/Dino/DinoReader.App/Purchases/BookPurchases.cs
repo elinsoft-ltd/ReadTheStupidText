@@ -263,7 +263,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private static readonly TimeSpan NoSignLimit = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan SignLimit = TimeSpan.FromSeconds(30);
     private readonly object _ownershipReadLock = new();
-    private Task? _ownershipRead; // the read a Buy started: a second press while it runs joins it
+    private Task<ReadResult>? _ownershipRead; // the read a Buy started: a second press while it runs joins it
     private int _ownershipReadStarted; // OwnershipLedger.ReadStarting when it began: one from before a redeemed code is not joined
 
     /// <summary>Slice 754: true when a Buy of the product must first ask the store what the account owns, so the page can show its "checking purchases" wait.</summary>
@@ -272,7 +272,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     /// <summary>
     /// Slice 754: whether the store's sheet may open for the product (<see cref="SheetRule"/>). Null: it may, and the caller then passes <c>ownedChecked</c> to <see cref="BuyAsync"/>. Otherwise the press is over with no sheet, and counted:
     /// <see cref="BuyOutcome.Bought"/> (owned, or a running plan includes it), <see cref="BuyOutcome.Pending"/> (the read found it waiting for approval) or <see cref="BuyOutcome.StoreUnreachable"/> (the phone holds a sign of an earlier
-    /// purchase and the store did not answer). Throws only when <paramref name="cancel"/> is.
+    /// purchase and the store did not answer). Part D: when this check's read was told no payment can be taken it is <see cref="BuyOutcome.PaymentsBlocked"/> or <see cref="BuyOutcome.PaymentsNotAllowed"/>. Throws only when <paramref name="cancel"/> is.
     /// </summary>
     public async Task<BuyOutcome?> CheckBeforeBuyAsync(string productId, IEnumerable<StoreItem> items, CancellationToken cancel, bool withTrial = true)
     {
@@ -286,11 +286,13 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         long pressed = Stopwatch.GetTimestamp();
         try
         {
-            SheetStep step = await _ownership.AskAsync(stage => SheetStepFor(productId, listed, stage), () => JoinOwnershipRead(listed), NoSignLimit, SignLimit, cancel);
+            Task<ReadResult>? read = null;
+            SheetStep step = await _ownership.AskAsync(stage => SheetStepFor(productId, listed, stage), () => read = JoinOwnershipRead(listed), NoSignLimit, SignLimit, cancel);
             cancel.ThrowIfCancellationRequested();
             bool answered = !MustReadBeforeBuy(productId, listed);
             PurchaseTrace.Line($"buy check: product={productId} step={step} answered={answered}"); // the Debug-visible branch marker: Open is the only one that opens a sheet, answered=False when it opens although the store did not say what the account owns
-            BuyOutcome? ended = BuyCheck.Ended(step, asked: true);
+            BuyOutcome? refusal = read is { IsCompletedSuccessfully: true } done ? BuyCheck.RefusalOf(platform.StoreName, done.Result.Fresh, done.Result.HadInternet) : null; // part D: this check's own answer, never an older one
+            BuyOutcome? ended = BuyCheck.Ended(step, asked: true, refusal);
             CountEnded(productId, listed, withTrial, ended, pressed);
             return ended;
         }
@@ -329,7 +331,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         _ownership.StepFor(productId, items.FirstOrDefault(i => i.Products.Contains(productId)), OwnedShown, Snapshot.Pending, SheetRule.IsEndedPlan(subscription.Record, subscription.Grants), stage);
 
     // Never cancelled with the press: its answer lands on the cards whatever the person does meanwhile.
-    private Task JoinOwnershipRead(StoreItem[] listed)
+    private Task<ReadResult> JoinOwnershipRead(StoreItem[] listed)
     {
         lock (_ownershipReadLock)
         {
@@ -340,7 +342,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             }
 
             _ownershipReadStarted = now;
-            return _ownershipRead = ReadAsync(listed, restore: false, interactive: true, CancellationToken.None);
+            return _ownershipRead = ReadCoreAsync(listed, restore: false, interactive: true, CancellationToken.None);
         }
     }
 

@@ -285,7 +285,7 @@ public static class BuyTimeAsk
     private const int PlayNetworkError = 12;
     private const int StoreKitNetworkError = 200_001; // DinoStoreKit.swift, buyFailureCode
     private const int StoreKitSystemError = 200_002; // may wrap a network error; read as "not reached" only offline
-    private const int StoreKitPurchaseNotAllowed = 200_103; // Product.PurchaseError.purchaseNotAllowed: the device may not pay
+    internal const int StoreKitPurchaseNotAllowed = 200_103; // Product.PurchaseError.purchaseNotAllowed: the device may not pay
     private const int StoreKitNoProduct = 200_201; // the wrapper's own: StoreKit gave no product, which offline means "not reached"
     private const int WindowsNetworkError = 3; // StorePurchaseStatus.NetworkError
     private const int WindowsServerError = 4; // StorePurchaseStatus.ServerError
@@ -301,15 +301,31 @@ public static class BuyTimeAsk
 /// <summary>Slice 754: what the check before the store's sheet (<see cref="SheetRule"/>) means for the press on Buy, and how a press it ended without a sheet is counted.</summary>
 public static class BuyCheck
 {
-    /// <summary>Null: the sheet opens. Else the press is over. <paramref name="asked"/> is false when nothing had to be read: a purchase already known to be waiting is then the store's to answer.</summary>
-    public static BuyOutcome? Ended(SheetStep step, bool asked) => step switch
+    /// <summary>
+    /// Null: the sheet opens. Else the press is over. <paramref name="asked"/> is false when nothing had to be read: a purchase already known to be waiting is then the store's to answer.
+    /// <paramref name="refusal"/> is <see cref="RefusalOf"/> of the read this check made: a store that said why it could not answer is not "unreachable".
+    /// </summary>
+    public static BuyOutcome? Ended(SheetStep step, bool asked, BuyOutcome? refusal = null) => step switch
     {
         SheetStep.Owned => BuyOutcome.Bought,
         SheetStep.Finishing => BuyOutcome.Finishing, // part D: whether or not anything was read, the store may have charged
-        SheetStep.Unreachable or SheetStep.Unknown => BuyOutcome.StoreUnreachable,
+        SheetStep.Unreachable or SheetStep.Unknown => refusal ?? BuyOutcome.StoreUnreachable,
         SheetStep.Waiting when asked => BuyOutcome.Pending,
         _ => null,
     };
+
+    /// <summary>
+    /// Slice 754 part D: what the store answered to this very check: the device may not pay, or Google Play takes no payments here (code 3). Null for no answer at all and for every other one, so an older blocked answer never counts.
+    /// </summary>
+    public static BuyOutcome? RefusalOf(string store, PurchaseSnapshot? read, bool hadInternet)
+    {
+        if (read?.Restricted == true)
+        {
+            return BuyOutcome.PaymentsNotAllowed;
+        }
+
+        return read is { PricesFailed: true } && hadInternet && PaymentsBlock.IsRefusal(store, read.StoreCode) ? BuyOutcome.PaymentsBlocked : null;
+    }
 
     /// <summary>
     /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned"; the others are failed, or cancelled by the person, with a code of the check (a waiting purchase is not counted as pending again: that
@@ -320,6 +336,8 @@ public static class BuyCheck
         BuyOutcome.Bought => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
         BuyOutcome.Cancelled => press.Ended(PurchaseDetail.Cancelled, seconds) with { StoreCode = StoreCodes.PurchaseCheckCancelled },
         BuyOutcome.Pending or BuyOutcome.Finishing => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckWaiting),
+        BuyOutcome.PaymentsBlocked => press.Ended(PurchaseDetail.Failed, seconds, storeCode: PaymentsBlock.PlayBillingUnavailable), // the store's own code, as a Buy it refused
+        BuyOutcome.PaymentsNotAllowed => press.Ended(PurchaseDetail.Failed, seconds, storeCode: BuyTimeAsk.StoreKitPurchaseNotAllowed),
         _ => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckUnanswered),
     };
 

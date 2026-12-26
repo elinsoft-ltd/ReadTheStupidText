@@ -99,8 +99,20 @@ public class PurchaseStoreCodeSourceTests
         InOrder(Purchases, "ShownPrices()", "if (NoPayments)", "return NoPrices;"); // no saved price brings a Buy back
         Assert.Contains("SheetOpened: sheet.WasOpen", Android);
         Assert.Contains("finishing: _client.Sales.IsFinishing(item)", Store);
-        Assert.Contains("DinoPlusPage.HoldOf(purchases.Answer, purchases.Finishing)", Source("Store", "StorePage.DinoPlus.cs"));
+        InOrder(Source("Store", "StorePage.DinoPlus.cs"), "StoreAnswer answer = purchases.Answer;", "DinoPlusPage.PriceReadFailed(_plusPriceFailed, answer)", "DinoPlusPage.HoldOf(answer, purchases.Finishing)");
         Assert.Contains("PurchaseText.Of(outcome)", Source("GalleryPage.xaml.cs")); // the shelf's locked books say the same
+    }
+
+    [Fact]
+    public void The_check_before_a_Buy_reads_the_answer_of_its_own_read() => // Slice 754 part D
+        InOrder(Purchases, "Task<BuyOutcome?> CheckBeforeBuyAsync(", "read = JoinOwnershipRead(listed)", "BuyCheck.RefusalOf(platform.StoreName, done.Result.Fresh, done.Result.HadInternet)", "BuyCheck.Ended(step, asked: true, refusal)");
+
+    [Fact]
+    public void The_previews_end_sheet_draws_the_plan_of_the_moment_it_opens() // Slice 754 part D
+    {
+        Assert.Contains("PlanNow: () => BookPagePlan.Choose(BookInputOf(row))", Source("Store", "StorePage.Preview.cs"));
+        InOrder(Source("Reading", "ReadingPage.Preview.cs"), "private void OpenEndSheet(", "sheet.Offer(planNow());", "sheet.Open();");
+        InOrder(Source("Reading", "PreviewEndSheet.cs"), "_mainButton.IsVisible = plan.EndSheetMainButton;", "_plusButton.IsVisible = plan.EndSheetPlusButton;");
     }
 
     [Fact]
@@ -153,7 +165,7 @@ public class PurchaseStoreCodeSourceTests
         Assert.Equal(5, Seconds(Purchases, "NoSignLimit"));
         Assert.Equal(30, limit);
         Assert.True(limit > Seconds(Android, "SetupTimeout") && limit > Seconds(Ios, "QueryTimeout"));
-        InOrder(Purchases, "private Task JoinOwnershipRead(", "if (_ownershipRead is { IsCompleted: false } running && _ownershipReadStarted == now)", "return running;", "_ownershipRead = ReadAsync(listed, restore: false, interactive: true, CancellationToken.None);");
+        InOrder(Purchases, "private Task<ReadResult> JoinOwnershipRead(", "if (_ownershipRead is { IsCompleted: false } running && _ownershipReadStarted == now)", "return running;", "_ownershipRead = ReadCoreAsync(listed, restore: false, interactive: true, CancellationToken.None);");
     }
 
     [Fact]

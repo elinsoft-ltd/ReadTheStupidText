@@ -90,6 +90,82 @@ public class PurchasePaymentsBlockedTests
     }
 
     [Theory]
+    [InlineData(StoreAnswer.PaymentsBlocked, false)]
+    [InlineData(StoreAnswer.Restricted, false)]
+    [InlineData(StoreAnswer.Answered, true)]
+    public void The_previews_end_sheet_has_Buy_and_Dino_Plus_only_where_a_payment_can_be_taken(StoreAnswer answer, bool buttons)
+    {
+        BookPagePlan page = Page(answer);
+
+        Assert.Equal((buttons, buttons), (page.EndSheetMainButton, page.EndSheetPlusButton));
+    }
+
+    [Fact]
+    public void The_end_sheet_has_no_Buy_while_the_purchase_is_being_finished()
+    {
+        BookPagePlan page = Page(StoreAnswer.Answered, BookAccess.Plan(true, Pigs, onShelf: false, None, None, "£1", StoreAnswer.Answered, finishing: true));
+
+        Assert.False(page.EndSheetMainButton || page.EndSheetPlusButton);
+    }
+
+    [Theory]
+    [InlineData(StoreAnswer.PaymentsBlocked)]
+    [InlineData(StoreAnswer.Answered)]
+    public void A_members_end_sheet_keeps_Get_for_free_and_never_has_Dino_Plus(StoreAnswer answer)
+    {
+        StoreCardPlan card = BookAccess.Plan(true, Pigs, onShelf: false, new HashSet<string> { SubscriptionProducts.Monthly }, None, null, answer);
+
+        BookPagePlan page = BookPagePlan.Choose(new BookPageInput(card, Free: false, Member: true, BoughtOrOwned: false, Downloading: false, Failed: false, Gone: false, MonthlyPrice: null, BookPagePrices.Failed, BookAccess.FailedNotice(answer)));
+
+        Assert.Equal(BookMain.GetForFree, page.Main);
+        Assert.Equal((true, false), (page.EndSheetMainButton, page.EndSheetPlusButton));
+    }
+
+    // Blocked, the Dino Plus page open and the app back: a finished read had already failed, and the store is being asked again.
+    [Theory]
+    [InlineData(StoreAnswer.PricesLoading, DinoPlusPrice.Loading)]
+    [InlineData(StoreAnswer.PriceQueryFailed, DinoPlusPrice.Failed)]
+    [InlineData(StoreAnswer.PaymentsBlocked, DinoPlusPrice.Failed)] // held, with the blocked text
+    public void The_plans_page_is_loading_while_the_store_is_asked_again_never_telling_to_check_the_internet(StoreAnswer answer, DinoPlusPrice shown)
+    {
+        SubscriptionCardPlan card = SubscriptionCard.Choose(true, null, false, true, null, null, 0, DateTimeOffset.UtcNow);
+
+        DinoPlusPagePlan page = DinoPlusPage.Choose(card, null, null, DinoPlusPage.PriceReadFailed(true, answer), null, DinoPlusPage.HoldOf(answer, None));
+
+        Assert.Equal((shown, shown), (page.Yearly, page.Monthly));
+    }
+
+    [Fact]
+    public void The_shop_and_the_book_page_say_checking_while_the_store_is_asked_again()
+    {
+        Assert.Equal(PriceNotice.Loading, BookAccess.NoticeOf([Card(StoreAnswer.PricesLoading, price: null)], StoreAnswer.PricesLoading));
+        Assert.Equal(BookMain.PricesLoading, Page(StoreAnswer.PricesLoading, Card(StoreAnswer.PricesLoading, price: null)).Main);
+    }
+
+    // The check before a Buy, on a phone with a sign of an earlier purchase (a lapsed plan's locked book): only what the store answered to this check counts.
+    [Theory]
+    [InlineData(Play, true, 3, false, true, BuyOutcome.PaymentsBlocked)]
+    [InlineData(Play, true, 2, false, true, BuyOutcome.StoreUnreachable)]
+    [InlineData(Play, false, null, false, true, BuyOutcome.StoreUnreachable)] // silent
+    [InlineData(Play, true, 3, false, false, BuyOutcome.StoreUnreachable)] // offline says nothing about payments
+    [InlineData(PurchaseProofs.IosStore, true, 3, false, true, BuyOutcome.StoreUnreachable)]
+    [InlineData(PurchaseProofs.IosStore, false, null, true, true, BuyOutcome.PaymentsNotAllowed)]
+    [InlineData(PurchaseProofs.IosStore, false, null, true, false, BuyOutcome.PaymentsNotAllowed)] // the device's own setting
+    public void A_Buy_the_check_stops_says_what_the_store_answered_to_that_check(string store, bool pricesFailed, int? code, bool restricted, bool online, BuyOutcome expected)
+    {
+        PurchaseSnapshot read = PurchaseSnapshot.Empty with { PricesFailed = pricesFailed, StoreCode = code, Restricted = restricted };
+
+        Assert.Equal(expected, BuyCheck.Ended(SheetStep.Unreachable, asked: true, BuyCheck.RefusalOf(store, read, online)));
+    }
+
+    [Fact]
+    public void A_check_with_no_answer_of_its_own_stays_unreachable_and_an_owned_book_stays_owned()
+    {
+        Assert.Null(BuyCheck.RefusalOf(Play, null, hadInternet: true)); // an older blocked answer is not passed in
+        Assert.Equal(BuyOutcome.Bought, BuyCheck.Ended(SheetStep.Owned, asked: true, BuyOutcome.PaymentsBlocked));
+    }
+
+    [Theory]
     [InlineData(DinoPlusHold.PaymentsBlocked, true)]
     [InlineData(DinoPlusHold.PaymentsNotAllowed, true)]
     [InlineData(DinoPlusHold.Finishing, false)] // the store is asked again by itself

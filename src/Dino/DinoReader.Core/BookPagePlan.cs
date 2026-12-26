@@ -98,6 +98,12 @@ public enum BookTap
 /// <summary>Slice 648 C2: what the book page's buttons show. <see cref="PlusMonthlyPrice"/> is the store's own monthly string, or null (the Dino Plus button then reads without a price).</summary>
 public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool IncludedLine, bool DinoPlusButton, string? PlusMonthlyPrice, bool PreviewButton = false)
 {
+    /// <summary>Slice 754 part D: the free preview's end sheet shows its main button (Buy, or a member's Get for free). Never a Buy where no payment can be taken or while the purchase is being finished.</summary>
+    public bool EndSheetMainButton { get; init; }
+
+    /// <summary>Slice 754 part D: the end sheet's Dino Plus button: never for a member, and only where <see cref="EndSheetMainButton"/> would be a Buy.</summary>
+    public bool EndSheetPlusButton { get; init; }
+
     /// <summary>The paid, not-subscribed book that can still be bought: the cases the Dino Plus button is offered in.</summary>
     private static bool Purchasable(BookMain main) => main is BookMain.Buy or BookMain.ConnectToBuy or BookMain.NotForSaleNow or BookMain.PricesLoading or BookMain.PricesFailed;
 
@@ -118,7 +124,12 @@ public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool Included
         bool plus = offered && !NoPayments(input.Notice); // Slice 754 part D: where no payment can be taken, a plan can't be bought either
         string? monthly = input.Prices == BookPagePrices.Loaded && BookAccess.HasPrice(input.MonthlyPrice) ? input.MonthlyPrice : null;
         bool preview = (offered || included) && input.PreviewListed && input.PreviewReachable; // Slice 648 E3 (rule 7): the Dino Plus button's case, a listed preview, and a way to get it (the network, or the copy already kept); Slice 693 B1: a member's "Get for free" case too
-        return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview);
+        bool sells = !NoPayments(input.Notice) && main != BookMain.Finishing;
+        return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview)
+        {
+            EndSheetMainButton = included || sells,
+            EndSheetPlusButton = !included && sells,
+        };
     }
 
     // A book the store answered without a price: when the whole page has no price the page's message with Try again replaces the single red note; one unpriced book among priced ones keeps its own note.

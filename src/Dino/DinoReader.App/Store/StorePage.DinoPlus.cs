@@ -211,7 +211,8 @@ public partial class StorePage
 	{
 		BookPurchases purchases = _client.Sales.Purchases;
 		IReadOnlyDictionary<string, string> prices = purchases.Snapshot.Prices;
-		return DinoPlusPage.Choose(_cardPlan!, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), _plusPriceFailed, _plusChosen, DinoPlusPage.HoldOf(purchases.Answer, purchases.Finishing));
+		StoreAnswer answer = purchases.Answer;
+		return DinoPlusPage.Choose(_cardPlan!, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), DinoPlusPage.PriceReadFailed(_plusPriceFailed, answer), _plusChosen, DinoPlusPage.HoldOf(answer, purchases.Finishing));
 	}
 
 	// Draws the page from the rules; called whenever the card is drawn (a price arrived, a purchase finished) and on every choice.

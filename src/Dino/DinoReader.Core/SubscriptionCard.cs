@@ -246,6 +246,9 @@ public static class DinoPlusPage
             _ => DinoPlusHold.None,
         };
 
+    /// <summary>Slice 754 part D: whether a finished price read's failure still speaks. Not while the store is asked again: the page is loading then, never telling the person to check the internet.</summary>
+    public static bool PriceReadFailed(bool readFailed, StoreAnswer answer) => readFailed && answer != StoreAnswer.PricesLoading;
+
     private static DinoPlusPrice StateOf(string? price, bool readFailed)
     {
         if (!string.IsNullOrWhiteSpace(price))
