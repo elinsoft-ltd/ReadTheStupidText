@@ -421,9 +421,11 @@ test("a failed meta.json read makes the list 503 rather than dropping the story"
   assert.equal((await storyApi(get("/api/stories"), flaky)).status, 503);
 });
 
-test("concurrent list requests share one rebuild", async () => {
+// Slice 754 A2: no request waits on another's rebuild.
+test("concurrent list requests with no held list each answer in full; a held list is not rebuilt again", async () => {
   const objects = new Map();
   addStory(objects, ID_A);
+  addStory(objects, ID_B);
   const inner = fakeBucket(objects);
   let lists = 0;
   const bucket = Object.create(inner);
@@ -431,9 +433,13 @@ test("concurrent list requests share one rebuild", async () => {
     lists += 1;
     return inner.list(options);
   };
-  const responses = await Promise.all([1, 2, 3, 4].map(() => storyApi(get("/api/stories"), bucket)));
+  const burst = () => Promise.all([1, 2, 3, 4].map(() => storyApi(get("/api/stories"), bucket)));
+  const responses = await burst();
   assert.deepEqual(responses.map((response) => response.status), [200, 200, 200, 200]);
-  assert.equal(lists, 1);
+  for (const response of responses) assert.equal((await response.json()).stories.length, 2);
+  assert.equal(lists, 4, "each built its own");
+  assert.deepEqual((await burst()).map((response) => response.status), [200, 200, 200, 200]);
+  assert.equal(lists, 4, "the held list is served");
 });
 
 test("a story uploaded after the listing was cached is still served by cover and download", async () => {

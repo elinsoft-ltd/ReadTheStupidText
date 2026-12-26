@@ -12,7 +12,7 @@
   (Mobile.Shared always names the Dino Android app) and the test lines. Slice 699 part B: the test lines are the `command` of each group
   `test-map.mjs pick --json` picks from .claude/test-map.json; a file no line matches (UNKNOWN) prints every group's command and says so.
   Slice 616: a file under src/Rtst/ or tests/Rtst/ (or ReadTheStupidText.Rtst.slnx) is dropped from the change first and one line says RTST is parked:
-  no RTST build, test or device run is ever named. A change that cannot be read names every Dino check. A tooling-only change prints no build line; it prints the test lines the list gives it (tools/** picks tools-node and tools-selftests).
+  no RTST build, test or device run is ever named. A change that cannot be read names every Dino check. A tooling-only change prints no build line; it prints the test lines the list gives it (for a tools/ script the tools-selftests-<folder>-pwsh groups that read it, for a tools/ .mjs file tools-node).
 .EXAMPLE
   .\test-targets.ps1                       # both Dino apps, with reasons
   .\test-targets.ps1 -Platform android -Raw

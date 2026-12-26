@@ -56,7 +56,13 @@ on:
       - 'tools/dino/full-shelf-books.json'
       - 'tools/dino/sound-words-test/apply_marks.py'
       - 'tools/emulator/fold-profiles.json'
+      - '.maestro/dino/ios-*.yaml' # Slice 719: the flows and the Farsi word files the group `dino-other` reads
+      - '.maestro/dino/store-shot-*.yaml'
+      - '.maestro/dino/needs-file/store-shot-*.yaml'
+      - '.claude/skills/create-dino-story/fa-forbidden.json'
       - '!**/*.md'
+      - '.claude/skills/create-dino-story/fa-glossary.md'
+      - '.claude/skills/dino-storytelling/farsi-vowel-glossary.md'
   workflow_dispatch:
   workflow_call:
 
