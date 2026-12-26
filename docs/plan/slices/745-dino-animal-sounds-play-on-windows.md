@@ -42,6 +42,12 @@ The Windows package does not honour a `MauiAsset` `LogicalName` that renames a f
 
 `D:/ReadTheStupidText-worktrees/reviews/s745-medium.md` (medium, head 989025e42, Important findings: 0, no small findings).
 
-*From review:* no findings skipped
+`D:/ReadTheStupidText-worktrees/reviews/s745-high.md` (high, head 1d54d992d, Important findings: 0, 2 small). The merge gate asks for the high pass when files are only renamed, because their size reads as unknown.
+
+*From review:* two small findings, left as they are:
+
+- small: the new rule in `src/Dino/DinoReader.App/Platforms/Windows/CLAUDE.md` repeats the `MauiAsset` rule in `src/Dino/DinoReader.App/CLAUDE.md`; the index pass keeps one copy, the one in the app file.
+- small: this feature branch edits a `CLAUDE.md`; the file is in this slice's Touches.
 
 review read: D:/ReadTheStupidText-worktrees/reviews/s745-medium.md findings 0/0 "all 15 clips are renamed to animal-<kind>.m4a on disk"
+review read: D:/ReadTheStupidText-worktrees/reviews/s745-high.md findings 2/2 "the two copies drift, and this one is not loaded when someone edits the csproj or the clips"
