@@ -8,7 +8,7 @@
 
 **Analytics:** none: fix of an existing gesture
 
-**Touches:** `src/Dino/DinoReader.App/RecordSwipeBack.cs`, `src/Dino/DinoReader.App/Platforms/iOS/RecordSwipeBack.ios.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.Core/SwipeBackHolds.cs` (new), `tests/Dino/DinoReader.Tests/SwipeBackHoldsTests.cs` (new), `.maestro/dino/ios-picture-swipe-back.yaml` (new), `.claude/test-map.json`, `tools/emulator/screenshot-frames.json`
+**Touches:** `src/Dino/DinoReader.App/RecordSwipeBack.cs`, `src/Dino/DinoReader.App/Platforms/iOS/RecordSwipeBack.ios.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.Core/SwipeBackHolds.cs` (new), `tests/Dino/DinoReader.Tests/SwipeBackHoldsTests.cs` (new), `.maestro/dino/ios-picture-swipe-back.yaml` (new), `.maestro/dino/ios-open-book-swipe-back.yaml` (new), `.claude/test-map.json`, `tools/emulator/screenshot-frames.json`
 
 context7: quota used up; Apple's page on `interactiveContentPopGestureRecognizer` (https://developer.apple.com/tutorials/data/documentation/uikit/uinavigationcontroller/interactivecontentpopgesturerecognizer.json) and MAUI's source (https://raw.githubusercontent.com/dotnet/maui/main/src/Controls/src/Core/Compatibility/Handlers/NavigationPage/iOS/NavigationRenderer.cs, which sets only the edge recogniser's delegate).
 
@@ -50,5 +50,5 @@ iOS 26's swipe-back-anywhere gesture of the navigation stack (`InteractiveConten
 
 ## Not yet verified
 
-- `[tool]` The open book (an unfolded fold-out phone): the flow does not run there.
+- `[tool]` The open book: the new flow `.maestro/dino/ios-open-book-swipe-back.yaml` is written but not run (no simulator in the cloud batch). It forces the open book on an iPad simulator, held sideways, with the `fold-state` hook (`duo-inner`). It checks a right swipe in each mode: picture and words (once on the picture, once on the words), picture only, words only. The first two read the page from the screen, page 6 to page 5. Words only is a spread of two pages, so it only checks that the book stays open. At the end the back button leaves. It fails when the open book did not appear (`[Fold] reading book=open`). It is not a real fold-out phone: the hinge is owed to a device. Run it on the iPad simulator and read the screenshots `s741-9-*` to `s741-11-*`.
 - `[owner]` A real iPhone: a right swipe on the picture turns back a page, and a swipe from the left screen edge still leaves the book. **The simulator differs here:** a swipe starting at the very edge left the book in 3 of 3 tries without this change ([run 51843639190](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51843639190)) and in 0 of 3 with it ([run 51850494753](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/51850494753)). The change does not touch the edge recogniser; likely the simulator's swipe is not taken as an edge swipe and only the swipe from anywhere caught it, but that is not proven.

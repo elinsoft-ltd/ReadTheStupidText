@@ -1,0 +1,180 @@
+# Slice 741, iOS simulator on an iPad: on the open book (the two pages of an unfolded fold-out phone) a right swipe turns back a page and stays in the book; before the fix iOS 26's swipe-back-anywhere gesture left the book.
+# The Gingerbread Man, page 6 ("met a Horse"); one page back is page 5 ("met a Cow"). The twin of ios-picture-swipe-back.yaml, which covers the single page.
+# The open book is forced with the Debug `fold-state` hook (helpers/fold-state.yaml, MODE duo-inner), set after the book is open because a relaunch may lose it. It needs a window wide enough for two pages
+# (FoldLayout.EffectiveScreen, PagesOf), so this flow is for an iPad simulator, held sideways; on an iPhone the book never opens and the expect-log line below fails the run. It is not a real fold-out phone: the hinge is owed to a device.
+# Picture and words: a right swipe on the picture (left page) and one on the words (right page, ReadingBookWords, its own swipe), each back to page 5. The words are read from the screen.
+# Picture only (one picture over both pages) shows no words, so the page is read after switching back to "Picture + text".
+# Words only is a spread of two pages, so one step back is a spread, not one page: only "stayed in the book" and the swipe log line are asserted, and the screenshots show the turn.
+# Never the turn-page hook: the swipe is the thing under test. iOS only: hooks go as launch arguments, one per launch; dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# expect-log: HOOK fold-state ok
+# expect-log: [Fold] reading book=open
+# expect-log: [Fold] reading arranged view=PictureLeftWordsRight
+# expect-log: [Fold] reading arranged view=PictureAcross
+# expect-log: [Fold] reading arranged view=WordsAcross
+# expect-log: [Fold] surface swipe next=False
+appId: uk.sirous.dinoreader.dbg
+name: iOS right swipe on the open book turns back a page
+onFlowComplete:
+  - runFlow:
+      file: helpers/fold-state.yaml
+      env:
+        MODE: none
+  - setOrientation: PORTRAIT
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# launchApp-restart: a fresh app on the shelf opens the book on page 6, so the open book starts from a known page.
+- launchApp:
+    arguments:
+      cmd: open-book
+      id: gingerbread-man
+      page: "6"
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+      text: '.*met a Horse.*'
+    timeout: 120000
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+# The open book: forced on after the book is open.
+- runFlow:
+    file: helpers/fold-state.yaml
+    env:
+      MODE: duo-inner
+- extendedWaitUntil:
+    label: "open book: the words of page 6 on the right page"
+    visible:
+      text: '.*met a Horse.*'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: s741-9-open-both-before
+
+# 1. Picture and words, a right swipe on the picture (left page).
+- swipe:
+    label: "open book picture and words: swipe right on the picture"
+    start: 15%, 50%
+    end: 45%, 50%
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: s741-9-open-both-picture-after
+- assertVisible:
+    label: "open book picture and words, picture swipe: still in the book"
+    id: ReadingBack
+- extendedWaitUntil:
+    label: "open book picture and words, picture swipe: page 5"
+    visible:
+      text: '.*met a Cow.*'
+    timeout: 8000
+
+# 2. Picture and words, a right swipe on the words (right page): forward again first, then back.
+- swipe:
+    label: "open book picture and words: swipe left to page 6"
+    start: 85%, 50%
+    end: 55%, 50%
+    duration: 300
+- extendedWaitUntil:
+    label: "open book picture and words: page 6 again"
+    visible:
+      text: '.*met a Horse.*'
+    timeout: 8000
+- swipe:
+    label: "open book picture and words: swipe right on the words"
+    start: 55%, 50%
+    end: 85%, 50%
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: s741-9-open-both-words-after
+- assertVisible:
+    label: "open book picture and words, words swipe: still in the book"
+    id: ReadingBack
+- extendedWaitUntil:
+    label: "open book picture and words, words swipe: page 5"
+    visible:
+      text: '.*met a Cow.*'
+    timeout: 8000
+- swipe:
+    label: "open book picture and words: swipe left to page 6"
+    start: 85%, 50%
+    end: 55%, 50%
+    duration: 300
+- extendedWaitUntil:
+    label: "open book picture and words: page 6 for the next mode"
+    visible:
+      text: '.*met a Horse.*'
+    timeout: 8000
+
+# 3. Picture only: one picture over both pages.
+- tapOn:
+    text: 'Picture only.*'
+    waitToSettleTimeoutMs: 1000
+- takeScreenshot: s741-10-open-picture-before
+- swipe:
+    label: "open book picture only: swipe right"
+    start: 15%, 50%
+    end: 75%, 50%
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: s741-10-open-picture-after
+- assertVisible:
+    label: "open book picture only: still in the book"
+    id: ReadingBack
+- tapOn:
+    text: 'Picture \+ text.*'
+    waitToSettleTimeoutMs: 1000
+- extendedWaitUntil:
+    label: "open book picture only: page 5"
+    visible:
+      text: '.*met a Cow.*'
+    timeout: 8000
+- swipe:
+    label: "open book picture only: swipe left to page 6"
+    start: 85%, 50%
+    end: 55%, 50%
+    duration: 300
+- extendedWaitUntil:
+    label: "open book picture only: page 6 for the next mode"
+    visible:
+      text: '.*met a Horse.*'
+    timeout: 8000
+
+# 4. Words only: a spread of two pages.
+- tapOn:
+    text: 'Text only.*'
+    waitToSettleTimeoutMs: 1000
+- takeScreenshot: s741-11-open-text-before
+- swipe:
+    label: "open book words only: swipe right"
+    start: 15%, 50%
+    end: 75%, 50%
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: s741-11-open-text-after
+- assertVisible:
+    label: "open book words only: still in the book"
+    id: ReadingBack
+- tapOn:
+    text: 'Picture \+ text.*'
+    waitToSettleTimeoutMs: 1000
+
+# 5. The back button leaves the book.
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    label: "back button: on the shelf"
+    visible:
+      id: StoryTile
+    timeout: 30000

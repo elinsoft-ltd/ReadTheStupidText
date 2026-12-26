@@ -1,6 +1,6 @@
 # Slice 741, iOS simulator: a right swipe on the picture of the reading page turns back one page and stays in the book; before the fix iOS 26's swipe-back-anywhere gesture left the book.
 # The Gingerbread Man, page 6 ("met a Horse"); one page back is page 5 ("met a Cow"). Views: the three reading modes, upright and sideways; on an iPad device pattern the same file covers the tablet layouts
-# (the stacked page among them). The open book needs an unfolded fold-out phone, which this flow does not run on.
+# (the stacked page among them). The open book is covered by ios-open-book-swipe-back.yaml (an iPad simulator with the open book forced on).
 # Picture only shows no words, so the page is read after switching back to "Picture + text". Text only has its own page numbers, so there only "stayed in the book" is asserted and the screenshots show the turn.
 # The first three tries are the reproduction: on a build without the fix the flow stops at the first one that leaves the book.
 # Never the turn-page hook: the swipe is the thing under test. iOS only: hooks go as launch arguments, one per launch; dinoreader-ios-sim.yml swaps the appId for the bundle id.
