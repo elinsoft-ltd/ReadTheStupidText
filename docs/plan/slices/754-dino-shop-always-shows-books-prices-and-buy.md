@@ -3,7 +3,7 @@
 
 *Planned 2026-12-26 (owner ask; no outside waits). Parts A to E each build and merge alone.*
 
-**Untried:** that the app's list route can answer from the shared copy the Sonos route uses, without a book update or a paid check going stale (work item A1 is the probe)
+**Untried:** the crash has not been reproduced locally; that the app's list route can answer from the shared copy the Sonos route uses, without a book update or a paid check going stale (work item A1 is the probe)
 
 **Analytics:** `store_list` once per shop visit when the list is on screen or the visit ends without one (detail `<live|saved|none>:<wait bucket>`): do people see books, how fast, and from where; `store_offer` once per shop visit at its best state (detail `<buy|loading|unpriced|blocked|not_sold>`): do people see a price with a Buy button; `payments_blocked` once per session when the "can't take payments" text is on screen (detail the store): how many people cannot pay, by country; `purchase` keeps its outcomes, so a declined card is `failed` with code 3; the `fallback` store rows gain source, call site, HTTP status, network kind, try and elapsed ms: which side failed and why
 
@@ -40,7 +40,15 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 - 24 Dec 00:00 to 26 Dec 02:00 UTC: 7,371 Worker runs, 3 crashes, 15 cut off by the phone, no hour of outage. A 503 the Worker answers itself counts as a successful run there, so this does not rule out failed lists.
 - `store:*` fallback rows in 30 days, weighted: server answered 5xx 32, no network 54, timeout 8, DNS 2, 4xx 0; not split by cause: `store_unreachable` 141, `store_failed` 37.
 - 25 Dec 08:00 UTC, the upload hour of the Afghan sessions: slowest 1% of Worker runs up to 23.6 s (the unit was read as microseconds and not checked; a long book download also counts as a long run).
-- Not read: status codes by path and answer time by country (the read token lists no zone).
+
+**The book list crashes** (Cloudflare Workers Logs, telemetry query API with `CF_OBSERVABILITY_READ_TOKEN`, 19 Dec 02:00 to 26 Dec 02:00 UTC)
+
+- `GET dinoreader.sirous.uk/api/stories`: 222 answers of 500 against 2,041 good ones, about 1 in 10. All in 12 bursts of 6 s to 10 minutes, each at one Cloudflare location: US 6 bursts (160 answers), RU 30, GB 12, BR 10, SA 6, PH 4. The last: 25 Dec 14:56, US.
+- Inside a burst nearly every request fails in 0 to 1 ms, so trying again does not help until that copy of the Worker is replaced.
+- The error logged beside the 25 Dec burst: "This promise was created by a request that has since ended, so it can never settle."
+- Cause in the code: `worker/stories.ts` keeps the list build a request started in a module-level map (`pending`, `appEntries`) and hands it to later requests. When the first request ends early, the build never finishes and is never removed, so every later request in that copy waits on it and is killed. `sharedPending` on the Sonos route has the same shape, and `POST /sonos` shows 500s in the same week.
+- Good answers take 1.4 to 3.6 s at the median, depending on the day, and up to 10 s.
+- Only the 25 Dec burst's message was read; the other bursts have the same status, outcome and 0 to 1 ms time.
 
 **Code** (`origin/main` 6a19801c3)
 
@@ -61,15 +69,16 @@ Owner, 2026-12-26: new users came but "apparently they cannot [...] buy and we h
 
 ## Work items
 
-**A. The server answers the book list at once**
+**A. The server's book list never crashes, and answers at once**
 **Touches, part A:** `worker/index.ts` (under 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-catalogue.test.mjs` (over 20 lines)
 **Waits for:** none
 
 - [ ] **A1.**
-  1. Probe first: with the shared copy passed on the app's list route in a local Worker, show that a list request with a held copy does not read R2 before it answers, and write down what else in `route` takes the `catalogue` argument. Write the result here before A2.
-- [ ] **A2.** The apps' list uses the shared catalogue copy: a held list up to 5 minutes old is served at once and refreshed after the answer. Only the list; covers, downloads and paid checks keep reading fresh.
-- [ ] **A3.** When a rebuild fails, the last good list (up to 30 minutes old) is served in place of a 503, and the failure is logged.
-- [ ] **A4.** Tests: served from the copy, refreshed after, served after a failed rebuild, 503 only when no list was ever read, a new or removed book appears within 5 minutes. Time `/api/stories` 5 times before and after the deploy and write both here.
+  1. Probe first: reproduce the crash in a local Worker (first list request ends early while the list is being built, the next ones get 500 at once with "This promise was created by a request that has since ended"), and write down what else in `route` takes the `catalogue` argument. Write the result here before A2.
+- [ ] **A2.** No request ever waits on work another request started: `pending` and `sharedPending` go, on the apps' route and on the Sonos and Alexa ones. Only finished lists are kept between requests. Two requests that both need a list may both build it.
+- [ ] **A3.** The apps' list uses the shared catalogue copy: a held list up to 5 minutes old is served at once and refreshed after the answer. Only the list; covers, downloads and paid checks keep reading fresh.
+- [ ] **A4.** When a rebuild fails, the last good list (up to 30 minutes old) is served in place of a 503, and the failure is logged.
+- [ ] **A5.** Tests: a first request that ends early never breaks the next (it fails on today's code), served from the copy, refreshed after, served after a failed rebuild, 503 only when no list was ever read, a new or removed book appears within 5 minutes. A guard test refuses a promise kept in a module-level variable or map in `worker/`. Time `/api/stories` 5 times before and after the deploy and write both here.
 
 **B. The shop shows books when the list cannot be fetched**
 **Touches, part B:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/**` (over 20 lines), `.maestro/dino/store-server-errors.yaml` (over 20 lines), `.maestro/dino/ios-store-server-errors.yaml` (over 20 lines)
