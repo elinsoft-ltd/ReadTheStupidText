@@ -5,13 +5,15 @@
 
 *Plan cleanup check 2026-12-25: keep open. Item 0 is built (`test-map-copy.test.mjs` passes, and the copy on `origin/main` reads the PC lock); items 1-5 are open: `tools/pc-lock-check.ps1` and its test are not on `origin/main`, and no lock script under `tools/` calls `pc-lock.mjs`. No record shows item 0's live check (a test run that prints it waits while the lock is `locked`); see it during item 5.*
 
-*Planned (new 2026-12-23, owner design; the PC lock comes from ClaudeSkills Slice 572 part D, merged 2026-12-23, PR 933).*
+*In progress (claimed).*
 
 **Untried:** none
 
-**Touches:** `.github/scripts/test-map.mjs` (over 20 lines), `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new) (over 20 lines), `tools/test-pc-lock-check.ps1` (new) (over 20 lines), `.claude/test-map.json` (under 20 lines)
+**Touches:** `tools/desktop-vm/_common.ps1` (under 20 lines), `tools/lease-common.ps1` (under 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/activity.ps1` (over 20 lines), `tools/recording-lock.ps1` (under 20 lines), `tools/pc-lock-check.ps1` (new) (over 20 lines), `tools/test-pc-lock-check.ps1` (new) (over 20 lines), `tools/test-recording-lock.ps1` (under 20 lines), `tools/emulator/test-activity.ps1` (under 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 
 **Migrations:** none
+
+*2026-12-26, at the claim: `.github/scripts/test-map.mjs` left the Touches line (item 0 is merged, PR 2431); the recording-lock and activity self-tests (item 3 changes what they assert), the self-test workflow, and the test that checks its map were added.*
 
 *2026-12-25: the wait on ClaudeSkills Slice 572 part D (it built `pc-lock.mjs`, which this slice calls) is over, merged as PR 933 of ashkansirous/ClaudeSkills, 2026-12-23. The old start-condition line was removed: the slice picker could not parse it.*
 
