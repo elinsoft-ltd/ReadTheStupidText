@@ -1,7 +1,7 @@
 ### Slice 737 — Dino: the privacy page the stores link matches the app's, and stays matched
 **Product:** Dino
 
-*In progress (planned 2026-12-25): items 1 to 6 done; item 7 (the "No other services" contradiction) is approved and waits on Slice 744, because the code contradicts the planned fix.*
+*Built 2026-12-26 (planned 2026-12-25): items 1 to 7 done; merged as PR #2521 (7a42a7753) and PR #2540 (a62379960), item 7 as PR #2590 (7b455a894) with elinsoft-ltd/elinsoft-site PR 20 (5c7c5a33d).*
 
 **Untried:** none
 
@@ -24,7 +24,7 @@
 - [x] 4. A rule in `worker/CLAUDE.md`: a slice that changes `site/dino/privacy.html` also updates the elinsoft-site page in the same slice.
 - [x] 5. After the deploy, run the check against the live page and write the result here. *Done 2026-12-25: elinsoft-site PR 18 merged 13:05 UTC; `check-elinsoft-privacy.mjs` against the live page exits 0 (49 paragraphs, effective date 25 December 2026); `privacy-in-step.yml` run 51852453091 on `main` succeeded.*
 - [x] 6. (Do before item 1; found by the 2026-12-25 index pass.) `PRIVACY.md` and `site/dino/privacy.html` say the app "sends no count about the switch in Settings" for new-books notifications, but Slice 724 part D sends `setting_changed` `new_books_notification` with on or off (`src/Dino/DinoReader.App/NewBooks/NewBooksPushCard.cs:34`). Fix the sentence and the effective date in both files. *Done 2026-12-25, both files dated 25 December 2026. The sentence now says the switch is counted, on or off. Also corrected in `site/dino/privacy.html`: the list of counted settings is marked "for example" (Slice 724 part D added the music, playlist lock-screen and notification settings). Items 1 to 5 carry this text to the elinsoft page.*
-- [ ] 7. Correct the contradiction between "No other services" (the app requests only this project's own server and the app store's purchase service) and the "new books" notification paragraph (Firebase Cloud Messaging, and Apple's push service on iPhone), in `site/dino/privacy.html`, any other copy of the claim, and the elinsoft page. Publish it together with Slice 735's new sentence. Waits on Slice 744.
+- [x] 7. Correct the contradiction between "No other services" (the app requests only this project's own server and the app store's purchase service) and the "new books" notification paragraph (Firebase Cloud Messaging, and Apple's push service on iPhone), in `site/dino/privacy.html`, any other copy of the claim, and the elinsoft page. Publish it together with Slice 735's new sentence. Waits on Slice 744. *Done 2026-12-26: PR #2590 (Slice 744) and elinsoft-site PR 20. On the live page read that day, the effective date is 26 December 2026 and 48 of 49 paragraphs match this repo's page; paragraph 16 also names download counts that elinsoft-site PR 21 published ahead of this repo's PR #2602 (Slice 596, open), so the check exits 1 until that merges.*
 
 ## Owner's approval (2026-12-25)
 

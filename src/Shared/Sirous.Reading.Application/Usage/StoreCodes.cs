@@ -75,6 +75,15 @@ public static class StoreCodes
     /// <summary>The store's answer could not be read.</summary>
     public const int PurchaseUnreadable = 900_006;
 
+    /// <summary>Slice 754: the check before the sheet stopped the press: the phone holds a sign of an earlier purchase and the store did not say what the account owns.</summary>
+    public const int PurchaseCheckUnanswered = 900_007;
+
+    /// <summary>Slice 754: the check stopped the press: the store says the product was bought already and waits for approval.</summary>
+    public const int PurchaseCheckWaiting = 900_008;
+
+    /// <summary>Slice 754: the person pressed Cancel, left the page or the grown-up lock came back while the check ran (on a cancelled purchase).</summary>
+    public const int PurchaseCheckCancelled = 900_009;
+
     /// <summary>A Windows <c>StorePurchaseStatus</c> with no HRESULT is sent as this plus its number (300003 is NetworkError, 300004 ServerError).</summary>
     public const int WindowsStatusBase = 300_000;
 

@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import {
-    EVERYTHING, jobVerdict, runsOfPullRequest, findPassedRun, makeGit, changedOwnFiles, pathsRun, readPullRequestPaths, canSkip, filesSincePass, filesSincePassOfJobs, listChanged, parseArgs, decideSkip, speaksAgainst,
+    EVERYTHING, jobVerdict, runsOfPullRequest, findPassedRun, makeGit, changedOwnFiles, pathsRun, readPullRequestPaths, canSkip, filesSincePass, filesSincePassOfJobs, listChanged, parseArgs, decideSkip, speaksAgainst, neverStarted,
 } from './changed-since-pass.mjs';
 
 const job = (name, conclusion) => ({ name, conclusion });
@@ -461,5 +461,54 @@ test('Slice 742: a run cancelled or still going gives everything with --guard-li
         // Without --guard-lists the same cancelled job is passed over, as before.
         const apiGet = apiOf([dinoRun(2, 2, head, 'completed', 'cancelled'), older], { 1: olderJobs, 2: cases['a cancelled job'][1] });
         assert.deepEqual((await since({ dir: repo.dir }, head, apiGet, false)).files, ['notes/n.md']);
+    });
+});
+
+// ClaudeSkills Slice 601 item 5: `cancel-in-progress` is false for pull requests, so a push's run waits behind the running one and a pending run a newer push replaces is cancelled with no job.
+test('Slice 601: runsOfPullRequest leaves out a run newer than the current one, and keeps every run when no number is given', () => {
+    const runs = [run(1, 1), run(3, 3), run(4, 4), run(5, 5)];
+    assert.deepEqual(runsOfPullRequest(runs, 5, 4, 4).map((r) => r.id), [3, 1], 'run 5 is a later push: not looked at');
+    assert.deepEqual(runsOfPullRequest(runs, 5, 4, '4').map((r) => r.id), [3, 1], 'the number comes from the environment as text');
+    assert.deepEqual(runsOfPullRequest(runs, 5, 4).map((r) => r.id), [5, 3, 1], 'no number: as before');
+    assert.deepEqual(runsOfPullRequest(runs, 5, 4, 'x').map((r) => r.id), [5, 3, 1], 'an unreadable number leaves nothing out');
+});
+
+test('Slice 601: a run cancelled with no job at all says nothing; with one job it still counts against', () => {
+    const cancelled = { status: 'completed', conclusion: 'cancelled' };
+    assert.equal(neverStarted(cancelled, []), true);
+    assert.equal(neverStarted(cancelled, [job('select', 'success')]), false);
+    assert.equal(neverStarted({ status: 'completed', conclusion: 'failure' }, []), false, 'a failed run with no job (a broken workflow file) is not "never started"');
+    assert.equal(neverStarted({ status: 'in_progress', conclusion: null }, []), false);
+    assert.equal(speaksAgainst(cancelled, [], 'suite'), false);
+    assert.equal(speaksAgainst(cancelled, [job('select', 'success')], 'suite'), true, 'as today: a cancelled run with jobs, the job absent');
+    assert.equal(speaksAgainst(cancelled, [job('suite', 'cancelled')], 'suite'), true);
+    assert.equal(speaksAgainst({ status: 'completed', conclusion: 'failure' }, [], 'suite'), true, 'a failed run with no job still counts against');
+});
+
+test('Slice 601: a pending run a newer push replaced (cancelled, no job) is passed over to the older pass, with --guard-lists too; a cancelled run with jobs still gives everything', async () => {
+    await withPassedRepo(async (repo, passed) => {
+        repo.write('notes/n.md', 'n2'); const mid = repo.commit('notes');
+        repo.write('notes/n.md', 'n3'); const head = repo.commit('more notes');
+        const older = dinoRun(1, 1, passed);
+        const olderJobs = jobsOfRun(['test', 'success'], ['test-windows', 'success'], ['suite', 'success']);
+        const replaced = dinoRun(2, 2, mid, 'completed', 'cancelled');
+        const noJobs = apiOf([replaced, older], { 1: olderJobs, 2: [] });
+        assert.deepEqual((await since({ dir: repo.dir }, head, noJobs, true)).files, ['notes/n.md'], 'guard: the replaced run says nothing, the older pass counts');
+        assert.deepEqual((await since({ dir: repo.dir }, head, noJobs, false)).files, ['notes/n.md']);
+        const started = apiOf([replaced, older], { 1: olderJobs, 2: jobsOfRun(['select', 'success']) });
+        assert.deepEqual((await since({ dir: repo.dir }, head, started, true)).files, [EVERYTHING], 'a cancelled run that did start still counts against');
+    });
+});
+
+test('Slice 601: a newer run (higher run number) is not looked at by the current run', async () => {
+    await withPassedRepo(async (repo, passed) => {
+        repo.write('notes/n.md', 'n2'); const head = repo.commit('notes');
+        const older = dinoRun(1, 1, passed);
+        const olderJobs = jobsOfRun(['test', 'success'], ['test-windows', 'success'], ['suite', 'success']);
+        const later = dinoRun(3, 3, head, 'in_progress', null); // a later push, still running
+        const apiGet = apiOf([later, older], { 1: olderJobs, 3: jobsOfRun(['test', 'in_progress'], ['test-windows', 'queued'], ['suite', 'queued']) });
+        const ask = (number) => filesSincePassOfJobs({ workflow: '.github/workflows/dinoreader.yml', jobs: GUARD_JOBS, env: { ...envOf(head), ...(number ? { GITHUB_RUN_NUMBER: number } : {}) }, git: makeGit(repo.dir), guard: true, apiGet });
+        assert.deepEqual((await ask('2')).files, ['notes/n.md'], 'run 2 does not look at run 3');
+        assert.deepEqual((await ask(null)).files, [EVERYTHING], 'with no run number the running run counts against, as before');
     });
 });

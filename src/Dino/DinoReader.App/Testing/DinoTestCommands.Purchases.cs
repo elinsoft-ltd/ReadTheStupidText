@@ -11,6 +11,9 @@ namespace DinoReader.Testing;
 /// <c>paid</c> marks those test-store books as sold (the test store must be on: <c>test-store mode=ok</c>), <c>owned</c> says which the account already owns, <c>buy</c> is what the next Buy does. <c>mode=off</c>
 /// puts the real store and the remote switch back. Outcome: <c>HOOK fake-purchases ok on|off</c> or <c>failed ...</c> (started: the outcome line comes when the test books are read). The purchase code logs
 /// <c>[Purchases] ...</c> markers (<c>snapshot</c>, <c>buy</c>, <c>redeem</c>).
+/// Slice 754: <c>[ownership=silent|&lt;seconds&gt;] [group=unpriced]</c>: the pretend store says what the account owns that late, or never (the read then ends as a real query that ran into its limit: 15 s on Android, 20 s on iOS), until a
+/// Buy ends bought; and the sold books are in a price group whose own product has no price while each book's own product has. <c>ownership</c> first makes the app forget what an earlier read of this session said about the account, so a
+/// Buy has to ask. Each such read writes <c>[Purchases] fake ownership read starts ...</c> and <c>ends ...</c>, and a sheet <c>[Purchases] fake sheet open ownership=answered|unanswered ...</c>.
 /// </summary>
 internal static partial class DinoTestCommands
 {
@@ -48,7 +51,16 @@ internal static partial class DinoTestCommands
 			IServiceProvider services = IPlatformApplication.Current!.Services;
 			var switchable = services.GetRequiredService<SwitchablePurchases>();
 			var sales = services.GetRequiredService<BookSales>();
+			string ownershipText = command.Get(PurchasesHookPlan.OwnershipKey, string.Empty);
+			string groupText = command.Get(PurchasesHookPlan.GroupKey, string.Empty);
+			if (PurchasesHookPlan.OwnershipOf(ownershipText, FakePurchases.OwnershipLimit) is not { } ownership || PurchasesHookPlan.GroupUnpricedOf(groupText) is not { } groupUnpriced)
+			{
+				Log($"{FakePurchasesName} failed ownership='{ownershipText}' group='{groupText}': ownership takes silent or a number of seconds, group takes unpriced");
+				return;
+			}
+
 			sales.Purchases.MarkStale(); // the next listing asks the (new) store again
+			(switchable.Override as FakePurchases)?.Stop();
 			if (command.Get(ModeKey, string.Empty) != OnMode)
 			{
 				switchable.Override = null;
@@ -59,9 +71,15 @@ internal static partial class DinoTestCommands
 			}
 
 			// All state is set before the first await, so the next hook (skip-first-run) always sees the sold books.
-			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0 };
+			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0, Ownership = ownership };
+			bool forgets = !ownership.IsAtOnce && !fake.Offline;
+			if (forgets)
+			{
+				fake.StartForgetting();
+			}
+
 			string[] paid = command.Get(PaidKey, string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-			FakePurchases.SetPaid(paid);
+			FakePurchases.SetPaid(paid, groupUnpriced);
 			switchable.Override = fake;
 			sales.ForcedEnabled = true;
 			foreach (string id in await IdsAsync(command.Get(OwnedKey, string.Empty)))
@@ -84,13 +102,31 @@ internal static partial class DinoTestCommands
 				sales.Purchases.Subscription.SetUnlockForTest(id, BookUnlock.FromBefore);
 			}
 
-			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}");
+			if (forgets)
+			{
+				await ForgetOwnershipAsync(sales.Purchases, fake);
+			}
+
+			string slow = ownership.IsAtOnce && !groupUnpriced ? string.Empty : $" ownership={(ownershipText.Length == 0 ? "atonce" : ownershipText)} group={(groupUnpriced ? groupText : "none")}"; // only with the new words: every other flow's line stays as it was
+			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}{slow}");
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: Debug-only test hook; the fault is written to the hook log
 			Log($"{FakePurchasesName} fault {TestHookLog.FaultSummary(ex)}");
 		}
+	}
+
+	// Slice 754: one read takes the pretend store's forgetting answer (a listing that came first may have taken it already); it goes through the app's own read, so it waits for one still running on the store before.
+	private static async Task ForgetOwnershipAsync(BookPurchases purchases, FakePurchases fake)
+	{
+		if (!fake.HasForgotten)
+		{
+			await purchases.RefreshLastListedAsync(CancellationToken.None);
+		}
+
+		fake.EndForgetting();
+		purchases.MarkStale(); // the forgetting answer is no fresh one: the next listing asks again
 	}
 
 	/// <summary>

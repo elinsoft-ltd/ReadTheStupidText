@@ -55,6 +55,9 @@ jobs:
         run: node .github/scripts/test-map.mjs check
       - name: Check that the area test groups match the source
         run: node .github/scripts/test-map-areas.mjs
+      # ClaudeSkills Slice 601 item 5: a test that lists folders is picked and started for a change in them. Here, on every pull request, since any new test file can break it.
+      - name: Check that every test that lists folders is picked for them
+        run: node --test .github/scripts/scan-tests-picked.test.mjs
 
   all-checks:
     name: all-checks
