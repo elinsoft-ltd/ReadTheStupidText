@@ -39,7 +39,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Dino Reader
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] **You:** Say "yes, push the new Dino trailer to Play and Microsoft" in a chat | the session then sends both; pages: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/main-store-listing and https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview . The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
+- [owner] **You:** Sign in at https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview | the session then uploads the trailer (read 2026-12-26: Partner Center asked for a sign-in in your Chrome; the repo has no API route for trailers). You said "yes, push the new Dino trailer to Play and Microsoft" on 2026-12-26: the Play video is saved for en-GB, not sent for review, in https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing . Play Console showed an "AI asset declaration" (label assets as AI or not) on the listing's review step; left unanswered, saving worked without it. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
 
