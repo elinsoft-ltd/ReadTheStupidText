@@ -186,16 +186,16 @@ public static class BookPageRows
     /// <summary>The most books "If you like this one" shows.</summary>
     public const int MostLikeThis = 6;
 
-    /// <summary>"From the same author": the other books whose author text is the same (case and edge spaces ignored), in list order; empty (the row is hidden) when there are none or the book has no author.</summary>
+    /// <summary>"From the same author": the other books that share at least one author name with this one (case and edge spaces ignored; a book with two authors is found under each), in list order; empty (the row is hidden) when there are none or the book has no author.</summary>
     public static IReadOnlyList<StoreItem> SameAuthor(StoreItem book, IEnumerable<StoreItem> all)
     {
-        string author = book.Author?.Trim() ?? string.Empty;
-        if (author.Length == 0)
+        IReadOnlyList<string> authors = book.AuthorNames;
+        if (authors.Count == 0)
         {
             return [];
         }
 
-        return [.. all.Where(other => other.Id != book.Id && string.Equals(other.Author?.Trim(), author, StringComparison.OrdinalIgnoreCase))];
+        return [.. all.Where(other => other.Id != book.Id && other.AuthorNames.Any(name => authors.Contains(name, StringComparer.OrdinalIgnoreCase)))];
     }
 
     /// <summary>"If you like this one": up to <see cref="MostLikeThis"/> other books that share a theme with it, then (to fill the row) books of the same age range; never the book itself or a book already in <paramref name="above"/> (the author row); empty (hidden) when none.</summary>

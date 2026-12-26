@@ -13,8 +13,23 @@ public sealed record StoreItem(
     long? ListedBytes = null, DateTimeOffset? AddedAt = null,
     string? PriceGroup = null, string? PriceProductId = null,
     IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<StoreTheme>? Themes = null,
-    string? PreviewUrl = null, IReadOnlyDictionary<string, AudioPackInfo>? PreviewAudio = null)
+    string? PreviewUrl = null, IReadOnlyDictionary<string, AudioPackInfo>? PreviewAudio = null,
+    IReadOnlyList<string>? Authors = null)
 {
+    /// <summary>Owner 2026-12-26: the book's authors one by one (the listing's <c>authors</c>); an older Worker or book lists none, then it is the single <see cref="Author"/> text, so a book with two authors is found under each name, not under one combined text.</summary>
+    public IReadOnlyList<string> AuthorNames
+    {
+        get
+        {
+            if (Authors is { Count: > 0 })
+            {
+                return Authors;
+            }
+
+            return string.IsNullOrWhiteSpace(Author) ? [] : [Author.Trim()]; // edge spaces never make two spellings of one author different (the old same-author rule)
+        }
+    }
+
     /// <summary>Slice 648 E3: whether the list offers the free preview package of this book (a paid book whose preview is uploaded at the listed version); an older Worker lists none.</summary>
     public bool HasPreview => !string.IsNullOrWhiteSpace(PreviewUrl);
 
@@ -106,6 +121,7 @@ public static class StoreCatalog
     private const string StoriesProperty = "stories";
     private const int MaxCreditsLength = 200;
     private const int MaxAuthorLength = 100;
+    private const int MaxAuthors = 4;
     private const int MaxAge = 18;
     private const int MaxTitleLength = 200;
     /// <summary>Slice 648 A1: the longest blurb the Worker keeps (<c>MAX_BLURB_LENGTH</c> in worker/stories.ts); the builder refuses a longer one.</summary>
@@ -191,7 +207,7 @@ public static class StoreCatalog
                 string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes), AddedAt: AddedAtOf(dto.AddedAt),
                 PriceGroup: ProductIdOf(dto.PriceGroup), PriceProductId: ProductIdOf(dto.PriceProductId),
                 Blurbs: TextMapOf(dto.Blurbs, MaxBlurbLength, tally), Themes: ThemesOf(dto.Themes),
-                PreviewUrl: AddressOf(dto.PreviewUrl), PreviewAudio: AudioOf(dto.PreviewAudio, tally))
+                PreviewUrl: AddressOf(dto.PreviewUrl), PreviewAudio: AudioOf(dto.PreviewAudio, tally), Authors: AuthorsOf(dto.Authors))
             : null;
     }
 
@@ -313,6 +329,27 @@ public static class StoreCatalog
     private static string? AuthorOf(JsonElement? author) =>
         author is { ValueKind: JsonValueKind.String } text ? AuthorOf(text.GetString()) : null;
 
+    /// <summary>Owner 2026-12-26: the listing's <c>authors</c> list: each name trimmed, blank, over-long and repeated names dropped (letter case ignored), at most <see cref="MaxAuthors"/>; a wrong-typed value or an empty result reads as none.</summary>
+    private static IReadOnlyList<string>? AuthorsOf(JsonElement? authors)
+    {
+        if (authors is not { ValueKind: JsonValueKind.Array } list)
+        {
+            return null;
+        }
+
+        List<string> names = [];
+        foreach (JsonElement entry in list.EnumerateArray())
+        {
+            string? name = entry.ValueKind == JsonValueKind.String ? AuthorOf(entry.GetString()) : null;
+            if (name is not null && !names.Contains(name, StringComparer.OrdinalIgnoreCase) && names.Count < MaxAuthors)
+            {
+                names.Add(name);
+            }
+        }
+
+        return names.Count == 0 ? null : names;
+    }
+
     private static string? AuthorOf(string? author) =>
         string.IsNullOrWhiteSpace(author) || author.Trim().Length > MaxAuthorLength ? null : author.Trim();
 
@@ -414,5 +451,7 @@ public static class StoreCatalog
         public JsonElement? AgeMax { get; set; }
 
         public JsonElement? Author { get; set; }
+
+        public JsonElement? Authors { get; set; }
     }
 }
