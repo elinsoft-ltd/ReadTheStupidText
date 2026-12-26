@@ -174,7 +174,7 @@ Assert-Equal 'the same process under the CPU limit is not busy' $false (Test-For
 Assert-Equal 'a reused PID (another start time) is not busy even with a large CPU difference' $false (Test-ForeignBusy 1.0 $t0 50.0 $t0.AddSeconds(1))
 
 # Slice 480 item 2b: a clip only copies pixels while it records and writes its PNGs after the last frame. The clip functions of the check run here on fake frames, so no screen is read.
-foreach ($name in 'Get-ClipOrigin', 'New-ClipFrame', 'New-ClipFrames', 'Remove-ClipFrames', 'Save-FramePng', 'Read-ClipFrames', 'Save-ClipFrames', 'Measure-GrabSeconds', 'Save-Clip') {
+foreach ($name in 'Get-ClipOrigin', 'New-ClipFrame', 'New-ClipFrames', 'Remove-ClipFrames', 'Save-FramePng', 'Send-KeyDown', 'Send-KeyUp', 'New-KeyPresses', 'Read-ClipFrames','Save-ClipFrames', 'Measure-GrabSeconds', 'Save-Clip') {
     $clipFn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }.GetNewClosure(), $true)
     Assert-Equal "$name exists in the check" $true ($null -ne $clipFn)
     if ($clipFn) { Invoke-Expression $clipFn.Extent.Text }
@@ -191,6 +191,15 @@ if (Get-Command New-ClipFrame -ErrorAction SilentlyContinue) {   # the real fram
 }
 
 if (-not ('NativeWindow' -as [type])) { Add-Type -TypeDefinition 'public static class NativeWindow { public static int[] Size = { 0, 0, 1920, 1080 }; public static int[] Client(System.IntPtr h) { return Size; } }' }
+if (-not ('NativeKeys' -as [type])) {   # no key reaches this PC: each one is only written down, as "<virtual key> down" or "<virtual key> up"
+    Add-Type -TypeDefinition @'
+public static class NativeKeys {
+  public const uint KeyUp = 2;
+  public static System.Collections.Generic.List<string> Events = new System.Collections.Generic.List<string>();
+  public static void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra) { Events.Add(vk + (flags == KeyUp ? " up" : " down")); }
+}
+'@
+}
 function Initialize-NativeWindow { }
 function Get-DinoWindow { return [pscustomobject]@{ Current = [pscustomobject]@{ NativeWindowHandle = 1 } } }
 function Add-FakeDispose($Target) { return ($Target | Add-Member -MemberType ScriptMethod -Name Dispose -Value { $script:disposed++ } -PassThru) }
@@ -203,6 +212,7 @@ function Invoke-FakeGrab {
     $script:grabs++
     $script:steps += 'grab'
     if ($script:slowProbe -and $script:grabs -le $probeGrabs) { Start-Sleep -Milliseconds 110 }
+    if ($script:grabMs) { $grab = [System.Diagnostics.Stopwatch]::StartNew(); while ($grab.Elapsed.TotalMilliseconds -lt $script:grabMs) { } }   # a spin, not a sleep: a sleep is up to 16 ms longer than asked
     if ($script:grabs -eq $script:failGrabAt) { throw 'the grab failed' }
     if ($script:grabs -eq $script:slowGrabAt) { Start-Sleep -Milliseconds 350 }
 }
@@ -213,14 +223,19 @@ function Save-FramePng($Frame, $Path) {
     Set-Content -Path $Path -Value $Frame.Id
 }
 function Save-ClientScreenshot($Window, $Path, $Width, $Height) { Invoke-FakeGrab; $script:steps += 'encode'; Set-Content -Path $Path -Value $script:grabs }   # what a clip must no longer call
-function Reset-Clip([int]$SlowGrabAt = 0, [int]$FailGrabAt = 0, [int]$FailFrameAt = 0, [bool]$FailEncode = $false, [bool]$SlowProbe = $false) {
-    $script:slowProbe = $SlowProbe
+function Reset-Clip([int]$SlowGrabAt = 0, [int]$FailGrabAt = 0, [int]$FailFrameAt = 0, [bool]$FailEncode = $false, [bool]$SlowProbe = $false, [int]$GrabMs = 0) {
+    $script:slowProbe = $SlowProbe; $script:grabMs = $GrabMs
+    $script:HeldKeys = @(); [NativeKeys]::Events.Clear()
     $script:slowGrabAt = $SlowGrabAt;$script:failGrabAt = $FailGrabAt; $script:failFrameAt = $FailFrameAt; $script:failEncode = $FailEncode
     $script:grabs = 0; $script:made = 0; $script:disposed = 0; $script:steps = @(); $script:ChoppyClips = @()
     Remove-Item (Join-Path $ResultsDir '*') -Force
 }
 function Get-ClipFiles { return @(Get-ChildItem $ResultsDir -Filter 'footage-shelf-*.png' | Sort-Object Name) }
 $probeGrabs = 4   # one warm-up and three timed grabs before every clip
+function Get-SmoothTake([scriptblock]$Take) {   # up to 3 takes until one repeats no frame: the clip runs on the real clock, so a busy PC can stall one take; a clip that is late by itself repeats frames in every take
+    for ($try = 1; $try -le 3; $try++) { $lines = @(& $Take); if ("$($lines[-1])" -match '\(0 repeated for speed\)') { break } }
+    return $lines
+}
 
 Reset-Clip -SlowGrabAt ($probeGrabs + 3)
 $output = @(Save-Clip 'shelf' 1 @{ 0.3 = { $script:steps += 'action'; 'action output' } } -After { $script:steps += 'after' } 6>&1 | ForEach-Object { "$_" })
@@ -242,13 +257,33 @@ Assert-Equal 'the captured rate is written for the host' '10' (Get-Content (Join
 Assert-Equal 'a clip makes its ten frames and the probe up front' 11 $script:made
 Assert-Equal 'every bitmap and graphics is disposed' ($script:made * 2) $script:disposed
 
-Reset-Clip
-$smooth = @(Save-Clip 'shelf' 1 6>&1 | ForEach-Object { "$_" })
+$smooth = @(Get-SmoothTake { Reset-Clip; Save-Clip 'shelf' 1 6>&1 | ForEach-Object { "$_" } })
 Assert-Equal 'a smooth clip returns the CLIP line followed by the times, and nothing else' $true ($smooth.Count -eq 1 -and $smooth[0] -match "^CLIP shelf 10 frames \(0 repeated for speed\), $times`$")
 Reset-Clip -SlowProbe $true
 $lowered = [string](Save-Clip 'shelf' 1)
 $loweredFps = Get-Content (Join-Path $ResultsDir 'footage-shelf.fps.txt')
 Assert-Equal 'a lowered capture rate is in the returned line' $true ([int]$loweredFps -lt 10 -and $lowered -match "^CLIP shelf $loweredFps frames \(\d+ repeated for speed\)( CHOPPY)?, capture lowered to $loweredFps fps, $times`$")
+
+# Slice 480, run 5: a key press inside a clip slept 150 ms in the frame loop, so with a 59 ms grab every press of the shelf clip repeated a frame. The key now goes down and up as two actions, with no sleep.
+$rightKey = 0x27   # 39
+$presses = New-KeyPresses $rightKey 0.5, 1.2, 1.9, 2.5
+Assert-Equal 'each press is a key down at its second and a key up 0.15 s later' '0.50 Send-KeyDown 39, 0.65 Send-KeyUp 39, 1.20 Send-KeyDown 39, 1.35 Send-KeyUp 39, 1.90 Send-KeyDown 39, 2.05 Send-KeyUp 39, 2.50 Send-KeyDown 39, 2.65 Send-KeyUp 39' (@($presses.Keys | Sort-Object | ForEach-Object { [string]::Format([cultureinfo]::InvariantCulture, '{0:0.00} {1}', $_, $presses[$_]) }) -join ', ')
+$pressed = [string](Get-SmoothTake { Reset-Clip -GrabMs 60; Save-Clip 'shelf' 3 $presses })
+Assert-Equal 'four key presses at a 60 ms grab repeat no frame' $true ($pressed -match "^CLIP shelf 30 frames \(0 repeated for speed\), $times`$")
+Assert-Equal 'every press sends its key down and up once, in order' ((@('39 down', '39 up') * 4) -join ', ') ([NativeKeys]::Events -join ', ')
+Assert-Equal 'no key is held after the clip' 0 $script:HeldKeys.Count
+$blocking = @{}
+foreach ($second in 0.5, 1.2, 1.9, 2.5) { $blocking[$second] = { Start-Sleep -Milliseconds 150 } }
+$blocked = [string](Get-SmoothTake { Reset-Clip -GrabMs 60; Save-Clip 'shelf' 3 $blocking })
+Assert-Equal 'the same clip with presses that block 150 ms, as before, is choppy in every take (so the test above can fail)' $true ($blocked -match '^CLIP shelf 30 frames \([1-9]\d* repeated for speed\) CHOPPY')
+Reset-Clip
+$null = Save-Clip 'shelf' 1 (New-KeyPresses $rightKey 0.75) -After { [NativeKeys]::Events.Add('after') }   # the last action check is at about 0.8 s, before the key up at 0.9 s
+Assert-Equal 'a key still down after the last frame is released before the after block' '39 down, 39 up, after' ([NativeKeys]::Events -join ', ')
+Reset-Clip -FailGrabAt ($probeGrabs + 4)   # the grab at 0.3 s, after the key down at 0.15 s and before its key up at 0.95 s
+Assert-Equal 'a grab that throws while a key is down fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 (New-KeyPresses $rightKey 0.15 -HoldSeconds 0.8) })
+Assert-Equal 'the key is released when a grab throws' '39 down, 39 up' ([NativeKeys]::Events -join ', ')
+Assert-Equal 'no key is held when a grab throws' 0 $script:HeldKeys.Count
+Assert-Equal 'the shelf and page clips press their keys through New-KeyPresses' $true ($source -match "Save-Clip 'shelf' 3 \(New-KeyPresses 0x27 0\.5, 1\.2, 1\.9, 2\.5\)" -and $source -match "Save-Clip 'page' 3 \(New-KeyPresses 0x27 1\.0\)")
 
 Reset-Clip -FailGrabAt ($probeGrabs + 3)
 Assert-Equal 'a grab that throws fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 })

@@ -23,6 +23,7 @@ $ThreeLittlePigsId = '966400017c494fb5b045786f53852c9e'   # "id" in content/dino
 $FootageFps = 10
 $MaxRepeatedFrameFraction = 0.02   # Slice 480: a clip with more than 2% of its frames repeated for speed is choppy (a loaded host), so the check fails; the clips here are 30 or 40 frames, so in practice zero repeats are allowed (one is 2.5% or 3.3%)
 $script:ChoppyClips = @()   # the failure messages of the choppy clips; the check fails with all of them after the last clip
+$script:HeldKeys = @()   # the virtual keys a clip has pressed and not released yet (Send-KeyDown, Send-KeyUp)
 $HookOk = 'HOOK full-shelf ok'
 $HookFailed = 'HOOK full-shelf failed'
 $HookFault = 'HOOK full-shelf fault'
@@ -258,23 +259,50 @@ function Save-FramePng {
     $Frame.Bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
 }
 
+function Send-KeyDown {
+    param([byte] $Key)
+    $script:HeldKeys += $Key
+    [NativeKeys]::keybd_event($Key, 0, 0, [UIntPtr]::Zero)
+}
+
+function Send-KeyUp {
+    param([byte] $Key)
+    [NativeKeys]::keybd_event($Key, 0, [NativeKeys]::KeyUp, [UIntPtr]::Zero)
+    $script:HeldKeys = @($script:HeldKeys | Where-Object { $_ -ne $Key })
+}
+
+function New-KeyPresses {
+    # Save-Clip's $Actions for pressing $Key at each of $Seconds: the key goes down then and up $HoldSeconds later, as an action of its own. Never [NativeKeys]::Chord inside a clip: it sleeps 150 ms between
+    # the two, which with a 59 ms grab is past the next frame's deadline at 10 fps, so every press repeated a frame (Slice 480 run 5: 4 of 30).
+    param([byte] $Key, [double[]] $Seconds, [double] $HoldSeconds = 0.15)
+    $actions = @{}
+    foreach ($second in $Seconds) {
+        $actions.Add($second, [scriptblock]::Create("Send-KeyDown $Key"))
+        $actions.Add($second + $HoldSeconds, [scriptblock]::Create("Send-KeyUp $Key"))
+    }
+    return $actions
+}
+
 function Read-ClipFrames {
-    # Fills $Frames at $Fps and runs each due action. Returns Shown (the frame to show at each position; a late position shows the previous frame again), Repeated (how many did) and GrabSeconds (the mean real grab).
+    # Fills $Frames at $Fps and runs each due action; a key still down after the last frame, or when a grab throws, is released. Returns Shown (the frame to show at each position; a late position shows the previous frame again), Repeated (how many did) and GrabSeconds (the mean real grab).
     param([object[]] $Frames, [int[]] $Origin, [int] $Fps, [hashtable] $Actions)
     $shown = @()
     $repeated = 0
     $due = @($Actions.Keys | Sort-Object)
     $grabWatch = New-Object System.Diagnostics.Stopwatch
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
-    for ($i = 1; $i -le $Frames.Count; $i++) {
-        while ($due.Count -gt 0 -and $watch.Elapsed.TotalSeconds -ge $due[0]) { & $Actions[$due[0]] | Out-Null; $due = @($due | Select-Object -Skip 1) }
-        if ($shown.Count -gt 0 -and $watch.Elapsed.TotalSeconds -gt $i / $Fps) { $shown += $shown[-1]; $repeated++; continue }
-        while ($watch.Elapsed.TotalSeconds -lt ($i - 1) / $Fps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
-        $grabWatch.Start()
-        Copy-ScreenToFrame $Frames[$i - 1] $Origin
-        $grabWatch.Stop()
-        $shown += $Frames[$i - 1]
+    try {
+        for ($i = 1; $i -le $Frames.Count; $i++) {
+            while ($due.Count -gt 0 -and $watch.Elapsed.TotalSeconds -ge $due[0]) { & $Actions[$due[0]] | Out-Null; $due = @($due | Select-Object -Skip 1) }
+            if ($shown.Count -gt 0 -and $watch.Elapsed.TotalSeconds -gt $i / $Fps) { $shown += $shown[-1]; $repeated++; continue }
+            while ($watch.Elapsed.TotalSeconds -lt ($i - 1) / $Fps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
+            $grabWatch.Start()
+            Copy-ScreenToFrame $Frames[$i - 1] $Origin
+            $grabWatch.Stop()
+            $shown += $Frames[$i - 1]
+        }
     }
+    finally { foreach ($key in $script:HeldKeys) { Send-KeyUp $key } }
     return [pscustomobject]@{ Shown = $shown; Repeated = $repeated; GrabSeconds = $grabWatch.Elapsed.TotalSeconds / [math]::Max(1, $Frames.Count - $repeated) }
 }
 
@@ -446,11 +474,11 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $notes += Request-FullShelf $pkg
     $notes += 'window ' + (Set-StoreWindow $pkg)
     Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'GalleryTitle' } 20 'the shelf is not showing' | Out-Null
-    $notes += Save-Clip 'shelf' 3 @{ 0.5 = { [NativeKeys]::Chord(0x27) }; 1.2 = { [NativeKeys]::Chord(0x27) }; 1.9 = { [NativeKeys]::Chord(0x27) }; 2.5 = { [NativeKeys]::Chord(0x27) } }   # Right arrows along the shelf
+    $notes += Save-Clip 'shelf' 3 (New-KeyPresses 0x27 0.5, 1.2, 1.9, 2.5)   # Right arrows along the shelf
     $notes += Save-Shot 'store-05-shelf.png'
     Open-FirstBook $pkg
     $notes += Save-Shot 'store-01-page.png'
-    $notes += Save-Clip 'page' 3 @{ 1.0 = { [NativeKeys]::Chord(0x27) } }   # Right turns the page
+    $notes += Save-Clip 'page' 3 (New-KeyPresses 0x27 1.0)   # Right turns the page
     [NativeKeys]::Chord(0x20)   # Space plays
     Start-Sleep -Seconds 2   # fixed-wait: the first words are read and the line is lit
     $notes += Save-Shot 'store-02-reading.png'
