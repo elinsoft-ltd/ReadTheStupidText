@@ -151,6 +151,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The same list as the reading page (88): one pick for all books, remembered. The tile titles follow it (Slice 323, Decision 173).
 	private async Task OpenLanguageMenuAsync()
 	{
+		if (_store is { } store && HeaderLanguageNow() == HeaderLanguageButton.Shop)
+		{
+			await store.ChooseHeaderLanguageAsync(GalleryRoot, _languageButton); // Slice 698 B1: on the Store home the header's button is the shop's (its menu, rule and counts)
+			return;
+		}
+
 		await _busy.RunAsync(async () =>
 		{
 			StoryLanguageSet set = StoryLanguages.Current();
@@ -173,10 +179,15 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		StoryLanguageSet set = StoryLanguages.Current();
 		IReadOnlyList<string> choosable = ChoosableLanguages(set);
-		_languageButton.IsVisible = LanguagePick.ShelfButtonShown(grownUp: false, choosable);
-		_languageButton.SetLanguage(LanguagePick.ShelfShown(choosable, StoryLanguages.Pick(), set.Main));
+		HeaderLanguageButton role = HeaderLanguageNow();
+		_languageButton.IsVisible = HeaderLanguage.Shown(role, set.All, LanguagePick.ShelfButtonShown(grownUp: false, choosable));
+		_languageButton.SetLanguage(role == HeaderLanguageButton.Shop ? StoryLanguages.Pick() : LanguagePick.ShelfShown(choosable, StoryLanguages.Pick(), set.Main));
+		_shelfHeader.SetFlagShop(role == HeaderLanguageButton.Shop);
 		_shelfHeader.SetFlagShown(_languageButton.IsVisible); // the flag gives the title less room, so the header fits again
 	}
+
+	// Slice 698 B1: the Store home's header button is the shop's; the shelf's own on every other tab.
+	private HeaderLanguageButton HeaderLanguageNow() => HeaderLanguage.Of(ShownTab, _store is not { HeaderStepsAside: false }); // no Store page yet: no shop button either
 
 	private bool _pageAppeared; // the first appearing started; before it a check-only trigger never builds the first shelf
 	private string? _shelfTitleLanguage; // the language the tile titles were built in (Slice 323); set only after a build finished, so a failed one is tried again
@@ -1212,6 +1223,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		ApplyFullWidthEdges();
+
+		ApplyLanguageButton(); // Slice 698 B1: the tab or the Store's sub page changed, so the header's button may change role
 
 		if (_storeSubPageShown != StoreSubPageOpen)
 		{

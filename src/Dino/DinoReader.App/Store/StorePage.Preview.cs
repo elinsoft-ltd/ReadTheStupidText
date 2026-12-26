@@ -20,6 +20,7 @@ public partial class StorePage
 	private ReadingPage? _previewPage; // the preview's reading page while it is on the navigation stack over the gallery
 	private bool _previewNetworkWatched; // the book page listens to the network (rule 7) from its opening to its closing
 	private bool _previewFailed; // the last open did not work: the strip with Try again shows on the book page
+	private string _pickBeforePreview = string.Empty; // the story language when the preview opened: a different one when it closes means the preview switched it (Slice 698 B4)
 
 	// event-handler: the preview button and the failure strip's Try again; the work runs through BackgroundWork.Run
 	private async void OnPreviewClicked(object? sender, EventArgs e)
@@ -37,6 +38,7 @@ public partial class StorePage
 
 		PromotePeek(row); // Slice 648 F3 review 3: a fold while the preview loads or plays must keep this book, so the right pane's first book becomes an opened one
 		_previewBusy = true;
+		_pickBeforePreview = StoryLanguages.Pick();
 		SetPreviewFailed(false);
 		try
 		{
@@ -95,6 +97,18 @@ public partial class StorePage
 		{
 			ForgetPreviewPage(page);
 		}
+
+		if (!string.Equals(_pickBeforePreview, StoryLanguages.Pick(), StringComparison.Ordinal))
+		{
+			BackgroundWork.Run(FallbackArea.Store, RedrawAfterPreviewAsync, FallbackReason.StoreFailed); // Slice 698 B4: a switch made in the preview shows in the shop it returns to
+		}
+	}
+
+	private async Task RedrawAfterPreviewAsync()
+	{
+		await PageReturnedAsync(); // never inline: a pop ends inside the page's own Loaded event on Windows
+		_pickBeforePreview = StoryLanguages.Pick();
+		RedrawForStoryLanguage();
 	}
 
 	// The preview page is gone for any reason (Back, an end choice, a failed push): the store is an ordinary tab again. The gallery's next appearing settles whether the tab is still wanted (a grown-up mode that ended, another tab) and closes it as before.

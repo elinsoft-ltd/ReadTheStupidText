@@ -354,6 +354,11 @@ public partial class StorePage
 	/// <summary>System Back (Android): closes the Plus page or the member sheet and stays in the Store tab; false when neither is open.</summary>
 	public bool HandleBack()
 	{
+		if (StoryLanguageMenu.DismissOpen(StoreRoot))
+		{
+			return true; // Slice 698 B1: Back closes the shop's language list first, with no pick
+		}
+
 		if (MemberSheetView.IsVisible)
 		{
 			CloseMemberSheet();

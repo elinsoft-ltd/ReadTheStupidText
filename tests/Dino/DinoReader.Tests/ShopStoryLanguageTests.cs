@@ -73,19 +73,145 @@ public class ShopStoryLanguageTests
         Assert.DoesNotContain("StoryLanguages.", source[source.IndexOf("private string PanelKey()", StringComparison.Ordinal)..][..300]);
     }
 
+    // The app reads a row's title, credits and about text through ShopStoryLanguage.TextOf (the code the tests above run): the one line that reads the pick is ShopText; app text never does.
     [Theory]
-    [InlineData("StorePage.xaml.cs", "public string Title =>")]
-    [InlineData("StorePage.xaml.cs", "public string Credits =>")]
-    public void Only_the_book_words_of_a_row_read_the_story_language_not_the_app_text(string file, string member)
+    [InlineData("public string Title =>")]
+    [InlineData("public string Credits =>")]
+    public void The_book_words_of_a_row_come_from_TextOf_and_the_app_text_never_reads_the_story_language(string member)
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
-        string line = source.Split('\n').Single(l => l.Contains(member));
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "StorePage.xaml.cs"));
+        string[] lines = source.Split('\n');
 
-        Assert.Contains("ShopContentLanguage", line);
-        foreach (string appText in new[] { "public string GetHint", "public string ProgressHint", "public string Detail" })
+        Assert.Contains("ShopText", lines.Single(l => l.Contains(member)));
+        string shopText = lines.Single(l => l.Contains("public ShopStoryLanguage.BookText ShopText"));
+        Assert.Contains("ShopStoryLanguage.TextOf(Item, StoryLanguages.Pick(), LanguageChoice.Current()", shopText);
+        foreach (string appText in new[] { "public string GetHint", "public string ProgressHint", "public string Detail", "public string Meta" })
         {
-            Assert.DoesNotContain("ShopContentLanguage", source.Split('\n').Single(l => l.Contains(appText)));
+            string line = lines.Single(l => l.Contains(appText));
+            Assert.DoesNotContain("StoryLanguages.", line);
+            Assert.DoesNotContain("ShopText", line.Replace("Title", string.Empty)); // GetHint and ProgressHint name the book by its Title only
         }
+    }
+
+    [Fact]
+    public void The_book_page_reads_its_author_and_about_text_through_the_row_not_the_listing()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store", "StorePage.BookPage.cs"));
+
+        Assert.Contains("row.ShopText.Blurb", source);
+        Assert.Contains("string credits = ShopStoryLanguage.AuthorLine(row.ShopText);", source);
+        Assert.DoesNotContain("row.Credits", source);
+        Assert.DoesNotContain("BlurbIn(", source);
+        Assert.DoesNotContain("CreditsIn(", source);
+    }
+
+    [Fact]
+    public void TextOf_takes_the_apps_own_title_rule_when_it_is_given()
+    {
+        ShopStoryLanguage.BookText text = ShopStoryLanguage.TextOf(Book(), "de", English, (_, language) => $"shipped-{language}");
+
+        Assert.Equal("shipped-de", text.Title);
+    }
+
+    // Slice 698 part B.
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    [InlineData(3, true)]
+    public void The_shop_button_hides_with_one_story_language_and_shows_with_two(int count, bool shown)
+    {
+        Assert.Equal(shown, LanguagePick.ShopButtonShown(Enumerable.Range(0, count).Select(i => $"l{i}").ToList()));
+    }
+
+    [Fact]
+    public void A_pick_of_the_language_already_shown_does_nothing()
+    {
+        Assert.Null(ShopStoryLanguage.PickToSave(Farsi, Farsi));
+        Assert.Null(ShopStoryLanguage.PickToSave(Farsi, null));
+        Assert.Equal(English, ShopStoryLanguage.PickToSave(Farsi, English));
+    }
+
+    [Fact]
+    public void The_flags_line_leads_with_the_current_language_then_the_family_then_the_book_and_counts_the_rest()
+    {
+        string[] family = [English, Farsi, "de"];
+        ShopStoryLanguage.FlagsLine line = ShopStoryLanguage.Flags(family, Farsi, ["en", "fr", "es", "it", "ja", "nl"]);
+
+        Assert.Equal([Farsi, English, "de", "fr"], line.Shown);
+        Assert.Equal(4, line.More); // fa, en, de, fr, es, it, ja, nl: eight, four shown
+        ShopStoryLanguage.FlagsLine one = ShopStoryLanguage.Flags([English], English, [English]);
+        Assert.Equal([English], one.Shown);
+        Assert.Equal(0, one.More);
+    }
+
+    [Theory]
+    [InlineData(1, PreviewSwitchKind.None)]
+    [InlineData(2, PreviewSwitchKind.TwoWay)]
+    [InlineData(3, PreviewSwitchKind.Menu)]
+    public void A_preview_draws_the_two_way_switch_with_two_languages_and_the_flag_button_with_three(int languages, PreviewSwitchKind kind)
+    {
+        Assert.Equal(kind, LanguagePick.PreviewSwitchOf(languages));
+    }
+
+    [Fact]
+    public void The_shop_and_preview_counts_are_a_closed_list_the_Worker_keeps_equal()
+    {
+        string lists = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events", "lists.ts"));
+        string rules = WorkerEventsSource.Read(RepoRoot());
+
+        Assert.Contains($"SHOP_LANGUAGE_WHERE = [\"{UsageDetail.ShopWhereHome}\", \"{UsageDetail.ShopWhereAllBooks}\", \"{UsageDetail.ShopWhereBookPage}\", \"{UsageDetail.ShopWherePreview}\"]", lists);
+        Assert.Contains($"SHOP_LANGUAGE_OUTCOMES = [\"{UsageDetail.ShopSaved}\", \"{UsageDetail.ShopCancelled}\", \"{UsageDetail.ShopFailed}\"]", lists);
+        Assert.Contains($"  {UsageEventName.ShopLanguagePick}: {{ sources: [NO_BOOK], detail: shopLanguagePickDetail }}", rules);
+        Assert.Equal("home:saved", UsageDetail.ShopLanguagePick(UsageDetail.ShopWhereHome, UsageDetail.ShopSaved));
+        UsageEvent sent = UsageEvent.ForNoBook(UsageEventName.ShopLanguagePick, Farsi, "preview:failed", 1, "1.0", AppPlatform.Android, DateTimeOffset.UtcNow);
+        Assert.Equal(("shop_language_pick", "preview:failed"), (sent.Name, sent.Detail));
+    }
+
+    [Fact]
+    public void Every_shop_language_choice_is_counted_where_it_is_made_and_the_event_is_documented()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string shop = File.ReadAllText(Path.Combine(app, "Store", "StorePage.ShopLanguage.cs"));
+        string preview = File.ReadAllText(Path.Combine(app, "Reading", "ReadingPage.Preview.cs"));
+
+        Assert.Contains("UsageEventName.ShopLanguagePick", shop);
+        Assert.Contains("UsageDetail.ShopSaved", shop);
+        Assert.Contains("UsageDetail.ShopCancelled", shop);
+        Assert.Contains("UsageDetail.ShopWherePreview", preview);
+        foreach (string doc in new[] { "PRIVACY.md", "STORE.md", Path.Combine("docs", "analytics", "events.md") })
+        {
+            Assert.Contains("shop_language_pick", File.ReadAllText(Path.Combine(RepoRoot(), doc)), StringComparison.Ordinal);
+        }
+
+        Assert.Contains("on the store&rsquo;s language button or on a preview&rsquo;s language switch", File.ReadAllText(Path.Combine(RepoRoot(), "site", "dino", "privacy.html")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_pick_is_saved_through_SetPick_and_the_shop_buttons_use_the_flag_button_rule()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string shop = File.ReadAllText(Path.Combine(app, "Store", "StorePage.ShopLanguage.cs"));
+        string page = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
+
+        Assert.Contains("StoryLanguages.SetPick(language)", shop);
+        Assert.Contains("LanguagePick.ShopButtonShown(all)", shop);
+        Assert.Contains("StoryLanguageMenu.PickAsync(host, button", shop);
+        Assert.Contains("BuildShopLanguageButtons();", page);
+    }
+
+    [Fact]
+    public void The_gallery_header_button_is_the_shops_on_the_Store_home_and_the_home_draws_no_own_button_outside_two_panes()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string gallery = File.ReadAllText(Path.Combine(app, "GalleryPage.xaml.cs"));
+        string shop = File.ReadAllText(Path.Combine(app, "Store", "StorePage.ShopLanguage.cs"));
+
+        Assert.Contains("HeaderLanguage.Of(ShownTab", gallery);
+        Assert.Contains("store.ChooseHeaderLanguageAsync(GalleryRoot, _languageButton)", gallery);
+        Assert.Contains("_shelfHeader.SetFlagShop(", gallery);
+        Assert.Contains("HeaderLanguage.StoreHomeOwnButton(TwoPanes", shop);
     }
 
     [Fact]
@@ -131,6 +257,17 @@ public class ShopStoryLanguageTests
         Assert.True(counted.ShouldCount(Farsi, English, true));
     }
 
+    // Slice 698 B device finding: the story-language redraw rebuilds the home's rows, so it gives their headings and "See all" the bold face again, as RenderStore does.
+    [Fact]
+    public void The_story_language_redraw_bolds_the_rebuilt_home_as_RenderStore_does()
+    {
+        string page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "StorePage.xaml.cs"));
+        int start = page.IndexOf("private void RedrawForStoryLanguage()", StringComparison.Ordinal);
+        string redraw = page[start..page.IndexOf("private void CountShopStoryLanguage()", start, StringComparison.Ordinal)];
+
+        Assert.Matches(@"RenderHome\(\);\s*DinoFonts\.ApplyBoldTree\(HomeStack\);", redraw);
+    }
+
     [Fact]
     public void The_Worker_takes_store_story_language_about_no_book()
     {
@@ -139,6 +276,74 @@ public class ShopStoryLanguageTests
         Assert.Contains($"  {UsageEventName.StoreStoryLanguage}: {{ sources: [NO_BOOK], detail: emptyDetail }}", source);
         UsageEvent sent = UsageEvent.ForNoBook(UsageEventName.StoreStoryLanguage, Farsi, "", 1, "1.0", AppPlatform.Android, DateTimeOffset.UtcNow);
         Assert.Equal(("store_story_language", "none", "none", Farsi), (sent.Name, sent.Book, sent.Source, sent.Language));
+    }
+
+    // Slice 698 B5 and the high review's #5: the book page's author line is hidden when the story language has no credits.
+    [Fact]
+    public void The_author_line_is_empty_when_the_book_has_no_credits_and_never_a_language_name()
+    {
+        var bare = new StoreItem("owl", "Owl", English, 1, 1, 5, 3, null, "https://x/owl");
+
+        Assert.Equal(string.Empty, ShopStoryLanguage.AuthorLine(ShopStoryLanguage.TextOf(bare, Farsi, English)));
+        Assert.Equal("Retold by Ash", ShopStoryLanguage.AuthorLine(ShopStoryLanguage.TextOf(Book(), English, English)));
+        Assert.Equal("بازگویی از اش", ShopStoryLanguage.AuthorLine(ShopStoryLanguage.TextOf(Book(), Farsi, English)));
+    }
+
+    [Fact]
+    public void The_home_and_All_books_title_caches_are_keyed_by_the_story_language_in_the_page_code()
+    {
+        string store = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Store");
+
+        Assert.Contains("ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick()", File.ReadAllText(Path.Combine(store, "StorePage.Home.cs")));
+        Assert.Contains("ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick()", File.ReadAllText(Path.Combine(store, "StorePage.AllBooks.cs")));
+        Assert.NotEqual(ShopStoryLanguage.TitleCacheLanguage(null, English), ShopStoryLanguage.TitleCacheLanguage(Farsi, English));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("fa")]
+    [InlineData("de")]
+    public void App_text_stays_in_the_app_language_whatever_the_story_language_is(string? pick)
+    {
+        Assert.Equal(English, ShopStoryLanguage.AppTextLanguage(pick, English));
+        Assert.Equal("fa", ShopStoryLanguage.AppTextLanguage(pick, "fa"));
+    }
+
+    [Fact]
+    public void Every_page_reaches_the_same_stored_pick_for_the_same_choice()
+    {
+        string[] shown = [English, Farsi, "de"];
+
+        foreach (string current in shown)
+        {
+            foreach (string picked in shown)
+            {
+                string? expected = current == picked ? null : picked;
+                Assert.Equal(expected, ShopStoryLanguage.PickToSave(current, picked)); // home, All books, the book page and the preview all call this one rule
+            }
+        }
+    }
+
+    [Fact]
+    public void The_preview_switch_counts_one_tap_for_a_choice()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Reading");
+
+        Assert.DoesNotContain("UiControls.Pick", File.ReadAllText(Path.Combine(app, "PreviewLanguageSwitch.cs")).Split('\n').Single(l => l.Contains("Taps.AddLanguageTap")));
+        Assert.Contains("UiUsage.Tap(UiControls.Language)", File.ReadAllText(Path.Combine(app, "ReadingPage.Preview.cs")));
+    }
+
+    // Slice 698 B4 device finding: the phone preview drew the Farsi title in a system font. ApplyTitle runs on load and on every language switch, the header layout on a fold or a resize.
+    [Fact]
+    public void The_preview_header_title_takes_the_face_of_its_own_script_at_18_and_a_shelf_book_keeps_its_own()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string layout = File.ReadAllText(Path.Combine(app, "Reading", "ReadingScreenLayout.cs"));
+        string page = File.ReadAllText(Path.Combine(app, "ReadingPage.xaml.cs"));
+
+        Assert.Matches(@"void ApplyPreviewTitleFont\(\)\s*\{\s*if \(_preview is null\)\s*\{\s*return;\s*\}\s*TitleLabel\.FontSize = PreviewHeaderTitleSize;\s*TitleLabel\.FontFamily = DinoFonts\.ForText\(TitleLabel\.Text, DinoFonts\.Ui\);\s*DinoFonts\.ApplyBold\(TitleLabel\);", layout);
+        Assert.Matches(@"TitleLabel\.FontSize = split [^\r\n]*\s*ApplyPreviewTitleFont\(\);", layout);
+        Assert.Matches(@"private void ApplyTitle\(string title, string language\)\s*\{\s*TitleLabel\.Text = title;[^}]*ApplyPreviewTitleFont\(\);[^}]*FitOverlayTransport\(\);", page);
     }
 
     private static string RepoRoot()

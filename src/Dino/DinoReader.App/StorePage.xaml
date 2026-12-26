@@ -229,9 +229,9 @@
         <!-- Slice 648 D1: the store's first line holds only the member's gold Dino Plus badge (board MemberMain) at the right; the boards draw no subtitle. With no badge the row is hidden and takes no height. -->
         <!-- Slice 648 F3 (board DuoMain): in two panes the home's own "Store" title (24, padding 22 18 10) in the left pane; the gallery's header row steps aside there. -->
         <Label x:Name="TwoPaneTitle" AutomationId="StoreTwoPaneTitle" Grid.Row="0" IsVisible="False" Padding="18,22,18,10" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
-        <Grid x:Name="MemberBadgeRow" Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="18,4,18,2" IsVisible="{Binding Source={x:Reference MemberBadge}, Path=IsVisible}">
+        <Grid x:Name="MemberBadgeRow" Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="18,4,18,2" IsVisible="False">
         <!-- Slice 648 part B (mock board 6): the member badge, right of the header while the subscription entitles (Trial, Active, Grace); it opens the member sheet. -->
-        <Grid x:Name="MemberBadge" Grid.Column="2" IsVisible="False" VerticalOptions="Center">
+        <Grid x:Name="MemberBadge" Grid.Column="1" IsVisible="False" VerticalOptions="Center">
             <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="36" Padding="12,0" BackgroundColor="#FFF0C2" Stroke="#F2C94C" StrokeThickness="1.5">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="18" />
@@ -299,7 +299,7 @@
                 </ScrollView>
             </Grid>
             <!-- Slice 648 D item 7 (board AllBooks): Back and the title are a fixed row above the list, never part of the scrolling header, so Back is always on screen (padding 14 8 18 0, Back 44 wide, 6 to the title). -->
-            <Grid x:Name="AllBooksHeader" ColumnDefinitions="Auto,*" ColumnSpacing="6" Padding="8,14,18,0">
+            <Grid x:Name="AllBooksHeader" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Padding="8,14,18,0">
                 <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
                     <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                     <!-- no-tap-count: counted inside OnAllBooksBackClicked (Store/StorePage.AllBooks.cs), Slice 724 part C --><Button AutomationId="AllBooksBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAllBooksBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
@@ -404,7 +404,7 @@
                             <Label x:Name="BookTitle" AutomationId="StoreBookTitle" FontSize="24" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
                             <Label x:Name="BookAuthor" AutomationId="StoreBookAuthor" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" IsVisible="False" />
                             <Label x:Name="BookInfo" AutomationId="StoreBookInfo" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" />
-                            <Label x:Name="BookLanguages" AutomationId="StoreBookLanguages" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" MaxLines="2" LineBreakMode="TailTruncation" />
+                            <HorizontalStackLayout x:Name="BookLanguages" AutomationId="StoreBookLanguages" Spacing="8" />
                         </VerticalStackLayout>
                     </Grid>
 
