@@ -248,9 +248,88 @@ public static class BuyTimeAsk
         return prices.Count > 0 ? ProductAsk.NotSold : ProductAsk.Unreachable;
     }
 
-    /// <summary>A store may answer from its cache with no internet, so "not for sale" counts only while the device is online; offline it is "not reached".</summary>
-    public static BuyOutcome Verdict(BuyOutcome outcome, Func<bool> hasInternet) =>
-        outcome == BuyOutcome.NotForSale && !hasInternet() ? BuyOutcome.StoreUnreachable : outcome;
+    /// <summary>
+    /// What the page is told about a Buy. A store may answer from its cache with no internet, so "not for sale" counts only while the device is online; offline it is "not reached". Slice 754: a plan that failed with a code that says the
+    /// store was not reached is "not reached" too, never a store's refusal (Play's 3). <paramref name="storeCode"/> is the Buy's own code (<see cref="BuyNote.StoreCode"/>).
+    /// </summary>
+    public static BuyOutcome Verdict(BuyOutcome outcome, Func<bool> hasInternet, bool isPlan = false, string? store = null, int? storeCode = null) => outcome switch
+    {
+        BuyOutcome.NotForSale when !hasInternet() => BuyOutcome.StoreUnreachable,
+        BuyOutcome.Failed when isPlan && (NotReached(store, storeCode) || (storeCode is StoreKitSystemError or StoreKitNoProduct or StoreCodes.PurchaseNotForSale && !hasInternet())) => BuyOutcome.StoreUnreachable,
+        _ => outcome,
+    };
+
+    /// <summary>Slice 754: how a Microsoft Store purchase that did not go through ended, from its <c>StorePurchaseStatus</c> as a number. Said here because the count's code is the HRESULT when there is one, which no longer names the status.</summary>
+    public static BuyOutcome OfFailedWindowsPurchase(int status, bool isPlan) =>
+        isPlan && status is WindowsNetworkError or WindowsServerError ? BuyOutcome.StoreUnreachable : BuyOutcome.Failed;
+
+    /// <summary>
+    /// Slice 754: how a Buy ends when the store gave no product to open its sheet for. A plan is "not reached" only when the ask failed for a reason that may pass (<paramref name="mayPass"/>: <see cref="PriceReadRetry.RetriesPlay"/>,
+    /// <see cref="PriceReadRetry.RetriesWindows"/>); a store that refused, or does not have the plan, stays a plain failure. A book is as it was.
+    /// </summary>
+    public static BuyOutcome WithoutProduct(ProductAsk asked, bool isPlan, bool mayPass) => (asked, isPlan) switch
+    {
+        (ProductAsk.NotSold, false) => BuyOutcome.NotForSale,
+        (_, false) => BuyOutcome.StoreUnreachable,
+        (ProductAsk.Unreachable, true) when mayPass => BuyOutcome.StoreUnreachable,
+        _ => BuyOutcome.Failed,
+    };
+
+    private const int PlayServiceTimeout = -3;
+    private const int PlayServiceDisconnected = -1;
+    private const int PlayServiceUnavailable = 2;
+    private const int PlayNetworkError = 12;
+    private const int StoreKitNetworkError = 200_001; // DinoStoreKit.swift, buyFailureCode
+    private const int StoreKitSystemError = 200_002; // may wrap a network error; read as "not reached" only offline
+    private const int StoreKitNoProduct = 200_201; // the wrapper's own: StoreKit gave no product, which offline means "not reached"
+    private const int WindowsNetworkError = 3; // StorePurchaseStatus.NetworkError
+    private const int WindowsServerError = 4; // StorePurchaseStatus.ServerError
+
+    private static bool NotReached(string? store, int? code) => code == StoreCodes.PurchaseUnreachable || store switch
+    {
+        PurchaseProofs.AndroidStore => code is PlayServiceUnavailable or PlayNetworkError || code == StoreCodes.OfPlay(PlayServiceTimeout) || code == StoreCodes.OfPlay(PlayServiceDisconnected),
+        PurchaseProofs.WindowsStore => false, // OfFailedWindowsPurchase and WithoutProduct have said it
+        _ => code is StoreKitNetworkError || code is > StoreCodes.NegativeIosBase + 1000 and < StoreCodes.NegativeIosBase + 1100, // NSURLErrorDomain: -1001 timed out, -1009 offline and their neighbours
+    };
+}
+
+/// <summary>Slice 754: what the check before the store's sheet (<see cref="SheetRule"/>) means for the press on Buy, and how a press it ended without a sheet is counted.</summary>
+public static class BuyCheck
+{
+    /// <summary>Null: the sheet opens. Else the press is over. <paramref name="asked"/> is false when nothing had to be read: a purchase already known to be waiting is then the store's to answer.</summary>
+    public static BuyOutcome? Ended(SheetStep step, bool asked) => step switch
+    {
+        SheetStep.Owned => BuyOutcome.Bought,
+        SheetStep.Unreachable or SheetStep.Unknown => BuyOutcome.StoreUnreachable,
+        SheetStep.Waiting when asked => BuyOutcome.Pending,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The one outcome count of a press that ended with no sheet. Owned is the existing "already owned"; the others are failed, or cancelled by the person, with a code of the check (a waiting purchase is not counted as pending again: that
+    /// count belongs to the purchase itself). The Worker keeps a code only on a failed row until Slice 754 part E.
+    /// </summary>
+    public static PurchaseCount Count(OpenPurchase press, BuyOutcome ended, int seconds) => ended switch
+    {
+        BuyOutcome.Bought => press.Ended(PurchaseDetail.AlreadyOwned, seconds),
+        BuyOutcome.Cancelled => press.Ended(PurchaseDetail.Cancelled, seconds) with { StoreCode = StoreCodes.PurchaseCheckCancelled },
+        BuyOutcome.Pending => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckWaiting),
+        _ => press.Ended(PurchaseDetail.Failed, seconds, storeCode: StoreCodes.PurchaseCheckUnanswered),
+    };
+
+    /// <summary>
+    /// True when the page needs the read after the store's sheet: something was bought, waits for approval or was owned already. The page then waits for that read, and the read ends one still running (<see cref="StoreReadGate{T}"/>).
+    /// False when the person cancelled or the store refused: nothing changed, so the page is free at once.
+    /// </summary>
+    public static bool NeedsRead(BuyOutcome outcome, bool alreadyOwned) => alreadyOwned || outcome is BuyOutcome.Bought or BuyOutcome.Pending;
+
+    /// <summary>What the page is told after the store said "already owned" and the account was read again: owned opens the book; anything else is a purchase that did not go through, said as such, never silence (Play's cache was stale; the next press works).</summary>
+    public static BuyOutcome AfterAlreadyOwned(SheetStep read) => read switch
+    {
+        SheetStep.Owned => BuyOutcome.Bought,
+        SheetStep.Waiting => BuyOutcome.Pending,
+        _ => BuyOutcome.Failed,
+    };
 }
 
 /// <summary>Slice 647a: the products the store has answered for this session, so Buy asks for a book's own product only once.</summary>

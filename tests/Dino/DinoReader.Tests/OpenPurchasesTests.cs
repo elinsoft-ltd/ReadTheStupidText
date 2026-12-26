@@ -45,6 +45,28 @@ public class OpenPurchasesTests
         Assert.Equal(string.Empty, _saved); // forgotten once counted
     }
 
+    // Slice 754: a press the check before the store's sheet ended, with no sheet.
+    [Theory]
+    [InlineData(SheetStep.Unreachable, BuyOutcome.StoreUnreachable, "book.failed", StoreCodes.PurchaseCheckUnanswered)]
+    [InlineData(SheetStep.Waiting, BuyOutcome.Pending, "book.failed", StoreCodes.PurchaseCheckWaiting)]
+    [InlineData(SheetStep.Owned, BuyOutcome.Bought, "book.already_owned", null)]
+    [InlineData(null, BuyOutcome.Cancelled, "book.cancelled", StoreCodes.PurchaseCheckCancelled)]
+    public void A_press_the_check_ended_is_one_outcome_with_the_checks_code_and_the_book(SheetStep? step, BuyOutcome ended, string detail, int? code)
+    {
+        OpenPurchases purchases = Fresh();
+        OpenPurchase press = purchases.Begin(Book, PurchaseDetail.OfferPaid, BookId, "en");
+        if (step is { } stopped)
+        {
+            Assert.Equal(ended, BuyCheck.Ended(stopped, asked: true));
+        }
+
+        SettleResult Once() => purchases.Settle(press, OpenPurchases.ByAnswer, _ => BuyCheck.Count(press, ended, 5), Queue);
+
+        Assert.Equal((SettleResult.Queued, SettleResult.AlreadySettled), (Once(), Once()));
+        PurchaseCount count = Assert.Single(_queued);
+        Assert.Equal((detail, code, BookId, 5), (count.Detail, count.StoreCode, count.BookId, count.Seconds));
+    }
+
     [Fact]
     public void A_late_second_answer_counts_nothing()
     {

@@ -777,17 +777,18 @@ jobs:
             fi
             # Slice 592 item 3: each flow's takeScreenshot files land in its own folder under flow-shots, kept by the "Keep the flow screenshots" step.
             run_flow_once "$flow_file"
-            # Slice 660 item 10: a flow that failed while the simulator is no longer booted ("not connected / not booted", run 49685624548) is retried once after bootstatus.
-            if [ "$one" != "0" ]; then
+            # Slice 660 item 10: a flow that failed while the simulator is no longer booted ("not connected / not booted", run 49685624548) is retried after bootstatus.
+            # Slice 754: up to 3 retries, not 1: on 2026-12-26 the simulator dropped out in 6 of 14 runs, in runs 51931293492 and 51941925316 also in the retry. A flow that fails on a booted simulator is never retried.
+            for retry in 1 2 3; do
+              [ "$one" != "0" ] || break
               BOOTED="$(xcrun simctl list devices booted < /dev/null || true)"
-              if ! grep -q "$SIM_UDID" <<<"$BOOTED"; then
-                echo "::warning::$flow_file failed (exit $one) and simulator $SIM_UDID is not booted: waiting for bootstatus, then retrying the flow once"
-                wait_sim_booted
-                sleep 20
-                run_flow_once "$flow_file"
-                echo "retry of $flow_file: exit $one"
-              fi
-            fi
+              if grep -q "$SIM_UDID" <<<"$BOOTED"; then break; fi
+              echo "::warning::$flow_file failed (exit $one) and simulator $SIM_UDID is not booted: waiting for bootstatus, then retry $retry of 3"
+              wait_sim_booted
+              sleep 20
+              run_flow_once "$flow_file"
+              echo "retry $retry of $flow_file: exit $one"
+            done
             # The backup hook is fire-and-forget: read its result file now (up to 30 s), before the next flow's launchApp can stop the app, and keep a copy for the "Backup restore result" step.
             if [ "$(basename "$flow_file")" = "ios-backup-restore-recordings.yaml" ]; then
               for _ in $(seq 1 30); do

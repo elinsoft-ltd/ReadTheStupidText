@@ -702,19 +702,28 @@ public partial class StorePage : ContentView, ICornerTabView
 			return; // only a saved price was on screen and no live one came: Cancel, leaving, the lock, or the message and its Try again have ended the press
 		}
 
+		if (await CheckOwnedFirstAsync(plan) is { } settled) // Slice 754
+		{
+			await OfferSubscribeAgainAsync(plan, settled);
+			return;
+		}
+
 		bool withTrial = _planShowsTrial; // the buy follows what the card promises now (review 4): an Ended card shows no trial, so the sheet starts none; read after the live price is in
 		if (withTrial != trialPromised)
 		{
+			_client.Sales.Purchases.CountLeftBeforeSheet(plan, _allRows.Select(r => r.Item), trialPromised); // Slice 754: a press that opened no sheet has its one outcome too
 			return; // the live read changed the trial the card promised: the redrawn card shows the new offer and the sheet waits for a new press (slice design, 2026-12-19)
 		}
 
 		BuyOutcome outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false,
-			_ => _client.Sales.Purchases.BuyAsync(plan, _allRows.Select(r => r.Item), CancellationToken.None, withTrial));
+			_ => _client.Sales.Purchases.BuyAsync(plan, _allRows.Select(r => r.Item), CancellationToken.None, withTrial, ownedChecked: true));
 		await ReplanRowsAsync();
 		if (_mode.IsGrownUp && outcome == BuyOutcome.Failed)
 		{
 			await AlertAsync(AppResources.Store_BuyFailed);
 		}
+
+		await OfferSubscribeAgainAsync(plan, outcome); // Slice 754: the sheet call itself may not reach the store, now that an unanswered check goes on to it
 	}
 
 	// Review 647bcd 9: a saved plan price may be on the card, but a plan can be bought only after a live read (Play's offer tokens exist only then). With no live price for the plan, the store is asked first under the wait overlay;
@@ -1247,8 +1256,8 @@ public partial class StorePage : ContentView, ICornerTabView
 
 		HideRestoreMessage(); // a buy changes what the last restore counted
 		_client.Sales.Purchases.RecordShown(product, _allRows.Select(r => r.Item)); // Slice 455: the paid book's buy prompt opened (once per press, as the Gallery's lapsed-book Buy does)
-		BuyOutcome outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false,
-			_ => _client.Sales.Purchases.BuyAsync(product, _allRows.Select(r => r.Item), CancellationToken.None));
+		BuyOutcome outcome = await CheckOwnedFirstAsync(product) ?? await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false, // Slice 754: what the account owns comes before the sheet
+			_ => _client.Sales.Purchases.BuyAsync(product, _allRows.Select(r => r.Item), CancellationToken.None, ownedChecked: true));
 		await ReplanRowsAsync();
 		if (!_mode.IsGrownUp)
 		{
@@ -1637,7 +1646,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
 		return _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
-			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true))); // a redeem may wait for a sign-in sheet: the generous exclusive cap, so the overlay always ends
+			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None))); // Slice 754: not interactive, so it ends only when what the account owns is in; a redeem may wait for a sign-in sheet: the generous exclusive cap, so the overlay always ends
 	}
 
 	private async Task GetAsync(StoreRow row)

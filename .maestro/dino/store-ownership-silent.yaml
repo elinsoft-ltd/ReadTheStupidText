@@ -1,0 +1,98 @@
+# Slice 754 part C: the store tells the prices and never says what the account owns, and the shopper has no sign of an earlier purchase. The price and Buy show all the same, a press on Buy checks for about 5 seconds, then the pretend sheet opens and the book is bought, downloaded and on the shelf.
+# The Debug pretend store does it: fake-purchases ownership=silent (each read of the account ends after 15 s without an answer, as AndroidPurchases when its query runs into its limit) and group=unpriced (the sold book is in a price group whose own product has no price; the book's own product has one).
+# Against the old code (before part C): a read whose account part ran into its limit was dropped with its prices, and a group product without a price left the book without one, so the book page never gets a Buy button and the flow stops at the first scrollUntilVisible of StoreRowBuy.
+# The marker "fake sheet open ownership=unanswered" is what shows that the sheet did not wait for an answer.
+# Not shown here: a store that goes silent after the purchase (the pretend store answers again once it sold something), the exact 5 seconds, and anything about the real Play sheet. The gate is not tapped: the enter-grown-up hook stands in for it.
+# Twin: ios-store-ownership-silent.yaml. With a sign of an earlier purchase: store-ownership-silent-earlier-plan.yaml.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=0 unpriced=0 ownership=silent group=unpriced
+# expect-log: HOOK skip-first-run ok
+# expect-log: [Purchases] fake ownership read starts
+# expect-log: [Purchases] fake ownership read ends
+# expect-log: [Purchases] fake sheet open ownership=unanswered
+# expect-log: [Purchases] buy product=
+appId: uk.sirous.dinoreader.dbg
+name: A store that never says what the account owns still sells a book to a shopper with no earlier purchase
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so no kept record is a sign of an earlier purchase.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      price: "$0.99"
+      ownership: "silent"
+      group: "unpriced"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+# The price is there although the store never says what the account owns. Row ids are looked up only inside StoreBookPage: the pages under it stay in the view tree.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    timeout: 60000
+- assertNotVisible:
+    id: StoreRowNotForSale
+    childOf:
+      id: StoreBookPage
+- assertNotVisible:
+    id: StoreBookPricesFailed
+- tapOn:
+    id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+# A slow emulator's tap can return only after the wait is over (11 s, 2026-12-26), so seeing it is optional here: the earlier-plan twin proves it shows, and the "fake sheet open ownership=unanswered" log line proves the sheet did not wait for the answer.
+- extendedWaitUntil:
+    visible: "Checking your purchases.*"
+    timeout: 5000
+    optional: true
+# About 5 seconds, not the store's 15: the wait goes and the pretend sheet opens with no second press.
+- extendedWaitUntil:
+    notVisible: "Checking your purchases.*"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: StoreBookOnShelf
+    timeout: 60000
+- assertNotVisible:
+    id: StoreRowBuy
+    childOf:
+      id: StoreBookPage

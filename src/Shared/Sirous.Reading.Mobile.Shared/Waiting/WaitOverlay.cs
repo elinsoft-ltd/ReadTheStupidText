@@ -77,7 +77,12 @@ public sealed class WaitOverlay : Grid
         _detail.Text = detail;
         _detail.IsVisible = !string.IsNullOrEmpty(detail);
         _cancel.IsVisible = canCancel;
-        SemanticProperties.SetDescription(this, string.IsNullOrEmpty(detail) ? line : $"{line} {detail}");
+        if (!OperatingSystem.IsIOS())
+        {
+            // Slice 754: never on iOS, where a description on a container hides its children, so VoiceOver could not reach Cancel or Retry. It reads the line and the detail from their own labels.
+            SemanticProperties.SetDescription(this, string.IsNullOrEmpty(detail) ? line : $"{line} {detail}");
+        }
+
         if (!wasVisible)
         {
             _cancel.IsEnabled = true; // only a fresh show re-arms Cancel; re-wording a wait must not undo a tap
