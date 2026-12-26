@@ -120,11 +120,16 @@ function catalogueFor(ctx: ExecutionContext): CatalogueRuntime {
   return { defer: (work) => ctx.waitUntil(work), shared: caches.default };
 }
 
+// Slice 754 A4/A5: the apps get a list over 5 minutes old only when its rebuild failed; Sonos keeps its 3 s budget (stories.ts sharedEntries).
+function appsCatalogueFor(ctx: ExecutionContext): CatalogueRuntime {
+  return { ...catalogueFor(ctx), oldOnlyOnFailure: true };
+}
+
 function serveStories(request: Request, url: URL, env: Env, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   const paid = paidGateFor(env);
-  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, catalogueFor(ctx), paid.purchaseTest);
+  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, appsCatalogueFor(ctx), paid.purchaseTest);
 }
 
 // Slice 283: Dino Reader's anonymous Sonos music service (worker/sonos.ts).

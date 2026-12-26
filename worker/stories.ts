@@ -81,7 +81,7 @@ const LIST_CACHE_CONTROL = "public, max-age=60";
 const COVER_CACHE = "public, max-age=3600";
 // Slice 283 F1/F2: how long the colo's shared list is served without waiting for a rebuild, how long the Cache API keeps it (a stale copy beats none), how long a caller waits for a rebuild while an older list is held, and its cache key (never fetched).
 const SHARED_FRESH_MS = 5 * 60_000;
-const SHARED_HOLD_SECONDS = 30 * 60; // Slice 436 C1: staleness bound: isolate list fresh 60 s, a held list up to SHARED_FRESH_MS (5 min) served while refreshing; one older is rebuilt before the answer (a new listening track shows within about 5 min), and is kept up to 30 min only as the list to fall back on when the rebuild fails or runs past 3 s
+const SHARED_HOLD_SECONDS = 30 * 60; // Slice 436 C1: staleness bound: isolate list fresh 60 s, a held list up to SHARED_FRESH_MS (5 min) served while refreshing; one older is rebuilt before the answer (a new listening track shows within about 5 min), and is kept up to 30 min only as the list to fall back on when the rebuild fails (Sonos: or runs past 3 s; sharedEntries)
 const SHARED_HOLD_MS = SHARED_HOLD_SECONDS * 1000;
 const REBUILD_BUDGET_MS = 3000;
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
@@ -827,11 +827,13 @@ async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, work
  * Slice 283 F2: what the Worker lends the listing so a new isolate or colo need not rebuild it on the request path.
  * `defer` finishes work after the answer (the Worker's `ctx.waitUntil`); `shared` is the colo's Cache API (`caches.default`);
  * `rebuildBudgetMs` is how long a caller waits for a rebuild while an older list is held (F1).
+ * `oldOnlyOnFailure` (the apps' list) has no such budget: see `sharedEntries`.
  */
 export interface CatalogueRuntime {
   readonly defer?: (work: Promise<unknown>) => void;
   readonly shared?: SharedCatalogue;
   readonly rebuildBudgetMs?: number;
+  readonly oldOnlyOnFailure?: boolean;
 }
 
 /** The two Cache API calls used (`caches.default` has both). */
@@ -906,7 +908,7 @@ async function plainEntries(bucket: R2Bucket, db: D1Database | undefined): Promi
   }
 }
 
-/** A note that a request of this isolate is rebuilding, so the others that hold a list serve it and start no rebuild of their own. */
+/** A note that a request of this isolate is rebuilding, so the others that hold a list serve it and start no rebuild of their own (the apps only while it is under `SHARED_FRESH_MS` old). */
 interface RebuildNote {
   readonly at: number;
 }
@@ -963,6 +965,7 @@ function afterBudget(entries: readonly StoryEntry[], runtime: CatalogueRuntime):
 }
 
 async function rebuildOrKeep(bucket: R2Bucket, held: CachedStories, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
+  if (runtime.oldOnlyOnFailure) return (await rebuild(bucket, runtime, db)) ?? held.entries;
   const slow = afterBudget(held.entries, runtime);
   try {
     return (await Promise.race([rebuild(bucket, runtime, db), slow.promise])) ?? held.entries;
@@ -976,12 +979,22 @@ function recentlyFailed(bucket: R2Bucket): boolean {
   return failedAt !== undefined && Date.now() - failedAt < REBUILD_BACKOFF_MS;
 }
 
+// This request's own build failed with no list held: another request of a cold burst may have stored one since (Slice 754 A4).
+async function storedMeanwhile(bucket: R2Bucket, runtime: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
+  const own = sharedCache.get(bucket);
+  if (own !== undefined && Date.now() - own.at < SHARED_HOLD_MS) return own.entries;
+  return (await readShared(runtime))?.entries ?? null;
+}
+
 /**
  * The apps' and the Sonos list (a runtime was passed). Slice 283 F1/F2: the isolate's list is fresh for a minute. A list up to
  * `SHARED_FRESH_MS` old (here or in the colo's Cache API) is served at once while a rebuild runs after the answer, when the caller can
- * defer work. An older one, up to `SHARED_HOLD_MS`, is served when the rebuild fails, runs past `REBUILD_BUDGET_MS` or is already running in
- * another request; after a failure R2 is not tried again for `REBUILD_BACKOFF_MS`. With no list held each caller builds its own (Slice 754
- * A2: nobody waits on another request). Null only when no list of the last `SHARED_HOLD_MS` is held and the bucket can't be read.
+ * defer work. An older one, up to `SHARED_HOLD_MS`:
+ * - the apps (`oldOnlyOnFailure`, Slice 754 A4/A5) get it only when a rebuild failed (their own, or one in the last `REBUILD_BACKOFF_MS`,
+ *   when R2 is not tried again); otherwise each request builds its own and waits for it, also while another request is building;
+ * - Sonos also gets it when its rebuild runs past `REBUILD_BUDGET_MS` or another request's is running.
+ * With no list held each caller builds its own (A2: nobody waits on another request) and, if that fails, takes one stored meanwhile.
+ * Null only when no list of the last `SHARED_HOLD_MS` is held and the bucket can't be read.
  */
 async function sharedEntries(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   const stored = sharedCache.get(bucket);
@@ -989,9 +1002,10 @@ async function sharedEntries(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1
   if (stored && age < LISTING_CACHE_MS) return stored.entries;
   if (stored && age < SHARED_FRESH_MS && (recentlyFailed(bucket) || rebuildRunning(bucket))) return stored.entries;
   const held = newest(age < SHARED_HOLD_MS ? stored : undefined, await readShared(runtime));
-  if (held === null) return rebuild(bucket, runtime, db);
-  if (recentlyFailed(bucket) || rebuildRunning(bucket)) return held.entries;
-  if (runtime.defer !== undefined && Date.now() - held.at < SHARED_FRESH_MS) {
+  if (held === null) return (await rebuild(bucket, runtime, db)) ?? storedMeanwhile(bucket, runtime);
+  const fresh = Date.now() - held.at < SHARED_FRESH_MS;
+  if (recentlyFailed(bucket) || (rebuildRunning(bucket) && (fresh || !runtime.oldOnlyOnFailure))) return held.entries;
+  if (runtime.defer !== undefined && fresh) {
     keepNewest(sharedCache, bucket, held);
     void rebuild(bucket, runtime, db);
     return held.entries;

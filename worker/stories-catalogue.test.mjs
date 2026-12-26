@@ -218,11 +218,86 @@ test("Slice 754 A3: a new or removed book shows within 5 minutes, and the refres
 test("Slice 754 A3: index.ts gives the apps' list the shared copy", () => {
   // worker/index.ts uses extensionless imports, so node cannot load it here: its wiring is pinned by reading the source (as book-links.test.mjs does).
   const source = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
-  assert.match(source, /return handleStories\(.*paid\.subscription, catalogueFor\(ctx\), paid\.purchaseTest\);/);
+  assert.match(source, /return handleStories\(.*paid\.subscription, appsCatalogueFor\(ctx\), paid\.purchaseTest\);/);
   assert.match(source, /defer: \(work\) => ctx\.waitUntil\(work\), shared: caches\.default/);
+  assert.match(source, /return \{ \.\.\.catalogueFor\(ctx\), oldOnlyOnFailure: true \};/, "the apps' list");
+  assert.match(source, /const catalogue = catalogueFor\(ctx\);/, "Sonos keeps the 3 s budget");
 });
 
+// A colo whose shared copy holds 2 books and is 6 minutes old.
+async function sixMinuteCopy(t) {
+  const advance = moveClock(t, Date.now());
+  const shared = fakeShared();
+  const first = deferred();
+  await list(catalogueBucket(2), { defer: first.defer, shared });
+  await Promise.all(first.work);
+  advance(6 * MINUTE);
+  return shared;
+}
+
+// Two requests at once: the second one arrives while the first one's rebuild runs.
+async function twoAtOnce(bucket, runtime) {
+  const answers = await Promise.all([list(bucket, runtime), list(bucket, runtime)]);
+  assert.deepEqual(answers.map((answer) => answer.status), [200, 200]);
+  return Promise.all(answers.map(async (answer) => (await answer.json()).stories.length));
+}
+
+for (const [who, oldOnlyOnFailure, books, rebuilds] of [["the apps wait for the new list", true, 3, 2], ["Sonos answers from the copy", false, 2, 1]]) {
+  test(`Slice 754 A4/A5: a 6-minute copy and a slow rebuild: ${who}`, async (t) => {
+    const later = deferred();
+    const runtime = { defer: later.defer, shared: await sixMinuteCopy(t), rebuildBudgetMs: 20, oldOnlyOnFailure };
+    const slow = catalogueBucket(3, { delayMs: 300 });
+    assert.deepEqual(await twoAtOnce(slow, runtime), [books, books]);
+    assert.equal(slow.state.lists, rebuilds);
+    await Promise.all(later.work);
+  });
+}
+
+test("Slice 754 A4: the apps get the old copy when their slow rebuild fails", async (t) => {
+  captureWarnings(t);
+  const later = deferred();
+  const runtime = { defer: later.defer, shared: await sixMinuteCopy(t), rebuildBudgetMs: 20, oldOnlyOnFailure: true };
+  const failing = catalogueBucket(3, { delayMs: 100 });
+  failing.state.fail = true;
+  assert.deepEqual(await twoAtOnce(failing, runtime), [2, 2]);
+  assert.equal(failing.state.lists, 2, "each tried its own rebuild first");
+  await Promise.all(later.work);
+});
+
+// The next `list` of the bucket fails when the returned function is called.
+function holdNextList(bucket) {
+  const real = bucket.list;
+  let fail = null;
+  bucket.list = () => {
+    bucket.list = real;
+    return new Promise((_, reject) => { fail = reject; });
+  };
+  return async () => {
+    while (fail === null) await new Promise((resolve) => setTimeout(resolve, 1));
+    return () => fail(new Error("r2 hiccup"));
+  };
+}
+
+for (const [from, sharedOf, otherOf] of [["the isolate's list", () => undefined, (bucket) => bucket], ["the shared copy", fakeShared, () => catalogueBucket(2)]]) {
+  test(`Slice 754 A4: a failed build with no list held takes one stored meanwhile: ${from}`, async (t) => {
+    captureWarnings(t);
+    const later = deferred();
+    const runtime = { defer: later.defer, shared: sharedOf() };
+    const bucket = catalogueBucket(2);
+    const held = holdNextList(bucket);
+    const first = list(bucket, runtime);
+    const fail = await held();
+    assert.equal((await list(otherOf(bucket), runtime)).status, 200);
+    await Promise.all(later.work.slice(1)); // the first one's rebuild is still running
+    fail();
+    const response = await first;
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).stories.length, 2);
+  });
+}
+
 // The module-level variables of a file whose type, or an interface of the same file it names, holds a promise. Functions are not variables.
+// Limits: it reads declared types in .ts files only; it misses an inferred type, `ReturnType<typeof x>`, a `;` or `=>` inside the type, an imported or one-line holder type, a static field and any .mjs module.
 function keptPromises(source) {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(?<!:)\/\/.*$/gm, ""); // a "https://" stays
   const holders = [...code.matchAll(/^(?:export )?(?:interface|type) (\w+)[^{\n]*\{([\s\S]*?)^\}/gm)].filter(([, , body]) => /^\s+(?:readonly )?\w+\??:(?!.*=>).*Promise</m.test(body)).map(([, name]) => name);
