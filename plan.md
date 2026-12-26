@@ -48,6 +48,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 752 | A device flow never runs on a build that is not the one under test | planned (new 2026-12-26, ClaudeSkills Slice 595 item 9) | | | [752](docs/plan/slices/752-device-runners-check-the-build-under-test.md) |
 | 753 | Dino: shelf covers touch after a book is added | planned (new 2026-12-26) | | | [753](docs/plan/slices/753-dino-shelf-covers-out-of-line-after-a-book-is-added.md) |
 | 754 | Dino: the shop always shows the books, the prices and a way to buy | in progress: part A merged (#2594), live 2026-12-26; left: parts B to E | #2594 | | [754](docs/plan/slices/754-dino-shop-always-shows-books-prices-and-buy.md) |
+| 755 | Dino: leftovers from night 2026-12-26-0118 | planned (new 2026-12-26) | | | [755](docs/plan/slices/755-dino-night-1226-leftovers.md) |
 
 ### Notes
 
@@ -69,6 +70,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - [Older outstanding work](docs/plan/notes/2026-10-25-outstanding-older.md): Slice 43-95 unverified items moved out of plan.md (2026-10-25).
 - [2026-10-28 Download stall](docs/plan/notes/2026-10-28-download-stall.md): why a pack download hung on the phone and the fix (PR #537; Slices 182/183 follow).
 - [Earlier feedback-loop notes](docs/plan/notes/feedback-loop-notes-index.md): the index lines of every feedback loop from 2026-10-30 to 2026-12-08 (moved verbatim, 2026-12-06 and 2026-12-10).
+- [Feedback loop, night 2026-12-26-0118](docs/plan/notes/2026-12-26-0118-feedback-loop.md): new Slice 755 and ClaudeSkills Slice 605; the night driver crashed at 08:33Z.
 - [Feedback loop, night 2026-12-24-0033](docs/plan/notes/2026-12-24-0033-feedback-loop.md): new Slice 750 and ClaudeSkills Slice 595; the night stopped on slice-picker timeouts.
 - [Outstanding work, full text](docs/plan/notes/2026-10-30-outstanding-detail.md): the verbatim per-slice unverified items that plan.md's Outstanding work now shortens (2026-10-30).
 - [Feedback loop, night 2026-12-21-2247](docs/plan/notes/2026-12-21-2247-feedback-loop.md): new Slices 718, 719 and ClaudeSkills Slice 576.
