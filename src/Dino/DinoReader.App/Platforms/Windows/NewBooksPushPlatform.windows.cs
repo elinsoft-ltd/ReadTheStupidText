@@ -26,4 +26,6 @@ internal static partial class NewBooksPushPlatform
 	public static partial Task UnsubscribeAsync(string topic) => Task.CompletedTask;
 
 	public static partial Task DeleteTokenAsync() => Task.CompletedTask;
+
+	public static partial Task DeleteLeftoverInstallationAsync() => Task.CompletedTask;
 }

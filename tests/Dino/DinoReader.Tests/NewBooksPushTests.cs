@@ -132,7 +132,7 @@ public class NewBooksPushTests
     }
 
     [Fact]
-    public async Task Not_now_saves_no_without_turning_the_service_on()
+    public async Task Not_now_on_a_fresh_install_calls_nothing_then_or_at_a_later_start()
     {
         var prefs = new InMemoryNewBooksPushPrefs();
         var service = new FakeService();
@@ -140,7 +140,111 @@ public class NewBooksPushTests
         await new NewBooksPushSync(prefs, service).TurnOffAsync();
 
         Assert.Equal(PushChoice.No, prefs.Choice);
-        Assert.DoesNotContain("enable", service.Calls);
+        Assert.False(prefs.CleanupPending);
+        Assert.True(prefs.InstallationSettled);
+        Assert.Empty(service.Calls); // Slice 744: before, the clean-up registered an iPhone with Google
+
+        await new NewBooksPushSync(prefs, service).StartAsync(Wanted, phoneAllows: true); // a new process: only the saved values are left
+
+        Assert.Empty(service.Calls);
+    }
+
+    [Fact]
+    public async Task A_no_after_a_yes_the_phone_blocked_still_cleans_up()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs();
+        var service = new FakeService();
+        var sync = new NewBooksPushSync(prefs, service);
+        sync.SaveBlockedYes();
+
+        await sync.TurnOffAsync();
+
+        Assert.Equal(["disable", "delete-token"], service.Calls);
+        Assert.False(prefs.CleanupPending);
+        Assert.True(prefs.InstallationSettled);
+    }
+
+    [Fact]
+    public async Task A_second_no_keeps_a_clean_up_that_is_still_pending()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs { Choice = PushChoice.No, CleanupPending = true };
+        var service = new FakeService { Offline = true };
+
+        await new NewBooksPushSync(prefs, service).TurnOffAsync();
+
+        Assert.Equal(["disable", "delete-token"], service.Calls);
+        Assert.True(prefs.CleanupPending);
+        Assert.False(prefs.InstallationSettled);
+    }
+
+    [Fact]
+    public async Task A_no_of_an_older_version_deletes_the_leftover_installation_once_and_tries_again_after_a_failure()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs { Choice = PushChoice.No };
+        var service = new FakeService { Offline = true };
+
+        await new NewBooksPushSync(prefs, service).StartAsync(Wanted, phoneAllows: true);
+
+        Assert.Equal(["delete-leftover"], service.Calls);
+        Assert.False(prefs.InstallationSettled);
+
+        service.Offline = false;
+        await new NewBooksPushSync(prefs, service).StartAsync(Wanted, phoneAllows: true);
+        await new NewBooksPushSync(prefs, service).StartAsync(Wanted, phoneAllows: true);
+
+        Assert.Equal(["delete-leftover", "delete-leftover"], service.Calls); // the failed one and the one that worked, none after it
+        Assert.True(prefs.InstallationSettled);
+    }
+
+    [Theory]
+    [InlineData(PushChoice.Unasked)]
+    [InlineData(PushChoice.Yes)]
+    public async Task A_start_with_no_answer_or_a_yes_never_deletes_a_leftover_installation(PushChoice choice)
+    {
+        var service = new FakeService();
+
+        await new NewBooksPushSync(new InMemoryNewBooksPushPrefs { Choice = choice }, service).StartAsync(Wanted, phoneAllows: true);
+
+        Assert.DoesNotContain("delete-leftover", service.Calls);
+    }
+
+    [Fact]
+    public void Only_a_saved_yes_hands_the_push_token_to_firebase()
+    {
+        Assert.True(NewBooksPushRules.TakesPushToken(PushChoice.Yes));
+        Assert.False(NewBooksPushRules.TakesPushToken(PushChoice.No));
+        Assert.False(NewBooksPushRules.TakesPushToken(PushChoice.Unasked));
+    }
+
+    [Fact]
+    public void The_iphone_file_checks_the_answer_before_the_push_token_and_deletes_the_installation_after_the_data()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "iOS", "NewBooksPushPlatform.ios.cs")); // iOS code no test can load, so the source is read
+        string setToken = MethodBody(source, "void SetApnsToken(");
+        string delete = MethodBody(source, "Task DeleteTokenAsync()");
+
+        AssertInOrder(setToken, "!NewBooksPushRules.TakesPushToken(NewBooksPushController.Prefs.Choice)", "return;", ".ApnsToken = ");
+        AssertInOrder(delete, "Messaging.SharedInstance.DeleteData(", "await DeleteInstallationAsync()", "UnregisterForRemoteNotifications");
+        Assert.Contains("Installations.DefaultInstance.Delete(", source);
+        Assert.Single(source.Split('\n'), line => line.Contains(".ApnsToken = "));
+    }
+
+    private static string MethodBody(string source, string signature)
+    {
+        int start = source.IndexOf(signature, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"{signature} not found");
+        return source[start..source.IndexOf("\n\t}", start, StringComparison.Ordinal)];
+    }
+
+    private static void AssertInOrder(string text, params string[] parts)
+    {
+        int from = 0;
+        foreach (string part in parts)
+        {
+            int at = text.IndexOf(part, from, StringComparison.Ordinal);
+            Assert.True(at >= 0, $"{part} is missing or out of order");
+            from = at + part.Length;
+        }
     }
 
     [Fact]
@@ -245,6 +349,8 @@ public class NewBooksPushTests
 
         public Task DeleteTokenAsync() => Record("delete-token");
 
+        public Task DeleteLeftoverInstallationAsync() => Record("delete-leftover");
+
         private Task Record(string call)
         {
             Calls.Add(call);
@@ -269,7 +375,7 @@ public class NewBooksPushTests
         var service = new FakeService();
 
         await new NewBooksPushSync(new InMemoryNewBooksPushPrefs(), service).StartAsync(Wanted, phoneAllows: true);
-        await new NewBooksPushSync(new InMemoryNewBooksPushPrefs { Choice = PushChoice.No }, service).StartAsync(Wanted, phoneAllows: true);
+        await new NewBooksPushSync(new InMemoryNewBooksPushPrefs { Choice = PushChoice.No, InstallationSettled = true }, service).StartAsync(Wanted, phoneAllows: true);
 
         Assert.Empty(service.Calls); // review 1 #1: no token and no auto-init before a yes
     }
@@ -309,7 +415,7 @@ public class NewBooksPushTests
         service.Calls.Clear();
         await sync.StartAsync(Wanted, phoneAllows: true);
 
-        Assert.Equal([$"unsubscribe {Wanted}", "delete-token", "disable"], service.Calls);
+        Assert.Equal([$"unsubscribe {Wanted}", "disable", "delete-token"], service.Calls);
         Assert.Null(prefs.Topic);
         Assert.False(prefs.CleanupPending);
     }
@@ -327,6 +433,8 @@ public class NewBooksPushTests
         public Task UnsubscribeAsync(string topic) => Task.CompletedTask;
 
         public Task DeleteTokenAsync() => Task.CompletedTask;
+
+        public Task DeleteLeftoverInstallationAsync() => Task.CompletedTask;
 
         public async Task SubscribeAsync(string topic)
         {
@@ -396,6 +504,8 @@ public class NewBooksPushTests
         public Task UnsubscribeAsync(string topic) => Task.CompletedTask;
 
         public Task DeleteTokenAsync() => Task.CompletedTask;
+
+        public Task DeleteLeftoverInstallationAsync() => Task.CompletedTask;
     }
 
     [Fact]
@@ -459,7 +569,7 @@ public class NewBooksPushTests
 
         await new NewBooksPushSync(prefs, service).TurnOffAsync();
 
-        Assert.Equal([$"unsubscribe {Wanted}", "delete-token", "disable"], service.Calls);
+        Assert.Equal([$"unsubscribe {Wanted}", "disable", "delete-token"], service.Calls);
         Assert.Null(prefs.Topic);
         Assert.False(prefs.CleanupPending);
     }
@@ -489,6 +599,8 @@ public class NewBooksPushTests
         public Task UnsubscribeAsync(string topic) => RunAsync("unsubscribe", $"unsubscribe {topic}", () => Held.Remove(topic));
 
         public Task DeleteTokenAsync() => RunAsync("delete-token", "delete-token", Held.Clear); // the subscriptions go with the token
+
+        public Task DeleteLeftoverInstallationAsync() => RunAsync("delete-leftover", "delete-leftover");
 
         private async Task RunAsync(string name, string call, Action? worked = null)
         {
@@ -576,7 +688,7 @@ public class NewBooksPushTests
         Assert.Equal(PushChoice.No, prefs.Choice);
         Assert.Null(prefs.Topic);
         Assert.False(prefs.CleanupPending);
-        Assert.Equal(["enable", $"subscribe {Wanted}", $"unsubscribe {Wanted}", "delete-token", "disable"], service.Calls);
+        Assert.Equal(["enable", $"subscribe {Wanted}", $"unsubscribe {Wanted}", "disable", "delete-token"], service.Calls);
     }
 
     [Theory]
