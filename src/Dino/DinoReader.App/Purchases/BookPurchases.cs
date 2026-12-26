@@ -185,8 +185,15 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             return Task.CompletedTask; // the store cannot answer; the connection coming back asks at once
         }
 
-        PurchaseTrace.Line($"purchase being finished: asking again products={string.Join(',', _ownership.Finishing)}"); // the Debug-visible branch marker
+        TraceMarked($"purchase being finished: asking again products={string.Join(',', _ownership.Finishing)}");
         return ReadForRetryAsync();
+    }
+
+    // Slice 754 part D: a branch marker a device flow waits for (its expect-log line): the rolling log, and the Debug test log the flows read, which never sees PurchaseTrace alone.
+    private static void TraceMarked(string message)
+    {
+        PurchaseTrace.Line(message);
+        Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Purchases] {message}");
     }
 
     /// <summary>Slice 648c (check2 finding 1): the one route of the front and network triggers: the retry's own lock is released before Changed is raised, and only when the answer turned (for example failed to loading).</summary>
@@ -1080,7 +1087,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         while (_arrived.TryDequeue(out string? product))
         {
             StoreItem? book = SubscriptionProducts.Is(product) ? null : BookOf(product, listed);
-            PurchaseTrace.Line($"purchase finished: product={product} book={book?.Id ?? "none"}"); // the Debug-visible branch marker
+            TraceMarked($"purchase finished: product={product} book={book?.Id ?? "none"}");
             if (book is not null)
             {
                 _ = BackgroundWork.Run(FallbackArea.Store, () => Task.Run(() => BoughtBookListed?.Invoke(this, book)), FallbackReason.StoreFailed);
@@ -1583,7 +1590,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         bool blocked = PaymentsBlock.After(_paymentsBlocked, StoreName, hasInternet, answered: !pricesFailed, code);
         if (blocked != _paymentsBlocked)
         {
-            PurchaseTrace.Line($"payments blocked={blocked} code={code}"); // the Debug-visible branch marker. Its count (payments_blocked) is made where the text is on screen: UsageCounter.RecordPaymentsBlocked.
+            TraceMarked($"payments blocked={blocked} code={code}"); // its count (payments_blocked) is made where the text is on screen: UsageCounter.RecordPaymentsBlocked
         }
 
         _paymentsBlocked = blocked;
