@@ -116,7 +116,6 @@
   { "shot": "shot-DuoPreviewEnd", "flow": "store-fold", "label": "Fold-out phone end of the preview in the right pane (Slice 648 part F)", "mock": "DuoPreviewEnd.dc.html", "frame": "DuoPreviewEnd" },
   { "shot": "shot-DuoPlans", "flow": "store-fold", "label": "Fold-out phone Dino Plus page (Slice 648 part F)", "mock": "DuoPlans.dc.html", "frame": "DuoPlans" },
   { "shot": "dino-wait-backup", "flow": "dino-wait-overlay", "label": "Wait overlay with the new dino on the Backup page (Slice 498)", "mock": "none (Slice 498 evidence)", "frame": "none" },
-  { "shot": "themed-icon-s21", "flow": "needs-file/themed-icon-s21", "label": "Themed (monochrome) icon in the S21 app drawer (Slice 498)", "mock": "none (Slice 498 evidence)", "frame": "none" },
   { "shot": "card-01-idle", "flow": "text-card-cut-lines", "label": "Caption card, idle page (Slice 706)", "mock": "none (Slice 706 evidence)", "frame": "none" },
   { "shot": "card-02-pill-getting", "flow": "text-card-cut-lines", "label": "Caption card with the Getting pill (Slice 706)", "mock": "none (Slice 706 evidence)", "frame": "none" },
   { "shot": "card-03-pill-nosound", "flow": "text-card-cut-lines", "label": "Caption card with the no-sound pill (Slice 706)", "mock": "none (Slice 706 evidence)", "frame": "none" },
