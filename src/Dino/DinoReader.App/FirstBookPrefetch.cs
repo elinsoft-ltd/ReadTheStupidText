@@ -4,11 +4,11 @@ using DinoReader.Core;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 459: the background queue the first run's book picker filled, owned by <see cref="StoreClient"/>: the ticked books, then every other language's pack of each book, one job at a time. The picker is gone
-/// (Slice 701), so nothing adds to it any more; an install that updated with jobs waiting still gets them (<see cref="ResumeSavedAsync"/>).
-/// It is one serial worker over one job list (<see cref="BackgroundQueueModel"/>, "Concurrency, one design"): a failed book or pack never stops the rest; Cancel stops it and what landed stays. Landed books reach the shelf through <see cref="StoreClient.LibraryChanged"/>.
+/// Slice 459, Slice 596: the background queue every book from the store and the tour goes through (<see cref="AddFromStoreAsync"/>), owned by <see cref="StoreClient"/>: the books, then every other story language's pack of each book,
+/// one job at a time, in the order and quality <see cref="DownloadPlan"/> says. It survives a closed app (<see cref="ResumeSavedAsync"/>).
+/// It is one serial worker over one job list (<see cref="BackgroundQueueModel"/>, "Concurrency, one design"): a failed book or pack never stops the rest. Landed books reach the shelf through <see cref="StoreClient.LibraryChanged"/>.
 /// </summary>
-public sealed class BackgroundBooks(StoreClient store)
+public sealed partial class BackgroundBooks(StoreClient store)
 {
 	private const string JobsKey = "dino.firstbooks.background"; // the remaining and failed jobs (BackgroundJobStore), so a kill does not lose the books the grown-up ticked
 
@@ -18,20 +18,18 @@ public sealed class BackgroundBooks(StoreClient store)
 	private bool _running; // the one worker is alive (set and cleared under _gate)
 	private string _mainLanguage = string.Empty;
 	private bool _resumed;
+	private readonly List<BackgroundJob> _unresumed = LoadSaved(); // an earlier run's jobs until the store's list was read (guarded by _gate); saved with the queue, so a book added before that never overwrites them
 
-	/// <summary>Raised when a book's package landed from the queue (the app counts it as a store download, as the picker's own books were counted).</summary>
+	/// <summary>Raised when a book's package landed from the queue with no store page waiting for it (the app counts it as a store download; the store page counts its own).</summary>
 	public event Action<StoreItem>? BookLanded;
 
-	/// <summary>Jobs that failed in the last queue and are waiting for Retry (shown on the shelf banner); 0 otherwise.</summary>
-	public int Failed { get { lock (_gate) { return _queue.Failed; } } }
+	/// <summary>Books whose package failed and that wait for Try again (the shelf's banner).</summary>
+	public int BooksFailed { get { lock (_gate) { return _queue.BooksFailed; } } }
 
 	/// <summary>Jobs not yet finished; 0 when the queue is idle.</summary>
 	public int Remaining { get { lock (_gate) { return _queue.Remaining; } } }
 
-	/// <summary>Books whose package has not landed yet (the shelf's "N more books" count).</summary>
-	public int BooksRemaining { get { lock (_gate) { return _queue.BooksRemaining; } } }
-
-	/// <summary>Raised after every job ends (and when the queue is cancelled), so the shelf can redraw its progress.</summary>
+	/// <summary>Raised when a book is added, starts, ends, is retried or taken out, so the shelf can redraw its covers and banner.</summary>
 	public event Action? Changed;
 
 	/// <summary>
@@ -66,31 +64,15 @@ public sealed class BackgroundBooks(StoreClient store)
 		}
 	}
 
-	/// <summary>
-	/// Stops the rest of the queue (landed books and packs stay) and forgets what was left, or, with no queue running, dismisses the failed jobs. The running job is cancelled and, whatever it returns, forgotten; jobs
-	/// added after the Cancel go on once it has ended.
-	/// </summary>
-	public void Cancel()
-	{
-		CancellationTokenSource? running;
-		lock (_gate)
-		{
-			_queue.Cancel();
-			running = _jobCancel;
-			Save();
-		}
+	/// <summary>The banner's Try again: every failed job goes back into the queue (also while it runs).</summary>
+	public void Retry() => RetryJobs(queue => queue.Retry());
 
-		CancelQuietly(running); // outside the lock: a cancellation callback may read the queue's state
-		RaiseChanged();
-	}
-
-	/// <summary>The banner's Retry: the failed jobs go back into the queue (also while it runs).</summary>
-	public void Retry()
+	private void RetryJobs(Func<BackgroundQueueModel, int> retry)
 	{
 		bool startWorker;
 		lock (_gate)
 		{
-			if (_queue.Retry() == 0)
+			if (retry(_queue) == 0)
 			{
 				return;
 			}
@@ -147,10 +129,10 @@ public sealed class BackgroundBooks(StoreClient store)
 
 		try
 		{
-			IReadOnlyList<BackgroundJob> saved = BackgroundJobStore.Parse(Preferences.Default.Get(JobsKey, string.Empty), out bool damaged);
-			if (damaged && saved.Count == 0)
+			IReadOnlyList<BackgroundJob> saved;
+			lock (_gate)
 			{
-				Preferences.Default.Remove(JobsKey); // a damaged value would fail the same way at every launch
+				saved = [.. _unresumed];
 			}
 
 			if (saved.Count > 0 && !await ResumeSavedAsync(saved))
@@ -168,6 +150,17 @@ public sealed class BackgroundBooks(StoreClient store)
 		}
 	}
 
+	private static List<BackgroundJob> LoadSaved()
+	{
+		IReadOnlyList<BackgroundJob> saved = BackgroundJobStore.Parse(Preferences.Default.Get(JobsKey, string.Empty), out bool damaged);
+		if (damaged && saved.Count == 0)
+		{
+			Preferences.Default.Remove(JobsKey); // a damaged value would fail the same way at every launch
+		}
+
+		return saved.ToList();
+	}
+
 	private async Task<bool> ResumeSavedAsync(IReadOnlyList<BackgroundJob> saved)
 	{
 		StoreListing listing = await store.ListAsync(CancellationToken.None);
@@ -178,7 +171,13 @@ public sealed class BackgroundBooks(StoreClient store)
 
 		string main = StoryLanguages.Current().Main;
 		HashSet<string> onShelf = await store.InstalledIdsAsync();
-		IReadOnlyList<string> missing = await store.BooksMissingPackAsync([OnboardingDemo.ThreeLittlePigsId], main); // the book the picker had ticked first
+		IReadOnlyList<string> missing = await store.BooksMissingPackAsync(saved.Select(job => job.BookId).Distinct(StringComparer.OrdinalIgnoreCase).Where(onShelf.Contains).ToList(), main); // a kill between a book and its main-language sound
+		lock (_gate)
+		{
+			saved = [.. _unresumed]; // read again: a book cancelled in the store meanwhile is gone from it
+			_unresumed.Clear();
+		}
+
 		IReadOnlyList<BackgroundJob> jobs = BackgroundJobStore.ResumeJobs(saved, onShelf, missing, main);
 		Log($"resume saved={saved.Count} jobs={jobs.Count}");
 		if (jobs.Count == 0)
@@ -188,6 +187,7 @@ public sealed class BackgroundBooks(StoreClient store)
 				Save(); // everything saved was dropped (a deleted book, an exhausted retry budget): it leaves the saved value now
 			}
 
+			RaiseChanged();
 			return true;
 		}
 
@@ -225,7 +225,8 @@ public sealed class BackgroundBooks(StoreClient store)
 	// Callers hold _gate. What is left (failed first, the running one, then not yet run, the original order) or nothing.
 	private void Save()
 	{
-		string text = BackgroundJobStore.Serialize(_queue.Snapshot());
+		IReadOnlyList<BackgroundJob> queued = _queue.Snapshot();
+		string text = BackgroundJobStore.Serialize(_unresumed.Where(old => !queued.Any(job => BackgroundJobStore.SameJob(job, old))).Concat(queued));
 		if (text.Length == 0)
 		{
 			Preferences.Default.Remove(JobsKey);
@@ -256,6 +257,16 @@ public sealed class BackgroundBooks(StoreClient store)
 				_running = false;
 				Save();
 			}
+
+			EndAllRides(); // no store row is left waiting for a worker that stopped
+		}
+	}
+
+	private void EndAllRides()
+	{
+		foreach (string bookId in _rides.Keys)
+		{
+			EndRide(bookId, null, DownloadOutcome.Failed);
 		}
 	}
 
@@ -286,10 +297,12 @@ public sealed class BackgroundBooks(StoreClient store)
 			return false;
 		}
 
+		Ride? ride = job.Kind == BackgroundJobKind.Package ? _rides.GetValueOrDefault(job.BookId) : null;
+		RaiseChanged(); // Slice 596: this book's cover starts its clock
 		BackgroundResult result;
 		using (BookDownloadSignal.Shared.Begin()) // Slice 656c: books go first, the music queue pauses while a book job runs
 		{
-			result = await RunJobAsync(job, main, cancel!.Token);
+			result = await RunJobAsync(job, ride, main, cancel!.Token);
 		}
 
 		BackgroundResult counted;
@@ -302,15 +315,16 @@ public sealed class BackgroundBooks(StoreClient store)
 		}
 
 		Log($"job {job.Kind} {result} counted={counted}");
+		EndRideOf(job, ride, counted);
 		RaiseChanged();
 		return true;
 	}
 
-	private async Task<BackgroundResult> RunJobAsync(BackgroundJob job, string mainLanguage, CancellationToken cancel)
+	private async Task<BackgroundResult> RunJobAsync(BackgroundJob job, Ride? ride, string mainLanguage, CancellationToken cancel)
 	{
 		try
 		{
-			StoreItem? item = store.ListedItem(job.BookId);
+			StoreItem? item = ride?.Item ?? store.ListedItem(job.BookId);
 			bool onShelf = (await store.InstalledIdsAsync()).Contains(job.BookId);
 			bool packageQueued;
 			lock (_gate)
@@ -326,7 +340,7 @@ public sealed class BackgroundBooks(StoreClient store)
 					return BackgroundResult.Failed;
 			}
 
-			return job.Kind == BackgroundJobKind.Package ? await RunPackageAsync(item!, mainLanguage, cancel) : await RunPackAsync(item!, job.Language!, cancel);
+			return job.Kind == BackgroundJobKind.Package ? await RunPackageAsync(job, item!, ride, mainLanguage, cancel) : await RunPackAsync(item!, job.Language!, cancel);
 		}
 		catch (OperationCanceledException)
 		{
@@ -341,16 +355,20 @@ public sealed class BackgroundBooks(StoreClient store)
 		}
 	}
 
-	private async Task<BackgroundResult> RunPackageAsync(StoreItem item, string mainLanguage, CancellationToken cancel)
+	private async Task<BackgroundResult> RunPackageAsync(BackgroundJob job, StoreItem item, Ride? ride, string mainLanguage, CancellationToken cancel)
 	{
 		store.DeleteLeftoverParts(item.Id); // Slice 459 (review pass 2 #10), Slice 739 B4: a kill mid-book leaves its .part; one that can be continued is kept, an old one is deleted (skipped while that book's download runs)
-		DownloadOutcome outcome = await store.DownloadAsync(item, new Progress<double>(), cancel, packLanguages: [mainLanguage]);
+		DownloadOutcome outcome = await FetchFirstAsync(job, item, ride, mainLanguage, cancel);
 		if (outcome != DownloadOutcome.Done)
 		{
 			return outcome == DownloadOutcome.Cancelled ? BackgroundResult.Cancelled : BackgroundResult.Failed;
 		}
 
-		RaiseBookLanded(item); // counted as a store download, as the picker counted each book it fetched
+		if (ride is null)
+		{
+			RaiseBookLanded(item); // counted as a store download; a book the store page waits for is counted there, with its filters
+		}
+
 		PackInstall pack = await store.EnsurePackAsync(item, mainLanguage, cancel); // Slice 459 (check pass #1): a run this job joined may not have fetched the main pack; a failed pack keeps the book, as today
 		return pack == PackInstall.Cancelled ? BackgroundResult.Cancelled : BackgroundResult.Done;
 	}

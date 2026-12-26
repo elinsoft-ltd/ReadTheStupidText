@@ -1652,7 +1652,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		try
 		{
 			await SettlePurchasesBehindWaitAsync();
-			outcome = await _client.DownloadAsync(row.Item, new Progress<double>(row.SetProgress), cancel, new Progress<bool>(waiting => row.SetWaitingForStore(waiting, run)), userStarted: true);
+			outcome = await _client.Background.AddFromStoreAsync(row.Item, new Progress<double>(row.SetProgress), new Progress<bool>(waiting => row.SetWaitingForStore(waiting, run)), cancel); // Slice 596: every book goes through the one queue
 		}
 		catch (Exception ex)
 		{

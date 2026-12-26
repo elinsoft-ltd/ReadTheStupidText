@@ -41,7 +41,7 @@ public partial class GalleryPage
 
 	// Another layer on the shelf: the tour waits (no ring over a sheet) and comes back when it is gone.
 	private bool TourBlocked() =>
-		!_appeared || _busy.IsBusy || _reorder.IsVisible || BookInfo.IsVisible || StoryLanguageMenu.IsOpenIn(GalleryRoot) || _wait.IsActive || _notifyAskOpen || Navigation.ModalStack.Count > 0;
+		!_appeared || _busy.IsBusy || _reorder.IsVisible || BookInfo.IsVisible || _slowInternet.IsVisible || StoryLanguageMenu.IsOpenIn(GalleryRoot) || _wait.IsActive || _notifyAskOpen || Navigation.ModalStack.Count > 0;
 
 	private View? TourTargetOf(TourStep step) => step switch
 	{
@@ -56,8 +56,9 @@ public partial class GalleryPage
 	private View? TourTab(CornerTab? tab) =>
 		_tabs is { IsVisible: true, Handler: not null } ? (tab is { } wanted ? _tabs.TabView(wanted) : _tabs.LockView) : null;
 
+	// Slice 596: the first book that is ready; while the tour's own book still downloads there is none, and the tour waits for it.
 	private View? FirstBookMenuFace() =>
-		_items.OfType<StoryTile>().FirstOrDefault() is { } first ? TileOverlay.MoreFaceOf(first.Story.Id) : null;
+		_items.OfType<StoryTile>().FirstOrDefault(tile => tile.IsReady) is { } first ? TileOverlay.MoreFaceOf(first.Story.Id) : null;
 
 	// T1 lives in the Store, T2 on the shelf; the others need no tab.
 	private void PrepareTourStep(TourStep step)

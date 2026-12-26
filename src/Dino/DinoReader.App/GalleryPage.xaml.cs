@@ -105,6 +105,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		AddChrome();
 		AddLockOverlay();
 		AddReorderView();
+		AddSlowInternetCard();
 		WaitOverlay overlay = DinoWait.OverPage();
 		Grid.SetRowSpan(overlay, GalleryRoot.RowDefinitions.Count);
 		Grid.SetColumnSpan(overlay, GalleryRoot.ColumnDefinitions.Count);
@@ -443,8 +444,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		Connectivity.Current.ConnectivityChanged -= OnNetworkChanged; // Slice 398: the offline notice follows the network
 		Connectivity.Current.ConnectivityChanged += OnNetworkChanged;
 		StartBannerTimer();
-		store.Background.Changed -= OnBackgroundBooksChanged; // Slice 459: the first run's background queue shows on the shelf while it runs
-		store.Background.Changed += OnBackgroundBooksChanged;
+		WatchArrivals(); // Slice 596: the queue's books show as dark covers; Slice 313: while the shelf is shown and free, a newly staged text is swapped in at once
 		_ = BackgroundWork.Run(FallbackArea.Store, () => store.Background.ResumeAsync(), FallbackReason.TapFailed); // Slice 459 (kill recovery): once per launch, the first run's saved jobs go on; it never throws
 #if DEBUG
 		NetworkProbe.OverrideChanged -= OnNetworkOverrideChanged;
@@ -454,9 +454,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		shelfAudio.Changed -= OnShelfAudioChanged;
 		shelfAudio.Changed += OnShelfAudioChanged;
 		_ = BackgroundWork.Run(FallbackArea.Pack, () => shelfAudio.RescanAsync(), FallbackReason.PackSyncFailed); // the gallery is shown: a pack that changed meanwhile shows in the child's list
-		StagedBookUpdates staged = _services.GetRequiredService<StagedBookUpdates>();
-		staged.Staged -= OnBookUpdateStaged;
-		staged.Staged += OnBookUpdateStaged; // Slice 313: while the shelf is shown no book is open, so a newly staged text is swapped in at once
 		ApplyMode();
 		SyncTabViews();
 		ShowScreen();
@@ -469,6 +466,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			await _starters.InstallOnceAsync();
 			_pageAppeared = true; // only now may a check-only trigger build a first shelf
 			await RequestShelfRefresh(true); // forced on every appearing, so a stale shelf heals here
+			ApplyStagedInBackground(); // Slice 596: the shelf is up first; what an earlier run staged is swapped in behind it
 			ShowPendingLockMessage(); // Slice 418: a lock that happened while another page was in front is told now
 			await ReopenSheetAfterRecordAsync(reopenSheetFor);
 		}
@@ -522,12 +520,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_services.GetRequiredService<StoreClient>().Sales.Purchases.Changed -= OnPurchasesChanged;
 		Connectivity.Current.ConnectivityChanged -= OnNetworkChanged;
 		StopBannerTimer();
-		_services.GetRequiredService<StoreClient>().Background.Changed -= OnBackgroundBooksChanged;
+		UnwatchArrivals();
 #if DEBUG
 		NetworkProbe.OverrideChanged -= OnNetworkOverrideChanged;
 #endif
 		_services.GetRequiredService<ShelfAudioPacks>().Changed -= OnShelfAudioChanged;
-		_services.GetRequiredService<StagedBookUpdates>().Staged -= OnBookUpdateStaged;
 	}
 
 	// Slice 384: the store said something new (raised on any thread); the shelf is built again so a lapsed subscription's books grey out or leave, and a renewed one's come back.
@@ -573,6 +570,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			BackgroundWork.Run(FallbackArea.Library, RebuildLockedShelfAsync, FallbackReason.ShelfRebuildOther);
 		}
+
+		ApplyStagedInBackground(); // Slice 596: a text staged while the shelf was busy waits for this moment too
+		CheckFirstLook();
 	});
 
 	private async Task RunOwedRebuildWhenIdleAsync()
@@ -581,9 +581,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		RunOwedRebuild();
 	}
 
-	// Slice 313: a newer book text was staged while the shelf shows (raised on a background thread). The refresh applies it behind the "Updating your books" overlay when the shelf is free;
+	// Slice 313: a newer book text was staged while the shelf shows (raised on a background thread). It is swapped in behind the shelf when that is free (Slice 596: no overlay);
 	// the packs made for the new text follow through StagedBookUpdates.Swapped (ShelfAudioPacks plans again), so nothing is retried here: a text that could not be applied waits for the next appearing.
-	private void OnBookUpdateStaged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(async () =>
+	private void OnBookUpdateStaged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(ApplyStagedInBackground);
+
+	// Slice 596: at least one book on the shelf has a new copy (and a new id), so the tiles are built again.
+	private void OnBooksSwapped(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(async () =>
 	{
 		// One refresh at a time for staged updates (main thread only): a second signal while one runs only asks for one more pass after it, so two refreshes never swap and reload the shelf at once.
 		if (_stagedRefreshRunning)
@@ -657,6 +660,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_settingsTab?.Reset(); // Slice 418 decision 14: a sub-page closes, and the next unlock starts at the Settings list
 			CloseReorder("locked"); // Slice 264: locking cancels the reorder mode; nothing was saved
 			BookInfo.Dismiss(); // also refreshes the tiles when a switch was saved
+			_slowInternet.Dismiss(); // Slice 596: a child never gets the grown-ups' pop-up
 			ForgetUnlock();
 			TourSession.OnLocked(); // Slice 701 part D: the tour's layer goes and its hold with it; the saved step stays
 		}
@@ -814,24 +818,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		await RequestShelfRefresh(true); // never faults: the loop reports a failed build itself
 	}
 
-	// Slice 181: staged store updates are swapped in once per process, and the shelf is never read before that finished, whoever asks (first load, library change, resume).
-	// The wait is logged so the 500 ms loading-state rule can be measured; past 500 ms the "Updating your books" overlay shows (no Cancel: a half swap is journaled), and it ends even on failure.
-	private async Task WaitForStagedUpdatesAsync()
+	// Slice 596: the shelf never waits for an update. A staged book is swapped in behind it (ApplyStagedAsync), and only the one book being written this moment is waited for, so it is not listed twice.
+	private async Task ReadyToListAsync()
 	{
 		var clock = Stopwatch.StartNew();
-		await _wait.RunAsync(WaitStage.Saving, AppResources.Gallery_UpdatingBooks, canCancel: false, async _ =>
-		{
-			await _starters.InstallOnceAsync();
-			StagedBookUpdates staged = _services.GetRequiredService<StagedBookUpdates>();
-			await staged.ApplyOnceAsync();
-			if (ShelfPageRules.ShouldApplyPendingStaged(staged.HasPending, ShelfFreeForSwap()))
-			{
-				await staged.ApplyPendingAsync(); // Slice 313: a text staged since the last apply, whenever the shelf shows and nothing is open over it
-			}
-
-			return true;
-		});
-		Debug.WriteLine($"[BookUpdate] gallery waited {clock.ElapsedMilliseconds} ms for the staged apply");
+		await _starters.InstallOnceAsync();
+		await _services.GetRequiredService<StagedBookUpdates>().SwapEnded;
+		Debug.WriteLine($"[BookUpdate] gallery waited {clock.ElapsedMilliseconds} ms before reading the shelf");
 	}
 
 	// Slice 313: a book is swapped (deleted and imported again under a new id) only while the shelf really is the page in front with nothing open over it: no book opening, no sheet, no modal,
@@ -867,7 +860,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// True when the built list was applied; false when the page was torn down meanwhile (the job is dropped and the shelf stays stale).
 	private async Task<bool> RebuildShelfAsync()
 	{
-		await WaitForStagedUpdatesAsync();
+		await ReadyToListAsync();
 		IReadOnlyList<Story> stories = await _library.ListAsync();
 		_ = BackgroundWork.Run(FallbackArea.Pack, () => _services.GetRequiredService<ShelfAudioPacks>().RescanAsync(), FallbackReason.PackSyncFailed); // the shelf list changed: the snapshot of installed audio follows it
 		string appLanguage = LanguageChoice.Current();
@@ -927,7 +920,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		List<StoryTile> built;
 		using (MainThreadSpans.Measure("GalleryItems.Build"))
 		{
-			built = [.. GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story))];
+			IReadOnlyList<ArrivingBook> dark = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
+			built = [.. ArrivingTiles(dark, titleLanguage), .. GalleryItems.Build(WithoutArriving(shown, dark),_library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story))];
 		}
 
 		ApplyShelfEdit(built, stamps);
@@ -1483,7 +1477,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 235 part B: the shelf answers the Windows window's keyboard. Esc closes the book's options sheet while it is open; on the corner it goes back to the child's shelf (Slice 325 part A); on the shelf it asks
 	// "Close Dino: Kids Books & Stories?" (part C4).
 	// Slice 418: the one shelf reports the corner's screen locked or unlocked, so Ctrl+1/2/3 always resolve (a locked Store or Settings key acts like a tap); Esc on it asks to close the app, as on the old kids' shelf.
-	DinoScreen IDinoKeyTarget.Screen => _reorder.IsVisible ? DinoScreen.Reorder : BookInfo.IsVisible ? DinoScreen.Sheet : DinoScreen.Corner;
+	DinoScreen IDinoKeyTarget.Screen => _reorder.IsVisible ? DinoScreen.Reorder : BookInfo.IsVisible || _slowInternet.IsVisible ? DinoScreen.Sheet : DinoScreen.Corner;
 
 	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
 	{
@@ -1511,6 +1505,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (action == DinoKeyAction.SheetActivate)
 		{
 			return BookInfo.IsVisible && BookInfo.ActivateFocused();
+		}
+
+		if (action == DinoKeyAction.CloseSheet && _slowInternet.IsVisible)
+		{
+			_slowInternet.Dismiss(); // Slice 596: Esc is OK
+			return true;
 		}
 
 		if (action != DinoKeyAction.CloseSheet || !BookInfo.IsVisible)
@@ -1572,7 +1572,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private void OpenReorder()
 	{ // Slice 628: every entry route (the sheet's row, a long press, the menu) opens the same mode: no book starts lifted
-		List<StoryTile> tiles = [.. _items.OfType<StoryTile>()];
+		List<StoryTile> tiles = [.. _items.OfType<StoryTile>().Where(tile => tile.IsReady)]; // Slice 596: a book on its way has no place to move yet
 		if (!_mode.IsGrownUp || _reorder.IsVisible || tiles.Count == 0)
 		{
 			return;
@@ -1757,6 +1757,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// A tap on a cover: it reads the book, locked or unlocked (Slice 418 decision 6). The Windows keyboard (Enter or Space on a focused book) takes the same path.
 	private Task OpenTileAsync(StoryTile tile)
 	{
+		if (!tile.IsReady)
+		{
+			return NotReadyAsync(tile); // Slice 596: still on its way, it opens nothing
+		}
+
 		UiUsage.Tap(UiControls.Book); // Slice 352: it starts the read; the screen in the count says whether the shelf was locked
 		if (tile.IsLapsed)
 		{
@@ -1800,7 +1805,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private async Task OpenBookSheetAsync(Story tapped)
 	{
 		RememberTileFocus(tapped);
-		Story story = await _library.GetAsync(tapped.Id) ?? tapped;
+		Story current = await CurrentCopyAsync(tapped);
+		Story story = await _library.GetAsync(current.Id) ?? current;
 		_sheetStory = story;
 		_sheetChanged = false;
 		BookSheet.Content content = SheetContentOf(story);
@@ -1968,64 +1974,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_mode.SelectTab(CornerTab.Store);
 	}
 
-	private Border _queueBanner = null!;
-	private Label _queueLine = null!;
-	private Button _queueCancel = null!;
-	private Button _queueRetry = null!;
-
-	// Slice 459 (Decision 3: progress on the shelf): the first run's background queue (the other ticked books, then the other languages' audio) shows while it runs, in the same sand strip as the two banners, with the
-	// shelf's own Cancel. Built in code beside the XAML banners; hidden with no queue. Parents' Books tab only, like them.
-	private void BuildQueueBanner()
-	{
-		_queueLine = new Label { AutomationId = "QueueBannerLine", FontSize = 14.5, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#3f3a52"), VerticalOptions = LayoutOptions.Center };
-		_queueCancel = new Button { AutomationId = "QueueBannerCancel", Text = AppResources.Common_Cancel, Style = (Style)Resources["BannerLink"], HorizontalOptions = LayoutOptions.Start };
-		UiUsage.Press(_queueCancel, UiControls.Cancel, () => _services.GetRequiredService<StoreClient>().Background.Cancel());
-		_queueRetry = new Button { AutomationId = "QueueBannerRetry", Text = AppResources.Store_TryAgain, Style = (Style)Resources["BannerLink"], HorizontalOptions = LayoutOptions.Start, IsVisible = false };
-		UiUsage.Press(_queueRetry, UiControls.Retry, () => _services.GetRequiredService<StoreClient>().Background.Retry());
-		var icon = new IconView { Kind = IconKind.Download, Color = Color.FromArgb("#3f3a52"), Size = 20, StrokeWidth = 2.2, VerticalOptions = LayoutOptions.Start };
-		var links = new HorizontalStackLayout { Spacing = 16, Children = { _queueRetry, _queueCancel } };
-		var column = new VerticalStackLayout { Spacing = 2, Children = { _queueLine, links } };
-		var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 10 };
-		row.Add(icon, 0);
-		row.Add(column, 1);
-		_queueBanner = new Border { AutomationId = "QueueBanner", IsVisible = false, Padding = new Thickness(14, 12), BackgroundColor = Color.FromArgb("#F0E8D8"), StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 }, Content = row };
-		ShelfBanners.Children.Add(_queueBanner);
-	}
-
 	// The one way the shelf opens a book (cover tap, corner Read now).
-	private Task ReadFromShelfAsync(Story story, string origin = ReadOrigins.Shelf) => _actions.ReadAsync(Navigation, story, origin);
-
-	private void OnBackgroundBooksChanged() => MainThread.BeginInvokeOnMainThread(ApplyShelfBanners);
-
-	private void ApplyQueueBanner(bool books)
-	{
-		BackgroundBooks queue = _services.GetRequiredService<StoreClient>().Background;
-		QueueLine line = books ? FirstBooks.LineFor(queue.Remaining, queue.BooksRemaining, queue.Failed) : QueueLine.Hidden;
-		_queueBanner.IsVisible = line != QueueLine.Hidden;
-		_queueRetry.IsVisible = line == QueueLine.Failed;
-		_queueRetry.Text = AppResources.Store_TryAgain;
-		_queueLine.Text = line switch
-		{
-			QueueLine.Failed => AppResources.FirstBooks_Queue_Failed,
-			QueueLine.OneBook => AppResources.FirstBooks_Queue_One,
-			QueueLine.ManyBooks => AppResources.Format(AppResources.FirstBooks_Queue_Other, queue.BooksRemaining),
-			QueueLine.Audio => AppResources.FirstBooks_Queue_Audio,
-			_ => string.Empty,
-		};
-		_queueCancel.Text = AppResources.Common_Cancel;
-		SemanticProperties.SetDescription(_queueCancel, AppResources.Common_Cancel);
-#if DEBUG
-		if (line != _lastQueueLine)
-		{
-			_lastQueueLine = line;
-			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[FirstBackground] banner {line}");
-		}
-#endif
-	}
-
-#if DEBUG
-	private QueueLine _lastQueueLine = QueueLine.Hidden;
-#endif
+	private async Task ReadFromShelfAsync(Story story, string origin = ReadOrigins.Shelf) => await _actions.ReadAsync(Navigation, await CurrentCopyAsync(story), origin);
 
 	// Slice 398 (mock SB6, SB7): the Books tab's two banners. The "why" banner shows while any book is locked (it says it once for all of them); the calm sand notice shows only while offline, past the last end date the store
 	// gave and inside the 3 days (SubscriptionAccess.OfflineNotice). Both are the parents' Books tab only; the child's shelf never sees either. The Slice 461 next-book highlight is the exception: it also shows in child mode.
@@ -2060,6 +2010,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			OfflineBannerBody.Text = AppResources.Format(AppResources.Sub_OfflineBody, SubscriptionAccess.FormatLockDate(lockDate, AppResources.Culture));
 		}
 
+		CheckFirstLook(); // Slice 596: the slow-internet pop-up and the one shelf_arrived count
 #if DEBUG
 		LogBannerState($"[Subscription] banners locked={locked} offline={(locksOn is null ? "none" : "shown")}"); // the subscription flow's expect-log markers
 #endif
@@ -2752,6 +2703,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (_reorder.IsVisible)
 		{
 			CancelReorder(); // Back is Cancel (Slice 264)
+			return true;
+		}
+
+		if (_slowInternet.IsVisible)
+		{
+			_slowInternet.Dismiss(); // Slice 596: Back is OK
 			return true;
 		}
 

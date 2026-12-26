@@ -1,0 +1,42 @@
+# Slice 596: walks a fresh install's first run to the tour's first step (the Store's Free books row) with Continue and Skip only, as in onboarding-tour.yaml.
+# A helper, run only through `runFlow: file: helpers/first-run-to-tour.yaml`; the caller has launched the app with a cleared state and the test store on.
+appId: uk.sirous.dinoreader.dbg
+name: First run to the tour (helper)
+---
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- tapOn:
+    id: FirstRunLanguage-en
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 60000
+- assertVisible: "Start with a free book"

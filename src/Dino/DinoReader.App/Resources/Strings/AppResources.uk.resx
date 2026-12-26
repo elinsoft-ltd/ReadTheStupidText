@@ -337,7 +337,6 @@
   <data name="Reading_SoundFailed" xml:space="preserve"><value>Не вдалося отримати звук мовою «{0}». Dino скоро спробує ще раз.</value></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Немає інтернету. Слова все одно видно, а звук зʼявиться, щойно ти будеш онлайн.</value></data>
   <!-- Slice 181: staged book update wait (source text) -->
-  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Оновлюю твої книжки…</value></data>
   <!-- /Slice 181 -->
   <!-- Slice 208 -->
   <data name="BackCover_StoryBy" xml:space="preserve"><value>Історія від: {0}</value></data>
@@ -411,10 +410,6 @@
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Твоя підписка закінчилася</value></data>
   <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Заблоковано книжок: {0}. Дитина їх не бачить. Підпишися знову або купи ті, які хочеш залишити.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 книжку заблоковано. Дитина її не бачить. Підпишися знову або купи ту, яку хочеш залишити.</value></data>
-  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>Надходить ще 1 книжка</value></data>
-  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>Надходить ще книжок: {0}</value></data>
-  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Завантажую звук для твоїх книжок</value></data>
-  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Деякі книжки не вдалося завантажити</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Переглянути плани в Крамниці</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Купити · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Не вдалося перевірити підписку</value></data>

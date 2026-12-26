@@ -390,6 +390,40 @@ test("Dino takes the tour_step count about no book, with a closed step detail (S
   assert.equal(parseEvent({ ...noBook, detail: "lock", book: BOOK, source: "shelf" }), null);
 });
 
+test("Dino takes the four background-download counts about no book, with closed details (Slice 596)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "und" };
+  const good = {
+    shelf_arrived: ["none:standard", "some:quick", "all:hd"],
+    download_plan: ["phone:normal", "tablet:slow", "tablet:high_only"],
+    first_download: ["quick:done", "standard:failed", "hd:retried"],
+    quality_upgrade: ["quick:standard:done", "quick:hd:failed", "standard:hd:done"],
+  };
+  const bad = {
+    shelf_arrived: ["", "none", "most:hd", "all:high", "all:hd:x"],
+    download_plan: ["", "desktop:slow", "phone:fast", "phone"],
+    first_download: ["", "hd:cancelled", "low:done", "done:hd"],
+    quality_upgrade: ["", "quick:standard", "standard:standard:done", "hd:standard:done", "quick:standard:retried"],
+  };
+  for (const [name, details] of Object.entries(good)) {
+    for (const detail of details) {
+      assert.notEqual(parseEvent({ ...noBook, name, detail }), null, `${name} ${detail}`);
+      assert.equal(parseEvent({ ...noBook, name, detail, book: BOOK, source: "shelf" }), null, `${name} about a book`);
+    }
+    for (const detail of bad[name]) {
+      assert.equal(parseEvent({ ...noBook, name, detail }), null, `${name} ${detail}`);
+    }
+  }
+});
+
+test("Dino takes the slow-internet pop-up and the shelf's new presses (Slice 596)", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", language: "und" };
+  assert.notEqual(parseEvent({ ...noBook, name: "screen", detail: "slow_popup:shown" }), null);
+  for (const detail of ["slow_popup:ok", "slow_popup:high_only", "shelf:cover_retry", "shelf:not_ready", "corner_books:retry"]) {
+    assert.notEqual(parseEvent({ ...noBook, name: "tap", detail }), null, detail);
+  }
+  assert.equal(parseEvent({ ...noBook, name: "tap", detail: "slow_popup:maybe" }), null);
+});
+
 test("Dino takes the new-books pop-up and notification-tap counts about no book (Slice 712)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "en" };
   for (const detail of ["start", "notification"]) {

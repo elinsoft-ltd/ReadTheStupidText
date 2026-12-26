@@ -79,15 +79,21 @@ public sealed class SlowLinkWatch : IDisposable
     private Timer _timer;
     private int _generation;
     private long _bytes;
-    private int _switched;
+    private int _slow;
+    private readonly bool _cancelOnSlow;
+    private readonly Action? _onSlow;
     private string _judgement = "not judged";
 
     /// <param name="caller">The grown-up's own token: its cancel is never a switch.</param>
     /// <param name="totalBytes">The listed size of the package being fetched.</param>
     /// <param name="checkAfter">Tests only: a shorter wait than <see cref="FirstBookSwitch.CheckAfter"/>.</param>
     /// <param name="clock">Tests only: the time since the watch started (a clock that reads a little early).</param>
-    public SlowLinkWatch(CancellationToken caller, long? totalBytes, TimeSpan? checkAfter = null, Func<TimeSpan>? clock = null)
+    /// <param name="cancelOnSlow">Slice 596: false for a book with no quick package: the slow link is noticed (<see cref="Slow"/>) and the download goes on.</param>
+    /// <param name="onSlow">Slice 596: called once, the moment the link is judged slow (before the download is cancelled for it).</param>
+    public SlowLinkWatch(CancellationToken caller, long? totalBytes, TimeSpan? checkAfter = null, Func<TimeSpan>? clock = null, bool cancelOnSlow = true, Action? onSlow = null)
     {
+        _cancelOnSlow = cancelOnSlow;
+        _onSlow = onSlow;
         _cancel = CancellationTokenSource.CreateLinkedTokenSource(caller);
         _total = totalBytes ?? 0;
         _checkAfter = checkAfter ?? FirstBookSwitch.CheckAfter;
@@ -113,7 +119,10 @@ public sealed class SlowLinkWatch : IDisposable
     public CancellationToken Token => _cancel.Token;
 
     /// <summary>True once the rule said "switch" (and the download was cancelled for it).</summary>
-    public bool Switched => Volatile.Read(ref _switched) == 1;
+    public bool Switched => _cancelOnSlow && Slow;
+
+    /// <summary>Slice 596: true once the rule judged the link too slow, whether or not the download was dropped for it.</summary>
+    public bool Slow => Volatile.Read(ref _slow) == 1;
 
     /// <summary>What the rule saw when it judged, for the Debug log.</summary>
     public string Judgement => Volatile.Read(ref _judgement);
@@ -122,7 +131,7 @@ public sealed class SlowLinkWatch : IDisposable
     public void Observe(long done)
     {
         Interlocked.Exchange(ref _bytes, done);
-        if (!Switched && _clock() - _clockStart >= _checkAfter)
+        if (!Slow && _clock() - _clockStart >= _checkAfter)
         {
             Judge(fromTimer: false); // review: judged on every progress tick from the check time on, so a timer that fires a few ms early cannot leave a slow download unjudged for good
         }
@@ -151,7 +160,7 @@ public sealed class SlowLinkWatch : IDisposable
 
     private void Judge(bool fromTimer)
     {
-        if (Switched)
+        if (Slow)
         {
             return;
         }
@@ -171,7 +180,20 @@ public sealed class SlowLinkWatch : IDisposable
             return;
         }
 
-        Volatile.Write(ref _switched, 1);
+        if (Interlocked.Exchange(ref _slow, 1) == 1)
+        {
+            return; // the timer and a progress tick judged at the same time: one verdict
+        }
+
+        _onSlow?.Invoke();
+        if (_cancelOnSlow)
+        {
+            CancelDownload();
+        }
+    }
+
+    private void CancelDownload()
+    {
         try
         {
             _cancel.Cancel();

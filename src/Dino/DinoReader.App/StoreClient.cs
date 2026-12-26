@@ -18,6 +18,9 @@ public enum StoreLoadStatus
 /// <summary>The listing; <see cref="Error"/> (Slice 357) says what the server answered when the list could not be had (offline is <see cref="HttpErrorKind.Offline"/>), null when it was not an HTTP failure.</summary>
 public sealed record StoreListing(StoreLoadStatus Status, IReadOnlyList<StoreItem> Items, HttpError? Error = null);
 
+/// <summary>Slice 596: one first download of the background queue: how <see cref="DownloadPlan"/> says it is fetched, who hears the run's judgement, and who hears which size reached the shelf.</summary>
+public sealed record FirstFetch(FirstDownload Plan, Action<LinkSpeed> Judged, Action<PictureSize> Landed);
+
 /// <summary>
 /// The free story store's client (Slice 92, Decisions 94-99): the list, the cover pictures and the <c>.dino</c> download, all from
 /// <see cref="BaseAddress"/>. It sends no account, identifier or body, only plain GETs, and keeps no cookies. A download is written to a
@@ -51,6 +54,10 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 	/// <summary>Slice 463: whether the first-book download of this book switched to the quick package in this run (so its wait is counted under the quick stage).</summary>
 	public bool SwitchedToQuick(string itemId) => _switchedToQuick.ContainsKey(itemId);
+
+	/// <summary>Slice 596: what <see cref="DownloadPlan"/> decides from right now: this device, its connection, the run's one judgement and the grown-up's "Only download high quality".</summary>
+	public DownloadConditions Conditions =>
+		new(pictureSize?.Device ?? PictureDeviceClass.Phone, pictureSize?.Network() ?? PictureNetwork.Limited, Background.Link.Speed, DownloadQuality.OnlyHigh);
 
 	/// <summary>Slice 375 D: an update of <paramref name="version"/> was only staged; the installed-size record changes when the update is swapped in (<see cref="HighResUpgrades.SettleInstalledAtSwap"/>).</summary>
 	public void RecordStagedPictureSize(string id, int version, PictureSize size) => upgrades?.RecordStagedSize(id, version, size == PictureSize.High);
@@ -453,9 +460,10 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// Slice 459: an entry whose task already ended (finished, failed or cancelled) is removed before the lookup, so it is never joined. A caller that joins a run does not install packs: after a book lands, the caller installs
 	/// the packs it needs itself (<see cref="EnsurePackAsync"/>). <paramref name="packLanguages"/> narrows the packs a fresh run fetches (the first book asks for its main language only).
 	/// Slice 739 A5: <paramref name="userStarted"/> (the store page's tap only) makes the run's stage times count for analytics; it is read only by the caller that STARTS the run, so a joiner's flag never changes it.
-	/// Slice 463: <paramref name="allowQuick"/> (the first book of the first-books step only) lets a slow standard download be dropped for the listed quick package (<see cref="FirstBookSwitch"/>).
+	/// Slice 596: <paramref name="first"/> (the background queue's first downloads) carries the size <see cref="DownloadPlan"/> asks for and, for the book whose speed is judged, whether a slow download is dropped for the
+	/// listed quick package (<see cref="FirstBookSwitch"/>). Without it the size is <see cref="PictureSizeFor"/>'s and nothing is judged.
 	/// </summary>
-	public async Task<DownloadOutcome> DownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore = null, IReadOnlyList<string>? packLanguages = null, bool allowQuick = false, bool userStarted = false)
+	public async Task<DownloadOutcome> DownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore = null, IReadOnlyList<string>? packLanguages = null, FirstFetch? first = null, bool userStarted = false)
 	{
 		Task<DownloadOutcome> task;
 		lock (_inFlight)
@@ -467,7 +475,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 			if (!_inFlight.TryGetValue(item.Id, out task!))
 			{
-				task = Task.Run(() => RunDownloadHeldAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick, userStarted)); // Slice 739 A4: reading, writing, importing and unpacking run on the thread pool; only the posted progress and the result return to the caller's thread
+				task = Task.Run(() => RunDownloadHeldAsync(item, progress, cancel, waitingForStore, packLanguages, first, userStarted)); // Slice 739 A4: reading, writing, importing and unpacking run on the thread pool; only the posted progress and the result return to the caller's thread
 				_inFlight[item.Id] = task;
 			}
 		}
@@ -514,15 +522,15 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	}
 
 	// Slice 656c: books go first, so the music queue pauses while any book (first-book prefetch, a store or shelf book) downloads.
-	private async Task<DownloadOutcome> RunDownloadHeldAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick, bool userStarted)
+	private async Task<DownloadOutcome> RunDownloadHeldAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, FirstFetch? first, bool userStarted)
 	{
 		using (BookDownloadSignal.Shared.Begin())
 		{
-			return await RunDownloadAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick, userStarted);
+			return await RunDownloadAsync(item, progress, cancel, waitingForStore, packLanguages, first, userStarted);
 		}
 	}
 
-	private async Task<DownloadOutcome> RunDownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick, bool userStarted)
+	private async Task<DownloadOutcome> RunDownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, FirstFetch? first, bool userStarted)
 	{
 		Action<StoreDownloadStage, TimeSpan> stageSink = StoreDownloadStages.SinkFor(userStarted, LogStage, CountOnly);
 		_resumeContexts[item.Id] = new ResumeContext(new ResumeTally(userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Book, resumeOutcome) : null));
@@ -542,7 +550,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 				summed = new SummedProgress(gated, wanted.Sum(w => w.Pack.Bytes ?? 0));
 			}, stageSink),
 			// The summed progress is the only reporter: the book fetch's own 0..1 would jump the bar between the book-only and the combined fraction.
-			Fetch = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookFetch, () => FetchBookPackageRetryingLagAsync(item, summed!, waitingForStore, allowQuick, cancel), stageSink),
+			Fetch = () => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookFetch, () => FetchBookPackageRetryingLagAsync(item, summed!, waitingForStore, first, cancel), stageSink),
 			Import = size => StoreDownloadStages.TimeAsync(StoreDownloadStage.BookImport, () => ImportQuickRecordedFirstAsync(item, PartFor(item, size), size), stageSink),
 			RecordImported = size =>
 			{
@@ -550,6 +558,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 				// A quick copy is recorded BEFORE its import, so a kill never leaves a quick copy recorded as standard; this line confirms it, and for a standard or high-res copy it is the record (a kill between the import and here leaves a high-res copy recorded as standard, which the next upgrade pass swaps once more: harmless).
 				RecordPictureSize(item.Id, item.Version, size);
+				first?.Landed(size);
 			},
 			InstallPacks = () => InstallPacksAsync(item, wanted, summed!, cancel, userStarted ? CountOnly : null, userStarted ? resumeOutcome => usage?.RecordStoreDownloadResume(ResumeFile.Audio, resumeOutcome) : null), // audio is optional: it never fails or rolls back the book
 			IsExpectedFailure = ex => IsNetworkFailure(ex) || ex is StoreStorageException or StoryPackageException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException,
@@ -677,9 +686,9 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// Slice 346 E3 (design changed after review pass 5): a 403 "purchase not valid" on a paid download is the store lagging behind the purchase (the app only offers a download for a book the store already says is owned),
 	/// so the fetch is tried again on the fixed schedule of <see cref="PurchaseLagRetry"/> (3, 6, 10, 15, 20, 30 s) while the row shows its wait; only the last 403 reaches the caller. Nothing is reported for a retried 403.
 	/// </summary>
-	private Task<PictureSize> FetchBookPackageRetryingLagAsync(StoreItem item, SummedProgress summed, IProgress<bool>? waitingForStore, bool allowQuick, CancellationToken cancel) =>
+	private Task<PictureSize> FetchBookPackageRetryingLagAsync(StoreItem item, SummedProgress summed, IProgress<bool>? waitingForStore, FirstFetch? first, CancellationToken cancel) =>
 		PurchaseLagRetry.RunAsync(
-			() => FetchBookPackageWithSwitchAsync(item, PictureSizeFor(item), summed, FirstBookQuickRun.MayGoQuick(allowQuick, item), cancel),
+			() => FetchBookPackageWithSwitchAsync(item, first?.Plan.Size ?? PictureSizeFor(item), summed, first, cancel),
 			ex => waitingForStore is not null && IsPurchaseNotValid(ex), // opt-in: only a caller that shows the wait (with Cancel) retries; restore, updates and tests fail at once as on main. Every other refusal or failure goes to the caller at once; only a refusal that reaches the caller is reported (purchase_not_valid)
 			Task.Delay,
 			waiting => waitingForStore?.Report(waiting),
@@ -690,17 +699,18 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// after <see cref="FirstBookSwitch.CheckAfter"/>, it is cancelled and the quick package is fetched instead (returns <see cref="PictureSize.Quick"/>). The grown-up's own cancel, a purchase refusal or any
 	/// other failure is never a switch. A quick package the store cannot serve (404) falls back to the standard fetch, without the watch.
 	/// </summary>
-	private async Task<PictureSize> FetchBookPackageWithSwitchAsync(StoreItem item, PictureSize size, SummedProgress summed, bool mayGoQuick, CancellationToken cancel)
+	private async Task<PictureSize> FetchBookPackageWithSwitchAsync(StoreItem item, PictureSize size, SummedProgress summed, FirstFetch? first, CancellationToken cancel)
 	{
 		// Slice 626: the decisions live in FirstBookQuickRun (tested by StoreClientQuickSwitchWiringTests). review #5: a slow fetch switches to quick. Slice 474 item 1: judged against the size of the package fetched (BytesFor), not item.Bytes: a caller that passes the listed item (FirstBookPrefetch) holds the STANDARD size there, which a high-res fetch passes at once; a fall back to standard restarts the watch on the standard size
-		return await FirstBookQuickRun.RunAsync(item, size, mayGoQuick, cancel,
+		return await FirstBookQuickRun.RunAsync(item, size, FirstBookQuickRun.MayGoQuick(first?.Plan.MayGoQuick == true, item), cancel,
 			(watch, token) => FetchBookPackageAsync(item, size, summed, watch, token),
 			async watch =>
 			{
 				HighResLog.Write($"{item.Id}: first-book download too slow ({watch.Judgement}), switching to the quick package"); // the switch is counted by the first-books page
 				return await FetchQuickInsteadAsync(item, summed, cancel);
 			},
-			watch => HighResLog.Write($"{item.Id}: first-book download kept (judged {watch.Judgement})"));
+			watch => HighResLog.Write($"{item.Id}: first-book download kept (judged {watch.Judgement})"),
+			judged: first is { Plan.Judge: true } ? first.Judged : null); // Slice 596: the run's one judgement, made on its first book, whether or not that book has a quick package
 	}
 
 	private async Task<PictureSize> FetchQuickInsteadAsync(StoreItem item, SummedProgress summed, CancellationToken cancel)
@@ -794,15 +804,15 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// <summary>
 	/// Downloads one package (an address from the list, Slice 181) into the cache for the background book update and returns the file; the caller deletes it.
 	/// File is null when the server cannot be reached or the package is not whole; NotFound is true for a 404 (the version is not in the store, so retrying will not help) and for the store's definitive "purchase not valid" for a sold book (same: skip the book, go on); any other refusal is not permanent.
-	/// Imports nothing and tells nobody.
+	/// Imports nothing and tells nobody but <paramref name="fraction"/> (Slice 596: 0..1, for the thin bar under a book that is fetched again).
 	/// </summary>
-	public async Task<PackageFetch> FetchPackageFileAsync(string downloadUrl, CancellationToken cancel)
+	public async Task<PackageFetch> FetchPackageFileAsync(string downloadUrl, CancellationToken cancel, Action<double>? fraction = null)
 	{
 		string part = Path.Combine(FileSystem.CacheDirectory, DownloadFolder, $"update-{Guid.NewGuid():N}{PartExtension}");
 		try
 		{
 			await SettlePurchasesAsync(cancel);
-			await FetchPackageAsync(downloadUrl, part, new Progress<double>(), cancel, refusalCodes: SwitchKnownOn);
+			await FetchPackageAsync(downloadUrl, part, new Progress<double>(), cancel, (done, total) => fraction?.Invoke(total is > 0 ? (double)done / total.Value : 0), refusalCodes: SwitchKnownOn);
 			return new PackageFetch(part, false);
 		}
 		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound && !cancel.IsCancellationRequested)

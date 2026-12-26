@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shelf_DownloadFailed_One" xml:space="preserve"><value>1 carte nu s-a descărcat.</value></data>
+  <data name="Shelf_DownloadFailed_Other" xml:space="preserve"><value>Cărți care nu s-au descărcat: {0}.</value></data>
+  <data name="Shelf_Updating" xml:space="preserve"><value>Se actualizează… {0}%</value></data>
+  <data name="Shelf_Downloading_A11y" xml:space="preserve"><value>{0}, se descarcă, {1} la sută</value></data>
+  <data name="Shelf_DownloadFailed_A11y" xml:space="preserve"><value>{0}, nu s-a descărcat. Încearcă din nou.</value></data>
+  <data name="Shelf_Updating_A11y" xml:space="preserve"><value>{0}, se actualizează</value></data>
+  <data name="SlowInternet_Body" xml:space="preserve"><value>Internetul tău este foarte lent, așa că descărcăm cărțile tale la o calitate mai mică. Le vom descărca din nou mai târziu, la o calitate mai bună, în fundal.</value></data>
+  <data name="SlowInternet_OnlyHigh" xml:space="preserve"><value>Descarcă doar la calitate înaltă</value></data>
+</root>

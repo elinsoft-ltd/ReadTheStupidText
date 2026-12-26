@@ -1,0 +1,52 @@
+# Slice 596 items 4 and 5 (SD1), Android: the free book tapped on the tour stands on the shelf at once as a dark cover, opens nothing on a tap, and turns into a normal book when it is here.
+# The test store stalls (30 s for each eighth of a book), so the dark cover stays long enough to be seen and tapped; then the hook switches the store to ok and the rest comes at once.
+# To see it fail against the old behaviour: before this slice a tapped free book was fetched behind a wait and no ArrivingCover was ever on the shelf.
+# expect-log: HOOK test-store ok stall
+# expect-log: [FirstBackground]
+# expect-log: [ShelfArriving] id=
+# expect-log: HOOK test-store ok ok
+# expect-log: [Tour] shown step=2
+appId: uk.sirous.dinoreader.dbg
+name: A free book from the tour is a dark cover until it is here, and a tap on it opens nothing
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step and tour), on purpose: the flow is the fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: stall
+- runFlow:
+    file: helpers/first-run-to-tour.yaml
+- tapOn:
+    id: StoreCard
+    waitToSettleTimeoutMs: 500
+# The shelf opens at once, with the book dark.
+- extendedWaitUntil:
+    visible:
+      id: ArrivingCover
+    timeout: 20000
+- tapOn:
+    id: ArrivingCover
+    waitToSettleTimeoutMs: 500
+- assertNotVisible:
+    id: ReadingSurface
+- assertVisible:
+    id: ArrivingCover
+# The store answers again: the next piece still waits its 30 s, then the rest comes.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    notVisible:
+      id: ArrivingCover
+    timeout: 90000
+# Only now does the tour ring the book's menu button.
+- extendedWaitUntil:
+    visible: "More on every book"
+    timeout: 30000
+- assertVisible:
+    id: TileMore

@@ -1,0 +1,283 @@
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Maui.Controls.Shapes;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Reading;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
+
+namespace DinoReader;
+
+// Slice 596: books that are on their way show on the shelf at once as dark covers, a book that is fetched again shows a thin bar, a failed one says so above the shelf, and a new copy is swapped in without a full-screen wait.
+public partial class GalleryPage
+{
+	private const string BannerFill = "#FFF0EA";
+	private const string BannerInk = "#A4462A";
+	private const double PillHeight = 36;
+
+	private readonly Dictionary<string, Task<string?>> _arrivingCovers = new(StringComparer.OrdinalIgnoreCase); // each dark cover's picture, asked for once
+	private readonly SlowInternetCard _slowInternet = new();
+	private Border _queueBanner = null!;
+	private Label _queueLine = null!;
+	private Label _queueRetryText = null!;
+	private Border _queueRetry = null!;
+
+	private BackgroundBooks Background => _services.GetRequiredService<StoreClient>().Background;
+
+	private void AddSlowInternetCard()
+	{
+		Grid.SetRowSpan(_slowInternet, GalleryRoot.RowDefinitions.Count);
+		Grid.SetColumnSpan(_slowInternet, GalleryRoot.ColumnDefinitions.Count);
+		_slowInternet.Answered += OnSlowInternetAnswered;
+		GalleryRoot.Children.Add(_slowInternet);
+	}
+
+	private void WatchArrivals()
+	{
+		UnwatchArrivals();
+		Background.Changed += OnBackgroundBooksChanged;
+		Background.Progressed += OnBookProgressed;
+		BookUpdating.Changed += OnBookUpdating;
+		StagedBookUpdates staged = _services.GetRequiredService<StagedBookUpdates>();
+		staged.MayStartSwap = () => _appeared && ShelfFreeForSwap();
+		staged.Staged += OnBookUpdateStaged;
+		staged.Swapped += OnBooksSwapped;
+	}
+
+	private void UnwatchArrivals()
+	{
+		Background.Changed -= OnBackgroundBooksChanged;
+		Background.Progressed -= OnBookProgressed;
+		BookUpdating.Changed -= OnBookUpdating;
+		StagedBookUpdates staged = _services.GetRequiredService<StagedBookUpdates>();
+		staged.Staged -= OnBookUpdateStaged;
+		staged.Swapped -= OnBooksSwapped;
+	}
+
+	private IReadOnlyList<ArrivingBook> DarkCovers(IReadOnlyList<Story> stories) =>
+		ShelfArrivals.Dark(Background.Arrivals(), stories.Select(story => story.SourceId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+	// A book whose pictures landed but whose sound still downloads stays dark: its own tile waits.
+	private static IReadOnlyList<Story> WithoutArriving(IReadOnlyList<Story> stories, IReadOnlyList<ArrivingBook> dark) =>
+		[.. stories.Where(story => !dark.Any(book => string.Equals(book.Item.Id, story.SourceId, StringComparison.OrdinalIgnoreCase)))];
+
+	private IEnumerable<StoryTile> ArrivingTiles(IReadOnlyList<ArrivingBook> dark, string titleLanguage) =>
+		dark.Select(book => StoryTile.Arriving(book.Item, ArrivingCoverPath(book.Item), _mode, ShippedTitles.ShownInStore(book.Item, titleLanguage)));
+
+	// The store's cover picture is almost always on this device already (the book was picked from it). One that is not is fetched, and the shelf is built again when it came.
+	private string? ArrivingCoverPath(StoreItem item)
+	{
+		if (!_arrivingCovers.TryGetValue(item.Id, out Task<string?>? cover) || (cover.IsCompleted && !(cover.IsCompletedSuccessfully && cover.Result is not null)))
+		{
+			cover = _services.GetRequiredService<StoreClient>().CoverPathAsync(item, CancellationToken.None);
+			_arrivingCovers[item.Id] = cover;
+			if (!cover.IsCompleted)
+			{
+				BackgroundWork.Run(FallbackArea.Store, () => ShowCoverWhenInAsync(cover), FallbackReason.StoreFailed);
+			}
+		}
+
+		return cover.IsCompletedSuccessfully ? cover.Result : null;
+	}
+
+	private async Task ShowCoverWhenInAsync(Task<string?> cover)
+	{
+		if (await cover is not null)
+		{
+			await RequestShelfRefresh(true);
+		}
+	}
+
+	private void OnBookProgressed(string bookId, int percent) => MainThread.BeginInvokeOnMainThread(() => ArrivingCover.RefreshBook(bookId));
+
+	private void OnBookUpdating(string bookId) => MainThread.BeginInvokeOnMainThread(() => UpdatingBar.RefreshBook(bookId));
+
+	// The queue changed: the dark covers on show redraw themselves; the tiles are built again only when a book joined or left them.
+	private void OnBackgroundBooksChanged() => MainThread.BeginInvokeOnMainThread(() =>
+	{
+		ApplyShelfBanners();
+		List<string> shown = [.. _items.OfType<StoryTile>().Where(tile => tile.IsArriving).Select(tile => tile.Story.SourceId).OfType<string>()];
+		shown.ForEach(ArrivingCover.RefreshBook);
+		if (ShelfArrivals.Differ(DarkCovers(_lastShelfStories), shown))
+		{
+			BackgroundWork.Run(FallbackArea.Library, () => RequestShelfRefresh(true), FallbackReason.ShelfRebuildOther);
+		}
+	});
+
+	// A tap on a dark cover opens nothing: the cover shakes. The tap that retried a failed book is not a second tap.
+	private Task NotReadyAsync(StoryTile tile)
+	{
+		if (!ArrivingCover.JustRetried)
+		{
+			UiUsage.Tap(UiControls.NotReady);
+			ArrivingCover.Shake(tile.Story.SourceId ?? string.Empty);
+		}
+
+		return Task.CompletedTask;
+	}
+
+	// Swaps what is staged, book by book, in the background and only while the shelf is free; what is left waits for the next time it is.
+	private void ApplyStagedInBackground() => BackgroundWork.Run(FallbackArea.Store, ApplyStagedAsync, FallbackReason.UpdateCheckFailed);
+
+	private async Task ApplyStagedAsync()
+	{
+		StagedBookUpdates staged = _services.GetRequiredService<StagedBookUpdates>();
+		bool pending = await Task.Run(() => staged.HasPending); // reads the staging folder
+		if (ShelfPageRules.ShouldApplyPendingStaged(pending, ShelfFreeForSwap()))
+		{
+			await staged.ApplyPendingAsync();
+		}
+	}
+
+	// A new copy of a book replaced the old one under a new id: a tap that came with the old tile waits for a swap that runs (behind the usual loading state) and goes on with the copy on the shelf now.
+	private async Task<Story> CurrentCopyAsync(Story story)
+	{
+		Task swap = _services.GetRequiredService<StagedBookUpdates>().SwapOf(story.SourceId);
+		if (!swap.IsCompleted)
+		{
+			await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_GettingBook, canCancel: false, async _ =>
+			{
+				await swap;
+				return true;
+			});
+		}
+
+		if (story.SourceId is null || await _library.GetAsync(story.Id) is not null)
+		{
+			return story;
+		}
+
+		IReadOnlyList<Story> stories = await _library.ListAsync();
+		return stories.FirstOrDefault(now => string.Equals(now.SourceId, story.SourceId, StringComparison.OrdinalIgnoreCase)) ?? story;
+	}
+
+	// The mock's SD4 banner: only when a book failed. The other books' progress is on their own covers, so nothing else is said here.
+	private void BuildQueueBanner()
+	{
+		_queueLine = new Label { AutomationId = "QueueBannerLine", FontSize = 14, TextColor = Color.FromArgb(BannerInk), VerticalOptions = LayoutOptions.Center };
+		_queueRetry = RetryPill();
+		var icon = new IconView { Kind = IconKind.Alert, Color = Color.FromArgb(BannerInk), Size = 18, StrokeWidth = 2.2, VerticalOptions = LayoutOptions.Center };
+		var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)], ColumnSpacing = 10 };
+		row.Add(icon, 0);
+		row.Add(_queueLine, 1);
+		row.Add(_queueRetry, 2);
+		_queueBanner = new Border { AutomationId = "QueueBanner", IsVisible = false, Padding = new Thickness(14, 10, 12, 10), BackgroundColor = Color.FromArgb(BannerFill), StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 14 }, Content = row };
+		ShelfBanners.Children.Add(_queueBanner);
+	}
+
+	private Border RetryPill()
+	{
+		Color ink = DinoTokens.Get(DinoTokens.Ink);
+		_queueRetryText = new Label { FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center };
+		var pill = new Border
+		{
+			AutomationId = "QueueBannerRetry",
+			HeightRequest = PillHeight,
+			Padding = new Thickness(14, 0),
+			BackgroundColor = Colors.White,
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = PillHeight / 2 },
+			Content = new HorizontalStackLayout { Spacing = 6, Children = { new IconView { Kind = IconKind.Retry, Color = ink, Size = 16, StrokeWidth = 2.4, VerticalOptions = LayoutOptions.Center }, _queueRetryText } },
+		};
+		Taps.AddTap(pill, RetryFailedAsync, UiControls.Retry);
+		return pill;
+	}
+
+	private Task RetryFailedAsync()
+	{
+		Background.Retry();
+		return Task.CompletedTask;
+	}
+
+	private void ApplyQueueBanner(bool books)
+	{
+		int failed = Background.BooksFailed;
+		QueueLine line = books ? FirstBooks.LineFor(failed) : QueueLine.Hidden;
+		_queueBanner.IsVisible = line != QueueLine.Hidden;
+		_queueLine.Text = line == QueueLine.OneFailed ? AppResources.Shelf_DownloadFailed_One : AppResources.Format(AppResources.Shelf_DownloadFailed_Other, failed);
+		_queueLine.FontFamily = DinoFonts.UiMediumForText(_queueLine.Text);
+		_queueRetryText.Text = AppResources.Store_TryAgain;
+		SemanticProperties.SetDescription(_queueRetry, AppResources.Store_TryAgain);
+#if DEBUG
+		if (line != _lastQueueLine)
+		{
+			_lastQueueLine = line;
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[FirstBackground] banner {line}");
+		}
+#endif
+	}
+
+#if DEBUG
+	private QueueLine _lastQueueLine = QueueLine.Hidden;
+#endif
+
+	// Called whenever the shelf, its lock, its tab or the download queue changed: what is told once per install about the first downloads.
+	private void CheckFirstLook()
+	{
+		CountShelfArrived();
+		ShowSlowInternetIfDue();
+	}
+
+	// shelf_arrived: the first time the shelf is in front after the tour that ends the setup. An install that finished its tour before this version never saw the tour here, so it is never counted.
+	private void CountShelfArrived()
+	{
+		if (DownloadQuality.ArrivalCounted)
+		{
+			return;
+		}
+
+		if (TourSession.Current is not null)
+		{
+			DownloadQuality.ArrivalDue = true;
+			return;
+		}
+
+		if (!DownloadQuality.ArrivalDue || !_appeared || _listHidden || _items.Count == 0 || ArrivedDetail(_lastShelfStories) is not { } detail)
+		{
+			return;
+		}
+
+		DownloadQuality.ArrivalCounted = true;
+		UiUsage.Downloads(UsageEventName.ShelfArrived, detail);
+	}
+
+	private string? ArrivedDetail(IReadOnlyList<Story> stories)
+	{
+		IReadOnlyList<ArrivingBook> dark = DarkCovers(stories);
+		IReadOnlyList<Story> ready = WithoutArriving(stories, dark);
+		return DownloadUsage.ShelfArrived(ready.Count, ready.Count + dark.Count, FirstQuality(ready));
+	}
+
+	private BookVariant FirstQuality(IReadOnlyList<Story> ready) =>
+		ready.Where(story => story.SourceId is not null).MinBy(story => story.Created)?.SourceId is { } first
+			? _services.GetRequiredService<HighResUpgrades>().InstalledVariant(first, StarterStories.RecordedVersion(first) ?? 0)
+			: Background.FirstQuality;
+
+	private void ShowSlowInternetIfDue()
+	{
+		bool inFront = _appeared && _mode.IsGrownUp && _mode.Tab == CornerTab.Books;
+		bool free = ShelfFreeForSwap() && !TourSession.IsOverlayUp && !_wait.IsActive && !_notifyAskOpen && !StoryLanguageMenu.IsOpenIn(GalleryRoot);
+		if (_slowInternet.IsVisible || !SlowInternetRule.ShouldShow(DownloadQuality.PopupShown, DownloadQuality.SlowSeen, DownloadQuality.OnlyHigh, inFront, free))
+		{
+			return;
+		}
+
+		DownloadQuality.PopupShown = true;
+		_slowInternet.Show();
+		UiScreen.Show(UiScreens.SlowPopup);
+		TourSession.Changed(); // the tour waits while the pop-up is up
+	}
+
+	private void OnSlowInternetAnswered(bool onlyHigh)
+	{
+		if (onlyHigh)
+		{
+			DownloadQuality.OnlyHigh = true;
+			BackgroundWork.Run(FallbackArea.Store, () => _services.GetRequiredService<HighResUpgradeRunner>().RunAsync(CancellationToken.None), FallbackReason.StoreFailed);
+		}
+
+		ShowScreen();
+		TourSession.Changed();
+	}
+}

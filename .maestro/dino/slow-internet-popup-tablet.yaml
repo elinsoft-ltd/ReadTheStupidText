@@ -1,0 +1,47 @@
+# Slice 596 item 8 (SD5), Android tablet on Wi-Fi: the first book is judged slow after 3 s, and the shelf shows the slow-internet pop-up once. "Only download high quality" closes it and it does not come back.
+# The test store stalls (30 s for each eighth of a book), which is far below the speed the switch wants. A phone never shows the pop-up, so the flow needs the tablet.
+# needs: tablet, unmetered
+# expect-log: HOOK test-store ok stall
+# expect-log-once: [SlowInternet] popup shown
+# expect-log: [SlowInternet] popup answer only-high
+appId: uk.sirous.dinoreader.dbg
+name: A tablet on slow internet asks once whether to wait for high quality
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step and tour), on purpose: the pop-up shows once per install.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: stall
+- runFlow:
+    file: helpers/first-run-to-tour.yaml
+- tapOn:
+    id: StoreCard
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: SlowInternetPopup
+    timeout: 30000
+- assertVisible:
+    id: SlowInternetOk
+- tapOn:
+    id: SlowInternetOnlyHigh
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    notVisible:
+      id: SlowInternetPopup
+    timeout: 5000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: ok
+# The book comes, and with it the shelf is built again: the pop-up stays away.
+- extendedWaitUntil:
+    notVisible:
+      id: ArrivingCover
+    timeout: 90000
+- assertNotVisible:
+    id: SlowInternetPopup

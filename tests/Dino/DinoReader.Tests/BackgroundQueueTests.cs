@@ -15,6 +15,86 @@ public class BackgroundQueueTests
 
     private static HashSet<string> Ids(params string[] ids) => new(ids, StringComparer.OrdinalIgnoreCase);
 
+    // --- Slice 596: books before other sound, one book taken out or tried again, the shelf's dark covers ---
+
+    [Fact]
+    public void Every_book_runs_before_any_other_languages_sound_also_a_book_added_later()
+    {
+        BackgroundQueueModel queue = new();
+        queue.Add([Package(Pigs), Pack(Pigs, "fa")]);
+        Assert.Equal(Package(Pigs), queue.TakeNext());
+        queue.Add([Package(Lion), Pack(Lion, "fa")]);
+        queue.Settle(BackgroundResult.Done);
+
+        List<BackgroundJob> order = [];
+        while (queue.TakeNext() is { } job)
+        {
+            order.Add(job);
+            queue.Settle(BackgroundResult.Done);
+        }
+
+        Assert.Equal([Package(Lion), Pack(Pigs, "fa"), Pack(Lion, "fa")], order);
+    }
+
+    [Fact]
+    public void Removing_the_running_book_makes_it_stale_and_the_other_books_go_on()
+    {
+        BackgroundQueueModel queue = new();
+        queue.Add([Package(Pigs), Pack(Pigs, "fa"), Package(Lion)]);
+        queue.TakeNext();
+
+        Assert.True(queue.Remove(Pigs));
+        Assert.True(queue.CurrentIsStale);
+        Assert.Equal(BackgroundResult.Cancelled, queue.Settle(BackgroundResult.Failed)); // its end counts for nothing
+        Assert.Equal(0, queue.BooksFailed);
+        Assert.Equal(Package(Lion), queue.TakeNext());
+        Assert.Equal(1, queue.Remaining);
+    }
+
+    [Fact]
+    public void Removing_a_waiting_book_leaves_the_running_one_alone()
+    {
+        BackgroundQueueModel queue = new();
+        queue.Add([Package(Pigs), Package(Lion)]);
+        queue.TakeNext();
+
+        Assert.False(queue.Remove(Lion));
+        Assert.False(queue.CurrentIsStale);
+        Assert.Equal([new QueuedBook(Pigs, QueuedBookState.Downloading)], queue.Books());
+    }
+
+    [Fact]
+    public void The_retry_badge_takes_only_its_own_book_back_and_the_banner_takes_all()
+    {
+        BackgroundQueueModel queue = new();
+        queue.Add([Package(Pigs), Package(Lion), Package(Fox)]);
+        for (int i = 0; i < 3; i++)
+        {
+            queue.TakeNext();
+            queue.Settle(BackgroundResult.Failed);
+        }
+
+        Assert.Equal(1, queue.Retry(Lion));
+        Assert.Equal(2, queue.BooksFailed);
+        Assert.Equal([new QueuedBook(Lion, QueuedBookState.Queued), new QueuedBook(Pigs, QueuedBookState.Failed), new QueuedBook(Fox, QueuedBookState.Failed)], queue.Books());
+        Assert.Equal(2, queue.Retry());
+        Assert.Equal(0, queue.BooksFailed);
+        Assert.Equal(1, queue.TakeNext()!.Attempts); // kept, so the count can say "retried"
+    }
+
+    [Fact]
+    public void A_failed_sound_is_no_failed_book()
+    {
+        BackgroundQueueModel queue = new();
+        queue.Add([Pack(Pigs, "fa")]);
+        queue.TakeNext();
+        queue.Settle(BackgroundResult.Failed);
+
+        Assert.Equal(1, queue.Failed);
+        Assert.Equal(0, queue.BooksFailed);
+        Assert.Empty(queue.Books());
+    }
+
     // --- job parse (finding 5) ---
 
     [Fact]

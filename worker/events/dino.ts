@@ -12,6 +12,7 @@ import {
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PREVIEW_END_CHOICES,
   RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
+  BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO,
   isRecord, matches, oneOf,
 } from "./lists.ts";
 
@@ -168,6 +169,12 @@ const pairDetail = (left: readonly string[], right: readonly string[]) => (value
   return parts.length === 2 && oneOf(left, parts[0]) && oneOf(right, parts[1]);
 };
 
+// Slice 596: "<from>:<to>:<result>", like "quick:standard:done", every part on its closed list; a copy is never "upgraded" to the quality it already has.
+const qualityUpgradeDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 3 && oneOf(UPGRADE_FROM, parts[0]) && oneOf(UPGRADE_TO, parts[1]) && parts[0] !== parts[1] && oneOf(UPGRADE_RESULTS, parts[2]);
+};
+
 // Slice 352: a changed setting, "<setting>:<value>", the value from that setting's own list.
 const settingDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
@@ -197,6 +204,11 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
   notify_ask: { sources: [NO_BOOK], detail: notifyAskDetail },
   tour_step: { sources: [NO_BOOK], detail: detailIn(TOUR_STEPS) }, // Slice 701 part D
+  // Slice 596: the background downloads; about no book, so no title and no id, and no language.
+  shelf_arrived: { sources: [NO_BOOK], detail: pairDetail(SHELF_READY, BOOK_QUALITIES), language: NO_LANGUAGE },
+  download_plan: { sources: [NO_BOOK], detail: pairDetail(PLAN_DEVICES, DOWNLOAD_PLANS), language: NO_LANGUAGE },
+  first_download: { sources: [NO_BOOK], detail: pairDetail(BOOK_QUALITIES, FIRST_DOWNLOAD_RESULTS), language: NO_LANGUAGE },
+  quality_upgrade: { sources: [NO_BOOK], detail: qualityUpgradeDetail, language: NO_LANGUAGE },
   new_books_shown: { sources: [NO_BOOK], detail: detailIn(NEW_BOOKS_SOURCES), counts: true, deviceCount: false }, // Slice 712: `count` is how many books the pop-up held
   new_books_notification_opened: { sources: [NO_BOOK], detail: emptyDetail },
   story_languages_set: { sources: [NO_BOOK], detail: storyLanguagesDetail },

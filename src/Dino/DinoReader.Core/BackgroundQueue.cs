@@ -65,6 +65,17 @@ public static class BackgroundJobRules
         stale ? BackgroundResult.Cancelled : result == BackgroundResult.Cancelled ? BackgroundResult.Failed : result;
 }
 
+/// <summary>Slice 596: where a book that is not on the shelf yet stands in the queue.</summary>
+public enum QueuedBookState
+{
+    Queued,
+    Downloading,
+    Failed,
+}
+
+/// <summary>Slice 596: one book of the queue whose package is not on the shelf yet.</summary>
+public readonly record struct QueuedBook(string BookId, QueuedBookState State);
+
 /// <summary>
 /// Slice 459, "Concurrency, one design": the state of the one serial background worker, pure and not thread-safe (the owner holds one lock around every call). Jobs live in one list; <see cref="Add"/> and
 /// <see cref="Retry"/> only add and never drop a job; <see cref="Cancel"/> raises the generation number, forgets the waiting and failed jobs and marks the running job stale, so it is dropped when it ends while jobs
@@ -83,6 +94,9 @@ public sealed class BackgroundQueueModel
 
     /// <summary>Jobs that failed and wait for Retry (or the next launch).</summary>
     public int Failed => _failed.Count;
+
+    /// <summary>Slice 596: books whose package failed (the failure banner's number). A failed sound of another language is not one: its book works.</summary>
+    public int BooksFailed => _failed.Count(IsPackage);
 
     /// <summary>The job being run, null between jobs.</summary>
     public BackgroundJob? Current => _current;
@@ -111,8 +125,9 @@ public sealed class BackgroundQueueModel
                 continue;
             }
 
+            int failedBefore = _failed.Find(f => BackgroundJobStore.SameJob(f, job))?.Attempts ?? 0; // Slice 596: a book asked for again in the store keeps the number of tries that failed, as its Try again does
             _failed.RemoveAll(f => BackgroundJobStore.SameJob(f, job));
-            _pending.Add(job);
+            _pending.Add(job with { Attempts = Math.Max(job.Attempts, failedBefore) });
             added++;
         }
 
@@ -128,19 +143,55 @@ public sealed class BackgroundQueueModel
         return moved;
     }
 
-    /// <summary>Takes the next waiting job as the running one, or null when none waits.</summary>
+    /// <summary>Slice 596: one failed book's retry badge: that book's failed jobs go back to waiting; returns how many.</summary>
+    public int Retry(string bookId)
+    {
+        List<BackgroundJob> again = _failed.Where(job => IsOf(job, bookId)).ToList();
+        _failed.RemoveAll(again.Contains);
+        _pending.AddRange(again);
+        return again.Count;
+    }
+
+    /// <summary>Slice 596: the grown-up cancelled one book in the store (or took it off the shelf): its waiting and failed jobs are forgotten. True when its job is the running one, which is then stale: the owner cancels it, and the other books go on.</summary>
+    public bool Remove(string bookId)
+    {
+        _pending.RemoveAll(job => IsOf(job, bookId));
+        _failed.RemoveAll(job => IsOf(job, bookId));
+        if (!RunningIsLive || !IsOf(_current!, bookId))
+        {
+            return false;
+        }
+
+        _currentGeneration = StaleGeneration;
+        return true;
+    }
+
+    private const int StaleGeneration = -1; // no Cancel ever raises the number to this, so the running job never counts as current again
+
+    private static bool IsOf(BackgroundJob job, string bookId) => string.Equals(job.BookId, bookId, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Takes the next waiting job as the running one, or null when none waits. Slice 596: <see cref="DownloadPlan.NextIndex"/> says which: every book before any other language's sound.</summary>
     public BackgroundJob? TakeNext()
     {
-        if (_pending.Count == 0)
+        int next = DownloadPlan.NextIndex(_pending);
+        if (next < 0)
         {
             return null;
         }
 
-        _current = _pending[0];
+        _current = _pending[next];
         _currentGeneration = _generation;
-        _pending.RemoveAt(0);
+        _pending.RemoveAt(next);
         return _current;
     }
+
+    /// <summary>Slice 596: the books whose package is not on the shelf yet, for the dark covers: the running one, the waiting ones in the order they run, then the failed ones.</summary>
+    public IReadOnlyList<QueuedBook> Books() =>
+    [
+        .. LiveCurrent().Where(IsPackage).Select(job => new QueuedBook(job.BookId, QueuedBookState.Downloading)),
+        .. _pending.Where(IsPackage).Select(job => new QueuedBook(job.BookId, QueuedBookState.Queued)),
+        .. _failed.Where(IsPackage).Select(job => new QueuedBook(job.BookId, QueuedBookState.Failed)),
+    ];
 
     /// <summary>The running job ended with <paramref name="result"/>: it is done, failed (kept with one more attempt) or, when stale, forgotten. Returns the result that counted.</summary>
     public BackgroundResult Settle(BackgroundResult result)
