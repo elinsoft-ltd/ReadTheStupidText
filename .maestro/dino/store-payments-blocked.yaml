@@ -100,6 +100,20 @@ onFlowComplete:
 - pressKey: Home
 - launchApp:
     stopApp: false
+# Leaving the app closes the grown-up area (the shelf is shown, locked), so the shop and the book are opened again.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
 - scrollUntilVisible:
     element:
       id: StoreRowBuy
