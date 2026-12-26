@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built; the open book and a real iPhone are not checked.*
+*Built, merged as PR #2551 (a92969d31, 2026-12-25); the open book and a real iPhone are not checked.*
 
 **Untried:** none
 
