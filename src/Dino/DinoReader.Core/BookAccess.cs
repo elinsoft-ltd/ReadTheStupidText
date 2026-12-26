@@ -331,6 +331,40 @@ public static class BookAccess
     private static IEnumerable<string> AskedFor(StoreItem item) =>
         item.PriceProductId is { } group ? item.Products.Where(SubscriptionProducts.Is).Prepend(group) : item.Products;
 
+    /// <summary>
+    /// Slice 754: the products to ask when the store gave no price for a group's product: the own (and bundle) products of every paid book that still has no price, so one missing product never leaves every book without one.
+    /// Empty when every book has a price, and for a listing with no price group (<see cref="PriceProductsOf"/> asked those already).
+    /// </summary>
+    public static string[] OwnProductsToAsk(IReadOnlyCollection<StoreItem> items, IReadOnlyDictionary<string, string> prices)
+    {
+        string[] asked = PriceProductsOf(items);
+        return [.. items.Where(item => item.Sale == BookSale.Paid && item.PriceProductId is not null && PriceOf(item, prices) is null)
+            .SelectMany(item => item.Products.Prepend(item.ProductId ?? string.Empty))
+            .Where(product => product.Length > 0 && !SubscriptionProducts.Is(product) && !asked.Contains(product))
+            .Distinct()];
+    }
+
+    /// <summary>Slice 754: the shown prices without a saved price of a group's product when the store itself priced the group's books one by one: each card then shows its own live price, never yesterday's price of another book.</summary>
+    public static IReadOnlyDictionary<string, string> PreferOwnPrices(IReadOnlyDictionary<string, string> shown, IReadOnlyDictionary<string, string> live, IEnumerable<StoreItem> items)
+    {
+        HashSet<string> replaced = [.. items
+            .Where(item => item.Sale == BookSale.Paid && item.PriceProductId is { } group && !HasPrice(live.GetValueOrDefault(group)) && PriceOf(item, live) is not null)
+            .Select(item => item.PriceProductId!)];
+        return replaced.Count == 0 ? shown : shown.Where(p => !replaced.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
+    }
+
+    /// <summary>Slice 754: whether a read's prices are the store's answer: it answered in full, or only what the account owns could not be read (<paramref name="reachable"/> false) and prices did come.</summary>
+    public static bool PricesAnswered(bool reachable, bool pricesFailed, IReadOnlyDictionary<string, string> prices) =>
+        !pricesFailed && (reachable || prices.Values.Any(HasPrice));
+
+    /// <summary>Slice 754: the products of a new read, with the plans the read before knew when this one gave no answer about the subscription: silence never takes away a running plan.</summary>
+    public static IReadOnlySet<string> KeepPlans(IReadOnlySet<string> before, IReadOnlySet<string> read, bool plansAnswered) =>
+        plansAnswered ? read : new HashSet<string>(read.Concat(before.Where(SubscriptionProducts.Is)));
+
+    /// <summary>As <see cref="KeepPlans(IReadOnlySet{string}, IReadOnlySet{string}, bool)"/>, for what is kept per product (the proofs).</summary>
+    public static IReadOnlyDictionary<string, T> KeepPlans<T>(IReadOnlyDictionary<string, T> before, IReadOnlyDictionary<string, T> read, bool plansAnswered) =>
+        plansAnswered ? read : read.Concat(before.Where(p => SubscriptionProducts.Is(p.Key) && !read.ContainsKey(p.Key))).ToDictionary(p => p.Key, p => p.Value);
+
     /// <summary>Whether a book already on the shelf may be updated from the store: not sold, or owned. A kept old copy gets no updates (and no request that would be refused).</summary>
     public static bool MayUpdate(bool paidBooksOn, StoreItem item, IReadOnlySet<string> owned) =>
         !IsSold(paidBooksOn, item) || OwnedProduct(item, owned) is not null;
@@ -411,6 +445,78 @@ public static class BookAccess
 
         string? product = item.Products.FirstOrDefault(proofs.ContainsKey);
         return product is null ? null : $"{store}:{PurchaseProofs.ProductPart(store, product)}:{proofs[product]}";
+    }
+}
+
+/// <summary>
+/// Slice 754: what the store said about prices. <paramref name="Failed"/> with its <paramref name="Code"/> is a refusal or an error (Play's 3: the store cannot take payments); not failed with a product absent from
+/// <paramref name="Prices"/> is a missing price. <paramref name="TrialAvailable"/> is the store's answer about the free trial, null when it gave none.
+/// </summary>
+public sealed record PriceAnswer(IReadOnlyDictionary<string, string> Prices, bool Failed = false, int? Code = null, string? Currency = null, bool? TrialAvailable = null);
+
+/// <summary>
+/// Slice 754: the products of one price read (<see cref="BookAccess.PriceProductsOf"/>), which also knows what to ask next when the group's product has no price, and who wants the prices before what the account owns has been read.
+/// A platform that only sees the ids treats it as the plain list it is; the caller then completes the answer itself. <paramref name="known"/> are the live prices the session has already.
+/// </summary>
+public sealed class PriceAsk(IReadOnlyCollection<StoreItem> items, IReadOnlyDictionary<string, string> known, Action<PriceAnswer>? early = null) : IReadOnlyCollection<string>
+{
+    private readonly string[] _products = BookAccess.PriceProductsOf(items);
+
+    public int Count => _products.Length;
+
+    /// <summary>True once the books' own products were asked in this read: they are asked once.</summary>
+    public bool OwnAsked { get; private set; }
+
+    /// <summary>The answer with the books' own prices when the store answered without the group's: <paramref name="query"/> is then asked once more. A failed answer is returned as it is (the retry schedule asks again); a failed second ask keeps the prices of the first and carries its own code.</summary>
+    public async Task<PriceAnswer> CompleteAsync(PriceAnswer first, Func<IReadOnlyCollection<string>, Task<PriceAnswer>> query)
+    {
+        string[] own = OwnAsked || first.Failed ? [] : BookAccess.OwnProductsToAsk(items, BookAccess.KeepPrices(known, first.Prices));
+        if (own.Length == 0)
+        {
+            return first;
+        }
+
+        OwnAsked = true;
+        PriceAnswer second = await query(own);
+        return first with { Prices = BookAccess.KeepPrices(first.Prices, second.Prices), Failed = second.Failed, Code = second.Code, Currency = first.Currency ?? second.Currency };
+    }
+
+    /// <summary>Hands the prices over when <paramref name="ownership"/> has not ended within <paramref name="grace"/>. A quick answer (the normal case) tells nothing early, so a book the account owns never flashes a Buy button.</summary>
+    public async Task TellUnlessQuickAsync(PriceAnswer answer, Task ownership, TimeSpan grace)
+    {
+        if (early is null || !BookAccess.PricesAnswered(reachable: false, answer.Failed, answer.Prices))
+        {
+            return;
+        }
+
+        if (await Task.WhenAny(ownership, Task.Delay(grace)) != ownership)
+        {
+            early(answer);
+        }
+    }
+
+    public IEnumerator<string> GetEnumerator() => ((IEnumerable<string>)_products).GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => _products.GetEnumerator();
+}
+
+/// <summary>Slice 754: a time limit for a store call that has none of its own.</summary>
+public static class StoreTimeLimit
+{
+    /// <summary>The answer, or null when it did not come within <paramref name="limit"/>; the late answer is dropped (the next read asks again). A call that throws in time throws here.</summary>
+    public static async Task<T?> AnswerAsync<T>(Task<T> query, TimeSpan limit)
+        where T : class
+    {
+        using var timer = new CancellationTokenSource();
+        Task first = await Task.WhenAny(query, Task.Delay(limit, timer.Token));
+        timer.Cancel();
+        if (first == query)
+        {
+            return await query;
+        }
+
+        _ = query.ContinueWith(late => late.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default); // a late throw is seen here, so it never surfaces as an unobserved exception
+        return null;
     }
 }
 
