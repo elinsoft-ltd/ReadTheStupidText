@@ -95,28 +95,37 @@ onFlowComplete:
         id: StoreBookPage
     timeout: 60000
 # First press: the wait names what it waits for and can be cancelled.
-- tapOn:
-    text: "Buy .*Gingerbread.*"
-    childOf:
-      id: StoreBookPage
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible: "Checking your purchases.*"
-    timeout: 10000
-- tapOn:
-    text: "Cancel"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    notVisible: "Checking your purchases.*"
-    timeout: 5000
-# The page is free again: Buy is there, nothing was bought and no message shows.
-- extendedWaitUntil:
-    visible:
-      text: "Buy .*Gingerbread.*"
-      childOf:
-        id: StoreBookPage
-    timeout: 10000
-- assertNotVisible: "Couldn.t reach the store.*"
+# Retried as in the Android twin: a slow tap on Cancel can land after the store's silence is over, and the message then stands over the page.
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "Couldn.t reach the store.*"
+          commands:
+            - tapOn: "Cancel"
+      - tapOn:
+          text: "Buy .*Gingerbread.*"
+          childOf:
+            id: StoreBookPage
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: "Checking your purchases.*"
+          timeout: 10000
+      - tapOn:
+          text: "Cancel"
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          notVisible: "Checking your purchases.*"
+          timeout: 5000
+      # The page is free again: Buy is there, nothing was bought and no message shows.
+      - extendedWaitUntil:
+          visible:
+            text: "Buy .*Gingerbread.*"
+            childOf:
+              id: StoreBookPage
+          timeout: 10000
+      - assertNotVisible: "Couldn.t reach the store.*"
 - assertNotVisible:
     text: "On the shelf"
     childOf:

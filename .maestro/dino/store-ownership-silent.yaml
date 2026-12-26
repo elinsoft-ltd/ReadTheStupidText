@@ -79,9 +79,11 @@ onFlowComplete:
     childOf:
       id: StoreBookPage
     waitToSettleTimeoutMs: 300
+# A slow emulator's tap can return only after the wait is over (11 s, 2026-12-26), so seeing it is optional here: the earlier-plan twin proves it shows, and the "fake sheet open ownership=unanswered" log line proves the sheet did not wait for the answer.
 - extendedWaitUntil:
     visible: "Checking your purchases.*"
     timeout: 5000
+    optional: true
 # About 5 seconds, not the store's 15: the wait goes and the pretend sheet opens with no second press.
 - extendedWaitUntil:
     notVisible: "Checking your purchases.*"

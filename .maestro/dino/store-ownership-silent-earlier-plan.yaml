@@ -102,29 +102,37 @@ onFlowComplete:
       childOf:
         id: StoreBookPage
     timeout: 60000
-# First press: the wait names what it waits for and can be cancelled.
-- tapOn:
-    id: StoreRowBuy
-    childOf:
-      id: StoreBookPage
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible: "Checking your purchases.*"
-    timeout: 5000
-- tapOn:
-    id: WaitCancel
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    notVisible: "Checking your purchases.*"
-    timeout: 5000
-# The page is free again: Buy is there, nothing was bought and no message shows.
-- extendedWaitUntil:
-    visible:
-      id: StoreRowBuy
-      childOf:
-        id: StoreBookPage
-    timeout: 10000
-- assertNotVisible: "Couldn.t reach the store.*"
+# First press: the wait names what it waits for and can be cancelled. Afterwards the page is free again: Buy is there, nothing was bought and no message shows.
+# Retried because a slow emulator's tap on Cancel can land after the store's silence is over (seen 2026-12-26, 3 s late): the message then stands over the page. It is closed and Buy pressed again. A Cancel that does not work never passes.
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "Couldn.t reach the store.*"
+          commands:
+            - tapOn: "(?i)Cancel"
+      - tapOn:
+          id: StoreRowBuy
+          childOf:
+            id: StoreBookPage
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible: "Checking your purchases.*"
+          timeout: 5000
+      - tapOn:
+          id: WaitCancel
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          notVisible: "Checking your purchases.*"
+          timeout: 5000
+      - extendedWaitUntil:
+          visible:
+            id: StoreRowBuy
+            childOf:
+              id: StoreBookPage
+          timeout: 10000
+      - assertNotVisible: "Couldn.t reach the store.*"
 - assertNotVisible:
     id: StoreBookOnShelf
 # Second press, left alone: the store never answers, so the app says so. No sheet: this account may own the book.
