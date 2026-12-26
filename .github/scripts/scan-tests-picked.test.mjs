@@ -37,6 +37,7 @@ const EVENTS = 'worker/events/zz-new.ts';
 /** test file -> probes. A C# helper with no test of its own names `usedBy`: the test classes that mention it run when it lists a changed folder. */
 const LISTS = {
   '.github/scripts/check-reader-schema.test.mjs': [CORE_RULES],
+  '.github/scripts/cancel-superseded.test.mjs': [WORKFLOW],
   '.github/scripts/play-upload.test.mjs': [WORKFLOW],
   '.github/scripts/rerun-no-runner.test.mjs': [WORKFLOW],
   '.github/scripts/ship-targets.test.mjs': [WORKFLOW, '.github/scripts/zz-new.mjs'],
