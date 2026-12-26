@@ -3,6 +3,8 @@
 
 *Cleanup check 2026-12-25: keep open, no work item done yet; only the date still holds it. Read live: Slice 664 is built (PR #2481 merged 2026-12-24), so the 22-language texts are on `main`; Hindi is in `dino-v1.149.14` and later (newest `dino-v1.150.1`). Play production 1.148.0, internal and alpha 1.150.1, 17 listings (en-GB says 15). App Store public 1.149.1. Microsoft publishes package 1.150.1.0, which has Hindi, and its en-us text still says "FIFTEEN LANGUAGES", so item 5's "once the published package has Hindi" is met. `LANGUAGES` in `store-listings.mjs` still lacks the seven new ones. Not read: what is in review on Play and the App Store.*
 
+*Cleanup check 2026-12-26: keep open, no work item done; only the date holds it (the picker says "starts after a date"). Public pages read today: Play 1.148.0 and "15 languages"; App Store 1.149.1 and "FIFTEEN LANGUAGES"; Microsoft catalogue (updated 20:43Z) lists Hindi among the package's languages, en-us and it-it text still "FIFTEEN LANGUAGES". Newest tag `dino-v1.150.9`; `git tag --contains 8271df747` starts at `dino-v1.149.14`, so item 2's release has run (picking the tested build is still open). Slice 736 is built (PR #2628, pictures saying 22 in `elinsoft-ltd/dino-marketing`, none uploaded); uploading them is part of items 3 to 6, on the owner's ask. For item 5: the release tool pushes 13 Dino languages, not `en` or `de` (`store-listings.mjs`, `LANGUAGES`), so those two Microsoft texts are changed by hand. Not read today: what is in review, the signed-in listings and subscription texts.*
+
 *Planned 2026-12-24 (owner).*
 
 **Starts after:** 28 December (UTC; offered from the 29th). The plan row's `starts after 2026-12-28` is what the night picker reads.

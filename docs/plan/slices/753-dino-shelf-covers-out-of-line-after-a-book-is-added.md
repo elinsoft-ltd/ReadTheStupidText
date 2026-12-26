@@ -3,6 +3,8 @@
 
 *Planned (2026-12-26, seen on the S21). No outside waits.*
 
+*Cleanup check 2026-12-26 (origin/main 307dd3b17): keep open, items 1 to 4 are not built (no `ShelfSpacingRefresh.cs`, no `dino-shelf-columns.yaml`, no remote branch named for 753). The picker holds it only for its place in the order (behind 701f).*
+
 **Untried:** on Android, that asking the shelf list to recompute its item spacing (`InvalidateItemDecorations`) after an in-place change puts every cover back in its column; the repo has not run this.
 
 **Analytics:** none: layout repair only, nothing new to see or tap.
@@ -15,7 +17,7 @@
 - Row 2 (Goldilocks, The Gingerbread Man): 60-540 and 540-1020, no gap, starting 18 px further right.
 - Row 3: as row 2.
 
-**Likely cause (read in the code and MAUI 11.0.20 source, not reproduced).** A new book is inserted at the top of the bound list in place (`ShelfTileSync.InsertNew`, `GalleryPage.xaml.cs` about line 951). Android's `SpacingItemDecoration` gives each tile an inset by its column, and nothing recomputes the insets on an add or a remove, so a tile that changes column keeps the old one's. The numbers fit: 18 px is half the 12 dp gap at 3x.
+**Likely cause (read in the code and MAUI 11.0.20 source, not reproduced).** A new book is inserted at the top of the bound list in place (`InsertNew` in `ShelfTileSync.cs` about line 156, called through `ApplyShelfEdit` in `GalleryPage.xaml.cs` about line 952). Android's `SpacingItemDecoration` gives each tile an inset by its column, and nothing recomputes the insets on an add or a remove, so a tile that changes column keeps the old one's. The numbers fit: 18 px is half the 12 dp gap at 3x.
 
 - Removing a book (`RemoveAt`) is likely affected the same way. A reorder rebuilds the list (Clear and Add), so it is likely not; it is checked all the same.
 - iOS uses `CollectionViewHandler2`, which sets spacing on the whole row group, so the fault is not expected there (inferred).
