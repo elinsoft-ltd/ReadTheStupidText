@@ -555,7 +555,7 @@ jobs:
         # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; an outer Duo run is 200 min (Slice 733 F2: each flow may be tried twice when the second try fits, see the job's timeout note). The inner display: 15 min at most to make sure the phone is up and unfolded, 120 for the shots (INNER_BUDGET_SECONDS; no screen starts with under 5 min left), about 8 for the last screen, and the uploads, so 160.
         timeout-minutes: ${{ inputs.duo_store_shots && (inputs.duo_display == 'inner' && 160 || 200) || 200 }}   # Slice 733 F2: an outer Duo run was 170 (160 for one try of each flow + diagnostics); now 200, the room for retries: 12000 s, with 300 s kept for the summary and uploads
         env:
-          DUO_STEP_LIMIT_SECONDS: ${{ inputs.duo_store_shots && '12000' || '0' }}   # = the outer Duo step's 200 min above; read by the retry decision (the inner display never reaches it)
+          DUO_STEP_LIMIT_SECONDS: ${{ inputs.duo_store_shots && '12000' || '0' }}   # = the outer Duo step's 200 min above (60 x timeout-minutes; change both together); read by the retry decision (the inner display never reaches it). Reserve 300 s + 1200 s per flow still to come
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
         run: |
@@ -626,8 +626,12 @@ jobs:
             # Slice 733 F2: each flow gets one more try. Try 2 starts only when the flow's own limit still fits in what is left of this step's limit (ios-sim-duo-retry-fits.sh); else the flow
             # is reported as failed with the reason. A try's folder (out-<flow>-try<n>) and failure picture (failed-<flow>-try<n>.png) are its own, so try 1's diagnosis is never taken for try 2's.
             # A missing shot, a missing footage file or a wrong picture size fails that try. Uploads use --clobber, so a good try 2 replaces anything try 1 uploaded under the same name.
+            # A retry also leaves the flows after it room for their first try (1200 s each): flow_index counts the flows started, DUO_FLOW_COUNT is 7 (six shots and the footage).
             DUO_STEP_START="$SECONDS"
+            DUO_FLOW_COUNT=7
+            flow_index=0
             for f in .maestro/dino/store-shot-ios-duo-[1-6]-*.yaml .maestro/dino/store-shot-ios-duo-video-1-reading.yaml; do
+              flow_index=$((flow_index + 1))
               name="$(basename "$f" .yaml)"
               run="$RUNNER_TEMP/$name.yaml"
               sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$f" > "$run"
@@ -697,7 +701,7 @@ jobs:
               fi
               [ "$TRY_RC" = "0" ] && break
               [ "$try" -lt 2 ] || break
-              if ! why="$(bash .github/scripts/ios-sim-duo-retry-fits.sh "$limit" "$((SECONDS - DUO_STEP_START))" "$DUO_STEP_LIMIT_SECONDS" 300)"; then
+              if ! why="$(bash .github/scripts/ios-sim-duo-retry-fits.sh "$limit" "$((SECONDS - DUO_STEP_START))" "$DUO_STEP_LIMIT_SECONDS" 300 "$(( (DUO_FLOW_COUNT - flow_index) * 1200 ))")"; then
                 echo "::warning::$name: $why"
                 break
               fi
