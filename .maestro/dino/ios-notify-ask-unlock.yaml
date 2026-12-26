@@ -4,6 +4,7 @@
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog. Notifications are left UNSET at launch (Maestro grants every permission by default and would hide a system dialog), so a system prompt would show.
 # expect-log: HOOK skip-first-run ok
 # expect-log: [NotifyAsk] shown onboarding=False
+# expect-log: [Tour] step 1 reached
 appId: uk.sirous.dinoreader.dbg
 name: iOS first unlock asks once, Not now sticks, a story starts with no system dialog
 # Leave the shelf locked and the pages closed even when the flow fails (the unlock hook keeps the shelf open 600 s and the flow ends with a book playing, so the next flow would start unlocked).
@@ -57,6 +58,11 @@ onFlowComplete:
     commands:
       - tapOn:
           text: Open
+# Slice 701 part F: skip-first-run marks the tour done; an old-app install has no tour state, so the flow resets it.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://tour?mode=reset"
 # (a) the first unlock shows the page.
 - openLink: "dino-test://unlock"
 - extendedWaitUntil:
@@ -84,6 +90,19 @@ onFlowComplete:
 - extendedWaitUntil:
     notVisible:
       id: NotifyAskPage
+    timeout: 15000
+# Slice 701 part F: the tour follows the closed question, from the Store (T1); the rest of the flow is about the question, so the tour is then set to done.
+- extendedWaitUntil:
+    visible:
+      id: TourCard
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://tour?mode=done"
+- extendedWaitUntil:
+    notVisible:
+      id: TourCard
     timeout: 15000
 # Lock (a tap on the lock while unlocked locks at once), then unlock a second time.
 - extendedWaitUntil:

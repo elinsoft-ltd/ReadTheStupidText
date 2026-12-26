@@ -83,9 +83,25 @@ public static class NewBooksPushRules
     /// </summary>
     public static bool OfferDue(bool available, PushChoice choice, bool oldPlayAsked) => available && choice == PushChoice.Unasked && !oldPlayAsked;
 
-    /// <summary>What a grown-up's first unlock shows, in order: the ask page when it is due, then the ⋮ tip after it closed (Slice 629).</summary>
-    public static IReadOnlyList<UnlockStep> UnlockSteps(bool available, PushChoice choice, bool oldPlayAsked) =>
-        OfferDue(available, choice, oldPlayAsked) ? [UnlockStep.NotifyAsk, UnlockStep.MenuTip] : [UnlockStep.MenuTip];
+    /// <summary>
+    /// What a grown-up's first unlock shows, in order (Slice 629, Slice 701 part F): the ask page when it is due, then the five-step tour when it never began on this install (<paramref name="tourNeverStarted"/>:
+    /// an install that ran the new setup has a saved step or a done tour, so it gets neither a second question nor a second tour).
+    /// </summary>
+    public static IReadOnlyList<UnlockStep> UnlockSteps(bool available, PushChoice choice, bool oldPlayAsked, bool tourNeverStarted)
+    {
+        var steps = new List<UnlockStep>(2);
+        if (OfferDue(available, choice, oldPlayAsked))
+        {
+            steps.Add(UnlockStep.NotifyAsk);
+        }
+
+        if (tourNeverStarted)
+        {
+            steps.Add(UnlockStep.Tour);
+        }
+
+        return steps;
+    }
 
     /// <summary>
     /// What a start does: with push on, a topic that is not the wanted one is left and the wanted one joined; with push off, any topic still held is left.
@@ -108,11 +124,11 @@ public static class NewBooksPushRules
     }
 }
 
-/// <summary>One thing a grown-up's first unlock shows (Slice 629).</summary>
+/// <summary>One thing a grown-up's first unlock shows (Slice 629; the menu tip it once ended with is gone, the tour takes its place: Slice 701 part F).</summary>
 public enum UnlockStep
 {
     NotifyAsk,
-    MenuTip,
+    Tour,
 }
 
 /// <summary>What the Settings switch shows (Slice 470 P5): on, off, or off with the reason the phone's own setting blocks it.</summary>
