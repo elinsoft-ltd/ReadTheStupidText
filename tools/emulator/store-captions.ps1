@@ -247,8 +247,8 @@ function Test-CjkLine([string]$Line) {
 }
 
 # Pure (Slice 736): the lines of a caption, or $null when it does not fit in $MaxCaptionLines lines of $MaxWidth. $Measure is a scriptblock that takes a string and returns its width, so the same function serves the measuring and the drawing.
-# An explicit line break in the caption always counts. Otherwise one line when it fits; else two: with $BreakAnywhere (Japanese, Chinese) between any two characters, the most even pair of lines that Test-CjkLine accepts; else (every language written with spaces,
-# Korean included) only at a space, the first line as long as it fits, as DrawString wrapped before. A word wider than the line leaves no pair, so the size does not fit.
+# An explicit line break in the caption always counts. Otherwise one line when it fits; else two, the most even pair (the smallest wider line; on a tie the longer first line): with $BreakAnywhere (Japanese, Chinese) between any two characters, only pairs that Test-CjkLine
+# accepts, and when some such pair's first line ends with closing or other punctuation (a sentence or clause end, not U+30FC) only those; else (every language written with spaces, Korean included) only at a space. A word wider than the line leaves no pair, so the size does not fit.
 function Get-CaptionLines([string]$Text, [double]$MaxWidth, [scriptblock]$Measure, [bool]$BreakAnywhere) {
     $whole = $Text.Trim()
     if ($whole -match '[\r\n]') {
@@ -258,7 +258,7 @@ function Get-CaptionLines([string]$Text, [double]$MaxWidth, [scriptblock]$Measur
         return , $parts
     }
     if ([double](& $Measure $whole) -le $MaxWidth) { return , @($whole) }
-    $best = $null; $bestWidth = [double]::MaxValue
+    $best = $null; $bestWidth = [double]::MaxValue; $bestEnd = $null; $bestEndWidth = [double]::MaxValue
     for ($i = $whole.Length - 1; $i -ge 1; $i--) {
         if (-not $BreakAnywhere -and $whole[$i] -ne [char]' ') { continue }
         $first = $whole.Substring(0, $i).TrimEnd(); $second = $whole.Substring($i).TrimStart()
@@ -267,11 +267,13 @@ function Get-CaptionLines([string]$Text, [double]$MaxWidth, [scriptblock]$Measur
         if ($secondWidth -gt $MaxWidth) { break }   # a shorter first line only lengthens the second
         $firstWidth = [double](& $Measure $first)
         if ($firstWidth -gt $MaxWidth) { continue }
-        if (-not $BreakAnywhere) { return , @($first, $second) }
-        if (-not ((Test-CjkLine $first) -and (Test-CjkLine $second))) { continue }
+        if ($BreakAnywhere -and -not ((Test-CjkLine $first) -and (Test-CjkLine $second))) { continue }
         $widest = [math]::Max($firstWidth, $secondWidth)
         if ($widest -lt $bestWidth) { $best = @($first, $second); $bestWidth = $widest }
+        $last = $first[$first.Length - 1]
+        if ($BreakAnywhere -and $last -ne [char]0x30FC -and -not (Test-LineStartAllowed $last) -and $widest -lt $bestEndWidth) { $bestEnd = @($first, $second); $bestEndWidth = $widest }
     }
+    if ($bestEnd) { return , $bestEnd }
     if ($best) { return , $best }
     return $null
 }

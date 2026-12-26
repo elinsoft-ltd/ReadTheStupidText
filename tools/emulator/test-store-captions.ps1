@@ -116,6 +116,15 @@ $cjk7 = ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0x56DB, 0x4E94, 0x516D, 0
 Assert-Equal 'Chinese: seven in a line of six break 4 and 3, never 6 and 1' '4|3' (((Get-CaptionLines $cjk7 60 $fakeMeasure $true) | ForEach-Object { $_.Length }) -join '|')
 $withComma = ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0xFF0C, 0x56DB, 0x4E94
 Assert-Equal 'Chinese: no line starts with the comma' ((ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0xFF0C) + '|' + (ConvertFrom-CodePoints 0x56DB, 0x4E94)) ((Get-CaptionLines $withComma 50 $fakeMeasure $true) -join '|')
+$sentence9 = ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0x56DB, 0x4E94, 0x3002, 0x516D, 0x4E03, 0x516B
+$sentenceLines = Get-CaptionLines $sentence9 70 $fakeMeasure $true
+Assert-Equal 'Japanese: a sentence end that is not the most even place still breaks after it' '6|3' (($sentenceLines | ForEach-Object { $_.Length }) -join '|')
+Assert-Equal 'Japanese: the first line ends with the sentence end' ([string][char]0x3002) ([string]$sentenceLines[0][-1])
+Assert-Equal 'Japanese: a punctuation break that does not fit takes the most even pair' '4|5' (((Get-CaptionLines $sentence9 50 $fakeMeasure $true) | ForEach-Object { $_.Length }) -join '|')
+$sentence7 = ConvertFrom-CodePoints 0x4E00, 0x4E8C, 0x4E09, 0x56DB, 0x4E94, 0x3002, 0x516D
+Assert-Equal 'Japanese: a punctuation break that leaves one character takes the most even pair' '4|3' (((Get-CaptionLines $sentence7 60 $fakeMeasure $true) | ForEach-Object { $_.Length }) -join '|')
+Assert-Equal 'a spaced caption whose greedy break would leave one short word is split evenly' 'aaaa|bbbb c' ((Get-CaptionLines 'aaaa bbbb c' 90 $fakeMeasure $false) -join '|')
+Assert-Equal 'a tie keeps the longer first line' 'aa bb|cc' ((Get-CaptionLines 'aa bb cc' 60 $fakeMeasure $false) -join '|')
 Assert-Equal 'a line of one character and a comma is not a Chinese line' $false (Test-CjkLine (ConvertFrom-CodePoints 0x4E00, 0xFF0C))
 Assert-Equal 'a line may not start with the ideographic full stop' $false (Test-LineStartAllowed ([char]0x3002))
 Assert-Equal 'a line may not start with the prolonged sound mark' $false (Test-LineStartAllowed ([char]0x30FC))
