@@ -511,6 +511,9 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 735 | Dino: a recording survives a failed save | built, merged #2553 (d0beb0d55, 2026-12-25); the Worker rule is deployed (Workers Builds success on cbc3e4398, read 2026-12-26) | #2553 | | [735](../slices/735-dino-recorded-take-survives-a-failed-save.md) |
 | 686 | Night 2026-12-18-0330 follow-ups: title-language cap of 20, owner native-read lines, render_all --langs, Alexa models in the book ship step, shelf flow, skip-ci not live, flake (11 items) | built, merged #2314 (1b2063c9a, 2026-12-22) and #2595 (43fea0d55, 2026-12-26); open checks in unverified.md | #2314, #2595 | | [686](../slices/686-night-2026-12-18-0330-follow-ups.md) |
 | 719 | Dino: the small review findings left open since Slice 704 | built, merged #2501 (cd7c46b49), #2532 and #2596 (6dd556b6a, 2026-12-26); 22 lines moved to Slice 746; open checks in unverified.md | #2501, #2532, #2596 | | [719](../slices/719-dino-small-review-findings-since-704.md) |
+| 721 | Dino: purchases that never finish (every purchase says how it ended, and why) | built (part A merged; A1 probed 4 of 6 cases; two book cases not reached, in unverified.md) | #2451, #2585 | | [721-dino-purchases-that-never-finish.md](../slices/721-dino-purchases-that-never-finish.md) |
+| 737 | Dino: the privacy page the stores link matches the app's, and stays matched | built, merged #2521, #2540, item 7 with #2590 (7b455a894, 2026-12-26); the live-page check stays red until #2602 merges | #2521, #2540, #2590 | | [737](../slices/737-dino-privacy-page-on-elinsoft-kept-in-step.md) |
+| 744 | Dino: "Not now" on an iPhone sends nothing to Google | built, merged #2590 (7b455a894, 2026-12-26); not verified on an iPhone; checks in unverified.md | #2590 | | [744](../slices/744-dino-iphone-not-now-sends-nothing-to-google.md) |
 
 ## Shared
 

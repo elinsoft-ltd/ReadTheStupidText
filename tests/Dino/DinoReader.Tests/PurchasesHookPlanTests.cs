@@ -31,9 +31,67 @@ public sealed class PurchasesHookPlanTests
 	[InlineData("buycode")]
 	[InlineData("book")]
 	[InlineData("offline")]
+	[InlineData("ownership")]
+	[InlineData("group")]
 	public void Every_key_the_purchase_hooks_read_is_a_launch_key(string key)
 	{
 		Assert.Contains(key, PurchasesHookPlan.LaunchKeys);
+	}
+
+	private static readonly TimeSpan Limit = PurchasesHookPlan.AndroidOwnershipLimit;
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("0")]
+	public void Without_the_ownership_word_the_pretend_store_answers_at_once(string text)
+	{
+		Assert.True(PurchasesHookPlan.OwnershipOf(text, Limit)!.IsAtOnce);
+	}
+
+	[Theory]
+	[InlineData("silent", 15, false)]
+	[InlineData("8", 8, true)]
+	[InlineData("14", 14, true)]
+	[InlineData("15", 15, false)] // the real platform has given up by then
+	[InlineData("60", 15, false)]
+	public void The_ownership_word_says_when_the_read_ends_and_whether_it_answers(string text, int seconds, bool answers)
+	{
+		Assert.Equal(new OwnershipAnswer(TimeSpan.FromSeconds(seconds), answers), PurchasesHookPlan.OwnershipOf(text, Limit));
+	}
+
+	[Theory]
+	[InlineData("slient")]
+	[InlineData("Silent")]
+	[InlineData("-3")]
+	[InlineData("2.5")]
+	[InlineData(" ")]
+	public void A_mistyped_ownership_word_is_refused(string text)
+	{
+		Assert.Null(PurchasesHookPlan.OwnershipOf(text, Limit));
+	}
+
+	[Theory]
+	[InlineData("", false)]
+	[InlineData("unpriced", true)]
+	[InlineData("none", null)]
+	public void The_group_word_takes_unpriced_only(string text, bool? expected)
+	{
+		Assert.Equal(expected, PurchasesHookPlan.GroupUnpricedOf(text));
+	}
+
+	[Fact]
+	public void A_silent_pretend_store_gives_up_when_the_real_platforms_do()
+	{
+		Assert.Equal(PurchasesHookPlan.AndroidOwnershipLimit, LimitIn("Android", "AndroidPurchases.cs", "SetupTimeout"));
+		Assert.Equal(PurchasesHookPlan.IosOwnershipLimit, LimitIn("iOS", "IosPurchases.cs", "QueryTimeout"));
+	}
+
+	private static TimeSpan LimitIn(string platform, string file, string name)
+	{
+		string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", platform, "Purchases", file));
+		Match limit = Regex.Match(source, $@"TimeSpan {name} = TimeSpan\.FromSeconds\((\d+)\)");
+		Assert.True(limit.Success, $"{file} has no {name} in seconds");
+		return TimeSpan.FromSeconds(int.Parse(limit.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
 	}
 
 	[Fact]

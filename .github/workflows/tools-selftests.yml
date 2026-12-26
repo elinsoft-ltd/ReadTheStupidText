@@ -41,7 +41,7 @@ permissions:
 
 concurrency:
   group: tools-selftests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # pull requests only: a push no longer cancels the running run; cancel-superseded.yml does it when the push changed what it tests (ClaudeSkills Slice 601 item 5)
 
 jobs:
   # Slice 272: which of the two checks below the change needs, so a Core or content change does not start the Windows self-tests and a tools change does not fetch the audio manifests.

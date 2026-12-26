@@ -18,8 +18,11 @@ public interface INewBooksPushPrefs
     /// <summary>The topic this phone may be subscribed to, or null when it is subscribed to none. Cleared only after a leave that worked, replaced only after a join that worked.</summary>
     string? Topic { get; set; }
 
-    /// <summary>True from a "no" until the topic was left and the token deleted at the push service (Slice 470 review 1 #4). Together with a yes: that clean-up may have run in part, so the topic must really be joined again (Slice 709).</summary>
+    /// <summary>True from a "no" after a yes until the topic was left and the token deleted at the push service (Slice 470 review 1 #4). Together with a yes: that clean-up may have run in part, so the topic must really be joined again (Slice 709).</summary>
     bool CleanupPending { get; set; }
+
+    /// <summary>Slice 744: true when no leftover registration of an older version can be on this phone (its "no" registered an iPhone with the push service): the first answer was given by this version, or the leftover was deleted.</summary>
+    bool InstallationSettled { get; set; }
 
     /// <summary>Slice 692: the old play-time pop-up's "asked" mark. Only read by the app; never set in production code (the Debug hook sets and clears it).</summary>
     bool OldPlayAsked { get; set; }
@@ -33,6 +36,8 @@ public sealed class InMemoryNewBooksPushPrefs : INewBooksPushPrefs
     public string? Topic { get; set; }
 
     public bool CleanupPending { get; set; }
+
+    public bool InstallationSettled { get; set; }
 
     public bool OldPlayAsked { get; set; }
 }
@@ -60,6 +65,9 @@ public static class NewBooksPushRules
     public static readonly TimeSpan TapPendingWindow = TimeSpan.FromSeconds(60);
 
     public static bool TapStillPending(DateTimeOffset receivedAt, DateTimeOffset now) => now - receivedAt < TapPendingWindow;
+
+    /// <summary>Slice 744: Apple's push token goes to Firebase only while the saved answer is yes; handing it over registers the phone with Google, whatever auto-init says.</summary>
+    public static bool TakesPushToken(PushChoice choice) => choice == PushChoice.Yes;
 
     public static string Topic(string language, TimeSpan utcOffset)
     {
@@ -145,7 +153,11 @@ public interface INewBooksPushService
 
     Task UnsubscribeAsync(string topic);
 
+    /// <summary>Deletes the token and this phone's registration (its Firebase installation) at the service.</summary>
     Task DeleteTokenAsync();
+
+    /// <summary>Slice 744: deletes only a registration an older version left on an iPhone; none there counts as done, and none is ever made. Nothing to do on the other platforms.</summary>
+    Task DeleteLeftoverInstallationAsync();
 }
 
 /// <summary>
@@ -168,15 +180,31 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
     {
         lock (_state)
         {
+            PushChoice before = prefs.Choice;
             prefs.Choice = choice; // final at once: whatever waits behind a stalled call sees it as soon as it gets in
             if (choice == PushChoice.No)
             {
-                prefs.CleanupPending = true; // a yes does not clear it: only a finished join (ConfirmJoined) or a finished clean-up does
+                MarkNo(before);
             }
 
             return ++_generation;
         }
     }
+
+    // Slice 744: only a phone that said yes, or may still hold a topic, has something to clean up. A first answer of no has nothing at the push service, so nothing is called, now or at a later start.
+    private void MarkNo(PushChoice before)
+    {
+        if (before == PushChoice.Yes || prefs.Topic is not null)
+        {
+            prefs.CleanupPending = true; // a yes does not clear it: only a finished join (ConfirmJoined) or a finished clean-up does
+        }
+        else if (before == PushChoice.Unasked && !prefs.CleanupPending)
+        {
+            prefs.InstallationSettled = true;
+        }
+    }
+
+    private bool NeedsCleanUp => prefs.CleanupPending || prefs.Topic is not null;
 
     private bool IsLatest(int generation)
     {
@@ -237,9 +265,13 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
     {
         if (prefs.Choice != PushChoice.Yes)
         {
-            if (prefs.CleanupPending || prefs.Topic is not null)
+            if (NeedsCleanUp)
             {
                 await CleanUpAsync();
+            }
+            else if (prefs.Choice == PushChoice.No && !prefs.InstallationSettled)
+            {
+                await DeleteLeftoverAsync();
             }
 
             return;
@@ -285,13 +317,19 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
     /// <summary>A yes the phone blocks (Slice 629): the choice is saved as asked, at once, and nothing is called; a later start joins the topic once the phone allows notifications.</summary>
     public void SaveBlockedYes() => Request(PushChoice.Yes);
 
-    /// <summary>A no, or the switch off: the choice is saved before the first await and final at once; the topic is left and the token deleted, retried at each start until both worked.</summary>
+    /// <summary>A no, or the switch off: the choice is saved before the first await and final at once; the topic is left and the token deleted, retried at each start until both worked. A phone that never said yes calls nothing (Slice 744).</summary>
     public async Task TurnOffAsync()
     {
         Request(PushChoice.No);
         await _gate.WaitAsync();
         try
         {
+            if (!NeedsCleanUp)
+            {
+                _log("turn-off, nothing to clean up");
+                return;
+            }
+
             await CleanUpAsync();
         }
         finally
@@ -317,12 +355,23 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
         }
 
         bool left = prefs.Topic is not { } topic || await ApplyAsync(new TopicChange(topic, null), "clean-up");
+        service.Disable(); // before the delete: with auto-init on, Firebase asks for a new token as soon as the old one is gone (Slice 744)
         bool deleted = await TryAsync(service.DeleteTokenAsync, "delete-token");
-        service.Disable();
         if (left && deleted)
         {
             prefs.CleanupPending = false;
+            prefs.InstallationSettled = true;
             _log("clean-up done");
+        }
+    }
+
+    // Slice 744: a no given to an older version registered an iPhone with the push service; deleted once, tried again at the next start when it failed.
+    private async Task DeleteLeftoverAsync()
+    {
+        if (await TryAsync(service.DeleteLeftoverInstallationAsync, "delete-leftover"))
+        {
+            prefs.InstallationSettled = true;
+            _log("leftover installation settled");
         }
     }
 

@@ -8,7 +8,7 @@ namespace DinoReader.Testing;
 /// and no real store. Switched on by the Debug <c>fake-purchases</c> hook (<see cref="SwitchablePurchases.Override"/> and <see cref="BookSales.ForcedEnabled"/>); it lives only in a Debug build (or the
 /// Windows VM test package, which writes no [Purchases] markers) and in this process. The Worker is never asked: the test store's books come from the app's own assets.
 /// </summary>
-internal sealed class FakePurchases : IBookPurchases
+internal sealed partial class FakePurchases : IBookPurchases
 {
     internal const string ProductPrefix = "uk.sirous.dinoreader.book.test-";
     private const string Marker = "[Purchases]";
@@ -60,15 +60,30 @@ internal sealed class FakePurchases : IBookPurchases
     public static string ProductOf(string bookId) => ProductPrefix + bookId;
 
     /// <summary>Replaces the set of sold test books (stems or book ids; no asset is read, so it is instant).</summary>
-    public static void SetPaid(IEnumerable<string> stemsOrIds) => _paidNames = new HashSet<string>(stemsOrIds, StringComparer.OrdinalIgnoreCase);
+    public static void SetPaid(IEnumerable<string> stemsOrIds, bool groupUnpriced = false)
+    {
+        _groupUnpriced = groupUnpriced;
+        _paidNames = new HashSet<string>(stemsOrIds, StringComparer.OrdinalIgnoreCase);
+    }
+
+    // Slice 754: the sold books are listed in a price group whose own product has no price (group=unpriced); without the word they are in no group.
+    private static volatile bool _groupUnpriced;
 
     /// <summary>The test store's line for a book, sold with its fake product when the hook said so (by its stem or its id).</summary>
-    public static StoreItem Marked(StoreItem item, string stem) =>
-        _paidNames.Contains(item.Id) || _paidNames.Contains(stem) ? item with { Sale = BookSale.Paid, ProductId = ProductOf(item.Id), UnlockedBy = [ProductOf(item.Id), .. SubscriptionProducts.All] } : item; // like the Worker's list: the subscription products unlock every paid book (Slice 384)
+    public static StoreItem Marked(StoreItem item, string stem)
+    {
+        if (!_paidNames.Contains(item.Id) && !_paidNames.Contains(stem))
+        {
+            return item;
+        }
 
-    public Task<PurchaseSnapshot> RefreshAsync(IReadOnlyCollection<string> productIds, bool interactive, CancellationToken cancel) => Task.FromResult(Snapshot(productIds));
+        StoreItem sold = item with { Sale = BookSale.Paid, ProductId = ProductOf(item.Id), UnlockedBy = [ProductOf(item.Id), .. SubscriptionProducts.All] }; // like the Worker's list: the subscription products unlock every paid book (Slice 384)
+        return _groupUnpriced ? sold with { PriceGroup = GroupProduct, PriceProductId = GroupProduct } : sold;
+    }
 
-    public Task<PurchaseSnapshot> RestoreAsync(IReadOnlyCollection<string> productIds, CancellationToken cancel) => Task.FromResult(Snapshot(productIds));
+    public Task<PurchaseSnapshot> RefreshAsync(IReadOnlyCollection<string> productIds, bool interactive, CancellationToken cancel) => ReadAsync(productIds);
+
+    public Task<PurchaseSnapshot> RestoreAsync(IReadOnlyCollection<string> productIds, CancellationToken cancel) => ReadAsync(productIds);
 
     /// <summary>Slice 384: the pretend subscription (set by a Buy of a plan, or the <c>fake-subscription</c> hook); null = the store knows none. The plan products' prices are fixed.</summary>
     public SubscriptionStatus? Subscription { get; set; }
@@ -98,6 +113,7 @@ internal sealed class FakePurchases : IBookPurchases
             return unreachable;
         }
 
+        NoteSheet(productId);
         if (LeavesSheet)
         {
             await SheetLeftAsync(productId, cancel);
@@ -130,6 +146,7 @@ internal sealed class FakePurchases : IBookPurchases
             PendingProducts.Add(productId);
         }
 
+        _ownership = NextBuy == BuyOutcome.Bought ? OwnershipAnswer.AtOnce : _ownership; // Slice 754: a store that just sold something knows it; a read already waiting stays silent
         WriteMarker($"{Marker} buy product={productId} outcome={NextBuy}");
         return NextBuy;
     }
@@ -169,6 +186,9 @@ internal sealed class FakePurchases : IBookPurchases
 #endif
     }
 
+    private Dictionary<string, string> BookPrices(IEnumerable<string> productIds) =>
+        productIds.Where(p => !SubscriptionProducts.Is(p) && !UnpricedProducts.Contains(p) && p != GroupProduct).ToDictionary(p => p, _ => Price);
+
     private PurchaseSnapshot Snapshot(IReadOnlyCollection<string> productIds)
     {
         if (Offline)
@@ -183,7 +203,7 @@ internal sealed class FakePurchases : IBookPurchases
             return PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = PretendStoreCode, Retryable = true };
         }
 
-        Dictionary<string, string> prices = productIds.Where(p => !SubscriptionProducts.Is(p) && !UnpricedProducts.Contains(p)).ToDictionary(p => p, _ => Price);
+        Dictionary<string, string> prices = BookPrices(productIds);
         if (productIds.Any(SubscriptionProducts.Is))
         {
             prices[SubscriptionProducts.Monthly] = MonthlyPrice;
