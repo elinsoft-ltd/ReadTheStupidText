@@ -148,7 +148,7 @@ Words (English; every other app language is translated):
 #### Not yet verified
 
 - [phone] The bar shows 5 segments on a push-capable build (a store-track install on the S21); test and debug installs have no push.
-- [session] iPad and Fold look of the two language pages: `dinoreader-ios-sim` with an iPad device, and a fold-shaped emulator.
+- [session] iPad look of the two language pages: `dinoreader-ios-sim` with an iPad device.
 - [phone] The iOS 26 swipe on the setup's Record page on a real iPhone; an iOS 26 simulator could try the gesture first.
 - [phone] TalkBack speech on the setup pages (S21) and VoiceOver speech (a real iPhone).
 - [phone] Language names at 360 dp width (S21).
@@ -386,8 +386,6 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - [session] The ring within 2 px of its button on an iPhone 8 size screen.
 - [phone] A Farsi run of O2 and T5.
 - [phone] TalkBack on the tour (S21) and VoiceOver (a real iPhone).
-- [session] Windows: the tour itself (the phone look until part E) and its keys; the two VM checks skip the tour.
-- [session] Unfolded Duo: the tour with the phone look until part E (fold emulator).
 - [phone] The other Android flows this branch edited were not run.
 - [session] Not checked against vendor docs (context7 quota used up): `UIView.ConvertPointToCoordinateSpace` and `UIScreen.CoordinateSpace`, `UIElement.TransformToVisual`, `PathF.AppendRoundedRectangle` with an EvenOdd fill, `AbsoluteLayout.SetLayoutBounds` and `SafeAreaEdges`.
 
@@ -400,7 +398,7 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - (`src/Dino/DinoReader.App/CLAUDE.md`, the tour bullet) Never hide the tour layer as a whole: a hidden view is not laid out and has no size to measure a target into, so no card appears. Hide its parts and keep the layer itself input-transparent without cascade (`Tour/TourOverlay.cs`). This replaces that bullet's "built hidden" and "leaves no layer" wording. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 
 **E. Windows and Duo**
-**Touches, part E:** `src/Dino/DinoReader.Core/WindowShape.cs` (under 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/emulator/fold-profiles.json` (under 20 lines), `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`, `.claude/test-map.json` (under 20 lines)
+**Touches, part E:** `src/Dino/DinoReader.Core/WindowShape.cs` (under 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/emulator/fold-profiles.json` (under 20 lines), `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`, `.claude/test-map.json` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines)
 **Waits for:** B, C, D
 **Analytics, part E:** none: the same steps in another layout; `intro_step` and `tour_step` (existing) keep firing on Windows and the Duo.
 
@@ -423,15 +421,80 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 
   No vendor gives a dp or pt size. `tools/emulator/fold-profiles.json` gets a new `RTST_Pixel10ProFold` profile with the published pixels (dp at the file's 420 dpi, not a published density) and the iPhone Duo's published pixels in its note. The two Galaxy profiles keep the sizes the mocks draw, since Samsung publishes no pixels to correct them with.
 
-*Built (part E, 2026-12-26, PR #2617, cloud batch; nothing compiled, no dotnet here):* E1 and E3 setup (`OnboardingShell.Paired.cs`, `OnboardingPairedParts.cs`, `OnboardingLayout.Paired`), E2 and E4 tour (`TourWideLayout.cs`, `Tour/*Wide*`, `TourRail.cs`, `CornerTabs.Stacked.cs`); strings in `Features/OnboardingWide*.resx` and `Features/TourWide*.resx` (translations not read by a speaker); VM checks extended to the Windows setup and tour; flows `dino-fold-onboarding-setup`, `dino-fold-onboarding-tour` and their iOS twins.
+*Built (part E, 2026-12-26, PR #2617, cloud batch):* E1 and E3 setup (`OnboardingShell.Paired.cs`, `OnboardingPairedParts.cs`, `OnboardingLayout.Paired`), E2 and E4 tour (`TourWideLayout.cs`, `Tour/*Wide*`, `TourRail.cs`, `CornerTabs.Stacked.cs`); strings in `Features/OnboardingWide*.resx` and `Features/TourWide*.resx` (translations not read by a speaker); VM checks extended to the Windows setup and tour; flows `dino-fold-onboarding-setup`, `dino-fold-onboarding-tour` and their iOS twins, also the flows `dino-fold-onboarding-relayout` and `dino-fold-onboarding-skip`; ten new rows in `tools/emulator/screenshot-frames.json`. It compiles for Android (Debug), iOS (managed) and Windows (Release test package) with 0 errors. The onboarding, tour and layout classes of `DinoReader.Tests` pass, 389 of 389. GitHub checks are green on 9e087ed70.
+
+*Checked (Android emulator, 2026-12-26, Debug build of 9e087ed70):*
+- 7 of 7 flows pass. At 2250x1688: `dino-fold-onboarding-setup`, `dino-fold-onboarding-tour`, `dino-fold-onboarding-relayout`, `dino-fold-onboarding-skip`. At 1080x2400: `onboarding-skip`, `onboarding-phone`, `onboarding-tour`.
+- In the measured frames the ring's centre is within 2 px of the logged `TourRing` rectangle (3 px in one frame taken mid-relayout). This was measured against the logged rectangle, not the drawn button.
+- Closing the app at T3 resumes at T3 (`onboarding-tour`, phone size).
+
+*Checked (Windows VM, 2026-12-26, Release package of 9e087ed70):*
+- `dino-onboarding` (with its keys) and `dino-onboarding-skip` pass. Setup and tour were walked to the end; Esc did nothing on any step.
+- `win_O1`, `O2`, `O3`, `O5` and `win_T1` to `T5` match their boards in layout, order and words, apart from the list below. There is no O6 on Windows (no push).
+
+*Checked (iPad Pro 13-inch simulator held in the Duo shape, 2026-12-26, 9e087ed70):*
+- `ios-fold-onboarding-setup` passes (run 51973469108). O1, O2, O3, O5 and O6 match the `duo_*` boards in layout, order and words, apart from the list below. This run does not show the iPad's own `pad_*` column.
+- `ios-fold-onboarding-tour` passes (run 51975754407, second attempt). T1 to T5 match the `duo_*` boards on the rail, the card's side, its rows and words; every ring centre is within 1 px of the logged rectangle and sits on the drawn button. The shelf had one book, so the 2 + 2 layout was not on screen.
+
+#### Differences from the boards (part E)
+
+- There is no 1 px fold line.
+- The purple pane stops at the status bar and, on iOS, about 24 pt above the bottom edge (O1, O2, O6).
+- The tall picture pane on O3 and O5 crops Pip half off the left edge.
+- "Switch language" is hidden with one story language.
+- Duo story languages are in 3 columns only when the step's side is 430 to 479 wide, else 2.
+- Reorder keeps the even grid during the Duo tour.
+- The T1 ring edge cuts the title of the 4th free book.
+- The app keeps its own labels: "Books" with the "Unlocked" chip where the board says "My stories", and "Unlocked" at the rail's foot where the board says "Lock".
+- T4 and T5 sit over Playlists and Settings, because the taps really open them.
+- The "0:30" chip is beside the title, not at the top right of the right screen.
+- The language list scrolls: it has 22 languages and the board draws 18.
+- The O3 card shows the whole page text.
+- The O1 bar has 4 segments on test installs with no push (by design).
+- The "Locked." toast crosses the fold.
+- Behind the dimmed layer, the app's own pages still cross the fold: "All books" and the theme tiles in the Store (T1), the Playlists cards (T4), a Settings column (T5).
+- The Store at T1 shows the rows its data has: three on the iOS test store, with blank covers on the free books at that moment.
+- Windows shows the focus outline on the language list (O2), the text card (O3) and the microphone button (O5), and on the dimmed language picker at T1.
+- Windows keeps its grey title bar with the caption buttons; the boards draw one tone.
 
 #### Not yet verified (part E)
 
-- [session] Everything above: `dotnet build`, `DinoReader.Tests` and `test-map.mjs run` have not run.
-- [session] Windows VM: `dino-onboarding*` setup and tour walks; fold emulator: setup and tour flows (Android, iOS), each board against its screenshot (`win_*`, `duo_*`), Duo T1 hint refresh on fold/unfold, rail taps and tile padding gone after the tour.
-- [session] Not checked against vendor docs: `DisplayCutout.SafeInsetRight` (Android), `Element.ChildAdded` on Android and iOS.
-- [session] `tools/desktop-vm/CLAUDE.md` lines for `dino-onboarding*` are out of date (outside part E's Touches); `tools/emulator/screenshot-frames.json` has no entries for the new flows; the 213 px logo on the Windows/Duo setup may look soft (`dino_logo.png`, csproj).
-- [session] Differences from the boards: no 1 px fold line; purple pane stops at the status bar; "Switch language" hidden with one story language; Duo story languages in 3 columns only at 430 or wider; Reorder keeps the even grid during the Duo tour.
+- [session] Windows: the tour's ring was not compared with its logged rectangle (that line is written only in Debug builds, the VM package is Release); the rings sit on their buttons by eye.
+- [session] Windows: whether Enter opens the dimmed story-language picker during the tour's first step; its focus outline and tooltip were on screen.
+- [session] iOS: `ios-fold-onboarding-setup`, `ios-fold-onboarding-tour`, `ios-onboarding-phone` on an iPad Pro 13 and `ios-onboarding-tour` on an iPhone are queued on the iOS simulator queue, results pending. The first `ios-onboarding-tour` run (51968354618) died because the simulator lost its runtime before the app launched.
+- [session] The fold boards were looked at on contact sheets only, not one by one.
+- [session] No flow or VM check takes a language, so Farsi O2 and T5 are not seen on the wide layout.
+- [session] No flow asserts that the shelf tiles' fold padding is gone after the tour.
+- [session] Vendor docs: `DisplayCutout.SafeInsetRight` is confirmed as used. `Element.ChildAdded` is confirmed as used, but its timing against the handler and `CollectionView` items is not.
+- [session] The `dino-onboarding*` lines of `tools/desktop-vm/CLAUDE.md` are out of date (new wording under *For CLAUDE.md* below).
+- [session] The 213 px logo on the Windows and Duo setup may look soft (`dino_logo.png`, csproj).
+
+#### Small review findings (part E, not fixed)
+
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:89 on layouts that are not paired, Skip is drawn over the record button's row with no width cap, so a long word in a large system font could reach over the button (reviews/701e-high.md #3)
+- tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs:76 no row of this test uses a real Windows window size any more (reviews/701e-high.md #4)
+- src/Dino/DinoReader.App/Tour/TourOverlay.Wide.cs:109 `LogPlaced` builds its log line on every layout pass, also in release builds where nothing records it (reviews/701e-high.md #5)
+- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:23 during the Duo tour the Reorder layer's cells sit about 23 px off the covers; no tour step opens Reorder (reviews/701e-medium.md #1)
+- src/Dino/DinoReader.App/Tour/GalleryPage.TourWide.cs:46 a tile whose book is not found keeps its fold padding until it is bound again (reviews/701e-medium.md #2)
+- src/Dino/DinoReader.App/FirstRunPage.xaml.cs:197 in a sideways phone window the first language page is not laid out for about 2 s after start on a Debug emulator. Likely cause, read from code and frames: the page's shell is measured before the first `LayOut`/`Place`. Part E did not change the file (seen on the emulator, not from a review file).
+
+#### From review (part E)
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-high.md` findings 5/5 "does not put the covers where boards duo_T2 to duo_T5 draw them"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-medium.md` findings 2/2 "the layer's cells sit about 23 px off the real covers"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/701e-medium-2.md` findings 2/2 "only a test flow and its comments are affected"
+- Applied: #1 and #2 (important) of `701e-high.md`: the Duo tour shelf draws two pairs with the wide gap over the fold, and the T1 hint refreshes on fold and unfold.
+- Applied: #2 (small) of `701e-medium-2.md`, with these docs: the line saying `screenshot-frames.json` had no entries is gone.
+- Skipped #3 (`reviews/701e-high.md`): "Skip is a Start-aligned overlay in the same row as the full-width record block" - small, listed and not fixed in the PR that found it
+- Skipped #4 (`reviews/701e-high.md`): "so no row here exercises a real Windows window size" - small, listed and not fixed in the PR that found it
+- Skipped #5 (`reviews/701e-high.md`): "an allocation on the layout path for nothing" - small, listed and not fixed in the PR that found it
+- Skipped #1 (`reviews/701e-medium.md`): "the layer's cells sit about 23 px off the real covers" - small, listed and not fixed: that pass had no important finding
+- Skipped #2 (`reviews/701e-medium.md`): "keeps its fold padding after the tour until it is rebound" - small, listed and not fixed: that pass had no important finding
+- Skipped #1 (`reviews/701e-medium-2.md`): "only a test flow and its comments are affected" - not a fault: `dino-fold-onboarding-setup` passed on the emulator on 9e087ed70, and the runner requires each `expect-log` line, `shape=split` among them
+
+#### For CLAUDE.md
+
+- (`tools/desktop-vm/CLAUDE.md`, the `dino-onboarding*` bullet) `dino-onboarding-keys` also checks on each of the four setup steps that the logo or picture is left and the step is on the right half, that the listen step says its sentence and three rows, and that no notifications step comes. It no longer sets the tour done: setup ends on the tour's first step in the Store (Esc does nothing, the corner stays unlocked) and it leaves it there. `dino-onboarding` walks the five-step tour: a tap on a free book (T1), the tour set done (`tour.request`) while the second book comes from All books, then from `step2` the dots button, Ctrl+2, Ctrl+4 and Ctrl+L, which locks. `dino-onboarding-skip` sets the tour done before it locks. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 
 **F. Old-app users**
 **Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
@@ -472,3 +535,6 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - `D:/ReadTheStupidText-worktrees/reviews/701d-medium.md` (level medium): 1 important, fixed; 3 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701d-check.md` (level medium, on the tour layer device fix): 0 important, 3 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/701d-check2.md` (level medium, on the device look fixes): 1 important, fixed; 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-high.md` (part E, level high): 2 important, both fixed; 3 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-medium.md` (level medium, on the fixes): 0 important, 2 small, none fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/701e-medium-2.md` (level medium, on the fixes up to 9e087ed70): 0 important, 2 small; #2 fixed in these docs, #1 not a fault.
