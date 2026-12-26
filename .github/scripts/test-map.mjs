@@ -722,6 +722,7 @@ async function runCommand(root, def, files, tmpDir, env, { passedBefore = [], in
   const picked = await spawnWhileListening(def.picker.replaceAll('{changed}', `"${listFile}"`), [], { ...spawnOpts, shell: true });
   const tests = (picked.stdout ?? '').split(/\r?\n/).map((s) => s.trim()).filter((s) => s && s !== NO_TESTS);
   if (picked.status !== 0 || picked.error) return { ...done(picked, 0), failedFiles: [], slowFiles: [] };
+  if (picked.stderr?.trim()) log(picked.stderr.trim()); // what the picker says beside its list, such as a changed file with no test of its own
   if (!tests.length) return { exit: 0, ms: Date.now() - t0, tail: '', ran: 0, failedFiles: [], slowFiles: [] };
   const slashed = tests.map((t) => t.replace(/\\/g, '/'));
   const left = slashed.filter((t) => !passedBefore.includes(t));
@@ -1212,7 +1213,7 @@ function sameWork(list, root, sha) {
 function keptAcrossMerges(list, root, base, sha, names) {
   const merges = git(root, 'rev-list', '--merges', '--parents', `${base}..${sha}`);
   if (!merges.length) return new Set(names);
-  const state = { list, root, gateOff: checksGateOff(root, base), pending: new Set(names), asked: new Map() };
+  const state = { list, root, pending: new Set(names), asked: new Map() };
   for (const [merge, first, second, third] of merges.map((line) => line.split(' '))) {
     if (third || !isAncestor(root, second, base)) return new Set();
     askForMerge(state, merge, first, second);
@@ -2255,7 +2256,7 @@ function headFiles(root, base, head) {
 // ---- a merge of `main` keeps the passes it did not touch (Slice 564g) ----
 // A group with no pass at the head is still covered when it passed before a merge of the base branch and neither that
 // merge (by hand) nor a later commit changed a file that feeds it. Anything git can't answer counts as not covered.
-const MERGE_GATE_PATH = ['.claude', `merge-gate${'.json'}`].join('/'); // built from parts, as LIST_PATH is
+// A file both sides changed that git merged by itself asks for nothing, in every repo (Slice 592 item 6).
 const short = (sha) => sha.slice(0, 7);
 const changedBetween = (root, from, to) => gitZ(root, 'diff', '--name-only', '--no-renames', '-z', from, to);
 
@@ -2272,17 +2273,6 @@ function handResolved(root, merge, first, second) {
   // Exit 1 is a conflict; with no file named (a directory rename) there is no telling what was resolved.
   if (!tree || !(r.status === 0 || (r.status === 1 && conflicted.length))) throw new Error(`git merge-tree can't redo the merge ${short(merge)}: ${(r.stderr ?? '').trim()}`);
   return [...new Set([...conflicted, ...changedBetween(root, tree, merge)])];
-}
-
-// `"checksGate": false` on the base branch: nothing tests the combination a merge makes. A file that can't be parsed
-// counts as that, the stricter answer.
-function checksGateOff(root, base) {
-  if (!git(root, 'ls-tree', '--name-only', base, '--', MERGE_GATE_PATH).length) return false;
-  try {
-    return JSON.parse(git(root, 'show', `${base}:${MERGE_GATE_PATH}`).join('\n')).checksGate === false;
-  } catch {
-    return true;
-  }
 }
 
 // The files among `files` that feed the group: by their lines, or by the group's own `tests` globs.
@@ -2302,15 +2292,8 @@ function askAgain(state, files, why) {
   }
 }
 
-// What one merge of the base branch asks to be tested again: what was resolved by hand in it and, where merges do not
-// wait for GitHub, what both sides changed.
-function askForMerge(state, commit, first, second) {
-  const { root, gateOff } = state;
-  askAgain(state, handResolved(root, commit, first, second), `resolved by hand in merge ${short(commit)}`);
-  if (!gateOff || !state.pending.size) return;
-  const own = new Set(changedBetween(root, git(root, 'merge-base', first, second)[0], first));
-  askAgain(state, changedBetween(root, first, commit).filter((f) => own.has(f)), `changed by both the branch and merge ${short(commit)}, and merges here do not wait for GitHub`);
-}
+// What one merge of the base branch asks to be tested again: what was resolved by hand in it.
+const askForMerge = (state, commit, first, second) => askAgain(state, handResolved(state.root, commit, first, second), `resolved by hand in merge ${short(commit)}`);
 
 // Across one merge of the base branch: what it asks for again, then what passed just before it.
 function stepOverMerge(state, commit, first, second) {
@@ -2351,7 +2334,6 @@ export function mergeCover(list, root, { base, head, record, groups }) {
     const onBranch = new Set(git(root, 'rev-list', `${base}..${head}`));
     if (!git(root, 'rev-list', '--merges', '--first-parent', `${base}..${head}`).length) return state;
     state.hashes = hashesFor(list, groups, commitBlobs(root, head));
-    state.gateOff = checksGateOff(root, base);
     walkBranch(state, git(root, 'rev-parse', '--verify', `${head}^{commit}`)[0], onBranch);
   } catch (e) {
     state.unread = e.message.split('\n')[0];
