@@ -147,7 +147,7 @@ test('Duo store shots and Release stall runs are refused with the way to run the
 
 test('the real flows get the place their header or the table gives them', () => {
     const place = (name) => placeOf(flow(name), readFileSync(join(REPO, flow(name)), 'utf8'));
-    for (const name of ['ios-subscription-flip', 'ios-two-picture-sizes', 'ios-store-prices-retry', 'ios-store-payment-required', 'ios-reorder-big-shelf', 'ios-store-not-for-sale']) assert.equal(place(name), PLACE.own, name);
+    for (const name of ['ios-subscription-flip', 'ios-two-picture-sizes', 'ios-store-prices-retry', 'ios-store-payment-required', 'ios-reorder-big-shelf', 'ios-store-not-for-sale', 'ios-store-ownership-silent', 'ios-store-ownership-silent-earlier-plan']) assert.equal(place(name), PLACE.own, name);
     for (const name of ['ios-onboarding-phone','ios-reading-speed-row', 'ios-store-server-errors', 'ios-onboarding-skip']) assert.equal(place(name), PLACE.first, name);
     for (const name of ['ios-layout-walk', 'ios-shelf-fit']) assert.equal(place(name), PLACE.last, name);
     for (const name of ['ios-back-cover', 'ios-backup-restore-recordings', 'ios-shelf-audio-on-start', 'ios-landscape-gate']) assert.equal(place(name), PLACE.any, name);

@@ -15,9 +15,9 @@ public partial class StorePage
 			return;
 		}
 
-		if (!_client.Sales.SwitchKnownOn)
+		if (!SoldHere)
 		{
-			return; // the switch is not read yet: keep the request, ApplyPurchaseChrome asks again once it is (never lose a "See plans")
+			return; // books are not sold: keep the request, ApplyPurchaseChrome asks again when that changes (never lose a "See plans"); while the switch is unknown the page opens (Slice 754 B3)
 		}
 
 		_plansRequested = false;

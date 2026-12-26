@@ -1,0 +1,103 @@
+# Slice 754 part C, the iOS twin of store-ownership-silent.yaml: the store tells the prices and never says what the account owns, and the shopper has no sign of an earlier purchase. The price and Buy show, a press on Buy checks for about 5 seconds, then the pretend sheet opens and the book is bought, downloaded and on the shelf.
+# It needs its own run (a flow list of one): it starts on the first-run page, and an earlier flow's kept purchase would be a sign. fake-purchases ownership=silent ends each read of the account after 20 s without an answer, as IosPurchases when its query runs into its limit; group=unpriced puts the sold book in a price group whose own product has no price.
+# Against the old code (before part C): a read whose account part ran into its limit was dropped with its prices, so the book page never gets a Buy button and the flow stops at the first wait for "Buy ...".
+# iOS only: every hook after the first launch goes as openLink through helpers/ios-hook.yaml (a launchApp with stopApp: false delivers nothing to a running iOS app). The price is a bare number (a dollar sign does not survive the URL). The Buy button is looked up by its text inside StoreBookPage.
+# The Three Little Pigs stays unsold: the first real store read hides from the shelf the books the live list sells, so a free one must be left. dinoreader-ios-sim.yml drops the expect-log lines, so the proof there is the text on screen; it cannot show whether the store had spoken when the sheet opened (Android's log does).
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=0 unpriced=0 ownership=silent group=unpriced
+# expect-log: HOOK skip-first-run ok
+# expect-log: [Purchases] fake ownership read starts
+# expect-log: [Purchases] fake sheet open ownership=unanswered
+# expect-log: [Purchases] buy product=
+appId: uk.sirous.dinoreader.dbg
+name: iOS a store that never says what the account owns still sells a book to a shopper with no earlier purchase
+# Put the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the CI simulator install is fresh; the flow uses the Debug test store and the pretend store only.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Choose your language" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    timeout: 180000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&ownership=silent&group=unpriced"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://skip-first-run?lang=en"
+# A second 'Open in "Dino"?' dialog can follow the first one: the optional Open is tapped until the shelf shows (Slice 606 part 3).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+- extendedWaitUntil:
+    visible: "My stories"
+    timeout: 60000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+# The price is there although the store never says what the account owns.
+- extendedWaitUntil:
+    visible:
+      text: "Buy .*Gingerbread.*"
+      childOf:
+        id: StoreBookPage
+    timeout: 60000
+- assertNotVisible:
+    id: StoreBookPricesFailed
+- assertNotVisible:
+    text: "This book can.t be bought right now.*"
+    childOf:
+      id: StoreBookPage
+- tapOn:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+# A slow simulator can look only after the 5 seconds are over, so seeing the wait is optional here (the earlier-plan twin proves it shows); that it is gone well before the store's 20 is not.
+- extendedWaitUntil:
+    visible: "Checking your purchases.*"
+    timeout: 4000
+    optional: true
+- extendedWaitUntil:
+    notVisible: "Checking your purchases.*"
+    timeout: 12000
+- extendedWaitUntil:
+    visible:
+      text: "On the shelf"
+      childOf:
+        id: StoreBookPage
+    timeout: 90000
+- assertNotVisible:
+    text: "Buy .*Gingerbread.*"
+    childOf:
+      id: StoreBookPage
