@@ -1,6 +1,6 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
-**Status:** built 2026-12-26 (items 1 to 6; PR #2589 and dino-marketing PR #26, merge 4baf3a4). Left: only the owner's two store changes (Play preview video, Microsoft Store trailer).
+**Status:** built 2026-12-26 (items 1 to 6); merged as PR #2589 (d52a66a38) and dino-marketing PR #26 (4baf3a4); not released yet. Left: only the owner's two store changes (Play preview video, Microsoft Store trailer).
 
 **Decision (owner, 2026-12-26):** asked whether the night may upload the new trailer to YouTube as unlisted, made for kids: "yes, upload as public and made for kids". The YouTube upload in item 5 is approved as **public** (not unlisted) and made for kids. The Play preview-video and Microsoft Store trailer pushes still wait on the owner's own ask that turn.
 
@@ -236,12 +236,13 @@ third review: redesign of the recording lock's wait for busy `node` processes, r
 #### Not yet verified
 
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.
+- [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run.
 - [owner] **You:** Say "yes, push the new Dino trailer to Play and Microsoft" in a chat | the session then sends both; pages: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/main-store-listing and https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview . The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
 
 #### For the index pass
 
-- In `docs/plan/unverified.md`, delete the settled lines of both Slice 480 blocks (items 3, 4 and 6, the "runs only after a night" line and the "not an owner step yet" line) and keep one `**You:**` line, the one under *Not yet verified* above.
+- Done 2026-12-26: the settled lines of both Slice 480 blocks were removed from `docs/plan/unverified.md`; one `**You:**` line stays.
 
 #### Follow-ups
 
-- The marketing repo still says "15 languages" in `.claude/skills/ad-builder/SKILL.md:35` and in `tools/dino/promo/youtube/lib/channel.mjs` (small; trailer review findings).
+- 2 lines, moved to docs/plan/small-findings.md.
