@@ -40,7 +40,7 @@ $PauseName = 'Pause'   # the play button's name while the book is being read (Re
 $PlayName = 'Play'   # and while it is not (Reading_Play); while a sentence loads it has a third name
 $SoundNoteIds = 'ReadingAudioStatus', 'ReadingSoundNote'   # SoundStatusPill and PackRepairCard: any words about missing sound on the reading page
 $LastSentenceOfPage1 = 2   # The Three Little Pigs in English, counted from 0: page 1 holds sentences 0 to 2, and 2 takes 5.8 s to read
-$FirstSentenceOfPage2 = 3   # 2.4 s, then sentence 4 on the same page takes 3.3 s
+$FirstSentenceOfPage2 = 3   # 2.4 s; sentence 4, on the same page, takes 3.3 s (the voices clip presses Right to get there)
 $script:HeldKeys = @()   # the virtual keys a clip has pressed and not released yet (Send-KeyDown, Send-KeyUp)
 $HookOk = 'HOOK full-shelf ok'
 $HookFailed = 'HOOK full-shelf failed'
@@ -629,8 +629,9 @@ Invoke-Check -ResultFile $ResultFile -Body {
     # The page clip starts while page 1's last sentence is read, so the Right press at 1.0 s turns the page. Each clip ends paused, before its frames are encoded, so the book does not read on for those seconds.
     $notes += Save-Clip 'page' 3 (New-KeyPresses 0x27 1.0) -Before { Set-ReadingMark $LastSentenceOfPage1; $null = Set-ReadingState 'reading'; Test-BeingRead 'the page clip' } -After { Test-BeingRead 'the page clip'; Suspend-Reading }
     $notes += Save-ReadingShot 'store-02-reading.png'
-    # The voices clip has no key press: page 2's first sentence (2.4 s) is under way when it starts, so the lit words move on to the next sentence inside its 3 s. The wait is while the book is paused, so the page has drawn.
-    $notes += Save-Clip 'voices' 3 -Before { Set-ReadingMark $FirstSentenceOfPage2; Start-Sleep -Milliseconds 700; $null = Set-ReadingState 'reading'; Test-BeingRead 'the voices clip' } -After { Test-BeingRead 'the voices clip'; Suspend-Reading }
+    # The voices clip starts on page 2's first sentence and Right at 1.0 s moves the lit words to the next one, on the same page. The VM has no sound device, so a play left alone fails after about 2.5 s and the
+    # no-sound chip shows; the press starts a new play before that. The wait is while the book is paused, so the page has drawn.
+    $notes += Save-Clip 'voices' 3 (New-KeyPresses 0x27 1.0) -Before { Set-ReadingMark $FirstSentenceOfPage2; Start-Sleep -Milliseconds 700; $null = Set-ReadingState 'reading'; Test-BeingRead 'the voices clip' } -After { Test-BeingRead 'the voices clip'; Suspend-Reading }
     $notes += Save-LanguageShots $pkg   # the book is paused here; leaves the reading page first
     Unlock-Shelf
     $notes += Save-RecordShot

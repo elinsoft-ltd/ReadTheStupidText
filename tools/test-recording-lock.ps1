@@ -338,7 +338,7 @@ Reset-Clip -FailGrabAt ($probeGrabs + 4)   # the grab at 0.3 s, after the key do
 Assert-Equal 'a grab that throws while a key is down fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 (New-KeyPresses $rightKey 0.15 -HoldSeconds 0.8) })
 Assert-Equal 'the key is released when a grab throws' '39 down, 39 up' ([NativeKeys]::Events -join ', ')
 Assert-Equal 'no key is held when a grab throws' 0 $script:HeldKeys.Count
-Assert-Equal 'the shelf and page clips press their keys through New-KeyPresses' $true ($source -match "Save-Clip 'shelf' 3 \(New-KeyPresses 0x27 0\.5, 1\.2, 1\.9, 2\.5\)" -and $source -match "Save-Clip 'page' 3 \(New-KeyPresses 0x27 1\.0\)")
+Assert-Equal 'the shelf, page and voices clips press their keys through New-KeyPresses' $true ($source -match "Save-Clip 'shelf' 3 \(New-KeyPresses 0x27 0\.5, 1\.2, 1\.9, 2\.5\)" -and $source -match "Save-Clip 'page' 3 \(New-KeyPresses 0x27 1\.0\)" -and $source -match "Save-Clip 'voices' 3 \(New-KeyPresses 0x27 1\.0\) -Before")
 
 Reset-Clip -FailGrabAt ($probeGrabs + 3)
 Assert-Equal 'a grab that throws fails the clip' 'the grab failed' (Test-Throws { Save-Clip 'shelf' 1 })
