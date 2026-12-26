@@ -2,7 +2,9 @@
 # The Windows keys of the first run (Slice 701 parts A and B). It runs FIRST in the Dino list (before dino-launch) because it needs the fresh app.
 # Steps: language page: a press on English saves it and moves on (no Continue) -> the story languages: Space ticks the focused row, Esc does nothing (setup never goes back), Enter is Continue -> the listen step, from the page inside the
 # app: Space presses the focused flag, Enter is Continue -> the voice step: Enter is Record; a refused microphone, Stop or Skip ends it -> the shelf is empty, so setup ends in the Store, unlocked (the rail's lock row reads unlocked).
-# Slice 701 part D: the tour that follows setup is set to done at the start (tour.request), so this check and the two after it see setup end as they always did.
+# Slice 701 part E (boards win_O1 to win_O5): on each of the four steps the logo or the picture is on the left and the step on the right half, the listen step says its sentence and three rows, and the notifications step never comes.
+# Slice 701 part E (board win_T1): setup ends in the Store with the tour's first step on it: the pop-up is under the Free books row, Esc does nothing to it and the corner stays unlocked. The check leaves it so: dino-onboarding walks the five steps,
+# dino-onboarding-skip sets the tour done.
 # Keys are real key events (keybd_event) sent to the focused window; each is proved by what the page shows, or by the app's "Dino keyboard: ... used" line in window-trace.log.
 # Screenshots go to <results>\onboarding-wn1.png (the language page), -wn2.png (the story languages), -wn3.png (listen), -wn4.png (voice) and onboarding-store.png (the Store setup ends in). The check leaves the app in the unlocked Store: dino-onboarding.ps1 goes on from there.
 # The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
@@ -56,9 +58,25 @@ function Assert-StepBar {
     Wait-Until { Find-UiaExact (Get-DinoWindow) $text } 20 "FAIL the step bar did not read '$text'" | Out-Null
 }
 
+function Assert-StepSide {
+    # Slice 701 part E, boards win_O1 to win_O5: the logo or the picture is on the left, the whole step on the right half of the window (560 wide, or half of a smaller window). The element is the step's own button.
+    param([string] $Id)
+    $window = (Get-DinoWindow).Current.BoundingRectangle
+    $button = (Wait-Until { Find-UiaById (Get-DinoWindow) $Id } 20 "FAIL $Id is not on the page").Current.BoundingRectangle
+    $middle = $window.Left + ($window.Width / 2)
+    if ($button.Left -lt $middle) { throw "FAIL $Id starts at $([int]$button.Left), left of the window's middle ($([int]$middle)): the step is not beside its picture" }
+}
+
+function Assert-Texts {
+    param([string] $Step, [string[]] $Texts)
+    foreach ($text in $Texts) { Wait-Until { Find-UiaExact (Get-DinoWindow) $text } 10 "FAIL the $Step step does not say '$text'" | Out-Null }
+}
+
 function Test-LanguagePage {
     # A press on a language is the whole step: it saves the language and moves on.
     Assert-StepBar 1
+    Assert-StepSide 'FirstRunLanguage-en'
+    Assert-Texts 'language' @('Dino')   # the name under the logo
     if (Find-UiaByName -Root (Get-DinoWindow) -Name 'Continue') { throw 'FAIL the language page shows a Continue button (a language press moves on by itself)' }
     Save-Shot 'onboarding-wn1.png'
     Invoke-Uia (Wait-Until { Find-UiaById (Get-DinoWindow) 'FirstRunLanguage-en' } 20 'FAIL the language page has no English button (FirstRunLanguage-en)')
@@ -68,6 +86,7 @@ function Test-LanguagePage {
 function Test-StoryLanguagesKeys {
     # Space ticks the focused row, Esc does nothing, Enter is Continue.
     Assert-StepBar 2
+    Assert-StepSide 'OnboardingLanguagesContinue'
     $row = Wait-Until { Find-UiaById (Get-DinoWindow) 'StoryLanguageRow-sv' } 20 'FAIL the Swedish row is not a focusable button (StoryLanguageRow-sv)'
     Start-Sleep -Seconds 1   # fixed-wait: the flags draw in after the page shows
     Save-Shot 'onboarding-wn2.png'
@@ -102,6 +121,8 @@ function Test-ListenKeys {
     Wait-Until { Find-UiaById (Get-DinoWindow) 'OnboardingContinue' } 60 'FAIL Enter on the story languages did not open the listen step (no OnboardingContinue)' | Out-Null
     Assert-StepBar 3
     Wait-Until { Find-UiaExact (Get-DinoWindow) 'Hear Dino read' } 20 'FAIL the listen step has no heading "Hear Dino read"' | Out-Null
+    Assert-StepSide 'OnboardingContinue'
+    Assert-Texts 'listen' @('Dino reads the story aloud while your child follows along in the pictures.', 'Follow along', 'Who is talking', 'Switch language')   # board win_O3: the sentence and the three rows
     $flag = Wait-Until { Find-UiaById (Get-DinoWindow) 'OnboardingLanguage-sv' } 20 'FAIL the listen step has no Swedish flag (two story languages are on)'
     if ($flag.Current.Name -match ', selected$') { throw "FAIL the Swedish flag is selected before it was pressed ('$($flag.Current.Name)')" }
     Start-Sleep -Seconds 1   # fixed-wait: the picture loads in after the page shows
@@ -126,6 +147,8 @@ function Test-VoiceKeys {
     # A recorder that cannot start (no microphone in the VM) shows its message and stays; Skip then ends the step. The pass message names the route taken.
     param($Package)
     Assert-StepBar 4
+    Assert-StepSide 'OnboardingRecord'
+    Assert-Texts 'voice' @('Your voice stays only on this computer.')
     $heading = 'Read Pip' + [char]0x2019 + 's line'
     Wait-Until { Find-UiaExact (Get-DinoWindow) $heading } 20 'FAIL the voice step has no heading that names Pip' | Out-Null
     Start-Sleep -Seconds 1   # fixed-wait: the picture loads in after the page shows
@@ -154,8 +177,23 @@ function Test-VoiceKeys {
 function Test-SetupEndsInStore {
     # The Store's "All books" button may lie below the fold: it only has to be there. The rail's lock row says the corner is unlocked (the Windows Store tab hides the countdown chip).
     Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 60 'FAIL the voice step did not end setup in the Store (no All books button)' | Out-Null
+    Assert-NoNotificationsStep (Get-DinoWindow)
     Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL the Store after setup is locked (the lock does not read unlocked)' | Out-Null
+    Test-TourFirstStep
     Save-Shot 'onboarding-store.png'
+}
+
+function Test-TourFirstStep {
+    # Slice 701 part E, board win_T1: the pop-up under the free books' covers; Esc is swallowed while it is up (no close question, no locked shelf).
+    $title = Wait-TourTitle { Get-DinoWindow } $TourT1Title 30
+    Assert-TourUnder $title (Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'StoreCard' } 20 'FAIL the Free books row has no card')
+    Assert-Texts 'first tour' @('Tap one to put it on your shelf.')
+    Focus-DinoWindow
+    Press-Key $VkEscape
+    Start-Sleep -Milliseconds $NoEffectWaitMs
+    Wait-TourTitle { Get-DinoWindow } $TourT1Title 5 | Out-Null
+    if (-not (Test-UnlockedCornerShown (Get-DinoWindow))) { throw 'FAIL Esc on the first tour step locked the corner' }
+    $script:Notes.Add('the tour starts on the Free books row and Esc does nothing to it')
 }
 
 Invoke-Check -ResultFile $ResultFile -Body {
@@ -165,7 +203,6 @@ Invoke-Check -ResultFile $ResultFile -Body {
     [NativeKeys]::Chord(0x1B)   # closes the Start menu the VM checkpoint was taken with
     Start-PackagedApp $pkg
     Wait-Until $window 90 'Dino Reader window did not open' | Out-Null   # the first start after a restored checkpoint took 21 s in one VM run and about 36 s in another (2026-12-25)
-    Set-Content -Path (Join-Path (Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalState") 'tour.request') -Value 'done'   # Slice 701 part D: this check is about the first run's keys; the five-step tour is set to done (FullShelfRequest.TourFileName), so setup ends in the Store as before
     $already = Find-UiaVisibleById (& $window) 'GalleryTitle'
     if ($already) { throw "FAIL first run already done, key walk not run (the shelf shows '$($already.Current.Name)'; the first-run keys need a fresh app)" }
     Wait-Until { Find-UiaById (& $window) 'FirstRunLanguage-en' } 30 'first-run language page did not show' | Out-Null

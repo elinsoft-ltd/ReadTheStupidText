@@ -4,7 +4,7 @@ using Xunit;
 namespace DinoReader.Tests;
 
 /// <summary>Slice 701 part D1 and D6: the hole and the pop-up come only from the target's measured bounds in the layer's own space, the pop-up never covers its target, and a target that cannot be measured leaves no layer.</summary>
-public class TourLayoutTests
+public partial class TourLayoutTests
 {
     // The layers the slice names: iPhone 8, Pixel, iPad, a laptop window, and a folded pair of screens side by side (two 720 x 1080 halves).
     public static TheoryData<double, double> Layers() => new()

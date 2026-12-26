@@ -46,6 +46,9 @@ public readonly record struct ChromeShape(ChromeKind Kind, ChromeFamily Family, 
 
     public bool IsRail => Kind == ChromeKind.Rail;
 
+    /// <summary>The tour's rail on an open foldable (Slice 701 part E, boards duo_T1 to duo_T5): the tabs stacked, icon over word, in a rail 84 wide. False for every other chrome; made only by <see cref="CornerLayout.NarrowRailOf"/>.</summary>
+    public bool Narrow { get; init; }
+
     /// <summary>The rail's coral button says "Back to my child's shelf" (full words fit) on tablets and Windows, "Child's shelf" on a phone held sideways.</summary>
     public bool FullWords => IsRail && Family != ChromeFamily.PhoneLandscape;
 
@@ -144,11 +147,21 @@ public static class CornerLayout
     public static ChromeShape CornerChromeOf(double width, double height, bool windows, FoldScreen screen) =>
         FoldLayout.EffectiveScreen(screen, width).IsInner ? ChromeOf(width, height, windows, screen) with { Kind = ChromeKind.Bar, RailWidth = 0 } : CornerChromeOf(width, height, windows, screen.IsFoldable);
 
+    /// <summary>The narrow rail of the Duo boards (duo_T1 to duo_T5).</summary>
+    public const double NarrowRail = 84;
+
+    /// <summary>
+    /// The corner's chrome while the tour runs on an open foldable (Slice 701 part E, E4): the narrow rail in place of the bottom bar, as much wider as the system keeps free at the left (<paramref name="leftInset"/>). When the tour ends the
+    /// corner is <see cref="CornerChromeOf(double, double, bool, FoldScreen)"/> again.
+    /// </summary>
+    public static ChromeShape NarrowRailOf(double width, double leftInset) =>
+        new(ChromeKind.Rail, ChromeFamily.TabletLandscape, PhoneWidthOf(width), NarrowRail + Math.Max(0, leftInset)) { Narrow = true };
+
     /// <summary>The sizes of <paramref name="shape"/> on a foldable's screen: the inner screen's Books gap is the mock's (14 Duo, 12 Folds), and its rail (the kids' shelf's) has 44 high tabs; else <see cref="SizesOf(ChromeShape)"/>. The corner's bar on the inner screen is the tablet's bar.</summary>
     public static CornerSizes SizesOf(ChromeShape shape, double width, FoldScreen screen)
     {
         FoldScreen effective = FoldLayout.EffectiveScreen(screen, width);
-        if (!effective.IsInner)
+        if (!effective.IsInner || shape.Narrow)
         {
             return SizesOf(shape);
         }
@@ -204,7 +217,7 @@ public static class CornerLayout
     /// <summary>The top margin of the same host. A sub page beside a rail takes <paramref name="hostTop"/>, for the title row that stepped aside; the Windows corner's Store pages draw their own (Slice 648 F1, boards WinAllBooks and WinBook: 14).</summary>
     public static double TabHostTop(ChromeShape shape, CornerTab tab, bool subPage, double hostTop) => subPage && shape.IsRail && !StoreFillsHost(shape, tab) ? hostTop : 0;
 
-    private static bool StoreFillsHost(ChromeShape shape, CornerTab tab) => tab == CornerTab.Store && (!shape.IsRail || shape.IsWindowsCorner);
+    private static bool StoreFillsHost(ChromeShape shape, CornerTab tab) => tab == CornerTab.Store && (!shape.IsRail || shape.IsWindowsCorner || shape.Narrow);
 
     /// <summary>The width of the content column (everything right of the rail, less its own sides).</summary>
     public static double ContentWidth(ChromeShape shape, double width)
@@ -226,6 +239,7 @@ public static class CornerLayout
 
     public static CornerSizes SizesOf(ChromeShape shape) => shape.Family switch
     {
+        _ when shape.Narrow => NarrowRailSizes(),
         ChromeFamily.Phone => BarSizes(shape.Width),
         ChromeFamily.PhoneLandscape => PhoneLandscapeSizes(),
         ChromeFamily.TabletPortrait when !shape.IsRail => TabletBarSizes(),
@@ -292,6 +306,16 @@ public static class CornerLayout
         TabHeight = 48, TabRadius = 14, TabPadding = 14, TabLabelSize = 16, TabIcon = 22, TabIconGap = 12, TabHints = false, RailLockHeight = 52, RailLockGlyph = 28,
     };
 
+    // Slice 701 part E (boards duo_T1 to duo_T5): the rail 84 wide, the Dino icon 44 (radius 12) at its top, items 72 x 64 (radius 16) 4 apart with a 24 icon over an 11.5 word, the lock's glyph 28 in an item of its own at the foot; the title
+    // 24 in a row 44 high, 16 from the top and 20 from the rail.
+    private static CornerSizes NarrowRailSizes() => new()
+    {
+        RailWidth = NarrowRail, RailPadding = new Edges(6, 16, 6, 16), RailGap = 4, NameIcon = 44, NamePadding = new Edges(0, 0, 0, 16),
+        TabStacked = true, TabHeight = 64, TabRadius = 16, TabLabelSize = 11.5, TabIcon = 24, TabIconGap = 3, RailLockHeight = 64, RailLockGlyph = 28,
+        Content = new Edges(20, 16, 16, 0), ContentTitle = 24, ContentGap = 4, GapX = TourWideLayout.ShelfGap, GapY = TourWideLayout.ShelfRowGap,
+        CoverRadius = TourWideLayout.ShelfCoverCorner, TileTitle = TourWideLayout.ShelfTitle, TileGap = TourWideLayout.ShelfTitleGap, DotSize = 34, DotInset = 8,
+    };
+
     // Frame W1 (WL1): the 270 rail with the shortcut hints, 26 pt title.
     private static CornerSizes WindowsSizes() => new()
     {
@@ -342,6 +366,9 @@ public sealed record CornerSizes
     public double TabLabelSize { get; init; }
     public double TabIconGap { get; init; }
     public bool TabHints { get; init; }
+
+    /// <summary>A rail item is its icon over its word, not beside it (<see cref="ChromeShape.Narrow"/>).</summary>
+    public bool TabStacked { get; init; }
 
     /// <summary>The lock row's height and glyph in a rail (0: the tabs' own row height and the glyph the rail always had).</summary>
     public double RailLockHeight { get; init; }

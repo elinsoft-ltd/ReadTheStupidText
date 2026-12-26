@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TourWide_StepOf" xml:space="preserve"><value>مرحلهٔ {0} از {1} گشت آشنایی</value></data>
+  <data name="TourWide_T1_Hint" xml:space="preserve"><value>روی یک کتاب رایگان بزنید تا در قفسه‌تان قرار بگیرد.</value></data>
+  <data name="TourWide_T2_Body" xml:space="preserve"><value>روی ⋮ هر جلد بزنید تا صداها را ضبط کنید، کتاب را جابه‌جا کنید یا بردارید.</value></data>
+  <data name="TourWide_T2_Hint" xml:space="preserve"><value>برای امتحان، روی ⋮ بزنید.</value></data>
+  <data name="TourWide_T3_Body" xml:space="preserve"><value>چند کتاب انتخاب کنید تا دینو آن‌ها را پشت سر هم بخواند.</value></data>
+  <data name="TourWide_T4_Body" xml:space="preserve"><value>صداها، زبان‌ها و طرح شما، همه در یک جا.</value></data>
+  <data name="TourWide_T5_Body" xml:space="preserve"><value>بعد کودک شما فقط می‌تواند بخواند. بعد از ۳۰ ثانیه خودش قفل می‌شود.</value></data>
+  <data name="TourWide_RecordTitle" xml:space="preserve"><value>ضبط صداها</value></data>
+  <data name="TourWide_RecordLine" xml:space="preserve"><value>جمله‌های یک شخصیت را با صدای خودتان بخوانید.</value></data>
+  <data name="TourWide_MoveTitle" xml:space="preserve"><value>جابه‌جایی</value></data>
+  <data name="TourWide_MoveLine" xml:space="preserve"><value>کتاب را در جای تازه‌ای از قفسه‌تان بگذارید.</value></data>
+  <data name="TourWide_RemoveTitle" xml:space="preserve"><value>برداشتن</value></data>
+  <data name="TourWide_RemoveLine" xml:space="preserve"><value>یک کتاب را از قفسه‌تان بردارید.</value></data>
+  <data name="TourWide_BedtimeTitle" xml:space="preserve"><value>وقت خواب</value></data>
+  <data name="TourWide_BedtimeLine" xml:space="preserve"><value>قصه‌های آرام را برای پایان روز آماده کنید.</value></data>
+  <data name="TourWide_CarTitle" xml:space="preserve"><value>سفر با ماشین</value></data>
+  <data name="TourWide_CarLine" xml:space="preserve"><value>در راه، قصه‌ها ادامه دارند.</value></data>
+  <data name="TourWide_InTurnTitle" xml:space="preserve"><value>پشت سر هم</value></data>
+  <data name="TourWide_InTurnLine" xml:space="preserve"><value>بین کتاب‌ها لازم نیست جایی بزنید.</value></data>
+  <data name="TourWide_VoicesTitle" xml:space="preserve"><value>صداها</value></data>
+  <data name="TourWide_VoicesLine" xml:space="preserve"><value>انتخاب کنید چه کسی بخواند: دینو یا صدایی که ضبط کرده‌اید.</value></data>
+  <data name="TourWide_LanguagesTitle" xml:space="preserve"><value>زبان‌ها</value></data>
+  <data name="TourWide_LanguagesLine" xml:space="preserve"><value>زبان برنامه و قصه‌ها را عوض کنید.</value></data>
+  <data name="TourWide_PlanTitle" xml:space="preserve"><value>طرح شما</value></data>
+  <data name="TourWide_PlanLine" xml:space="preserve"><value>ببینید چه چیزهایی دارد و آن را مدیریت کنید.</value></data>
+</root>

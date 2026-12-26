@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnboardingWide_ListenLead" xml:space="preserve"><value>ダイノがおはなしを声に出して読み、お子さまは絵を見ながら楽しめます。</value></data>
+  <data name="OnboardingWide_FollowTitle" xml:space="preserve"><value>いっしょに追える</value></data>
+  <data name="OnboardingWide_FollowBody" xml:space="preserve"><value>読んでいる行が黄色く光ります。</value></data>
+  <data name="OnboardingWide_SpeakerTitle" xml:space="preserve"><value>だれが話しているか</value></data>
+  <data name="OnboardingWide_SpeakerBody" xml:space="preserve"><value>話している登場人物がラベルでわかります。</value></data>
+  <data name="OnboardingWide_SwitchTitle" xml:space="preserve"><value>言語を切り替える</value></data>
+  <data name="OnboardingWide_SwitchBody" xml:space="preserve"><value>旗をタップすると、同じページをもうひとつの言語で聞けます。</value></data>
+  <data name="OnboardingWide_NotifyLead" xml:space="preserve"><value>お知らせは多くても週に1回、土曜日の夕方に届きます。</value></data>
+  <data name="OnboardingWide_NotifyWhenTitle" xml:space="preserve"><value>お知らせするとき</value></data>
+  <data name="OnboardingWide_NotifyWhenBody" xml:space="preserve"><value>ストアに新しい本がある週だけです。</value></data>
+  <data name="OnboardingWide_NotifyChoiceTitle" xml:space="preserve"><value>自由に選べます</value></data>
+  <data name="OnboardingWide_NotifyChoiceBody" xml:space="preserve"><value>設定からいつでもオフにできます。</value></data>
+</root>

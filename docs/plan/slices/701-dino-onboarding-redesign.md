@@ -400,14 +400,38 @@ Moved (plan cleanup, 2026-12-25) to its own slice, Slice 745, "Dino: animal soun
 - (`src/Dino/DinoReader.App/CLAUDE.md`, the tour bullet) Never hide the tour layer as a whole: a hidden view is not laid out and has no size to measure a target into, so no card appears. Hide its parts and keep the layer itself input-transparent without cascade (`Tour/TourOverlay.cs`). This replaces that bullet's "built hidden" and "leaves no layer" wording. (Slice 701: docs/plan/slices/701-dino-onboarding-redesign.md)
 
 **E. Windows and Duo**
-**Touches, part E:** `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part E:** `src/Dino/DinoReader.Core/WindowShape.cs` (under 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/CornerLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/TourGeometry.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingShell.cs` (over 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingListenPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Languages.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**`, `tools/emulator/fold-profiles.json` (under 20 lines), `tools/desktop-vm/checks/**`, `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`, `.claude/test-map.json` (under 20 lines)
 **Waits for:** B, C, D
+**Analytics, part E:** none: the same steps in another layout; `intro_step` and `tour_step` (existing) keep firing on Windows and the Duo.
 
-- [ ] **E1.** Windows setup as `win_O1` to `win_O6`: picture or logo on the left, the step on the right, the three rows on O3, 4 segments.
-- [ ] **E2.** Windows tour as `win_T1` to `win_T5`: the pop-ups point at the left rail items and the first book's ⋮.
-- [ ] **E3.** Duo setup as `duo_O1` to `duo_O6`: the picture or language list on one screen, the step on the other, nothing on the fold.
-- [ ] **E4.** Duo tour as `duo_T1` to `duo_T5`: a narrow left rail and no bottom bar, shelf books 2 + 2, the Store with two rows per screen, the card with its 5-step bar and rows on the screen opposite the spotlight.
-- [ ] **E5.** The real Pixel 10 Pro and fold sizes read from the published specs, written into the slice, and the emulator profiles corrected.
+- [x] **E1.** Windows setup as `win_O1` to `win_O6`: picture or logo on the left, the step on the right, the three rows on O3, 4 segments.
+- [x] **E2.** Windows tour as `win_T1` to `win_T5`: the pop-ups point at the left rail items and the first book's ⋮.
+- [x] **E3.** Duo setup as `duo_O1` to `duo_O6`: the picture or language list on one screen, the step on the other, nothing on the fold.
+- [x] **E4.** Duo tour as `duo_T1` to `duo_T5`: a narrow left rail and no bottom bar, shelf books 2 + 2, the Store with two rows per screen, the card with its 5-step bar and rows on the screen opposite the spotlight.
+- [x] **E5.** The real Pixel 10 Pro and fold sizes read from the published specs, written into the slice, and the emulator profiles corrected.
+  *Device sizes (E5, vendor pages opened 2026-12-26):*
+
+  | Device | Screen | Pixels | Diagonal | ppi | Page |
+  |---|---|---|---|---|---|
+  | Pixel 10 Pro | only | 1280 x 2856 | 6.3 in | 495 | support.google.com/pixelphone/answer/7158570 |
+  | Pixel 10 Pro Fold | outer | 1080 x 2364 | 6.4 in | 408 | same |
+  | Pixel 10 Pro Fold | inner | 2076 x 2152 | 8.0 in | 373 | same |
+  | iPhone Duo | outer | 1398 x 2034 | 5.4 in | 460 | apple.com/iphone-duo/specs |
+  | iPhone Duo | inner | 1878 x 2670 | 7.6 in | 430 | same |
+  | Galaxy Z Fold8 | outer, inner | not published | 5.5 and 7.6 in | not published | samsung.com/uk/smartphones/galaxy-z-fold8/specs |
+  | Galaxy Z Fold8 Ultra | outer, inner | not published | 6.5 and 8.0 in | not published | samsung.com/uk/smartphones/galaxy-z-fold8-ultra/specs |
+
+  No vendor gives a dp or pt size. `tools/emulator/fold-profiles.json` gets a new `RTST_Pixel10ProFold` profile with the published pixels (dp at the file's 420 dpi, not a published density) and the iPhone Duo's published pixels in its note. The two Galaxy profiles keep the sizes the mocks draw, since Samsung publishes no pixels to correct them with.
+
+*Built (part E, 2026-12-26, PR #2617, cloud batch; nothing compiled, no dotnet here):* E1 and E3 setup (`OnboardingShell.Paired.cs`, `OnboardingPairedParts.cs`, `OnboardingLayout.Paired`), E2 and E4 tour (`TourWideLayout.cs`, `Tour/*Wide*`, `TourRail.cs`, `CornerTabs.Stacked.cs`); strings in `Features/OnboardingWide*.resx` and `Features/TourWide*.resx` (translations not read by a speaker); VM checks extended to the Windows setup and tour; flows `dino-fold-onboarding-setup`, `dino-fold-onboarding-tour` and their iOS twins.
+
+#### Not yet verified (part E)
+
+- [session] Everything above: `dotnet build`, `DinoReader.Tests` and `test-map.mjs run` have not run.
+- [session] Windows VM: `dino-onboarding*` setup and tour walks; fold emulator: setup and tour flows (Android, iOS), each board against its screenshot (`win_*`, `duo_*`), Duo T1 hint refresh on fold/unfold, rail taps and tile padding gone after the tour.
+- [session] Not checked against vendor docs: `DisplayCutout.SafeInsetRight` (Android), `Element.ChildAdded` on Android and iOS.
+- [session] `tools/desktop-vm/CLAUDE.md` lines for `dino-onboarding*` are out of date (outside part E's Touches); `tools/emulator/screenshot-frames.json` has no entries for the new flows; the 213 px logo on the Windows/Duo setup may look soft (`dino_logo.png`, csproj).
+- [session] Differences from the boards: no 1 px fold line; purple pane stops at the status bar; "Switch language" hidden with one story language; Duo story languages in 3 columns only at 430 or wider; Reorder keeps the even grid during the Duo tour.
 
 **F. Old-app users**
 **Touches, part F:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/` (new), `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `.maestro/dino/**`, `tests/Dino/DinoReader.Tests/**`
