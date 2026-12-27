@@ -297,7 +297,7 @@ What the scripted runs reached is under *Android device run*; the lines below ar
 - [cloud] iPhone simulator: the failed cover, the updating bar, the swap, and a comparison of the shelf with the mocks SD1-SD4.
 - [cloud] iPad simulator: the normal and slow plans, the pop-up and each of its buttons.
 - [session] Windows VM (it has no network, so none of this has run): a normal link gets book 1 in standard and the rest in high; a throttled link shows the pop-up once, each button works, and the dark cover draws as a clock.
-- [session] The Worker that accepts `shelf_arrived`, `download_plan`, `first_download`, `quality_upgrade` and the new screen and controls is live before any app release with this slice, or those counts are dropped (a merge that skips CI also skips Workers Builds).
+- Done 2026-12-27: the Worker deploy hook succeeded at 09:26 UTC, before `dino-v1.150.11` (the first release with this slice) was published at 09:40 UTC. No live count of `shelf_arrived`, `download_plan`, `first_download` or `quality_upgrade` was read.
 
 #### Android device run
 

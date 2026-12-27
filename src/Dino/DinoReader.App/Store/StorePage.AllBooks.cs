@@ -67,7 +67,7 @@ public partial class StorePage
 		// Review s648d 2: no ScrollTo: CloseAllBooks clears the source and RenderAllBooks sets it again, which starts at the top with the header (Back, chips, count) in view.
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[AllBooks] opened filters={string.Join('+', _selection.Choices.Select(c => c.Key))} shown={_gridRows.Count}");
-		Testing.LayoutPassTrace.NoteWhenSettled(Dispatcher, "[AllBooks] settled", () => _allBooksOpen);
+		Testing.LayoutPassTrace.NoteWhenSettled(Dispatcher, this, "[AllBooks] settled", () => _allBooksOpen);
 #endif
 	}
 

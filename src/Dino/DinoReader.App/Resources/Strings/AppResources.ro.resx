@@ -136,7 +136,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Povești</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>Reordonează</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Trage o carte într-un loc nou pe raft.</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Ține apăsată o carte o jumătate de secundă, apoi trage-o într-un loc nou pe raft.</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>Se așteaptă imaginea copertei</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Noua ordine nu a putut fi salvată</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Ceva încă folosește fișierul. Atinge Gata ca să încerci din nou sau Anulează ca să păstrezi ordinea veche.</value></data>

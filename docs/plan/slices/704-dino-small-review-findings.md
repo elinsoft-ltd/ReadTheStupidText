@@ -7,7 +7,7 @@
 
 *Cleanup check 2026-12-23 (origin/main f79253957): keep open, parked (the park stands). Both saved branches exist on origin (`feat/s704b` e2268408f, PR #2375 closed unmerged; `feat/s704e` 95bc2b757, draft PR #2380 open). `feat/s704b` now conflicts with `main` in `publish-store-books.mjs` and its test, so merge `main` into it before its test rerun; its ticks for B1-B3 are only on that branch. `feat/s704e` merges cleanly and also changes `CornerTabs.cs` (not in Touches). The waits of parts A and D are met; D2 is closed. No other open line was rechecked one by one.*
 
-*In progress: parts B (PR #2375, 494f8f38d), D (PR #2533, 0aaad530b) and E (PR #2547, 8754a1cb3) merged 2026-12-25, part C merged as PR #2616 (2bf1dd746, 2026-12-26); part A open. Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
+*In progress: parts B (PR #2375, 494f8f38d), D (PR #2533, 0aaad530b) and E (PR #2547, 8754a1cb3) merged 2026-12-25, part C merged as PR #2616 (2bf1dd746, 2026-12-26); part A built 2026-12-27 in PR #2658, not merged, with checks still open (see "Not yet verified (part A)"). Planned 2026-12-21 from Slice 700 items 3 and 4; no outside waits. The lines moved here from `docs/plan/small-findings.md` and from the slice files of 651, 664e, 665 and 690. Those slice files still show the lines as open; they are worked on here only, so never plan them again.*
 
 **Unparked 2026-12-25, every part.** Owner: "unpark 704". Part B resumes from `feat/s704b` (merge `main` in first), part E from `feat/s704e` (draft PR #2380). The Slice 719 lines marked "Waits for Slice 704" follow once the part that holds their files has merged.
 
@@ -24,46 +24,52 @@
 **The rule for every item.** Read the named review file before changing anything; line numbers are those of the review and may have moved. A line that no longer applies is closed with the reason.
 
 **A. App and core code**
-**Touches, part A:** `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (A5's hint text), `tests/Dino/DinoReader.Tests/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines)
+**Touches, part A:** `src/Dino/DinoReader.App/Store/PreviewStore.cs` (1 comment line, A2), `src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs` (under 20 lines, A6), `src/Dino/DinoReader.App/Testing/LayoutPassTally.cs` (over 20 lines, A6), `src/Dino/DinoReader.App/ShelfReorderTiles.cs` (1 comment line, A5), `src/Dino/DinoReader.Core/FreePreview.cs` (under 40 lines, A2), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (1 line, A2), `src/Dino/DinoReader.Core/LockClock.cs` (over 20 lines), `src/Dino/DinoReader.Core/ReorderPan.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `src/Dino/DinoReader.App/GrownUpTouch.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/**`, `src/Dino/DinoReader.App/RecordPieces.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfReorderView.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/**` (A5's hint text), `tests/Dino/DinoReader.Tests/**`, `tools/phone/checks/reorder-drag.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-reorder.ps1` (1 line, A5's hint text)
 **Waits for:** none
 *2026-12-25: nothing holds part A. Slice 702 part A, which edited `ReorderPan.cs` and `ShelfReorderView.cs`, merged as #2390 on 2026-12-22. The note was moved off the line above because the picker could not read it and left 704a out.*
 
-- [ ] **A1.** Grown-up lock (Slice 691):
+- [x] **A1.** Grown-up lock (Slice 691) (built 2026-12-27, tests in `LockClockAreaTests`):
   - `LockClock.cs:254` a second finger or button overwrites the remembered time (reviews/s691-high.md #4)
   - `GrownUpMode.cs:104` `_previewOnTop` is cleared only through `ForgetPreviewPage`; Enter, Leave and Lock do not reset it (reviews/s691-high.md #5)
   - `GrownUpTouch.cs:47` the text-change mapper counts every `Text` mapping, not only typing (reviews/s691-high.md #6)
   - `SceneDelegate.cs:92` the iOS touch watcher fails on the first finger lifted and is attached once, at WillConnect (reviews/s691-high.md #7)
   - `GrownUpTouch.cs:28` `Log` builds its string in Release before the `#if DEBUG` drops it (reviews/s691-high.md #8)
   - `GrownUpMode.cs:107` a reading page shown before the old preview leaves would keep the Store's time on a story (reviews/s691-medium-2.md #1)
+    - *Closed, not fixed (2026-12-27):* `GrownUpMode.cs:106` cannot tell the preview's own reading page from a story page, and the one place that can (the page itself) is `Store/StorePage.Preview.cs:115`, outside part A's Touches. The order the finding fears cannot happen: a story opens only from the shelf, which is under the preview page, and the preview raises `PreviewLeft` when it leaves (`ReadingPage.xaml.cs:749`). Dropping the skip would send every preview exit through None and lose the Store's time (`LockClock.cs:239`).
   - `LockClock.cs:232` coming back to the Store from UpdatePage or CloseQuestion keeps at most 30 s until the next touch (reviews/s691-medium-2.md #2)
+    - *Closed, not fixed (2026-12-27):* `LockClock.SetArea` only gets a `LockArea`, and a story, the update page and the close question all map to None (`LockTapRules.AreaOf`), so the clock cannot tell a story from a modal screen. Telling them apart needs a new area value in `UiScreen.ForLock` and the gate's rules. The cost is at most 30 s until the next touch, which gives the Store's full time again (`LockClock.Touch`).
   - `LockClock.cs:256` a finger-up that never arrives leaves `_fingerDown` set; worst outcome an early lock (reviews/s691-medium-2.md #3)
   - `LockClock.cs:229` `SetArea` clears the remembered touch even when the area is unchanged (reviews/s691-medium-2.md #4)
   - `DinoKeyboard.cs:82` `PointerCaptureLost` in the middle of a hold counts as an Up (reviews/s691-medium-2.md #5)
-- [ ] **A2.** Free preview (Slice 693 part B):
+- [x] **A2.** Free preview (Slice 693 part B) (built 2026-12-27; `FreePreview.cs` in Core and `Store/StorePage.Preview.cs` were added to the part A Touches line for the opening language; tests in `FreePreviewTests`):
   - `ReadingPage.Preview.cs:265` leaving the page during a switch does not cancel the sound download (reviews/s693b-high.md #3; the later `Interrupt` on leaving covered the cancel)
+    - *Closed, already covered (2026-12-27):* `RaisePreviewLeft` (`ReadingPage.Preview.cs:56`) calls `_previewSwitch.Interrupt()`, which cancels the linked token the download runs on; `The_switch…`/`Leaving_the_page_interrupts_a_running_switch…` in `FreePreviewTests` now pin it.
   - `ReadingPage.Preview.cs:288` every failed switch says "no internet", also for a failed pack, a 404 or an unsupported pack (reviews/s693b-high.md #4)
   - `ReadingPage.Preview.cs:214` the preview can open in a language that is not in its own language list (reviews/s693b-high.md #5)
   - `PreviewEndSheet.cs:109` a member's "Get for free" still counts as `preview_end_choice` "buy" (reviews/s693b-high.md #6)
+    - *Closed, not fixed (2026-12-27):* a new choice value needs the app (`UsageDetail`/`StoreUsage`, Core) and the worker's accepted list (`worker/events/lists.ts:284` `PREVIEW_END_CHOICES = ["buy", "dino_plus", "back"]`) to change together, and the worker is not in this slice's Touches; changing only the app would make the worker drop the event. Owner can plan it as its own slice.
   - `StoryLanguageChoice.cs:127` a preview switch still leaves the `UiUsage.Tap` and wait_shown / wait_cancelled counts (reviews/s693b-high.md #7)
+    - *Closed, on purpose (2026-12-27):* the tap is counted by the Slice 352 rule that every press goes through `UiUsage.Tap` (`ReadingPage.Preview.cs:227` says "counted as a press"; `SilentButtonGuardTests` fails an uncounted one), and the wait counts are the same ones the Store's own preview wait makes (`StorePage.Preview.cs:46`). Neither carries a book id.
   - `ReadingPage.Preview.cs:258` failure reasons are free strings and `SwitchPreviewLanguageAsync` is over 30 lines (reviews/s693b-high.md #8)
   - `ReadingPage.Preview.cs:262` the failure branch resumes a paused session without `MayStartPreviewRead` (reviews/s693b-medium-2.md #1)
   - `ReadingPage.Preview.cs:285` a non-cancel exception from `preview.OpenIn` leaves the read paused (reviews/s693b-medium-2.md #2)
   - `ReadingPage.Preview.cs:272` a sheet that opens during the page rebuild leaves the page in the new language, one during the download keeps the old (reviews/s693b-medium-2.md #3)
+    - *Closed, accepted (2026-12-27):* a sheet that opens after the download already keeps the old language (`FetchPreviewSoundAsync` returns `EndSheetOpened` when `Interrupted`); one that opens during the rebuild (`SwitchLanguageAsync`, no network wait, well under a second) cannot be undone without a second rebuild, nothing is read behind the sheet either way, and the page is whole in the new language. Only the language after the sheet closes depends on the timing.
   - `tests/Dino/DinoReader.Tests/FreePreviewTests.cs:347` the page wiring has no unit test, only the gate's state machine (reviews/s693b-medium-2.md #4)
-- [ ] **A3.** Notification question and flaky test (Slices 692, 693):
+- [x] **A3.** Notification question and flaky test (Slices 692, 693) (built 2026-12-27, tests in `NewBooksPushTests` and `StoreClientQuickSwitchWiringTests`; the cancel test now waits on a signal and the check is five minutes away, so no timing is left):
   - `NewBooksPushTests.cs:65` the guard scan for the notification permission has holes (four markers, only `src/Dino`, controller file skipped whole) (reviews/dino-no-play-notification-popup-high.md #3)
   - `OnboardingNotifyPage.cs:166` no test pins one `notify_ask` per answer and none for a closed page (same file, #4)
   - `StoreClientQuickSwitchWiringTests.TheGrownUpsOwnCancel_IsNotASwitch` is a 5 ms timing test that fails under load (seen 2026-12-19 and 2026-12-20; no findings file)
-- [ ] **A4.** Record intro (Slice 651):
+- [x] **A4.** Record intro (Slice 651) (2026-12-27: the awaited call is not worth it, the Windows hop is gone; test in `RecordSplitTests`; no Windows build in the cloud session, built and run on the Windows VM later, see Not yet verified (part A)). *Decision on the awaited call:* the blocking call waits only on a worker: a caller already on the UI thread takes the `MainThread.IsMainThread` branch and builds in place (`RecordPieces.cs`, `MeasurerOnMainThread`), so nothing waits on itself; an awaited cut would change `Pieces` for every caller (`RecordIntroPage.cs:882`, `RecordBooks.cs:26`) with no change in behaviour:
   - `RecordPieces.cs:132` blocks the worker thread, not the main thread, with `GetAwaiter().GetResult()` while the font is built on the main thread: decide whether an awaited call is worth it (reviews/651-p3-medium-2.md #1)
   - `RecordPieces.cs:118` a redundant Windows hop (same file, #2)
-- [ ] **A5.** Shelf reorder (Slice 665):
+- [x] **A5.** Shelf reorder (Slice 665) (built 2026-12-27, tests in `ReorderUsageHoldWiringTests`; `ShelfReorderTiles.cs` was added to the part A Touches line for one stale comment; the new hint text's device check is under Not yet verified (part A)):
   - `ShelfReorderView.cs:381` an arrow key during a pending Space hold moves the focus, then the timer lifts the newly focused cover (reviews/665-high.md #3)
   - `ShelfReorderView.cs:395` every completed Space hold also logs "keyboard hold stopped" (same file, #4)
   - `DinoKeyboard.cs:262` the reorder hint text (`Gallery_ReorderHint` in `src/Dino/DinoReader.App/Resources/Strings/`, every language) lacks the half-second hold (same file, #2)
   - `ReorderPan.cs:4` doc comments and the `reorder-drag.ps1` header still say "no hold"; `StartsDrag` is only used by tests (same file, #5; the `StartsDrag` half is done: Slice 702 deleted it, no match on `origin/main` 2026-12-23)
   - `tools/phone/checks/reorder-drag.ps1:117` the quick-swipe target can land off screen and the swipe always goes down (same file, #6)
-- [ ] **A6.** Layout trace and the Store's settled line (Slice 690):
+- [x] **A6.** Layout trace and the Store's settled line (Slice 690) (built 2026-12-27: pure `SettledCheck` and `LayoutPassTally.Burst` in `LayoutPassTally.cs`, tests in `LayoutPassTallyTests`, `LayoutSourceTallyTests` (tabs now) and `UiUsageLayoutTraceWiringTests`; the handlers stay on the elements, but the tree is walked once per burst; the 400 ms re-posts stop after 50 checks with `[Layout] settled gave up`):
   - `LayoutPassTrace.cs:108` `[Layout] source` can name the wrong element: counts are never reset between bursts (reviews/690-medium.md #1)
   - `GalleryPage.xaml.cs:2738` `[Layout] tab settled` can be written twice for one tab (same file, #2)
   - `LayoutPassTrace.cs:62` `Walk` subscribes handlers at each slow report and never removes them (same file, #3; 690-medium-2.md #3)
@@ -73,6 +79,70 @@
   - `GalleryPage.xaml.cs:2737` the settled line can be written before the post-apply layout has started (reviews/690-high.md #2)
   - `GalleryPage.xaml.cs:2731` `_settledWatch` is never cleared, so a later visit writes no second settled line (same file, #3)
   - `LayoutPassTrace.cs:91` the settled check uses one static last-event time shared by all pages (same file, #4)
+
+#### Small review findings (part A, not fixed; reviews of 2026-12-27)
+
+- `src/Dino/DinoReader.Core/LockClock.cs:380` `LockClock.FingerIsDown` drops a finger after 10 s without a touch event, so a still hold over 10 s counts as lifted (the doc comment of `UndoTouch` still says a long still hold is never aged). (reviews/s704a-high.md #2)
+- `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs:336` `PreviewPhoneOffline` reads `Connectivity` directly, not `NetworkProbe.IsOffline()` and the Debug fake-offline hook. (reviews/s704a-high.md #3)
+- `src/Dino/DinoReader.App/GrownUpMode.cs:43` `GrownUpMode.Leave()` clears `_previewOnTop` although a preview page may still be up (the area then reads the story's None until the preview leaves). (reviews/s704a-high.md #4)
+- `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs:178` `LayoutPassTrace` walks the tree once per burst but never detaches its handlers (Debug trace only). (reviews/s704a-high.md #5)
+- `tests/Dino/DinoReader.Tests/LockClockAreaTests.cs:535` `LockClockAreaTests` has no test for an Up then a Down within the grace window beyond the flick test added after the review; the iOS, Windows and Gallery fixes are pinned only by source-text tests. (reviews/s704a-high.md #6, #7)
+- `src/Dino/DinoReader.Core/LockClock.cs:263` a Move with no finger down restarts the time but leaves an older remembered time (reviews/s704a-medium.md #1)
+- `src/Dino/DinoReader.Core/LockClock.cs:271` a Down that comes before the last tap's press has run `UndoTouch` remembers the already-full time (reviews/s704a-medium.md #2)
+- `src/Dino/DinoReader.Core/LockClock.cs:263` the inline comment is over 150 characters and the `Touch` doc comment does not say that a Down after an Up remembers anew (reviews/s704a-medium.md #3)
+- `tests/Dino/DinoReader.Tests/LockClockAreaTests.cs:553` the flick test asserts `>= 20`, not an exact figure, and no test covers Down, Up, a quick second Down, then `UndoTouch` (reviews/s704a-medium.md #4)
+- `tools/desktop-vm/checks/dino-reorder.ps1:137` the check still finds the reorder hint by its English wording (reviews/s704a-check2.md #1)
+- `tests/Dino/DinoReader.Tests/WindowsOnlyTestsGuardTests.cs:14` the guard now skips the whole lock wiring test file (reviews/s704a-check2.md #2)
+
+## Review
+
+`D:/ReadTheStupidText-worktrees/reviews/s704a-high.md` (level high): 1 important, fixed in 59b69bf00; 6 small, not fixed.
+
+`D:/ReadTheStupidText-worktrees/reviews/s704a-medium.md` (level medium, on that fix): 0 important, 4 small, not fixed.
+
+`D:/ReadTheStupidText-worktrees/reviews/s704a-check2.md` (level medium, on the commits after that): 0 important, 2 small, not fixed.
+
+*From review (part A):*
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704a-high.md` findings 7/7 "flicks the shelf repeatedly"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704a-medium.md` findings 4/4 "A Move with no finger down restarts the time"
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s704a-check2.md` findings 2/2 "the check still finds the hint by its English wording"
+- The important finding (high #1: a remembered time could run out under a grown-up who keeps flicking) is fixed. The small findings are listed above under *Small review findings (part A, not fixed; reviews of 2026-12-27)*.
+
+#### Not yet verified (part A)
+
+Cloud session 2026-12-27: the pure rules and the source-reading tests ran on Linux (see the PR's CLOUD CHECKS comment); no Android, iOS, Windows or PowerShell build was possible, so each line below was left for a device or the PC.
+
+Checks of 2026-12-27 on the reviewed code are noted under their lines. Unit tests: GitHub run 52080753364 on 211e36e64 had 8621 passed, 1 failed (`WindowsOnlyTestsGuardTests`, fixed in faa67cc5b) and 8 skipped; test-windows 189 of 189. On faa67cc5b `test-map.mjs run` read every picked group as passed on GitHub, none failed.
+
+- [ ] A1 iPhone: scroll with two fingers in Settings, lift one, keep the other moving: the lock chip stays at its full time and `[Lock] touch` lines go on until the last finger lifts; after the app is sent to the background and back, `[Lock] touch watcher: no window yet` is not logged.
+  - No real iPhone was reachable (2026-12-27).
+- [x] A1 Windows VM: in the Store drag the page with the mouse pressed and a ScrollViewer taking the pointer: the time keeps restarting until the button is released.
+  - Windows VM: the Store page drag passed. No scrollbar thumb was tried; the `[Lock]` log lines are Debug only.
+- [ ] A1 phone: press a cover with a second finger on an empty spot at the same moment, release, then the cover opens: the time is what it was before the first finger (`[Lock] touch area=GrownUp left=...`).
+  - Android emulator: the check's premise does not occur (the cover does not open with two fingers down, so there is nothing to undo; the time stays reset). The one-finger control passes, and the rule is unit-tested in `LockClockAreaTests`. Not tried with real fingers.
+- [x] A2 phone: in a free preview switch language offline (pill says no internet) and online with `force-pack-failure mode=missing` (pill says the sound failed, not no internet); open the end sheet during the switch: nothing reads behind it.
+  - Android emulator: the switch pills and the end sheet during a switch passed.
+- [x] A2 phone: with an app language that has no preview sound and two languages that do, the preview opens in the first of those and its language button lists it.
+  - Android emulator: the opening language passed.
+- [x] A5 Windows VM: hold Space 0.5 s on a cover (it lifts, the log has no `keyboard hold stopped`); hold Space and press an arrow within 0.5 s (nothing lifts, the log has `keyboard hold stopped`).
+  - Windows VM: the Space hold passed, and an arrow key stops it (judged by the shelf order).
+- [x] A5 phone and Windows: the reorder hint reads the half-second hold and fits its place in English, Farsi and Japanese at the largest text size.
+  - Android emulator at font scale 2.0 and Windows VM at 225% text: passed in en, fa and ja. The `dino-reorder` check also passed all 8 stages after its hint text was updated.
+- [ ] A5 phone: `run-checks.ps1 -App dino -Checks reorder-drag` (PowerShell was not available here to parse `reorder-drag.ps1`): the quick sideways swipe on a right-column book stays inside the view (it goes left) and the vertical one goes the way there is room.
+  - Android emulator: 4 of 4 reorder drags passed (500 ms hold, target, drop; order read by the test hook, not across a restart), a sideways swipe does not lift a book, 0 FATAL lines. `reorder-drag.ps1` fails its vertical quick swipe (finding d below).
+- [x] A4 and A1 PC: `Build-TestPackage.ps1 -App dino` (Windows Release build of `RecordPieces.cs` and `DinoKeyboard.cs`), and the Android and iOS builds of `SceneDelegate.cs`, `GrownUpTouch.cs` and `ReadingPage.Preview.cs`.
+  - The app was built and run on all three: the Windows VM (test package built from this worktree; `dino-record` passed: intro, record page, S, R, Esc), the Android emulator, and iOS simulator run 52084505847 on 211e36e64.
+- [ ] A6 emulator and iOS simulator: the flows that wait for `[Layout] tab settled tab=<tab> chrome=<bar|rail>` still pass; leave the shelf (open a book) and come back to the same tab: the line is written again; `[Layout] settled gave up` is not seen on a normal run.
+  - Android emulator: A6 passed. iOS simulator run 52084505847 on 211e36e64: `ios-layout-walk` passed (tab settled written again on each tab change, 0 gave up).
+- [x] A1 iOS simulator: `ios-corner-tabs` (the corner opens and its tabs show in English, Arabic and Farsi).
+  - Failed once on 211e36e64 (run 52084505847: `LockChip` not visible within 30 s, though the screen dump printed later in that run shows it), then passed on faa67cc5b merged with `main` (run 52098073835, 2073 s). Between the two commits no app code changed, so the first failure was most likely a slow simulator; its cause was not proven.
+
+#### Found during the checks (part A), not caused by it (it changes no layout); each needs a planned slice, none planned yet
+
+- a) Windows at 225% text: two-line titles under the covers in reorder overlap, their tops hidden under covers (`D:/ReadTheStupidText-worktrees/reviews/s704a-vm/run1/s704a-hint-en.png`, `run1/s704a-hint-fa.png`, `run3/ja/s704a-hint-ja.png`).
+- b) Windows at 100% text: a cover lifted by keyboard is clipped at the top of the grid and its title is hidden (`D:/ReadTheStupidText-worktrees/reviews/s704a-vm/run1/s704a-space-held-lifted.png`).
+- c) Windows at 225% text: the story languages page's two explanation lines overlap and the first is clipped; likely the `LineHeight` at `StoryLanguagesPage.cs:253` (not proven).
+- d) `tools/phone/checks/reorder-drag.ps1` fails its vertical quick swipe on the emulator: the shelf moved 487 px, the check wants one tile (547 px) from a 566 px swipe; likely the script's limit, not the app's.
 
 **B. Book builder, publishing scripts and the site**
 **Touches, part B:** `tests/Dino/DinoReader.Tests/**` (the tests of its C# fixes), `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs` (under 20 lines), `tools/dino/premade-audio/test_premade_audio.py` (under 20 lines), `tools/dino/prepare-story-pictures.ps1` (under 20 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/tools-selftests.yml` (under 20 lines), `site/dino/privacy.html` (under 20 lines)

@@ -76,10 +76,17 @@ internal sealed class DinoKeyboard
 				GrownUpTouch.Observe(LockTouchPhase.Move);
 			}
 		}), handledEventsToo: true);
-		PointerEventHandler up = (_, _) => GrownUpTouch.Observe(LockTouchPhase.Up); // released, cancelled or capture lost: the finger is up, never left "down"
+		PointerEventHandler up = (_, _) => GrownUpTouch.Observe(LockTouchPhase.Up); // released or cancelled: the finger is up, never left "down"
 		root.AddHandler(UIElement.PointerReleasedEvent, up, handledEventsToo: true);
 		root.AddHandler(UIElement.PointerCanceledEvent, up, handledEventsToo: true);
-		root.AddHandler(UIElement.PointerCaptureLostEvent, up, handledEventsToo: true);
+		// Capture lost mid-gesture (a ScrollViewer takes the pointer while the finger is still down) is no lift: it is an Up only when the pointer is no longer in contact.
+		root.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler((_, e) =>
+		{
+			if (!e.Pointer.IsInContact)
+			{
+				GrownUpTouch.Observe(LockTouchPhase.Up);
+			}
+		}), handledEventsToo: true);
 		root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler((_, _) => GrownUpTouch.Observe(LockTouchPhase.Move)), handledEventsToo: true);
 	}
 

@@ -513,4 +513,124 @@ public class LockClockAreaTests
             Assert.True(LockTapRules.TouchCounts(screen, false), screen);
         }
     }
+
+    // Slice 704 part A1: review findings of Slice 691.
+    [Fact]
+    public void A_second_finger_down_keeps_what_the_first_one_remembered()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down); // finger A on a cover, 10 seconds were left
+        ms.Now += 100;
+        clock.Touch(LockTouchPhase.Down); // finger B anywhere: the time was put back to 30 by A
+        ms.Now += 50;
+
+        clock.UndoTouch();
+
+        Assert.Equal(10, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void A_down_long_after_the_last_touch_remembers_anew()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down);
+        clock.Touch(LockTouchPhase.Up);
+        ms.Now += LockClock.TouchUndoGraceMilliseconds + 1;
+        Wait(clock, 5); // 25 left of 30
+        clock.Touch(LockTouchPhase.Down);
+        clock.Touch(LockTouchPhase.Up);
+        ms.Now += 50;
+
+        clock.UndoTouch();
+
+        Assert.Equal(25, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void Flicking_again_and_again_never_lets_the_remembered_time_run_out_under_the_touching_hand()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20); // 10 left
+        for (int i = 0; i < 12; i++) // each Down follows the last Up within the grace
+        {
+            clock.Touch(LockTouchPhase.Down);
+            clock.Touch(LockTouchPhase.Up);
+            ms.Now += 900;
+            Wait(clock, 1);
+        }
+
+        clock.Touch(LockTouchPhase.Down); // a tap on a cover
+        clock.Touch(LockTouchPhase.Up);
+        ms.Now += 50;
+        clock.UndoTouch();
+
+        Assert.False(clock.Locked);
+        Assert.True(clock.SecondsLeft >= 20, $"{clock.SecondsLeft} s left");
+    }
+
+    [Fact]
+    public void A_finger_up_that_never_arrives_is_forgotten_after_ten_seconds()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down); // the Up is lost
+        ms.Now += LockClock.StaleFingerMilliseconds + 1;
+
+        clock.UndoTouch(); // a press with no touch near it: nothing to put back
+
+        Assert.Equal(30, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void A_new_down_after_a_lost_up_remembers_the_time_it_finds()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down); // the Up is lost
+        ms.Now += LockClock.StaleFingerMilliseconds + 1;
+        Wait(clock, 12); // 18 left
+        clock.Touch(LockTouchPhase.Down);
+        ms.Now += 50;
+
+        clock.UndoTouch();
+
+        Assert.Equal(18, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void Reporting_the_same_area_again_keeps_the_open_touch()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down);
+        clock.SetArea(LockArea.GrownUp); // a page appearing reports the area it is in already
+        ms.Now += 50;
+
+        clock.UndoTouch();
+
+        Assert.Equal(10, clock.SecondsLeft);
+    }
+
+    [Fact]
+    public void Reporting_the_same_area_again_keeps_a_finger_that_is_still_down()
+    {
+        var ms = new Ms();
+        LockClock clock = Unlocked(LockArea.GrownUp, ms);
+        Wait(clock, 20);
+        clock.Touch(LockTouchPhase.Down);
+        clock.SetArea(LockArea.GrownUp);
+        ms.Now += 4000; // a long still hold
+        clock.UndoTouch();
+
+        Assert.Equal(10, clock.SecondsLeft);
+    }
+
 }

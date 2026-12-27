@@ -28,6 +28,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	public void Enter()
 	{
 		ResetTab();
+		_previewOnTop = false; // a preview page that left without telling must not keep the Store's time on every screen
 		_pendingMessage = null;
 		Clock.Unlock();
 		Set(true);
@@ -39,6 +40,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 	public void Leave()
 	{
 		ResetTab();
+		_previewOnTop = false;
 		Clock.Lock(LockReason.ByHand);
 		Set(false);
 		RaiseCountdown();

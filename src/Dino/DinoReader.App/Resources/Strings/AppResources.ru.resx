@@ -134,7 +134,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Истории</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>Изменить порядок</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Перетащите книгу на новое место на полке.</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Удерживайте книгу полсекунды, затем перетащите её на новое место на полке.</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>Ожидание картинки обложки</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Не удалось сохранить новый порядок</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Файл всё ещё занят. Нажмите «Готово», чтобы повторить, или «Отмена», чтобы оставить прежний порядок.</value></data>
