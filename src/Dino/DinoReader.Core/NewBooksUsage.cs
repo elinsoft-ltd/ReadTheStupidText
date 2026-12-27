@@ -27,7 +27,8 @@ public static class NewBooksShownCount
             return false;
         }
 
-        onShown();
+        // the pop-up is on screen from here: a failing onShown (the saved time) must not skip the count nor run the push-failed path
+        TryCount(onShown);
         TryCount(() => count(from, total));
         return true;
     }

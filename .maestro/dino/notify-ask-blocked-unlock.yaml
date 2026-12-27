@@ -63,4 +63,4 @@ name: First unlock, Yes to notifications on a phone that blocks them shows the w
     id: WaitLine
 - assertNotVisible:
     id: NotifyAskPage
-# The flow ends by closing the tip: it floats over a tile on purpose, and the layout check reads the screen the flow ends on.
+# The flow ends on the shelf after OK: the page is closed and no wait overlay is up (the menu tip is gone, Slice 701 part D).
