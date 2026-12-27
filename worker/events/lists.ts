@@ -230,6 +230,8 @@ export const NO_CONTEXT_FIELD = "none";
 export const INSTALL_AGES = ["first", "d0", "d1_7", "d8_30", "m1_3", "m3_6", "m6_9", "m9_12", "y1", "y2", "y3", "y4", "y5_plus"] as const;
 export const LAUNCH_NUMBERS = ["1", "2", "3_5", "6_20", "21_100", "100_plus"] as const;
 export const LISTEN_NUMBERS = ["0", "1", "2", "3_5", "6_20", "21_100", "100_plus"] as const;
+// Slice 756: where an install came from (`install_source` detail, `installCampaign` on every count): a campaign name of our short links (campaign-links.ts) or one of these words. The field goes to Ninjalog only: all 20 blobs are taken.
+export const INSTALL_CAMPAIGN_WORDS = ["google-ads", "apple-ads", "organic", "other", "unavailable"] as const;
 export const PLAN_STATES = ["never", "trial_d1_2", "trial_d3_5", "trial_d6_7", "paid", "expired"] as const;
 export const OLD_INSTALL_AGES = ["d31_plus"] as const;
 export const OLD_LAUNCH_NUMBERS = ["2_5", "21_plus"] as const;

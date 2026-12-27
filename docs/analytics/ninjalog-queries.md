@@ -160,6 +160,18 @@ index=campaigns | stats count by country | sort -count | head 20
 
 Career (LinkedIn) rows are one filter value: add `purpose=career` to any query. Test links: `index=campaigns_test | stats count by campaign, target, medium, country, device`.
 
+## Installs per campaign (Slice 756)
+
+`installCampaign` is on every count of an install whose source is known: a campaign name of our short links (the same text as `campaign` in index `campaigns`), or `google-ads`, `apple-ads`, `organic`, `other`, `unavailable`. It is absent for builds before Slice 756, for iOS until part B, for Windows and the speakers, and for the first counts of an install. `install_source` (detail = the same value) is sent once per install, so it is the count of installs. The other steps are counts of events, not people: one install that finishes three books adds three. An install made before the update that brought this also sends one `install_source`, so the first weeks after that release hold older installs too. The owner's phones are left out with the same `where NOT (...)` as the `dino-marketing` dashboard. Dashboard: `docs/analytics/ninjalog-dashboards/ads.json` (slug `ads`, hand-written, not made by `tools/dino/ninjalog-dashboards.mjs`). A tap and an install meet only by the campaign name; nothing links one tap to one install.
+
+```
+index=campaigns purpose=product | stats count as taps by campaign, target | sort -taps | head 50
+index=dino_usage version!=99.0.0 name=install_source | where NOT (country="GB" AND platform="android" AND form="phone" AND ram="8+" AND (os="17" OR os="15")) | stats count as installs by detail | sort -installs
+index=dino_usage version!=99.0.0 installCampaign=* | where NOT (country="GB" AND platform="android" AND form="phone" AND ram="8+" AND (os="17" OR os="15")) | stats count(eval(name="install_source")) as installs, count(eval(name="intro_ended" AND detail="finished")) as setup_finished, count(eval(name="book_finished")) as books_finished, count(eval(name="purchase" AND like(detail,"sub_%.bought.trial"))) as trials, count(eval(name="purchase" AND (like(detail,"sub_%.bought.paid") OR detail="book.bought"))) as purchases by installCampaign | sort -installs
+```
+
+(All three ran on 2026-12-26; the last two had no rows yet, because no released build sends the field.)
+
 ## Test-looking sessions (Slice 462)
 
 What still counts as a real user although it may be a test: first sessions under 2 s and sessions with 10 or more cancelled downloads (the two criteria the queries apply; version strings that look unreleased are not measured, so the number does not include them). The Worker and the app cannot tell these from people, so they are read here, never dropped. Run over 7 days after a release; the share of first sessions (`installAge=first`) that look like tests should stay under 5%. Cancels are `wait_cancelled` plus `audio_pack_download` with `detail=cancelled`.

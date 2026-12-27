@@ -31,6 +31,32 @@ function recorder() {
 const on = async () => true;
 const off = async () => false;
 
+// Slice 756: where an install came from.
+const installEvent = { ...shelfEvent, name: "install_source", book: "none", source: "none", language: "und" };
+
+test("install_source keeps a campaign name or a fixed word, and anything else becomes other", () => {
+  for (const known of ["tiktok-parents-en-2701", "test-install-en-2701", "fb-mums-en-2701-2", "google-ads", "apple-ads", "organic", "other", "unavailable"]) {
+    assert.equal(parseEvent({ ...installEvent, detail: known }).detail, known);
+  }
+  for (const odd of ["utm_source=x&gclid=abc", "Tiktok-parents-en-2701", `${"a".repeat(60)}-b-en-2701`, "", "none", 7, undefined]) {
+    assert.equal(parseEvent({ ...installEvent, detail: odd }).detail, "other", String(odd));
+  }
+  assert.equal(parseEvent({ ...installEvent, book: BOOK, source: "shelf", detail: "organic" }), null);
+});
+
+test("installCampaign is checked on every count, and a build without it keeps working", () => {
+  assert.equal(parseEvent(shelfEvent).installCampaign, "none");
+  assert.equal(parseEvent({ ...shelfEvent, installCampaign: "tiktok-parents-en-2701" }).installCampaign, "tiktok-parents-en-2701");
+  assert.equal(parseEvent({ ...shelfEvent, installCampaign: "organic" }).installCampaign, "organic");
+  assert.equal(parseEvent({ ...shelfEvent, installCampaign: "gclid=secret" }).installCampaign, "other");
+  assert.equal(parseEvent({ ...shelfEvent, installCampaign: 5 }).installCampaign, "other");
+});
+
+test("installCampaign has no column in Analytics Engine", () => {
+  const without = toDataPoint(parseEvent(shelfEvent));
+  assert.deepEqual(toDataPoint(parseEvent({ ...shelfEvent, installCampaign: "tiktok-parents-en-2701" })), without);
+});
+
 test("a batch of valid counts is written, one data point each, and answered with 204", async () => {
   const env = recorder();
   const response = await handleEvents(post({ schemaVersion: 1, events: [shelfEvent, ownEvent] }), env, on);
@@ -134,7 +160,7 @@ test("only POST is answered", async () => {
 test("the path check and the parser agree on the shapes they accept", () => {
   assert.ok(isEventsPath("/api/events"));
   assert.ok(!isEventsPath("/api/events/"));
-  assert.deepEqual(parseEvent(shelfEvent), { ...shelfEvent, detail: "", session: "", seq: -1, count: -1, deviceCount: -1, textVersion: -1, packVersion: -1, missedPosition: -1, seconds: -1, uiLang: "none", installAge: "none", launchNo: "none", listenNo: "none", planState: "none", sinceLaunch: -1, screen: "none" });
+  assert.deepEqual(parseEvent(shelfEvent), { ...shelfEvent, installCampaign: "none", detail: "", session: "", seq: -1, count: -1, deviceCount: -1, textVersion: -1, packVersion: -1, missedPosition: -1, seconds: -1, uiLang: "none", installAge: "none", launchNo: "none", listenNo: "none", planState: "none", sinceLaunch: -1, screen: "none" });
   assert.equal(parseEvent({ ...shelfEvent, language: "pt-BR" })?.language, "pt-BR");
   assert.equal(toDataPoint(shelfEvent).indexes.length, 1);
 });
