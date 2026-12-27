@@ -235,7 +235,7 @@ function Test-WaitMet {
 }
 
 function Get-CountLineBooks {
-    # The number of books the All books count line names ("4 books · Not on my shelf").
+    # The number of books the All books count line names ("4 books, Not on my shelf").
     param([string] $Line)
     return [int]($Line -replace '^\D*(\d+).*$', '$1')
 }
