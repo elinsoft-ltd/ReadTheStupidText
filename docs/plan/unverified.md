@@ -978,6 +978,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 444: Dino: iPhone Duo store screenshot set and Duo preview ([slice](slices/444-dino-iphone-duo-store-screenshots-and-preview.md))
 - [session] **Emulator:** `store-screenshots.ps1 -App dino -Form phone` passed 2026-12-15 (151.0 s, 7 PNGs; Slice 595 item 9); the 7 pictures have not been viewed.
+- [phone] The record intro's row names now carry the line count: what TalkBack says on a speaker row is not heard on a device. (Slice 750 item 3, copied from the slice file; not run)
+- [owner] The record intro's row names now carry the line count: what VoiceOver says on a speaker row is not heard on an iPhone. (Slice 750 item 3, copied from the slice file; not run)
+- [phone] The Android record flows were not re-run on a device after the row-name change. (Slice 750 item 3; not run)
+- [session] The restart after a dropped simulator service (PR #2500) and the restart after hanging screenshots in `ios-sim-duo-unfold.sh` are not proven on a Mac: local tests with stubs only. (Slice 750 item 3; not run)
+- [session] The open book's word colours (B8) were seen only by day on the iPhone Duo inner display: not at bedtime, not on an unfolded Android phone, not while a family recording plays. (Slice 750 item 3; not run)
 
 ### Slice 434: Dino: Microsoft Store 1920 x 1080 shots and the landscape video ([slice](slices/434-dino-windows-store-shots-and-landscape-video.md))
 - [session] The dino-onboarding mic step failed once on the VM 2026-11-24 (run2.log: "FAIL R on the voice step started no recording and showed no microphone-off state (waited 15 s)"); recheck on main. The store-shots check follows `dino-onboarding-skip` and no longer runs that step. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))

@@ -96,6 +96,35 @@ function Get-ShotKey([string]$FileName, [string]$App, [string]$Form) {
 # Pure: the caption key of a shot key: an extra file of the same screen in another language (4-language-ja) uses the caption of its screen (4-language).
 function Get-CaptionKey([string]$ShotKey) { return ($ShotKey -replace '^(\d+-[a-z]+)-[a-z]{2}$', '$1') }
 
+# Slice 750 item 2: the screens whose app text follows the language, so the raw picture is taken once per language (store-<app>-<form>-<n>-<screen>-<lang>.png) beside the shared one.
+# Only these screens: a name ending in a language code is otherwise a normal extra picture for every set (4-language-ja).
+$script:PerLanguageScreens = @{ 'iphone-duo-outer' = @('3-record') }
+
+# Pure: the per-language screen a shot key belongs to (3-record, 3-record-de), or $null for every other shot.
+function Get-PerLanguageScreen([string]$ShotKey, [string]$Form) {
+    foreach ($screen in @($script:PerLanguageScreens[$Form])) {
+        if ($screen -and ($ShotKey -eq $screen -or $ShotKey -match ('^' + [regex]::Escape($screen) + '-[a-z]{2}$'))) { return $screen }
+    }
+    return $null
+}
+
+# Pure: which raw files one language's set is made of, and the name each gets in the set. A per-language screen takes the language's own raw and no other
+# language's; with no raw of its own it falls back to the shared one (store-...-3-record.png). Every other raw is used as it is, whatever the language.
+function Select-ShotsForLanguage([string[]]$FileNames, [string]$App, [string]$Form, [string]$Lang) {
+    $hasOwn = @{}
+    foreach ($file in $FileNames) {
+        $key = Get-ShotKey $file $App $Form
+        $screen = if ($key) { Get-PerLanguageScreen $key $Form } else { $null }
+        if ($screen -and $key -eq "$screen-$Lang") { $hasOwn[$screen] = $true }
+    }
+    foreach ($file in $FileNames) {
+        $key = Get-ShotKey $file $App $Form
+        $screen = if ($key) { Get-PerLanguageScreen $key $Form } else { $null }
+        if (-not $screen) { [pscustomobject]@{ File = $file; OutName = $file }; continue }
+        if ($key -eq "$screen-$Lang" -or ($key -eq $screen -and -not $hasOwn[$screen])) { [pscustomobject]@{ File = $file; OutName = "store-$App-$Form-$screen.png" } }
+    }
+}
+
 # Pure: what to cut off a form's raw shots at the top (Get-TopCut of the status bar height) and at the bottom (the navigation bar height); the heights are <raw folder>/frame-info.json's when it exists, else the form's defaults.
 function Get-FrameBars([string]$RawDir, [string]$Form) {
     $spec = Get-FrameSpec $Form
@@ -442,25 +471,26 @@ $bars = Get-FrameBars $frameInfoDir $Form
 
 # Validate every shot first (a missing or rejected line stops the run before anything is written), then render into a temp folder and swap it in only when all succeeded.
 $jobs = @()
-foreach ($raw in $raws) {
+foreach ($raw in $raws) { if (-not (Get-ShotKey $raw.Name $App $Form)) { throw "Raw shot $($raw.Name) does not match store-$App-$Form-<n>-<screen>.png; rename or remove it." } }
+foreach ($pick in @(Select-ShotsForLanguage @($raws | ForEach-Object { $_.Name }) $App $Form $Lang)) {
+    $raw = $raws | Where-Object { $_.Name -eq $pick.File } | Select-Object -First 1
     $key = Get-ShotKey $raw.Name $App $Form
-    if (-not $key) { throw "Raw shot $($raw.Name) does not match store-$App-$Form-<n>-<screen>.png; rename or remove it." }
     $text = if ($captioned) { Get-CaptionLine $captions $App (Get-CaptionKey $key) $Lang } else { '' }
     if ($text) { Assert-CaptionGlyphs $Lang $text }
-    $jobs += [pscustomobject]@{ Raw = $raw; Text = $text }
+    $jobs += [pscustomobject]@{ Raw = $raw; Text = $text; OutName = $pick.OutName }
 }
 $tempDir = Join-Path (Split-Path $outDir -Parent) (".captions-tmp-" + [guid]::NewGuid().ToString('N'))
 $backupDir = $null
 try {
-    foreach ($job in $jobs) { New-FramedShot $job.Raw.FullName (Join-Path $tempDir $job.Raw.Name) $Form $job.Text $Lang $bars }
+    foreach ($job in $jobs) { New-FramedShot $job.Raw.FullName (Join-Path $tempDir $job.OutName) $Form $job.Text $Lang $bars }
     # Swap: old set to a backup, new set in, backup removed. A failed move puts the old set back.
     if (Test-Path $outDir) { $backupDir = Join-Path (Split-Path $outDir -Parent) (".captions-old-" + [guid]::NewGuid().ToString('N')); Move-Item $outDir $backupDir }
     try { Move-Item $tempDir $outDir }
     catch { if ($backupDir -and -not (Test-Path $outDir)) { Move-Item $backupDir $outDir; $backupDir = $null }; throw }
     if ($backupDir) { Remove-Item $backupDir -Recurse -Force; $backupDir = $null }
 } finally { if (Test-Path $tempDir) { Remove-Item $tempDir -Recurse -Force } }
-$written = @($jobs | ForEach-Object { Join-Path $outDir $_.Raw.Name })
-foreach ($job in $jobs) { Write-Host "STORE CAPTIONS: $($job.Raw.Name) -> $outDir ($($job.Text))" }
+$written = @($jobs | ForEach-Object { Join-Path $outDir $_.OutName })
+foreach ($job in $jobs) { Write-Host "STORE CAPTIONS: $($job.Raw.Name) -> $outDir\$($job.OutName) ($($job.Text))" }
 if ($ContactSheet) { New-CaptionSheet $written $ContactSheet; Write-Host "STORE CAPTIONS: contact sheet $ContactSheet" }
 # Every file is checked against its store's size before anything uploads it (store-size-check.ps1 is the upload step's first command too).
 & (Join-Path $PSScriptRoot 'store-size-check.ps1') -Target $spec.Target -Path $outDir
