@@ -69,7 +69,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s733a-check.md findings 0/0 
 - Finding 1 (important): an unsigned run whose iPhone build was cancelled was blocked by the two no-runner steps. Fixed in e5fc11cd (both steps now also need `dinoios == 'true' && ios_signed == 'true'`) and it passed the check pass.
 - Found by the final checks, not by the two reviews: `release-dino.yml` called `cancelled()` in a step `env:`, so GitHub would have refused the whole workflow file. Fixed in a08157e1 (the value is gone; the job's `if:` already has `!cancelled()`), with a test, actionlint clean and its own check pass.
 - Finding 2: left (small): `mark_ios` can log "Marked ..." when the tag lookup failed, because `|| echo` turns off `set -e` inside it.
-- Finding 3: left (small): `name-cancelled-builds-dino` still fails attempt 2 when the iPhone build was cancelled, so a release that published fine ends with a red run; the slice and `.github/CLAUDE.md` do not say so.
+- Finding 3: left (small): `name-cancelled-builds-dino` still fails attempt 2 when the iPhone build was cancelled, so a release that published fine ends with a red run. Said here and in `.github/CLAUDE.md` since Slice 750 N2: the red run is expected, read the `release-publish-dino` job (and its `ipa` output), not the run's colour.
 - Finding 4: left (small): the already-published guard gives a bare `gh` error if the draft is missing, and prints no line saying the store and Play jobs are left out on purpose.
 - Finding 5: left (small): the workflow wiring test only matches strings; the `mark_ios` and `seed_ios_marker` shell has no test.
 - Finding 6: left (small): the reviewer did not re-check the `release-shared.yml` claim that its draft step skips a published release (`proceed=false`).
