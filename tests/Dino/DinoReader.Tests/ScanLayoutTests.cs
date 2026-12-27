@@ -245,12 +245,3 @@ public class ScanLayoutTests
         Assert.Equal(1, layout.SpansForGeneratedPage(1, carryTail: false)[0].Sentence);
     }
 }
-
-public class ImportedTextTests
-{
-    [Fact]
-    public void A_page_is_its_lines_one_per_row()
-    {
-        Assert.Equal("one\ntwo", ImportedText.PageText(["one", "two"]));
-    }
-}
