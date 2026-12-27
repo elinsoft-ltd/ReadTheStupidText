@@ -149,9 +149,11 @@ A count is a name plus a few values from fixed lists:
   this count and puts it on every later count as `installCampaign`: a name in the format of our own links and ads,
   taken from the link, or one of five fixed words (Google ad, Apple ad, no ad or link, something else, or not
   known). Everything else Google Play answers, such as an ad click number or the time of the click, is thrown away
-  on the device: it is never kept or sent. The same name goes with everyone who came from that ad or link, so it
-  does not identify a person or a device. No ad company's code is in the app, and the app never reads the device's
-  advertising identifier.
+  on the device: it is never kept or sent. Everyone who came from the same ad or link has the same name, and it
+  says nothing about who they are. It is not a guarantee of anonymity on its own, though: if very few people came
+  from one ad or link, their counts could stand out, so the name is used only to see the overall picture. The app
+  contains no advertising software; the only addition is Google Play's own small library that answers this
+  question. The app never reads the device's advertising identifier.
 
 Every count also carries the app version, the platform and the UTC date (no time of day).
 Counts never contain the text you read, file names, scanned images, names, or any install,
