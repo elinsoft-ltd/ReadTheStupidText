@@ -43,7 +43,11 @@ public partial class StorePage
 		if (FilterPanelView.IsVisible != docked)
 		{
 			FilterPanelView.IsVisible = docked;
-			AllBooksPage.ColumnDefinitions[1].Width = new GridLength(docked ? _sizes.FilterPanelWidth : 0); // a fixed width, never Auto: the column must not wait for the panel to be measured
+			if (!_sizes.IsTwoPane)
+			{
+				AllBooksPage.ColumnDefinitions[1].Width = new GridLength(docked ? _sizes.FilterPanelWidth : 0); // two panes keep their fold line there (Slice 698 C2: no panel)
+			}
+ // a fixed width, never Auto: the column must not wait for the panel to be measured
 		}
 
 		if (!docked)

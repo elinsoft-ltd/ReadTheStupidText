@@ -475,6 +475,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
+		AddBookLikeSeeAll(); // Slice 698 C3: before the bold pass, so its words take the face the XAML's do
 		DinoReader.Testing.StallSpanProbe.Watch(this, "Store"); // Slice 672
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
 		ListPanel.SizeChanged += OnListPanelSizeChanged; // Slice 648 F3: the home's list is cut at the bar's top, worked out from where the list really is
@@ -496,6 +497,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		Grid.SetRowSpan(overlay, 2);
 		Grid.SetColumnSpan(overlay, 3); // Slice 648 F3: in two panes the wait (and its Cancel) covers both, so Buy and Preview at the right cannot be tapped during it
 		StoreRoot.Children.Insert(StoreRoot.Children.IndexOf(RestoreResultView), overlay); // under the result message, which stays pinned above everything
+		_waitOverlay = overlay;
 		_wait = new WaitController(overlay);
 		HandlerChanged += OnHandlerChanged;
 	}
@@ -699,6 +701,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		RefreshBookPage(); // an open book page redraws when the price state changes (its message, strip and Plus price follow the same notice)
+		ScheduleDuoLog();
 	}
 
 	// Slice 647 part C: Try again on the failure message reads the prices at once and runs the whole 2, 5, 15 s schedule again; the rows say "Checking prices…" meanwhile and the message goes away.
@@ -926,6 +929,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		ApplyShopLanguageButtons(); // Slice 698 B1: the story languages may have changed in Settings while the shop was away
 		AcceptNewBooksHandOff(); // Slice 470
 		RenderStore();
+		ScheduleDuoLog();
 		ShowPlansIfRequested(); // Slice 621
 		_client.Sales.RefreshConfigOnStoreTab(); // quiet, never awaited, at most once per 10 minutes
 		if (_lifetime.IsCancellationRequested)
@@ -1475,21 +1479,21 @@ public partial class StorePage : ContentView, ICornerTabView
 
 		DinoFonts.ApplyBoldTree(visible); // the offline and empty words are set before this runs
 		PlacePurchaseFooter(visible == OfflineView ? OfflineFooterSlot : HomeFooterSlot); // Restore purchases and the footer note sit at the end of the home, or of the offline view while that shows
+		ScheduleDuoLog();
 	}
 
 	// Review s648d 3: a page that lies under another one (the home under All books, the filter sheet, the book page, the Plus page or the member sheet; All books under the sheet, the book page or the Plus page; the book page under the Plus page)
 	// leaves the accessibility tree with its children, so TalkBack, VoiceOver and UI Automation see only the top page. Maestro on Android also reads views marked not important for accessibility, so the covered page stays in its hierarchy: the flows scope their selectors to the top page (childOf). It stays visible and laid out, so its scroll position stays.
 	private void SyncCoveredPages()
 	{
-		bool sheet = FilterSheetView.IsVisible;
-		bool plus = PlusPage.IsVisible || MemberSheetView.IsVisible;
-		bool two = _sizes.IsTwoPane;
-		bool book = BookPage.IsVisible && !two; // in two panes the book page lies beside the home and All books, not over them: only the filters under it are covered
-		bool all = AllBooksPage.IsVisible;
-		AutomationProperties.SetExcludedWithChildren(ListPanel, all || sheet || plus || book);
-		AutomationProperties.SetExcludedWithChildren(AllBooksPage, sheet || plus || book);
-		AutomationProperties.SetExcludedWithChildren(FilterPanelView, two && BookPage.IsVisible);
-		AutomationProperties.SetExcludedWithChildren(BookPage, plus);
+		StoreCovered covered = StorePaneRules.Covered(
+			allBooks: AllBooksPage.IsVisible,
+			filterSheet: FilterSheetView.IsVisible,
+			bookPage: BookPage.IsVisible, // in two panes too: it spans all three columns
+			plus: PlusPage.IsVisible || MemberSheetView.IsVisible);
+		AutomationProperties.SetExcludedWithChildren(ListPanel, covered.Home);
+		AutomationProperties.SetExcludedWithChildren(AllBooksPage, covered.AllBooks); // the filter panel is its child
+		AutomationProperties.SetExcludedWithChildren(BookPage, covered.BookPage);
 		SyncPaneLine();
 		ReportSubPage();
 		LogPanes();
@@ -1517,16 +1521,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		SubPageChanged?.Invoke();
 	}
 
-	private void PlacePurchaseFooter(VerticalStackLayout slot)
-	{
-		if (PurchaseFooter.Parent == slot)
-		{
-			return;
-		}
-
-		(PurchaseFooter.Parent as Layout)?.Remove(PurchaseFooter);
-		slot.Add(PurchaseFooter);
-	}
+	private void PlacePurchaseFooter(VerticalStackLayout slot) => slot.MoveInto(PurchaseFooter);
 
 	// Slice 648c: the card's Get, Buy, Try again and Cancel handlers moved to the book page's main button (Store/StorePage.BookPage.cs), which runs the same code.
 
@@ -1911,6 +1906,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		RestoreResultIcon.StrokeThickness = restored ? 3 : 2.2;
 		RestoreRedeemAction.IsVisible = kind == RestoreMessageKind.NothingFound;
 		RestoreResultView.IsVisible = true;
+		ScheduleDuoLog();
 		SemanticScreenReader.Announce(text); // a screen reader user hears the result that disappears after MessageSeconds
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreRestore] message={kind} text={text}");

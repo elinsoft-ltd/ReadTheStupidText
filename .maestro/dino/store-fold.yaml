@@ -1,17 +1,19 @@
 # Slice 648 part F3 (D11; boards DuoMain, DuoAllBooks, DuoPreview, DuoPreviewEnd, DuoPlans): the store on an unfolded fold-out phone, on the Fold8 and Fold8 Ultra emulators and the iOS simulator with the Duo override (the fold comes from the Debug `fold-state` hook; the real hinge is owed to a foldable).
-# Two panes (the sides of the fold): the home at the left with the bottom bar under it, the first book at the right with no back button, a tapped book in the right pane, All books at the left with the filters always open at the right, the free preview (picture left, words panel and controls right)
-# with its end choices in the right pane over the darkened picture, and Dino Plus in the right pane. Then folding and unfolding with a book open and with filters on keeps what was open.
-# Against the phone-only store (rail or sheets, no [StorePanes] lines) the markers below never appear, so this flow fails on a build from before this part. The gate is not tapped: the enter-grown-up hook stands in for it.
+# Two panes (the sides of the fold), as Slice 698 part C draws them: the home's rows on both sides with the bottom bar under the left one, a tapped book as one page over both sides, All books with its chips, count and first three covers at the left and the grid at the right (the filters are the
+# "Add filter" pop-up), the free preview (picture left, words and controls right) with its end choices in the right pane over the darkened picture, and Dino Plus over both. Folding and unfolding with a book open and with filters on keeps what was open.
+# The unfolded Surface Duo part (boards D1 to D8, live store, Farsi) is store-duo.yaml. Against a build from before Slice 698 part C the right=homerows line never appears, so this flow fails there. The gate is not tapped: the enter-grown-up hook stands in for it.
 # iOS: one book is left unsold (the simulator locks the other live-sold books off the shelf), the hooks go through helpers/ios-hook.yaml and the price is a bare number, as in store-tablet.yaml.
 # Android emulator: the window only changes size with the fold when `tools/emulator/fold-follow.sh fold8|ultra <seconds> &` runs beside this flow (start it, run the flow with run-flows.ps1, stop it; its header says how).
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fold-state ok
 # expect-log: [StorePanes] shape=twopane
-# expect-log: left=home right=firstbook book=
+# expect-log: left=home right=homerows
 # expect-log: back=False bar=True
-# expect-log: left=allbooks right=filters
-# expect-log: left=allbooks right=book
+# expect-log: left=home right=book
+# expect-log: left=allbooks right=booksgrid
+# expect-log: left=allbooks right=book book=
 # expect-log: bar=False
+# expect-no-log: back=True bar=True
 # expect-log: [AllBooks] filters=KidsFavourite+3-5
 # expect-log: [Preview] preview started
 # expect-log: [Fold] preview twopane=True
@@ -20,6 +22,8 @@
 # expect-log: [DinoPlus] page yearly=
 # expect-log: [StorePanes] shape=phone
 # expect-log: right=plus
+# expect-no-log: hinge=crossed
+# expect-no-log: covers=cut
 appId: uk.sirous.dinoreader.dbg
 name: The store on a fold-out phone's inner screen is two panes, and folding and unfolding keeps what was open
 onFlowComplete:
@@ -99,7 +103,7 @@ onFlowComplete:
           file: helpers/ios-hook.yaml
           env:
             URL: "dino-test://enter-grown-up?tab=store"
-# The home at the left (the title, the rows, the bar under it); the first book is already at the right, with no back button.
+# The home on both sides (the title and the bar at the left, rows on each side); no book is open.
 - extendedWaitUntil:
     visible:
       id: StoreHome
@@ -109,12 +113,12 @@ onFlowComplete:
 - assertVisible:
     id: StorePaneLine
 - assertVisible:
-    id: StoreBookPage
+    id: StoreHomeDuo
 - assertNotVisible:
-    id: StoreBookBack
+    id: StoreBookPage
 - takeScreenshot: shot-DuoMain
-# A tapped book opens in the right pane; the home keeps its place at the left.
-# Scrolls only inside the left pane (x 22%): scrollUntilVisible swipes at the middle of the screen, which in two panes is the pane line.
+# A tapped book opens as one page over both sides.
+# The home is one list over both sides; the swipes are at x 22%: scrollUntilVisible swipes at the middle of the screen, which in two panes is the pane line.
 - repeat:
     while:
       notVisible:
@@ -137,20 +141,18 @@ onFlowComplete:
       id: StoreBookBack
     timeout: 30000
 - assertVisible:
-    id: StoreHome
-- assertVisible:
-    id: StoreBookBack
-# Back reopens the home's first book at the right (no back button then); then All books.
+    id: StoreBookPage
+# Back shows the home's rows again, with no book open; then All books.
 - tapOn:
     id: StoreBookBack
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     notVisible:
-      id: StoreBookBack
+      id: StoreBookPage
     timeout: 30000
 - assertVisible:
-    id: StoreHome
-# The button must end above the bottom bar before it is tapped: swipes in the left pane until it shows, then one short settling swipe.
+    id: StoreHomeDuo
+# The button (under the right side's rows) must be whole on screen before it is tapped: swipes until it shows, then one short settling swipe.
 - repeat:
     while:
       notVisible:
@@ -172,19 +174,42 @@ onFlowComplete:
     visible:
       id: StoreAllBooksPage
     timeout: 30000
-# All books at the left, the filters always open at the right: two choices, applied at once.
-- assertVisible:
+# All books: the chips and the count at the left, no filter panel at the right. "Add filter" opens the pop-up: two choices, applied at once, then Show closes it.
+- assertNotVisible:
     id: StoreFilterPanel
 - assertVisible:
     id: AllBooksCount
 - tapOn:
-    id: FilterPanelKidsFavourite
+    id: AllBooksAddFilter
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: FilterShow
+    timeout: 20000
+- tapOn:
+    id: FilterSheetKidsFavourite
+    waitToSettleTimeoutMs: 300
+# The ages are below the themes: the pop-up is in the middle of the screen, where scrollUntilVisible swipes.
+- scrollUntilVisible:
+    element:
+      id: FilterSheetAge3to5
+    speed: 60
+    centerElement: false
+    timeout: 30000
+- tapOn:
+    id: FilterSheetAge3to5
     waitToSettleTimeoutMs: 300
 - tapOn:
-    id: FilterPanelAge3to5
+    id: FilterShow
     waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: FilterChipKidsFavourite
+    timeout: 20000
+- assertVisible:
+    id: FilterChipAge3to5
 - takeScreenshot: shot-DuoAllBooks
-# Fold: the phone's chips row with the same filters; unfold: the filters again with the same choices.
+# Fold: the phone's chips row with the same filters; unfold: the same chips at the left again.
 - runFlow:
     file: helpers/fold-state.yaml
     env:
@@ -201,11 +226,13 @@ onFlowComplete:
       MODE: fold8-inner
 - extendedWaitUntil:
     visible:
-      id: StoreFilterPanel
+      id: FilterChipKidsFavourite
     timeout: 30000
 - assertVisible:
+    id: FilterChipAge3to5
+- assertVisible:
     id: AllBooksCount
-# A book tapped in All books opens at the right in place of the filters; Back restores them.
+# A book tapped in All books opens over both sides; Back restores All books with its filters.
 - runFlow:
     file: helpers/fold-open-store-book.yaml
     env:
@@ -217,7 +244,7 @@ onFlowComplete:
     childOf:
       id: StoreBookPage
 - takeScreenshot: shot-DuoBook
-# Fold with the book open: the book page alone; unfold: All books at the left and the book at the right.
+# Fold with the book open: the book page in the phone's column; unfold: the same book over both sides, and Back still goes to All books with the filters on.
 - runFlow:
     file: helpers/fold-state.yaml
     env:
@@ -239,14 +266,18 @@ onFlowComplete:
       id: StoreBookPage
     timeout: 30000
 - assertVisible:
-    id: StoreAllBooksPage
+    id: StoreBookPreview
+    childOf:
+      id: StoreBookPage
 - tapOn:
     id: StoreBookBack
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible:
-      id: StoreFilterPanel
+    notVisible:
+      id: StoreBookPage
     timeout: 30000
+- assertVisible:
+    id: FilterChipKidsFavourite
 - assertVisible:
     id: AllBooksCount
 # The free preview: picture left, header, words panel and controls right. Paused first: the test book has no sound, so its pages read through in seconds and the choices opened by themselves before the "Next sentence" tap below.
@@ -297,15 +328,26 @@ onFlowComplete:
     notVisible:
       id: ReadingPreviewChip
     timeout: 30000
+# "Back to the store" closes the preview and the book page behind it (Store/StorePage.Preview.cs, PreviewChosenAsync), so All books, where the book was opened from, is back with its filters.
+# The book page is waited for first: All books is out of the accessibility tree while the book page covers it.
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 30000
 - extendedWaitUntil:
     visible:
-      id: StoreAllBooksPage
+      id: FilterChipKidsFavourite
     timeout: 30000
-# Dino Plus in the right pane, then fold: the same page on the phone's single column, and unfold.
+- assertVisible:
+    id: FilterChipAge3to5
+- assertVisible:
+    id: AllBooksCount
+# Dino Plus is tapped on a book page: the same book is opened again.
 - runFlow:
     file: helpers/fold-open-store-book.yaml
     env:
       TITLE: ".*Three Little Pigs.*"
+# Dino Plus over both sides, then fold: the same page on the phone's single column, and unfold.
 - tapOn:
     id: StoreBookPlus
     waitToSettleTimeoutMs: 500

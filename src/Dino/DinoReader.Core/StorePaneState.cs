@@ -7,7 +7,10 @@ public enum StoreLeftPane
     AllBooks,
 }
 
-/// <summary>What the right pane holds in two panes. <see cref="FirstBook"/> is the book the right pane shows before anybody tapped one (no back button).</summary>
+/// <summary>
+/// What the right pane holds in two panes. Slice 698 C: the home and All books fill both panes themselves (<see cref="HomeRows"/>: Kids' favourites and Popular; <see cref="BooksGrid"/>: the 4-across grid), and a book page is one page over both panes
+/// (cover and buttons at the left, About and the rest at the right: <see cref="Book"/>). <see cref="FirstBook"/> and <see cref="Filters"/> are no longer answered; they stay so a stored name or an old test still parses.
+/// </summary>
 public enum StoreRightPane
 {
     None,
@@ -15,6 +18,8 @@ public enum StoreRightPane
     Book,
     Filters,
     Plus,
+    HomeRows,
+    BooksGrid,
 }
 
 /// <summary>What Back does next.</summary>
@@ -42,12 +47,25 @@ public sealed record StoreOpen(bool AllBooks, IReadOnlyList<string> Books, bool 
 /// <summary>What the store draws for a <see cref="StoreOpen"/>: the left pane, the right pane (and which book), whether the right pane has a back button, and whether the bottom bar is drawn under the left pane.</summary>
 public readonly record struct StoreShown(StoreLeftPane Left, StoreRightPane Right, string? BookId, bool RightBack, bool BarShown);
 
+/// <summary>Which of the store's pages lie under another one, and so leave the accessibility tree.</summary>
+public readonly record struct StoreCovered(bool Home, bool AllBooks, bool BookPage);
+
 /// <summary>The rules of the store's panes (Slice 648 F3, D3, D4, D5, D8 and D9), pure.</summary>
 public static class StorePaneRules
 {
     /// <summary>
+    /// What is covered, from the pages that are visible. It does not ask for the shape: the book page is one opaque page over the whole window on one pane and on two (Slice 698 C3), so it covers the home and All books in both.
+    /// <paramref name="plus"/> is the Dino Plus page or the member sheet.
+    /// </summary>
+    public static StoreCovered Covered(bool allBooks, bool filterSheet, bool bookPage, bool plus)
+    {
+        bool over = filterSheet || bookPage || plus;
+        return new StoreCovered(Home: allBooks || over, AllBooks: over, BookPage: plus);
+    }
+
+    /// <summary>
     /// What is drawn. On a phone (<paramref name="twoPane"/> false) there is one pane: the top book or the Plus page covers the home or All books. In two panes: the left pane is the home or All books; the right pane is the Plus page (it covers both), else the top
-    /// book, else (on All books) the filters, else (on the home) the first book of the home's first row, shown with no back button until a book is tapped. The bar is drawn on the home only, under the left pane (the boards draw none on All books or Dino Plus).
+    /// book, else (on All books) the grid, else (on the home) the rows that did not fit the left pane (Slice 698 C). The bar is drawn on the home only, under the left pane (the boards draw none on All books or Dino Plus; a book page fills both panes, so the bar would cover its left pane's buttons).
     /// </summary>
     public static StoreShown Resolve(StoreOpen open, bool twoPane, string? firstBookId)
     {
@@ -58,7 +76,7 @@ public static class StorePaneRules
             return new StoreShown(left, over, open.Plus ? null : open.TopBook, RightBack: false, BarShown: true);
         }
 
-        bool bar = !open.AllBooks && !open.Plus;
+        bool bar = !open.AllBooks && !open.Plus && open.TopBook is null;
         if (open.Plus)
         {
             return new StoreShown(left, StoreRightPane.Plus, null, RightBack: true, bar);
@@ -69,14 +87,8 @@ public static class StorePaneRules
             return new StoreShown(left, StoreRightPane.Book, book, RightBack: true, bar);
         }
 
-        if (open.AllBooks)
-        {
-            return new StoreShown(left, StoreRightPane.Filters, null, RightBack: false, bar);
-        }
-
-        return firstBookId is null
-            ? new StoreShown(left, StoreRightPane.None, null, RightBack: false, bar)
-            : new StoreShown(left, StoreRightPane.FirstBook, firstBookId, RightBack: false, bar);
+        // Slice 698 C (boards D1, D4): nobody peeks at a first book any more and the filters are chips; the right pane carries the rest of the rows or the grid.
+        return new StoreShown(left, open.AllBooks ? StoreRightPane.BooksGrid : StoreRightPane.HomeRows, null, RightBack: false, bar);
     }
 
     /// <summary>A book opened from the home, All books, the right pane or another book's rows; the book already on top is not pushed twice.</summary>

@@ -26,6 +26,7 @@ public partial class StorePage
 	private IReadOnlyList<StoreRow> _gridRows = [];
 	private string _gridLanguage = string.Empty;
 	private string _chipsKey = string.Empty;
+	private bool _gridDuo;
 
 	private void OnAllBooksButtonClicked(object? sender, EventArgs e)
 	{
@@ -84,6 +85,7 @@ public partial class StorePage
 		AllBooksPage.IsVisible = false;
 		SyncCoveredPages();
 		AllBooksList.ItemsSource = null;
+		ReleaseRowCards(AllBooksFirstRow);
 		_gridRows = [];
 		AllBooksChips.Children.Clear();
 		_chipsKey = string.Empty;
@@ -108,11 +110,13 @@ public partial class StorePage
 		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows, r => r.Item, r => r.IsOnShelf, _selection);
 		string language = ShopStoryLanguage.AppTextLanguage(StoryLanguages.Pick(), LanguageChoice.Current()); // app text (the chips) stays in the app language
 		string titleLanguage = ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick(), language); // a row's Title reads the language without a change notice, so a new story language needs new item views (Slice 698 A1)
-		if (!shown.SequenceEqual(_gridRows) || titleLanguage != _gridLanguage)
+		bool duo = _sizes.IsTwoPane;
+		if (!shown.SequenceEqual(_gridRows) || titleLanguage != _gridLanguage || duo != _gridDuo)
 		{
 			_gridRows = shown;
 			_gridLanguage = titleLanguage;
-			AllBooksList.ItemsSource = _gridRows;
+			_gridDuo = duo;
+			AllBooksList.ItemsSource = _gridRows.Skip(FillFirstRow(duo)).ToList();
 		}
 
 		AllBooksTitle.Text = AppResources.Store_AllBooks;
@@ -125,6 +129,25 @@ public partial class StorePage
 		FillAppliedChips(language);
 		SyncFilterPanel(); // Slice 648 F1: the Windows panel (always open, no sheet) takes the sheet's place
 		RefreshFilterSheet();
+		ScheduleDuoLog();
+	}
+
+	// Slice 698 C2 (board duo_All_fa): on two panes the first row of three covers (92 x 123) is drawn under the count line in the left screen and the grid at the right holds the rest, four across; elsewhere the one grid holds every book. Answers how many books the first row took.
+	private int FillFirstRow(bool duo)
+	{
+		ReleaseRowCards(AllBooksFirstRow);
+		if (!duo)
+		{
+			return 0;
+		}
+
+		(int left, _) = DuoShopRules.AllBooksSplit(_gridRows.Count,DuoShopRules.CardsAcross(_sizes.Panes?.Left ?? 0, StoreLayout.DuoSide, StoreLayout.DuoLeftCover, StoreLayout.DuoGap, StoreLayout.DuoLeftAcross));
+		foreach (StoreRow row in _gridRows.Take(left))
+		{
+			AllBooksFirstRow.Children.Add(NewRowCard(row, StoreLayout.DuoLeftCover));
+		}
+
+		return left;
 	}
 
 	// The chips are built again only when the selection (or the language) changed.

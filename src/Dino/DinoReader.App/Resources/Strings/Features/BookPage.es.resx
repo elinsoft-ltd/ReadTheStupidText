@@ -14,4 +14,5 @@
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} páginas</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>En tu estantería</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Cargando la imagen</value></data>
+  <data name="BookPage_About" xml:space="preserve"><value>Sobre este libro</value></data>
 </root>

@@ -314,4 +314,29 @@ public class FoldLayoutTests
         Assert.Equal(ChromeKind.Bar, shape.Kind);
         Assert.Equal(2, LandscapeLayout.ShelfLayout(428, 613, FoldScreen.None).Columns);
     }
+
+    // Slice 698 C5: only an unfolded Duo with a known fold has the boards' two screens; everything else keeps its menu and shelf.
+    [Fact]
+    public void The_Duo_pages_are_for_an_unfolded_Duo_only()
+    {
+        var fold = new FoldGutter(433.5, 0);
+
+        Assert.Equal(433.5, FoldLayout.DuoPagesOf(DuoInner, 867, 613, fold)!.Value.Right.X);
+        Assert.Null(FoldLayout.DuoPagesOf(DuoInner, 867, 613, null)); // no fold reported
+        Assert.Null(FoldLayout.DuoPagesOf(DuoInner, 613, 867, new FoldGutter(306.5, 0))); // held upright
+        Assert.Null(FoldLayout.DuoPagesOf(DuoInner, 433, 613, new FoldGutter(216.5, 0))); // a split
+        Assert.All(new[] { DuoOuter, FoldOuter, FoldInner, UltraOuter, UltraInner }, screen => Assert.Null(FoldLayout.DuoPagesOf(screen, 867, 613, fold)));
+    }
+
+    // Board D8: the shelf's language button is a 44 high pill with a 30 flag beside the Duo's rail; the Folds' tour rail keeps its round button.
+    [Fact]
+    public void Only_the_Duos_narrow_rail_has_the_language_pill()
+    {
+        ChromeShape rail = CornerLayout.NarrowRailOf(867, 0);
+        ShelfSizes own = ShelfTitleRules.SizesOf(rail);
+
+        Assert.Equal(own with { FlagButton = 44, Flag = 30, FlagButtonWidth = 66 }, ShelfTitleRules.HeaderSizesOf(rail, DuoInner, fillsDisplay: true, CornerTab.Books));
+        Assert.Equal(own, ShelfTitleRules.HeaderSizesOf(rail, FoldInner, fillsDisplay: true, CornerTab.Books));
+        Assert.Equal(own, ShelfTitleRules.HeaderSizesOf(rail, UltraInner, fillsDisplay: true, CornerTab.Books));
+    }
 }

@@ -87,10 +87,14 @@ public static class ShelfTitleRules
         FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay) ? OuterDuoGrid(SizesOf(shape)) : SizesOf(shape);
 
     /// <summary>
-    /// The sizes the header is drawn with while <paramref name="shownTab"/> is open: mock F's header over the closed Duo's covers (Slice 714); the other tabs there, and every other screen, keep <see cref="SizesOf(ChromeShape)"/>.
+    /// The sizes the header is drawn with while <paramref name="shownTab"/> is open: mock F's header over the closed Duo's covers (Slice 714), and the 44 high language pill beside the unfolded Duo's narrow rail (Slice 698 C5, board D8); the other tabs there, and every other screen, keep <see cref="SizesOf(ChromeShape)"/>.
     /// </summary>
     public static ShelfSizes HeaderSizesOf(ChromeShape shape, FoldScreen screen, bool fillsDisplay, CornerTab shownTab) =>
-        FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay) && shownTab == CornerTab.Books ? OuterDuoHeader(SizesOf(shape)) : SizesOf(shape);
+        shape.Narrow && screen.Device == FoldDevice.Duo ? InnerDuoHeader(SizesOf(shape))
+        : FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay) && shownTab == CornerTab.Books ? OuterDuoHeader(SizesOf(shape)) : SizesOf(shape);
+
+    // Slice 698 C5, board D8: the row beside the rail holds a language pill like the closed Duo's, 44 high (radius 22) with a 30 flag and a 14 chevron.
+    private static ShelfSizes InnerDuoHeader(ShelfSizes rail) => rail with { FlagButton = StoreLayout.DuoLanguageButtonHeight, Flag = 30, FlagButtonWidth = 66 };
 
     // Slice 714, mock F: 16 at the left and nothing beyond the system's 84 pt at the right, 14 above, 10 below, gap 10, the icon 36 (radius 10), the title 21, a flag pill 44 tall (6 + 30 flag + 6 + 14 chevron + 10 wide).
     private static ShelfSizes OuterDuoHeader(ShelfSizes phone) => phone with

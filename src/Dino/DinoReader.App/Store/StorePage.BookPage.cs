@@ -28,6 +28,27 @@ public partial class StorePage
 	private bool _bookRefreshQueued;
 	private bool _bookProgressQueued;
 	private CancellationTokenSource? _bookCancel;
+	private Label _bookLikeSeeAll = null!; // Slice 698 C3: made once by the constructor
+	private const string BookLikeSeeAllId = "StoreBookLikeSeeAll";
+
+	// Slice 698 C3 (board D5): the home rows' "See all" beside "If you like this one", shown on two panes only (ApplyBookLikeHeader).
+	private void AddBookLikeSeeAll()
+	{
+		_bookLikeSeeAll = NewSeeAll(AppResources.BookPage_IfYouLike, BookLikeSeeAllId, OnBookLikeSeeAll);
+		_bookLikeSeeAll.IsVisible = false;
+		BookLikeHeader.Add(_bookLikeSeeAll, 1);
+	}
+
+	// All books with no filter; the book page closes, so Back there behaves as after any See all.
+	private void OnBookLikeSeeAll()
+	{
+		if (_bookOpen)
+		{
+			UiUsage.Tap(UiControls.LikeSeeAll);
+		}
+
+		OpenAllBooks(null);
+	}
 
 	// no-tap-count (the book page's navigation): opening a card and going back are not counted controls; the actions on the page (Get, Buy) count as the card's pill did
 	private void OnBookBackClicked(object? sender, EventArgs e) // no-tap-count: see above
@@ -90,6 +111,7 @@ public partial class StorePage
 			}
 		}
 
+		bool otherBook = _bookRow?.Item.Id != row.Item.Id;
 		_bookRow = row;
 		_bookOpen = true;
 		_peek = kind == BookOpen.Peek;
@@ -105,12 +127,22 @@ public partial class StorePage
 		BookBackHost.IsVisible = !_peek;
 		ShowPage(BookPage);
 		SyncCoveredPages();
-		BackgroundWork.Run(FallbackArea.Store, () => BookScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
+		ScrollBookPageToTop(otherBook);
 		FillBookHeader(row);
 		BindableLayout.SetItemsSource(BookStrips, new[] { row });
 		FillBookRows(row);
 		StartBookPictures(row, visit);
 		RefreshBookPage();
+	}
+
+	// Two panes: the right screen scrolls on its own. The same book opened again (the right pane's first book rebuilt, or back after a fold) keeps its place there.
+	private void ScrollBookPageToTop(bool otherBook)
+	{
+		BackgroundWork.Run(FallbackArea.Store, () => BookScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
+		if (otherBook)
+		{
+			BackgroundWork.Run(FallbackArea.Store, () => BookRightScroll.ScrollToAsync(0, 0, false), FallbackReason.StoreFailed);
+		}
 	}
 
 	private void CloseBookPage()
@@ -243,6 +275,7 @@ public partial class StorePage
 		}
 
 		BookLanguages.IsVisible = line.Shown.Count > 0;
+		BookLanguagesTitle.IsVisible = BookLanguages.IsVisible;
 		SemanticProperties.SetDescription(BookLanguages, StoryLanguages.Names(line.Shown));
 	}
 
@@ -262,6 +295,7 @@ public partial class StorePage
 		string? blurb = row.ShopText.Blurb;
 		BookBlurb.Text = blurb ?? string.Empty;
 		BookBlurb.IsVisible = blurb is not null;
+		BookAboutTitle.IsVisible = BookBlurb.IsVisible;
 		BookBlurb.FlowDirection = UiFlow.ForText(BookBlurb.Text);
 		BookBlurb.FontFamily = DinoFonts.ForText(BookBlurb.Text, DinoFonts.Ui);
 		BookBlurb.LineHeight = BookBlurb.FlowDirection == FlowDirection.RightToLeft ? RightToLeftBlurbLineHeight : BlurbLineHeight;
@@ -465,6 +499,7 @@ public partial class StorePage
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] opened id={row.Item.Id} author={sameAuthor.Count} like={like.Count}");
 #endif
+		ScheduleDuoLog();
 	}
 
 	private void FillBookRow(View section, HorizontalStackLayout host, IReadOnlyList<StoreItem> items)

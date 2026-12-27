@@ -376,6 +376,7 @@ public sealed class RatePopupUsageTests
     [InlineData("Store/StorePage.AllBooks.cs", "OnAllBooksBackClicked", UiControls.AllBooksClose)]
     [InlineData("Store/StorePage.Filter.cs", "OnFilterPanelClearClicked", UiControls.FilterClear)]
     [InlineData("Store/StorePage.Filter.cs", "OnFilterClearAllTapped", UiControls.FilterClear)]
+    [InlineData("Store/StorePage.BookPage.cs", "OnBookLikeSeeAll", UiControls.LikeSeeAll)]
     public void A_store_press_is_counted_in_its_handler_behind_a_guard_and_has_no_marker(string file, string handler, string control)
     {
         string[] lines = File.ReadAllLines(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", file));
@@ -410,6 +411,7 @@ public sealed class RatePopupUsageTests
         UiControls.AllBooksOpen => nameof(UiControls.AllBooksOpen),
         UiControls.AllBooksClose => nameof(UiControls.AllBooksClose),
         UiControls.FilterClear => nameof(UiControls.FilterClear),
+        UiControls.LikeSeeAll => nameof(UiControls.LikeSeeAll),
         _ => throw new ArgumentOutOfRangeException(nameof(control)),
     };
 }

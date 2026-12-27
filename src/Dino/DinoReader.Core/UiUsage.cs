@@ -156,6 +156,9 @@ public static class UiControls
     public const string FilterOpen = "filter_open";
     public const string FilterClear = "filter_clear";
 
+    /// <summary>Slice 698 part C: "See all" beside "If you like this one" on the unfolded Duo's book page.</summary>
+    public const string LikeSeeAll = "like_see_all";
+
     // Slice 724 part D
     public const string Connect = "connect";
 
@@ -170,7 +173,7 @@ public static class UiControls
         Play, Pause, Stop, NextPage, PreviousPage, Sentence, Back, Close, Done, Cancel, Confirm, Next, Skip, SkipAll, TryIt, Continue, Retry, Save, Restore, Send, CopyCode, Update, Download, Delete,
         Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, NotNow, Never,
         PlusYearly, PlusMonthly, PlusContinue, Terms, Privacy, ManageSubscription, AllBooksOpen, AllBooksClose, FilterOpen, FilterClear,
-        Connect, More, Main, Ok, HighOnly, CoverRetry, NotReady,
+        LikeSeeAll, Connect, More, Main, Ok, HighOnly, CoverRetry, NotReady,
     ];
 }
 

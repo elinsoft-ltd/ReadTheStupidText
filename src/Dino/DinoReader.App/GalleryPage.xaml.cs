@@ -350,6 +350,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_shapeKey = null;
 		Debug.WriteLine($"Dino Reader gallery pass failed: {ex}");
 		DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.LayoutFailed);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] pass=failed {ex.GetType().Name}: {ex.Message.ReplaceLineEndings(" ")}"); // Slice 698 C: a swallowed layout fault names itself, for the fold flow
+#endif
 	}
 
 	// The shelf bits are given back (as a forced rebuild) unless the rebuild was applied, so the next pass of any kind rebuilds, even a check-only one.
@@ -1039,10 +1042,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		bool grownUp = _mode.IsGrownUp;
 		FoldScreen fold = FoldState.Screen; // Slice 403 items 6 and 7: a foldable's screens take the drawn rails and columns; FoldScreen.None keeps every answer
-		ChromeShape chrome = TourChrome(grownUp) ?? (grownUp // Slice 701 part E: the tour's narrow rail on an open foldable
+		ChromeShape chrome = TourChrome(grownUp) ?? DuoChrome() ?? (grownUp // Slice 701 part E: the tour's narrow rail on an open foldable; Slice 698 C: the same rail on an unfolded Duo, always
 			? CornerLayout.CornerChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold) // Slice 648 F2: the corner's menu is the bottom bar on a tablet (the iPad boards), the kids' shelf keeps its rail
 			: CornerLayout.ChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold));
-		if (!grownUp && FoldLayout.ShelfRailWidth(_windowSize.Width, fold) is { } shelfRail)
+		if (!grownUp && !chrome.Narrow && FoldLayout.ShelfRailWidth(_windowSize.Width, fold) is { } shelfRail)
 		{
 			chrome = chrome with { RailWidth = shelfRail }; // the kids' cream rail is 220, the corner's ink rail 230
 		}
@@ -1050,15 +1053,15 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool rail = chrome.IsRail;
 		int columns = ShelfColumns(chrome, grownUp, fold);
 		_fullWidth = FoldLayout.ShelfIsFullWidth(fold, rail, FoldState.FillsDisplay);
-		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}|{TourShapeKey(chrome)}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
+		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}|{TourShapeKey(chrome)}|{TourPages() is null}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
 		_reorder.SetReach(FoldLayout.ShelfHeaderReach(fold, rail, FoldState.FillsDisplay, CornerTab.Books));
 		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns, fold, FoldState.FillsDisplay);
 		if (rail)
 		{
-			_shelfGeometry = TourShelf(chrome, _shelfGeometry) with { Top = 0 }; // beside a rail the title row (ContentHeader) carries the space above the grid
+			_shelfGeometry = DuoShelf(chrome, TourShelf(chrome, _shelfGeometry)) with { Top = 0 }; // beside a rail the title row (ContentHeader) carries the space above the grid
 		}
 
-		WindowShapeSeam.ShelfGeometry shelfOnPage = rail ? TourReorder(chrome, _shelfGeometry).BesideRail(chrome.RailWidth) : _shelfGeometry; // the layer spans the whole page, so beside a rail it starts where the shelf list starts on the page
+		WindowShapeSeam.ShelfGeometry shelfOnPage = rail ? DuoReorder(chrome, TourReorder(chrome, _shelfGeometry)).BesideRail(chrome.RailWidth) : _shelfGeometry; // the layer spans the whole page, so beside a rail it starts where the shelf list starts on the page
 		bool tablet = chrome.IsTabletPortrait; // the corner's and the shelf's classification are one now
 		bool useShelf = WindowShapeSeam.ReorderUsesShelfGeometry(tablet, _windowSize.Width, _windowSize.Height); // no mock frame for a tablet or a phone held sideways
 		_reorderGeometry = ReorderShape(tablet, useShelf, shelfOnPage);
@@ -1088,6 +1091,72 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		LogShape(chrome, columns, grownUp);
 		ApplyBarColours();
 	}
+
+	// Slice 698 C5 (boards D1 to D8): the two screens of an unfolded Duo, or null on every other window (the Folds, the closed Duo, a split, phones, tablets, Windows), which keeps its menu and shelf.
+	private BookPages? DuoPages() =>
+		DesktopTips.IsWindows ? null : FoldLayout.DuoPagesOf(FoldState.Screen, _windowSize.Width, _windowSize.Height, FoldState.Gutter);
+
+	// The 84 rail on every tab, locked and unlocked: every Duo board draws it.
+	private ChromeShape? DuoChrome() => DuoPages() is null ? null : CornerLayout.NarrowRailOf(_windowSize.Width, SideInsets.Of(this).Left);
+
+	// The Duo's own shelf shows (board D8): the tour has boards of its own (duo_T1 to duo_T5) and keeps them while it runs.
+	private bool IsDuoShelf(ChromeShape chrome) => chrome.Narrow && TourPages() is null;
+
+	private WindowShapeSeam.ShelfGeometry DuoShelf(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
+		IsDuoShelf(chrome) && DuoPages() is { } pages ? DuoShopRules.ShelfOf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
+
+	// The Reorder layer has one gap for all its columns, so it keeps the even grid, whose middle gap lies on the fold.
+	private WindowShapeSeam.ShelfGeometry DuoReorder(ChromeShape chrome, WindowShapeSeam.ShelfGeometry own) =>
+		IsDuoShelf(chrome) && DuoPages() is { } pages ? TourWideLayout.Shelf(pages, _windowSize.Width, chrome.RailWidth, SideInsets.Of(this).Right) : own;
+
+#if DEBUG
+	private string? _shelfPanesLine;
+
+	// Slice 698 C5: where the Duo shelf's covers and its language button really stand in the window, once per change, so a flow proves two covers on each screen and nothing on the hinge.
+	private void LogShelfPanes()
+	{
+		if (!_chromeBuilt || !IsDuoShelf(_chrome) || ShownTab != CornerTab.Books || DuoPages() is not { } pages)
+		{
+			_shelfPanesLine = null; // the next visit writes its line again
+			return;
+		}
+
+		List<(double X, double Width)> covers = [.. ((IVisualTreeElement)StoryList).GetVisualChildren().OfType<Layout>()
+			.Where(tile => tile.BindingContext is StoryTile && tile.Width > 0)
+			.Select(tile => (Place: ViewPlace.Of(tile, GalleryRoot), Tile: tile))
+			.Where(shown => shown.Place is not null)
+			.Select(shown => (shown.Place!.Value.X + shown.Tile.Padding.Left, shown.Tile.Width - shown.Tile.Padding.HorizontalThickness))
+			.Distinct()
+			.OrderBy(cover => cover.Item1)];
+		if (covers.Count == 0)
+		{
+			return; // no book is laid out yet: a later pass writes the line
+		}
+
+		bool flag = _languageButton.IsVisible;
+		(double X, double Width) button = (flag ? ViewPlace.Of(_languageButton, GalleryRoot)?.X ?? 0 : 0, _languageButton.Width);
+		double hinge = pages.Left.X + pages.Left.Width;
+		bool Crosses((double X, double Width) box) => box.X < pages.Right.X && box.X + box.Width > hinge + 0.5; // half a dp: the platforms round to whole pixels
+		List<(double X, double Width)> banners = ShownBanners();
+		bool crossed = covers.Concat(banners).Any(Crosses) || (flag && Crosses(button));
+		string xs = string.Join(',', covers.Select(cover => $"{cover.X:0}").Distinct());
+		string language = !flag ? "none" : button.X >= pages.Right.X ? "right" : "left";
+		string line = $"[ShelfPanes] left={covers.Where(cover => cover.X < hinge).Select(cover => Math.Round(cover.X)).Distinct().Count()} right={covers.Where(cover => cover.X >= hinge).Select(cover => Math.Round(cover.X)).Distinct().Count()} language={language} hinge={(crossed ? "crossed" : "clear")} cover={covers[0].Width:0} x={xs} banners={banners.Count}";
+		if (line != _shelfPanesLine)
+		{
+			_shelfPanesLine = line;
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line);
+		}
+	}
+
+	// The banners standing above the covers, where they are really drawn, for the hinge check.
+	private List<(double X, double Width)> ShownBanners() => !ShelfBanners.IsVisible ? [] :
+		[.. ShelfBanners.Children.OfType<View>()
+			.Where(banner => banner.IsVisible && banner.Width > 0)
+			.Select(banner => (Place: ViewPlace.Of(banner, GalleryRoot), banner.Width))
+			.Where(shown => shown.Place is not null)
+			.Select(shown => (shown.Place!.Value.X, shown.Width))];
+#endif
 
 	// Foldable columns (DO1, DI4), the same locked and unlocked; off a foldable the old rules answer.
 	private int ShelfColumns(ChromeShape chrome, bool grownUp, FoldScreen fold)
@@ -1183,6 +1252,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyBarHeaderRow(rail);
 		PlaceLockOverlay(rail);
 		MoveFlagAndChip(rail);
+		ShowChip(); // every chrome, both ways across a fold: a bar after the Duo's shelf shows the chip again, and the header's Apply fits the title to it
 		_shelfHeader.Apply(chrome, ShelfTitleRules.HeaderSizesOf(chrome, FoldState.Screen, FoldState.FillsDisplay, ShownTab), _languageButton.IsVisible);
 		ApplyMenu(chrome);
 		if (rail)
@@ -1323,14 +1393,25 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ContentTitle.FontSize = windowsStore ? WindowsStoreTitleSize : c.ContentTitle;
 		ContentHeader.Padding = windowsStore ? WindowsStoreHeader : new Thickness(s.Content.Left, s.Content.Top, s.Content.Right, c.ContentGap + 4);
 		ApplyTourTitleRow(chrome);
+		ApplyDuoTitle(chrome);
 		ShowChip();
+	}
+
+	// Slice 698 C5 (board D8): the Duo shelf's title is 22; its other tabs and the tour keep the rail's 24.
+	private void ApplyDuoTitle(ChromeShape chrome)
+	{
+		if (chrome.Narrow)
+		{
+			ContentTitle.FontSize = IsDuoShelf(chrome) && ShownTab == CornerTab.Books ? StoreLayout.DuoShelfHeading : CornerLayout.SizesOf(chrome).ContentTitle;
+		}
 	}
 
 	private const double WindowsStoreTitleSize = 28;
 	private static readonly Thickness WindowsStoreHeader = new(StoreLayout.WindowsSide, 22, StoreLayout.WindowsSide, 10);
 
 	// Slice 648 F1 (WinMain): the Windows Store's title row holds the word "Store" alone; its rail's lock row says "Unlocked" and the seconds.
-	private void ShowChip() => _chip.IsVisible = _mode.IsGrownUp && !(_chromeBuilt && _chrome.IsWindowsCorner && ShownTab == CornerTab.Store);
+	// Slice 698 C5 (board D8): the Duo shelf's row holds its title and the language button only; the rail's lock says "Unlocked".
+	private void ShowChip() => _chip.IsVisible = _mode.IsGrownUp && !(_chromeBuilt && ((_chrome.IsWindowsCorner && ShownTab == CornerTab.Store) || (IsDuoShelf(_chrome) && ShownTab == CornerTab.Books)));
 
 	// The open tab's name is the header's title (under a bar, ShelfHeader.SetTab) and the content's title (beside a rail).
 	private void ApplyContentHeaderTexts()
@@ -1341,12 +1422,19 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			ContentHeaderTitle.Playlists => AppResources.Playlists_Title,
 			ContentHeaderTitle.Store => AppResources.Store_Title,
 			ContentHeaderTitle.Settings => AppResources.Settings_Title,
-			_ => AppResources.Corner_TabBooks,
+			_ => _chromeBuilt && IsDuoShelf(_chrome) ? AppResources.Gallery_Title : AppResources.Corner_TabBooks, // Slice 698 C5 (board D8): "My stories" on the Duo's shelf
 		};
+		// Slice 698 C5: the SemiBold face, as the home's headings take it; Android draws bold on the variable Fredoka in the regular weight.
 		ContentTitle.Text = title;
+		DinoFonts.ApplyBold(ContentTitle);
 		if (_chromeBuilt && _chrome.IsWindowsCorner)
 		{
 			ApplyContentHeader(_chrome); // the Windows Store tab's title takes the boards' 28 px and 36 sides, the other tabs the shelf's
+		}
+		else if (_chromeBuilt && _chrome.Narrow)
+		{
+			ApplyDuoTitle(_chrome); // the size and the chip follow the tab on the Duo
+			ShowChip();
 		}
 
 		_shelfHeader.SetTab(tab);
@@ -1422,8 +1510,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		ShelfEdges.Apply(ShelfBanners, _fullWidth); // a banner built after the last layout pass
-		ShelfBanners.Margin = new Thickness(geometry.Left, BannerTop, geometry.Right, BannerBottom); // Slice 398 (mock SB6: 12 above, 8 below): the banners sit on the list's own sides
+		ShelfBanners.Margin = new Thickness(geometry.Left, BannerTop, BannerRight(geometry), BannerBottom); // Slice 398 (mock SB6: 12 above, 8 below): the banners sit on the list's own sides
 	}
+
+	// Slice 698 C5: on the Duo shelf the banners end before the hinge; every other window keeps the list's own right side.
+	private double BannerRight(WindowShapeSeam.ShelfGeometry geometry) =>
+		_chromeBuilt && IsDuoShelf(_chrome) && DuoPages() is { } pages ? DuoShopRules.ShelfBannerRight(pages, _windowSize.Width, SideInsets.Of(this).Right) : geometry.Right;
 
 	private const double BannerTop = 12;
 	private const double BannerBottom = 8;
@@ -2027,6 +2119,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		CheckFirstLook(); // Slice 596: the slow-internet pop-up and the one shelf_arrived count
 #if DEBUG
 		LogBannerState($"[Subscription] banners locked={locked} offline={(locksOn is null ? "none" : "shown")}"); // the subscription flow's expect-log markers
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(InsetsLogDelayMilliseconds), LogShelfPanes); // a banner that came later is measured too; an unchanged line is not written again
 #endif
 	}
 
@@ -2593,6 +2686,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 #if DEBUG
 		NoteTabSettled();
 		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(InsetsLogDelayMilliseconds), LogInsets);
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(InsetsLogDelayMilliseconds), LogShelfPanes);
 #endif
 	}
 

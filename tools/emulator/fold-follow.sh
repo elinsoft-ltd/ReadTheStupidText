@@ -4,7 +4,7 @@
 #
 # How to use (Git Bash, always emulator-5554, the Debug Dino app installed):
 #   1. start it:        bash tools/emulator/fold-follow.sh fold8 1500 &      (fold8 = Galaxy Z Fold8, ultra = Fold8 Ultra; the second number is the most seconds it runs)
-#   2. run the flow:    pwsh -NoProfile -File tools/emulator/run-flows.ps1 -App dino -Flow store-fold
+#   2. run the flow:    pwsh -NoProfile -File tools/emulator/run-flows.ps1 -App dino -Flow store-fold      (or -Flow store-duo, the unfolded Surface Duo)
 #   3. stop it:         kill %1   (or kill <its pid>): TERM or INT puts the size and density back and stops the adb logcat child; it also stops by itself after the second number.
 # It starts on the inner (unfolded) size. A "fold-state ok ...-outer" line shrinks the window to the outer size; a "...-inner" line grows it and sends the hook once more, because the hook puts the fold
 # in the middle of the window it saw when it ran (the narrow one).
