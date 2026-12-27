@@ -136,7 +136,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>이야기</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>순서 바꾸기</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>책을 끌어서 책장의 새 자리에 놓으세요.</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>책을 0.5초 동안 누른 채로 있다가, 끌어서 책장의 새 자리에 놓으세요.</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>표지 그림을 기다리는 중</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>새 순서를 저장하지 못했어요</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>아직 파일을 사용하는 중이에요. ‘완료’를 눌러 다시 해 보거나 ‘취소’를 눌러 이전 순서를 유지하세요.</value></data>

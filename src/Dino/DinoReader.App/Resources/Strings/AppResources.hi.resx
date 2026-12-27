@@ -132,7 +132,7 @@
   <data name="Corner_TabBooks" xml:space="preserve"><value>किताबें</value></data>
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>कहानियाँ</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>क्रम बदलें</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>किताब को खींचकर अलमारी में नई जगह पर रखें।</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>किताब को आधे सेकंड तक दबाए रखें, फिर उसे खींचकर अलमारी में नई जगह पर रखें।</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>कवर की तस्वीर का इंतज़ार है</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>नया क्रम सहेजा नहीं जा सका</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>फ़ाइल अभी काम में आ रही है। फिर कोशिश करने के लिए “हो गया” दबाएँ, या पुराना क्रम रखने के लिए “रद्द करें”।</value></data>

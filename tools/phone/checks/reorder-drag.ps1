@@ -4,7 +4,7 @@
   reorder-drag: a real finger drag in the shelf's reorder mode moves the book to the finger's row, at the top and the bottom of a 26-book shelf (Slice 625).
 .DESCRIPTION
   1. Fresh process and the big shelf as in reorder-frames (`big-shelf tiles=24`, 26 books), grown-up mode, `shelf-reorder-move from=1 to=1` opens the reorder mode.
-  2. At the top of the shelf, and again after swiping in the gap between two columns until it no longer moves (the bottom): `adb shell input swipe` drags the highest book in view one row down, then the lowest one row up, both at least 80 dp inside the view (nearer the edge the mode scrolls by itself). Positions come from the Debug hook `reorder-tiles`.
+  2. At the top of the shelf, and again after swiping in the gap between two columns until it no longer moves (the bottom): a finger held still for 600 ms (`input motionevent`, Slice 665; a plain `adb shell input swipe` only scrolls the shelf) then drags the highest book in view one row down, then the lowest one row up, both at least 80 dp inside the view (nearer the edge the mode scrolls by itself). Positions come from the Debug hook `reorder-tiles`.
      The swipes must scroll the shelf by at least one tile height (a wiggling tile moves a few px on its own).
   Slice 665: each drag first holds the finger still for 600 ms (`input motionevent`), then moves; afterwards a quick vertical swipe starting on a book must scroll the shelf and a quick sideways one must do nothing, and neither may log `drag start` or change the order.
   3. Each drag must log `[Reorder] drag start`, `drag finger source=native`, `drag end drop` (never `drag end cancelled`), give the order with the book at the target's place and leave every book in view wiggling (not judged when the app logs reduceMotion=True: animations are off on the phone).
@@ -103,6 +103,12 @@ function Invoke-ScrollToBottom([string]$AppPid, [int]$Margin) {
     return [pscustomobject]@{ Pixels = $pixels; Scrolled = Test-ShelfScrolled $pixels $height; AtBottom = $still -ge 2 }
 }
 
+# Slice 704 A5: where a quick swipe ends: $Delta further on from $Start where there is room up to $Max, else $Delta back toward $Min, and never outside [$Min, $Max].
+function Get-SwipeTarget([int]$Start, [int]$Delta, [int]$Min, [int]$Max) {
+    $target = if ($Start + $Delta -le $Max) { $Start + $Delta } else { $Start - $Delta }
+    return [math]::Max($Min, [math]::Min($Max, $target))
+}
+
 # Slice 665: a quick swipe that starts on a book is not a drag. Vertical: the shelf scrolls by at least a tile and the order is unchanged; sideways: the shelf stays, the order is unchanged. Neither logs '[Reorder] drag start'.
 # Returns the failures; none when both held.
 function Invoke-QuickSwipes([string]$AppPid) {
@@ -114,10 +120,11 @@ function Invoke-QuickSwipes([string]$AppPid) {
         $view = $before.Shelf.View
         $height = $tiles[0].Bottom - $tiles[0].Top
         $from = Get-TileCentre ($tiles | Where-Object { $c = Get-TileCentre $_; $c.Y -gt $view.Top + $margin -and $c.Y -lt $view.Bottom - $margin } | Select-Object -First 1)
-        $toX = if ($kind -eq 'sideways') { $from.X + [int](($view.Right - $view.Left) * 0.3) } else { $from.X }
-        $toY = if ($kind -eq 'vertical') { $from.Y + [int](($view.Bottom - $view.Top) * 0.3) } else { $from.Y }
+        # The target stays inside the view: it goes the way there is room for the swipe (right or left, down or up) and is clamped to the view less the edge margin.
+        $toX = if ($kind -eq 'sideways') { Get-SwipeTarget $from.X ([int](($view.Right - $view.Left) * 0.3)) ($view.Left + $margin) ($view.Right - $margin) } else { $from.X }
+        $toY = if ($kind -eq 'vertical') { Get-SwipeTarget $from.Y ([int](($view.Bottom - $view.Top) * 0.3)) ($view.Top + $margin) ($view.Bottom - $margin) } else { $from.Y }
         $sent = $before.Sent
-        Invoke-Swipe $from.X $from.Y $toX $toY 250   # no hold: the finger moves at once
+        Invoke-Swipe $from.X $from.Y $toX $toY 250   # a quick swipe, no hold: the finger moves at once, so it scrolls and never drags
         Start-Sleep -Milliseconds 1500
         $lines = @(Get-PidLog $Phone $AppPid $sent)
         $shift = Get-ShelfShift $tiles (Get-ShownShelf $AppPid).Shelf.Tiles

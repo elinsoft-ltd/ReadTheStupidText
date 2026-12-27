@@ -134,7 +134,7 @@
   <!-- Slice 325 part C: the kids' shelf's short title -->
   <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>おはなし</value></data>
   <data name="Gallery_Reorder" xml:space="preserve"><value>並べ替え</value></data>
-  <data name="Gallery_ReorderHint" xml:space="preserve"><value>本を本棚の新しい場所にドラッグします。</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>本を0.5秒押さえてから、本棚の新しい場所にドラッグします。</value></data>
   <data name="Cover_Waiting" xml:space="preserve"><value>表紙の絵を待っています</value></data>
   <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>新しい順番を保存できませんでした</value></data>
   <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>ファイルがまだ使用中です。「完了」でもう一度試すか、「キャンセル」で元の順番のままにします。</value></data>
