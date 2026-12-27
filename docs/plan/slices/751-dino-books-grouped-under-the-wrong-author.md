@@ -12,7 +12,7 @@
 
 **Analytics:** none.
 
-**Touches:** the book info of the wrongly grouped books in `elinsoft-ltd/dino-content` (a content pull request, reviewed and merged before the public one), `content.lock` (one line), and only if the cause is in code rather than data: `src/Dino/DinoReader.Core/BookPagePlan.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (under 20 lines)
+**Touches:** the book info of the wrongly grouped books in `elinsoft-ltd/dino-content` (a content pull request, reviewed and merged before the public one), `content.lock` (one line), and only if the cause is in code rather than data: `src/Dino/DinoReader.Core/BookPagePlan.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (under 20 lines), `docs/plan/decisions.md` (one entry)
 
 ## What is wrong (owner, 2026-12-26; not yet checked in the data)
 
@@ -22,15 +22,23 @@
 
 ## Work items
 
-- [ ] 1. Read the author text of every shipped book (the live `/api/stories` list or the book info in `dino-content`) and write down which books share an author and who the real original author of each is. The owner gives the answer for any book where the info does not say.
+- [x] 1. Read the author text of every shipped book (the live `/api/stories` list or the book info in `dino-content`) and write down which books share an author and who the real original author of each is. The owner gives the answer for any book where the info does not say.
+  - Done 2026-12-27, `book.json` of the ten books in `dino-content`: all ten have author "Traditional" and retold true. Eight have storyBy "traditional" (ali-baba, ali-cogia, fisherman-and-jinni, billy-goats-gruff, gingerbread-man, jack-and-the-beanstalk, little-red-hen, three-little-pigs): a tale nobody owns. goldilocks has storyBy "Robert Southey", red-riding-hood "Charles Perrault; Brothers Grimm"; no other listed book is by them (Perrault wrote it before the Grimms), so by the owner's rule none of the ten has another book by its writer and the row is hidden for all ten.
   - 2026-12-26, live list: which books share an author is written down (note at the top). Left: the real original writer, if any, of each of the ten "Traditional" books; their listed credit reads only "Retold traditional tale".
-- [ ] 2. Decide, with the owner, what "same author" means: the original author only, or also the retelling credit. Record it as a numbered Decision.
-  - Answered 2026-12-26: the original writer only (see the Decision line above). Left: the numbered entry in `docs/plan/decisions.md`.
-- [ ] 3. Fix the author text of the five books (and any other wrongly grouped book found in item 1) in `dino-content`, push with `content.mjs push --slice 751`, merge that content pull request first, then this repo's `content.lock` pull request.
+- [x] 2. Decide, with the owner, what "same author" means: the original author only, or also the retelling credit. Record it as a numbered Decision.
+  - Answered 2026-12-26: the original writer only (see the Decision line above). Done: Decision 179 in `docs/plan/decisions.md`.
+- [x] 3. Fix the author text of the five books (and any other wrongly grouped book found in item 1) in `dino-content`, push with `content.mjs push --slice 751`, merge that content pull request first, then this repo's `content.lock` pull request.
 - [x] 4. A test in `DinoReader.Tests` that two books with different original authors are not grouped, and that books sharing one of two authors are (after the two-authors change).
   - On `main` since #2583: `tests/Dino/DinoReader.Tests/BookPagePlanTests.cs`, `SameAuthor_ListsTheOthersWithTheSameAuthorText_InListOrder` and `SameAuthor_FindsABookWithTwoAuthors_UnderEachName_NotOnlyUnderTheCombinedText`. If item 3 is fixed in code, the new "Traditional" rule gets its own test.
-- [ ] 5. Check whether `reader-schema-bump` applies (author is listing text, so probably not) and say so in the pull request.
+  - Fixed in code instead of data (2026-12-27): "Traditional" is a marker, not a writer's name, so changing it in `dino-content` would put an invented name on the book. `BookPageRows.SameAuthor` (`BookPagePlan.cs`) now takes a book's writers through a private `Writers` helper: a book whose author names hold the traditional marker (`BackCover.IsTraditional`) has none, so it gets an empty row and is in no other book's row, also when a retelling credit stands beside the marker. `dino-content` and `content.lock` are not touched. Tests: `SameAuthor_TraditionalTales_HaveNoWriter_AndDoNotListEachOther`, `SameAuthor_ARetellingCreditBesideTraditional_DoesNotGroupBooks`.
+- [x] 5. Check whether `reader-schema-bump` applies (author is listing text, so probably not) and say so in the pull request.
+  - Does not apply: `BookPagePlan.cs` is not in `READER_SET` of `.github/scripts/check-reader-schema.mjs`, and the change does not touch how a book is read. `node .github/scripts/check-reader-schema.mjs --base origin/main` printed "Reader schema: nothing to raise."
 
 ## Verification
 
 On a phone with the live store list, the Ali Koja book page shows no "From the same author" row (or only books truly by its author), and each of the other four shows only its own author's books.
+
+### Not yet verified
+
+- On a phone with the live store list: the Ali Koja book page and the other nine "Traditional" books show no "From the same author" row, and an Ashkan Sirous book still lists his other books (no device in this cloud session).
+- The new tests and the Dino build did not run here (no dotnet): the PC runs them.
