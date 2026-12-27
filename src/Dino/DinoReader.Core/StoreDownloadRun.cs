@@ -45,6 +45,12 @@ public sealed class StoreDownloadSteps
 
     /// <summary>Slice 739 D4: told when a cancel stopped only the audio of a book that is already on the shelf (the run then still ends Done).</summary>
     public Action? OnAudioCancelled { get; init; }
+
+    /// <summary>Slice 739 C2: the audio pack's side-by-side run; null keeps <see cref="InstallPacks"/> after the import. The book's fetch tells it when the audio may start.</summary>
+    public SideBySideAudio? Side { get; init; }
+
+    /// <summary>Slice 739 C2: installs the packs beside the book (waits for <see cref="SideBySideAudio.OnShelf"/> before it publishes). Used with <see cref="Side"/>.</summary>
+    public Func<SideBySideAudio, CancellationToken, Task>? InstallSide { get; init; }
 }
 
 /// <summary>Slice 555: one store download run as a state machine over <see cref="StoreDownloadSteps"/>, so offline, a stalled part, a wrong size and a cancel at every point are tested without a device.</summary>
@@ -53,6 +59,9 @@ public static class StoreDownloadRun
     public static async Task<DownloadOutcome> RunAsync(StoreDownloadSteps steps, CancellationToken cancel)
     {
         bool imported = false; // a cancel after THIS run's import still leaves the book on the shelf
+        bool keepAudioPart = false; // Slice 739 C2: a dropped book keeps the audio's part for a resume; anything else deletes it
+        bool landed = false;
+        SideBySideAudio? side = steps.Side;
         try
         {
             if (await steps.IsInstalled())
@@ -61,7 +70,9 @@ public static class StoreDownloadRun
             }
 
             await steps.Prepare();
+            side?.Start(steps.InstallSide!, cancel);
             PictureSize size = await steps.Fetch();
+            side?.BookFetchEnded();
             if (!await steps.Import(size))
             {
                 return DownloadOutcome.Failed;
@@ -69,6 +80,7 @@ public static class StoreDownloadRun
 
             imported = true;
             steps.RecordImported(size);
+            landed = true;
             return await FinishAsync(steps);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -80,6 +92,7 @@ public static class StoreDownloadRun
         {
             // no-fallback: the app's ReportFailure step reports it as a store fallback, except when the grown-up's own Cancel caused it
             steps.LogFailure(ex);
+            keepAudioPart = !cancel.IsCancellationRequested && ResumeRetry.IsDrop(ex, false);
             if (!cancel.IsCancellationRequested)
             {
                 steps.ReportFailure(ex); // a Cancel that surfaced as another exception (a stream cut mid-read) is not a store failure
@@ -87,6 +100,13 @@ public static class StoreDownloadRun
 
             steps.RecordFailure(ex);
             return DownloadOutcome.Failed;
+        }
+        finally
+        {
+            if (side is not null && !landed)
+            {
+                await side.AbandonAsync(keepAudioPart); // Slice 739 C2: stops the audio and returns only when its task has ended: no unobserved task, no open file when the parts are deleted
+            }
         }
     }
 
@@ -113,7 +133,14 @@ public static class StoreDownloadRun
     {
         try
         {
-            await steps.InstallPacks();
+            if (steps.Side is { } side)
+            {
+                await side.LandedAsync(); // Slice 739 C2: the audio has been downloading beside the book; it publishes now
+            }
+            else
+            {
+                await steps.InstallPacks();
+            }
         }
         catch (OperationCanceledException)
         {

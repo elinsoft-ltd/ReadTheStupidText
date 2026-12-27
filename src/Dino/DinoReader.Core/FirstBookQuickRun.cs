@@ -15,17 +15,18 @@ public static class FirstBookQuickRun
     /// Slice 596: <paramref name="judged"/> (the run's first book only) hears the verdict: slow the moment it is made, normal once the package is here. With it a book that lists no quick package is watched too, and never dropped.
     /// </summary>
     public static async Task<PictureSize> RunAsync(StoreItem item, PictureSize size, bool mayGoQuick, CancellationToken cancel,
-        Func<SlowLinkWatch?, CancellationToken, Task<PictureSize>> fetch, Func<SlowLinkWatch, Task<PictureSize>> fetchQuick, Action<SlowLinkWatch>? kept = null, TimeSpan? checkAfter = null, Action<LinkSpeed>? judged = null)
+        Func<SlowLinkWatch?, CancellationToken, Task<PictureSize>> fetch, Func<SlowLinkWatch, Task<PictureSize>> fetchQuick, Action<SlowLinkWatch>? kept = null, TimeSpan? checkAfter = null, Action<LinkSpeed>? judged = null, Action? decided = null)
     {
         if (!mayGoQuick && judged is null)
         {
             return await fetch(null, cancel);
         }
 
-        using var watch = new SlowLinkWatch(cancel, item.BytesFor(size), checkAfter, cancelOnSlow: mayGoQuick, onSlow: () => judged?.Invoke(LinkSpeed.Slow));
+        using var watch = new SlowLinkWatch(cancel, item.BytesFor(size), checkAfter, cancelOnSlow: mayGoQuick, onSlow: () => judged?.Invoke(LinkSpeed.Slow), onDecided: decided);
         try
         {
             PictureSize fetched = await fetch(watch, watch.Token);
+            decided?.Invoke(); // Slice 739 C2: the watched fetch ended whole: nothing is measured any more (a failed attempt is no such end, so a retry is judged again)
             kept?.Invoke(watch);
             if (!watch.Slow)
             {
