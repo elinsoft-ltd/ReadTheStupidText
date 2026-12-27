@@ -273,6 +273,7 @@ Small findings, listed and not fixed in PR #2602:
 - `src/Dino/DinoReader.App/Tour/TourSession.cs:11` The class comment still says a target that cannot be measured lets the hold go; the new hold exists with no layer at all. (`reviews/s596-onb-bg-dl-check2.md` #3)
 - `src/Dino/DinoReader.App/Tour/TourSession.cs:201` No event says that T2 waited for its book or how the wait ended. (`reviews/s596-onb-bg-dl-check2.md` #4)
 - `src/Dino/DinoReader.Core/TourSteps.cs:182` The `TourFreeShelf` doc comment lost a space: "at T1(Slice 701 ...". (`reviews/s596-onb-bg-dl-check2.md` #5)
+- `src/Dino/DinoReader.App/Tour/TourSession.cs:181` An unanswered slow-internet pop-up drops the wait hold, so the shelf locks. (`reviews/s596-onb-bg-dl-check3.md` #1)
 
 #### For CLAUDE.md
 
