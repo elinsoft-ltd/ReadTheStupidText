@@ -38,6 +38,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 745: Dino: animal sounds play on Windows ([slice](slices/745-dino-animal-sounds-play-on-windows.md))
+- [session] Windows VM: the app starts, a book opens and its page turns with this package. Not run on 2026-12-26, tried twice: first the PC had under 8 GB of free memory, which the VM start needs, then Slice 565 held the PC lock for a measurement. Command: `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-open-book -Package <msix>`; `dino-page-turn` runs only in the full default list.
+- [session] Windows VM: a voiced read of a page with an animal copies the clip into the cache folder `animal-sounds-<version>` with no `animal_clip` fallback logged. No scripted check starts a voiced read of such a page and looks in that folder, so this needs one; not run.
+- [cloud] iOS: the package holds `animal-pig.m4a`; pull requests build no iOS package, so list the next iOS build's contents.
+
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
 - [owner] **You:** Sign in at https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview | the session then uploads the trailer (read 2026-12-26: Partner Center asked for a sign-in in your Chrome; the repo has no API route for trailers). You said "yes, push the new Dino trailer to Play and Microsoft" on 2026-12-26: the Play video is saved for en-GB, not sent for review, in https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing . Play Console showed an "AI asset declaration" (label assets as AI or not) on the listing's review step; left unanswered, saving worked without it. The old unlisted video 5-XsKgwvaA4 stays up until the Play change is live.
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run.

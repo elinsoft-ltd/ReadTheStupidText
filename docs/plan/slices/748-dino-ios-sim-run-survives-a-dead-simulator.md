@@ -1,7 +1,7 @@
 ### Slice 748 — Dino: an iOS simulator run survives a simulator that dies mid-batch
 **Product:** Dino
 
-*Built 2026-12-26 (PR #2631); a forced simulator loss was replaced and the retry passed in dispatch run 52012060977, see item 3.*
+*Built 2026-12-26, merged as PR #2631 (7a1d3742e); CI only, nothing to release. A forced simulator loss was replaced and the retry passed in dispatch run 52012060977, see item 3.*
 
 **Touches:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.github/scripts/ios-sim-replace.sh` (new, over 20 lines), `.github/scripts/ios-sim-replace.test.mjs` (new, over 20 lines)
 **Analytics:** none: CI only, nothing a user sees changes
@@ -50,7 +50,7 @@ High review on `074b9ac2d`: the review fork rated findings 1 and 2 important, th
 - Skipped #2 (`reviews/s748-medium.md`): "counts as not booted, so a healthy slow simulator can be deleted" - marked small and not promoted; only important findings are fixed.
 - Skipped #3 (`reviews/s748-medium.md`): "other simctl and Maestro calls in the flow loop stay uncapped" - marked small and not promoted; older code, only important findings are fixed.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-27)
 
 For `.github/CLAUDE.md`:
 
@@ -58,12 +58,4 @@ For `.github/CLAUDE.md`:
 
 #### Small review findings (not fixed)
 
-- .github/scripts/ios-sim-replace.sh:98 the replacement boot and install bypass `retry.mjs`, so a boot that hits its cap gets no `OUTSIDE_CAUSE` marker and no rerun (reviews/s748-high.md #3)
-- .github/scripts/ios-sim-replace.sh:47 the cap warning names the first word of the command (`env`), not what was capped (reviews/s748-high.md #4)
-- .github/scripts/ios-sim-replace.sh:50 the KILL pass misses children re-parented after TERM (reviews/s748-high.md #5)
-- .github/workflows/dinoreader-ios-sim.yml:772 the replacement simulator skips the cold start and the Maestro driver warm-up (reviews/s748-high.md #6)
-- .github/workflows/dinoreader-ios-sim.yml:563 the 200 min step cap does not count replacement time (reviews/s748-high.md #7)
-- .github/scripts/ios-sim-replace.test.mjs:45 test gaps in the contract with the workflow, partly covered since (reviews/s748-high.md #8)
-- .github/scripts/ios-sim-replace.sh:101 a capped `log show` drops the partial log (reviews/s748-medium.md #1)
-- .github/scripts/ios-sim-replace.sh:72 two 20 s list timeouts can delete a healthy simulator (reviews/s748-medium.md #2)
-- .github/workflows/dinoreader-ios-sim.yml:866 other `simctl` and Maestro calls in the flow loop are uncapped, older code (reviews/s748-medium.md #3)
+- 9 lines, moved to docs/plan/small-findings.md
