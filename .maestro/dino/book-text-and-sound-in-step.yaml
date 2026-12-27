@@ -5,7 +5,7 @@
 # The test store serves the same text as the shelf copy, so this flow proves the update path and that sound survives it; that a changed text is shown is the unit tests' job (BookTextCurrency, the
 # swap's own tests). To see it fail against the old behaviour: before Slice 313 nothing checked the version when the audio run started, so no "book_update" line is ever written and the
 # book would stay at its old version until the weekly check and a second cold start.
-# Keeps the app's data (no clearState), like premade-audio-plays; the fixture pack stays installed for the dev install.
+# Starts from a cleared app: a book an earlier flow left taken by an ended plan is hidden on the locked shelf and skip-first-run past the first run adds no test book.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK install-audio-pack ok
 # expect-log: HOOK seed-old-book ok
@@ -21,6 +21,10 @@ appId: uk.sirous.dinoreader.dbg
 name: A book behind the store updates at once and keeps its sound
 ---
 - launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: skip-first-run adds the test books and install-audio-pack puts the fixture pack back.
+    clearState: true
+    permissions:
+      all: allow
     arguments:
       cmd: skip-first-run
       lang: fa

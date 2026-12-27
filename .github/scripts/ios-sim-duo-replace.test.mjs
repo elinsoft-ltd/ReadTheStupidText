@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 // Slice 750 A7 and A8: ios-sim-duo-replace.sh, ios-sim-shelf-packages.sh and ios-sim-duo-record-names.sh against a pretend xcrun (an exported shell function), no Mac needed.
 const here = dirname(fileURLToPath(import.meta.url)).replace(/\\/g, '/');
-const WORKFLOW = readFileSync(join(here, '..', 'workflows', 'dinoreader-ios-sim.yml'), 'utf8');
+const WORKFLOW = readFileSync(join(here, '..', 'workflows', 'dinoreader-ios-sim.yml'), 'utf8').replaceAll('\r\n', '\n');
 const id = 'com.apple.CoreSimulator.SimRuntime.';
 const GIT_BASH = 'C:/Program Files/Git/bin/bash.exe';
 const BASH = process.platform === 'win32' && existsSync(GIT_BASH) ? GIT_BASH : 'bash';
