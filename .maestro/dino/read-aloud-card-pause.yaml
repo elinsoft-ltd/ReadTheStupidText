@@ -48,7 +48,7 @@ onFlowComplete:
     visible: Pause
     timeout: 30000
 - pressKey: Home
-# Pull the notification shade down. The first pull after an emulator boot can fall shut again: SystemUI freezes for about 1.5 s while it builds the shade (logcat: "Skipped 95 frames"), longer than a default 400 ms swipe.
+# Pull the notification shade down. The first pull after an emulator boot can fall shut again: SystemUI freezes for about 1.5 s while it builds the shade, longer than a default 400 ms swipe.
 # So the swipe is slow, and is made again (3 at most) while no Pause shows. This only opens the shade: without a card no pull shows a Pause, and the wait after the loop fails.
 - repeat:
     times: 3

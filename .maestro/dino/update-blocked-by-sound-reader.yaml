@@ -15,6 +15,7 @@
 # expect-log: HOOK install-audio-pack ok
 # expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=newer compatible=
 # expect-log: HOOK seed-old-book ok
+# Accepted limit (Slice 750 M2): the marker below names no `<app>:<book>` pair on purpose. The flow serves schema=newer (the app's reader plus one), so no number needs an edit after a raise of ReaderSchema.Version; a gate that wrote a wrong pair would still pass here (the pair is the app's reader and the book's, see BookTextCurrency.SkippedSchema; no check reads it).
 # expect-log: [BookUpdate] book_update skipped_schema
 # expect-log: HOOK open-book opened page=1
 # expect-log: [AudioPack] premade clip plays
