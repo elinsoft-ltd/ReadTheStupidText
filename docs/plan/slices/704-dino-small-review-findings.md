@@ -227,6 +227,8 @@ Checks of 2026-12-27 on the reviewed code are noted under their lines. Unit test
   - `dino-redesign-store-settings.yaml:109` `GalleryLock` proves the control exists, not the "Unlocked" chip (reviews/690-medium-3.md #4). Closed: the flow no longer asserts `GalleryLock`; it asserts `LockChip` where the title row is shown, and the comment says a sub page beside a rail has none by design.
   - `dinoreader-ios-sim.yml:807` the marker step reads only `# expect-log:` lines, so the `passes=1280` guard is Android-only (reviews/690-high.md #5). Fixed: the step "Check the expect-log markers" also reads `# expect-no-log:` lines (same word-boundary rule) and fails when one is in the app log (15 changed workflow lines). It reads the whole run's log, so a forbidden line that another flow of the same list expects is not judged (printed instead).
 
+*Which C3 and C4 lines the part C diff did not make true (checked with `git show 2bf1dd746^1:<file>` and `git diff 2bf1dd746^1 2bf1dd746 --stat`, Slice 750 M1):* C3's `-3 #2` "Closed: the flow now pauses the read before the first switch" was already true on the base: the Pause wait and tap stood in `ios-preview-language.yaml` before that diff, which changed only the comments and the `assertNotVisible: Pause` checks. C4's two `dino-redesign-store-settings.yaml` rows (`:18` the stated limit, `:109` `LockChip` instead of `GalleryLock`) describe a file that diff did not change at all (it is not in PR #2616's 7 files), so those "Closed" lines record code already on the base.
+
 *Built (part C):* merged as PR #2616 (2bf1dd746, 2026-12-26), part C of 704, branch `feat/s704c`, head 59e3087a0 with `main` merged in.
 
 **Analytics:** none: only scripted device checks and a workflow step change, nothing a user sees.

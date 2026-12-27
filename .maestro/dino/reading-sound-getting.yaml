@@ -57,7 +57,7 @@ name: Opening a book with its sound missing downloads it and shows the percent
     timeout: 30000
 - assertNotVisible:
     id: ReadingSoundNote
-# Put the test store back to the live store for later flows: the chunk wait in flight ends within 30 s and the rest are slow chunks (the mode is read each chunk), so "pack repair ...: Ok" is logged inside the runner's log wait after the flow.
+# Put the test store back to the live store for later flows: the chunk wait in flight ends within 30 s and the rest are slow chunks (the mode is read each chunk), so "pack repair ...: Ok" is logged inside the runner's log wait after the flow. Margin: that line comes up to about 30 s + 7 x 350 ms after the download starts, and the runner's log wait (-LogTimeoutSeconds in run-flows.ps1, default 40 s) starts only after the flow ends, so it fits only with that default: a shorter -LogTimeoutSeconds would fail this marker.
 - launchApp:
     stopApp: false
     arguments:

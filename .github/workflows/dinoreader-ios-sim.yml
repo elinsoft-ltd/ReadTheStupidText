@@ -1174,7 +1174,9 @@ jobs:
             echo "no flow of the list has an '# expect-log:' or '# expect-no-log:' marker: no marker check."
             exit 0
           fi
-          LOG="$(xcrun simctl spawn "$SIM_UDID" log show --last 60m --style compact --predicate "process == \"$PROCESS_NAME\"" 2>&1 || true)"
+          # `2>&1` puts an error text or the header lines of `log show` into LOG too: they are not app log lines (APP_LINES below leaves them out), and a failed read is kept in LOG_RC.
+          LOG_RC=0
+          LOG="$(xcrun simctl spawn "$SIM_UDID" log show --last 60m --style compact --predicate "process == \"$PROCESS_NAME\"" 2>&1)" || LOG_RC=$?
           # Slice 625: the app's own lines are in Library/test-hook.log (the Debug build), so the markers are looked for there too.
           DATA="$(xcrun simctl get_app_container "$SIM_UDID" "${BUNDLE_ID:-}" data 2>/dev/null || true)"
           if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
@@ -1187,28 +1189,45 @@ jobs:
               echo "::warning::markers of flows that ran before this replacement are only checked against the saved log: $replaced_line"
             done < "$RUNNER_TEMP/sim-replaced.txt"
           fi
-          echo "app log lines read: $(wc -l <<<"$LOG" | tr -d ' ')"
+          # Only the app's own lines count: not the error text of a failed `log show` or its header lines.
+          APP_LINES="$(grep -vE '^(Filtering the log|Skipping info and debug|Timestamp +Ty|Log(ging)? |xcrun: |error: |Error: |An error|simctl )' <<<"$LOG" | grep -v '^[[:space:]]*$' || true)"
+          echo "app log lines read: $(grep -c . <<<"$APP_LINES" || true) (log show exit code $LOG_RC)"
+          # The matcher of Test-LogMarker (tools/emulator/common.ps1): the marker starts a word and ends at a word boundary, except a marker that ends in "=" (a prefix on purpose: the value follows).
+          log_matches() { MARKER="$1" perl -ne 'BEGIN { $m = quotemeta($ENV{MARKER}); $t = substr($ENV{MARKER}, -1) eq "=" ? "" : q{(?!\w|[.\/-]\w)}; $re = qr/(?<!\S)$m$t/ } $f = 1 if /$re/; END { exit($f ? 0 : 1) }'; }
+          # The expected markers are read once.
+          EXPECTED="$(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)"
+          expected_has() { local line; while IFS= read -r line; do [ -n "$line" ] && log_matches "$1" <<<"$line" && return 0; done <<<"$EXPECTED"; return 1; }
           found=0; missing=0
           while IFS= read -r marker; do
             [ -n "$marker" ] || continue
-            if grep -qF -- "$marker" <<<"$LOG"; then
+            if grep -qF -- "$marker" <<<"$APP_LINES"; then
               found=$((found + 1)); echo "LOG MARKER FOUND: $marker"
             else
               missing=$((missing + 1)); echo "::warning::LOG MARKER MISSING (not proof it never ran: Console output may not reach the unified log): $marker"
             fi
-          done < <(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
-          # Slice 704c: the `# expect-no-log:` lines are read too, with the matcher's rule (the text ends at a word boundary): one found in the app log FAILS the step, so a guard such as passes=1280 holds on iOS as on Android.
-          forbidden=0
-          while IFS= read -r marker; do
-            [ -n "$marker" ] || continue
-            # one shared log for every flow of the list: a line another flow of the list expects is not judged
-            if grep -qxF -- "$marker" <<<"$(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//')"; then echo "forbidden marker also expected by a flow of the list, not judged: $marker"; continue; fi
-            if MARKER="$marker" perl -ne 'BEGIN { $m = quotemeta($ENV{MARKER}) } $f = 1 if /(?<!\S)$m(?!\w|[.\/-]\w)/; END { exit($f ? 0 : 1) }' <<<"$LOG"; then
-              forbidden=$((forbidden + 1)); echo "::error::LOG MARKER FORBIDDEN BUT FOUND: $marker"
-            fi
-          done < <(sed -n 's/^# expect-no-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
-          { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; echo "- forbidden found: $forbidden"; } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$forbidden" -gt 0 ]; then exit 1; fi
+          done <<<"$EXPECTED"
+          # The forbidden check is only worth its "0" when the app's log was really read: an unreadable or empty log, or no expect-log line found in it at all, says nothing about a forbidden line.
+          not_checked=""
+          if [ "$LOG_RC" -ne 0 ]; then not_checked="log show failed (exit $LOG_RC)"
+          elif [ -z "$APP_LINES" ]; then not_checked="the app log is empty"
+          elif [ -n "$EXPECTED" ] && [ "$found" -eq 0 ]; then not_checked="no expect-log line was found in the app log"; fi
+          # Slice 704c: the `# expect-no-log:` lines are read too, with the matcher's rule: one found in the app log FAILS the step, so a guard such as passes=1280 holds on iOS as on Android.
+          forbidden=0; skipped=0
+          if [ -n "$not_checked" ]; then
+            echo "::warning::forbidden markers NOT checked: $not_checked"
+          else
+            while IFS= read -r marker; do
+              [ -n "$marker" ] || continue
+              # All flows share one log, and the flow runner records no reliable per-flow log window (its timers are seconds, not log times), so a forbidden line that another flow of the list expects (the same matcher: `unclean exit` is inside `unclean exit: session`) is not judged for the whole list. Never silent.
+              if expected_has "$marker"; then
+                skipped=$((skipped + 1)); echo "::warning::forbidden marker also expected by a flow of the list, not judged for any flow: $marker"; continue
+              fi
+              if log_matches "$marker" <<<"$APP_LINES"; then
+                forbidden=$((forbidden + 1)); echo "::error::LOG MARKER FORBIDDEN BUT FOUND: $marker"
+              fi
+            done < <(sed -n 's/^# expect-no-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
+          fi
+          { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; echo "- forbidden found: $forbidden"; echo "- forbidden skipped (also expected by a flow of the list): $skipped"; [ -z "$not_checked" ] || echo "- **forbidden markers NOT checked: $not_checked**"; } >> "$GITHUB_STEP_SUMMARY"
           # Slice 651: print every whole `[Record] intro` line (the `busy=` value of `intro Start tapped`, a cut, a thrown exception) from the app's test-hook log, not only the marker check.
           if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
             echo "--- [Record] intro lines in Library/test-hook.log ---"
@@ -1221,6 +1240,8 @@ jobs:
             echo "--- [Shelf] lines in Library/test-hook.log ---"
             grep -F -e '[Shelf]' "$DATA/Library/test-hook.log" || echo "(no '[Shelf]' line in Library/test-hook.log)"
           fi
+          # Last, so the dumps above are printed when this step fails.
+          if [ "$forbidden" -gt 0 ]; then exit 1; fi
 
       - name: Fail when the flow failed or the app crashed
         if: always()

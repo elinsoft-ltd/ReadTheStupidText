@@ -29,11 +29,11 @@ name: The shelf locks itself with the right message (helper)
           visible:
             id: LockChip
           timeout: 30000
-      # An early lock must fail here: wait 8 s (always the whole 8 s, the id never shows), well inside the 20 s, and the chip must still be there; only then wait for the lock itself.
+      # An early lock must fail here: wait 4 s (always the whole 4 s, the id never shows) and the chip must still be there; only then wait for the lock itself. The wait counts from when the chip is seen, not from the unlock, and the chip can show late on a slow simulator, so a longer wait could run past the 20 s and go red on a correct build.
       - extendedWaitUntil:
           visible:
             id: LockSleepNeverShown
-          timeout: 8000
+          timeout: 4000
           optional: true
       - assertVisible:
           id: LockChip

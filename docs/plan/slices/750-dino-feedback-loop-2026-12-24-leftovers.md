@@ -418,11 +418,12 @@ Small findings, not fixed:
   - `tools/test-targets.ps1:61` `Get-ShipRuns` still pipes names, so 5.1 hands a non-ASCII name to `ship-targets.mjs` as `?`; old behaviour, and no tracked file name is non-ASCII today (not a numbered finding in reviews/s704d-medium.md)
 
 **M. iOS simulator workflow and Maestro flows**
-**Touches, part M:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.maestro/dino/helpers/open-store-book.yaml` (under 20 lines), `.maestro/dino/helpers/locks-by-itself.yaml` (under 20 lines), `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/ios-lock-gate-card.yaml` (under 20 lines), `.maestro/dino/ios-preview-language.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.maestro/dino/read-aloud-card-pause.yaml` (under 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.maestro/dino/reading-sound-getting.yaml` (under 20 lines), `docs/plan/slices/704-dino-small-review-findings.md` (under 20 lines)
+**Touches, part M:** `.github/workflows/dinoreader-ios-sim.yml` (over 20 lines), `.maestro/dino/helpers/open-store-book.yaml` (under 20 lines), `.maestro/dino/helpers/locks-by-itself.yaml` (under 20 lines), `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/ios-lock-gate-card.yaml` (under 20 lines), `.maestro/dino/ios-preview-language.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.maestro/dino/read-aloud-card-pause.yaml` (under 20 lines), `.maestro/dino/update-blocked-by-sound-reader.yaml` (under 20 lines), `.maestro/dino/reading-sound-getting.yaml` (under 20 lines), `docs/plan/slices/704-dino-small-review-findings.md` (under 20 lines), `docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md` (under 20 lines), `.github/scripts/ios-sim-expect-log.test.mjs` (new) (over 20 lines)
 **Waits for:** none
 *Slice 746 also edits `.maestro/dino/**` and `dinoreader-ios-sim.yml`; run `parallel-check` before starting M.*
 
-- [ ] **M1.** Slice 704 part C (iOS simulator log guard and flows):
+- [x] **M1.** Slice 704 part C (iOS simulator log guard and flows). Built (cloud batch s750m-b1): the step "Check the expect-log markers" exits last, warns and says in the summary when the forbidden markers were not checked (log show failed, empty log, or no expect-log line found), drops the tail group for a marker ending in `=` as `Test-LogMarker` does, skips with one matcher, counts and warns each skip, reads the expected markers once; shell proved by `.github/scripts/ios-sim-expect-log.test.mjs` (bash on Linux, pretend `xcrun`). The per-flow log window was NOT taken: the flow runner records only elapsed seconds (`FLOW PASS <file> (<n> s)`), not log times, and `test-hook.log` and a replaced simulator's saved log carry none, so the skip stays, now visible as a `::warning::`. The flows: helper waits 5 s after a missed tap (4 s until the review fix fb816d37b); early-lock wait 4 s; `GalleryTitle` wait before the clean-up lock check; LIMIT lines say what is true; `lock-store.yaml` comment holds the rule only, and the `300` stays on six swipes with a comment that all six change together (an `env` value in a numeric field was not checked in the pinned Maestro, so not used). Not run: no Maestro, simulator or phone here, see *Not yet verified, part M*.
+  Items as listed:
   - `.github/workflows/dinoreader-ios-sim.yml:1159` `exit 1` runs before the `[Record] intro` and `[Shelf]` dumps, so they are skipped when this step fails (reviews/s704c-high.md #2)
   - `.github/workflows/dinoreader-ios-sim.yml:1149` the forbidden check passes with no warning when the log could not be read (reviews/s704c-high.md #3)
   - `.maestro/dino/helpers/open-store-book.yaml:24` a missed tap on All books waits the full 30 s with no touch, long enough for a 20 s lock (reviews/s704c-high.md #4)
@@ -438,11 +439,20 @@ Small findings, not fixed:
   - `.maestro/dino/lock-store.yaml:100` the comment says the longest gap is about 3 s plus one swipe, but the cap limits only the settle wait (reviews/s704c-medium-2.md #1)
   - `.maestro/dino/lock-store.yaml:99` the comment holds run history instead of only the rule (reviews/s704c-medium-2.md #2)
   - `.maestro/dino/lock-store.yaml:106` the 300 is written on six swipes in three loops, so a later change can miss one (reviews/s704c-medium-2.md #3)
-- [ ] **M2.** Other flow leftovers (Slices 686, 723):
+- [x] **M2.** Other flow leftovers (Slices 686, 723). Built (cloud batch s750m-b1): the "Skipped 95 frames" figure is gone; the `skipped_schema` marker keeps no number (accepted limit, written in the flow); `reading-sound-getting.yaml` names the 40 s margin; 723's Touches line no longer lists `DinoTestCommands.cs`.
   - .maestro/dino/read-aloud-card-pause.yaml:51 the comment quotes "Skipped 95 frames", a figure from the builder's own reproduction run that is not in the kept logs the reviewer read (reviews/686-s686-card-pause-medium.md #1)
   - `.maestro/dino/update-blocked-by-sound-reader.yaml`:15 the `skipped_schema` log marker no longer pins the two numbers (app:book), so a gate that wrote the wrong pair would still pass (reviews/s723-high.md #1)
   - `docs/plan/slices/723-dino-test-sound-packs-carry-the-reader-version.md`:11 Touches lists `DinoTestCommands.cs`, which the diff does not change (reviews/s723-high.md #3)
   - `.maestro/dino/reading-sound-getting.yaml`:60 the last log marker fits only because of the runner's default 40 s log wait; a shorter `-LogTimeoutSeconds` would fail the flow, and the comment does not name the margin (reviews/s723-medium2.md #1)
+
+### Not yet verified, part M
+- [ ] The edited flows (`open-store-book`, `locks-by-itself`, `ios-notify-ask-unlock`, `lock-store`, the comment-only ones) have no green run on a simulator or phone yet (`lint-flows.ps1` ran on the PC 2026-12-27: PASS, 331 flows, 0 findings): one `queue.mjs` run of `lock-store.yaml`, `ios-notify-ask-unlock.yaml` and a flow that calls `open-store-book` (for example `ios-preview-language.yaml`) on the iPhone simulator. On the Android emulator (2026-12-27) `lock-store.yaml` was stopped at the 10-minute limit with no failing step seen; both changed helpers, `locks-by-itself` and `open-store-book`, completed in it; its last loop and its log markers were not checked, so it is not a pass.
+  - iPhone simulator, 2026-12-27, run 52172669268 attempt 2 (feat/s750m@fb816d37b, queue #95 to #97; attempt 1 got no Mac): all three flows FAILED, none at a line this part changed the behaviour of. No crash report.
+  - `lock-store` (688 s): the changed `locks-by-itself` passed in Part 2; it failed after the Part 3 swipe loop, `LockChip` not visible (line 159). That loop took 238 s for 9 rounds, so a gap between two touches over the 20 s lock is likely, not proved. The part changed only comments there. It passed on 2026-12-26 (run 51968354618).
+  - `ios-notify-ask-unlock` (297 s): `ReadingSurface` not visible after the `open-book` link (line 202); the part changed only the header and the clean-up of this flow. Cause not known. It passed on `main` on 2026-12-26 (run 51998951048), so the new wait in the clean-up is still not seen in a green run.
+  - `ios-preview-language` (349 s): "Three Little Pigs" not found in All books, the same failure as on `main` before this part (run 51998951048), tracked in `plan.md` *Outstanding work*. The helper's tap-at-once path with the new 5 s wait was skipped here.
+  - The same three flows are queued on `main` for comparison: #98 to #100 (`node tools/dino/ios-queue/queue.mjs status`). This box closes when `lock-store` and `ios-notify-ask-unlock` pass; a failure that comes back on `main` needs its cause found in the flow.
+- [x] The step "Check the expect-log markers" on a real Mac: ran in run 52172669268 attempt 2 (2026-12-27), exit 0, 67713 app log lines read, `log show` exit code 0, 9 markers found, 5 missing (warnings; the flows had failed early), no forbidden line and no bash or perl error. A red run on a real forbidden line has still been seen only in `ios-sim-expect-log.test.mjs`.
 
 **N. Mac queue and Mac job retries (Slices 728 and 733 parts A to D)**
 **Touches, part N:** `tools/dino/ios-queue/queue.mjs` (over 20 lines), `.github/scripts/mac-minutes.mjs` (under 20 lines), `.github/scripts/ios-sim-install-maestro.sh` (under 20 lines), `.github/scripts/retry.mjs` (under 20 lines), `.github/scripts/mac-preflight.mjs` (under 20 lines), `.github/scripts/mac-preflight.test.mjs` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `docs/plan/slices/733-mac-jobs-retry-every-step.md` (under 20 lines)
@@ -696,6 +706,9 @@ Small findings, not fixed:
 - `D:/ReadTheStupidText-worktrees/reviews/s750c-uk-medium.md` (part C, sirous.uk: medium, 0 important, 4 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750i-high.md` (part I: high, in the cloud, at 2ab38a248, 0 important, 8 small)
 - `D:/ReadTheStupidText-worktrees/reviews/s750i-medium.md` (part I: medium, in the cloud, at 17e077258, 0 important, 4 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750m-high.md` (part M: high, in the cloud, at 8a90bd562, 3 important, fixed in fb816d37b, 5 small)
+- `D:/ReadTheStupidText-worktrees/reviews/s750m-medium.md` (part M: check of the fixes, in the cloud, at fb816d37b, 0 important, 2 small)
+- Part M tests: `test-map.mjs run` exit 0 at fb816d37b (record `D:/ReadTheStupidText-worktrees/reviews/s750m-tests.json`), 8 groups on GitHub and `scripts-node-owner` on the PC
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s750-medium.md findings 5/5 "falls back to the shared raw with no warning"
@@ -762,8 +775,28 @@ Small findings, not fixed:
 - Skipped #3 (`reviews/s750i-medium.md`): "it never runs a paused failed page 1 or the swipe" - small, listed and not fixed; `RecordSplitTests.cs`: a test gap.
 - Skipped #4 (`reviews/s750i-medium.md`): "is a plain int written by the recording-failed callback" - small, listed and not fixed; `ReadingSession.Recordings.cs`: plain access, as the fields beside it.
 
+*From review, part M:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750m-high.md findings 8/8 "the trade is against the 20 s lock"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s750m-medium.md findings 2/2 "extend the list if a new header appears"
+- #1 and #2 (`reviews/s750m-high.md`): fixed in fb816d37b.
+- #3 (`reviews/s750m-high.md`): "The wait for StoreAllBooksPage after the early tap drops" - fixed in part in fb816d37b: the wait is 5 s, and a second tap stays as the guard for a real miss.
+- Skipped #4 (`reviews/s750m-high.md`): "No shipped marker differs in case" - small, listed and not fixed; `dinoreader-ios-sim.yml`: the marker matcher's case and non-ASCII handling.
+- Skipped #5 (`reviews/s750m-high.md`): "is still a plain substring" - small, listed and not fixed; `dinoreader-ios-sim.yml`: the found check is a substring grep, as before.
+- Skipped #6 (`reviews/s750m-high.md`): "The header filter runs over the whole LOG" - small, listed and not fixed; `dinoreader-ios-sim.yml`: the header filter also runs over `test-hook.log`.
+- Skipped #7 (`reviews/s750m-high.md`): "broader than the old exact-line rule" - small, listed and not fixed; `dinoreader-ios-sim.yml`: the wider skip rule is intended, documented and prints a warning.
+- Skipped #8 (`reviews/s750m-high.md`): "The early-lock wait goes from 8 s to 4 s" - small, listed and not fixed; `locks-by-itself.yaml`: halving the early-lock wait was asked for by the slice.
+- Skipped #1 (`reviews/s750m-medium.md`): "an unlisted one would count as an app line" - small, left as it is; `dinoreader-ios-sim.yml`: a `log show` header line missing from the filter.
+- Skipped #2 (`reviews/s750m-medium.md`): "the child env may hold both" - small, left as it is; `ios-sim-expect-log.test.mjs`: how the test sets PATH on Windows.
+
 #### Small review findings (not fixed)
 
+- (part M) .github/workflows/dinoreader-ios-sim.yml:1196 `log_matches` is case-sensitive with an ASCII `\w`, unlike `Test-LogMarker`; no shipped marker is affected (reviews/s750m-high.md #4)
+- (part M) .github/workflows/dinoreader-ios-sim.yml:1203 the expect-log found check is a plain substring `grep -qF`, not the word-boundary matcher (reviews/s750m-high.md #5)
+- (part M) .github/workflows/dinoreader-ios-sim.yml:1193 the header filter also runs over `test-hook.log` and the saved lost-simulator log, so an app line starting `Error: ` or `Log ` is dropped; no flow has such a marker (reviews/s750m-high.md #6)
+- (part M) .github/workflows/dinoreader-ios-sim.yml:1222 a forbidden marker inside any expected line is not judged for any flow of the list (reviews/s750m-high.md #7)
+- (part M) .maestro/dino/helpers/locks-by-itself.yaml:36 a lock that fires 4 to 8 s after the chip is seen is no longer caught here; the gap is not measured (reviews/s750m-high.md #8)
+- (part M) .github/workflows/dinoreader-ios-sim.yml:1193 a `log show` header line not in the filter would count as an app line (reviews/s750m-medium.md #1)
+- (part M) .github/scripts/ios-sim-expect-log.test.mjs:50 on Windows the child env may hold both `Path` and `PATH`; it works because Node keeps `PATH` (reviews/s750m-medium.md #2)
 - (part I) src/Dino/DinoReader.App/RecordPage.cs:1139 for a moment after a failed save the slot is empty and `_saving` is 0, so an iOS swipe in that gap could leave with the failed take in no slot and no dialog; very narrow (reviews/s750i-high.md #3)
 - (part I) src/Dino/DinoReader.App/RecordPage.cs:1481 a failed save from Undo is counted and told as a Next failure (reviews/s750i-high.md #4)
 - (part I) src/Dino/DinoReader.App/RecordPage.cs:1044 a page left more than once while not visible can count one unsaved take more than once; unconfirmed on a device (reviews/s750i-high.md #5)
