@@ -17,4 +17,5 @@ public static partial class AppResources
 	public static string BookPage_Pages => GetFrom(BookPageSet);
 	public static string BookPage_OnYourShelf => GetFrom(BookPageSet);
 	public static string BookPage_LoadingPicture => GetFrom(BookPageSet);
+	public static string BookPage_About => GetFrom(BookPageSet);
 }

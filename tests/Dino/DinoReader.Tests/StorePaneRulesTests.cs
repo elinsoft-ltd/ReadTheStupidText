@@ -442,6 +442,51 @@ public class StorePaneRulesTests
         Assert.Contains("next != _sizes || _halfAppliedFrom is not null", all);
     }
 
+    // Board D5 (Slice 698 C3): the right screen heads the blurb "About this book" and the flags "Languages", each gone with what it heads; only the two-pane move takes them.
+    [Fact]
+    public void The_Duo_book_page_heads_the_blurb_and_the_flags_and_a_heading_goes_with_what_it_heads()
+    {
+        string xaml = AppSource("StorePage.xaml");
+        string page = StoreSource("StorePage.BookPage.cs");
+        string shape = StoreSource("StorePage.Shape.cs");
+
+        Assert.Matches(@"<VerticalStackLayout x:Name=""BookRightColumn""[^>]*> (<!--.*?--> )?<Label x:Name=""BookAboutTitle"" [^>]*BookPage_About\}[^>]*HeadingLevel=""Level2"" /> <Label x:Name=""BookLanguagesTitle"" [^>]*TourWide_LanguagesTitle\}[^>]*HeadingLevel=""Level2"" />", xaml);
+        Assert.Contains("View[] right = [BookAboutTitle, BookBlurb, BookLanguagesTitle, BookLanguages, BookLikeSection, BookInsideSection, BookAuthorSection];", shape);
+        Assert.Contains("BookRightColumn.MoveInto(right[at], at);", shape);
+        Assert.Contains("BookAboutTitle.IsVisible = BookBlurb.IsVisible;", page);
+        Assert.Contains("BookLanguagesTitle.IsVisible = BookLanguages.IsVisible;", page);
+    }
+
+    // Board D5: "See all" stands beside "If you like this one" on two panes only, opens All books with no filter (which closes the book page) and is counted.
+    [Fact]
+    public void The_Duo_book_page_has_See_all_beside_If_you_like_this_one()
+    {
+        string page = StoreSource("StorePage.BookPage.cs");
+
+        Assert.Contains("like_see_all", UiControls.All);
+        Assert.Contains("NewSeeAll(AppResources.BookPage_IfYouLike, BookLikeSeeAllId, OnBookLikeSeeAll)", page);
+        Assert.Contains("OpenAllBooks(null); }", page);
+        Assert.Contains("_bookLikeSeeAll.IsVisible = duo;", StoreSource("StorePage.Shape.cs"));
+        Assert.Contains("AddBookLikeSeeAll();", AppSource("StorePage.xaml.cs"));
+        Assert.Equal(StorePaneRules.OpenAllBooks(StoreOpen.Home), StorePaneRules.OpenAllBooks(StorePaneRules.OpenBook(StoreOpen.Home, First)));
+    }
+
+    // Two panes: the right screen scrolls on its own, so another book starts it at the top too; the same book opened again (a rebuilt first book) keeps it.
+    [Fact]
+    public void Another_book_starts_the_right_screen_at_the_top_and_the_same_book_keeps_it()
+    {
+        string page = StoreSource("StorePage.BookPage.cs");
+
+        Assert.Contains("bool otherBook = _bookRow?.Item.Id != row.Item.Id; _bookRow = row;", page);
+        Assert.Contains("ScrollBookPageToTop(otherBook);", page);
+        Assert.Matches(@"void ScrollBookPageToTop\(bool otherBook\) \{ BackgroundWork\.Run\([^{}]*BookScroll\.ScrollToAsync\(0, 0, false\)[^{}]*; if \(otherBook\) \{ BackgroundWork\.Run\([^{}]*BookRightScroll\.ScrollToAsync\(0, 0, false\)", page);
+    }
+
+    // Board D8: the rail title "My stories" is 600. Android draws the variable Fredoka's Bold attribute as regular, so the title takes the SemiBold face after its words are set.
+    [Fact]
+    public void The_shelf_title_takes_the_semibold_face_after_its_words_are_set() =>
+        Assert.Contains("ContentTitle.Text = title; DinoFonts.ApplyBold(ContentTitle);", ShelfPageSource());
+
     private static string StoreSource(string file) => AppSource("Store", file);
 
     private static string AppSource(params string[] path) =>
@@ -488,6 +533,16 @@ public class StorePaneRulesTests
         Assert.Equal(StoreRightPane.HomeRows, StorePaneRules.Resolve(StorePaneRules.AfterBack(home, twoPane: true), twoPane: true, null).Right);
         Assert.Equal(StoreRightPane.BooksGrid, StorePaneRules.Resolve(StorePaneRules.AfterBack(all, twoPane: true), twoPane: true, null).Right);
     }
+
+    [Theory]
+    [InlineData(false, false, false, false, false, false, false)]
+    [InlineData(true, false, false, false, true, false, false)]
+    [InlineData(false, true, false, false, true, true, false)]
+    [InlineData(false, false, true, false, true, true, false)]
+    [InlineData(true, false, true, false, true, true, false)]
+    [InlineData(false, false, false, true, true, true, true)]
+    public void A_page_under_another_one_is_covered(bool allBooks, bool sheet, bool book, bool plus, bool home, bool grid, bool bookPage) =>
+        Assert.Equal(new StoreCovered(home, grid, bookPage), StorePaneRules.Covered(allBooks, sheet, book, plus));
 
     [Fact]
     public void The_preview_controls_close_button_and_content_fit_their_panes()

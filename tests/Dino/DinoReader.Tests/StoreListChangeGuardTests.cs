@@ -83,6 +83,17 @@ public sealed class StoreListChangeGuardTests
         Assert.DoesNotContain("ListPanel.IsVisible", sync);
     }
 
+    // Slice 698 C3: the two-pane book page covers the whole window, so what the sync excludes never depends on the shape.
+    [Fact]
+    public void The_covered_pages_come_from_the_pure_rule_whatever_the_shape()
+    {
+        string sync = Between(Source("StorePage.xaml.cs"), "private void SyncCoveredPages()", "private void PlacePurchaseFooter(");
+
+        Assert.Contains("StorePaneRules.Covered(", sync);
+        Assert.Contains("bookPage: BookPage.IsVisible,", sync);
+        Assert.DoesNotContain("IsTwoPane", sync);
+    }
+
     // Slice 672: a page opens only through ShowPage (it puts a deferred page into the tree first); a direct IsVisible = true would show a page that was never attached.
     [Theory]
     [InlineData("AllBooksPage")]

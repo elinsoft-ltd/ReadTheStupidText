@@ -236,6 +236,7 @@ public class StoreLayoutTests
         Assert.Equal(16, s.BookSide);
         Assert.Equal(14, s.BookHeaderGap);
         Assert.Equal((88, 117, 88), (s.InsideTileWidth, s.InsideTileHeight, s.BookRowCard));
+        Assert.Equal(6, s.BookBlurbTop); // the gap under the "About this book" heading
         Assert.False(s.ButtonsBesideCover);
         Assert.False(s.BlurbBesideCover);
         Assert.Equal(double.PositiveInfinity, s.BookMaxWidth);

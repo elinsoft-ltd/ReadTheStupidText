@@ -194,6 +194,7 @@ export const CONTROLS = [
   "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "tab_playlists", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",
   "rate", "not_now", "never",
   "plus_yearly", "plus_monthly", "plus_continue", "terms", "privacy", "manage_subscription", "all_books_open", "all_books_close", "filter_open", "filter_clear",
+  "like_see_all", // Slice 698 part C
   "connect", // Slice 724 part D
   "more", "main", // Slice 724 part A
   "ok", "high_only", "cover_retry", "not_ready", // Slice 596

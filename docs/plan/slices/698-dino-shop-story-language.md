@@ -176,6 +176,7 @@ Fold rules change only in Core (`FoldLayout`, `StoreLayout`), with their tests (
 - Skipped #4 (`reviews/rtst-698c-shelf-high.md`): "`PadTourTiles` now also pads the Duo shelf outside the tour, but logs `[Tour] shelf gap=...`, which misleads a flow or a log reader." - small, listed only, not promoted
 - Skipped #5 (`reviews/rtst-698c-shelf-high.md`): "The All books first row is sized from the left pane's width but rebuilt only when the books, the language or the two-pane flag change; a two-pane width change would keep the old count." - small, listed only, not promoted
 - Skipped #6 (`reviews/rtst-698c-shelf-high.md`): "The comment on `ApplyTwoPaneBar` says the bar is hidden on All books, the preview and Dino Plus only; the uncommitted follow-up now hides it on a book page too." - small, listed only, not promoted
+- Skipped #2 (`reviews/rtst-698c-duofix-medium.md`): "See all on a book opened from All books (no filter) keeps the grid's old scroll position." - small, listed only, not promoted
 
 #### Small review findings (not fixed)
 - 31 lines (parts A and B), moved to docs/plan/small-findings.md

@@ -162,7 +162,7 @@ public partial class StorePage
 		double cardWidth = duoPane is { } pane ? DuoShopRules.HomeCoverOf(pane) : HomeCardWidth;
 		var header = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)], ColumnSpacing = HomeCardGap, Margin = new Thickness(HomeSidePad, 0) };
 		header.Add(new Label { Text = title, FontSize = HomeRowTitleSize, FontAttributes = FontAttributes.Bold, TextColor = Ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 }, 0);
-		header.Add(NewSeeAll(title, seeAllId, seeAll), 1);
+		header.Add(NewSeeAll(title, seeAllId, () => OpenAllBooks(seeAll)), 1);
 		var cards = new HorizontalStackLayout { Spacing = HomeCardGap, Padding = new Thickness(HomeSidePad, 0) };
 		foreach (StoreRow book in books)
 		{
@@ -191,13 +191,13 @@ public partial class StorePage
 		return section;
 	}
 
-	private Label NewSeeAll(string rowTitle, string id, StoreChoice filter)
+	private Label NewSeeAll(string rowTitle, string id, Action pressed)
 	{
 		var seeAll = new Label { Text = AppResources.StoreHome_SeeAll, AutomationId = id, FontSize = SeeAllSize, FontAttributes = FontAttributes.Bold, TextColor = Link, HeightRequest = TouchTarget, MinimumWidthRequest = TouchTarget, VerticalTextAlignment = TextAlignment.Center, HorizontalTextAlignment = TextAlignment.End };
 		SemanticProperties.SetDescription(seeAll, AppResources.Format(AppResources.StoreHome_SeeAllOf, rowTitle)); // a screen reader says which row it opens
 		AutomationProperties.SetIsInAccessibleTree(seeAll, true);
 		var tap = new TapGestureRecognizer();
-		tap.Tapped += (_, _) => OpenAllBooks(filter); // no-tap-count: opening All books is navigation
+		tap.Tapped += (_, _) => pressed(); // no-tap-count: a home row's opens All books (navigation); the book page's is counted in OnBookLikeSeeAll
 		seeAll.GestureRecognizers.Add(tap);
 		return seeAll;
 	}

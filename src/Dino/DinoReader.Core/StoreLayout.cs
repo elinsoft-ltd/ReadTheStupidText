@@ -204,7 +204,7 @@ public static class StoreLayout
         Panes = panes,
         SidePad = DuoSide, CardWidth = DuoLeftCover, CardGap = DuoGap, RowTitle = 18, RowLine = 13, ThemeColumns = 2,
         AllBooksSide = DuoSide, AllBooksMaxWidth = double.PositiveInfinity, AllBooksGapX = DuoGap, AllBooksGapY = DuoGridGapY, AllBooksColumns = DuoShopRules.CardsAcross(panes.Right, DuoSide, DuoRightCover, DuoGap, DuoRightAcross), AllBooksBackLeft = 8, GridCoverRadius = 12, GridTitle = 13.5,
-        BookMaxWidth = double.PositiveInfinity, BookSide = DuoSide, BookCover = 132, BookCoverRadius = 16, BookTitle = 21, BookInfo = 13, BookBlurb = 15, PageBackLeft = 8, BookHeaderGap = 14,
+        BookMaxWidth = double.PositiveInfinity, BookSide = DuoSide, BookCover = 132, BookCoverRadius = 16, BookTitle = 21, BookInfo = 13, BookBlurb = 15, BookBlurbTop = DuoBookHeadingGap, PageBackLeft = 8, BookHeaderGap = 14,
         InsideTileWidth = DuoRightCover, InsideTileHeight = DuoRightCoverHeight, BookRowCard = DuoRightCover,
         PlusColumn = 500, PlusSide = 24, PlusTop = 0, PlusPaneTop = 40, PlusTwoColumns = true,
         FilterPanel = false,
@@ -238,6 +238,13 @@ public static class StoreLayout
     /// <summary>The header row of every Duo page is 64 high; the language button (44 high) is centred in it at the right pane's right edge, inside its side padding (boards D1, D4, D5, D8).</summary>
     public const double DuoHeaderHeight = 64;
     public const double DuoLanguageButtonHeight = 44;
+
+    /// <summary>The book page's right screen (board D5): "About this book" starts 8 under the 64 header row, a heading stands 6 over what it heads, "If you like this one" (18 / 600) comes 16 under the flags, and its row gives back 10 above and below, so the 44 high touch area of "See all" moves nothing.</summary>
+    public const double DuoBookRightTop = DuoHeaderHeight - 8;
+    public const double DuoBookHeadingGap = 6;
+    public const double DuoBookLikeTop = 16;
+    public const double DuoBookLikeTitle = 18;
+    public const double DuoBookLikeOverlap = 10;
 
     /// <summary>All books' right pane holds the 4-across grid and the left pane the first row of 3; a pane too narrow for the covers gives up one column at a time (never under 2). The columns follow the pane's width, never the window's.</summary>
     public static int TwoPaneColumns(double leftPane) => DuoShopRules.CardsAcross(leftPane, DuoSide, DuoLeftCover, DuoGap, DuoLeftAcross);

@@ -15,4 +15,5 @@
   <data name="BookPage_Pages" xml:space="preserve"><value>Pagini: {0}</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Pe raftul tău</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Se încarcă imaginea</value></data>
+  <data name="BookPage_About" xml:space="preserve"><value>Despre această carte</value></data>
 </root>

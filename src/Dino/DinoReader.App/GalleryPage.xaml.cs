@@ -1424,7 +1424,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			ContentHeaderTitle.Settings => AppResources.Settings_Title,
 			_ => _chromeBuilt && IsDuoShelf(_chrome) ? AppResources.Gallery_Title : AppResources.Corner_TabBooks, // Slice 698 C5 (board D8): "My stories" on the Duo's shelf
 		};
+		// Slice 698 C5: the SemiBold face, as the home's headings take it; Android draws bold on the variable Fredoka in the regular weight.
 		ContentTitle.Text = title;
+		DinoFonts.ApplyBold(ContentTitle);
 		if (_chromeBuilt && _chrome.IsWindowsCorner)
 		{
 			ApplyContentHeader(_chrome); // the Windows Store tab's title takes the boards' 28 px and 36 sides, the other tabs the shelf's

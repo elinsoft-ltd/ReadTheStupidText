@@ -33,6 +33,7 @@
 | `tap` `corner_store` | detail `corner_store:all_books_close` | the on-screen Back arrow on All books is pressed while it is open (the system Back closes All books without a tap) | Do people leave All books by Back? | 724 |
 | `tap` `corner_store` | detail `corner_store:filter_open` | Add filter on All books opens the filter sheet | Is the filter used? | 724 |
 | `tap` `corner_store` | detail `corner_store:filter_clear` | Clear all is pressed while a filter is on | Do people start the filter over? | 724 |
+| `tap` `corner_store` | detail `corner_store:like_see_all` | "See all" beside "If you like this one" is pressed on a two-pane book page (unfolded Duo or foldable) | Do people go from a book to all books? | 698 |
 | `book_opened` | detail (read origin, see Origins), book, source, language | a book's reading page is shown for the first time in that open | how many books are opened and from where | 352 |
 | `book_finished` | book, source, language | the reader reaches the end of a book | how many books are read to the end | unknown |
 | `book_first_finish` | book, language (shelf books only) | the phone's first finish of a store book | how many store books are ever finished | 643 |
@@ -192,6 +193,7 @@ The second half of a `tap` detail, `<screen>:<control>`. Slice 352; later ones S
 - `all_books_close` — All books closed by its Back arrow
 - `filter_open` — the filter sheet opens
 - `filter_clear` — Clear all filters
+- `like_see_all` — See all beside "If you like this one" (Slice 698 part C)
 - `connect` — connect a speaker (Slice 724 part D)
 - `more` — the "+N" tile of the new-books pop-up
 - `main` — the main button of the new-books pop-up

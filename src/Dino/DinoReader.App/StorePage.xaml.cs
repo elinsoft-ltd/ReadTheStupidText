@@ -475,6 +475,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_services = services;
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
+		AddBookLikeSeeAll(); // Slice 698 C3: before the bold pass, so its words take the face the XAML's do
 		DinoReader.Testing.StallSpanProbe.Watch(this, "Store"); // Slice 672
 		StoreRoot.SizeChanged += OnStoreRootSizeChanged; // Slice 648 F2: an open pop-up follows the window's new size after a turn or resize
 		ListPanel.SizeChanged += OnListPanelSizeChanged; // Slice 648 F3: the home's list is cut at the bar's top, worked out from where the list really is
@@ -1485,15 +1486,14 @@ public partial class StorePage : ContentView, ICornerTabView
 	// leaves the accessibility tree with its children, so TalkBack, VoiceOver and UI Automation see only the top page. Maestro on Android also reads views marked not important for accessibility, so the covered page stays in its hierarchy: the flows scope their selectors to the top page (childOf). It stays visible and laid out, so its scroll position stays.
 	private void SyncCoveredPages()
 	{
-		bool sheet = FilterSheetView.IsVisible;
-		bool plus = PlusPage.IsVisible || MemberSheetView.IsVisible;
-		bool two = _sizes.IsTwoPane;
-		bool book = BookPage.IsVisible && !two; // in two panes the book page lies beside the home and All books, not over them: only the filters under it are covered
-		bool all = AllBooksPage.IsVisible;
-		AutomationProperties.SetExcludedWithChildren(ListPanel, all || sheet || plus || book);
-		AutomationProperties.SetExcludedWithChildren(AllBooksPage, sheet || plus || book);
-		AutomationProperties.SetExcludedWithChildren(FilterPanelView, two && BookPage.IsVisible);
-		AutomationProperties.SetExcludedWithChildren(BookPage, plus);
+		StoreCovered covered = StorePaneRules.Covered(
+			allBooks: AllBooksPage.IsVisible,
+			filterSheet: FilterSheetView.IsVisible,
+			bookPage: BookPage.IsVisible, // in two panes too: it spans all three columns
+			plus: PlusPage.IsVisible || MemberSheetView.IsVisible);
+		AutomationProperties.SetExcludedWithChildren(ListPanel, covered.Home);
+		AutomationProperties.SetExcludedWithChildren(AllBooksPage, covered.AllBooks); // the filter panel is its child
+		AutomationProperties.SetExcludedWithChildren(BookPage, covered.BookPage);
 		SyncPaneLine();
 		ReportSubPage();
 		LogPanes();

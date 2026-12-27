@@ -1573,7 +1573,7 @@ test("Slice 724 A: the new-books pop-up presses are accepted and a book page may
 // ---- Slice 724 part C: the store's presses ----
 test("Slice 724 C: the store's plan, link, All books and filter presses are accepted as tap details", async () => {
   const noBookEvent = { ...shelfEvent, book: "none", source: "none" };
-  const controls = ["plus_yearly", "plus_monthly", "plus_continue", "terms", "privacy", "manage_subscription", "all_books_open", "all_books_close", "filter_open", "filter_clear"];
+  const controls = ["plus_yearly", "plus_monthly", "plus_continue", "terms", "privacy", "manage_subscription", "all_books_open", "all_books_close", "filter_open", "filter_clear", "like_see_all"];
   const events = controls.map((control) => ({ ...noBookEvent, name: "tap", detail: `corner_store:${control}` }));
   const env = recorder();
   assert.equal((await handleEvents(post({ events }), env, on)).status, 204);

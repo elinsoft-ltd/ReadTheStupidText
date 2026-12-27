@@ -14,4 +14,5 @@
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} sidor</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>På din hylla</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Laddar bilden</value></data>
+  <data name="BookPage_About" xml:space="preserve"><value>Om boken</value></data>
 </root>

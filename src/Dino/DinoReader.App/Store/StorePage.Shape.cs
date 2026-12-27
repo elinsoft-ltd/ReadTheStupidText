@@ -159,6 +159,7 @@ public partial class StorePage
 		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);
 		ApplyBookSection(BookAuthorSection, BookAuthorTitle, BookAuthorRow, s.BookRowTop, 12);
 		ApplyBookSection(BookLikeSection, BookLikeTitle, BookLikeRow, s.BookRowTop, 12);
+		ApplyBookLikeHeader(s.IsTwoPane);
 		foreach (Border tile in BookInsideTiles.Children.OfType<Border>())
 		{
 			tile.WidthRequest = s.InsideTileWidth;
@@ -171,19 +172,19 @@ public partial class StorePage
 		}
 	}
 
-	// Slice 698 C3 (board duo_Book_fa): on two panes the book page is one page over both screens. The left holds Back, the cover, the title, author, info, "Listen to 2 pages free" and Buy (BookColumn); the right holds About this book, the flags,
-	// "If you like this one" (88 x 117 covers), then Inside and the same author's books under them (BookRightColumn, from 64 below the top so the language button has its row). The same views move between the two and back; nothing is rebuilt.
+	// Slice 698 C3 (board duo_Book_fa): on two panes the book page is one page over both screens. The left holds Back, the cover, the title, author, info, "Listen to 2 pages free" and Buy (BookColumn); the right holds "About this book" and the blurb,
+	// "Languages" and the flags, "If you like this one" (88 x 117 covers), then Inside and the same author's books (BookRightColumn, its top under the language button's row). The same views move between the two and back; nothing is rebuilt.
 	private void PlaceBookPanes(bool two)
 	{
-		View[] right = [BookBlurb, BookLanguages, BookLikeSection, BookInsideSection, BookAuthorSection];
+		View[] right = [BookAboutTitle, BookBlurb, BookLanguagesTitle, BookLanguages, BookLikeSection, BookInsideSection, BookAuthorSection];
 		if (two)
 		{
-			foreach (View view in right)
+			for (int at = 0; at < right.Length; at++)
 			{
-				BookRightColumn.MoveInto(view);
+				BookRightColumn.MoveInto(right[at], at);
 			}
 		}
-		else if (BookRightColumn.Children.Count > 0)
+		else if (ReferenceEquals(BookLikeSection.Parent, BookRightColumn))
 		{
 			BookDetails.MoveInto(BookLanguages);
 			BookColumn.MoveInto(BookBlurb);
@@ -194,8 +195,21 @@ public partial class StorePage
 
 		BookRightScroll.IsVisible = two;
 		Grid.SetColumn(BookRightScroll, two ? 2 : 0);
-		BookRightColumn.Padding = new Thickness(0, StoreLayout.DuoHeaderHeight, 0, 28);
-		BookLanguages.Margin = two ? new Thickness(_sizes.BookSide, 14, _sizes.BookSide, 4) : default;
+		BookRightColumn.Padding = new Thickness(0, StoreLayout.DuoBookRightTop, 0, 28);
+		BookLanguages.Margin = two ? new Thickness(_sizes.BookSide, StoreLayout.DuoBookHeadingGap, _sizes.BookSide, 0) : default;
+	}
+
+	// Slice 698 C3 (board D5): on two panes "If you like this one" is 18 with "See all" at its right, 16 under the flags. The link's 44 high touch row reaches into the gaps above and below, so the words stand where the board has them.
+	private void ApplyBookLikeHeader(bool duo)
+	{
+		_bookLikeSeeAll.IsVisible = duo;
+		_bookLikeSeeAll.Margin = new Thickness(0, 0, _sizes.BookSide, 0);
+		BookLikeHeader.Margin = new Thickness(0, duo ? -StoreLayout.DuoBookLikeOverlap : 0);
+		if (duo)
+		{
+			BookLikeTitle.FontSize = StoreLayout.DuoBookLikeTitle;
+			BookLikeSection.Padding = new Thickness(0, StoreLayout.DuoBookLikeTop, 0, 0);
+		}
 	}
 
 	// The book buttons on two panes are 52 high, radius 26 and 16 / 600 (board D5); elsewhere 54, 27 and 17 as before.
